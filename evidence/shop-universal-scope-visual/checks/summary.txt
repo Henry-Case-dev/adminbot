@@ -1,0 +1,12 @@
+Candidate a1223e2e806722e578215863ec387c568d8337ae / tree 9ab0f81700320701767f483349c5c089e26feb30
+Playwright Chromium: 480 checks, 480 passed, 0 failed, 0 findings; 72 PNG.
+Independent MCP Browser Use: 336 checks, 336 passed, 0 failed, 0 findings; 55 PNG.
+Total PNG: 127. Playwright page_errors: 0; console errors: unrelated isolated admin-boot 503s only.
+New disabled task admin-test fix confirmed in both drivers at 1280/390/320 owner:
+- admin task row shows Выключен / Покупка недоступна;
+- «Тестировать» is disabled with visible reason and title «Товар выключен — тестовый запуск недоступен. Включите его в настройках.»;
+- same pattern for other disabled products (personality_vote etc); no enabled row has blocked reason;
+- guarded/protected invocation shows visible admin notice with reason and does not open checkout;
+- enabled task (including invalid-price explicit admin launch) and personality admin test open checkout with admin banner.
+All prior fixes/scenarios re-verified: invalid/missing price truthful error/no free label/disabled action; paid owner 500★ + single Для вас бесплатно; explicit 0 free; admin scope editor/global/chat inherit-override-reset/save/reopen/reload/effective API; global-only notes+title+aria-describedby; accessible empty search; keys hidden; member 403; API 422/403; scope_invalid; Mini App;/web/shop; no overflow/clipped/tokens.
+Stand: local isolated real FastAPI/Web/Mini App with external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at boundary. NOT official Telegram client; no production/live Telegram/Stars/live LLM.

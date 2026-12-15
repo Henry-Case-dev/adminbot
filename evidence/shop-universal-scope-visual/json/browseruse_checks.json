@@ -1,0 +1,3497 @@
+{
+  "driver": "independent MCP Browser Use Chromium (browser_exec); NOT Playwright; NOT official Telegram client",
+  "browser_use_exec": true,
+  "not_official_client": true,
+  "candidate_product": "a1223e2e806722e578215863ec387c568d8337ae",
+  "candidate_tree": "9ab0f81700320701767f483349c5c089e26feb30",
+  "evidence_base_head": "a1223e2e806722e578215863ec387c568d8337ae",
+  "ui_file_blobs_at_candidate": {
+    "web/index.html": "7c736b02742daf5ff0b83fb8de43f0f720f03008",
+    "web/app.js": "88f3a0bcf795d1c5c3a568dc77297bfd9ee5bd03",
+    "web/static/app.css": "5d58ba41d36c0b0b13b54c341bf798515f09c63f",
+    "web/shop.html": "d1344a388483a1d51354a01b838f1c10f188704b",
+    "web/api/shop.py": "f20cc8942b2ba771362c2c5264249ab1c384efe0",
+    "services/task_scope.py": "622c41b1bafa486a6877026d907768c72486a25b",
+    "services/shop_catalog.py": "4763ab873833c12971beba7d8c1b2982d9cf1640",
+    "services/shop_commercial_display.py": "09885f29a84442a5e527496eff92bac3c9bfb5c0",
+    "services/shop_panel.py": "d99315fb4eba6ec5ae5c9ce8170fe2f7cc2c387f",
+    "services/shop_moderation_intake.py": "2947bd4e3886a41bce1df8de0e84760db997ccad",
+    "handlers/shop.py": "b0e9eb03209e28eaa12f3475a8e3b376f10c446e"
+  },
+  "base_url": "http://127.0.0.1:48642",
+  "generated_at": "2026-12-15T06:02:47.922936+00:00",
+  "browser_info": {
+    "url": "http://127.0.0.1:48642/web/#/shop",
+    "title": "AdminBot — Админка",
+    "w": 320,
+    "h": 640,
+    "sx": 0,
+    "sy": 0,
+    "pw": 320,
+    "ph": 640
+  },
+  "checks_total": 336,
+  "checks_passed": 336,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "bu-owner-1280.storefront",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.scope_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.gates_default",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.tools_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.param_groups_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.group_collapsed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.group_expanded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.expanded_group_no_key_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.group_collapsed_again",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.global_only_global_editable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.global_only_key_hidden_description",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.critical_param_locked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.critical_param_key_hidden_description",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.empty_search_params",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.empty_query_groups_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.empty_search_tools",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.empty_query_tools_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.empty_search_modules",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.modules_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.critical_module_locked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.individual_param_key_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.save_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.policy_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.api_effective",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.reopen_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280-reopen.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-1280.reload_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.inherit_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.inherit_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280-inherit.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.global_only_write_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.global_only_scope_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.global_only_key_hidden_description",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.random_global_only_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.per_chat_param_editable_no_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.critical_param_still_locked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.save_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.override_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.api_effective",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.global_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reopen_override",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reload_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reset_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reset_removed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reset_inherits",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-1280.reset_ui",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.tools_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.long_scroll_and_footer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.param_groups",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.global_only_key_hidden_editable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.empty_search_params",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.critical_module_marker",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-390.modules_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.tools_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.long_scroll_and_footer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.param_groups",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.global_only_key_hidden_editable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.empty_search_params",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.critical_module_marker",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-global-320.modules_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.global_only_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.save_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.override_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.reload_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390-reload.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.reset_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-390.reset_removed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.not_loading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.section_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.tabs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.no_panel_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.no_internal_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.editor_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-chat-320.global_only_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-1280.storefront",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-1280.no_admin_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-390.storefront",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-390.no_admin_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-320.storefront",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-320.no_admin_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-320.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member-320.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-1280.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-1280.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-1280.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-390.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-390.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-390.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-320.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-320.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-320.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-320.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-owner-320.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-1280.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-1280.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-1280.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-390.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-390.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-390.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-320.compact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-320.no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-320.task_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-320.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp-member-320.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member.api_denied_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member.api_denied_no_catalog_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member.api_denied_chat",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member.api_denied_no_catalog_chat",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-member.api_save_denied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-1280.error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-1280.no_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-390.error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-390.no_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-api.422_invalid_policy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-api.422_no_raw_stack",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-422.safe_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-422.draft_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-422.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-422.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-403.safe_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-403.draft_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-403.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-save-403.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.owner.catalog_invalid_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.owner.checkout_refused",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.owner.no_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.member.catalog_invalid_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.member.checkout_refused",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.member.no_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing.owner_member_parity",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.owner.catalog_invalid_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.owner.checkout_refused",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.owner.no_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.member.catalog_invalid_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.member.checkout_refused",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.member.no_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid.owner_member_parity",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero.owner.catalog_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero.member.catalog_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid.owner.catalog",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid.member.catalog",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-1280.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-1280.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-1280.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-1280.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-1280.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-1280.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-1280.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-1280.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-1280.card_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-1280.checkout_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-owner-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-owner-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-owner-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-390.miniapp_no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-owner-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-owner-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-owner-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-390.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-390.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-390.card_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-390.checkout_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-320.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-320.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-owner-320.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-320.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-320.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-owner-320.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-320.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-owner-320.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-320.card_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-owner-320.checkout_paid_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-1280.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-1280.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-1280.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-1280.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-1280.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-1280.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-1280.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-1280.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-1280.card_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-1280.checkout_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-member-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-member-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-miniapp-card-member-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-390.miniapp_no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-member-390.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-member-390.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-miniapp-member-390.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-390.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-390.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-390.card_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-390.checkout_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-320.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-320.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-missing-member-320.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-320.card_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-320.store_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-invalid-price-member-320.checkout_reason_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-320.card_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-zero-member-320.checkout_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-320.card_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-paid-member-320.checkout_paid_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-admin-launch.config_error_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-admin-launch.checkout_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-admin-launch.cta_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-admin-launch.personality_test_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-admin-launch.personality_checkout_banner",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-1280.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-1280.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-1280.row_states_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-1280.test_button_disabled_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin.all_disabled_have_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin.no_enabled_blocked_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin.task_vote_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin.personality_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin.guarded_click_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-390.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-390.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-390.row_states_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-390.test_button_disabled_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-320.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-owner-320.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-320.row_states_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-admin-320.test_button_disabled_reason",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-1280.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-1280.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-1280.no_admin_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-390.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-390.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-390.no_admin_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-320.task_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-320.no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-disabled-member-320.no_admin_leak",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "runs": {
+    "bu-global-1280": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Общая настройка. Действует во всех чатах без собственной настройки.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "",
+        "externalReadGroupValue": "",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": -15,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 2536,
+          "clientHeight": 620,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "★ Весь бот",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": -15,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение ★ Весь бот × Товар доступен ИСТОЧНИК ЦЕНЫ Общие настройки бота. Действует: 500 ★. ЦЕНА В STARS Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-global-1280-reopen": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Общая настройка. Действует во всех чатах без собственной настройки.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "deny",
+        "externalReadGroupValue": "allow",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": -15,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 2536,
+          "clientHeight": 620,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "★ Весь бот",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": -15,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение ★ Весь бот × Товар доступен ИСТОЧНИК ЦЕНЫ Общие настройки бота. Действует: 500 ★. ЦЕНА В STARS Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-chat-1280-inherit": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Наследуется общая настройка. Изменения сохранятся для этого чата.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "",
+        "externalReadGroupValue": "",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": -15,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 2536,
+          "clientHeight": 620,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "Т Тестовая (isolated executor)",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": -15,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение Т Тестовая (isolated executor) × Товар доступен ИСТОЧНИК ЦЕНЫ Общая настройка (наследуется). Действует: 500 ★. Изменения общих настроек применяются и к этому чату. ЦЕНА В STARS Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-global-390": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Общая настройка. Действует во всех чатах без собственной настройки.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "deny",
+        "externalReadGroupValue": "allow",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": 0,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 4575,
+          "clientHeight": 586,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "★ Весь бот",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": 0,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение ★ Весь бот × Товар доступен ИСТОЧНИК ЦЕНЫ Общие настройки бота. Действует: 500 ★. ЦЕНА В STARS Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-global-320": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Общая настройка. Действует во всех чатах без собственной настройки.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "allow",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "По умолчанию"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "deny",
+        "externalReadGroupValue": "allow",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": 0,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 4639,
+          "clientHeight": 399,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "★ Весь бот",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": 0,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение ★ Весь бот × Товар доступен ИСТОЧНИК ЦЕНЫ Общие настройки бота. Действует: 500 ★. ЦЕНА В STARS Доступные возможности Общая настройка. Действует во всех чатах без собственной настройки. ЧТЕНИЕ По умолчанию Разрешить Запретить ИЗМЕНЕНИЯ По умолчанию Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов По умолчанию Разрешить Запретить Память и участники 7 инструментов По умолчанию Разрешить Запретить Отправка и изменение 5 инструментов По умолчанию Разрешить Запретить Генерация и платные действия 3 инструмента По умолчанию Разрешить Запретить Администрирование и диагностика 3 инструмента По умолчанию Разрешить Запретить Память чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Память и участники По умолчанию Разрешить Запретить Поиск в интернете Внешнее чтение и медиа По умолчанию Разрешить Запретить Пересказ видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Скачивание медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Свежая история чата Память и участники По умолчанию Разрешить Запретить Старая переписка и лор Генерация и платные действия По умолчанию Разрешить Запретить Генерация картинок Генерация и платные действия По умолчанию Разрешить Запретить Расшифровка видео Внешнее чтение и медиа По умолчанию Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа По умолчанию Разрешить Запретить Данные о собеседнике Память и участники По умолчанию Разрешить Запретить Разбор картинки Внешнее чтение и медиа По умолчанию Разрешить Запретить Проверка факта Внешнее чтение и медиа По умолчанию Разрешить Запретить Редактирование картинок Генерация и платные действия По умолчанию Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа По умолчанию Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора По умолчанию Разрешить Запретить Социальные источники Внешнее чтение и медиа По умолчанию Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа По умолчанию Разрешить Запретить Отправка сообщения Отправка и изменение По умолчанию Разрешить Запретить Отправка медиа Отправка и изменение По умолчанию Разрешить Запретить Загрузка медиа Внешнее чтение и медиа По умолчанию Разрешить Запретить Участники и алиасы Память и участники По умолчанию Разрешить Запретить Чтение настроек Память и участники По умолчанию Разрешить Запретить Изменение настроек Отправка и изменение По умолчанию Разрешить Запретить Модули поведения Внешнее чтение и медиа По умолчанию Разрешить Запретить Управление модулями поведения Отправка и изменение По умолчанию Разрешить Запретить Аналитика чата Память и участники По умолчанию Разрешить Запретить Сводка чата Внешнее чтение и медиа По умолчанию Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение По умолчанию Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-chat-390": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Наследуется общая настройка. Изменения сохранятся для этого чата.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "",
+        "externalReadGroupValue": "",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": 0,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 4589,
+          "clientHeight": 586,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "Т Тестовая (isolated executor)",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": 0,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение Т Тестовая (isolated executor) × Товар доступен ИСТОЧНИК ЦЕНЫ Общая настройка (наследуется). Действует: 500 ★. Изменения общих настроек применяются и к этому чату. ЦЕНА В STARS Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-chat-390-reload": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Настройка этого чата. Незаданные пункты наследуют общую настройку.",
+        "hasReset": true,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "",
+        "externalReadGroupValue": "",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": 0,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 4638,
+          "clientHeight": 586,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Настройка этого чата. Незаданные пункты наследуют общую настройку. Вернуть общую настройку ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "Т Тестовая (isolated executor)",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": 0,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение Т Тестовая (isolated executor) × Товар доступен ИСТОЧНИК ЦЕНЫ Общая настройка (наследуется). Действует: 500 ★. Изменения общих настроек применяются и к этому чату. ЦЕНА В STARS Доступные возможности Настройка этого чата. Незаданные пункты наследуют общую настройку. Вернуть общую настройку ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    },
+    "bu-chat-320": {
+      "scope": {
+        "present": true,
+        "loading": false,
+        "error": "",
+        "sectionTitle": "Доступные возможности",
+        "scopeText": "Наследуется общая настройка. Изменения сохранятся для этого чата.",
+        "hasReset": false,
+        "tabs": [
+          {
+            "id": "tools",
+            "text": "Инструменты",
+            "selected": true
+          },
+          {
+            "id": "params",
+            "text": "Параметры",
+            "selected": false
+          },
+          {
+            "id": "modules",
+            "text": "Модули",
+            "selected": false
+          }
+        ],
+        "toolCount": 31,
+        "toolGroups": 5,
+        "paramGroups": 0,
+        "paramRows": 0,
+        "moduleCount": 0,
+        "moduleAreas": 0,
+        "gates": {
+          "read": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          },
+          "write": {
+            "value": "",
+            "disabled": false,
+            "options": [
+              {
+                "value": "",
+                "text": "Наследуется"
+              },
+              {
+                "value": "allow",
+                "text": "Разрешить"
+              },
+              {
+                "value": "deny",
+                "text": "Запретить"
+              }
+            ]
+          }
+        },
+        "sendMessageValue": "",
+        "externalReadGroupValue": "",
+        "summaryModuleValue": null,
+        "summaryParamGroupWriteValue": null,
+        "individualParam": null,
+        "criticalParam": null,
+        "globalOnlyParam": null,
+        "randomGlobalOnlyParam": null,
+        "emptyStates": [],
+        "paramKeyLeaks": [],
+        "criticalModule": null,
+        "paramsListText": null,
+        "groupToggle": null,
+        "clippedButtons": [],
+        "clippedSelects": [],
+        "scopeOverflow": 0,
+        "docOverflow": 0,
+        "panelOverflow": 0,
+        "bodyScrollable": {
+          "scrollHeight": 4669,
+          "clientHeight": 399,
+          "scrollTop": 0
+        },
+        "text": "Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением."
+      },
+      "editor": {
+        "open": true,
+        "title": "Дать поручение",
+        "scope": "Т Тестовая (isolated executor)",
+        "error": "",
+        "notice": "",
+        "saveDisabled": false,
+        "overflow": 0,
+        "panelOverflow": 0,
+        "clippedButtons": [],
+        "text": "Дать поручение Т Тестовая (isolated executor) × Товар доступен ИСТОЧНИК ЦЕНЫ Общая настройка (наследуется). Действует: 500 ★. Изменения общих настроек применяются и к этому чату. ЦЕНА В STARS Доступные возможности Наследуется общая настройка. Изменения сохранятся для этого чата. ЧТЕНИЕ Наследуется Разрешить Запретить ИЗМЕНЕНИЯ Наследуется Разрешить Запретить Инструменты Параметры Модули ПОИСК Внешнее чтение и медиа 13 инструментов Наследуется Разрешить Запретить Память и участники 7 инструментов Наследуется Разрешить Запретить Отправка и изменение 5 инструментов Наследуется Разрешить Запретить Генерация и платные действия 3 инструмента Наследуется Разрешить Запретить Администрирование и диагностика 3 инструмента Наследуется Разрешить Запретить Память чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Память и участники Наследуется Разрешить Запретить Поиск в интернете Внешнее чтение и медиа Наследуется Разрешить Запретить Пересказ видео Внешнее чтение и медиа Наследуется Разрешить Запретить Скачивание медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Здоровье сервера Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Свежая история чата Память и участники Наследуется Разрешить Запретить Старая переписка и лор Генерация и платные действия Наследуется Разрешить Запретить Генерация картинок Генерация и платные действия Наследуется Разрешить Запретить Расшифровка видео Внешнее чтение и медиа Наследуется Разрешить Запретить Чтение страницы по ссылке Внешнее чтение и медиа Наследуется Разрешить Запретить Данные о собеседнике Память и участники Наследуется Разрешить Запретить Разбор картинки Внешнее чтение и медиа Наследуется Разрешить Запретить Проверка факта Внешнее чтение и медиа Наследуется Разрешить Запретить Редактирование картинок Генерация и платные действия Наследуется Разрешить Запретить Чтение исходного кода Внешнее чтение и медиа Наследуется Разрешить Запретить Глубокая диагностика Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Prompt readback Администрирование и диагностика · нужны права администратора Наследуется Разрешить Запретить Социальные источники Внешнее чтение и медиа Наследуется Разрешить Запретить Текущее состояние бота Внешнее чтение и медиа Наследуется Разрешить Запретить Отправка сообщения Отправка и изменение Наследуется Разрешить Запретить Отправка медиа Отправка и изменение Наследуется Разрешить Запретить Загрузка медиа Внешнее чтение и медиа Наследуется Разрешить Запретить Участники и алиасы Память и участники Наследуется Разрешить Запретить Чтение настроек Память и участники Наследуется Разрешить Запретить Изменение настроек Отправка и изменение Наследуется Разрешить Запретить Модули поведения Внешнее чтение и медиа Наследуется Разрешить Запретить Управление модулями поведения Отправка и изменение Наследуется Разрешить Запретить Аналитика чата Память и участники Наследуется Разрешить Запретить Сводка чата Внешнее чтение и медиа Наследуется Разрешить Запретить Запрос услуги магазина или модерации Отправка и изменение Наследуется Разрешить Запретить Изменения применяются к следующему действию поручения; уже запущенные длительные поручения перепроверяют область перед исполнением. Пустая цена или 0 означают бесплатно. Отмена Сохранить"
+      }
+    }
+  },
+  "findings": [],
+  "events_tail": [
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "2262600.5468",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "documentURL": "http://127.0.0.1:48642/web/",
+        "request": {
+          "url": "http://127.0.0.1:48642/api/shop/orders",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:48642/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 368955.386056,
+        "wallTime": 1797314566.089238,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 17133,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShopOrders",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40287,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "loadShop",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40253,
+                "columnNumber": 21
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842",
+        "hasUserGesture": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5466",
+        "timestamp": 368955.387259,
+        "dataLength": 255,
+        "encodedDataLength": 255
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5466",
+        "timestamp": 368955.380774,
+        "encodedDataLength": 411
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "2262600.5469",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:48642",
+          "Referer": "http://127.0.0.1:48642/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Chat-Id": "-1005778012842",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 368955.388618
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "2262600.5469",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "documentURL": "http://127.0.0.1:48642/web/",
+        "request": {
+          "url": "http://127.0.0.1:48642/api/shop/catalog",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:48642/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "X-Chat-Id": "-1005778012842",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 368955.387973,
+        "wallTime": 1797314566.091194,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 17133,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShop",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40208,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "activeChatId",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 16115,
+                "columnNumber": 15
+              },
+              {
+                "functionName": "tD",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 21610
+              },
+              {
+                "functionName": "tV",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 21678
+              },
+              {
+                "functionName": "i.call",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 24506
+              },
+              {
+                "functionName": "C",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 25496
+              },
+              {
+                "functionName": "tD",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 21618
+              },
+              {
+                "functionName": "e",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:48642/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 22729
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842",
+        "hasUserGesture": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "2262600.5467",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "324",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 06:02:45 GMT\r\nserver: uvicorn\r\ncontent-length: 324\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2262600.5467",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "timestamp": 368955.393159,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:48642/api/shop/balance",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "324",
+            "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 107441,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 48642,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 126,
+          "timing": {
+            "requestTime": 368955.38632,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.405,
+            "sendEnd": 0.444,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 6.2,
+            "receiveHeadersEnd": 6.289
+          },
+          "responseTime": 1797314566095.677,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842"
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2262600.5468",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "timestamp": 368955.393789,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:48642/api/shop/orders",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "45",
+            "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 107447,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 48642,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 125,
+          "timing": {
+            "requestTime": 368955.386616,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.187,
+            "sendEnd": 0.205,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 6.268,
+            "receiveHeadersEnd": 6.294
+          },
+          "responseTime": 1797314566096.041,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842"
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5467",
+        "timestamp": 368955.393925,
+        "dataLength": 324,
+        "encodedDataLength": 324
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5467",
+        "timestamp": 368955.393103,
+        "encodedDataLength": 450
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "2262600.5468",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "45",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 06:02:45 GMT\r\nserver: uvicorn\r\ncontent-length: 45\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "2262600.5469",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "5270",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 06:02:45 GMT\r\nserver: uvicorn\r\ncontent-length: 5270\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5468",
+        "timestamp": 368955.396054,
+        "dataLength": 45,
+        "encodedDataLength": 0
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5468",
+        "timestamp": 368955.396311,
+        "dataLength": 0,
+        "encodedDataLength": 45
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5468",
+        "timestamp": 368955.395925,
+        "encodedDataLength": 170
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2262600.5469",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "timestamp": 368955.41433,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:48642/api/shop/catalog",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "5270",
+            "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 98613,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 48642,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 127,
+          "timing": {
+            "requestTime": 368955.388618,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.434,
+            "sendEnd": 0.476,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 7.525,
+            "receiveHeadersEnd": 7.588
+          },
+          "responseTime": 1797314566099.3,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842"
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5469",
+        "timestamp": 368955.415636,
+        "dataLength": 5270,
+        "encodedDataLength": 5270
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5469",
+        "timestamp": 368955.396723,
+        "encodedDataLength": 5397
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "2262600.5470",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:48642",
+          "Referer": "http://127.0.0.1:48642/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Chat-Id": "-1005778012842",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 368955.417178
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "2262600.5470",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "documentURL": "http://127.0.0.1:48642/web/",
+        "request": {
+          "url": "http://127.0.0.1:48642/api/shop/balance",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:48642/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "X-Chat-Id": "-1005778012842",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 368955.416533,
+        "wallTime": 1797314566.119755,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 17133,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShopBalance",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40306,
+                "columnNumber": 40
+              },
+              {
+                "functionName": "loadShop",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40252,
+                "columnNumber": 15
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842",
+        "hasUserGesture": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "2262600.5471",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "documentURL": "http://127.0.0.1:48642/web/",
+        "request": {
+          "url": "http://127.0.0.1:48642/api/shop/orders",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:48642/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "X-Chat-Id": "-1005778012842",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 368955.416726,
+        "wallTime": 1797314566.119899,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 17133,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShopOrders",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40287,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "loadShop",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:48642/web/app.js?v=2.58.350",
+                "lineNumber": 40253,
+                "columnNumber": 21
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842",
+        "hasUserGesture": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "2262600.5471",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:48642",
+          "Referer": "http://127.0.0.1:48642/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Chat-Id": "-1005778012842",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 368955.417475
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "2262600.5471",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "45",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 06:02:45 GMT\r\nserver: uvicorn\r\ncontent-length: 45\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2262600.5471",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "timestamp": 368955.42308,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:48642/api/shop/orders",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "45",
+            "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 107447,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 48642,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 125,
+          "timing": {
+            "requestTime": 368955.417475,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.192,
+            "sendEnd": 0.208,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 5.003,
+            "receiveHeadersEnd": 5.087
+          },
+          "responseTime": 1797314566125.634,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842"
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "2262600.5470",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "439",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 06:02:45 GMT\r\nserver: uvicorn\r\ncontent-length: 439\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5471",
+        "timestamp": 368955.423442,
+        "dataLength": 45,
+        "encodedDataLength": 45
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5471",
+        "timestamp": 368955.422827,
+        "encodedDataLength": 170
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "2262600.5470",
+        "loaderId": "A1627ECA875105773E2B27147FE628FE",
+        "timestamp": 368955.424805,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:48642/api/shop/balance",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "439",
+            "date": "Tue, 15 Dec 2026 06:02:45 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 98613,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 48642,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 126,
+          "timing": {
+            "requestTime": 368955.417178,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.419,
+            "sendEnd": 0.464,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 6.253,
+            "receiveHeadersEnd": 6.299
+          },
+          "responseTime": 1797314566126.588,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "FFFFA504DAE0906C6AC6AEEDCE1FA842"
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "2262600.5470",
+        "timestamp": 368955.424984,
+        "dataLength": 439,
+        "encodedDataLength": 439
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "2262600.5470",
+        "timestamp": 368955.423701,
+        "encodedDataLength": 565
+      },
+      "session_id": "3C5978876AA499F50D2F7603D5581DAF"
+    }
+  ],
+  "identity_ids": {
+    "chat_id": -1005778012842,
+    "owner_id": 5885953495,
+    "member_id": 7002,
+    "target_id": 5005
+  }
+}
