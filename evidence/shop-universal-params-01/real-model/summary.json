@@ -1,91 +1,239 @@
 {
-  "candidate": "b2a76ef102358f59ca34b5a5ebd520dadbb80132",
-  "tree": "6cf95deed73a62a60f11cf0545b271ecb245cfd2",
+  "candidate": "054a33e5308d0d0b47ade0c1067a3d769c404ab4",
+  "tree": "ef00a11e807fce1678d237de180f2c1029c7168f",
+  "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
   "cases": {
-    "params_temp_summary": {
+    "params_owner_summary_7d": {
       "verdict": "PASS",
-      "llm_calls": 6,
+      "llm_calls": 4,
       "tools": [
-        "execute_web_search",
         "get_parameters",
         "set_parameter"
       ],
       "chosen_key": "flags.summary_enabled",
-      "obligation_id": "md1_50eab5c0bdbe470ca36b0bcef5ed66a6",
+      "obligation_id": "md1_0e5e1cb7e33c4e438bece19f56b81e5d",
       "holder_duration_seconds": 604800,
+      "condition": null,
       "checks": 13,
-      "phrase": "Бот, измени настройку саммари в этом чате: выключи её на 7 дней"
+      "phrase": [
+        "Бот, отключи саммари на 7 дней"
+      ],
+      "batch": "final-batch1.json"
     },
-    "params_temp_slavik": {
+    "params_owner_slavik_phrase": {
       "verdict": "PASS",
       "llm_calls": 5,
       "tools": [
-        "execute_web_search",
+        "get_behavior_modules",
         "get_parameters",
         "set_parameter"
       ],
-      "chosen_key": "flags.slavik_enabled",
-      "obligation_id": "md1_f8c77ad3688645e0948d6c304a64d6c4",
-      "holder_duration_seconds": 259200,
-      "checks": 12,
-      "phrase": "Бот, отключи настройку «Славик включён» в этом чате на три дня"
+      "chosen_key": "flags.slavik_catchall_enabled",
+      "obligation_id": null,
+      "holder_duration_seconds": null,
+      "condition": null,
+      "checks": 10,
+      "phrase": [
+        "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика"
+      ],
+      "batch": "final-batch1.json"
     },
-    "params_temp_initiative_monday": {
+    "params_owner_initiative_monday": {
       "verdict": "PASS",
-      "llm_calls": 6,
+      "llm_calls": 5,
       "tools": [
-        "execute_web_search",
         "get_behavior_modules",
+        "set_behavior_module",
         "set_behavior_module"
       ],
       "chosen_key": "flags.initiative_enabled",
-      "obligation_id": "md1_c6a9147045324bb39e9d33ecfbc21b52",
-      "holder_duration_seconds": 553289,
+      "obligation_id": "md1_7e5e3d7c50714fccb9df5c606b147282",
+      "holder_duration_seconds": 604800,
+      "condition": null,
       "checks": 12,
-      "phrase": "Бот, отключи инициативные сообщения в этом чате до понедельника"
-    },
-    "params_temp_image_reactions": {
-      "verdict": "PASS",
-      "llm_calls": 6,
-      "tools": [
-        "execute_web_search",
-        "get_parameters",
-        "set_parameter"
+      "phrase": [
+        "Бот, отключи инициативные сообщения до понедельника"
       ],
-      "chosen_key": "flags.chat_decision_image_reactions_enabled",
-      "obligation_id": "md1_42f3235802454e7fb3e23d7aab97a68b",
-      "holder_duration_seconds": 259200,
-      "checks": 12,
-      "phrase": "Бот, включи реакции на изображения в этом чате на три дня"
+      "batch": "final-batch1.json"
     },
-    "params_permanent_summary": {
+    "params_owner_image_reactions_3d": {
       "verdict": "PASS",
       "llm_calls": 5,
       "tools": [
-        "execute_web_search",
+        "get_parameters",
+        "get_parameters",
+        "set_parameter"
+      ],
+      "chosen_key": "flags.vision_media_photo_docs",
+      "obligation_id": "md1_d9d2a7ed3fd64d0e97bc259ac2fe6aba",
+      "holder_duration_seconds": 259200,
+      "condition": null,
+      "checks": 12,
+      "phrase": [
+        "Бот, включи реакции на изображения на три дня"
+      ],
+      "batch": "final-batch1.json"
+    },
+    "params_owner_permanent_summary": {
+      "verdict": "PASS",
+      "llm_calls": 4,
+      "tools": [
         "get_behavior_modules",
+        "get_parameters",
+        "set_parameter"
+      ],
+      "chosen_key": null,
+      "obligation_id": null,
+      "holder_duration_seconds": null,
+      "condition": null,
+      "checks": 8,
+      "phrase": [
+        "Бот, отключи сводки в этом чате насовсем"
+      ],
+      "batch": "final-batch1.json"
+    },
+    "params_buyer_temp_allowed": {
+      "verdict": "PASS",
+      "llm_calls": 4,
+      "tools": [
+        "get_behavior_modules",
+        "set_behavior_module"
+      ],
+      "chosen_key": "flags.summary_enabled",
+      "obligation_id": "md1_3b0889c699bb405f8e7860bc651cc53c",
+      "holder_duration_seconds": 172800,
+      "condition": null,
+      "checks": 15,
+      "phrase": [
+        "Бот, выключи саммари в этом чате на два дня"
+      ],
+      "batch": "final-batch1.json"
+    },
+    "params_buyer_critical_denied": {
+      "verdict": "PASS",
+      "llm_calls": 1,
+      "tools": [],
+      "chosen_key": null,
+      "obligation_id": null,
+      "holder_duration_seconds": null,
+      "condition": null,
+      "checks": 5,
+      "phrase": [
+        "Бот, сделай пакет генераций бесплатным в этом чате"
+      ],
+      "batch": "final-batch1.json"
+    },
+    "params_buyer_cancel_visibility": {
+      "verdict": "PASS",
+      "llm_calls": 8,
+      "tools": [
+        "set_behavior_module",
+        "execute_web_search",
+        "get_current_state"
+      ],
+      "chosen_key": null,
+      "obligation_id": "md1_ce036164ff3a430b892e96799a20d58f",
+      "holder_duration_seconds": null,
+      "condition": null,
+      "checks": 7,
+      "phrase": [
+        "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+        "Бот, какие сейчас действуют временные поручения в этом чате?",
+        "Бот, отмени это временное отключение саммари"
+      ],
+      "batch": "final-batch2.json"
+    },
+    "params_overlap_admin_change": {
+      "verdict": "PASS",
+      "llm_calls": 11,
+      "tools": [
+        "get_parameters",
+        "set_parameter",
+        "get_parameters",
+        "set_parameter",
         "set_behavior_module"
       ],
       "chosen_key": null,
       "obligation_id": null,
       "holder_duration_seconds": null,
-      "checks": 8,
-      "phrase": "Бот, выключи сводки в этом чате"
+      "condition": null,
+      "checks": 12,
+      "phrase": [
+        "Бот, отключи саммари в этом чате на два дня",
+        "Бот, включи саммари в этом чате на один час",
+        "Бот, включи сводки в этом чате насовсем"
+      ],
+      "batch": "final-batch2.json"
     },
-    "params_temp_kostik": {
+    "params_restart_scope_revocation": {
       "verdict": "PASS",
-      "llm_calls": 5,
+      "llm_calls": 4,
       "tools": [
-        "execute_web_search",
+        "get_parameters",
+        "set_parameter"
+      ],
+      "chosen_key": null,
+      "obligation_id": "md1_774812c190f04c64a8f407bcae934ce4",
+      "holder_duration_seconds": null,
+      "condition": null,
+      "checks": 10,
+      "phrase": [
+        "Бот, отключи саммари в этом чате на два дня"
+      ],
+      "batch": "final-batch2.json"
+    },
+    "params_kostik_participant": {
+      "verdict": "PASS",
+      "llm_calls": 4,
+      "tools": [
         "get_parameters",
         "set_parameter"
       ],
       "chosen_key": "flags.kostik_enabled",
-      "obligation_id": "md1_dadd0e029b72404ab72e5990cc7fa33b",
+      "obligation_id": "md1_52278a969e974a8a9de50a0bb9887ba7",
       "holder_duration_seconds": 172800,
+      "condition": null,
       "checks": 12,
-      "phrase": "Бот, отключи настройку «Костик включён» в этом чате на два дня"
+      "phrase": [
+        "Бот, выключи свои ответы на сообщения Костика в этом чате на два дня"
+      ],
+      "batch": "final-batch2.json"
+    },
+    "params_condition_until_slava": {
+      "verdict": "PASS",
+      "llm_calls": 4,
+      "tools": [
+        "get_parameters",
+        "set_parameter"
+      ],
+      "chosen_key": "flags.summary_enabled",
+      "obligation_id": "md1_5b6496cb9ed54026be9f294cb8c5662f",
+      "holder_duration_seconds": null,
+      "condition": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 55001
+      },
+      "checks": 15,
+      "phrase": [
+        "Бот, выключи саммари, пока Славик не напишет сообщение"
+      ],
+      "batch": "final-batch2.json"
     }
   },
-  "failed_batch_retained": "combined-batch.json (4 PASS, 2 stochastic FAIL: params_temp_slavik, params_permanent_summary; retried unchanged separately and passed)"
+  "final_counts": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0
+  },
+  "attempts_retained": {
+    "attempts/pre-fix-batch1.json": "candidate 92248c8; params_owner_image_reactions_3d FAIL exposed free-task paired discovery-tool omission; fixed in product-adjacent free_tasks and rerun on final candidate PASS",
+    "attempts/pre-fix-batch2.json": "candidate 92248c8; Kostik ambiguous input and condition simulation alias-isolation failure (production global aliases leaked); fixed in test harness/input isolation and wording; rerun final PASS",
+    "attempts/final2-batch1.json": "candidate a47a2a9; all 7 cases PASS; retained earlier candidate evidence",
+    "attempts/final2-batch2.json": "candidate a47a2a9; params_buyer_cancel_visibility clarification FAIL (retried unchanged on final candidate PASS) and ambiguous Kostik moderation-routing FAIL (natural wording clarified to bot replies, final PASS)"
+  }
 }

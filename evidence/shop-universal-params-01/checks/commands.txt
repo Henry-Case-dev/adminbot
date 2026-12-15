@@ -1,9 +1,9 @@
-SHOP-UNIVERSAL-PARAMS-01 deterministic checks (candidate b2a76ef102358f59ca34b5a5ebd520dadbb80132)
+SHOP-UNIVERSAL-PARAMS-01 deterministic checks (candidate 054a33e5308d0d0b47ade0c1067a3d769c404ab4)
 
-1) New contract suite (23 passed):
+1) Contract suite (33 passed):
    /scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_shop_universal_params_01.py
 
-2) Targeted related suite (615 passed, 2 base-identical failed):
+2) Targeted related suite (720 passed, 2 base-identical failed):
    /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
      tests/test_shop_universal_params_01.py tests/test_shop_universal_scope_01.py \
      tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py \
@@ -17,7 +17,9 @@ SHOP-UNIVERSAL-PARAMS-01 deterministic checks (candidate b2a76ef102358f59ca34b5a
      tests/test_evol018_prompt_audit.py tests/test_asap8_v63_b01_initiative_observer.py \
      tests/test_asap8_f6_initiative.py tests/test_mod_acl_ux_m2_capability_state.py \
      tests/test_mod_acl_ux_m2_runtime_edges.py tests/test_mod_acl_ux_m2_tristate_write.py \
-     tests/test_shop_personality_task_effects.py
+     tests/test_shop_personality_task_effects.py tests/test_current_state_awareness_01.py \
+     tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_event_context_01.py \
+     tests/test_slavik_handlers.py
 
 3) Broad related sweep (815 passed):
    /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
@@ -33,8 +35,11 @@ SHOP-UNIVERSAL-PARAMS-01 deterministic checks (candidate b2a76ef102358f59ca34b5a
      tests/test_virtual_telegram_sim_state.py tests/test_virtual_telegram_sim_populated.py \
      tests/test_virtual_semantic_harness.py tests/test_virtual_semantic_stand.py
 
-4) Compile:
-   python -m compileall -q services tests/test_shop_universal_params_01.py scripts/run_universal_agency_semantic.py
-   python -m py_compile scripts/run_universal_agency_semantic.py services/param_overrides.py
+4) Prompt/catalog focused recheck (55 passed):
+   /scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_param_catalog.py tests/test_evol018_prompt_audit.py
 
-5) Base-identical check: same two test files run in base archive (commit 696d182) and candidate; see base-identical-failures.txt.
+5) Compile:
+   python -m compileall -q services tests/test_shop_universal_params_01.py scripts/run_universal_agency_semantic.py
+   python -m py_compile scripts/run_universal_agency_semantic.py services/param_overrides.py services/managed_directives.py services/universal_capabilities.py services/free_tasks.py
+
+6) Base-identical check: tests/test_direct_l1_l1d_contract.py and tests/test_mod_acl_ux_m2_tristate_write.py run on base archive 696d182 and candidate; 4 same failures on both (checks/base-identical-failures.txt).

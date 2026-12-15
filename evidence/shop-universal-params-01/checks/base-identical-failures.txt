@@ -1,7 +1,4 @@
 === BASE 696d182 ===
-E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
-
-web/api/routes.py:1385: HTTPException
 =============================== warnings summary ===============================
 tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
   /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
@@ -13,11 +10,8 @@ FAILED tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fiel
 FAILED tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_token
-4 failed, 21 passed, 1 warning in 3.59s
-=== CANDIDATE b2a76ef ===
-E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
-
-web/api/routes.py:1385: HTTPException
+4 failed, 21 passed, 1 warning in 3.50s
+=== CANDIDATE 054a33e ===
 =============================== warnings summary ===============================
 tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
   /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
@@ -29,4 +23,4 @@ FAILED tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fiel
 FAILED tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_token
-4 failed, 21 passed, 1 warning in 2.26s
+4 failed, 21 passed, 1 warning in 2.37s
