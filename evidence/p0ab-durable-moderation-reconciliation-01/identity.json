@@ -1,7 +1,7 @@
 {
   "task": "P0AB-DURABLE-MODERATION-RECONCILIATION-01",
   "base_sha": "4e3eee74f12f699126854d752602b107262f3a1d",
-  "candidate_code_sha": "a3bbe23e3a168ddcc09892b8bdf6cc843f6ff8bd",
+  "candidate_code_sha": "dc2a248e32d96f87424ed1ec40a687b335ff1bc8",
   "branch": "fix/p0ab-durable-moderation-2026-12-16",
   "schema": {
     "shop_schema_version": 56,
