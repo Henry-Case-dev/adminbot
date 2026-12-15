@@ -14,8 +14,10 @@
   pairing omission and a simulation-isolation leak of production global
   aliases; those harness/product-adjacent defects were fixed. A later failed
   batch exposed ambiguous natural wording for the Kostik persona request and a
-  clarification on the cancel journey; natural inputs were clarified without
-  canonical keys/titles, and the final candidate batches pass all 12 cases.
+  clarification on the cancel journey. The cancel case passed when retried
+  unchanged; the Kostik input was clarified naturally (bot replies to Kostik
+  messages) without canonical keys/titles, and final candidate batches pass all
+  12 cases.
 - In the final `params_owner_initiative_monday` run the model first tried an
   invalid past timestamp, then chose a 7-day duration instead of an exact
   Monday instant; the check verifies a bounded week horizon and real

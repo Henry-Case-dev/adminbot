@@ -120,10 +120,12 @@ Final candidate batches (`real-model/final-batch1.json`,
 Failed/stochastic attempts are preserved verbatim in `real-model/attempts/`
 (see `real-model/summary.json`): earlier candidate attempts exposed missing
 paired discovery tool in free-task loops and leaked production global aliases
-into the isolated simulation; later failed batch exposed ambiguous Kostik/
-clarification wording. Fixes were harness isolation/free-task behavior and
-truthful natural wording without prompt/key tuning; final candidate batches
-pass all 12. Free-text model date arithmetic variance is noted in `gaps.md`.
+into the isolated simulation; a later failed batch exposed a clarification on
+the unchanged cancel journey (retried unchanged and passed on the final
+candidate) and ambiguous Kostik wording (clarified naturally to bot replies to
+Kostik messages without canonical keys/titles). Fixes were harness isolation/
+free-task behavior and truthful natural wording without prompt/key tuning;
+final candidate batches pass all 12. Free-text model date arithmetic variance is noted in `gaps.md`.
 
 ## Visual scope
 
