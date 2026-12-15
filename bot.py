@@ -2270,6 +2270,17 @@ async def main():
                        "failed — moderation pricing stays fail-closed",
                        exc_info=True)
 
+    # P0-C (2026-12-16): read-only capability validation of configured chat
+    # routes before the runtime serves traffic. Rejected legs are logged with
+    # category/reason (no config writes, no secrets); runtime re-validates on
+    # every call so hot fixes apply without restart.
+    try:
+        from services.model_slots import log_chat_route_validation
+        log_chat_route_validation()
+    except Exception:
+        logger.warning("[provider-routing] startup validation failed — "
+                       "fail-open", exc_info=True)
+
     # MEM-08-S2: on_startup() отдаёт ЕДИНСТВЕННЫЙ MemoryManager процесса —
     # он же уходит в web-приложение для гибридного поиска (второй инстанс
     # не создаётся, общего глобального состояния не вводим).

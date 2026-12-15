@@ -1,0 +1,281 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+____________ TestDefaults.test_readme_and_env_example_show_180_360 _____________
+
+self = <tests.test_p0_llm_transport_258206.TestDefaults object at 0x7e42d0814860>
+
+    def test_readme_and_env_example_show_180_360(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        env = (root / ".env.example").read_text(encoding="utf-8")
+>       assert "| `LLM_TIMEOUT` | `180.0` |" in readme
+E       AssertionError: assert '| `LLM_TIMEOUT` | `180.0` |' in '# AdminBot\n\n*AI-powered Telegram community assistant*\n\nAdminBot — многофункциональный Telegram-ассистент с долгов...6); журнал коммитов доступен командой `git log`, а отчёты по релизам и приёмке — в [plans/reports/](plans/reports/).\n'
+
+tests/test_p0_llm_transport_258206.py:150: AssertionError
+___________ TestAdminContract.test_llm_guard_is_visible_policy_group ___________
+
+self = <tests.test_p0_llm_transport_258206.TestAdminContract object at 0x7e42d0814b90>
+
+    def test_llm_guard_is_visible_policy_group(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
+        js = (root / "web" / "app.js").read_text(encoding="utf-8")
+        policy_at = js.index("id: 'prov_policy'")
+        text_at = js.index("id: 'prov_text'")
+>       assert policy_at < text_at
+E       assert 70681 < 69827
+
+tests/test_p0_llm_transport_258206.py:649: AssertionError
+_______________ test_parallel_generate_usage_attributed_per_chat _______________
+
+fake_pg = (<tests.test_chat_keys._FakeConn object at 0x7e42ced839b0>, <tests.test_chat_keys._FakePg object at 0x7e42ced839e0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e42ced82b40>
+
+    @pytest.mark.asyncio
+    async def test_parallel_generate_usage_attributed_per_chat(fake_pg, monkeypatch):
+        """ФИКС R6 (F-7 §5.2): параллельные вызовы generate() разных чатов —
+        usage-счётчик атрибутируется КАЖДОМУ своему chat_id (никаких
+        self._byok_chat_id-гонок: источник/чат — per-call)."""
+        import asyncio
+    
+        conn, pg = fake_pg
+        monkeypatch.setattr(
+            "services.chat_params.get_all_chat_params",
+            lambda chat_id: _aw({"v": 1, "keys": {"allow_global": True}}))
+        monkeypatch.setattr(
+            "services.chat_usage.budget_snapshot",
+            lambda pg_, chat_id, tokens_estimate=0: _aw({"exceeded": False}))
+        captured = []
+    
+        async def fake_report_call(pg_, chat_id, tokens=0):
+            captured.append((chat_id, tokens))
+    
+        monkeypatch.setattr("services.chat_usage.report_call", fake_report_call)
+        client = LLMClient("http://x", "GLOBALKEY", "m", "")
+        # под-поток per-call: ключ уже решён; _post — медленный с запором
+        # (гонка видна до фикса: ещё НЕ решённые чаты перекручивали источник).
+        class _Resp:
+            status_code = 200
+    
+            def json(self):
+                return {"choices": [{"message": {"content": "привет"}}]}
+    
+        async def fake_post(path, payload, api_key=None):
+            await asyncio.sleep(0.01)
+            return _Resp()
+    
+        monkeypatch.setattr(client, "_post", fake_post)
+>       keys = await asyncio.gather(
+            client.generate([{"role": "user", "content": "для чата А"}],
+                            chat_id=-1001),
+            client.generate([{"role": "user", "content": "для чата Б"}],
+                            chat_id=-1002),
+        )
+
+tests/test_chat_keys.py:240: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:2690: in generate
+    completion = await self.generate_with_metadata(
+services/llm_client.py:2827: in generate_with_metadata
+    response = await self._post_with_key(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.llm_client.LLMClient object at 0x7e42cfa6c590>
+path = '/chat/completions'
+payload = {'model': 'm', 'messages': [{'role': 'user', 'content': 'для чата А'}]}
+chat_id = -1001, key = 'GLOBALKEY', sent = [], module = None, step = None
+
+    async def _post_with_key(self, path: str, payload: dict,
+                             chat_id: int | None = None,
+                             key: str | None = None,
+                             sent: list | None = None,
+                             module: str | None = None,
+                             step: str | None = None) -> httpx.Response:
+        """Раунд 10 (F-7 §5.2): резолв ключа чата + _post с этим ключом.
+        `key` — уже решённый per-call источник (фикс R6); None → резолв
+        здесь (легаси-путь).
+    
+        ``sent`` — INS-EXACT: per-call список фактически отправленных тел
+        (``(channel, body)``); дописывается ТОТ ЖЕ объект, что уходит в HTTP.
+        ``module``/``step`` — только для R17-safe полей диаг-лога транспорта.
+        """
+        if key is None:
+            key, _source = await self._resolve_api_key_and_source(chat_id)
+>       return await self._post(path, payload, api_key=key, sent=sent,
+                                module=module, step=step)
+E       TypeError: test_parallel_generate_usage_attributed_per_chat.<locals>.fake_post() got an unexpected keyword argument 'sent'
+
+services/llm_client.py:2476: TypeError
+________ TestL1RouteContract.test_dedicated_key_never_crosses_endpoint _________
+
+self = <tests.test_p0_l1_model_switch.TestL1RouteContract object at 0x7e42d02afec0>
+
+    def test_dedicated_key_never_crosses_endpoint(self):
+        """LVS-L1-13 и security: main-ключ не уходит на чужой endpoint;
+        тот же endpoint — ключ легитимен."""
+        hot = {
+            "models.llm_base_url": "https://main.example/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "sk-main",
+            "models.direct_l1_base_url": "https://other.example/v1",
+            "models.direct_l1_model_name": "l1-model",
+            "keys.direct_l1_api_key": "",
+        }
+        slot = _l1.resolve_l1_model(hot_get=lambda k, d=None: hot.get(k, d))
+>       assert slot.dedicated is True
+E       AssertionError: assert False is True
+E        +  where False = L1ModelSlot(base_url='https://main.example/v1', model='main-model', api_key='sk-main', dedicated=False, source='answer...name='answers.primary', base_url='https://main.example/v1', model='main-model', api_key='sk-main', source='answers'),)).dedicated
+
+tests/test_p0_l1_model_switch.py:795: AssertionError
+_______ TestL1Turn.test_dedicated_without_key_skips_leg_never_leaks_key ________
+
+self = <tests.test_p0_l1_model_switch.TestL1Turn object at 0x7e42d03c9b50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e42ced8d550>
+
+    @pytest.mark.asyncio
+    async def test_dedicated_without_key_skips_leg_never_leaks_key(
+            self, monkeypatch):
+        """LVS-L1-13 + security: у dedicated-слота свой endpoint без ключа →
+        попытка НЕ выполняется, main-ключ не уходит; план строит main."""
+        from services import hot_config as hot
+        hot.set_config_cache(_CatalogCache({
+            "models.llm_base_url": "https://main.example/v1",
+            "models.llm_model_name": "main-model",
+            "keys.llm_api_key": "sk-main",
+            "models.direct_l1_base_url": "https://other.example/v1",
+            "models.direct_l1_model_name": "l1-model",
+            "flags.direct_l1_fallback_enabled": True,
+        }))
+        llm = _ScriptLLM([_plan_json(extent="micro")])
+    
+        async def _post(*a, **kw):       # dedicated-канал не должен звонить
+            raise AssertionError("dedicated endpoint used without own key")
+    
+        llm._post = _post
+        svc, react, bot, msg, user = _drive(monkeypatch, "а этот?", llm=llm)
+        await svc.handle(bot, msg, user)
+        assert len(llm.calls_of("l1_planner")) == 1
+        diag = _diag()
+>       assert diag["l1_skipped_leg"] == "l1_slot"
+E       AssertionError: assert 'none' == 'l1_slot'
+E         
+E         - l1_slot
+E         + none
+
+tests/test_p0_l1_model_switch.py:1034: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.param_catalog:param_catalog.py:5674 [catalog] json-значение не парсится (оставлено как есть) | key=limits.summary_aliases
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/p0-release-base/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=main-model | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+WARNING  services.direct_chat_service:direct_chat_service.py:14161 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/direct_chat_service.py", line 14157, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.mca_events:mca_events.py:703 mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18392 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/tmp/opencode/p0-release-base/services/direct_chat_service.py", line 18385, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+_______________________ TestCatalogDelta1012.test_counts _______________________
+
+self = <tests.test_webapp_round1012_ui.TestCatalogDelta1012 object at 0x7e42d0834980>
+
+    def test_counts(self):
+        from config.settings import Settings
+        from services import param_catalog as pc
+        # 436 = 435 + 1 env-only BETTERSTACK_HOST (ADR-1018-1 D3).
+        # 10.19 (F3/ADR-1019-3 D3, UPD3 п.5): → 437/92/90/20/407, categorized 412.
+        # 10.23 (F5/ADR-1023-5 D5): +5/+3/+3 → 446/95/93/20/416, categorized 421.
+        # 10.24 (F21/ADR-1024-22 D8): +1/+1/+1 → 459/98/96/20/418, categorized 434.
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = <module 'services.param_catalog' from '/tmp/opencode/p0-release-base/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/tmp/opencode/p0-release-base/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_round1012_ui.py:193: AssertionError
+=============================== warnings summary ===============================
+tests/test_p0_llm_transport_258206.py::TestDefaults::test_readme_and_env_example_show_180_360
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_llm_transport_258206.py::TestDefaults::test_readme_and_env_example_show_180_360
+FAILED tests/test_p0_llm_transport_258206.py::TestAdminContract::test_llm_guard_is_visible_policy_group
+FAILED tests/test_chat_keys.py::test_parallel_generate_usage_attributed_per_chat
+FAILED tests/test_p0_l1_model_switch.py::TestL1RouteContract::test_dedicated_key_never_crosses_endpoint
+FAILED tests/test_p0_l1_model_switch.py::TestL1Turn::test_dedicated_without_key_skips_leg_never_leaks_key
+FAILED tests/test_webapp_round1012_ui.py::TestCatalogDelta1012::test_counts
+6 failed, 1 warning in 3.03s

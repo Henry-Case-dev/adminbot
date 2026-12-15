@@ -1046,8 +1046,14 @@ class OrderService:
 
     def mark_delivered(self, order_id: str, *, expected_version: int,
                        idempotency_key: str, execution_ref: str,
-                       now: datetime | None = None) -> Order:
-        order = self._get(order_id)
+                       now: datetime | None = None,
+                       known_order: Order | None = None) -> Order:
+        if known_order is not None:
+            if str(known_order.order_id) != str(order_id):
+                raise OrderNotFound(order_id)
+            order = known_order
+        else:
+            order = self._get(order_id)
         replayed = self._replayed(order, key=idempotency_key,
                                   target=OrderStatus.DELIVERED)
         if replayed is not None:
@@ -1056,13 +1062,29 @@ class OrderService:
         if order.status is not OrderStatus.EXECUTING:
             raise IllegalTransition(order_id, order.status, OrderStatus.DELIVERED)
         moment = self._now(now)
+        changes = {
+            "execution_ref": _require_str(execution_ref, "execution_ref")}
+        # A provisional refund-attention marker is not a money decision: if
+        # the externally verified effect is delivered, the debit stands and
+        # any uncertain refund record written before read-back is cleared.
+        # Only the attention state is cleared; pending/confirmed refunds keep
+        # their canonical money meaning.
+        attention_refund = (
+            order.refund is None
+            or (order.refund.status == "attention"
+                and order.refund.confirmed_at is None))
+        if (order.payment is not None
+                and order.financial_state is FinancialState.REFUND_ATTENTION
+                and attention_refund):
+            changes["financial_state"] = FinancialState.STARS_PAID
+            changes["refund"] = None
         return self._commit(
             order, OrderStatus.DELIVERED,
             expected_version=expected_version,
             idempotency_key=idempotency_key,
             reason="delivered",
             now=moment,
-            changes={"execution_ref": _require_str(execution_ref, "execution_ref")},
+            changes=changes,
         )
 
     def mark_failed(self, order_id: str, *, expected_version: int,

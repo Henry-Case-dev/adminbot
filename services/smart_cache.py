@@ -352,6 +352,74 @@ class SmartCache:
         """Запись маркера с явным TTL (24 h для MCA-22 C7)."""
         await self._write(key, payload, ttl_seconds)
 
+    async def _claim_once(self, db: aiosqlite.Connection, key: str,
+                          payload: str, ttl_seconds: int) -> bool:
+        """Атомарно занять ключ update-маркера (SQLite UPSERT с порогом TTL).
+
+        P0D-REPLY-DUPLICATION-QUALITY-01: старые check-then-mark два awaited
+        запроса могли оба увидеть miss и дважды обработать один Telegram
+        update (per-chat пул допускает >1 слота). Один SQL-оператор делает
+        проверку и запись атомарно; `WHERE smart_cache.created_at < cutoff`
+        оставляет конфликт без изменения для живого маркера (rowcount 0) и
+        заменяет протухший. Возврат True — ключ занят этим вызовом."""
+        now = time.monotonic()
+        cutoff = now - max(1, int(ttl_seconds))
+        cursor = await db.execute(
+            "INSERT INTO smart_cache (key, payload, created_at) "
+            "VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, "
+            "created_at = excluded.created_at "
+            "WHERE smart_cache.created_at < ?",
+            (key, payload, now, cutoff),
+        )
+        claimed = int(cursor.rowcount or 0) > 0
+        await cursor.close()
+        if claimed:
+            sweep_threshold = max(int(ttl_seconds), self._sweep_ttl())
+            await db.execute(
+                "DELETE FROM smart_cache WHERE created_at < ?",
+                (now - sweep_threshold,),
+            )
+            cursor = await db.execute(
+                "SELECT COUNT(*) AS c FROM smart_cache")
+            row = await cursor.fetchone()
+            limit = hot.get("limits.smart_cache_max_rows",
+                            settings.SMART_CACHE_MAX_ROWS)
+            if row["c"] > limit:
+                await db.execute(
+                    "DELETE FROM smart_cache WHERE key IN ("
+                    "SELECT key FROM smart_cache ORDER BY created_at ASC "
+                    "LIMIT ?)",
+                    (row["c"] - limit,),
+                )
+        await db.commit()
+        if claimed:
+            logger.info("smart cache: claimed | key=%s", key)
+        else:
+            logger.info("smart cache: claim hit | key=%s", key)
+        return claimed
+
+    async def claim_update_marker(self, key: str, payload: str, *,
+                                  ttl_seconds: int) -> bool:
+        """Занять update-маркер, только если он отсутствует/протух.
+
+        True — этот вызов первым получил право обработать update;
+        False — валидный маркер уже есть (повторная доставка). Fail-open:
+        недоступный кеш возвращает True, чтобы не блокировать диалог."""
+        db = await self._ensure_db()
+        if db is None:
+            return True
+        try:
+            result = await self._run_with_lock_retry(
+                lambda: self._claim_once(db, key, payload, ttl_seconds),
+                op_name="claim", key=key,
+                on_exhausted=lambda exc: True)
+            return bool(result)
+        except Exception:
+            logger.warning("smart cache: claim failed | key=%s", key,
+                           exc_info=True)
+            return True
+
     async def close(self) -> None:
         if self._db is not None:
             await self._db.close()

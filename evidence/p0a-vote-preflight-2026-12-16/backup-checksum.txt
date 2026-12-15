@@ -1,0 +1,4 @@
+e810230f76e7ecb502cee163fcc5b44a084aa9df2330cf3f24f023ee4a31a980  /var/www/admin_bot/backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db
+size_bytes=12863688704
+mtime_utc=2026-12-15T21:08:42Z
+mode=640 owner=adminbot:adminbot

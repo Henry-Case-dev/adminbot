@@ -697,6 +697,55 @@ async def _primary_attempt(llm, state: SupervisedCallState, *, messages,
             0.0, (time.perf_counter() - leg_started) * 1000.0)
 
 
+def _fallback_capability_denial(llm, base_url: str) -> str | None:
+    """Configured-purpose capability check for supervisor fallback/legacy."""
+    if not base_url:
+        return None
+    check = getattr(llm, "_chat_capability_denied", None)
+    if callable(check):
+        try:
+            reason = check(base_url)
+            if reason:
+                return str(reason)
+        except Exception:
+            pass
+    try:
+        from services import provider_routing as routing
+        extra = ()
+        try:
+            from services import model_slots as slots
+            extra = slots._chat_extra_endpoint_urls(slots._make_reader())
+        except Exception:
+            extra = ()
+        return routing.chat_capability_denial(
+            base_url, hot_get=None, extra_chat_urls=extra)
+    except Exception:
+        return None
+
+
+def _legacy_fallback_available(llm) -> tuple[bool, str]:
+    """Legacy `_fallback_base_url` is usable only if configured for chat.
+
+    An embeddings-only endpoint inherited from old LLM_FALLBACK_* must not be
+    used by supervised/legacy summary paths (P0-C F1).
+    """
+    if not bool(getattr(llm, "_fallback_active", False)):
+        return False, "fallback_not_configured"
+    check = getattr(llm, "_fallback_chat_allowed", None)
+    if callable(check):
+        try:
+            allowed, reason = check()
+            if not allowed:
+                return False, str(reason or "denied")
+        except Exception:
+            pass
+    base = str(getattr(llm, "_fallback_base_url", "") or "")
+    reason = _fallback_capability_denial(llm, base)
+    if reason:
+        return False, reason
+    return True, ""
+
+
 async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                             primary_exc, deadline: float,
                             chat_id=None, fallback_profile=None):
@@ -716,6 +765,14 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                    getattr(llm, "_fallback_model", "") or "")
     fb_key = getattr(fallback_profile, "api_key", None)
     fb_host = _provider_host(fb_base)
+    cap_denied = _fallback_capability_denial(llm, fb_base)
+    if cap_denied:
+        logger.warning(
+            "SUMMARY fallback skipped | op=%s | provider=%s | model=%s | "
+            "category=unsupported_capability | reason=%s",
+            state.operation, _provider_host(fb_base), fb_model, cap_denied)
+        state.reason = "fallback_unsupported_capability"
+        raise primary_exc from None
     required = _payload_tokens(payload.get("messages") or [])
     reserve = _reserve_for_operation(state.operation)
     state.state = STATE_FALLBACK
@@ -734,6 +791,55 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
     state.last_activity_at = time.monotonic()
     state.attempt_started_at = state.last_activity_at
     fallback_started = time.perf_counter()
+    # Acquire shared route/account circuit for the supervised fallback leg;
+    # the lease covers the whole 1+1 transport-retry loop so a transient first
+    # attempt still gets its bounded retry, while other roles fail fast.
+    lease = None
+    registry = getattr(llm, "_route_circuits", None)
+    if registry is not None:
+        try:
+            from services import provider_routing as routing
+            priority = routing.request_priority("summary", state.operation)
+            eff_key = fb_key
+            if eff_key is None:
+                cur_key = getattr(llm, "_current_fallback_key", None)
+                eff_key = cur_key() if callable(cur_key) else ""
+            decision, lease = registry.acquire(
+                base_url=fb_base, model=fb_model, api_key=eff_key,
+                purpose="chat", priority=priority)
+            if not decision.allowed:
+                from services.llm_client import (
+                    LLMBackgroundDeferredError, LLMCircuitOpenError, LLMError,
+                    _clone_llm_error,
+                )
+                if decision.reason == routing.CATEGORY_PRIORITY_DEFERRED:
+                    state.reason = "fallback_priority_deferred"
+                    raise LLMBackgroundDeferredError(
+                        "summary fallback deferred for interactive priority")
+                retry_after = float(decision.retry_after_seconds or 0.0)
+                if isinstance(decision.last_exception, LLMError):
+                    circuit_exc = _clone_llm_error(
+                        decision.last_exception, circuit_open=True,
+                        retry_after=retry_after)
+                else:
+                    circuit_exc = LLMCircuitOpenError(
+                        "summary fallback circuit open | "
+                        f"category={decision.last_category or 'unknown'} | "
+                        f"retry_after={retry_after:.1f}s")
+                    circuit_exc.error_category = (
+                        decision.last_category
+                        or routing.CATEGORY_CIRCUIT_OPEN)
+                circuit_exc.circuit_open = True
+                circuit_exc.retry_after_seconds = retry_after
+                logger.warning(
+                    "SUMMARY fallback circuit skip | op=%s | provider=%s | "
+                    "model=%s | category=circuit_open | last_category=%s | "
+                    "retry_after=%.1fs", state.operation,
+                    _provider_host(fb_base), fb_model,
+                    decision.last_category or "-", retry_after)
+                raise circuit_exc
+        except (OSError, RuntimeError, ValueError):
+            lease = None
     try:
         try:
             plan = await mc.replan_summary_capacity(
@@ -764,15 +870,16 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                 state.operation, required, plan.effective_context_window,
                 plan.reason)
             state.reason = "fallback_capacity_smaller"
+            if lease is not None:
+                lease.release()
+                lease = None
             raise primary_exc from None
         # Отправка: одна попытка + один transport-retry (никогда больше).
-        # Не-2xx статусы — НЕ транспорт (ретраятся только transport-ошибки,
-        # как и в первичной ноге: retry_statuses=()); классификация — та же.
+        # Не-2xx статусы — НЕ транспорт (ретраятся только transport-ошибки);
+        # классификация общая с llm_client (P0-C F2).
         from services.llm_client import (
-            LLMError,
-            LLMRateLimitError,
-            LLMServerError,
-            LLMAuthError,
+            LLMError, LLMTimeoutError, LLMTransportError,
+            provider_status_error, _response_body_text, _safe_exc_text,
         )
         last_exc: BaseException | None = None
         _log_transport_clock(messages=payload.get("messages") or (),
@@ -788,6 +895,8 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                         model=fb_model or None, api_key=fb_key)
                     if _accepts_kwarg(llm._post_fallback, "transport_stats"):
                         fb_kwargs["transport_stats"] = leg_stats
+                    if lease is not None:
+                        fb_kwargs["circuit_lease"] = lease
                     leg_attempted = True
                     response = await llm._post_fallback(payload, **fb_kwargs)
                 finally:
@@ -801,26 +910,59 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                 state.last_activity_at = time.monotonic()
                 status = getattr(response, "status_code", None)
                 if isinstance(status, int) and status >= 400:
-                    if status == 429:
-                        raise LLMRateLimitError(
-                            f"summary fallback rate limited (429)")
-                    if 500 <= status < 600:
-                        raise LLMServerError(
-                            f"summary fallback server error {status}")
-                    if status in (401, 403):
-                        raise LLMAuthError(
-                            f"summary fallback auth ({status})")
-                    raise LLMError(f"summary fallback HTTP {status}")
+                    build = getattr(llm, "_provider_status_error", None)
+                    if callable(build):
+                        err = build(
+                            status, response,
+                            url=f"{fb_base.rstrip('/')}/chat/completions",
+                            base_url=fb_base, model=fb_model)
+                    else:
+                        err = provider_status_error(
+                            status, body=_response_body_text(response),
+                            headers=getattr(response, "headers", None),
+                            url=f"{fb_base.rstrip('/')}/chat/completions",
+                            base_url=fb_base, model=fb_model)
+                    if lease is not None:
+                        lease.failure(
+                            category=str(getattr(err, "error_category", "") or
+                                         "unknown"),
+                            error=err,
+                            retry_after_seconds=getattr(
+                                err, "retry_after_seconds", None),
+                            account_wide=bool(getattr(
+                                err, "provider_account_wide", False)),
+                            error_code=str(getattr(err, "error_code", "") or ""))
+                    logger.warning(
+                        "SUMMARY fallback HTTP %d | op=%s | provider=%s | "
+                        "model=%s | category=%s | error_code=%s | "
+                        "retry_after=%s", int(status), state.operation,
+                        _provider_host(fb_base), fb_model,
+                        getattr(err, "error_category", "-"),
+                        getattr(err, "error_code", "") or "-",
+                        getattr(err, "retry_after_seconds", None))
+                    raise err
                 state.provider = fb_host or state.provider
                 state.model = fb_model or state.model
                 content, usage = await _parse_completion(
                     response, label="summary fallback")
+                if lease is not None:
+                    lease.success()
+                    lease = None
                 return content, usage, fb_model or None
             except LLMError:
                 raise            # статус-класс — без transport-ретрая
             except (asyncio.TimeoutError,) as exc:
                 last_exc = exc
                 state.last_activity_at = time.monotonic()
+                err_to = LLMTimeoutError(
+                    f"summary fallback attempt timed out: op={state.operation}")
+                err_to.retryable = True
+                if lease is not None:
+                    if http_i + 1 < FALLBACK_MAX_HTTP:
+                        lease.observe_transient(
+                            category="timeout", error=err_to)
+                    else:
+                        lease.failure(category="timeout", error=err_to)
                 if http_i + 1 < FALLBACK_MAX_HTTP:
                     continue
                 break
@@ -829,12 +971,23 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                 state.last_activity_at = time.monotonic()
                 transport_retryable = isinstance(
                     exc, _transport_error_classes())
+                err_tr = LLMTransportError(
+                    f"summary fallback transport error: "
+                    f"{_safe_exc_text(exc)}")
+                err_tr.retryable = True
+                if lease is not None:
+                    if transport_retryable and http_i + 1 < FALLBACK_MAX_HTTP:
+                        lease.observe_transient(
+                            category="transient_transport", error=err_tr)
+                    else:
+                        lease.failure(
+                            category="transient_transport", error=err_tr,
+                            account_wide=False)
                 if transport_retryable and http_i + 1 < FALLBACK_MAX_HTTP:
                     continue
                 break
         state.reason = state.reason or "fallback_failed"
         if isinstance(last_exc, asyncio.TimeoutError):
-            from services.llm_client import LLMTimeoutError
             raise LLMTimeoutError(
                 f"summary fallback attempt timed out: op={state.operation}"
             ) from last_exc
@@ -844,6 +997,8 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
     finally:
         state.fallback_ms = max(
             0.0, (time.perf_counter() - fallback_started) * 1000.0)
+        if lease is not None and not lease.closed:
+            lease.release()
 
 
 def _transport_error_classes() -> tuple:
@@ -1113,8 +1268,22 @@ async def execute_supervised(llm, *, messages, operation: str,
     _emit_activity(state, correlation_id, chat_id=chat_id, outcome="failed",
                    level="WARN", reason_code=state.reason,
                    counts={**_breakdown_counts(state), "phase": "primary"})
-    legacy_fallback_active = (fallback_profile is None and
-                              bool(getattr(llm, "_fallback_active", False)))
+    legacy_fallback_active = False
+    legacy_fallback_denied = ""
+    if fallback_profile is None:
+        legacy_allowed, legacy_reason = _legacy_fallback_available(llm)
+        legacy_fallback_active = bool(legacy_allowed)
+        if not legacy_allowed and bool(
+                getattr(llm, "_fallback_active", False)):
+            legacy_fallback_denied = str(legacy_reason or "denied")
+            logger.warning(
+                "SUMMARY supervisor: legacy fallback skipped | op=%s | "
+                "provider=%s | model=%s | category=unsupported_capability | "
+                "reason=%s", state.operation,
+                _provider_host(str(getattr(
+                    llm, "_fallback_base_url", "") or "")),
+                str(getattr(llm, "_fallback_model", "") or "-"),
+                legacy_fallback_denied)
     active = bool(fallback_profile or legacy_fallback_active)
     has_fallback = hasattr(llm, "_post_fallback")
     if not active or not has_fallback:
@@ -1254,10 +1423,19 @@ def _reason_of(exc: BaseException) -> str:
     if _is_timeout_exc(exc):
         return "timeout"
     name = type(exc).__name__
+    category = str(getattr(exc, "error_category", "") or "")
+    if category == "insufficient_user_quota":
+        return "quota_exhausted"
+    if category == "insufficient_balance":
+        return "provider_unavailable"
     return {
         "LLMRateLimitError": "rate_limit",
         "LLMServerError": "provider_unavailable",
         "LLMAuthError": "auth_failed",
+        "LLMQuotaError": "quota_exhausted",
+        "LLMBalanceError": "provider_unavailable",
+        "LLMCircuitOpenError": "provider_unavailable",
+        "LLMUnsupportedCapabilityError": "provider_unavailable",
     }.get(name, "provider_unavailable")
 
 

@@ -21,6 +21,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -651,8 +652,17 @@ class StoreSlotPort:
         reader = getattr(self._store, "active_slot_orders", None)
         if reader is None:
             return SlotState(False, None, "slot_store_unavailable")
+        # Targeted read-only projection without event/idempotency hydration;
+        # off the event loop so a large shop history cannot stall intake.
+        try:
+            try:
+                orders = await asyncio.to_thread(reader, hydrate_meta=False)
+            except TypeError:
+                orders = await asyncio.to_thread(reader)
+        except Exception:      # noqa: BLE001 — read failure is not free slot
+            return SlotState(False, None, "slot_store_unavailable")
         occupied_until: datetime | None = None
-        for order in reader():
+        for order in orders:
             if order.order_id == exclude_order_id or order.quote is None:
                 continue
             spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)

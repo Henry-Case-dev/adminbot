@@ -1,0 +1,170 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 81%]
+.............FFF                                                         [100%]
+=================================== FAILURES ===================================
+__________ test_all_legs_down_saves_text_only_then_recovers_backfill ___________
+
+vec_db = <services.database.DatabaseService object at 0x78d928888320>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78d9288d8cb0>
+
+    @pytest.mark.asyncio
+    async def test_all_legs_down_saves_text_only_then_recovers_backfill(
+            vec_db, monkeypatch):
+        """DoD A: все три ноги 503 → факты в FTS/source без векторов; после
+        восстановления backfill пишет векторы, повторный backfill идемпотентен."""
+        _three_slots(monkeypatch)
+        # cooldown 0 → следующий logical request снова пробует primary уже в
+        # этом тесте (роутинг/парковка проверены отдельными тестами выше).
+        monkeypatch.setattr(ecp, "_PROVIDER_UNAVAILABLE_COOLDOWN_S", 0.0)
+        facts = json.dumps([
+            {"subject": "s0", "predicate": "p", "object": "o0"},
+            {"subject": "s1", "predicate": "p", "object": "o1"},
+        ], ensure_ascii=False)
+        llm = FactsRecordingLLM(facts, script=["server_error"] * 10)
+        memory = MemoryManager(vec_db, llm)
+        memory._vec_available = True
+        memory._vec_int8 = False
+        memory._vec_dim = 4
+    
+        await memory.memorize_facts(-100, "текст", "web_content")
+    
+        # Все три независимые ноги попробованы (batch breaker: второй факт
+        # batch уже не ходит в сеть), текст сохранён, вектора нет.
+>       assert [c["key"] for c in llm.calls] == ["k-primary", "k-fb1", "k-fb2"]
+E       AssertionError: assert [] == ['k-primary',...fb1', 'k-fb2']
+E         
+E         Right contains 3 more items, first extra item: 'k-primary'
+E         Use -v to get more diff
+
+tests/test_p0_embed_503_failover.py:567: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797374508 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=-100 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
+ERROR    services.summary_memory:summary_memory.py:4689 graphrag memorize: unexpected failure | chat_id=-100 | source=web_content
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4665, in memorize_facts
+    result = await self._memorize_facts_inner(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4788, in _memorize_facts_inner
+    raw = await self._extract_facts(tail)   # Epic 47 (D188): bounded-повтор
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4736, in _extract_facts
+    return await self.llm.generate([
+                 ^^^^^^^^^^^^^^^^^^^
+TypeError: FactsRecordingLLM.generate() got an unexpected keyword argument 'role'
+______ test_alternatives_unusable_text_only_without_repeated_primary_503 _______
+
+vec_db = <services.database.DatabaseService object at 0x78d9288dbec0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78d9288d99a0>
+
+    @pytest.mark.asyncio
+    async def test_alternatives_unusable_text_only_without_repeated_primary_503(
+            vec_db, monkeypatch):
+        """POSTDEPLOY DoD: primary 503 + альтернативы непригодны → один HTTP-вызов,
+        факты text-only/FTS, повторная операция в пределах cooldown не бьёт
+        отказавший endpoint (честная деградация без спина)."""
+        _three_slots(monkeypatch)
+        _unusable_alternatives()
+        facts = json.dumps([
+            {"subject": "u0", "predicate": "p", "object": "o0"},
+            {"subject": "u1", "predicate": "p", "object": "o1"},
+        ], ensure_ascii=False)
+        llm = FactsRecordingLLM(facts, script=["server_error"] * 10)
+        memory = MemoryManager(vec_db, llm)
+        memory._vec_available = True
+        memory._vec_int8 = False
+        memory._vec_dim = 4
+    
+        await memory.memorize_facts(-100, "текст", "web_content")
+    
+>       assert [c["key"] for c in llm.calls] == ["k-primary"]
+E       AssertionError: assert [] == ['k-primary']
+E         
+E         Right contains one more item: 'k-primary'
+E         Use -v to get more diff
+
+tests/test_p0_embed_503_failover.py:604: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797374509 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=-100 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
+ERROR    services.summary_memory:summary_memory.py:4689 graphrag memorize: unexpected failure | chat_id=-100 | source=web_content
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4665, in memorize_facts
+    result = await self._memorize_facts_inner(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4788, in _memorize_facts_inner
+    raw = await self._extract_facts(tail)   # Epic 47 (D188): bounded-повтор
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4736, in _extract_facts
+    return await self.llm.generate([
+                 ^^^^^^^^^^^^^^^^^^^
+TypeError: FactsRecordingLLM.generate() got an unexpected keyword argument 'role'
+___________ test_group_probe_backfill_writes_vector_and_clears_group ___________
+
+vec_db = <services.database.DatabaseService object at 0x78d9288c9bb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78d9286e77d0>
+
+    @pytest.mark.asyncio
+    async def test_group_probe_backfill_writes_vector_and_clears_group(
+            vec_db, monkeypatch):
+        """Прод-сценарий: primary 503, Google-группы spend-parked до «00:05Z»,
+        но live Google 200. P2-backfill делает ровно одну пробу → fallback
+        обслуживает, вектор записан, группа снята с парковки; повтор идемпотентен."""
+        _three_slots(monkeypatch, _PROD_LABELS)
+        for group in ("google_free_1", "google_free_2"):
+            await _park_group_spend(group)
+        # Существующий route-gate должен допустить fallback по MSI (same model +
+        # dims): active generation уже существует (иначе запись справедливо
+        # text-only — это НЕ дефект probe, а identity-гейт).
+        ecp.reset_compat_state()
+        await vec_db.ensure_embedding_generation(
+            "graph_facts_vec", "probe-gateway-fp",
+            provider="generativelanguage.test", model=PRIMARY_MODEL, dims=4,
+            preprocessing_version=EMBEDDING_PREPROCESSING_VERSION,
+            endpoint_fingerprint="test-endpoint", activate=True,
+            config_revision=None)
+        facts = json.dumps([
+            {"subject": "g0", "predicate": "p", "object": "o0"},
+            {"subject": "g1", "predicate": "p", "object": "o1"},
+        ], ensure_ascii=False)
+        llm = FactsRecordingLLM(facts, script=["server_error", "ok"])
+        memory = MemoryManager(vec_db, llm)
+        memory._vec_available = True
+        memory._vec_int8 = False
+        memory._vec_dim = 4
+    
+        # P1-запись: primary 503, fallback cooldown уважается → text-only.
+        await memory.memorize_facts(-100, "текст", "web_content")
+>       assert [c["key"] for c in llm.calls] == ["k-primary"]
+E       AssertionError: assert [] == ['k-primary']
+E         
+E         Right contains one more item: 'k-primary'
+E         Use -v to get more diff
+
+tests/test_p0_embed_503_failover.py:649: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    services.mca_events:mca_events.py:734 mca_event=FACTS_EXTRACT | ts=1797374509 | event_name=FACTS_EXTRACT | outcome=failed | level=ERROR | component=facts | chat_id=-100 | stage=extract | duration_ms=0 | error_json={"type": "TypeError"}
+ERROR    services.summary_memory:summary_memory.py:4689 graphrag memorize: unexpected failure | chat_id=-100 | source=web_content
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4665, in memorize_facts
+    result = await self._memorize_facts_inner(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4788, in _memorize_facts_inner
+    raw = await self._extract_facts(tail)   # Epic 47 (D188): bounded-повтор
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/P0-RELEASE-INTEGRATION-01/services/summary_memory.py", line 4736, in _extract_facts
+    return await self.llm.generate([
+                 ^^^^^^^^^^^^^^^^^^^
+TypeError: FactsRecordingLLM.generate() got an unexpected keyword argument 'role'
+=============================== warnings summary ===============================
+tests/test_embedding_control_plane_asap4.py::test_v23_migration_additive_idempotent
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_embed_503_failover.py::test_all_legs_down_saves_text_only_then_recovers_backfill
+FAILED tests/test_p0_embed_503_failover.py::test_alternatives_unusable_text_only_without_repeated_primary_503
+FAILED tests/test_p0_embed_503_failover.py::test_group_probe_backfill_writes_vector_and_clears_group
+3 failed, 85 passed, 1 warning in 18.38s

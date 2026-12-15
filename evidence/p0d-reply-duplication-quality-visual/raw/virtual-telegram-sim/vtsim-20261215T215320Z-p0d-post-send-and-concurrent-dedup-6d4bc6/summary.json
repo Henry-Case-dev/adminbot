@@ -1,0 +1,10 @@
+{
+  "checks": 10,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T21:53:21.257+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+  "scenario": "p0d-post-send-and-concurrent-dedup",
+  "verdict": "PASS"
+}

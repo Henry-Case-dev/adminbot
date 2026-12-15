@@ -1,0 +1,515 @@
+{
+  "task": "P0A-VOTE-PREFLIGHT-BACKUP-01",
+  "kind": "production_read_only_preflight_snapshot",
+  "generated_at_utc": "2026-12-15T21:25:09Z",
+  "snapshot_time_utc": {
+    "db_query": "2026-12-15T21:23:48Z",
+    "telegram_get_chat": "2026-12-15T21:23:49Z",
+    "host_check": "2026-12-15T21:25:09Z"
+  },
+  "scope": {
+    "production_host": "vps159032-gqg",
+    "production_root": "/var/www/admin_bot",
+    "production_operation": "read-only inspection and creation of one consistent SQLite backup; no restart, no migration, no vote/order/payment mutation, no old backup deletion",
+    "privacy": "sanitized; no secrets, no credentials, no message text, no question/proposal/personality text, no target username"
+  },
+  "deployed": {
+    "git_head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "git_branch": "release/2.58.350-lp-fixes",
+    "git_commit_time_utc": "2026-12-14T23:39:56+00:00",
+    "git_subject": "evidence(release): record 2.58.350 candidate, merges, checks and rollback plan",
+    "origin": "https://github.com/Henry-Case-dev/adminbot",
+    "remote_ref_verified": {
+      "ref": "refs/heads/release/2.58.350-lp-fixes",
+      "sha": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d"
+    },
+    "app_version": "2.58.350",
+    "healthz": {
+      "url": "http://127.0.0.1:8000/healthz",
+      "http_status": 200,
+      "body": {"status": "ok", "version": "2.58.350"}
+    },
+    "systemd": {
+      "unit": "admin_bot",
+      "active_state": "active",
+      "sub_state": "running",
+      "main_pid": 4030434,
+      "exec_main_start_timestamp": "2026-12-15T00:43:57Z",
+      "n_restarts": 0
+    },
+    "processes": {
+      "bot_process_count": 1,
+      "command": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+    },
+    "production_worktrees": [
+      {
+        "path": "/var/www/admin_bot",
+        "head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+        "branch": "release/2.58.350-lp-fixes"
+      }
+    ],
+    "production_git_dirty_check": {
+      "tracked_diff_files": 0,
+      "untracked_count": 4,
+      "untracked_names": [".cache/", "Advanced", "App", "Apps"],
+      "note": "pre-existing untracked entries; not touched by this task"
+    },
+    "owner_directive_reconciliation": {
+      "reported_deployed_2_58_350_960994a0f": true,
+      "master_817d1927_assumed_current": false,
+      "note": "production is on release branch release/2.58.350-lp-fixes at 960994a0f, not master 817d1927"
+    }
+  },
+  "database": {
+    "path": "/var/www/admin_bot/local_database.db",
+    "journal_mode": "wal",
+    "user_version": 64,
+    "schema_migrations": {
+      "row_count": 53,
+      "max_version": 64,
+      "latest": {"version": 64, "name": "directive_event_content_v64", "applied_at_utc": "2026-12-14T18:31:28Z"},
+      "recent": [
+        {"version": 64, "name": "directive_event_content_v64", "applied_at_utc": "2026-12-14T18:31:28Z"},
+        {"version": 63, "name": "obligations_effect_journal_v63", "applied_at_utc": "2026-12-07T00:34:33Z"},
+        {"version": 62, "name": "obligations_v62", "applied_at_utc": "2026-12-07T00:34:33Z"},
+        {"version": 61, "name": "shop_panel_windows_v61", "applied_at_utc": "2026-12-05T00:49:12Z"},
+        {"version": 60, "name": "shop_vote_policy_v60", "applied_at_utc": "2026-12-04T20:39:34Z"},
+        {"version": 59, "name": "shop_claims_v59", "applied_at_utc": "2026-12-03T00:21:11Z"},
+        {"version": 58, "name": "shop_panel_drafts_v58", "applied_at_utc": "2026-12-02T22:06:58Z"}
+      ]
+    },
+    "shop_schema_version_code_constant": 55,
+    "schema_objects": {"tables": 170, "indexes": 306, "triggers": 6},
+    "schema_signature_sha256": "c57a9e0aee6d7e5cb436e4349b8a53a3e8e7fc9ecc337ee196f1ceabf237a763",
+    "files_at_21_03_43Z": {
+      "local_database.db": {"size_bytes": 12863262720, "mode": "640"},
+      "local_database.db-wal": {"size_bytes": 22289232},
+      "local_database.db-shm": {"size_bytes": 65536}
+    },
+    "read_method": "sqlite3 URI file:/var/www/admin_bot/local_database.db?mode=ro with PRAGMA query_only=ON",
+    "no_migrations_or_schema_changes": true
+  },
+  "active_vote": {
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "kind": "moderation",
+    "revision": 1,
+    "state": "open",
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "buyer_initiator_user_id": 5885953495,
+    "owner_user_id": 468142125,
+    "initiator_is_owner": false,
+    "target_user_id": 479167456,
+    "action": {
+      "capability": "ban",
+      "indefinite": true,
+      "duration_seconds": null,
+      "completion_condition": "permanent",
+      "starts_at": "on_apply",
+      "target_scope": "member",
+      "cadence": 1
+    },
+    "authorization_and_payment": {
+      "financial_state": "admin_bypass",
+      "authorization_source": "admin_bypass",
+      "authorization_ref_masked": "admin_bypass:<nonce redacted>",
+      "grant_source_kind": "admin_free",
+      "grant_authorization_source": "admin_bypass",
+      "grant_capabilities": ["shop_moderation_action"],
+      "grant_state": "active",
+      "grant_expires_at": null,
+      "grant_max_uses": null,
+      "grant_usage_consumed_once": true,
+      "grant_usage_action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+      "grant_usage_used_at_utc": "2026-12-15T18:07:16Z",
+      "payment_charge_id": null,
+      "list_price_xtr": 5000,
+      "actual_price_xtr": 0,
+      "payable_price_xtr": 0,
+      "effective_price_xtr": 5000,
+      "price_xtr": 0,
+      "duration_seconds": 0,
+      "indefinite": true,
+      "pricing_revision": "fe2da8c2ada900e8",
+      "currency": "XTR",
+      "tier_id": "tier-1-mxc11mkn",
+      "tier_mode": "tiers",
+      "quote_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "quote_revision": 1,
+      "quote_frozen_at": "2026-12-15T18:07:16.771432+00:00"
+    },
+    "policy": {
+      "schema": "vote_policy/v1",
+      "policy_schema_version": 60,
+      "policy_id": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "revision": 1,
+      "decision_mode": "poll",
+      "single_rule": true,
+      "approval": {"numerator": 1, "denominator": 2, "comparison": "strictly_greater"},
+      "quorum": 0,
+      "required_quorum": 0,
+      "small_chat": {"applied": false, "reason": ""},
+      "poll": {"duration_seconds": 43200, "early_completion": false, "minimum_open_seconds": 0},
+      "validity_seconds": 0,
+      "participation": {
+        "bots_included": false,
+        "initiator_can_vote": true,
+        "target_can_vote": true
+      },
+      "planner": {"mode": "server_deterministic", "attempts": 0, "fallback_used": false},
+      "effect": {
+        "capability": "ban",
+        "indefinite": true,
+        "duration_seconds": null,
+        "completion_condition": "permanent",
+        "starts_at": "on_apply",
+        "target_scope": "member"
+      }
+    },
+    "eligibility_semantics_from_deployed_contract": {
+      "rule": "member_at_tally_and_not_joined_after_start",
+      "source": "telegram_get_chat_member_and_join_events",
+      "bots_allowed": false,
+      "owner_allowed": true,
+      "administrator_allowed": true,
+      "initiator_allowed": true,
+      "target_allowed": true,
+      "member_statuses_counted": ["creator", "administrator", "member", "restricted with is_member=true"],
+      "joined_after_start_excluded_if_durable_join_event": true,
+      "leave_before_tally_invalidates": true,
+      "outcome_rule": "yes > no required; tie is not victory; no_votes distinct; no quorum/threshold"
+    },
+    "time": {
+      "opens_at_utc": "2026-12-15T18:07:17Z",
+      "closes_at_absolute_deadline_utc": "2026-12-16T06:07:17Z",
+      "duration_seconds": 43200,
+      "created_at_utc": "2026-12-15T18:07:17Z",
+      "vote_row_updated_at_utc": "2026-12-15T18:07:17Z",
+      "last_ballot_update_utc": "2026-12-15T21:06:34Z"
+    },
+    "telegram_ui": {
+      "poll_id": "5262750125029070022",
+      "message_id": 1283731,
+      "pinned_message_id": 1283731,
+      "control_message_id": 1283733,
+      "notification_outbox": {"table": "shop_vote_notifications", "rows_for_vote": 0, "note": "native-pin-only path since 2.58.336; retired table empty"},
+      "live_get_chat_at_utc": "2026-12-15T21:23:49Z",
+      "live_chat_type": "supergroup",
+      "live_pinned_message_id": 1283731,
+      "live_pinned_message_has_poll": true,
+      "live_poll": {
+        "id": "5262750125029070022",
+        "is_closed": false,
+        "type": "regular",
+        "allows_multiple_answers": false,
+        "options": ["За", "Против"],
+        "total_voter_count": 24,
+        "option_voter_counts": [14, 10]
+      },
+      "persisted_ui_consistency": "persisted message_id/pinned_message_id match live pinned poll message; poll id matches; poll options and open state match; control_message_id persisted at 1283733"
+    },
+    "ballots_persisted_at_21_23_48Z": {
+      "rows_total": 23,
+      "distinct_voters": 23,
+      "composition_by_option_ids": {"[0]": 12, "[1]": 10, "[]": 1},
+      "mapping": {"[0]": "За", "[1]": "Против", "[]": "retracted/empty"},
+      "counted_nonempty": 22,
+      "first_cast_min_utc": "2026-12-15T18:07:19Z",
+      "last_update_utc": "2026-12-15T21:06:34Z"
+    },
+    "live_vs_persisted_observation": {
+      "native_total": 24,
+      "native_option_counts": [14, 10],
+      "persisted_nonempty": 22,
+      "persisted_option_counts": [12, 10],
+      "delta": {"total": 2, "option_0_yes": 2, "option_1_no": 0},
+      "correlated_log_events": [
+        {
+          "at_utc": "2026-12-15T18:14:19.134Z",
+          "component": "services.shop_votes",
+          "message": "[shop-vote-store] begin immediate failed | attempt=3 | busy_timeout_ms=5000 | error=database is locked",
+          "aiogram_update_id": 873352897,
+          "result": "aiogram.event ERROR: OperationalError: database is locked while processing update"
+        },
+        {
+          "at_utc": "2026-12-15T19:47:01.477Z",
+          "component": "services.shop_votes",
+          "message": "[shop-vote-store] begin immediate failed | attempt=3 | busy_timeout_ms=5000 | error=database is locked",
+          "aiogram_update_id": 873353237,
+          "result": "aiogram.event ERROR: OperationalError: database is locked while processing update"
+        }
+      ],
+      "interpretation": "Observed 2 persisted-vs-native missing yes votes correlate with 2 failed poll_answer updates caused by SQLite lock; not modified by this preflight; snapshots are time-bound and natural new votes may continue to arrive"
+    },
+    "lifecycle_and_effect": {
+      "result_json": {},
+      "execution_ref": "",
+      "failure_reason": "",
+      "obligation_id": null,
+      "valid_until": null,
+      "role_until": null,
+      "notified_at": null,
+      "reminded_at": null,
+      "vote_events": [
+        {"event_id": 289, "at_utc": "2026-12-15T18:07:17Z", "actor": "system", "action": "poll_pinned", "detail": "message=1283731"},
+        {"event_id": 290, "at_utc": "2026-12-15T18:07:17Z", "actor": "system", "action": "published", "detail": "poll=5262750125029070022 message=1283731"}
+      ],
+      "effect_state": "not_applied; vote still open, no obligation_effects row for this vote",
+      "lease_or_attempt_fields_on_vote": "none persisted on shop_votes for this open vote"
+    },
+    "order": {
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "product_key": "moderation",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1002661910336,
+      "origin_chat_id": -1002661910336,
+      "status": "executing",
+      "financial_state": "admin_bypass",
+      "draft_revision": 1,
+      "version": 6,
+      "payment_charge_id": null,
+      "execution_ref": "pending:235506abaff844579b648dc51417decb",
+      "failure_reason": null,
+      "reservation_until": null,
+      "created_at_utc": "2026-12-15T18:07:16.771432+00:00",
+      "updated_at_utc": "2026-12-15T18:07:17.580964+00:00",
+      "obligation_id": null
+    },
+    "order_events": [
+      {"event_id": 2969, "from": "draft", "to": "draft", "at_utc": "2026-12-15T18:07:16.771432+00:00", "reason": "created"},
+      {"event_id": 2971, "from": "draft", "to": "quoted", "at_utc": "2026-12-15T18:07:16.771432+00:00", "reason": "quote_frozen", "idempotency_key": "shop-quote:ad403a76eb6b7b47a2e2425df4504098"},
+      {"event_id": 2974, "from": "quoted", "to": "awaiting_payment", "at_utc": "2026-12-15T18:07:16.771432+00:00", "reason": "checkout_started", "idempotency_key": "shop-checkout:ad403a76eb6b7b47a2e2425df4504098"},
+      {"event_id": 2978, "from": "awaiting_payment", "to": "authorized_unpaid", "at_utc": "2026-12-15T18:07:16.771432+00:00", "reason": "free_authorization:admin_bypass", "idempotency_key": "shop-free:ad403a76eb6b7b47a2e2425df4504098"},
+      {"event_id": 2983, "from": "authorized_unpaid", "to": "authorized_unpaid", "at_utc": "2026-12-15T18:07:16.790753+00:00", "reason": "execution_enqueued", "idempotency_key": "execution:fe91ae25817d45fab89b6dd6cf50e0f3"},
+      {"event_id": 2989, "from": "authorized_unpaid", "to": "executing", "at_utc": "2026-12-15T18:07:16.930795+00:00", "reason": "execution_started", "idempotency_key": "shop-exec-start:ad403a76eb6b7b47a2e2425df4504098:fe91ae25817d45fab89b6dd6cf50e0f3"},
+      {"event_id": 2996, "from": "executing", "to": "executing", "at_utc": "2026-12-15T18:07:17.580964+00:00", "reason": "execution_enqueued", "idempotency_key": "shop-pending:ad403a76eb6b7b47a2e2425df4504098"}
+    ],
+    "shop_idempotency_keys": [
+      "shop-quote:ad403a76eb6b7b47a2e2425df4504098",
+      "shop-checkout:ad403a76eb6b7b47a2e2425df4504098",
+      "shop-free:ad403a76eb6b7b47a2e2425df4504098",
+      "execution:fe91ae25817d45fab89b6dd6cf50e0f3",
+      "shop-exec-start:ad403a76eb6b7b47a2e2425df4504098:fe91ae25817d45fab89b6dd6cf50e0f3",
+      "shop-pending:ad403a76eb6b7b47a2e2425df4504098"
+    ],
+    "service_claim": {
+      "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+      "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "mode": "shared",
+      "state": "pending",
+      "protected": 1,
+      "active_until": 0,
+      "release_reason": ""
+    },
+    "shop_task_job": {
+      "job_id": "fe91ae25817d45fab89b6dd6cf50e0f3",
+      "owner": "shop",
+      "kind": "shop_order_execute",
+      "status": "completed",
+      "reason_code": "effect_pending",
+      "updated_at_utc": "2026-12-15T18:07:17Z"
+    }
+  },
+  "other_active_and_pending_obligations": {
+    "shop_orders": {
+      "status_counts": {"delivered": 48, "cancelled": 38, "executing": 1},
+      "active_nonterminal": [
+        {"order_id": "ad403a76eb6b7b47a2e2425df4504098", "product_key": "moderation", "chat_id": -1002661910336, "status": "executing", "financial_state": "admin_bypass", "execution_ref": "pending:235506abaff844579b648dc51417decb"}
+      ]
+    },
+    "action_directives": {
+      "state_counts": {"completed": 38, "expired": 14, "cancelled": 10, "failed": 2, "active": 1},
+      "active": [
+        {
+          "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+          "owner_user_id": 5885953495,
+          "chat_id": -1002661910336,
+          "scope_key": "chat:-1002661910336",
+          "source_kind": "shop_order",
+          "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+          "revision": 1,
+          "generation": 1,
+          "state": "active",
+          "grant_id": "ag1_b4f4d8827c7742f893dbecf121e178c2",
+          "obligation_id": "ob1_3223b3ec004b48b692174672da15f98e",
+          "run_count": 0,
+          "completed_steps": 0,
+          "starts_at": null,
+          "next_due_at_utc": "2026-12-22T05:39:15Z",
+          "expires_at_utc": "2026-12-22T05:39:15Z",
+          "indefinite": false,
+          "effect_state": "none",
+          "reconcile_state": "none",
+          "created_at_utc": "2026-12-15T05:39:15Z",
+          "updated_at_utc": "2026-12-15T05:39:15Z",
+          "note": "active temporary personality directive; preserve through rollout/rollback"
+        }
+      ]
+    },
+    "shop_service_claims": {
+      "state_mode_counts": {
+        "held_exclusive": 3,
+        "pending_shared": 1,
+        "released_exclusive": 7,
+        "released_shared": 1
+      },
+      "live_held_or_pending": [
+        {"resource_key": "moderation.decision:chat:-1002661910336:target:479167456", "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098", "mode": "shared", "state": "pending", "protected": 1, "active_until": 0},
+        {"resource_key": "personality.core:chat:-1002661910336", "holder_order_id": "7127c0eddfe29aebee9852b30ee96dfd", "mode": "exclusive", "state": "held", "protected": 0, "active_until": 1797917954, "active_until_utc": "2026-12-22T05:39:14Z"},
+        {"resource_key": "personality.core:chat:5885953495", "holder_order_id": "5bdaa62e4388279b278022e23275710e", "mode": "exclusive", "state": "held", "protected": 0, "active_until": 1797367976, "active_until_utc": "2026-12-15T20:52:56Z"},
+        {"resource_key": "personality.core:chat:-1005778012842", "holder_order_id": "36d5ab8e328a48019aabb690a30f7ee6", "mode": "exclusive", "state": "held", "protected": 0, "active_until": 1796645013, "active_until_utc": "2026-12-07T12:03:33Z"}
+      ],
+      "note": "held rows reported as stored; no cleanup or state change performed"
+    },
+    "moderation_restrictions": {
+      "shop_moderation_rules_rows": 0,
+      "action_control_state_rows": 0,
+      "action_control_audit_rows": 0,
+      "emergency_stop_scopes": [],
+      "obligation_effects_state_counts": {
+        "superseded_moderation_resource": 11,
+        "applied_directive_step": 3,
+        "reverted_mute": 3,
+        "reverted_unmute": 3,
+        "superseded_mute": 3,
+        "applied_kick": 2
+      },
+      "active_obligation_effects_pending_or_unknown": 0,
+      "applied_kick_effects_historical": [
+        {"resource_key": "moderation:-1002661910336:42115912:kick", "applied_at_utc": "2026-12-09T11:50:39Z"},
+        {"resource_key": "moderation:-1002661910336:9191771888:kick", "applied_at_utc": "2026-12-09T09:20:24Z"}
+      ],
+      "note": "no active mute/ban obligation effect found; all mutes reverted or superseded; active vote ban is not yet decided"
+    },
+    "checkouts_and_panels": {
+      "shop_checkout_sessions_states": {"cancelled": 63, "expired": 17, "purchased": 47},
+      "shop_checkout_sessions_active_nonterminal": [],
+      "shop_panel_windows_rows": 0,
+      "shop_panel_drafts_nonterminal_unsuperseded": 0,
+      "shop_replacements_states": {"restored": 1}
+    },
+    "task_jobs": {
+      "total_rows": 151855,
+      "nonterminal_or_paused": [
+        {"owner": "lp11b", "kind": "memory.topics.consolidate", "status": "paused", "reason_code": "topic_consolidation_partial", "count": 9, "attempts_range": [1, 2], "max_attempts": 3}
+      ],
+      "running_or_queued": [],
+      "sample_note": "at 21:05Z transient running rows mca16 experience.review and asap8b01 initiative.observe were observed; both completed by 21:20Z; no shop/moderation task job pending"
+    }
+  },
+  "provider_config_summary": {
+    "pg_bot_settings_rows": 588,
+    "categories": {"content": 7, "flags": 111, "keys": 21, "limits": 262, "memory": 44, "models": 71, "prompts": 29, "reactions": 39, "temporal": 4},
+    "flags_selected": {
+      "budgets_enabled": false,
+      "initiative_enabled": true,
+      "summary_hybrid_l2_enabled": true
+    },
+    "text_routing_effective": {
+      "answers": [
+        {"name": "answers.primary", "provider": "nanogpt", "base_url": "https://nano-gpt.com/api/v1", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "source": "config", "configured": true},
+        {"name": "answers.reserve", "provider": "apinet", "base_url": "https://apinet.cloud/v1", "model": "deepseek-v4.1-flash", "source": "code", "configured": true}
+      ],
+      "service": [
+        {"name": "service.primary", "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1", "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "source": "service", "configured": true},
+        {"name": "answers.primary", "provider": "nanogpt", "base_url": "https://nano-gpt.com/api/v1", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "source": "answers", "configured": true},
+        {"name": "answers.reserve", "provider": "apinet", "base_url": "https://apinet.cloud/v1", "model": "deepseek-v4.1-flash", "source": "answers", "configured": true}
+      ],
+      "task_overrides_own_primary_answers_primary": ["direct.l1", "factcheck.analysis", "search.rerank", "summary.l1"],
+      "text_connections": [],
+      "observation": "APINet chat fallback URL/model is configured in models.llm_fallback_base_url/models.llm_fallback_model and appears in effective answers/service reserve chains; fact recorded for P0-C, no config edited here"
+    },
+    "embeddings": {
+      "primary_base_url": "https://api.nano-gpt.com/api/v1",
+      "primary_model": "gemini-embedding-001",
+      "dim": 3072,
+      "fallback1_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "fallback1_model": "gemini-embedding-001",
+      "fallback2_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "fallback2_model": "gemini-embedding-001",
+      "keys_present": true
+    },
+    "vision": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "api_type": "openai_compatible"
+    },
+    "image": {"base_url": "https://nano-gpt.com/api/v1", "model": "qwen-image-3-pro"},
+    "keys_presence_only": {
+      "keys.llm_api_key": true,
+      "keys.llm_fallback_api_key": true,
+      "keys.service_primary_api_key": true,
+      "keys.openrouter_api_key": true,
+      "keys.embedding_api_key": true,
+      "keys.embedding_fallback_api_key": true,
+      "keys.embedding_fallback_api_key_2": true,
+      "keys.vision_api_key": true,
+      "keys.groq_api_key": true,
+      "keys.exa_api_key": true,
+      "keys.tavily_api_key": true,
+      "keys.image_api_key": true,
+      "keys.youtube_cookies_file": true,
+      "keys.media_share_secret": false,
+      "note": "only boolean presence recorded; no key values"
+    },
+    "pg_roles": {
+      "admin": {"wildcard": true, "admin_count": 2},
+      "moderator": {"actions": ["control.restart", "control.stop", "control.start"], "sections": ["limits"], "admin_count": 2},
+      "local_admin": {"actions": [], "sections": ["limits", "flags", "reactions", "content", "chat_lore"]},
+      "user": {}
+    },
+    "secrets_redacted": true
+  },
+  "runtime_signals": {
+    "last_log_timestamp_utc": "2026-12-15T21:22:48.881919Z",
+    "loop_lag_watchdog": [
+      {"at_utc": "2026-12-15T20:37:49.861Z", "lag_ms": 7576, "threshold_ms": 5000, "stack_top_moderation": "shop_vote_lifecycle.reconcile_orders -> recover_stale -> tick -> _loop"},
+      {"at_utc": "2026-12-15T20:44:10.996Z", "lag_ms": 5592, "threshold_ms": 5000}
+    ],
+    "provider_errors_sanitized": [
+      {"at_utc": "2026-12-15T19:47:02.777Z", "provider": "nano-gpt.com", "status": 402, "category": "insufficient_balance", "note": "owner replenished per directive; no repeat requirement"},
+      {"at_utc": "2026-12-15T18:14:19.795Z", "provider": "openrouter.ai", "status": 429, "note": "retry attempts observed"}
+    ],
+    "db_recent_activity": {
+      "max_ballot_updated_at_utc": "2026-12-15T21:06:34Z",
+      "max_task_jobs_updated_at_utc": "2026-12-15T21:20:40Z",
+      "max_vote_events_at_utc": "2026-12-15T18:07:17Z",
+      "max_shop_orders_updated_at_utc": "2026-12-15T18:07:17.580964+00:00"
+    },
+    "worker_availability": {
+      "bot_process_alive": true,
+      "systemd_active": true,
+      "durable_per_tick_heartbeat_in_db": false,
+      "note": "shop vote lifecycle worker runs inside the single active admin_bot process; no separate worker heartbeat table was found; live DB/log writes confirm active loop"
+    }
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db",
+    "sha256": "e810230f76e7ecb502cee163fcc5b44a084aa9df2330cf3f24f023ee4a31a980",
+    "size_bytes": 12863688704,
+    "mtime_utc": "2026-12-15T21:08:42Z",
+    "mode": "640",
+    "owner": "adminbot:adminbot",
+    "integrity_check": "ok",
+    "user_version": 64,
+    "restore_test": "PASS in isolated temporary copy (deleted after validation)",
+    "details_ref": "evidence/p0a-vote-preflight-2026-12-16/backup.md"
+  },
+  "harness_context": {
+    "local_worktree": "/scratch/worktrees/b09e23f3a1543f6e/P0A-VOTE-PREFLIGHT-BACKUP-01",
+    "local_branch": "evidence/p0a-vote-preflight-2026-12-16",
+    "local_base": "4e3eee74f12f699126854d752602b107262f3a1d",
+    "workflow_focus": "EPIC-LIVING-PERSONALITY",
+    "p0_lanes_in_progress": [
+      "P0A-VOTE-PREFLIGHT-BACKUP-01",
+      "P0AB-DURABLE-MODERATION-RECONCILIATION-01",
+      "P0C-PROVIDER-ROUTING-RECOVERY-01",
+      "P0D-REPLY-DUPLICATION-QUALITY-01",
+      "P0E-EXPERIENCE-VISION-01"
+    ],
+    "workflow_task_not_marked_by_builder": true
+  }
+}

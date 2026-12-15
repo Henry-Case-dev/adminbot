@@ -3262,21 +3262,26 @@ def _classify_restore_failure(exc: BaseException) -> str:
         from aiogram import exceptions as tg
     except Exception:      # pragma: no cover
         return "transient"
-    if isinstance(exc, (getattr(tg, "TelegramRetryAfter", ()),
-                        getattr(tg, "TelegramNetworkError", ()),
-                        getattr(tg, "TelegramServerError", ()))):
+    if isinstance(exc, (
+            getattr(tg, "TelegramRetryAfter", ()),
+            getattr(tg, "TelegramNetworkError", ()),
+            getattr(tg, "TelegramServerError", ()),
+            getattr(tg, "TelegramConflictError", ()))):
         return "transient"
-    text = str(exc or "").lower()
+    if isinstance(exc, (
+            getattr(tg, "TelegramUnauthorizedError", ()),
+            getattr(tg, "TelegramForbiddenError", ()),
+            getattr(tg, "TelegramNotFound", ()),
+            getattr(tg, "TelegramMigrateToChat", ()))):
+        return "permanent"
+    text = _normalized_telegram_text(exc)
     if any(token in text for token in (
             "user not found", "participant", "user is deactivated",
-            "user_id_invalid")):
+            "user id invalid")):
         # The participant is not in the chat right now; the membership gate
         # already defers, and this race stays retryable.
         return "transient"
-    if isinstance(exc, getattr(tg, "TelegramForbiddenError", ())) \
-            or any(token in text for token in (
-                "not enough rights", "chat_admin_required",
-                "not an administrator", "have no rights")):
+    if isinstance(exc, getattr(tg, "TelegramBadRequest", ())):
         return "permanent"
     return "transient"
 
@@ -4378,6 +4383,9 @@ class ExecutionOutcome:
     #: The original administrator rights snapshot when this execution had to
     #: demote the target (empty for ordinary actions).
     admin_rights_snapshot: Mapping[str, bool] | None = None
+    #: Provider-mandated retry delay (Telegram 429 Retry-After) for a
+    #: definitive pre-effect refusal; the operation remains retryable.
+    retry_after: int | None = None
 
 
 def _mute_permissions():
@@ -4608,21 +4616,67 @@ def execution_resource(chat_id: int, user_id=None, message_id=None) -> str:
 
 
 async def claim_execution(db, *, chat_id: int, user_id=None, message_id=None,
-                          operation_key: str, now: int) -> str | None:
+                          operation_key: str, now: int,
+                          reclaim_pending: bool = False) -> str | None:
     if _conn_of(db) is None:
         return ""  # legacy embedded caller, no durable store
     from services import obligation_effects as effects
     if not await effects.journal_available(_conn_of(db)):
         return ""  # pre-v62 schema keeps the legacy serialization path
     token = "moderation-claim:" + uuid.uuid4().hex
+    resource_key = execution_resource(chat_id, user_id, message_id)
 
     async def op(conn):
+        if reclaim_pending:
+            # A reservation left in ``pending`` by a crashed process never
+            # crossed the native boundary: ``arm_moderation_resource`` moves
+            # it to ``unknown`` immediately before the Telegram call. Reclaim
+            # only the SAME logical operation; an armed ``unknown`` row is
+            # never stolen on a timer and blocks the insert below.
+            await conn.execute(
+                "UPDATE obligation_effects SET state='superseded', updated_at=? "
+                "WHERE resource_key=? AND effect_kind='moderation_resource' "
+                "AND obligation_id=? AND state='pending'",
+                (now, resource_key, str(operation_key)))
         return await effects.claim_moderation_resource(
-            conn, token=token,
-            resource_key=execution_resource(chat_id, user_id, message_id),
+            conn, token=token, resource_key=resource_key,
             operation_key=operation_key, now=now)
 
     return token if await _journal_write(db, op) else None
+
+
+async def execution_reservation_states(
+        db, *, chat_id: int, user_id=None, message_id=None,
+        operation_key: str = "") -> list[str]:
+    """Durable reservation states for one target/operation (read-only)."""
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    from services import obligation_effects as effects
+    if not await effects.journal_available(conn):
+        return []
+    resource_key = execution_resource(chat_id, user_id, message_id)
+    sql = ("SELECT state FROM obligation_effects "
+           "WHERE resource_key=? AND effect_kind='moderation_resource'")
+    params: list[Any] = [resource_key]
+    if operation_key:
+        sql += " AND obligation_id=?"
+        params.append(str(operation_key))
+    try:
+        cursor = await conn.execute(sql, tuple(params))
+        rows = await cursor.fetchall()
+    except Exception:      # noqa: BLE001 — pre-v62/read failure = unknown
+        return ["unknown"]
+    states: list[str] = []
+    for row in rows:
+        try:
+            states.append(str(row["state"]))
+        except Exception:  # noqa: BLE001
+            try:
+                states.append(str(row[0]))
+            except Exception:  # noqa: BLE001
+                continue
+    return states
 
 
 async def release_execution(db, token: str, *, known: bool = False,
@@ -5123,49 +5177,105 @@ def _call_end_for(plan, *, until_ts: int | None, sub_index: int, now: int,
             index + 1 if plan.has_remaining(index) else None)
 
 
+def _telegram_retry_after(exc: BaseException) -> int | None:
+    """Provider wait for Telegram 429, or None for other failures."""
+    raw = getattr(exc, "retry_after", None)
+    if raw is None:
+        response = getattr(exc, "response", None)
+        parameters = getattr(response, "parameters", None)
+        raw = getattr(parameters, "retry_after", None)
+    if raw is None and (getattr(getattr(exc, "response", None),
+                               "status_code", None) == 429):
+        raw = 1
+    if raw is None:
+        return None
+    try:
+        value = int(float(raw))
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else 1
+
+
+#: Native failure reasons that cannot be repaired by retrying the same
+#: operation; the external request was definitively rejected.  Ambiguous
+#: transport outcomes stay ``telegram_failed`` and are reconciled/attention.
+PERMANENT_TELEGRAM_FAILURE_REASONS = frozenset({
+    "target_not_member", "target_banned", "chat_unavailable",
+    "message_already_deleted", "bot_unavailable", "bot_cannot_restrict",
+    "bot_cannot_delete", "telegram_rejected",
+})
+
+
+def _normalized_telegram_text(exc: BaseException) -> str:
+    message = getattr(exc, "message", None)
+    text = str(message if message is not None else exc or "").lower()
+    text = (text.replace("_", " ").replace("-", " ")
+            .replace("'", "").replace("\u2019", ""))
+    return " ".join(text.split())
+
+
+def _telegram_bad_request_reason(exc: BaseException, capability: str) -> str:
+    """Best-effort reason for a definitive Telegram BadRequest.
+
+    The caller treats *every* non-transient ``TelegramBadRequest`` as
+    permanent.  These patterns only refine the human/audit reason; an
+    unfamiliar permanent rejection falls through to ``telegram_rejected``
+    instead of being misclassified as an ambiguous transport failure.
+    """
+    text = _normalized_telegram_text(exc)
+    if re.search(
+            r"(chat not found|peer id invalid|chat id is empty|"
+            r"migrate to chat id|group chat was upgraded|chat unmigrated|"
+            r"chat unavailable)", text):
+        return "chat_unavailable"
+    if re.search(
+            r"(user not found|user is deactivated|user id invalid|"
+            r"member not found|user not participant|participant id invalid|"
+            r"user not member|\bparticipant\b)", text):
+        return "target_not_member"
+    if re.search(
+            r"(message to delete not found|message can ?t be deleted|"
+            r"message id invalid|message not found)", text):
+        return "message_already_deleted"
+    if re.search(
+            r"(not enough rights|chat admin required|not an administrator|"
+            r"have no rights|can ?t remove chat owner|can ?t restrict self|"
+            r"chat owner|channel owner)", text):
+        return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
+                else "bot_cannot_restrict")
+    return "telegram_rejected"
+
+
 def classify_telegram_failure(exc: BaseException, capability: str) -> str:
     """Map native Telegram failures to typed permanent/transient reasons.
 
-    Only documented API classes and protocol error codes are inspected; a
-    generic/unknown exception stays ``telegram_failed`` (transient retry).
+    Exception classes are the primary boundary: explicit network/server/retry
+    classes remain ambiguous/retryable; any definitive ``TelegramBadRequest``
+    is permanent (an unfamiliar message becomes ``telegram_rejected`` rather
+    than trapping the order in ``effect_unknown`` forever).  Unknown
+    non-Telegram exceptions stay ``telegram_failed`` (ambiguous).
     """
     try:
         from aiogram import exceptions as tg
     except Exception:      # pragma: no cover - aiogram is a runtime dependency
         return "telegram_failed"
-    if isinstance(exc, getattr(tg, "TelegramRetryAfter", ())):
-        return "telegram_failed"
-    if isinstance(exc, (getattr(tg, "TelegramNetworkError", ()) ,
-                        getattr(tg, "TelegramServerError", ()))):
+    if isinstance(exc, (
+            getattr(tg, "TelegramRetryAfter", ()),
+            getattr(tg, "TelegramNetworkError", ()),
+            getattr(tg, "TelegramServerError", ()),
+            getattr(tg, "TelegramConflictError", ()))):
         return "telegram_failed"
     if isinstance(exc, getattr(tg, "TelegramUnauthorizedError", ())):
         return "bot_unavailable"
     if isinstance(exc, getattr(tg, "TelegramMigrateToChat", ())):
         return "chat_unavailable"
-    text = str(exc or "").lower()
     if isinstance(exc, getattr(tg, "TelegramForbiddenError", ())):
         return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
                 else "bot_cannot_restrict")
     if isinstance(exc, getattr(tg, "TelegramNotFound", ())):
         return "chat_unavailable"
     if isinstance(exc, getattr(tg, "TelegramBadRequest", ())):
-        if any(token in text for token in (
-                "chat not found", "peer_id_invalid", "chat_id is empty",
-                "migrate_to_chat_id", "group chat was upgraded")):
-            return "chat_unavailable"
-        if any(token in text for token in (
-                "user not found", "user is deactivated", "participant",
-                "user_id_invalid")):
-            return "target_not_member"
-        if any(token in text for token in (
-                "message to delete not found", "message can't be deleted",
-                "message_id_invalid")):
-            return "message_already_deleted"
-        if any(token in text for token in (
-                "not enough rights", "chat_admin_required",
-                "not an administrator", "have no rights", "not enough rights")):
-            return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
-                    else "bot_cannot_restrict")
+        return _telegram_bad_request_reason(exc, capability)
     return "telegram_failed"
 
 
@@ -5181,6 +5291,7 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                               schedule_renewal: bool = False,
                               resource_guard: str = "",
                               retryable_occurrence: bool = False,
+                              allow_consumed_pending_resume: bool = False,
                               before_send=None) -> ExecutionOutcome:
     """Выполнить ровно утверждённую возможность узким Telegram-вызовом.
 
@@ -5244,6 +5355,8 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     plan=plan, sub_index=sub_index, resource_key=resource_key,
                     schedule_renewal=schedule_renewal, resource_guard=guard,
                     retryable_occurrence=retryable_occurrence,
+                    allow_consumed_pending_resume=(
+                        allow_consumed_pending_resume),
                     before_send=before_send)
                 completed = (outcome.ok
                              or outcome.effect_state == obligations.EFFECT_FAILED
@@ -5533,26 +5646,40 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
         if not decision.allowed:
             if decision.reason_code == effect_authority.REASON_REPLAYED \
                     and effect_state == obligations.EFFECT_PENDING:
-                # The crash crossed the consumption boundary: the external
-                # call may already have happened. Never repeat it.
-                if journal:
-                    try:
-                        await _settle_effect(
-                            db, effect_key, obligations.EFFECT_UNKNOWN,
-                            now=moment)
-                    except Exception:
-                        logger.warning(
-                            "[shop-moderation] effect unknown settle failed | "
-                            "capability=%s", capability, exc_info=True)
+                if allow_consumed_pending_resume:
+                    # Recovery proved (via the durable pre-arm reservation)
+                    # that this same operation never reached Telegram: its
+                    # pending reservation was reclaimed/fenced before this
+                    # call and no armed ``unknown`` reservation existed. The
+                    # already-consumed usage belongs to this exact operation,
+                    # so resuming it once is still at-most-once; a fresh
+                    # external effect is sent only after the new guard arms.
+                    logger.info(
+                        "[shop-moderation] resuming proven pre-send operation "
+                        "| capability=%s | chat=%s", capability, chat_id)
+                else:
+                    # The crash crossed the consumption boundary: the external
+                    # call may already have happened. Never repeat it.
+                    if journal:
+                        try:
+                            await _settle_effect(
+                                db, effect_key, obligations.EFFECT_UNKNOWN,
+                                now=moment)
+                        except Exception:
+                            logger.warning(
+                                "[shop-moderation] effect unknown settle failed "
+                                "| capability=%s", capability, exc_info=True)
+                    return ExecutionOutcome(
+                        False, reason="effect_outcome_unknown",
+                        effect_state=obligations.EFFECT_UNKNOWN,
+                        outcome=interaction.OUTCOME_UNKNOWN, plan=plan_terms,
+                        sub_index=used_index, expected_until=expected_until)
+            else:
                 return ExecutionOutcome(
-                    False, reason="effect_outcome_unknown",
-                    effect_state=obligations.EFFECT_UNKNOWN,
-                    outcome=interaction.OUTCOME_UNKNOWN, plan=plan_terms,
+                    False,
+                    reason=decision.reason_code or "effect_authority_denied",
+                    effect_state=effect_state, compat=compat, plan=plan_terms,
                     sub_index=used_index, expected_until=expected_until)
-            return ExecutionOutcome(
-                False, reason=decision.reason_code or "effect_authority_denied",
-                effect_state=effect_state, compat=compat, plan=plan_terms,
-                sub_index=used_index, expected_until=expected_until)
 
     def _result(ok: bool, ref: str = "", reason: str = "") -> ExecutionOutcome:
         return ExecutionOutcome(
@@ -5772,14 +5899,42 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             return await _pre_send_failure("unsupported_capability")
     except Exception as exc:      # noqa: BLE001 — честный типизированный исход
         reason = classify_telegram_failure(exc, capability)
+        retry_after = _telegram_retry_after(exc)
         logger.warning("[shop-moderation] capability failed | capability=%s | "
-                       "chat=%s | error=%s | reason=%s", capability, chat_id,
-                       exc.__class__.__name__, reason)
-        permanent = reason in {
-            "target_not_member", "chat_unavailable", "bot_unavailable",
-            "bot_cannot_restrict", "bot_cannot_delete",
-            "message_already_deleted",
-        }
+                       "chat=%s | error=%s | reason=%s | retry_after=%s",
+                       capability, chat_id, exc.__class__.__name__, reason,
+                       retry_after if retry_after is not None else "-")
+        if retry_after is not None:
+            # Explicit Telegram 429 flood-control refusal happened before the
+            # effect was applied. Keep the pending effect row (same operation
+            # identity) and disarm the armed reservation so recovery can
+            # resume it once after the provider delay instead of turning it
+            # into a permanent unknown/attention case.
+            if ctx is not None and journal and effect_key:
+                async def _disarm(conn):
+                    exec_key = execution_resource(
+                        chat_id, intent.get("target_user_id"),
+                        intent.get("message_id"))
+                    op_key = str(getattr(ctx, "operation_key", "") or "")
+                    await conn.execute(
+                        "UPDATE obligation_effects SET state='superseded',"
+                        "updated_at=? WHERE resource_key=? "
+                        "AND effect_kind='moderation_resource' "
+                        "AND obligation_id=? AND state='unknown'",
+                        (moment, exec_key, op_key))
+                try:
+                    await _journal_write(db, _disarm)
+                except Exception:
+                    logger.warning(
+                        "[shop-moderation] retry disarm failed | "
+                        "capability=%s", capability, exc_info=True)
+            return replace(
+                _result(False, reason="telegram_retry_after"),
+                retry_after=retry_after,
+                effect_state=(obligations.EFFECT_PENDING
+                              if ctx is not None and journal
+                              else effect_state))
+        permanent = reason in PERMANENT_TELEGRAM_FAILURE_REASONS
         if ctx is not None and journal and effect_key:
             try:
                 await _settle_effect(

@@ -205,7 +205,7 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         head = max(step.version for step in DatabaseService.migration_steps())
         cursor = await db.db.execute("PRAGMA user_version")
         assert (await cursor.fetchone())[0] == head
-        assert SHOP_SCHEMA_VERSION == 55
+        assert SHOP_SCHEMA_VERSION == 56
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
@@ -355,7 +355,7 @@ async def test_shop_schema_v55_reservation_ownership_additive_and_idempotent(
         "shop_moderation_pricing_reservation_contributions")
     assert "CREATE TABLE IF NOT EXISTS " + table_name in \
         SHOP_MODERATION_RESERVATION_DDL
-    assert shop_schema_version == 55
+    assert shop_schema_version == 56
 
     db_path = str(tmp_path / "v54-shop.db")
     db = DatabaseService(db_path)

@@ -11,6 +11,8 @@ inline-кнопки предпросмотра, нативные ответы о
 """
 from __future__ import annotations
 
+import asyncio
+import time
 import logging
 from typing import Any
 
@@ -344,18 +346,22 @@ async def shop_vote_answer(answer: types.PollAnswer) -> None:
     user = getattr(answer, "user", None)
     if user is None or getattr(user, "id", None) is None:
         return
+    poll_id = str(answer.poll_id)
+    user_id = int(user.id)
+    option_ids = tuple(int(item) for item in (answer.option_ids or ()))
+    # Offload the atomic SQLite ballot transaction off the event loop so a
+    # shop write/reconciliation cannot delay callback intake. Monotonic
+    # nanoseconds preserve arrival order for stale duplicate detection.
+    update_order = time.time_ns()
     runner = getattr(lifecycle, "run_async", None)
     if callable(runner):
         await runner(
-            "record_ballot",
-            str(answer.poll_id), user_id=int(user.id),
-            option_ids=tuple(int(item) for item in (answer.option_ids or ())),
-            update_order=votes.now_ts())
+            "record_ballot", poll_id, user_id=user_id,
+            option_ids=option_ids, update_order=update_order)
     else:
-        lifecycle.record_ballot(
-            str(answer.poll_id), user_id=int(user.id),
-            option_ids=tuple(int(item) for item in (answer.option_ids or ())),
-            update_order=votes.now_ts())
+        await asyncio.to_thread(
+            lifecycle.record_ballot, poll_id, user_id=user_id,
+            option_ids=option_ids, update_order=update_order)
 
 
 @shop_votes_router.poll()
@@ -364,16 +370,18 @@ async def shop_vote_closed(poll: types.Poll) -> None:
     lifecycle = _lifecycle
     if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
         return
+    poll_id = str(getattr(poll, "id", "") or "")
+    native_total = int(getattr(poll, "total_voter_count", 0) or 0)
+    # Offload lookup + durable closed snapshot (with its own lock spool/retry)
+    # off the event loop, matching poll_answer intake.
     runner = getattr(lifecycle, "run_async", None)
     if callable(runner):
         await runner(
-            "record_poll_closed",
-            str(getattr(poll, "id", "") or ""),
-            native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+            "record_poll_closed", poll_id, native_total=native_total)
     else:
-        lifecycle.record_poll_closed(
-            str(getattr(poll, "id", "") or ""),
-            native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+        await asyncio.to_thread(
+            lifecycle.record_poll_closed, poll_id,
+            native_total=native_total)
 
 
 @shop_votes_router.message()

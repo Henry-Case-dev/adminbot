@@ -1,0 +1,37 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+........................................................................ [ 33%]
+........................................................................ [ 45%]
+........................................................................ [ 56%]
+........................................................................ [ 67%]
+........................................................................ [ 78%]
+......................F................................................. [ 90%]
+..............................................................           [100%]
+=================================== FAILURES ===================================
+___________________ test_shop_command_routes_to_native_panel ___________________
+
+    @pytest.mark.asyncio
+    async def test_shop_command_routes_to_native_panel():
+        effects = ShopEffectRegistry()
+        add_effect(effects)
+        stack = make_stack(effects=effects)
+        shop_handler.setup_shop(stack.service)
+        message = fake_message("/shop")
+        await shop_handler.shop_command(message)
+        text = message.answers[-1]
+        # Legacy /shop text list is replaced by the compact native panel. Prices
+        # are checked in tests/test_shop_panel.py against the same catalog.
+        assert "Магазин" in text
+        # The main view is live state; the product navigation lives in the
+        # keyboard (asserted below), not in a duplicated static text list.
+>       assert "Сейчас нет активных услуг." in text
+E       AssertionError: assert 'Сейчас нет активных услуг.' in '🛒 <b>Магазин</b>\nПокупки и поручения в этой беседе.\n\n⏳ <b>В процессе</b>\n🧠 <b>Личность</b> — Запущено\nучастник беседы\n🧠 <b>Личность</b> — Запущено\nучастник беседы\n'
+
+tests/test_shop_ui_backend.py:466: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_shop_ui_backend.py::test_shop_command_routes_to_native_panel
+1 failed, 637 passed, 19 warnings in 65.22s (0:01:05)

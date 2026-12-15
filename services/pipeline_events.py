@@ -65,6 +65,11 @@ _REASON_MAP = {
     "LLMRateLimitError": "rate_limit",
     "LLMTimeoutError": "timeout",
     "LLMServerError": "provider_unavailable",
+    "LLMAuthError": "auth_failed",
+    "LLMBalanceError": "provider_unavailable",
+    "LLMQuotaError": "quota_exhausted",
+    "LLMCircuitOpenError": "provider_unavailable",
+    "LLMUnsupportedCapabilityError": "provider_unavailable",
     "LLMError": "provider_unavailable",
     # ── ASAP 4.1 волна 4 (T-4615, spec D.5): READ-SIDE alias только —
     # совместимость СТАРЫХ логов/событий (2.58.46): old llm_client

@@ -78,7 +78,7 @@ from services.stars_payments import (
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Schema (shop durable schema revision 55; global migration step v53)
+# Schema (shop durable schema revision 56; global migration step v53)
 # ---------------------------------------------------------------------------
 
 #: The shop store's own additive schema revision. It is deliberately separate
@@ -88,7 +88,8 @@ logger = logging.getLogger(__name__)
 #: :func:`ensure_schema`, never a new global step. Bumping this revision marks
 #: the new table in release metadata while the runner version stays put.
 #: 55: per-order ownership contributions for the moderation price reservation.
-SHOP_SCHEMA_VERSION = 55
+#: 56: durable bounded reconciliation cursor + status/order keyset index.
+SHOP_SCHEMA_VERSION = 56
 
 SHOP_ORDERS_TABLE = "shop_orders"
 SHOP_ORDER_EVENTS_TABLE = "shop_order_events"
@@ -98,6 +99,7 @@ SHOP_REFUND_TX_TABLE = "shop_refund_tx_bindings"
 SHOP_MODERATION_RESERVATION_TABLE = "shop_moderation_pricing_reservations"
 SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE = (
     "shop_moderation_pricing_reservation_contributions")
+SHOP_RUNTIME_CURSORS_TABLE = "shop_runtime_cursors"
 
 SHOP_ORDERS_DDL = """
 CREATE TABLE IF NOT EXISTS shop_orders (
@@ -220,6 +222,18 @@ CREATE TABLE IF NOT EXISTS shop_moderation_pricing_reservation_contributions (
 )
 """
 
+#: Durable cursor/checkpoint rows for bounded maintenance scans. This is a
+#: pure additive support table: old code never reads it, so a code-only
+#: rollback leaves it safely ignored; no global migration step is added and
+#: ``PRAGMA user_version`` stays unchanged.
+SHOP_RUNTIME_CURSORS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_runtime_cursors (
+    name TEXT PRIMARY KEY,
+    cursor TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+)
+"""
+
 SHOP_INDEX_DDL: tuple[str, ...] = (
     # Один charge — один платёжный факт глобально и один confirmed refund.
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_payment_charge "
@@ -247,6 +261,10 @@ SHOP_INDEX_DDL: tuple[str, ...] = (
     f"ON {SHOP_REFUND_TX_TABLE}(entry_id)",
     "CREATE INDEX IF NOT EXISTS idx_shop_moderation_reservation_contrib_order "
     "ON shop_moderation_pricing_reservation_contributions(order_id)",
+    # Bounded keyset pagination over one order status without scanning/
+    # hydrating every delivered/active order on each maintenance tick.
+    "CREATE INDEX IF NOT EXISTS idx_shop_orders_status_order "
+    "ON shop_orders(status, order_id)",
 )
 
 SHOP_DDL: tuple[str, ...] = (
@@ -257,6 +275,7 @@ SHOP_DDL: tuple[str, ...] = (
     SHOP_REFUND_TX_DDL,
     SHOP_MODERATION_RESERVATION_DDL,
     SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_DDL,
+    SHOP_RUNTIME_CURSORS_DDL,
 ) + SHOP_INDEX_DDL
 
 
@@ -451,13 +470,57 @@ _ORDER_COLUMNS = (
 )
 
 
+#: Bound for ``IN (...)`` hydration queries. Purely technical SQLite
+#: parameter bound (far below SQLITE_MAX_VARIABLE_NUMBER); pagination still
+#: exposes every order in bounded batches.
+_HYDRATE_CHUNK = 400
+
+
+class _MeasuredLock:
+    """Re-entrant lock that records how long callers wait for the connection.
+
+    The wait time is a maintenance metric (lock contention), not a product
+    limit; it never changes lock semantics.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self.wait_seconds = 0.0
+        self.acquires = 0
+
+    def __enter__(self):
+        started = time.perf_counter()
+        self._lock.acquire()
+        self.wait_seconds += time.perf_counter() - started
+        self.acquires += 1
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self._lock.release()
+        return False
+
+    def acquire(self, *args, **kwargs):
+        started = time.perf_counter()
+        acquired = self._lock.acquire(*args, **kwargs)
+        if acquired:
+            self.wait_seconds += time.perf_counter() - started
+            self.acquires += 1
+        return acquired
+
+    def release(self):
+        return self._lock.release()
+
+
 class SQLiteShopStore(OrderStore, PaymentLedger):
     """Durable store+ledger на одном SQLite-соединении (WAL)."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0):
         self._path = str(db_path)
-        self._lock = threading.RLock()
+        self._lock = _MeasuredLock()
         self._tx_depth = 0
+        self._sql_statements = 0
+        self._profile_sql = False
+        self._recent_sql: list[str] = []
         self._conn = sqlite3.connect(self._path, timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
@@ -467,6 +530,39 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         with _write_gate.sync_write_guard(self._path):
             ensure_schema(self._conn)
             self._conn.commit()
+
+        self._conn.set_trace_callback(self._trace_sql)
+
+    def _trace_sql(self, statement: str) -> None:
+        self._sql_statements += 1
+        if self._profile_sql:
+            if len(self._recent_sql) >= 200:
+                self._recent_sql.pop(0)
+            self._recent_sql.append(str(statement))
+
+    # --- observability --------------------------------------------------
+    @property
+    def sql_statement_count(self) -> int:
+        return int(self._sql_statements)
+
+    @property
+    def lock_wait_seconds(self) -> float:
+        return float(self._lock.wait_seconds)
+
+    def set_sql_profiling(self, enabled: bool) -> None:
+        self._profile_sql = bool(enabled)
+        if not self._profile_sql:
+            self._recent_sql = []
+
+    def recent_sql(self) -> list[str]:
+        return list(self._recent_sql)
+
+    def metrics(self) -> dict[str, Any]:
+        return {
+            "sql_statements": self.sql_statement_count,
+            "lock_wait_seconds": self.lock_wait_seconds,
+            "lock_acquires": int(self._lock.acquires),
+        }
 
     # --- lifecycle/transaction -----------------------------------------
     def close(self) -> None:
@@ -533,7 +629,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 "WHERE order_id=?", (str(order_id),)).fetchone()
             if row is None:
                 return None
-            return self._order_from_row(row)
+            return self._orders_from_rows_locked([row])[0]
 
     def transition(self, order_id: str, *, expected_version: int,
                    new_order: Order) -> Order:
@@ -589,7 +685,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         sql += " ORDER BY created_at, order_id"
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-            return self._orders_from_rows(rows)
+            return self._orders_from_rows_locked(rows)
 
     def list_all(self, *, limit: int | None = None) -> list[Order]:
         """Durable admin journal: newest first, optional limit."""
@@ -601,7 +697,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             params = (max(1, int(limit)),)
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-            return self._orders_from_rows(rows)
+            return self._orders_from_rows_locked(rows)
 
     def list_by_chat(self, chat_id: int, *,
                      statuses: Sequence[OrderStatus] | None = None
@@ -628,35 +724,95 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         sql += " ORDER BY updated_at DESC, rowid DESC"
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-            return self._orders_from_rows(rows)
+            return self._orders_from_rows_locked(rows)
 
-    def active_slot_orders(self) -> list[Order]:
+    def active_slot_orders(self, *,
+                           hydrate_meta: bool = True) -> list[Order]:
         """Заказы, чей оплаченный срок может занимать продуктовый слот.
 
         Чтение без DDL: слот магазина — это реальная durable-запись, а не
         RAM-флаг. ``PAID``/``AUTHORIZED_UNPAID`` резервируют слот до старта,
-        ``EXECUTING``/``DELIVERED`` — на весь оплаченный срок.
-
-        События/идемпотентность читаются одним батчем на список, а не N+1
-        запросами на заказ: на event loop это раньше давало секундные
-        задержки и удерживало write-лок основного соединения.
+        ``EXECUTING``/``DELIVERED`` — на весь оплаченный срок. History/
+        idempotency rows are hydrated in two batched queries (not N+1 per
+        order); ``hydrate_meta=False`` is the targeted read-only projection
+        for callers that only need the slot facts.
         """
         statuses = (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
                     OrderStatus.EXECUTING, OrderStatus.DELIVERED)
+        sql = (
+            f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+            "WHERE status IN (?,?,?,?) "
+            "ORDER BY updated_at DESC, rowid DESC")
+        params = tuple(s.value for s in statuses)
         with self._lock:
-            rows = self._conn.execute(
-                f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
-                "WHERE status IN (?,?,?,?) "
-                "ORDER BY updated_at DESC, rowid DESC",
-                tuple(s.value for s in statuses)).fetchall()
-            return self._orders_from_rows(rows)
+            rows = self._conn.execute(sql, params).fetchall()
+            if hydrate_meta:
+                return self._orders_from_rows_locked(rows)
+            return [self._order_from_row(row, (), {}) for row in rows]
+
+    def orders_by_statuses(self, statuses: Sequence[OrderStatus], *,
+                           limit: int | None = None,
+                           after_order_id: str | None = None,
+                           hydrate_meta: bool = True) -> list[Order]:
+        """Targeted status query with keyset ordering by immutable order_id.
+
+        Used by maintenance scans so an old/indefinite active or delivered
+        order is never age-cut, while unrelated statuses are never read or
+        hydrated. The additive ``(status, order_id)`` index serves both the
+        status filter and the keyset ``order_id > ?`` cursor.
+        """
+        values = [s.value if isinstance(s, OrderStatus) else str(s)
+                  for s in statuses]
+        if not values:
+            return []
+        sql = (f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+               "WHERE status IN (" + ",".join("?" * len(values)) + ")")
+        params: list[Any] = list(values)
+        if after_order_id:
+            sql += " AND order_id > ?"
+            params.append(str(after_order_id))
+        sql += " ORDER BY order_id"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(max(1, int(limit)))
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+            if hydrate_meta:
+                return self._orders_from_rows_locked(rows)
+            return [self._order_from_row(row, (), {}) for row in rows]
+
+    def executing_orders_page(self, *, limit: int = 20,
+                              after_order_id: str | None = None,
+                              hydrate_meta: bool = True) -> list[Order]:
+        """Bounded keyset page of EXECUTING orders for vote reconciliation."""
+        return self.orders_by_statuses(
+            (OrderStatus.EXECUTING,), limit=limit,
+            after_order_id=after_order_id, hydrate_meta=hydrate_meta)
+
+    # --- durable maintenance cursors -----------------------------------
+    def get_runtime_cursor(self, name: str) -> str:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT cursor FROM {SHOP_RUNTIME_CURSORS_TABLE} "
+                "WHERE name=?", (str(name),)).fetchone()
+        return str(row["cursor"] or "") if row is not None else ""
+
+    def set_runtime_cursor(self, name: str, cursor: str) -> None:
+        with self._write():
+            self._conn.execute(
+                f"INSERT INTO {SHOP_RUNTIME_CURSORS_TABLE} "
+                "(name, cursor, updated_at) VALUES (?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET cursor=excluded.cursor, "
+                "updated_at=excluded.updated_at",
+                (str(name), str(cursor or ""), _iso(datetime.now(timezone.utc))))
 
     def find_by_charge(self, charge_id: str) -> Order | None:
         with self._lock:
             row = self._conn.execute(
                 f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
                 "WHERE payment_charge_id=?", (str(charge_id),)).fetchone()
-            return None if row is None else self._order_from_row(row)
+            return None if row is None else self._orders_from_rows_locked(
+                [row])[0]
 
     # --- PaymentLedger --------------------------------------------------
     def append(self, entry: LedgerEntry) -> tuple[LedgerEntry, bool]:
@@ -788,6 +944,33 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 (str(order_id), str(charge_id)))
             return cursor.rowcount
 
+    def resolve_refund_attention(self, order_id: str,
+                                 charge_id: str | None = None) -> int:
+        """Close provisional attention rows after a proven delivery.
+
+        Moderation marks an unknown external outcome as ``refund_attention``
+        while the effect is unverified. Once read-back/reconciliation proves
+        the effect applied (or a delivery hold is closed), no manual refund
+        review is due: mark exactly those provisional ``attention`` rows for
+        this order/charge as ``done`` (still ``requires_refund=0``). Pending
+        or confirmed refund rows are never touched.
+        """
+        with self._write():
+            if charge_id:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_LEDGER_TABLE} "
+                    "SET refund_state='done', requires_refund=0 "
+                    "WHERE order_id=? AND charge_id=? "
+                    "AND refund_state='attention'",
+                    (str(order_id), str(charge_id)))
+            else:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_LEDGER_TABLE} "
+                    "SET refund_state='done', requires_refund=0 "
+                    "WHERE order_id=? AND refund_state='attention'",
+                    (str(order_id),))
+            return int(cursor.rowcount or 0)
+
     def confirmed_refund_for(self, charge_id: str) -> LedgerEntry | None:
         with self._lock:
             row = self._conn.execute(
@@ -897,61 +1080,76 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         columns = [c.strip() for c in _ORDER_COLUMNS.split(",")]
         return ", ".join(f"{name}=?" for name in columns if name != "order_id")
 
-    def _orders_from_rows(self, rows) -> list[Order]:
-        """Собрать список Order с батчевой загрузкой events/idempotency."""
-        order_ids = [str(row["order_id"]) for row in rows]
-        if not order_ids:
+    def _orders_from_rows_locked(
+            self, rows: Sequence[sqlite3.Row], *,
+            events: Mapping[str, tuple[OrderEvent, ...]] | None = None,
+            idempotency: Mapping[str, dict[str, IdempotencyRecord]] | None = None
+    ) -> list[Order]:
+        """Hydrate many order rows with two batched child queries.
+
+        Caller holds ``self._lock``. Every order retains its full declared
+        ``history``/``idempotency_log`` contract, but the query count stays
+        O(1) per page instead of 2*N (and each order's complete history /
+        idempotency rows are no longer fetched one order at a time).
+        """
+        if not rows:
             return []
-        events_by_order = self._events_for_orders(order_ids)
-        idem_by_order = self._idempotency_for_orders(order_ids)
+        order_ids = [str(row["order_id"]) for row in rows]
+        if events is None:
+            events = self._event_rows_many(order_ids)
+        if idempotency is None:
+            idempotency = self._idempotency_rows_many(order_ids)
         return [
             self._order_from_row(
                 row,
-                events=events_by_order.get(str(row["order_id"]), ()),
-                idempotency=idem_by_order.get(str(row["order_id"]), {}))
+                events.get(str(row["order_id"]), ()),
+                idempotency.get(str(row["order_id"]), {}))
             for row in rows
         ]
 
-    def _events_for_orders(self, order_ids: Sequence[str]
-                           ) -> dict[str, tuple[OrderEvent, ...]]:
-        result: dict[str, list[OrderEvent]] = {}
-        for start in range(0, len(order_ids), 400):
-            chunk = list(order_ids[start:start + 400])
-            markers = ",".join("?" * len(chunk))
+    def _event_rows_many(self, order_ids: Sequence[str]
+                         ) -> dict[str, tuple[OrderEvent, ...]]:
+        grouped: dict[str, list[OrderEvent]] = {}
+        for start in range(0, len(order_ids), _HYDRATE_CHUNK):
+            chunk = order_ids[start:start + _HYDRATE_CHUNK]
+            placeholders = ",".join("?" * len(chunk))
             rows = self._conn.execute(
                 f"SELECT order_id, from_status, to_status, at, reason, "
                 f"idempotency_key FROM {SHOP_ORDER_EVENTS_TABLE} "
-                f"WHERE order_id IN ({markers}) "
-                "ORDER BY order_id, event_id", chunk).fetchall()
+                f"WHERE order_id IN ({placeholders}) ORDER BY event_id",
+                tuple(chunk)).fetchall()
             for row in rows:
-                result.setdefault(str(row["order_id"]), []).append(OrderEvent(
+                grouped.setdefault(str(row["order_id"]), []).append(OrderEvent(
                     from_status=OrderStatus(row["from_status"]),
                     to_status=OrderStatus(row["to_status"]),
                     at=_dt(row["at"]),
                     reason=row["reason"],
                     idempotency_key=row["idempotency_key"]))
-        return {key: tuple(value) for key, value in result.items()}
+        return {oid: tuple(items) for oid, items in grouped.items()}
 
-    def _idempotency_for_orders(self, order_ids: Sequence[str]
-                                ) -> dict[str, dict[str, IdempotencyRecord]]:
-        result: dict[str, dict[str, IdempotencyRecord]] = {}
-        for start in range(0, len(order_ids), 400):
-            chunk = list(order_ids[start:start + 400])
-            markers = ",".join("?" * len(chunk))
+    def _idempotency_rows_many(
+            self, order_ids: Sequence[str]
+    ) -> dict[str, dict[str, IdempotencyRecord]]:
+        grouped: dict[str, dict[str, IdempotencyRecord]] = {}
+        for start in range(0, len(order_ids), _HYDRATE_CHUNK):
+            chunk = order_ids[start:start + _HYDRATE_CHUNK]
+            placeholders = ",".join("?" * len(chunk))
             rows = self._conn.execute(
                 f"SELECT order_id, idempotency_key, target_status, "
                 f"result_version, applied_at FROM {SHOP_IDEMPOTENCY_TABLE} "
-                f"WHERE order_id IN ({markers})", chunk).fetchall()
+                f"WHERE order_id IN ({placeholders})", tuple(chunk)).fetchall()
             for row in rows:
-                result.setdefault(str(row["order_id"]), {})[
+                grouped.setdefault(str(row["order_id"]), {})[
                     str(row["idempotency_key"])] = IdempotencyRecord(
                         target_status=OrderStatus(row["target_status"]),
                         result_version=int(row["result_version"]),
                         applied_at=_dt(row["applied_at"]))
-        return result
+        return grouped
 
-    def _order_from_row(self, row: sqlite3.Row, *, events=None,
-                        idempotency=None) -> Order:
+    def _order_from_row(self, row: sqlite3.Row,
+                        events: tuple[OrderEvent, ...] | None = None,
+                        idempotency: dict[str, IdempotencyRecord] | None = None
+                        ) -> Order:
         order_id = str(row["order_id"])
         if events is None:
             events = self._event_rows(order_id)
@@ -1005,34 +1203,97 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         ) for row in rows}
 
     def _insert_events(self, order: Order) -> None:
+        # Read the persisted append-only event signatures once and insert
+        # only genuinely new rows; the previous per-event INSERT OR IGNORE
+        # rewrote the complete history on every transition (O(n^2) churn).
+        existing_rows = self._conn.execute(
+            f"SELECT from_status, to_status, at, reason, idempotency_key "
+            f"FROM {SHOP_ORDER_EVENTS_TABLE} WHERE order_id=?",
+            (order.order_id,)).fetchall()
+        known = {
+            (str(row["from_status"]), str(row["to_status"]),
+             str(row["at"] or ""), row["reason"], row["idempotency_key"])
+            for row in existing_rows
+        }
+        missing: list[tuple] = []
         for event in order.history:
-            self._conn.execute(
-                f"INSERT OR IGNORE INTO {SHOP_ORDER_EVENTS_TABLE} "
-                "(order_id, from_status, to_status, at, reason, "
-                "idempotency_key) VALUES (?,?,?,?,?,?)",
-                (order.order_id, event.from_status.value,
-                 event.to_status.value, _iso(event.at), event.reason,
-                 event.idempotency_key))
+            signature = (
+                event.from_status.value, event.to_status.value,
+                _iso(event.at) or "", event.reason, event.idempotency_key)
+            if signature in known:
+                continue
+            known.add(signature)
+            missing.append((
+                order.order_id, event.from_status.value,
+                event.to_status.value, _iso(event.at), event.reason,
+                event.idempotency_key))
+        if missing:
+            if len(missing) == 1:
+                # Common transition: one new append-only event; no need for an
+                # explicit existing-row SELECT first (unique index dedupes).
+                self._conn.execute(
+                    f"INSERT OR IGNORE INTO {SHOP_ORDER_EVENTS_TABLE} "
+                    "(order_id, from_status, to_status, at, reason, "
+                    "idempotency_key) VALUES (?,?,?,?,?,?)",
+                    missing[0])
+            else:
+                self._conn.executemany(
+                    f"INSERT OR IGNORE INTO {SHOP_ORDER_EVENTS_TABLE} "
+                    "(order_id, from_status, to_status, at, reason, "
+                    "idempotency_key) VALUES (?,?,?,?,?,?)",
+                    missing)
 
     def _insert_idempotency(self, order: Order) -> None:
-        for key, record in order.idempotency_log.items():
-            existing = self._conn.execute(
+        # One query for all existing records of this order instead of a
+        # SELECT per key on every transition; only missing keys are inserted.
+        if len(order.idempotency_log) == 1:
+            key, record = next(iter(order.idempotency_log.items()))
+            cursor = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_IDEMPOTENCY_TABLE} "
+                "(order_id, idempotency_key, target_status, result_version, "
+                "applied_at) VALUES (?,?,?,?,?)",
+                (order.order_id, str(key), record.target_status.value,
+                 int(record.result_version), _iso(record.applied_at)))
+            if int(cursor.rowcount or 0) > 0:
+                return
+            row = self._conn.execute(
                 f"SELECT target_status, result_version "
                 f"FROM {SHOP_IDEMPOTENCY_TABLE} "
                 "WHERE order_id=? AND idempotency_key=?",
-                (order.order_id, key)).fetchone()
-            if existing is not None:
-                if (existing["target_status"] != record.target_status.value
-                        or int(existing["result_version"])
-                        != int(record.result_version)):
+                (order.order_id, str(key))).fetchone()
+            if row is None:
+                raise IdempotencyConflict(order.order_id, key)
+            if (str(row["target_status"]) != record.target_status.value
+                    or int(row["result_version"])
+                    != int(record.result_version)):
+                raise IdempotencyConflict(order.order_id, key)
+            return
+        existing_rows = self._conn.execute(
+            f"SELECT idempotency_key, target_status, result_version "
+            f"FROM {SHOP_IDEMPOTENCY_TABLE} WHERE order_id=?",
+            (order.order_id,)).fetchall()
+        existing = {
+            str(row["idempotency_key"]): (
+                str(row["target_status"]), int(row["result_version"]))
+            for row in existing_rows
+        }
+        missing: list[tuple] = []
+        for key, record in order.idempotency_log.items():
+            prior = existing.get(str(key))
+            if prior is not None:
+                if (prior[0] != record.target_status.value
+                        or int(prior[1]) != int(record.result_version)):
                     raise IdempotencyConflict(order.order_id, key)
                 continue
-            self._conn.execute(
+            missing.append((
+                order.order_id, str(key), record.target_status.value,
+                int(record.result_version), _iso(record.applied_at)))
+        if missing:
+            self._conn.executemany(
                 f"INSERT INTO {SHOP_IDEMPOTENCY_TABLE} "
                 "(order_id, idempotency_key, target_status, result_version, "
                 "applied_at) VALUES (?,?,?,?,?)",
-                (order.order_id, key, record.target_status.value,
-                 int(record.result_version), _iso(record.applied_at)))
+                missing)
 
     def _ledger_by_key(self, key: str) -> LedgerEntry | None:
         row = self._conn.execute(
@@ -2391,6 +2652,7 @@ __all__ = [
     "SHOP_INDEX_DDL",
     "SHOP_MODERATION_RESERVATION_CONTRIBUTIONS_TABLE",
     "SHOP_MODERATION_RESERVATION_TABLE",
+    "SHOP_RUNTIME_CURSORS_TABLE",
     "SHOP_SCHEMA_VERSION",
     "SQLiteShopStore",
     "RefundAPI",
