@@ -4,8 +4,9 @@
  *
  * Проверяется ПОВЕДЕНЧЕСКИЙ контракт UI-состояний:
  *   1. «Действует» — из effective-контракта резолвера (PVR-01.7):
- *      chat_override → «Действует в этом чате», global → «Действует
- *      глобальная версия», code → «Исходный из кода».
+ *      chat_override → «Действует собственная версия чата», global в чате →
+ *      «Наследуется глобальная версия», global в глобальной области →
+ *      «Действует глобальная версия», code → «Исходный из кода».
  *   2. Несопоставленный текст честно «Не сопоставлено с историей», ревизия
  *      не выдумывается (МУТАЦИЯ «журнальный указатель выдан за matched»
  *      обязана сделать тест красным).
@@ -140,13 +141,17 @@ function matchedState(patch) {
 {
   const s = stateOf({ hist: { error: '', entries: [], events: [],
     data: matchedState() } });
-  assert.strictEqual(s.state.text, 'Действует в этом чате',
-    'chat_override → «Действует в этом чате»: ' + s.state.text);
-  const g = stateOf({ hist: { error: '', entries: [], events: [],
+  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
+    'chat_override → «Действует собственная версия чата»: ' + s.state.text);
+  const g = stateOf({ chatId: 42, hist: { error: '', entries: [], events: [],
     data: matchedState({ effective_origin: 'global' }) } });
-  assert.strictEqual(g.state.text, 'Действует глобальная версия',
-    'global → каноничная фраза PVR-01.7: ' + g.state.text);
-  assert.strictEqual(g.state.detail, 'наследуется чатом');
+  assert.strictEqual(g.state.text, 'Наследуется глобальная версия',
+    'global в чате → «Наследуется глобальная версия»: ' + g.state.text);
+  assert.strictEqual(g.state.detail, '');
+  const gg = stateOf({ chatId: null, hist: { error: '', entries: [], events: [],
+    data: matchedState({ effective_origin: 'global' }) } });
+  assert.strictEqual(gg.state.text, 'Действует глобальная версия',
+    'global в глобальной области: ' + gg.state.text);
   const c = stateOf({ hist: { error: '', entries: [], events: [],
     data: matchedState({ effective_origin: 'code' }) } });
   assert.strictEqual(c.state.text, 'Исходный из кода');
@@ -224,7 +229,7 @@ function matchedState(patch) {
     events: [], data: matchedState({ draft_dirty: true }) } });
   assert.strictEqual(s.dirty, false,
     'server draft_dirty не становится dirty-состоянием редактора');
-  assert.strictEqual(s.state.text, 'Действует в этом чате',
+  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
     'draft_dirty не влияет на метку действующей версии');
   const s2 = stateOf({ dirty: true, hist: { error: '', entries: [],
     events: [], data: matchedState() } });
@@ -235,7 +240,7 @@ function matchedState(patch) {
   assert.strictEqual(
     stateOf({ modelValue: 'несохранённый черновик', hist: { error: '',
       entries: [], events: [], data: matchedState() } }).state.text,
-    'Действует в этом чате',
+    'Действует собственная версия чата',
     'несохранённый текст поля не выдаётся за действующий');
 }
 

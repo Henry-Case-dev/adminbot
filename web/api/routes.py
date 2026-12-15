@@ -3416,6 +3416,7 @@ async def delete_chat_param(
     request: Request,
     user: Annotated[WebAppUser, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
+    expected_updated_at: Annotated[str | None, Query()] = None,
 ):
     """Раунд 10 (F-7 §6): сброс override чата на глобальный
     (jsonb_remove('overrides', key)); 404 — override отсутствует;
@@ -3449,10 +3450,13 @@ async def delete_chat_param(
             status_code=422,
             detail=f"{key}: значение задаётся в соответствующем разделе "
                    "Mini App, а не вручную")
+    spec_block = _prompt_block_for_key(key)
+    if spec_block is not None:
+        # Ресурс текста промпта — тот же edit-гейт, что у активации/записи.
+        await _prompt_require_edit(request, user, spec_block, chat_id)
     if key not in overrides:
         raise HTTPException(status_code=404,
                             detail=f"нет override: {key}")
-    spec_block = _prompt_block_for_key(key)
     if spec_block is not None:
         # §3.4: снятие чатового override промпта = журнальная операция
         # (снимок последнего текста + событие chat_inherit_reset + удаление
@@ -3460,7 +3464,16 @@ async def delete_chat_param(
         try:
             result = await _remove_prompt_override(
                 cache, spec_block, chat_id=chat_id, actor=user.id,
-                pg=cache.pg)
+                pg=cache.pg, expected_updated_at=expected_updated_at)
+        except chat_params.ChatParamsConflict as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "conflict",
+                        "message": "переопределение чата изменено в другом "
+                                   "окне — обновите данные",
+                        "current_updated_at": exc.current_updated_at,
+                        "conflicting": [{"key": key}],
+                        "applied": []})
         except prompt_policy.JournalUnavailable as exc:
             logger.warning("[api] журнал промптов недоступен — override не "
                            "снят | key=%s | reason=%s", key, exc)
@@ -3477,7 +3490,9 @@ async def delete_chat_param(
                 "prompt_snapshot": {
                     "key": key,
                     "revision_id": result.get("revision_id", "")},
-                "journal": "chat_inherit_reset"}
+                "journal": "chat_inherit_reset",
+                "inherits_global": True,
+                "updated_at": result.get("updated_at")}
     overrides.pop(key, None)
     # D-3 (ревью Батча C): merge `meta`, НЕ затираем чужой meta (например,
     # `chat_settings_seed_version`) — иначе сид переприменит политику на рестарте.
@@ -6800,6 +6815,7 @@ prompt_policy.set_permission_checker(_prompt_perm_hook)
 class PromptActivateRequest(BaseModel):
     """Тело POST /api/prompts/{key}/activate: выбор СОХРАНЁННОЙ версии."""
     revision_id: str
+    expected_updated_at: str | None = None
 
 
 class PromptBaselineRequest(BaseModel):
@@ -7066,12 +7082,14 @@ async def _write_prompt_items(cache: ConfigCache, items, *, scope: str,
 
 async def _remove_prompt_override(cache: ConfigCache, spec_block, *,
                                   chat_id: int, actor, pg=None,
-                                  reason: str = "chat_override_removed"
+                                  reason: str = "chat_override_removed",
+                                  expected_updated_at: str | None = None
                                   ) -> dict:
     """Снять чатовый override промпта журнальным путём (§3.6)."""
     return await prompt_policy.remove_prompt_override(
         spec_block.block_id, chat_id=chat_id, actor=actor, cache=cache,
-        store=_prompt_journal(cache), pg=pg, reason=reason)
+        store=_prompt_journal(cache), pg=pg, reason=reason,
+        expected_updated_at=expected_updated_at)
 
 
 async def _prompt_require_revision_view(request: Request, user: WebAppUser,
@@ -7357,7 +7375,18 @@ async def post_prompt_activate(
         result = await prompt_policy.activate_revision(
             spec.block_id, payload.revision_id,
             scope=_prompt_scope_of(chat_id), chat_id=chat_id,
-            actor=str(user.id), cache=cache, store=store)
+            actor=str(user.id), cache=cache, store=store,
+            expected_updated_at=(payload.expected_updated_at
+                                 if chat_id is not None else None))
+    except chat_params.ChatParamsConflict as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "conflict",
+                    "message": "переопределение чата изменено в другом "
+                               "окне — обновите данные",
+                    "current_updated_at": exc.current_updated_at,
+                    "conflicting": [{"key": spec.pg_key}],
+                    "applied": []})
     except prompt_policy.PromptPermissionError:
         raise HTTPException(status_code=403, detail="permission denied")
     except prompt_policy.PromptJournalError:

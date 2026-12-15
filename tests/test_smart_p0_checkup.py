@@ -675,10 +675,16 @@ class TestRichMarkdownDelivery:
         assert 'parse_mode="MarkdownV2"' not in source
         assert "parse_mode='MarkdownV2'" not in source
 
-    def test_addendum_allows_light_markdown_only(self):
+    def test_addendum_defers_final_form_to_active_prompt(self):
+        """Скрытая приписка не навязывает формат технического отчёта:
+        форму итогового сообщения задаёт действующий пользовательский
+        промпт, а данные инструментов остаются материалом анализа."""
         text = CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
-        assert "лёгкий Markdown допустим" in text
-        assert "Таблицы и HTML запрещены" in text
+        assert "Окончательное сообщение пиши по действующему системному промпту" in text
+        assert "материал для анализа, а не готовый текст сообщения" in text
+        for forced in ("Форма отчёта:", "лёгкий Markdown допустим",
+                       "Таблицы и HTML запрещены"):
+            assert forced not in text
 
 
 # ── A/F: сквозной handler — rich delivery + событие по второй оси ─────────

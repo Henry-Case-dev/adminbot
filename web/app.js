@@ -31352,10 +31352,11 @@
       },
       // После Применить/Назначить/Восстановить карточка обязана показать
       // ФАКТИЧЕСКОЕ состояние сервера: перечитываем конфигурацию.
-      afterPromptVersionChange: function () {
+      afterPromptVersionChange: function (opts) {
         this.promptVersionReload = (this.promptVersionReload || 0) + 1;
         if (typeof this.loadConfig !== 'function') return;
-        if (this.workspacePromptDirty
+        var force = !!(opts && opts.force);
+        if (!force && this.workspacePromptDirty
             && typeof window !== 'undefined'
             && typeof window.confirm === 'function'
             && !window.confirm('Действующий текст промпта изменён на сервере. '
@@ -57653,6 +57654,13 @@
         return b.baseline;
       },
       hasBaseline: function () { return !!this.baseline; },
+      // Кнопка «Наследовать глобальную версию» — только у чата с действующим
+      // локальным переопределением; в глобальной области её нет.
+      chatOverrideActive: function () {
+        if (!this.isChatScope || !this.data) return false;
+        if (this.data.manageable === false) return false;
+        return String(this.data.effective_origin || '') === 'chat_override';
+      },
       // Одна человеческая фраза о состоянии (§2.1 ТЗ / PVR-FC-CORRECTIVE-01
       // PVR-01.x). Источник — ТОЛЬКО плоский контракт effective_* того же
       // резолвера, что собирает LLM-payload (handoff PVR-01.7): журнал
@@ -57686,12 +57694,15 @@
         }
         var origin = String(this.data.effective_origin || 'unknown');
         if (origin === 'chat_override') {
-          return { kind: 'chat', text: 'Действует в этом чате',
-                   detail: 'локальная версия' };
+          return { kind: 'chat', text: 'Действует собственная версия чата',
+                   detail: '' };
         }
         if (origin === 'global') {
-          return { kind: 'global', text: 'Действует глобальная версия',
-                   detail: this.isChatScope ? 'наследуется чатом' : '' };
+          return { kind: 'global',
+                   text: this.isChatScope
+                     ? 'Наследуется глобальная версия'
+                     : 'Действует глобальная версия',
+                   detail: '' };
         }
         if (origin === 'code') {
           return { kind: 'factory', text: 'Исходный из кода', detail: '' };
@@ -57899,9 +57910,12 @@
       },
     },
     watch: {
-      promptKey: function () { this.resetPanel(); this.primeState(); },
+      promptKey: function () {
+        this.resetPanel(); this.hist.busyRev = ''; this.primeState();
+      },
       chatIdNum: function () {
         this.resetPanel();
+        this.hist.busyRev = '';        // действие прежней области не блокирует
         this.primeState();
         this.ensureChatTz(true);       // новая область — другой пояс чата
       },
@@ -58590,9 +58604,14 @@
         h.busyRev = entry.revision_id;
         h.result = null;
         try {
+          var activateBody = { revision_id: entry.revision_id };
+          if (this.isChatScope && this.root
+              && this.root.configChatUpdatedAt) {
+            activateBody.expected_updated_at = this.root.configChatUpdatedAt;
+          }
           var data = await this._post(
             '/api/prompts/' + encodeURIComponent(this.promptKey) + '/activate',
-            { revision_id: entry.revision_id });
+            activateBody);
           if (!data || (data.applied !== true && data.outcome !== 'skipped_same')) {
             var why = (data && (data.reason_text || data.reason)) || 'отказ сервера';
             h.result = { ok: false, text: String(why) + ' Активная версия не изменилась.' };
@@ -58774,6 +58793,79 @@
           h.result = { ok: false, text: this.errText(err) };
         } finally {
           h.busyRev = '';
+        }
+      },
+      inheritGlobal: async function () {
+        var h = this.hist;
+        if (!this.chatOverrideActive || !this.canEdit
+            || h.busyRev || this.busy) return;
+        var promptKey = this.promptKey;
+        var chatId = this.chatIdNum;
+        var cacheKey = this._cacheKey();
+        var msg = 'Наследовать глобальную версию? Собственная версия чата '
+          + 'сохранится в истории, локальное переопределение чата будет '
+          + 'снято. Глобальный промпт не изменится.';
+        if (this.dirty) {
+          msg += ' Несохранённые изменения в поле будут заменены действующим '
+            + 'глобальным текстом.';
+        }
+        if (typeof window !== 'undefined'
+            && typeof window.confirm === 'function'
+            && !window.confirm(msg)) {
+          h.result = { ok: false, text: 'Наследование отменено. '
+            + 'Переопределение чата не изменилось.' };
+          return;
+        }
+        var root = this.root || {};
+        if (typeof root.api !== 'function') return;
+        var url = '/api/config/chat/' + encodeURIComponent(promptKey);
+        var token = root.configChatUpdatedAt;
+        if (token) {
+          url += '?expected_updated_at=' + encodeURIComponent(token);
+        }
+        h.busyRev = 'inherit';
+        h.result = null;
+        try {
+          var data = await root.api(url, {
+            method: 'DELETE',
+            global: false,
+            chatId: chatId,
+            silent403: true,
+          });
+          if (this._cacheKey() !== cacheKey) return;
+          if (!data || data.reset !== promptKey) {
+            h.result = { ok: false,
+              text: 'Сервер не подтвердил переход к наследованию. '
+                + 'Переопределение чата не изменилось.' };
+            return;
+          }
+          if (data.updated_at && root) {
+            root.configChatUpdatedAt = data.updated_at;
+          }
+          await this.loadHistory(true);
+          if (this._cacheKey() !== cacheKey) return;
+          h.result = { ok: true,
+            text: 'Сервер подтвердил: чат наследует глобальную версию. '
+              + 'Собственная версия сохранена в истории.' };
+          this.$emit('refresh', { force: true, reason: 'inherit' });
+        } catch (err) {
+          if (this._cacheKey() !== cacheKey) return;
+          if (err && err.status === 404) {
+            await this.loadHistory(true);
+            if (this._cacheKey() !== cacheKey) return;
+            h.result = { ok: false,
+              text: 'Переопределение уже отсутствует — чат наследует '
+                + 'глобальную версию.' };
+            this.$emit('refresh', { force: false, reason: 'inherit_absent' });
+            return;
+          }
+          h.result = { ok: false,
+            text: this.errText(err) + ' Переопределение чата не изменилось.' };
+          if (err && err.status === 409) {
+            this.$emit('refresh', { force: false, reason: 'conflict' });
+          }
+        } finally {
+          if (this._cacheKey() === cacheKey) h.busyRev = '';
         }
       },
       draftChanged: function (event) {

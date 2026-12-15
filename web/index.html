@@ -3568,7 +3568,7 @@
                           data-meme-prompt-joke
                           @save="saveMemeSettings()"
                           @discard="memePromptRevertDraft('prompt_joke')"
-                          @refresh="afterPromptVersionChange()"></prompt-version-card>
+                          @refresh="afterPromptVersionChange"></prompt-version-card>
                         <div v-if="memeFieldError('prompt_joke')" class="meme-field-error"
                              data-meme-prompt-error-joke>{{ memeFieldError('prompt_joke') }}</div>
                         <div class="flex items-center gap-2 flex-wrap">
@@ -3603,7 +3603,7 @@
                           data-meme-prompt-image
                           @save="saveMemeSettings()"
                           @discard="memePromptRevertDraft('prompt_image')"
-                          @refresh="afterPromptVersionChange()"></prompt-version-card>
+                          @refresh="afterPromptVersionChange"></prompt-version-card>
                         <div class="text-[10px] text-gray-600" data-meme-template-state
                              :data-meme-joke-mode="memeJokeModeKey">
                           {{ memeJokeModeSummary }}
@@ -5842,7 +5842,7 @@
                     @update:model-value="workspacePromptFocus.value = $event"
                     @save="saveConfigItem(workspacePromptFocus)"
                     @discard="discardPromptDraft()"
-                    @refresh="afterPromptVersionChange()"></prompt-version-card>
+                    @refresh="afterPromptVersionChange"></prompt-version-card>
                   <!-- Технические данные объекта правки: свёрнуто по
                        умолчанию — в основной карточке их нет. -->
                   <details class="prompt-editor-meta" data-prompt-editor-meta
@@ -7035,7 +7035,7 @@
                                 :chat-title="activeChatTitleLabel"
                                 :can-edit="canEditConfig(item.key)"
                                 :reload-token="promptVersionReload"
-                                @refresh="afterPromptVersionChange()"></prompt-version-card>
+                                @refresh="afterPromptVersionChange"></prompt-version-card>
                               <!-- F4 (ASAP 8 §4.3, C7): server-compiled
                                    preview «Стиль обложки» — тот же POST
                                    /api/cover/preview-compile (mode
@@ -7175,7 +7175,7 @@
                                   :chat-title="activeChatTitleLabel"
                                   :can-edit="canEditConfig(item.key)"
                                   :reload-token="promptVersionReload"
-                                  @refresh="afterPromptVersionChange()"></prompt-version-card>
+                                  @refresh="afterPromptVersionChange"></prompt-version-card>
                               </div>
                             </div>
                           </details>
@@ -14718,7 +14718,7 @@
                   :chat-title="activeChatTitle || 'этот чат'"
                   :can-edit="!!speechCore.can_edit"
                   :reload-token="promptVersionReload"
-                  @refresh="afterSpeechPromptVersionChange()"></prompt-version-card>
+                  @refresh="afterSpeechPromptVersionChange"></prompt-version-card>
               </div>
             </div>
             <div v-else-if="speechSectionLoading" class="card speech-pad"
@@ -16593,7 +16593,7 @@
                         :notice-ok="speechBlockNoticeOk"
                         @save="saveSpeechBlock()"
                         @discard="speechBlockRevertDraft()"
-                        @refresh="afterPromptVersionChange()"></prompt-version-card>
+                        @refresh="afterPromptVersionChange"></prompt-version-card>
                     </div>
                     <div class="speech-actions">
                       <button type="button" class="btn-ghost text-sm" @click="speechBlockDiff = !speechBlockDiff">
@@ -23792,6 +23792,16 @@
              :class="noticeOk ? 'text-emerald-300' : 'text-amber-300'"
              role="status" aria-live="polite">{{ notice }}</div>
         <div class="pv-foot">
+          <button v-if="chatOverrideActive" type="button"
+                  class="btn-ghost text-xs" data-pv-inherit-global
+                  :disabled="busy || hist.busyRev !== '' || !canEdit"
+                  :title="canEdit
+                    ? 'Снять локальное переопределение чата; собственная версия сохранится в истории'
+                    : 'Нет права изменить промпт чата'"
+                  @click="inheritGlobal()">
+            {{ hist.busyRev === 'inherit'
+               ? 'Наследование…' : 'Наследовать глобальную версию' }}
+          </button>
           <button type="button" class="btn-ghost text-xs" data-pv-discard
                   :disabled="busy || !dirty"
                   @click="emitDiscard()">Отменить несохранённое</button>
