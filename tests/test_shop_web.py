@@ -1078,6 +1078,33 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert orders[-1].quote.terms["target"]["plan"] == WEB_TASK_PLAN
 
 
+def test_admin_overview_disabled_product_has_no_active_test_run(monkeypatch):
+    """A disabled product must not advertise an actionable admin test run."""
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.task.enabled": False,
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 25,
+        "shop.products.personality.enabled": True,
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 10,
+    }))
+    h = _Harness(catalog=catalog)
+    with _admin_client(monkeypatch, h) as client:
+        resp = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID, chat_id=CHAT_ID))
+        assert resp.status_code == 200, resp.text
+        products = {p["key"]: p for p in resp.json()["products"]}
+    task = products["task"]
+    assert task["enabled"] is False
+    assert task["availability"]["state"] == "unavailable"
+    assert task["purchasable"] is False
+    assert task["admin_run_available"] is False
+    # Enabled product keeps the admin test flow available.
+    personality = products["personality"]
+    assert personality["enabled"] is True
+    assert personality["admin_run_available"] is True
+
+
 def test_admin_overview_is_global_admin_only_and_honest(harness):
     assert harness.get("/api/shop/admin/overview",
                        headers=headers(USER_ID)).status_code == 403

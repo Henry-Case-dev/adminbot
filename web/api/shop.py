@@ -1108,8 +1108,11 @@ def _enrich_product(payload: dict[str, Any], *,
     out["purchasable"] = bool(
         price_ok and service_ok
         and availability.get("state") == "available")
-    # Admin free run bypasses the commercial price, but never the executor.
-    out["admin_run_available"] = bool(service_ok)
+    # Admin free run bypasses the commercial price, but never a disabled
+    # product, an unavailable execution prerequisite or a missing executor.
+    out["admin_run_available"] = bool(
+        service_ok and out.get("enabled") is not False
+        and availability.get("state") != "unavailable")
     return out
 
 

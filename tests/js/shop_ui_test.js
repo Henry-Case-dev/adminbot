@@ -918,6 +918,68 @@ assert.strictEqual(adminIntakeCtx.shopIntakeBusy, true,
 assert.ok(!/недоступен/.test(adminIntakeCtx.shopIntakeError || ''),
   'admin intake has no fake "unavailable" refusal');
 
+// Disabled/unavailable product: no active dead «Тестировать» control. The
+// predicate is false, the reason is human and visible, and a guarded
+// invocation writes visible admin feedback without opening checkout.
+const adminDisabledProduct = {
+  key: 'task', title: 'Дать поручение', pricing_mode: 'fixed',
+  price_xtr: 500, enabled: false, executor_available: true,
+  admin_run_available: true, scope: 'chat',
+  availability: { state: 'unavailable', reasons: ['product_disabled'],
+                  reason_labels: ['товар выключен владельцем'] },
+};
+const adminDisabledCtx = Object.assign({}, adminIntakeCtx, {
+  activeChatId: -1005778012842,
+  shopCheckoutKind: '', shopCheckoutProduct: null, shopCheckoutTier: null,
+  shopAdminNotice: '', shopNotice: '', shopNoticeKind: 'info',
+  shopAdminTestBlockedReason: methods.shopAdminTestBlockedReason,
+  shopCheckoutBlockedReason: methods.shopCheckoutBlockedReason,
+  shopCheckoutConflictBlockedReason: function () { return ''; },
+});
+assert.strictEqual(methods.shopCanAdminRun.call(
+  adminDisabledCtx, adminDisabledProduct), false,
+  'disabled product has no admin test run');
+const disabledReason = methods.shopAdminTestBlockedReason.call(
+  adminDisabledCtx, adminDisabledProduct);
+assert.ok(/выключен/i.test(disabledReason) && /тестов/i.test(disabledReason),
+  'disabled test reason is concrete: ' + disabledReason);
+assert.strictEqual(methods.shopOpenAdminTest.call(
+  adminDisabledCtx, adminDisabledProduct), undefined);
+assert.strictEqual(adminDisabledCtx.shopCheckoutKind, '',
+  'blocked admin test does not open checkout');
+assert.strictEqual(adminDisabledCtx.shopCheckoutProduct, null);
+assert.strictEqual(adminDisabledCtx.shopAdminNotice, disabledReason,
+  'admin tab receives visible feedback');
+assert.strictEqual(adminDisabledCtx.shopNotice, disabledReason,
+  'shared notice fallback is truthful too');
+const adminDisabledModalCtx = Object.assign({}, adminDisabledCtx, {
+  shopCheckoutKind: 'admin', shopCheckoutProduct: adminDisabledProduct,
+});
+assert.strictEqual(methods.shopCheckoutBlockedReason.call(
+  adminDisabledModalCtx), disabledReason,
+  'admin checkout modal shows the same disabled reason');
+// Enabled product keeps the test flow (including explicit admin run with
+// invalid/missing price, which stays a separate admin bypass).
+const adminEnabledProduct = Object.assign({}, adminDisabledProduct, {
+  enabled: true, availability: { state: 'not_configured',
+                                reasons: ['invalid_price'],
+                                reason_labels: ['цена настроена некорректно'] },
+});
+const adminEnabledCtx = Object.assign({}, adminDisabledCtx, {
+  shopCheckoutKind: '', shopCheckoutProduct: null, shopCheckoutTier: null,
+  shopAdminNotice: '', shopNotice: '',
+});
+assert.strictEqual(methods.shopCanAdminRun.call(
+  adminEnabledCtx, adminEnabledProduct), true,
+  'enabled product admin test remains available');
+assert.strictEqual(methods.shopAdminTestBlockedReason.call(
+  adminEnabledCtx, adminEnabledProduct), '');
+methods.shopOpenAdminTest.call(adminEnabledCtx, adminEnabledProduct);
+assert.strictEqual(adminEnabledCtx.shopCheckoutKind, 'admin',
+  'enabled product admin test opens checkout');
+assert.strictEqual(adminEnabledCtx.shopAdminNotice, '',
+  'successful open clears stale admin notice');
+
 // ── 6b. Ошибка чтения покупок ≠ «покупок нет» ───────────────────────────
 const okOrders = methods.shopOrdersState.call({},
   { ok: true, shop_available: true, orders: [] });

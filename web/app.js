@@ -35317,7 +35317,10 @@
       },
       shopCanAdminRun: function (product) {
         if (!product) return false;
-        // Admin bypass is about payment, not execution: no executor = no run.
+        // Admin bypass is about payment, not execution: disabled product,
+        // unavailable prerequisites, missing executor or missing checkout
+        // capability all make the test control non-actionable.
+        if (product.enabled === false) return false;
         if (product.executor_available === false) return false;
         if (product.admin_run_available === false) return false;
         if (product.availability
@@ -35325,6 +35328,36 @@
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (c && c.admin_bypass === false) return false;
         return true;
+      },
+      shopAdminTestBlockedReason: function (product) {
+        if (!product) return 'Товар не выбран.';
+        if (product.enabled === false) {
+          return 'Товар выключен — тестовый запуск недоступен. '
+            + 'Включите его в настройках.';
+        }
+        if (product.executor_available === false) {
+          return 'Услуга временно недоступна: исполнитель ещё не подключён.';
+        }
+        if (product.admin_run_available === false) {
+          return 'Услуга временно недоступна.';
+        }
+        if (product.availability
+            && product.availability.state === 'unavailable') {
+          var labels = product.availability.reason_labels
+            || product.availability.reasons || [];
+          if (!Array.isArray(labels)) labels = labels ? [String(labels)] : [];
+          return labels.length
+            ? ('Услуга временно недоступна: ' + labels.join(', ') + '.')
+            : 'Услуга временно недоступна.';
+        }
+        if (product.scope === 'chat' && this.activeChatId == null) {
+          return 'Выберите чат для запуска.';
+        }
+        var c = this.shopCatalog && this.shopCatalog.checkout;
+        if (c && c.admin_bypass === false) {
+          return 'Административный запуск временно недоступен.';
+        }
+        return '';
       },
       shopCheckoutBadgeTone: function () {
         var c = this.shopCatalog && this.shopCatalog.checkout;
@@ -35846,12 +35879,18 @@
       },
       shopOpenAdminTest: function (product) {
         if (!product) return;
-        // §17: every implemented product supports the same admin run in the
-        // checkout. Intake products (moderation/personality_vote) use their
-        // semantic flow; the server resolves the verified admin bypass on the
-        // same offer preview, so no separate admin runtime exists.
+        // §17: every implemented enabled product supports the same admin run
+        // in the checkout. Intake products (moderation/personality_vote) use
+        // their semantic flow; the server resolves the verified admin bypass
+        // on the same offer preview, so no separate admin runtime exists.
         if (!this.shopCanAdminRun(product)) {
-          this.shopSetNotice('Эта услуга пока недоступна для запуска.', 'warn');
+          var reason = (typeof this.shopAdminTestBlockedReason === 'function'
+            ? this.shopAdminTestBlockedReason(product) : '')
+            || 'Эта услуга пока недоступна для запуска.';
+          // Admin tab shows shopAdminNotice; checkout/store uses shopNotice.
+          // Both are set so a guarded invocation always has visible feedback.
+          this.shopAdminNotice = reason;
+          this.shopSetNotice(reason, 'warn');
           return;
         }
         shopOfferNextEpoch(this);
@@ -35867,6 +35906,7 @@
         this.shopIntake = null;
         this.shopIntakeError = '';
         this.shopNotice = '';
+        this.shopAdminNotice = '';
       },
       shopCloseCheckout: function () {
         if (this.shopCheckoutBusy || this.shopIntakeBusy) return;
@@ -36029,6 +36069,13 @@
           ? this.shopCheckoutConflictBlockedReason() : '';
         if (conflictReason) return conflictReason;
         if (this.shopCheckoutKind === 'admin') {
+          if (typeof this.shopAdminTestBlockedReason === 'function') {
+            return this.shopAdminTestBlockedReason(p);
+          }
+          if (p.enabled === false) {
+            return 'Товар выключен — тестовый запуск недоступен. '
+              + 'Включите его в настройках.';
+          }
           if (p.executor_available === false) {
             return 'Услуга временно недоступна: исполнитель ещё не подключён.';
           }
@@ -40430,9 +40477,14 @@
         if (!product || this.shopCheckoutBusy) return;
         if (kind === 'admin') {
           // Административный запуск обходит оплату, но не безопасность,
-          // проверку исполнителя и обязательные параметры.
+          // выключенность товара, проверку исполнителя и обязательные
+          // параметры.
           if (!this.shopCanAdminRun(product)) {
-            this.shopSetNotice('Эта услуга пока недоступна для запуска.', 'warn');
+            var adminBlocked = (typeof this.shopAdminTestBlockedReason === 'function'
+              ? this.shopAdminTestBlockedReason(product) : '')
+              || 'Эта услуга пока недоступна для запуска.';
+            this.shopAdminNotice = adminBlocked;
+            this.shopSetNotice(adminBlocked, 'warn');
             return;
           }
         } else {
