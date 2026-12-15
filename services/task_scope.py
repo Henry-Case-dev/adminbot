@@ -999,6 +999,35 @@ async def authorize_directive_step(directive_ctx, action: str,
         if not gate.allowed:
             return gate
         return ScopeDecision(True, "", "default", "", "moderation", ALLOW)
+    if act == "parameter" and isinstance(step, Mapping):
+        from services import module_registry as mr
+        from services import param_catalog as pc
+        domain = str(step.get("domain") or "override")
+        key = str(step.get("key") or "").strip()
+        target_scope = str(step.get("parameter_scope") or "chat")
+        if domain == "gate":
+            module_id = str(step.get("module_id") or "").strip()
+            spec = mr.MODULE_REGISTRY.get(module_id) if module_id else None
+            if spec is None or str(spec.gate_feature or "") != key:
+                for candidate in mr.MODULE_REGISTRY.values():
+                    if str(candidate.gate_feature or "") == key:
+                        spec = candidate
+                        break
+            if spec is None:
+                return ScopeDecision(False, "module_forbidden", "metadata",
+                                     FIELD_MODULES_WRITE, key, DENY)
+            return resolution.module_decision(spec, "write")
+        if domain == "override":
+            module_id = str(step.get("module_id") or "").strip()
+            if module_id:
+                mspec = mr.MODULE_REGISTRY.get(module_id)
+                if mspec is not None:
+                    mdecision = resolution.module_decision(mspec, "write")
+                    if not mdecision.allowed:
+                        return mdecision
+            spec = pc.get_by_pg_key(key)
+            return resolution.param_decision(
+                spec, "write", target_scope=target_scope)
     return ScopeDecision(True, "", "default", "", act, ALLOW)
 
 

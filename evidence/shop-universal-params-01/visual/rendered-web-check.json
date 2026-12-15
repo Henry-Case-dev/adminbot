@@ -1,0 +1,227 @@
+{
+  "candidate": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+  "tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+  "tool": "Playwright Chromium headless against isolated local real-app stand (Builder rendered check; external Telegram/Stars/chat_params/L1 boundaries simulated)",
+  "checks_total": 38,
+  "checks_passed": 38,
+  "checks_failed": 0,
+  "sizes": "1280x900, 390x844, 320x640",
+  "selected_observations": [
+    {
+      "check": "seed.timed_success",
+      "ok": true,
+      "detail": {
+        "attached": true,
+        "result": {
+          "status": "success",
+          "temporary": true,
+          "scheduled": false,
+          "applied": true,
+          "confirmation": {
+            "target_title": "Модуль саммари включён",
+            "target_label": "настройка «Модуль саммари включён»",
+            "scope_label": "в этом чате",
+            "change_label": "выключена в этом чате",
+            "new_value_label": "выключена",
+            "previous_value_label": "включена",
+            "temporary": true,
+            "starts_at_label": "15.12.2026, вторник, 17:18 (UTC+05:00)",
+            "ends_at_label": "17.12.2026, четверг, 17:18 (UTC+05:00)",
+            "end_label": "до 17.12.2026, четверг, 17:18 (UTC+05:00)",
+            "duration_label": "2 дня",
+            "recurrence_label": "однократно",
+            "condition_label": "",
+            "restore_label": "после окончания срока настройка снова включится.",
+            "human_message": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:18 (UTC+05:00). Срок: 2 дня. после окончания срока настройка снова включится."
+          }
+        },
+        "directive": null
+      }
+    },
+    {
+      "check": "seed.cond_success",
+      "ok": true,
+      "detail": {
+        "attached": true,
+        "result": {
+          "status": "success",
+          "temporary": true,
+          "scheduled": false,
+          "applied": true,
+          "confirmation": {
+            "target_title": "Модуль саммари включён",
+            "target_label": "настройка «Модуль саммари включён»",
+            "scope_label": "в этом чате",
+            "change_label": "выключена в этом чате",
+            "new_value_label": "выключена",
+            "previous_value_label": "включена",
+            "temporary": true,
+            "starts_at_label": "15.12.2026, вторник, 17:18 (UTC+05:00)",
+            "ends_at_label": "",
+            "end_label": "до выполнения условия",
+            "duration_label": "",
+            "recurrence_label": "по условию",
+            "condition_label": "до первого сообщения",
+            "restore_label": "после выполнения условия настройка снова включится.",
+            "human_message": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения. после выполнения условия настройка снова включится."
+          }
+        },
+        "directive": null
+      }
+    },
+    {
+      "check": "api_config.catchall_permsoc_owner",
+      "ok": true,
+      "detail": {
+        "key": "flags.slavik_catchall_enabled",
+        "value": true,
+        "category": "flags",
+        "secret": false,
+        "chat_source": "chat",
+        "global_value": true,
+        "effective_value": true,
+        "source": "chat",
+        "eff": {
+          "status": "active",
+          "active_consumer": "",
+          "units": "",
+          "reason_inactive": "",
+          "readonly": false
+        },
+        "title": "Славик: ответ «пошёл нахуй»",
+        "type": "bool",
+        "updated_at": null,
+        "group": "flags_permsoc",
+        "permsoc_owner": "slavik",
+        "description": "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+        "widget": "",
+        "select_options": null,
+        "select_labels": null,
+        "per_chat": true,
+        "progressive_level": "basic",
+        "stage": null,
+        "view_roles": [
+          "moderator",
+          "local_admin"
+        ],
+        "edit_roles": [
+          "local_admin"
+        ],
+        "chat_updated_at": null,
+        "chat_state": "on"
+      }
+    },
+    {
+      "check": "permsoc.1280x900.catchall_visible",
+      "ok": true,
+      "detail": [
+        {
+          "id": "slavik",
+          "cards": 1,
+          "text": "\nСлавик\nФото, гифки, посты из старого канала и передразнивания Славика.\nчат\n\n↪ Глобальное\nИсточник: настройки чата\nСлавик: ответ «пошёл нахуй»\nflags.slavik_ca"
+        }
+      ]
+    },
+    {
+      "check": "permsoc.1280x900.catchall_in_slavik_group",
+      "ok": true,
+      "detail": [
+        {
+          "id": "slavik",
+          "cards": 1,
+          "text": "\nСлавик\nФото, гифки, посты из старого канала и передразнивания Славика.\nчат\n\n↪ Глобальное\nИсточник: настройки чата\nСлавик: ответ «пошёл нахуй»\nflags.slavik_ca"
+        }
+      ]
+    },
+    {
+      "check": "permsoc.1280x900.no_empty_owner_shells",
+      "ok": true,
+      "detail": [
+        {
+          "id": "slavik",
+          "cards": 1,
+          "text": "\nСлавик\nФото, гифки, посты из старого канала и передразнивания Славика.\nчат\n\n↪ Глобальное\nИсточник: настройки чата\nСлавик: ответ «пошёл нахуй»\nflags.slavik_ca"
+        }
+      ]
+    },
+    {
+      "check": "permsoc.1280x900.no_overflow",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "check": "permsoc.1280x900.empty_search_status",
+      "ok": true,
+      "detail": {
+        "body": "\n\nСтатус\n\nСправка\n\nМодули\n\nИИ\n\nПамять\n\nАналитика\n\nДоступы\n\nPERMsoc\nPERMsoc\nТ\nТестовая (isolated params visual stand)\nЧАТ\n▾\nID\nU\nU5885953495\nadmin\nПоиск\nCtrl K\nЧасти модулей — отдельные страницы:\nНастраивается в «Характер» →\n✕\nОчистить\nНичего не найдено по запросу «нет-совпадений-zzz».\nPERMSOC · ТОЛЬКО ЭТОТ ЧАТ\nID\n\nМастер PERMsoc\nГлобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются.\nslavik\nпод-флаг ON\nkostik\nпод-флаг ON\nalan\nderived (master)\nolya\nпод-флаг ON\nmimic\nпод-флаг OFF",
+        "groups": 0,
+        "status": true
+      }
+    },
+    {
+      "check": "actions.1280x900.two_cards",
+      "ok": true,
+      "detail": [
+        {
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 · запусков 1 Порядок: по условию · Окончание: до выполнения условия Бот, выключи саммари, пока Славик не напишет сообщение Отменить",
+          "schedule": "Порядок: по условию · Окончание: до выполнения условия"
+        },
+        {
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 до 17.12, 12:18 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:18 UTC Бот, отключи саммари в этом чате на два дня, пожалуйста Отменить",
+          "schedule": "Порядок: однократно · Окончание: 17.12.2026 12:18 UTC"
+        }
+      ]
+    },
+    {
+      "check": "actions.1280x900.human_target",
+      "ok": true,
+      "detail": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 · запусков 1 Порядок: по условию · Окончание: до выполнения условия Бот, выключи саммари, пока Славик не напишет сообщение Отменить | Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 до 17.12, 12:18 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:18 UTC Бот, отключи саммари в этом чате на два дня, пожалуйста Отменить"
+    },
+    {
+      "check": "actions.1280x900.recurrence_condition",
+      "ok": true,
+      "detail": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 · запусков 1 Порядок: по условию · Окончание: до выполнения условия Бот, выключи саммари, пока Славик не напишет сообщение Отменить | Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 до 17.12, 12:18 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:18 UTC Бот, отключи саммари в этом чате на два дня, пожалуйста Отменить"
+    },
+    {
+      "check": "actions.1280x900.schedule_line",
+      "ok": true,
+      "detail": [
+        {
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 · запусков 1 Порядок: по условию · Окончание: до выполнения условия Бот, выключи саммари, пока Славик не напишет сообщение Отменить",
+          "schedule": "Порядок: по условию · Окончание: до выполнения условия"
+        },
+        {
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:18 до 17.12, 12:18 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:18 UTC Бот, отключи саммари в этом чате на два дня, пожалуйста Отменить",
+          "schedule": "Порядок: однократно · Окончание: 17.12.2026 12:18 UTC"
+        }
+      ]
+    },
+    {
+      "check": "actions.1280x900.no_overflow",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "check": "page.1280x900.no_page_errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "actions.cancel_empty",
+      "ok": true,
+      "detail": {
+        "body": "\n\nСтатус\n\nСправка\n\nМодули\n\nИИ\n\nПамять\n\nАналитика\n\nДоступы\n\nPERMsoc\nМагазин\nТ\nТестовая (isolated params visual stand)\nЧАТ\n▾\nID\nU\nU5885953495\nadmin\nПоиск\nCtrl K\nУправление магазином\nКаталог, заказы, исполнение и Telegram Stars\nОплата доступна\nЧат: Тестовая (isolated params visual stand)\nВитрина\nОбновить\nДействие отменено.\nВЫРУЧКА\n0 ★\nЖурнал приложения\nПОКУПКИ\n0\nАКТИВНЫЕ\n0\nДействия и заказы\nВОЗВРАТЫ\n0 ★\nПодтверждено\nТовары\nГолосования\nИстория решений\nЗаказы\nАктивные действия\nФинансы\nНастройки\nАварийная остановка\nОбласть: Чат: Тестовая (isolated params visual stand) · работает\nОстановить\nСнять остановку\nАктивные голосования недоступны: модуль голосований не подключён в этом процессе.\nАктивных управляемых действий нет.",
+        "cards": 0
+      }
+    },
+    {
+      "check": "actions.cancel_dialog",
+      "ok": true,
+      "detail": [
+        "Отменить это поручение/временную личность?",
+        "Отменить это поручение/временную личность?"
+      ]
+    }
+  ],
+  "screenshots_note": "Temporary local screenshots under /tmp/opencode/sp-render/out were inspected and cleaned; independent non-author visual verification remains separate."
+}

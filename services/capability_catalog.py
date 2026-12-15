@@ -369,10 +369,10 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="чтение настроек",
         schema=_tool_schema(
             "get_parameters",
-            "Read allowed bot parameters through the canonical parameter "
-            "catalog (metadata, scope and effective values). Provide canonical "
-            "PG keys or filter by category/group; without filters returns "
-            "the catalog categories/groups. Secret/protected values are "
+            "Read canonical bot parameters (settings/features/participant "
+            "rules incl. PermSOC) via keys/category/group/query. Find keys "
+            "here instead of asking internal names; setting changes are "
+            "ordinary Action Router actions, not task checkout. Secrets "
             "never returned.",
             {
                 "keys": {
@@ -388,6 +388,13 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                 "group": {
                     "type": "string",
                     "description": "Canonical catalog group id.",
+                },
+                "query": {
+                    "type": "string",
+                    "description": ("Optional text search over canonical "
+                                    "parameter keys, titles, descriptions and "
+                                    "groups (for example a feature or "
+                                    "participant name)."),
                 },
             },
             []),
@@ -406,13 +413,25 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="изменение настроек",
         schema=_tool_schema(
             "set_parameter",
-            "Change one allowed bot parameter through the canonical "
-            "configuration contract. The server checks the canonical "
-            "parameter catalog, current access rights, scope and value type. "
-            "Prices, permissions, owner rights, credentials/provider keys, "
-            "prompts and hidden/critical settings are refused. If the exact "
-            "canonical key is unknown, call get_parameters first (by key, "
-            "category or group) instead of guessing names.",
+            "Change the allowed bot parameter/rule matching the user's "
+            "requested scope; find the canonical key via get_parameters. "
+            "Temporary (durable auto-restoring change): use duration_seconds "
+            "for numeric durations, ends_at_local for calendar-relative "
+            "boundaries such as weekdays/tomorrow (server resolves exact "
+            "chat-local date/time/weekday; do not compute UTC timestamps "
+            "yourself), or ends_when for a completion condition; "
+            "expires_at is only for an already-exact timestamp; optional "
+            "starts_at; obligation_id extends/updates. Default permanent; "
+            "ordinary Action Router action, not checkout. Change only the "
+            "requested scope (a specific phrase/participant rule must not be "
+            "widened to the whole persona/chat unless requested). Server "
+            "checks catalog/type/access/scope; prices, rights, keys, prompts, "
+            "hidden/critical are refused. The result includes authoritative "
+            "human confirmation fields (target_title, change_label, "
+            "end_label/ends_at_label, condition_label, duration_label, "
+            "restore_label); in the final user-visible answer use those human "
+            "words and never print canonical keys, ids, Unix timestamps/raw "
+            "seconds or internal terms.",
             {
                 "key": {
                     "type": "string",
@@ -428,6 +447,119 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "enum": ["chat", "global"],
                     "description": ("Scope to change: current chat override or "
                                     "global default."),
+                },
+                "starts_at": {
+                    "description": ("For a temporary change: optional start "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "omit for immediate start."),
+                },
+                "expires_at": {
+                    "description": ("For a temporary change: end time "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "required unless duration_seconds is "
+                                    "given. Omit for permanent."),
+                },
+                "duration_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": ("For a temporary change: duration in "
+                                    "seconds (7 days = 604800), alternative "
+                                    "to expires_at. Omit for permanent."),
+                },
+                "obligation_id": {
+                    "type": "string",
+                    "description": ("To extend/update an existing temporary "
+                                    "parameter obligation: its obligation_id "
+                                    "from active obligations."),
+                },
+                "ends_at_local": {
+                    "type": "object",
+                    "description": ("Structured chat-local calendar boundary "
+                                    "for calendar-relative temporary phrases "
+                                    "('until Monday', 'tomorrow at 18:00'). "
+                                    "Choose exactly one of weekday/date/"
+                                    "day_offset, and either local hour/minute "
+                                    "or boundary start/end_of_day. The server "
+                                    "resolves the exact instant and returns "
+                                    "formatted chat-local date/weekday in "
+                                    "confirmation; do not calculate UTC "
+                                    "dates yourself."),
+                    "properties": {
+                        "weekday": {
+                            "type": "string",
+                            "enum": ["monday", "tuesday", "wednesday",
+                                     "thursday", "friday", "saturday",
+                                     "sunday"],
+                            "description": ("Next occurrence of this "
+                                            "weekday in the chat timezone."),
+                        },
+                        "day_offset": {
+                            "type": "integer",
+                            "description": ("Local calendar day offset from "
+                                            "today (0 today, 1 tomorrow)."),
+                        },
+                        "date": {
+                            "type": "string",
+                            "description": "Local date YYYY-MM-DD.",
+                        },
+                        "hour": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 23,
+                        },
+                        "minute": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 59,
+                        },
+                        "boundary": {
+                            "type": "string",
+                            "enum": ["start", "end_of_day"],
+                            "description": ("Whole-day boundary when no "
+                                            "explicit hour/minute is given; "
+                                            "default end_of_day."),
+                        },
+                    },
+                },
+                "ends_when": {
+                    "type": "object",
+                    "description": ("For a temporary change that ends when a "
+                                    "chat event happens (instead of or "
+                                    "before expires_at): restore after the "
+                                    "first matching event. Use participant "
+                                    "or user_id for an author condition; use "
+                                    "semantic only for a meaning/topic "
+                                    "condition, not to name the author."),
+                    "properties": {
+                        "event": {
+                            "type": "string",
+                            "description": ("Event kind: message (default), "
+                                            "photo, video, animation, voice, "
+                                            "video_note, document, sticker or *."),
+                        },
+                        "participant": {
+                            "type": "string",
+                            "description": ("Event author: participant "
+                                            "name/alias/@username, 'me' for "
+                                            "the requesting user, or 'any'."),
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Telegram user id of the event author.",
+                        },
+                        "semantic": {
+                            "type": "string",
+                            "description": ("Meaning/topic of a message that "
+                                            "satisfies the condition; judged "
+                                            "by the model."),
+                        },
+                        "text_contains": {
+                            "type": "string",
+                            "description": ("Only when the user explicitly "
+                                            "asked for a literal substring."),
+                        },
+                        "reply_to_bot": {"type": "boolean"},
+                        "has_media": {"type": "boolean"},
+                        "media_kind": {"type": "string"},
+                    },
                 },
             },
             ["key", "value"]),
@@ -448,7 +580,9 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "get_behavior_modules",
             "List or inspect canonical product/behavior modules and their "
             "effective state in the current chat through the existing module "
-            "registry and feature gates.",
+            "registry and feature gates. PermSOC participant/persona rules "
+            "and other individual settings are parameters, not modules: use "
+            "get_parameters when no suitable module is listed.",
             {
                 "action": {"type": "string",
                            "enum": ["list", "get"],
@@ -474,12 +608,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="управление модулями поведения",
         schema=_tool_schema(
             "set_behavior_module",
-            "Change an allowed behavior module in the current chat through "
-            "its canonical gate/parameter contract. The server checks access "
-            "rights and uses the existing feature gate or parameter storage; "
-            "unsupported/critical modules are refused. If the canonical "
-            "module id is unknown, call get_behavior_modules first instead "
-            "of guessing ids.",
+            "Change behavior module/setting (get_behavior_modules; else "
+            "get_parameters+set_parameter). Temporary: use duration_seconds "
+            "for numeric durations, ends_at_local for calendar-relative "
+            "boundaries such as weekdays/tomorrow (server resolves exact "
+            "chat-local date/time/weekday; do not compute UTC timestamps "
+            "yourself), or ends_when for a completion condition; expires_at "
+            "is only for an already-exact timestamp; obligation_id extends. "
+            "Default permanent; supported/critical checks and rights/scope "
+            "enforced. The result includes authoritative human confirmation "
+            "fields; in the final user-visible answer use their human words "
+            "and never print canonical keys, ids, Unix timestamps/raw "
+            "seconds or internal terms.",
             {
                 "module_id": {
                     "type": "string",
@@ -490,6 +630,117 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "type": "string",
                     "enum": ["on", "off", "inherit"],
                     "description": "Requested chat state.",
+                },
+                "starts_at": {
+                    "description": ("For a temporary change: optional start "
+                                    "ISO-8601 with timezone or Unix seconds."),
+                },
+                "expires_at": {
+                    "description": ("For a temporary change: end time "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "required unless duration_seconds is "
+                                    "given. Omit for permanent."),
+                },
+                "duration_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": ("For a temporary change: duration in "
+                                    "seconds, alternative to expires_at."),
+                },
+                "obligation_id": {
+                    "type": "string",
+                    "description": ("To extend/update an existing temporary "
+                                    "obligation: its obligation_id from active "
+                                    "obligations."),
+                },
+                "ends_at_local": {
+                    "type": "object",
+                    "description": ("Structured chat-local calendar boundary "
+                                    "for calendar-relative temporary phrases "
+                                    "('until Monday', 'tomorrow at 18:00'). "
+                                    "Choose exactly one of weekday/date/"
+                                    "day_offset, and either local hour/minute "
+                                    "or boundary start/end_of_day. The server "
+                                    "resolves the exact instant and returns "
+                                    "formatted chat-local date/weekday in "
+                                    "confirmation; do not calculate UTC "
+                                    "dates yourself."),
+                    "properties": {
+                        "weekday": {
+                            "type": "string",
+                            "enum": ["monday", "tuesday", "wednesday",
+                                     "thursday", "friday", "saturday",
+                                     "sunday"],
+                            "description": ("Next occurrence of this "
+                                            "weekday in the chat timezone."),
+                        },
+                        "day_offset": {
+                            "type": "integer",
+                            "description": ("Local calendar day offset from "
+                                            "today (0 today, 1 tomorrow)."),
+                        },
+                        "date": {
+                            "type": "string",
+                            "description": "Local date YYYY-MM-DD.",
+                        },
+                        "hour": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 23,
+                        },
+                        "minute": {
+                            "type": "integer",
+                            "minimum": 0, "maximum": 59,
+                        },
+                        "boundary": {
+                            "type": "string",
+                            "enum": ["start", "end_of_day"],
+                            "description": ("Whole-day boundary when no "
+                                            "explicit hour/minute is given; "
+                                            "default end_of_day."),
+                        },
+                    },
+                },
+                "ends_when": {
+                    "type": "object",
+                    "description": ("For a temporary change that ends when a "
+                                    "chat event happens (instead of or "
+                                    "before expires_at): restore after the "
+                                    "first matching event. Use participant "
+                                    "or user_id for an author condition; use "
+                                    "semantic only for a meaning/topic "
+                                    "condition, not to name the author."),
+                    "properties": {
+                        "event": {
+                            "type": "string",
+                            "description": ("Event kind: message (default), "
+                                            "photo, video, animation, voice, "
+                                            "video_note, document, sticker or *."),
+                        },
+                        "participant": {
+                            "type": "string",
+                            "description": ("Event author: participant "
+                                            "name/alias/@username, 'me' for "
+                                            "the requesting user, or 'any'."),
+                        },
+                        "user_id": {
+                            "type": "integer",
+                            "description": "Telegram user id of the event author.",
+                        },
+                        "semantic": {
+                            "type": "string",
+                            "description": ("Meaning/topic of a message that "
+                                            "satisfies the condition; judged "
+                                            "by the model."),
+                        },
+                        "text_contains": {
+                            "type": "string",
+                            "description": ("Only when the user explicitly "
+                                            "asked for a literal substring."),
+                        },
+                        "reply_to_bot": {"type": "boolean"},
+                        "has_media": {"type": "boolean"},
+                        "media_kind": {"type": "string"},
+                    },
                 },
             },
             ["module_id", "state"]),

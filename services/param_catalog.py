@@ -207,6 +207,12 @@ class ParamSpec:
     #: поручениях (allowed / read_only / forbidden). Пустое значение —
     #: выводится консервативно из категории/секретности/скрытости/per_chat.
     task_delegation: str = ""
+    #: SHOP-UNIVERSAL-PARAMS-01: владелец блока на странице настроек PERMsoc.
+    #: UI не хранит отдельный список ключей: запись каталога сама относит
+    #: новый параметр к нужному владельцу; пустое значение — fallback по
+    #: group (или отдельный блок «Прочие настройки PERMsoc», если группа не
+    #: назначена ни одному владельцу).
+    permsoc_owner: str = ""
 
     def __post_init__(self) -> None:
         delegation = str(self.task_delegation or "")
@@ -1918,6 +1924,13 @@ _FLAGS: list[tuple] = [
     ("SLAVIK_ENABLED", "Славик включён", "flags_permsoc",
       "Славик шутит, кидает фото и гифку. Выключишь — он замолкает, "
       "а Костя, Леха и Оля работают как обычно."),
+    # SHOP-UNIVERSAL-PARAMS-01: точечный параметр для дефолтной фразы Славика
+    # «пошёл нахуй» (Branch 3 catchall). Не отключает остальные реакции
+    # Славика — для полного отключения персоны есть flags.slavik_enabled.
+    ("SLAVIK_CATCHALL_ENABLED", "Славик: ответ «пошёл нахуй»", "flags_permsoc",
+      "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не "
+      "сработали другие реакции. Выключишь — этот ответ пропадёт, остальные "
+      "реакции Славика останутся.", "slavik"),
     # ── Раунд 10.12 (ADR-1012-1 D3): независимый тумблер Костика, дефолт True
     # (поведение по умолчанию идентично прежнему). ──
     ("KOSTIK_ENABLED", "Костик включён", "flags_permsoc",
@@ -4614,10 +4627,15 @@ def _build_registry() -> dict[str, ParamSpec]:
         add(ParamSpec(None, None, category, title, typ, secret=secret,
                       pg_id=pg_id, group=group, description=desc))
     for row in _FLAGS:
-        field, title, group, desc = row
+        # 4-элементная база; новый 5-й элемент — канонический permsoc_owner
+        # (владелец блока настроек PERMsoc, без дублирования списка ключей
+        # на фронтенде).
+        field, title, group, desc = row[:4]
+        owner_block = str(row[4]) if len(row) > 4 else ""
         add(ParamSpec(
             field, field, CATEGORY_FLAGS, title, "bool",
             group=group, description=desc,
+            permsoc_owner=owner_block,
             task_delegation=(TASK_DELEGATION_FORBIDDEN
                              if field == "SUMMARY_ADMIN_ONLY" else "")))
     # LP-12-B (§12.2/§12.6): ровно две product-оси внутри существующей

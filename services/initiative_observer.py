@@ -530,7 +530,7 @@ async def chat_capability_state(chat_id, *, fresh: bool = False):
             int(chat_id), KEY_CHAT_ENABLED, capability="initiative",
             default=default, global_value=bool(global_value),
             global_source=global_source, emergency_block=emergency,
-            fresh=fresh)
+            fresh=fresh, chat_alias_key="flags.initiative_enabled")
     except Exception:      # pragma: no cover — защитная ветка
         logger.warning("[b01] chat capability resolve failed — allow | "
                        "chat=%s", chat_id, exc_info=True)

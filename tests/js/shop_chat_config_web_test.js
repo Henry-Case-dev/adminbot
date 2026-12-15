@@ -63,6 +63,35 @@ require(path.join(__dirname, '..', '..', 'web', 'app.js'));
 assert(captured, 'Vue.createApp был вызван');
 const methods = captured.methods;
 
+// SHOP-UNIVERSAL-PARAMS-01: active-actions cards use canonical read-model
+// labels for parameter obligations (human target, recurrence, end/condition).
+{
+  const timed = {
+    product: 'parameter_override', title: 'Изменение настройки',
+    human_target_label: 'настройка «Модуль саммари включён»',
+    recurrence_label: 'однократно',
+    end_label: '17.12.2026 11:07 UTC',
+  };
+  assert.strictEqual(methods.shopActionTitle.call({}, timed),
+    'Изменение настройки');
+  assert.strictEqual(methods.shopActionTargetLabel.call({}, timed),
+    'настройка «Модуль саммари включён»');
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, timed),
+    'Порядок: однократно · Окончание: 17.12.2026 11:07 UTC');
+  const cond = {
+    product: 'parameter_override',
+    human_target_label: 'настройка «Модуль саммари включён»',
+    recurrence_label: 'по условию',
+    end_label: 'до выполнения условия',
+  };
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, cond),
+    'Порядок: по условию · Окончание: до выполнения условия');
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, {}), '');
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(html.indexOf('data-shop-action-schedule') >= 0);
+}
+
 function baseCtx(extra) {
   const ctx = {
     shopProductDescription: function () { return 'desc'; },

@@ -634,6 +634,9 @@ class EventNotifyResult:
     #: Directives whose event row could not be committed together with the
     #: counter/queue update (revision/pause race). Nothing was persisted.
     conflicts: tuple[str, ...] = ()
+    #: Directives completed because their temporary completion condition
+    #: matched this event (parameter restoration path).
+    completed: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -672,6 +675,9 @@ class DirectiveStepContext:
     #: it never crosses chats.
     directive_chat_id: int | None = None
     expires_at: int | None = None
+    #: SHOP-UNIVERSAL-PARAMS-01: stored completion condition of an
+    #: at+condition temporary parameter directive (None otherwise).
+    condition: dict | None = None
     #: Bounded grace for the last interval occurrence (DEF-1): delivery/loop
     #: gates inside an already admitted run must not turn ``ts == expires_at``
     #: into a blocked external effect. Zero for at/calendar directives.
@@ -789,6 +795,20 @@ async def get_directive(db, directive_id) -> ManagedDirective | None:
     return await _load_directive(conn, directive_id)
 
 
+async def get_directive_by_obligation_id(db, obligation_id
+                                         ) -> ManagedDirective | None:
+    """Resolve a directive by its durable ``ob1_...`` / external reference."""
+    conn = _conn_of(db)
+    ref = _clean(obligation_id)
+    if conn is None or not ref:
+        return None
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE obligation_id=? OR directive_id=? "
+        "ORDER BY created_at DESC LIMIT 1" % ACTION_DIRECTIVES_TABLE,
+        (ref, ref))
+    return _directive_from_row(await cursor.fetchone())
+
+
 def _row_to_directive(directive) -> ManagedDirective | None:
     return directive if isinstance(directive, ManagedDirective) else None
 
@@ -798,6 +818,7 @@ _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
     "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
     "media", "media_ref",
+    "key", "value", "domain", "module_id", "parameter_scope",
 })
 #: Telegram rejects a text message above this many characters.  It is a
 #: physical platform limit, not a task/presentation bound: an over-long part is
@@ -809,6 +830,7 @@ TELEGRAM_MESSAGE_LIMIT = 4096
 _DELIVERY_PROGRESS_KEY = "delivery"
 _STEP_ACTIONS = frozenset({
     "tool", "deliver", "noop", "behavior", "loop", "moderation",
+    "parameter",
 })
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
@@ -1383,6 +1405,30 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step.pop("target_user_id", None)
             if target_user_id is not None:
                 step["target_user_id"] = target_user_id
+        elif action == "parameter":
+            domain = str(step.get("domain") or "override").strip()
+            if domain not in ("override", "gate"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            key = str(step.get("key") or "").strip()
+            if not key:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            parameter_scope = str(
+                step.get("parameter_scope") or "chat").strip().lower()
+            if parameter_scope not in ("chat", "global"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            if "value" not in step:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            module_id = str(step.get("module_id") or "").strip()
+            clean_param = {
+                "action": "parameter",
+                "domain": domain,
+                "key": key[:256],
+                "value": step.get("value"),
+                "parameter_scope": parameter_scope,
+            }
+            if module_id:
+                clean_param["module_id"] = module_id[:128]
+            step = clean_param
         elif action == "loop":
             goal = step.get("goal")
             if not isinstance(goal, str) or not goal.strip():
@@ -1430,7 +1476,7 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
         if not isinstance(raw, Mapping):
             return None, REASON_DIRECTIVE_STEP_INVALID
         action = str(raw.get("action") or "tool").strip()
-        if action not in ("deliver", "noop", "loop"):
+        if action not in ("deliver", "noop", "loop", "parameter"):
             return None, REASON_DIRECTIVE_FREE_ACTION_INVALID
         if action == "loop":
             tools = raw.get("tools")
@@ -1445,6 +1491,10 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
     # ``_validate_steps`` uses ``is_safe_loop_tool``; re-check the stronger
     # free boundary on the normalized plan (defence in depth).
     for step in clean:
+        if str(step.get("action") or "") == "parameter":
+            if str(step.get("parameter_scope") or "chat") != "chat":
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            continue
         if str(step.get("action") or "") != "loop":
             continue
         for name in step.get("tools") or ():
@@ -1559,6 +1609,112 @@ def _event_time_matches(trigger: Mapping, event: Mapping, *,
     return True
 
 
+def _trigger_condition(trigger) -> Mapping | None:
+    """Stored event-completion condition on an ``at`` directive, if any."""
+    if not isinstance(trigger, Mapping):
+        return None
+    condition = trigger.get("condition")
+    return condition if isinstance(condition, Mapping) else None
+
+
+def _has_parameter_step(steps) -> bool:
+    return any(str(step.get("action") or "") == "parameter"
+               for step in (steps or ()) if isinstance(step, Mapping))
+
+
+def _parameter_has_bound(steps, directive_expires_at: int | None,
+                         trigger=None) -> bool:
+    """A temporary parameter override must carry a finite end or a condition."""
+    for step in steps or ():
+        if str(step.get("action") or "") != "parameter":
+            continue
+        if directive_expires_at is None \
+                and _trigger_condition(trigger) is None:
+            return False
+    return True
+
+
+def _parameter_hold_until(directive) -> int | None:
+    """Expiry instant a directive with a parameter step must stay live for."""
+    steps = getattr(directive, "steps", ()) or ()
+    if not _has_parameter_step(steps):
+        return None
+    return _int_or_none(getattr(directive, "expires_at", None))
+
+
+def _validate_event_fields(trigger) -> tuple[dict | None, str]:
+    """Validate the shared formal event fields (structured + semantic)."""
+    clean: dict[str, Any] = {"kind": TRIGGER_EVENT}
+    event = trigger.get("event") or "*"
+    if isinstance(event, (list, tuple, set, frozenset)):
+        values = [_clean(item, 64) for item in event if _clean(item, 64)]
+        if not values:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["event"] = values
+    else:
+        clean["event"] = _clean(event, 64)
+    for key in ("user_id", "chat_id", "message_id"):
+        if trigger.get(key) is not None:
+            value = _int_or_none(trigger.get(key))
+            if value is None:
+                return None, REASON_DIRECTIVE_INVALID
+            clean[key] = value
+    for key in ("reply_to_bot", "has_media"):
+        if trigger.get(key) is not None:
+            clean[key] = bool(trigger.get(key))
+    media_kind = trigger.get("media_kind")
+    if media_kind is not None:
+        media_kind = _clean(media_kind, 32)
+        if not media_kind:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["media_kind"] = media_kind
+    text_contains = trigger.get("text_contains")
+    if text_contains is not None:
+        text_contains = str(text_contains)[:200]
+        if text_contains:
+            clean["text_contains"] = text_contains
+    # ``semantic`` is a user-defined *meaning* condition (topic/theme),
+    # evaluated by the existing semantic model path, never by substring
+    # search. It is a short criterion, not a second schema/migration.
+    semantic = trigger.get("semantic")
+    if semantic is not None:
+        if not isinstance(semantic, str) or not semantic.strip():
+            return None, REASON_DIRECTIVE_INVALID
+        clean["semantic"] = semantic.strip()[:500]
+    every_n = _int_or_none(trigger.get("every_n"))
+    if trigger.get("every_n") is not None:
+        if every_n is None or every_n < 1:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["every_n"] = every_n
+    source = _clean(trigger.get("source"), 32)
+    if trigger.get("source") is not None:
+        if not source:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["source"] = source
+    # Event time conditions: local weekdays and/or a local clock window.
+    # The zone is frozen from the chat/server (never chosen by the model
+    # in production; the planner overwrites tz with the chat zone).
+    if trigger.get("weekdays") is not None:
+        weekdays = _calendar.normalize_weekdays(trigger.get("weekdays"))
+        if weekdays is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["weekdays"] = weekdays
+    if trigger.get("time_window") is not None:
+        window = _validate_time_window(trigger.get("time_window"))
+        if window is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["time_window"] = window
+    if trigger.get("tz") is not None:
+        tz = _clean(trigger.get("tz"), 64)
+        if not _calendar.valid_timezone(tz):
+            return None, REASON_DIRECTIVE_INVALID
+        clean["tz"] = tz
+    if ("weekdays" in clean or "time_window" in clean) \
+            and not clean.get("tz"):
+        return None, REASON_DIRECTIVE_INVALID
+    return clean, ""
+
+
 def _validate_trigger(trigger) -> tuple[dict | None, str]:
     if not isinstance(trigger, Mapping):
         return None, REASON_DIRECTIVE_INVALID
@@ -1571,6 +1727,17 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
         if at is None:
             return None, REASON_DIRECTIVE_INVALID
         clean["at"] = at
+        if trigger.get("condition") is not None:
+            condition = trigger.get("condition")
+            if not isinstance(condition, Mapping):
+                return None, REASON_DIRECTIVE_INVALID
+            raw_condition = dict(condition)
+            raw_condition["kind"] = TRIGGER_EVENT
+            clean_condition, condition_reason = _validate_event_fields(
+                raw_condition)
+            if clean_condition is None:
+                return None, condition_reason
+            clean["condition"] = clean_condition
     elif kind == TRIGGER_INTERVAL:
         every = _int_or_none(trigger.get("every"))
         if every is None or every < 1:
@@ -1609,73 +1776,11 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             return None, REASON_DIRECTIVE_INVALID
         clean.update(clean_calendar)
     else:
-        event = trigger.get("event") or "*"
-        if isinstance(event, (list, tuple, set, frozenset)):
-            values = [_clean(item, 64) for item in event if _clean(item, 64)]
-            if not values:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["event"] = values
-        else:
-            clean["event"] = _clean(event, 64)
-        for key in ("user_id", "chat_id", "message_id"):
-            if trigger.get(key) is not None:
-                value = _int_or_none(trigger.get(key))
-                if value is None:
-                    return None, REASON_DIRECTIVE_INVALID
-                clean[key] = value
-        for key in ("reply_to_bot", "has_media"):
-            if trigger.get(key) is not None:
-                clean[key] = bool(trigger.get(key))
-        media_kind = trigger.get("media_kind")
-        if media_kind is not None:
-            media_kind = _clean(media_kind, 32)
-            if not media_kind:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["media_kind"] = media_kind
-        text_contains = trigger.get("text_contains")
-        if text_contains is not None:
-            text_contains = str(text_contains)[:200]
-            if text_contains:
-                clean["text_contains"] = text_contains
-        # ``semantic`` is a user-defined *meaning* condition (topic/theme),
-        # evaluated by the existing semantic model path, never by substring
-        # search. It is a short criterion, not a second schema/migration.
-        semantic = trigger.get("semantic")
-        if semantic is not None:
-            if not isinstance(semantic, str) or not semantic.strip():
-                return None, REASON_DIRECTIVE_INVALID
-            clean["semantic"] = semantic.strip()[:500]
-        every_n = _int_or_none(trigger.get("every_n"))
-        if trigger.get("every_n") is not None:
-            if every_n is None or every_n < 1:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["every_n"] = every_n
-        source = _clean(trigger.get("source"), 32)
-        if trigger.get("source") is not None:
-            if not source:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["source"] = source
-        # Event time conditions: local weekdays and/or a local clock window.
-        # The zone is frozen from the chat/server (never chosen by the model
-        # in production; the planner overwrites tz with the chat zone).
-        if trigger.get("weekdays") is not None:
-            weekdays = _calendar.normalize_weekdays(trigger.get("weekdays"))
-            if weekdays is None:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["weekdays"] = weekdays
-        if trigger.get("time_window") is not None:
-            window = _validate_time_window(trigger.get("time_window"))
-            if window is None:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["time_window"] = window
-        if trigger.get("tz") is not None:
-            tz = _clean(trigger.get("tz"), 64)
-            if not _calendar.valid_timezone(tz):
-                return None, REASON_DIRECTIVE_INVALID
-            clean["tz"] = tz
-        if ("weekdays" in clean or "time_window" in clean) \
-                and not clean.get("tz"):
-            return None, REASON_DIRECTIVE_INVALID
+        event_clean, event_reason = _validate_event_fields(trigger)
+        if event_clean is None:
+            return None, event_reason
+        clean.update({key: value for key, value in event_clean.items()
+                      if key != "kind"})
     return clean, ""
 
 
@@ -2066,6 +2171,24 @@ def _next_due_after_run(directive: ManagedDirective, *, now: int,
         return STATE_COMPLETED, None
     trigger = directive.trigger
     kind = trigger.get("kind")
+    if _trigger_condition(trigger) is not None and kind == TRIGGER_AT:
+        # A condition-terminated temporary parameter stays active without a
+        # polling clock; the existing event notification path completes it
+        # and clears the holder.  An optional expiry still acts as a deadline.
+        expires = _int_or_none(directive.expires_at)
+        if expires is not None:
+            if int(expires) > int(now):
+                return STATE_ACTIVE, int(expires)
+            return STATE_COMPLETED, None
+        return STATE_ACTIVE, None
+    hold_until = _parameter_hold_until(directive)
+    if hold_until is not None and kind == TRIGGER_AT:
+        # A temporary parameter override stays a live, visible obligation
+        # until its expiry instant; the scheduler then expires it (read-time
+        # restore already happened at expires_at).
+        if int(hold_until) > int(now):
+            return STATE_ACTIVE, int(hold_until)
+        return STATE_COMPLETED, None
     if kind == TRIGGER_EVENT:
         return STATE_ACTIVE, None
     if kind == TRIGGER_AT:
@@ -2273,6 +2396,13 @@ async def create_directive(
         # A behavior overlay mutates the chat's live personality; it must have
         # a real end even when the trigger itself is one-shot.
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if not _parameter_has_bound(clean_steps, expires, clean_trigger):
+        # A temporary parameter override mutates live configuration; it must
+        # carry a finite end or a completion condition.
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if _trigger_condition(clean_trigger) is not None \
+            and not _has_parameter_step(clean_steps):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     targets = targets or {}
     if not isinstance(targets, dict):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
@@ -2458,6 +2588,9 @@ async def create_free_directive(
         steps, trigger=clean_trigger)
     if clean_steps is None:
         return DirectiveResult(False, reason_code=step_reason)
+    if _trigger_condition(clean_trigger) is not None \
+            and not _has_parameter_step(clean_steps):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     clean_limits, limits_reason = _validate_limits(limits)
     if clean_limits is None:
         return DirectiveResult(False, reason_code=limits_reason)
@@ -2475,11 +2608,26 @@ async def create_free_directive(
         due = _int_or_none(clean_trigger.get("at"))
         if due is None:
             return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-        # A one-off free task is bounded by its own occurrence (plus the same
-        # bounded grace the runner uses); it is never an eternal row.
-        default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
-        if expires is None or expires < default_expiry:
-            expires = default_expiry
+        has_parameter = any(
+            str(step.get("action") or "") == "parameter"
+            for step in clean_steps or ())
+        if has_parameter:
+            # A temporary parameter override keeps its exact user term; it is
+            # not extended by the one-off delivery grace.  A completion
+            # condition is itself a valid bound, so expiry may be omitted.
+            has_condition = _trigger_condition(clean_trigger) is not None
+            if expires is None and not has_condition:
+                return DirectiveResult(
+                    False, reason_code=REASON_DIRECTIVE_INVALID)
+            if expires is not None and expires <= ts:
+                return DirectiveResult(
+                    False, reason_code=REASON_DIRECTIVE_INVALID)
+        else:
+            # A one-off free task is bounded by its own occurrence (plus the
+            # same bounded grace the runner uses); it is never an eternal row.
+            default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
+            if expires is None or expires < default_expiry:
+                expires = default_expiry
         next_due = int(due)
     else:
         # An interval free task reuses the EXISTING durable interval trigger.
@@ -2518,6 +2666,8 @@ async def create_free_directive(
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if not _parameter_has_bound(clean_steps, expires, clean_trigger):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     scope_key = _normalize_scope_key(chat)
     try:
         stopped = await _grants.is_stopped(db, scope_key)
@@ -2578,6 +2728,12 @@ async def create_free_directive(
                 detail={"steps": len(clean_steps), "trigger": trigger_kind,
                         "authority": "free",
                         "bounded": not bool(indefinite)}, ts=ts)
+            await _apply_new_row_obligation(
+                conn, directive_id,
+                obligation_id=_obligations.legacy_obligation_id_for_directive(
+                    directive_id),
+                indefinite=bool(indefinite), terms_version=0,
+                plan_hash_value="")
         return int(cursor.rowcount or 0) > 0
 
     try:
@@ -2660,20 +2816,26 @@ async def update_directive(
             new_trigger = clean_trigger
         new_steps = row.steps if steps is None else None
         if steps is not None:
-            clean_steps, reason = _validate_steps(steps, trigger=new_trigger)
+            if str(row.source_kind) == SOURCE_FREE and not row.grant_id:
+                clean_steps, reason = _validate_free_steps(
+                    steps, trigger=new_trigger)
+            else:
+                clean_steps, reason = _validate_steps(
+                    steps, trigger=new_trigger)
             if clean_steps is None:
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_steps = tuple(clean_steps)
-            grant = await _grants.get_grant(db, row.grant_id)
-            if grant is None:
-                return DirectiveResult(
-                    False, directive=row,
-                    reason_code=REASON_DIRECTIVE_GRANT_INVALID)
-            effect_reason = _effect_grant_problem(grant, new_steps)
-            if effect_reason:
-                return DirectiveResult(False, directive=row,
-                                       reason_code=effect_reason)
+            if not (str(row.source_kind) == SOURCE_FREE and not row.grant_id):
+                grant = await _grants.get_grant(db, row.grant_id)
+                if grant is None:
+                    return DirectiveResult(
+                        False, directive=row,
+                        reason_code=REASON_DIRECTIVE_GRANT_INVALID)
+                effect_reason = _effect_grant_problem(grant, new_steps)
+                if effect_reason:
+                    return DirectiveResult(False, directive=row,
+                                           reason_code=effect_reason)
         # An edit never resets the durable run counters. They are part of the
         # directive's term (how much of ``max_runs`` is already spent), not of
         # its editable public limits: a steps-only edit keeps the raw blob
@@ -2731,6 +2893,13 @@ async def update_directive(
         if not _behavior_has_bound(new_steps, new_expires):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if not _parameter_has_bound(new_steps, new_expires, new_trigger):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if _trigger_condition(new_trigger) is not None \
+                and not _has_parameter_step(new_steps):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
         new_revision = int(row.revision) + 1
         new_generation = int(row.generation) + 1
         # The preserved counters apply to the edited directive too: if the
@@ -2859,7 +3028,8 @@ async def _transition(
         actor_user_id=None, actor_source: str = "server",
         event: str = "", now: float | int | None = None,
         require_scope_clear: bool = False,
-        audit_action: str = "") -> DirectiveResult:
+        audit_action: str = "",
+        detail: Mapping | None = None) -> DirectiveResult:
     ts = _now(now)
 
     async def op(conn):
@@ -2941,12 +3111,15 @@ async def _transition(
             await conn.execute(
                 "DELETE FROM %s WHERE directive_id=?" % (
                     ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id,))
+        audit_detail = {"from": row.state}
+        if isinstance(detail, Mapping):
+            audit_detail.update(dict(detail))
         await _audit(
             conn, directive_id=directive_id, revision=row.revision,
             action=audit_action or target_state, state=target_state,
             reason=reason,
             actor_user_id=actor_user_id, actor_source=actor_source,
-            detail={"from": row.state}, ts=ts)
+            detail=audit_detail, ts=ts)
 
         async def _load():
             return await _load_directive(conn, directive_id)
@@ -2964,6 +3137,9 @@ async def _transition(
         _emit(event, directive,
               state=directive.state if directive is not None else to_state,
               reason=reason)
+    if directive is not None and to_state in (
+            TERMINAL_STATES | {STATE_STOPPED, STATE_PAUSED}):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -3010,11 +3186,24 @@ async def expire_directive(db, directive_id, *, expected_generation=None,
         audit_action="expire")
 
 
+async def complete_directive(db, directive_id, *, expected_generation=None,
+                             actor_user_id=None, actor_source="server",
+                             reason="condition_met", now=None,
+                             detail=None) -> DirectiveResult:
+    """Complete a live condition-bound directive (holder cleanup included)."""
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_ACTIVE,), to_state=STATE_COMPLETED,
+        reason=reason, actor_user_id=actor_user_id,
+        actor_source=actor_source, event="completed", now=now,
+        audit_action="complete", detail=detail)
+
+
 # ── queries ───────────────────────────────────────────────────────────────
 async def list_directives(db, *, scope_key=None, owner_user_id=None,
                           states=None, step_action: str | None = None,
                           not_expired_before: int | None = None,
-                          limit: int = 200
+                          limit: int | None = 200
                           ) -> list[ManagedDirective]:
     conn = _conn_of(db)
     if conn is None:
@@ -3040,10 +3229,12 @@ async def list_directives(db, *, scope_key=None, owner_user_id=None,
         clauses.append("(expires_at IS NULL OR expires_at>?)")
         params.append(int(not_expired_before))
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    params.append(max(1, int(limit)))
-    cursor = await conn.execute(
-        "SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC "
-        "LIMIT ?" % (ACTION_DIRECTIVES_TABLE, where), tuple(params))
+    sql = ("SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC"
+           % (ACTION_DIRECTIVES_TABLE, where))
+    if limit is not None:
+        params.append(max(1, int(limit)))
+        sql += " LIMIT ?"
+    cursor = await conn.execute(sql, tuple(params))
     return [_directive_from_row(row) for row in await cursor.fetchall()
             if _directive_from_row(row) is not None]
 
@@ -3531,6 +3722,10 @@ async def claim_step(db, *, directive_id, expected_generation,
                 step_def = (row.steps[int(step_index)]
                             if 0 <= int(step_index) < len(row.steps) else {})
                 resumable = _delivery_resume_state(step_def, previous) is not None
+                if str(step_def.get("action") or "") == "parameter":
+                    # Holder apply is idempotent per directive id/revision;
+                    # re-running after a crash converges to the same holder.
+                    resumable = True
                 if free_task and _free_step_resumable(previous):
                     resumable = True
                 if previous.get("executing") is True and not resumable:
@@ -4072,6 +4267,10 @@ async def complete_step(
     directive = await result_or_loader()
     _emit("step", directive, step_index=int(step_index),
           state=step_state, reason=reason)
+    if directive is not None and (
+            directive.state in TERMINAL_STATES
+            or directive.state == STATE_STOPPED):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -4122,6 +4321,8 @@ async def _stop_running_directive(db, directive, *, reason: str,
         return result_or_loader
     directive_after = await result_or_loader()
     _emit("stopped", directive_after, state=STATE_STOPPED, reason=reason)
+    if directive_after is not None:
+        await _clear_parameter_effect(db, directive_after)
     return DirectiveResult(True, directive=directive_after)
 
 
@@ -4359,12 +4560,24 @@ async def notify_event(db, event: Mapping, *, now=None,
     duplicates: list[str] = []
     ignored: list[str] = []
     conflicts: list[str] = []
+    completed: list[str] = []
     for directive in directives:
-        if not event_matches(directive.trigger, event, now=ts):
+        trigger = directive.trigger
+        condition = _trigger_condition(trigger)
+        match_spec = condition if condition is not None else trigger
+        if not event_matches(match_spec, event, now=ts):
             ignored.append(directive.directive_id)
             continue
-        trigger = directive.trigger
-        semantic = str(trigger.get("semantic") or "").strip()
+        if condition is not None:
+            # A condition-bound directive can only complete after it has been
+            # activated/applied; a future-scheduled or not-yet-applied row
+            # ignores events that arrive early.
+            start_at = _int_or_none(trigger.get("at"))
+            if (start_at is not None and int(ts) < int(start_at)) \
+                    or int(directive.run_count or 0) < 1:
+                ignored.append(directive.directive_id)
+                continue
+        semantic = str(match_spec.get("semantic") or "").strip()
         if semantic and semantic_llm is None:
             # A meaning condition cannot be verified without the model. Do not
             # silently fall back to a literal match: skip and record the gap.
@@ -4373,12 +4586,32 @@ async def notify_event(db, event: Mapping, *, now=None,
                            directive.directive_id)
             ignored.append(directive.directive_id)
             continue
-        if await _event_row_exists(db, directive, event_key=event_key):
+        if condition is None and await _event_row_exists(
+                db, directive, event_key=event_key):
             duplicates.append(directive.directive_id)
             continue
         if semantic and not await semantic_event_matches(
-                semantic_llm, trigger, event):
+                semantic_llm, match_spec, event):
             ignored.append(directive.directive_id)
+            continue
+        if condition is not None:
+            outcome = await complete_directive(
+                db, directive.directive_id,
+                expected_generation=directive.generation,
+                actor_source="event", reason="condition_met", now=ts,
+                detail={
+                    "event_key": event_key,
+                    "message_id": _int_or_none(event.get("message_id")),
+                    "condition": str(condition.get("semantic") or ""),
+                })
+            if outcome.ok:
+                completed.append(directive.directive_id)
+            elif outcome.reason_code in (
+                    REASON_DIRECTIVE_ALREADY_TARGET,
+                    REASON_DIRECTIVE_STATE_INVALID):
+                duplicates.append(directive.directive_id)
+            else:
+                conflicts.append(directive.directive_id)
             continue
         every_n = _int_or_none(trigger.get("every_n")) or 1
 
@@ -4473,7 +4706,8 @@ async def notify_event(db, event: Mapping, *, now=None,
         else:
             ignored.append(directive.directive_id)
     return EventNotifyResult(tuple(scheduled), tuple(duplicates),
-                             tuple(ignored), tuple(conflicts))
+                             tuple(ignored), tuple(conflicts),
+                             tuple(completed))
 
 
 # ── executor ──────────────────────────────────────────────────────────────
@@ -5833,6 +6067,43 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
     }
 
 
+async def _execute_parameter_step(step, ctx, *, now_fn=None) -> dict:
+    """Apply one temporary parameter/module holder through the shared contract."""
+    from services import universal_capabilities as _uc
+    moment = int(getattr(ctx, "now", 0) or
+                 (now_fn() if now_fn is not None else time.time()))
+    try:
+        outcome = await _uc.execute_parameter_step(step, ctx, now=moment)
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter step failed | directive=%s | "
+            "step=%s", getattr(ctx, "directive_id", ""),
+            getattr(ctx, "step_index", ""), exc_info=True)
+        return {"ok": False, "reason": "parameter_step_failed"}
+    if not isinstance(outcome, Mapping):
+        return {"ok": False, "reason": "executor_error"}
+    return dict(outcome)
+
+
+async def _clear_parameter_effect(db, directive) -> None:
+    """Remove the holder owned by a terminal parameter directive (idempotent)."""
+    if directive is None or getattr(directive, "chat_id", None) is None:
+        return
+    steps = getattr(directive, "steps", ()) or ()
+    if not any(str(step.get("action") or "") == "parameter"
+               for step in steps if isinstance(step, Mapping)):
+        return
+    try:
+        from services import param_overrides as _po
+        await _po.clear_directive_for_chat(
+            int(directive.chat_id), str(directive.directive_id or ""))
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter holder cleanup failed | "
+            "directive=%s", getattr(directive, "directive_id", ""),
+            exc_info=True)
+
+
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                         overrides=None, now_fn=None) -> Executor:
     """Build the production step executor over the existing ToolRouter.
@@ -5922,6 +6193,8 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             return await _execute_loop(
                 step, ctx, tool_router=tool_router, bot=bot, llm=llm,
                 sender=sender, db=db, now_fn=now_fn)
+        if action == "parameter":
+            return await _execute_parameter_step(step, ctx, now_fn=now_fn)
         if action != "tool":
             return {"ok": False,
                     "reason": REASON_DIRECTIVE_STEP_INVALID}
@@ -6292,6 +6565,38 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         await _directive_media_context(ctx, db)
     data = _loop_data_block(ctx, media_candidates=_media_candidates)
     content = goal if not data else (goal + "\n\nДанные:\n" + data)
+    # General user-visible confirmation contract for every durable loop:
+    # authoritative ChatClock context + human wording rule (no per-phrase or
+    # post-processing over free speech). Tools return a `confirmation` block
+    # with checked human labels/dates; the model must not re-derive or leak
+    # internal identifiers.
+    try:
+        from services import chat_clock
+        import datetime as _dt
+        instant = int(getattr(ctx, "now", 0) or 0)
+        at_utc = (_dt.datetime.fromtimestamp(instant, tz=_dt.timezone.utc)
+                  if instant else None)
+        snap = await chat_clock.snapshot(ctx.chat_id, at_utc=at_utc)
+        time_block = chat_clock.render_chat_time_context(
+            snap, phase=chat_clock.PHASE_PLAN)
+        if time_block:
+            content = content + "\n\n" + time_block
+    except Exception:
+        pass
+    content = content + (
+        "\n\nПравила финального ответа пользователю:\n"
+        "- Если результат изменения настройки или модуля содержит блок "
+        "confirmation, используй только его человеческие формулировки "
+        "(название настройки, что изменено, срок/условие, срок окончания и "
+        "что восстановится автоматически). Даты, дни недели и длительность "
+        "бери оттуда; не пересчитывай их самостоятельно.\n"
+        "- Никогда не показывай пользователю внутренние ключи настроек, "
+        "идентификаторы поручений, Unix-время, число секунд, английские "
+        "служебные слова (chat/scope/override) и внутренние имена модулей; "
+        "не называй имена служебных полей ответа.\n"
+        "- Если меняешь или отменяешь настройку, назови её человеческое "
+        "название и фактическое состояние после действия."
+    )
     messages = [{"role": "user", "content": content}]
     try:
         from services.tool_loop import chat_with_tools
@@ -6549,9 +6854,22 @@ class DirectiveRunner:
         ts = _now(now)
         claim = await self._claim_next(ts)
         if claim is None:
+            try:
+                from services import param_overrides as _po
+                await _po.reconcile(self.db, now=ts)
+            except Exception:
+                logger.debug("[managed-directives] parameter reconcile "
+                             "failed", exc_info=True)
             return DirectiveRunResult(True,
                                       reason_code=REASON_DIRECTIVE_NO_DUE)
-        return await self.run_claim(claim, now=ts)
+        result = await self.run_claim(claim, now=ts)
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
+        return result
 
     async def run_claim(self, claim: Mapping, *, now=None
                         ) -> DirectiveRunResult:
@@ -6872,6 +7190,9 @@ class DirectiveRunner:
                     obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
+                    condition=(dict(_trigger_condition(directive.trigger))
+                               if _trigger_condition(directive.trigger)
+                               is not None else None),
                     expires_grace_seconds=_schedule_expiry_grace(directive),
                     grant_generation=0,
                     directive_generation=directive.generation,
@@ -7116,6 +7437,9 @@ class DirectiveRunner:
                 obligation_id=str(directive.obligation_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
+                condition=(dict(_trigger_condition(directive.trigger))
+                           if _trigger_condition(directive.trigger)
+                           is not None else None),
                 expires_grace_seconds=_schedule_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
@@ -7276,6 +7600,12 @@ class DirectiveRunner:
                 break
             remaining -= len(claims)
             results.extend(await self._execute_claims(claims, now=ts))
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
         return results
 
 
@@ -7466,12 +7796,13 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "ensure_event_content_schema",
-    "get_directive", "create_directive", "create_free_directive",
+    "get_directive", "get_directive_by_obligation_id",
+    "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
     "delivery_confirmed", "outcome_unknown", "promised_run_count",
     "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
-    "expire_directive", "list_directives", "list_for_chat", "list_by_order",
+    "expire_directive", "complete_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
     "release_step_lease", "step_lease_heartbeat", "complete_step",

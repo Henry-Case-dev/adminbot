@@ -2198,6 +2198,25 @@
     });
     return m;
   })();
+  // SHOP-UNIVERSAL-PARAMS-01: canonical catalog entries on the PERMsoc tab
+  // are local-only too, including future entries not present in the legacy
+  // explicit key lists. Membership is derived from the same TABS sources that
+  // determine the tab's visibility; no second key whitelist is maintained.
+  function isPermsocCatalogItem(item) {
+    if (!item || typeof item !== 'object') return false;
+    var tab = null;
+    for (var i = 0; i < TABS.length; i++) {
+      if (TABS[i] && TABS[i].id === 'permsoc') { tab = TABS[i]; break; }
+    }
+    if (!tab) return false;
+    var sources = tab.sources || [];
+    for (var j = 0; j < sources.length; j++) {
+      var src = sources[j] || {};
+      if (src.category !== item.category) continue;
+      if (!src.groups || src.groups.indexOf(item.group) >= 0) return true;
+    }
+    return false;
+  }
 
   // ═══ CFG-02A (§02A.2/§02A.3): «Лимиты генерации» — суточная квота ═══════
   // Один ключ-источник истины (каталог `limits.image_daily_limit`); UI только
@@ -33916,7 +33935,8 @@
         // MODEL-SWAP-02: смена модели/размерности НЕ сохраняется молча.
         // Показываем предупреждение (старая/новая модель + причина) и ждём
         // явного подтверждения; провайдер/ключ сохраняются как обычно.
-        var swapPreview = await this._embedModelSwapGuard(items);
+        var swapPreview = (typeof this._embedModelSwapGuard === 'function')
+          ? await this._embedModelSwapGuard(items) : null;
         if (swapPreview) {
           this.blockSaving[b.id] = true;
           try {
@@ -35182,6 +35202,7 @@
         var productMap = {
           personality: 'Временная личность',
           task: 'Поручение',
+          parameter_override: 'Изменение настройки',
           avatar: 'Смена аватара',
           moderation_admin_restore: 'Восстановление прав администратора',
         };
@@ -35201,6 +35222,7 @@
       },
       shopActionTargetLabel: function (action) {
         if (!action) return '';
+        if (action.human_target_label) return String(action.human_target_label);
         return action.target_label ? String(action.target_label) : '';
       },
       shopActionScopeLabel: function (action) {
@@ -35253,6 +35275,15 @@
         // against accessChats mislabelled the initiator or hid it entirely.
         if (action.owner_label) return String(action.owner_label);
         return Number(owner) > 0 ? ('ID ' + owner) : '';
+      },
+      shopActionScheduleLabel: function (action) {
+        if (!action) return '';
+        var parts = [];
+        var recurrence = String(action.recurrence_label || '').trim();
+        var end = String(action.end_label || '').trim();
+        if (recurrence) parts.push('Порядок: ' + recurrence);
+        if (end) parts.push('Окончание: ' + end);
+        return parts.join(' · ');
       },
       shopActionTimeLabel: function (action) {
         if (!action) return '';
@@ -41858,9 +41889,19 @@
         PERMSOC_OWNER_BLOCKS.forEach(function (o) {
           (o.keys || []).forEach(function (k) { claimed[k] = true; });
         });
-        // Ключ ровно в одном блоке: explicit `keys` (приоритет) → `groups`
-        // (добор невзятых). Незнакомый ключ остаётся без блока (не свалка).
+        // Ключ ровно в одном блоке: canonical `permsoc_owner` metadata →
+        // explicit `keys` (legacy layout) → `groups` (добор невзятых).
+        // Ни один параметр каталога не теряется: незнакомый ключ попадает в
+        // «Прочие настройки PERMsoc» и появляется автоматически.
         function ownerOf(it) {
+          var declared = String((it && it.permsoc_owner) || '').trim();
+          if (declared) {
+            for (var d = 0; d < PERMSOC_OWNER_BLOCKS.length; d++) {
+              if (PERMSOC_OWNER_BLOCKS[d].id === declared) {
+                return PERMSOC_OWNER_BLOCKS[d].id;
+              }
+            }
+          }
           for (var i = 0; i < PERMSOC_OWNER_BLOCKS.length; i++) {
             var o = PERMSOC_OWNER_BLOCKS[i];
             if ((o.keys || []).indexOf(it.key) >= 0) return o.id;
@@ -41885,16 +41926,31 @@
         // Тип-гейт: урезанные юнит-контексты без метода работают как раньше.
         var owned = (typeof self.submoduleOwnedGroups === 'function')
           ? self.submoduleOwnedGroups('persona') : {};
+        var unassigned = [];
         grouped.forEach(function (g) {
           g.items.forEach(function (it) {
             if (owned[it.group]) return;               // страница «Характера»
             if (PERMSOC_TOGGLE_KEYS[it.key]) return;   // только в <summary>
             var oid = ownerOf(it);
             if (oid && byId[oid]) byId[oid].items.push(it);
+            else unassigned.push(it);
           });
         });
-        // LOW-6: все owner-блоки рендерятся всегда (тумблер — в <summary>),
-        // даже если тело пустое/скрыто правами. Не фильтруем по items.length.
+        if (unassigned.length) {
+          result.push({
+            uid: 'owner:other', id: 'other', category: '',
+            meta: { id: 'other', title: 'Прочие настройки PERMsoc',
+                    description: 'Настройки PERMsoc, не отнесённые к известным блокам.' },
+            items: unassigned,
+          });
+        }
+        // LOW-6: без поиска все owner-блоки рендерятся всегда (тумблер — в
+        // <summary>), даже если тело пустое/скрыто правами. При активном
+        // поиске пустые оболочки скрываются, чтобы был виден один честный
+        // empty-search статус вместо шести пустых карточек.
+        if (String((this.configSearch || '')).trim()) {
+          return result.filter(function (r) { return (r.items || []).length > 0; });
+        }
         return result;
       },
       _ownerDescription: function (o) {
@@ -42161,7 +42217,8 @@
         var list = (items || []).filter(Boolean);
         // MODEL-SWAP-02: generic-путь «Расширенные» (например, размерность)
         // подчиняется тому же подтверждению, что и блок «Эмбеддинги».
-        if (!opts.skipEmbeddingSwapGuard) {
+        if (!opts.skipEmbeddingSwapGuard
+            && typeof this._embedModelSwapGuard === 'function') {
           var swapGuard = await this._embedModelSwapGuard(list);
           if (swapGuard) {
             this.embedModelSwapWarn = {
@@ -42194,7 +42251,7 @@
           // F7 (ADR-1025-20 D1/§60): PERMsoc — НЕ глобальная конфигурация.
           // Без выбранного чата (scope=global) либо с per_chat=false запись
           // PERMsoc-ключа ЗАПРЕЩЕНА (ban + уведомление, не молча).
-          if (PERMSOC_LOCAL_KEYS[it.key]
+          if ((PERMSOC_LOCAL_KEYS[it.key] || isPermsocCatalogItem(it))
               && (this.activeChatId == null || it.per_chat === false)) {
             guardBlocked.push(it.key);
             continue;
@@ -42376,7 +42433,7 @@
         // F7 (ADR-1025-20 D1/§60): PERMsoc-ключ нельзя записать как global.
         // Без выбранного чата или с per_chat=false — отказ с понятным текстом
         // (защита от любого обхода UI; §4 «PERMsoc не глобальная конфигурация»).
-        if (PERMSOC_LOCAL_KEYS[item.key]
+        if ((PERMSOC_LOCAL_KEYS[item.key] || isPermsocCatalogItem(item))
             && (this.activeChatId == null || item.per_chat === false)) {
           this.toast('PERMsoc: выбери чат — эти настройки не меняются глобально',
                      'warn');

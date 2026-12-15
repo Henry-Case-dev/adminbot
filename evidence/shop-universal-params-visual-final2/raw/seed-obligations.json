@@ -1,0 +1,56 @@
+{
+  "timed": {
+    "attached": true,
+    "result": {
+      "status": "success",
+      "temporary": true,
+      "scheduled": false,
+      "applied": true,
+      "confirmation": {
+        "target_title": "Модуль саммари включён",
+        "target_label": "настройка «Модуль саммари включён»",
+        "scope_label": "в этом чате",
+        "change_label": "выключена в этом чате",
+        "new_value_label": "выключена",
+        "previous_value_label": "включена",
+        "temporary": true,
+        "starts_at_label": "15.12.2026, вторник, 18:36 (UTC+05:00)",
+        "ends_at_label": "17.12.2026, четверг, 18:36 (UTC+05:00)",
+        "end_label": "до 17.12.2026, четверг, 18:36 (UTC+05:00)",
+        "duration_label": "2 дня",
+        "recurrence_label": "однократно",
+        "condition_label": "",
+        "restore_label": "после окончания срока настройка снова включится.",
+        "human_message": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:36 (UTC+05:00). Срок: 2 дня. после окончания срока настройка снова включится."
+      }
+    },
+    "directive": null
+  },
+  "condition": {
+    "attached": true,
+    "result": {
+      "status": "success",
+      "temporary": true,
+      "scheduled": false,
+      "applied": true,
+      "confirmation": {
+        "target_title": "Модуль саммари включён",
+        "target_label": "настройка «Модуль саммари включён»",
+        "scope_label": "в этом чате",
+        "change_label": "выключена в этом чате",
+        "new_value_label": "выключена",
+        "previous_value_label": "выключена",
+        "temporary": true,
+        "starts_at_label": "15.12.2026, вторник, 18:36 (UTC+05:00)",
+        "ends_at_label": "",
+        "end_label": "до выполнения условия",
+        "duration_label": "",
+        "recurrence_label": "по условию",
+        "condition_label": "до первого сообщения",
+        "restore_label": "после выполнения условия действие этого временного изменения прекратится.",
+        "human_message": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения. после выполнения условия действие этого временного изменения прекратится."
+      }
+    },
+    "directive": null
+  }
+}

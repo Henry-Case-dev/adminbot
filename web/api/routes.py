@@ -855,6 +855,8 @@ async def get_config(
                       # 84.24: группа и простое описание (для ключей без
                       # spec — пустые; фронт складывает в «Прочее»)
                       "group": spec.group if spec else "",
+                      "permsoc_owner": (spec.permsoc_owner
+                                        if spec else ""),
                       "description": spec.description if spec else "",
                       # Эпик 04.09.2026 (3.1/FR-28): виджет рендера (""
                       # дефолт | "keyvalue" — KV-редактор пар)
@@ -1157,6 +1159,7 @@ async def _write_chat_overrides_with_retry(
     expected_updated_at: str | None,
     removed: frozenset[str] | set[str] = frozenset(),
     recheck=None,
+    explicit_keys: set[str] | frozenset[str] | None = None,
 ) -> dict:
     """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
     ограниченным ретраем на ``ChatParamsConflict``.
@@ -1192,7 +1195,8 @@ async def _write_chat_overrides_with_retry(
         return await chat_params.set_chat_params(
             chat_id, {"overrides": new_overrides, "meta": meta},
             changed_by=meta.get("updated_by"), pg=cache.pg,
-            expected_updated_at=expected_updated_at, removed=removed)
+            expected_updated_at=expected_updated_at, removed=removed,
+            explicit_keys=explicit_keys)
     except chat_params.ChatParamsConflict as exc:
         # C3 (S4-176/S10-17): recheck ПЕРЕД ветками recovery/повторной
         # записи — права могли отозвать между конфликтом и retry.
@@ -1206,7 +1210,8 @@ async def _write_chat_overrides_with_retry(
             return await chat_params.set_chat_params(
                 chat_id, {"overrides": new_overrides, "meta": meta},
                 changed_by=meta.get("updated_by"), pg=cache.pg,
-                expected_updated_at=None, removed=removed)
+                expected_updated_at=None, removed=removed,
+                explicit_keys=explicit_keys)
         fresh_root = await chat_params.get_all_chat_params(chat_id,
                                                            pg=cache.pg)
         fresh_overrides = dict(fresh_root.get("overrides") or {})
@@ -1222,7 +1227,7 @@ async def _write_chat_overrides_with_retry(
         return await chat_params.set_chat_params(
             chat_id, {"overrides": fresh_overrides, "meta": fresh_meta},
             changed_by=meta.get("updated_by"), pg=cache.pg,
-            expected_updated_at=None)
+            expected_updated_at=None, explicit_keys=explicit_keys)
 
 
 @api_router.post("/config")
@@ -1443,6 +1448,7 @@ async def post_config(
                     expected_updated_at=(None if prompt_items
                                          else payload.updated_at),
                     removed=inherit_keys,
+                    explicit_keys=(set(settings_overrides) | set(inherit_keys)),
                     recheck=(
                         _recheck_config_chat_rights
                         if (settings_overrides or inherit_keys) else None))

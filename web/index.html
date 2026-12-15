@@ -6770,7 +6770,8 @@
                 <div class="text-xs">{{ emptyTabReason }}</div>
               </div>
               <div v-else-if="currentTabGroups.length === 0 && !configError && !workspaceModule"
-                   class="card p-6 text-gray-400 col-span-full" data-empty-search>
+                   class="card p-6 text-gray-400 col-span-full" data-empty-search
+                   role="status" aria-live="polite">
                 <span v-if="(configSearch || '').trim()">
                   Ничего не найдено по запросу «{{ configSearch }}».
                 </span>
@@ -17877,6 +17878,10 @@
                               <template v-if="shopActionOwnerLabel(a)"> · инициатор {{ shopActionOwnerLabel(a) }}</template>
                               <template v-if="shopActionTimeLabel(a)"> · {{ shopActionTimeLabel(a) }}</template>
                               <template v-if="a.run_count"> · запусков {{ a.run_count }}</template>
+                            </div>
+                            <div v-if="shopActionScheduleLabel(a)"
+                                 class="shop-list__sub" data-shop-action-schedule>
+                              {{ shopActionScheduleLabel(a) }}
                             </div>
                             <div v-if="a.summary" class="shop-list__sub">{{ a.summary }}</div>
                           </div>

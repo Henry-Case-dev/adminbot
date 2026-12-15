@@ -1,0 +1,45 @@
+SHOP-UNIVERSAL-PARAMS-01 deterministic / rendered checks (candidate 6a361b5a7af315ca217dd63d2ce9698789f29a47, tree ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a)
+
+1) Contract suite (46 passed):
+   /scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_shop_universal_params_01.py
+   Includes new overlap tests: shorter/longer holders, same-value holders, three holders/extension, gate module overlap, condition with remaining holder, admin change during holder, cancel overlap; each asserts truthful restore wording and actual effective state after expiry.
+
+2) Targeted related suite (762 passed, 5 base-identical failed):
+   /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+     tests/test_shop_universal_params_01.py tests/test_shop_universal_scope_01.py \
+     tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py \
+     tests/test_chat_params.py tests/test_feature_gates.py tests/test_free_task_cancel_interval.py \
+     tests/test_free_task_cancel_target_resolution_2026_12_06.py tests/test_free_task_execution.py \
+     tests/test_free_task_interval_canonical_2026_12_10.py tests/test_free_task_interval_dedupe_2026_12_05.py \
+     tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py \
+     tests/test_param_catalog.py tests/test_permsoc.py tests/test_summary_scheduler.py \
+     tests/test_tool_schemas.py tests/test_direct_chat_prompts.py tests/test_prompt_migrations.py \
+     tests/test_evol018_prompt_audit.py tests/test_asap8_v63_b01_initiative_observer.py \
+     tests/test_asap8_f6_initiative.py tests/test_mod_acl_ux_m2_capability_state.py \
+     tests/test_mod_acl_ux_m2_runtime_edges.py tests/test_mod_acl_ux_m2_tristate_write.py \
+     tests/test_shop_personality_task_effects.py tests/test_current_state_awareness_01.py \
+     tests/test_shop_task_semantic_delay_r8.py tests/test_shop_task_event_context_01.py \
+     tests/test_slavik_handlers.py tests/test_shop_personality_admin_cancel.py \
+     tests/test_shop_admin_actions_expiry.py tests/test_webapp_f7_round1025.py
+   All 5 failures are base-identical (2 mod_acl_ux_m2 + 3 stale webapp_f7).
+
+3) Broad related sweep (815 passed):
+   same command list as checks/commands.txt previous round (22 shop/action/virtual-semantic test files).
+
+4) Prompt/catalog focused recheck (55 passed):
+   /scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_param_catalog.py tests/test_evol018_prompt_audit.py
+
+5) Compile:
+   /scratch/venvs/adminbot-sp/bin/python -m compileall -q services tests/test_shop_universal_params_01.py scripts/run_universal_agency_semantic.py
+
+6) JS checks (checks/js-tests.txt; web tree unchanged since 39191a6c):
+   node tests/js/round1025_f7_permsoc_local_test.js
+   node tests/js/shop_chat_config_web_test.js
+   node tests/js/shop_ui_test.js
+   node tests/js/app_methods_dup_keys_guard_test.js
+
+7) Base-identical check: base archive 696d182 and candidate 6a361b5 both fail the same 7 tests in tests/test_direct_l1_l1d_contract.py, tests/test_mod_acl_ux_m2_tristate_write.py, tests/test_webapp_f7_round1025.py; 33 passed in both (checks/base-identical-failures.txt).
+
+8) Builder rendered web check: web tree unchanged from rendered candidate 39191a6c (git diff 39191a6c..6a361b5 -- web is empty); existing visual/rendered-web-check.json (38/38, isolated local real-app stand) remains applicable. New independent non-author visual recheck on affected scope/new candidate remains a separate step.
+
+9) Isolated real-model semantic simulator: main 12/12 PASS on exact candidate 6a361b5/tree ae5bfbdd across exact-candidate batches (with stochastic failures preserved verbatim in real-model/attempts/ and transparent final-batch2 composition note); NB-1 tools cases parameters_write, behavior_modules_write 2/2 PASS (real-model/final-tools-batch.json). Commands and retained attempts in real-model/command.txt and real-model/summary.json.

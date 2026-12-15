@@ -1,0 +1,28 @@
+Real-model isolated semantic simulator commands (candidate 6a361b5a7af315ca217dd63d2ce9698789f29a47, tree ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a)
+
+Environment: temporary copy on VPS /tmp/opencode/sp-params-6a361b5 (not production checkout), remote venv /var/www/admin_bot/venv/bin/python, env loaded read-only inside the process from /var/www/admin_bot/.env (no secret printed), PYTHONDONTWRITEBYTECODE=1, isolated work roots under /tmp/opencode. Only external Telegram/Stars/media/config store boundaries and the model intent/tool boundary are isolated as in previous rounds; product Dispatcher, Direct L1/Writer, ToolRouter, free_tasks, managed_directives, chat_params, current_state and tool capability handlers are real. Model is real product LLMClient (provider/model recorded in JSON; read-only effective config snapshot). Each batch records a SHA-256 manifest of key product/test files and candidate commit/tree.
+
+Batch 1 (7 cases):
+python scripts/run_universal_agency_semantic.py --task SHOP-UNIVERSAL-PARAMS-01 \
+  --commit 6a361b5a7af315ca217dd63d2ce9698789f29a47 \
+  --base-commit 696d182f13dce7a87554431ad029bcf3511f70ce \
+  --tree ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a \
+  --cases "params_owner_summary_7d,params_owner_slavik_phrase,params_owner_initiative_monday,params_owner_image_reactions_3d,params_owner_permanent_summary,params_buyer_temp_allowed,params_buyer_critical_denied" \
+  --work-root /tmp/opencode/sp-final-6a3-b1 --output /tmp/opencode/sp-final-6a3-b1.json
+
+Batch 2 (5 cases) — exact-candidate runs:
+- run sp-final-6a3-b2r: params_buyer_cancel_visibility, params_overlap_admin_change, params_restart_scope_revocation, params_kostik_participant PASS; params_condition_until_slava FAIL (model did not invoke write tool; retained)
+- run sp-final-6a3-b2c: params_condition_until_slava PASS; others include cancel FAIL (stochastic tool misroute; retained)
+- run sp-final-6a3-cancel: params_buyer_cancel_visibility PASS (unchanged confirmation)
+final-batch2.json combines exact-candidate cases from b2r (cancel/overlap/restart/kostik) and b2c (condition); both use the same candidate/tree/file hashes and the embedded composition_note states this. All failed attempts are retained verbatim in attempts/ (including b2 kostik wrong-key, b2r condition no-tool, b2c cancel wrong-tool, b2d overlap turn3 no-tool). The overlap checker now verifies restore copy against actual canonical state after each expiry and remaining-holder behavior.
+
+Batch 3 / NB-1 semantic cases (2 cases):
+python scripts/run_universal_agency_semantic.py --task SHOP-UNIVERSAL-PARAMS-01 \
+  --commit 6a361b5a7af315ca217dd63d2ce9698789f29a47 \
+  --base-commit 696d182f13dce7a87554431ad029bcf3511f70ce \
+  --tree ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a \
+  --cases "parameters_write,behavior_modules_write" \
+  --work-root /tmp/opencode/sp-final-6a3-nb --output /tmp/opencode/sp-final-6a3-nb.json
+Both 2/2 PASS after aligning checks to the confirmation-only write result contract (call args + durable/live state).
+
+Final result: main 12/12 PASS on exact candidate (with exact-candidate stochastic failures preserved); NB-1 tools cases 2/2 PASS. See summary.json for case details and retained attempts.

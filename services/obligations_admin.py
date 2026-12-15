@@ -170,6 +170,8 @@ def recurrence_label(directive) -> str:
     """Human recurrence from the formal trigger document."""
     trigger = directive.trigger if isinstance(
         getattr(directive, "trigger", None), Mapping) else {}
+    if _condition_present(trigger):
+        return "по условию"
     kind = str(trigger.get("kind") or "")
     base = TRIGGER_LABELS.get(kind, "—")
     if kind == md.TRIGGER_INTERVAL:
@@ -180,6 +182,129 @@ def recurrence_label(directive) -> str:
         if isinstance(weekdays, (list, tuple)) and weekdays:
             base += " (по выбранным дням)"
     return base
+
+
+def _condition_present(trigger: Any) -> bool:
+    return isinstance(trigger, Mapping) and isinstance(
+        trigger.get("condition"), Mapping)
+
+
+def parameter_title(key: str = "", module_id: str = "") -> str:
+    """Canonical human title for a parameter/module target (no raw key)."""
+    title = ""
+    if key:
+        try:
+            from services import param_catalog as pc
+            spec = pc.get_by_pg_key(str(key).strip())
+            if spec is not None:
+                title = str(spec.title_ru or "").strip()
+        except Exception:      # noqa: BLE001 — label only, never fails read
+            title = ""
+    if not title and module_id:
+        try:
+            from services import module_registry as mr
+            spec = mr.MODULE_REGISTRY.get(str(module_id).strip())
+            if spec is not None:
+                title = str(spec.title or "").strip()
+        except Exception:      # noqa: BLE001
+            title = ""
+    return title
+
+
+def parameter_target_label(targets: Mapping) -> str:
+    """Human target label for a temporary parameter/module override."""
+    targets = targets if isinstance(targets, Mapping) else {}
+    domain = str(targets.get("parameter_domain") or "").strip()
+    key = str(targets.get("parameter_key") or "").strip()
+    module_id = str(targets.get("module_id") or "").strip()
+    title = parameter_title(key if domain == "override" else "", module_id)
+    if title:
+        return f"настройка «{title}»"
+    if domain == "gate":
+        return "настройка модуля"
+    return "настройка бота"
+
+
+def _parameter_target_label(targets: Mapping) -> str:
+    return parameter_target_label(targets)
+
+
+def value_state_word(value, *, feminine: bool = False) -> str:
+    """Plain human state of a boolean/implicit value (no true/false jargon)."""
+    if value is True:
+        return "включена" if feminine else "включено"
+    if value is False:
+        return "выключена" if feminine else "выключено"
+    if value is None:
+        return "сброшена на общее значение" if feminine else "сброшено"
+    return "изменена" if feminine else "изменено"
+
+
+def duration_words(seconds: Any) -> str:
+    """Human duration with Russian plural forms (no raw seconds in replies)."""
+    try:
+        total = int(round(float(seconds)))
+    except (TypeError, ValueError, OverflowError):
+        return ""
+    if total <= 0:
+        return ""
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    def plural(n: int, one: str, few: str, many: str) -> str:
+        n = abs(int(n))
+        if n % 10 == 1 and n % 100 != 11:
+            return one
+        if 2 <= n % 10 <= 4 and not (12 <= n % 100 <= 14):
+            return few
+        return many
+    parts: list[str] = []
+    if days:
+        parts.append(f"{days} {plural(days, 'день', 'дня', 'дней')}")
+    if hours:
+        parts.append(f"{hours} {plural(hours, 'час', 'часа', 'часов')}")
+    if minutes:
+        parts.append(f"{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}")
+    if not parts and secs:
+        # Whole-minute durations are the normal contract (days/hours/minutes);
+        # sub-minute durations are described honestly as less than a minute.
+        return "менее минуты"
+    return " ".join(parts)
+
+
+_CONDITION_EVENT_GENITIVE = {
+    "message": "сообщения",
+    "photo": "фото",
+    "video": "видео",
+    "animation": "анимации",
+    "voice": "голосового сообщения",
+    "video_note": "видеокружка",
+    "document": "документа",
+    "sticker": "стикера",
+    "*": "события",
+}
+
+
+def condition_label(condition: Mapping | None, *, participant_label: str = ""
+                    ) -> str:
+    """Human completion-condition label from the formal event fields."""
+    if not isinstance(condition, Mapping):
+        return ""
+    event = str(condition.get("event") or "message").strip().lower()
+    noun = _CONDITION_EVENT_GENITIVE.get(event, "события")
+    author = str(participant_label or "").strip()
+    label = f"до первого {noun}"
+    if author == "me":
+        label = f"до вашего первого {noun}"
+    elif author and author not in ("any", "*"):
+        label += f" от участника «{author}»"
+    semantic = str(condition.get("semantic") or "").strip()
+    if semantic:
+        label += f" по смыслу: «{semantic}»"
+    literal = str(condition.get("text_contains") or "").strip()
+    if literal:
+        label += f" с текстом «{literal}»"
+    return label
 
 
 def target_label(directive) -> str:
@@ -203,7 +328,9 @@ def target_label(directive) -> str:
         parts.append(f"сообщение {message_id}")
     if not parts:
         kind = str(targets.get("kind") or "").strip()
-        if kind:
+        if kind == "parameter_override":
+            parts.append(_parameter_target_label(targets))
+        elif kind:
             parts.append(kind)
     return ", ".join(parts) if parts else NO_TARGET_LABEL
 
@@ -414,15 +541,22 @@ def entry_from_directive(directive) -> ObligationEntry:
     state = str(getattr(directive, "state", "") or "")
     live = state in md.LIVE_STATES
     end_ts = _int_ts(getattr(directive, "expires_at", None))
+    trigger = getattr(directive, "trigger", {})
+    has_condition = _condition_present(trigger)
     # The durable representation of "no end" is a NULL ``expires_at``.  It is
     # rendered as «До отмены» for every type; a bare NULL is never turned into
-    # a fabricated far-future date.
-    indefinite = end_ts is None
+    # a fabricated far-future date.  A condition-terminated obligation has a
+    # real completion condition instead, so it is not indefinite.
+    indefinite = end_ts is None and not has_condition
+    if has_condition:
+        end_label = ("до выполнения условия" if end_ts is None else
+                     f"до выполнения условия или {format_ts(end_ts)}")
+    else:
+        end_label = INDEFINITE_LABEL if indefinite else format_ts(end_ts)
     next_run = _int_ts(getattr(directive, "next_due_at", None))
     created_ts = _int_ts(getattr(directive, "created_at", None))
     updated_ts = _int_ts(getattr(directive, "updated_at", None))
     reconciled_ts = _int_ts(getattr(directive, "last_reconciled_at", None))
-    trigger = getattr(directive, "trigger", {})
     limits = getattr(directive, "limits", {})
     targets = getattr(directive, "targets", {})
     steps = getattr(directive, "steps", ())
@@ -442,7 +576,7 @@ def entry_from_directive(directive) -> ObligationEntry:
         created_ts=created_ts,
         created_label=format_ts(created_ts),
         end_ts=end_ts,
-        end_label=INDEFINITE_LABEL if indefinite else format_ts(end_ts),
+        end_label=end_label,
         indefinite=indefinite,
         next_run_ts=next_run,
         next_run_label=format_ts(next_run),
@@ -958,7 +1092,8 @@ __all__ = [
     "list_obligations",
     "load_owned",
     "pause_obligation",
-    "recurrence_label",
+    "recurrence_label", "parameter_title", "parameter_target_label",
+    "value_state_word", "duration_words", "condition_label",
     "resume_obligation",
     "source_label",
     "state_label",

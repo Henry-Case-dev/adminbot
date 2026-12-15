@@ -303,6 +303,63 @@ async def render_active_obligations(*, db, chat_id: int,
     return "\n".join(lines)
 
 
+async def _cancel_done_text(target, *, chat_id: int) -> str:
+    """Human confirmation for a cancelled durable obligation.
+
+    Generic tasks keep the existing sentence. A temporary parameter/module
+    obligation names its human setting title and the concrete restored state
+    (for example «снова включена»), using canonical resolvers after the
+    holder was cleared by cancel_directive.
+    """
+    steps = getattr(target, "steps", ()) or ()
+    step = next((dict(item) for item in steps
+                 if isinstance(item, dict)
+                 and str(item.get("action") or "") == "parameter"), None)
+    if step is None:
+        return CANCEL_DONE_TEXT
+    try:
+        from services import chat_params
+        from services import feature_gates
+        from services import obligations_admin as oa
+        from services import param_catalog as pc
+        from services import param_overrides as po
+        domain = str(step.get("domain") or po.DOMAIN_OVERRIDE)
+        key = str(step.get("key") or "")
+        module_id = str(step.get("module_id") or "")
+        title = oa.parameter_title(
+            key if domain != po.DOMAIN_GATE else "", module_id) or "бота"
+        if domain == po.DOMAIN_GATE:
+            restored = bool(await feature_gates.gates_enabled(chat_id, key))
+        else:
+            spec = pc.get_by_pg_key(key)
+            default = None
+            if spec is not None:
+                from services.universal_capabilities import _catalog_default
+                default = _catalog_default(spec)
+            restored = await chat_params.get_chat_param(
+                chat_id, key, default)
+        root = await chat_params.get_all_chat_params(int(chat_id))
+        other = po.active_holder(root, key, domain=domain)
+        if other is not None:
+            if restored is True:
+                state = ("сейчас включена — действует другое временное "
+                         "изменение")
+            elif restored is False:
+                state = ("сейчас выключена — действует другое временное "
+                         "изменение")
+            else:
+                state = "сейчас действует другое временное изменение"
+        elif restored is True:
+            state = "снова включена"
+        elif restored is False:
+            state = "снова выключена"
+        else:
+            state = "вернулась к прежнему значению"
+        return f"Готово: настройка «{title}» {state} в этом чате."
+    except Exception:      # noqa: BLE001 — cancellation is already durable
+        return CANCEL_DONE_TEXT
+
+
 async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
                             ) -> dict:
     """Cancel the obligation the model actually pointed at.
@@ -567,7 +624,7 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
         if target.source_kind == _md.SOURCE_SHOP_ORDER:
             await _finalize_shop_order_cancel(
                 target, owner=owner, now=now)
-        await _reply(message, CANCEL_DONE_TEXT)
+        await _reply(message, await _cancel_done_text(target, chat_id=chat_id))
         logger.info("[free-task] cancelled | chat=%s | directive=%s | "
                     "source=%s | trigger=%s", chat_id, target.directive_id,
                     target.source_kind, (target.trigger or {}).get("kind"))
@@ -595,7 +652,8 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
             if target.source_kind == _md.SOURCE_SHOP_ORDER:
                 await _finalize_shop_order_cancel(
                     target, owner=owner, now=now)
-            await _reply(message, CANCEL_DONE_TEXT)
+            await _reply(message, await _cancel_done_text(
+                target, chat_id=chat_id))
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
     state = str(getattr(current, "state", "") or "")
@@ -743,8 +801,17 @@ def _safe_loop_tool_names(plan, goal: str, capabilities,
             cap = str(raw_cap or "").strip().lower()
             if not cap:
                 continue
+            candidates: list[str] = []
             for tool in _dc.CAPABILITY_TOOLS.get(cap, ()) or ():
                 name = str(tool or "").strip()
+                if not name:
+                    continue
+                candidates.append(name)
+                companion = getattr(
+                    _dc, "DISCOVERY_COMPANIONS", {}).get(name)
+                if companion:
+                    candidates.append(str(companion))
+            for name in candidates:
                 if not name or name in names:
                     continue
                 if active and name not in active:
