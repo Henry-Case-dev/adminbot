@@ -191,9 +191,12 @@ class TestSchemaCatalogAlignment:
         assert hashlib.sha256(
             CHECKUP_SYSTEM_PROMPT.encode("utf-8")).hexdigest() == (
             "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052")
+        # PROMPT-LIBRARY-INHERITANCE-CHECKUP-01 (approved) aligned the hidden
+        # diagnostic addendum to defer final answer form to the active prompt;
+        # the owner/factory CHECKUP_SYSTEM_PROMPT bytes above stay unchanged.
         assert hashlib.sha256(
             CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM.encode("utf-8")).hexdigest() == (
-            "ca242c5eb4d14c8dabcd388c1ce1f7b99132e36b32cb57030d9b6ab2915f7e98")
+            "0b8944a8a3d25735df30220b381f6872b47a9a99c90cf1029462596ee96182eb")
 
 
 class TestScopeAndPermissionAlignment:
