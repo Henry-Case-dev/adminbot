@@ -3,6 +3,7 @@ evidence/shop-universal-agency-01/b6-checklist.md
 evidence/shop-universal-agency-01/b6-command.txt
 evidence/shop-universal-agency-01/b6-identity.json
 evidence/shop-universal-agency-01/b6-model-run-attempt1.json
+evidence/shop-universal-agency-01/b6-model-run-attempt2-failed-a.json
 evidence/shop-universal-agency-01/b6-model-run.json
 evidence/shop-universal-agency-01/b6-pytest-targeted.txt
 evidence/shop-universal-agency-01/base-identical-failures.txt

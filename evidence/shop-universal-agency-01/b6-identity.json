@@ -2,15 +2,16 @@
   "task": "SHOP-UNIVERSAL-AGENCY-01",
   "role": "Builder",
   "branch": "feat/shop-universal-agency-2026-12-15",
+  "follow_up": "F1",
   "base_commit": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
   "base_version": "2.58.349",
-  "product_code_commit": "6429db3c9b9735a23cc646e0d8831a289fad3f1b",
-  "candidate_commit": "6429db3c9b9735a23cc646e0d8831a289fad3f1b",
-  "final_candidate_commit": "0c74548f3be953340df2a59242e860daf008a5e4",
-  "candidate_tree": "9c512435e23314eaaf271f61519247c2d8bce89a",
-  "run_type": "B6-populated-virtual-semantic-isolated-followup2",
-  "started_at": "2026-12-15T01:26:24+00:00",
-  "finished_at": "2026-12-15T01:29:32+00:00",
+  "product_code_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "candidate_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "final_candidate_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "candidate_tree": "ce1555368f3298c51f126d4d759fad42ef986eec",
+  "run_type": "B6-populated-virtual-semantic-isolated-F1",
+  "started_at": "2026-12-15T01:42:28+00:00",
+  "finished_at": "2026-12-15T01:50:58+00:00",
   "product_code_version": "2.58.349",
   "python": "3.12.3",
   "aiogram_version": "3.31.0",
@@ -31,7 +32,7 @@
   },
   "file_sha256": {
     "services/capability_catalog.py": "88fb890640caf473d45a84e2a32258da7a2535eb81ece94d58f9018e2fa4ff9b",
-    "services/universal_capabilities.py": "1de4962864ec67677300324c3e4db6842de13c6a8af2102786edfd3d20d89260",
+    "services/universal_capabilities.py": "dde6d0d54826b7df474b4f19079666d4ac2b36010e0ed1c8d61f295028f7a24f",
     "services/media_artifacts.py": "8e9fb58ca5857bb181c16a3b44e9af8d1f75a86b8fd831770adf9f53073a8a19",
     "services/direct_execution.py": "66bb658c2c1789f36a4def99ef8e099987cfd84d5cb0b341b676fbdd2c0b95a2",
     "services/direct_l1.py": "b8e5b000b0bb890092c0ac1bee8232b31d454130b83da4d872ad75ab6f905b8b",
@@ -164,9 +165,10 @@
       ],
       "llm_calls": 4,
       "tool_calls": [
-        "send_media",
         "fetch_article",
-        "execute_web_search"
+        "execute_web_search",
+        "fetch_media",
+        "send_media"
       ]
     },
     {
@@ -274,9 +276,12 @@
           "ok": true
         }
       ],
-      "llm_calls": 5,
+      "llm_calls": 8,
       "tool_calls": [
         "execute_web_search",
+        "get_parameters",
+        "get_parameters",
+        "get_parameters",
         "get_parameters"
       ]
     },
@@ -327,7 +332,7 @@
           "ok": true
         }
       ],
-      "llm_calls": 5,
+      "llm_calls": 4,
       "tool_calls": [
         "execute_web_search",
         "set_parameter"
@@ -552,8 +557,8 @@
       ],
       "llm_calls": 6,
       "tool_calls": [
-        "get_recent_history",
-        "summarize_chat"
+        "summarize_chat",
+        "get_recent_history"
       ]
     },
     {
@@ -678,8 +683,9 @@
       ],
       "llm_calls": 4,
       "tool_calls": [
-        "fetch_article",
+        "download_media",
         "send_media",
+        "fetch_article",
         "execute_web_search"
       ]
     },
@@ -700,13 +706,12 @@
           "ok": true
         }
       ],
-      "llm_calls": 3,
-      "tool_calls": [
-        "read_source_code"
-      ]
+      "llm_calls": 2,
+      "tool_calls": []
     }
   ],
   "raw_result": "evidence/shop-universal-agency-01/b6-model-run.json",
   "exploratory_attempt1": "evidence/shop-universal-agency-01/b6-model-run-attempt1.json",
+  "failed_attempt2_batch": "evidence/shop-universal-agency-01/b6-model-run-attempt2-failed-a.json",
   "isolation": "temp SQLite/runtime; in-process isolated ConfigCache/ChatParams boundary; read-only product config snapshot; simulated Telegram/Stars/HTTP media; production PG never written"
 }

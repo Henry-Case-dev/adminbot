@@ -10,8 +10,8 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 =================================== FAILURES ===================================
 ___ TestB1PromptTelemetry.test_hash_matches_final_system_and_default_source ____
 
-self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x7e75da2ca9c0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d438d670>
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77a310d05820>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77a305d6aa80>
 
     @pytest.mark.asyncio
     async def test_hash_matches_final_system_and_default_source(
@@ -23,7 +23,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d438d670>
 tests/test_checkup_contract.py:569: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <services.checkup_service.CheckupService object at 0x7e75d5fb60f0>
+self = <services.checkup_service.CheckupService object at 0x77a305d6b350>
 logs_text = 'логи', used_fallback = True, chat_id = None
 telemetry = {'prompt_source': 'default', 'prompt_hash': 'b2e12ad2951cdb35', 'prompt_version_used': 'default:b2e12ad2951c', 'prompt_chars': 3794, ...}
 tool_runtime = None, research_requested = False
@@ -248,8 +248,8 @@ E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'r
 services/checkup_service.py:770: TypeError
 __________ TestB1PromptTelemetry.test_global_source_follows_resolver ___________
 
-self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x7e75da2ca270>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d9e92ed0>
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77a310d064e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77a31052f530>
 
     @pytest.mark.asyncio
     async def test_global_source_follows_resolver(self, monkeypatch):
@@ -263,7 +263,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d9e92ed0>
 tests/test_checkup_contract.py:593: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <services.checkup_service.CheckupService object at 0x7e75d9e938f0>
+self = <services.checkup_service.CheckupService object at 0x77a31052f680>
 logs_text = 'логи', used_fallback = False, chat_id = None
 telemetry = {'prompt_source': 'global', 'prompt_hash': '46e0876178516073', 'prompt_version_used': 'global:46e087617851', 'prompt_chars': 9, ...}
 tool_runtime = None, research_requested = False
@@ -488,8 +488,8 @@ E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'r
 services/checkup_service.py:770: TypeError
 ____ TestB1PromptTelemetry.test_two_concurrent_chats_do_not_share_telemetry ____
 
-self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x7e75da2c99d0>
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d9e933b0>
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77a310d05f40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77a31052fa70>
 
     @pytest.mark.asyncio
     async def test_two_concurrent_chats_do_not_share_telemetry(
@@ -507,7 +507,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e75d9e933b0>
 tests/test_checkup_contract.py:607: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <services.checkup_service.CheckupService object at 0x7e75d9e92570>
+self = <services.checkup_service.CheckupService object at 0x77a31052ee40>
 logs_text = 'логи-1', used_fallback = False, chat_id = 1
 telemetry = {'prompt_source': 'default', 'prompt_hash': 'cca512564c411689', 'prompt_version_used': 'default:cca512564c41', 'prompt_chars': 3462, ...}
 tool_runtime = None, research_requested = False
@@ -737,7 +737,7 @@ WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer un
 WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=2 | enabled=True | source=default
 ________ TestToolLoopLimits.test_identical_repeat_stops_by_no_progress _________
 
-self = <tests.test_tool_calling_round1015.TestToolLoopLimits object at 0x7e75da4b7e00>
+self = <tests.test_tool_calling_round1015.TestToolLoopLimits object at 0x77a310d061e0>
 
     @pytest.mark.asyncio
     async def test_identical_repeat_stops_by_no_progress(self):
@@ -770,7 +770,7 @@ self = <tests.test_tool_calling_round1015.TestToolLoopLimits object at 0x7e75da4
         assert out.tool_results
 >       assert llm.calls == 3
 E       assert 2 == 3
-E        +  where 2 = <tests.test_tool_calling_round1015.TestToolLoopLimits.test_identical_repeat_stops_by_no_progress.<locals>._AlwaysToolLLM object at 0x7e75d41f1be0>.calls
+E        +  where 2 = <tests.test_tool_calling_round1015.TestToolLoopLimits.test_identical_repeat_stops_by_no_progress.<locals>._AlwaysToolLLM object at 0x77a3059bdf70>.calls
 
 tests/test_tool_calling_round1015.py:608: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -778,7 +778,7 @@ WARNING  services.tool_loop:tool_loop.py:1439 [tools] finalize llm failed | reas
 WARNING  services.tool_loop:tool_loop.py:982 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=query_chat_memory | partial_chars=0 | finalize=no_generative_path
 ________ TestChainMechanism.test_identical_repeats_stop_by_no_progress _________
 
-self = <tests.test_tool_coordinator_round1026.TestChainMechanism object at 0x7e75da2ff4a0>
+self = <tests.test_tool_coordinator_round1026.TestChainMechanism object at 0x77a310d3b260>
 
     @pytest.mark.asyncio
     async def test_identical_repeats_stop_by_no_progress(self):
@@ -802,14 +802,14 @@ self = <tests.test_tool_coordinator_round1026.TestChainMechanism object at 0x7e7
 >       assert len(llm.calls) == 3
 E       AssertionError: assert 2 == 3
 E        +  where 2 = len([[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]])
-E        +    where [[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]] = <tests.test_tool_coordinator_round1026._FakeToolLLM object at 0x7e75cd63dc70>.calls
+E        +    where [[{'role': 'user', 'content': 'hi'}], [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': None, 'tool...ion', 'function': {'name': 'a', 'arguments': '{}'}}]}, {'role': 'tool', 'tool_call_id': 'call_a', 'content': 'out:a'}]] = <tests.test_tool_coordinator_round1026._FakeToolLLM object at 0x77a30413dca0>.calls
 
 tests/test_tool_coordinator_round1026.py:371: AssertionError
 ------------------------------ Captured log call -------------------------------
 WARNING  services.tool_loop:tool_loop.py:982 [tools] degraded | reason=no_progress | rounds_used=2 | calls=2 | budgets_on=True | tools=a | partial_chars=5 | finalize=llm
 _____________________ TestBounds.test_version_and_catalog ______________________
 
-self = <tests.test_tool_coordinator_round1026.TestBounds object at 0x7e75da2fdd60>
+self = <tests.test_tool_coordinator_round1026.TestBounds object at 0x77a310d39df0>
 
     def test_version_and_catalog(self):
         from tests.version_contract import assert_version_contract
@@ -825,7 +825,7 @@ E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
 tests/test_tool_coordinator_round1026.py:548: AssertionError
 ______________ TestR17AndBoundaries.test_catalog_counts_unchanged ______________
 
-self = <tests.test_tool_chains_round1026.TestR17AndBoundaries object at 0x7e75da3138f0>
+self = <tests.test_tool_chains_round1026.TestR17AndBoundaries object at 0x77a310b4f710>
 
     def test_catalog_counts_unchanged(self):
         from services import param_catalog as pc
@@ -845,4 +845,4 @@ FAILED tests/test_tool_calling_round1015.py::TestToolLoopLimits::test_identical_
 FAILED tests/test_tool_coordinator_round1026.py::TestChainMechanism::test_identical_repeats_stop_by_no_progress
 FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_version_and_catalog
 FAILED tests/test_tool_chains_round1026.py::TestR17AndBoundaries::test_catalog_counts_unchanged
-7 failed, 269 passed, 1 warning in 14.53s
+7 failed, 269 passed, 1 warning in 15.96s

@@ -106,3 +106,8 @@ Follow-up 2 retest (raw log: base-identical-retest.txt):
   test_tool_coordinator no_progress call count 3 vs 2, and 2 catalog count pins
   (param_catalog REGISTRY 761 vs EXPECTED 703). All are already recorded above;
   no candidate-only failure appeared.
+
+F1 follow-up retest (raw log: base-identical-retest.txt):
+- 269 passed, 7 failed across the same six files; exactly the same 7
+  pre-existing failures (3 checkup telemetry fake signature, 2 no_progress call
+  count pins, 2 catalog count pins). No candidate-only failure.
