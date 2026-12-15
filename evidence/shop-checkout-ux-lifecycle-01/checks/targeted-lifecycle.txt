@@ -31,4 +31,4 @@ E       AssertionError: assert '@light34' in 'Возможны нескольк�
 tests/test_moderation_interaction_live_01.py:719: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
-1 failed, 287 passed, 2 warnings in 54.43s
+1 failed, 287 passed, 2 warnings in 34.58s

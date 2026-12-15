@@ -116,7 +116,7 @@
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -124,13 +124,13 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
@@ -144,7 +144,7 @@
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 203,
           "text": "@adminbot как сам вообще?",
           "reply_to_id": null,
@@ -152,7 +152,7 @@
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 204,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -160,13 +160,13 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1005,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1005,
           "data": "sp:start:personality:0"
         }
@@ -217,7 +217,7 @@
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -225,19 +225,19 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 202,
           "text": "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
           "reply_to_id": null,
@@ -483,7 +483,7 @@
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -491,19 +491,19 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 202,
           "text": "Стань весёлым экскурсоводом по космосу.",
           "reply_to_id": null,
@@ -511,7 +511,7 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1002,
           "data": "sp:x:0e44d8e1"
         }

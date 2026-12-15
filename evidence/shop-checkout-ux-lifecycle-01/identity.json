@@ -4,8 +4,8 @@
   "branch": "feat/shop-checkout-ux-lifecycle-2026-12-15",
   "base_branch": "main",
   "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
-  "product_candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
-  "product_tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+  "product_candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "product_tree": "69e0e0ccde165f225ffebafa24241d4a2dfa1117",
   "version": "unchanged (2.58.350 line; no bump)",
   "no_deploy": true,
   "no_version_bump": true,
@@ -14,6 +14,8 @@
   "schema": "no new tables/columns; existing panel/intake lifecycle and existing scoped setting",
   "evidence_notes": "candidate product+runner commit = HEAD; evidence commit is child of this commit",
   "real_model_report": "real-model/real-model-checkout-lifecycle.json",
-  "real_model_verdict": "PASS (4/4 scenarios, 42 checks)",
-  "rendered_evidence": "rendered/rendered-checks.json + 5 PNGs (desktop 1280x900, mobile 390x844)"
+  "real_model_verdict": "FAIL on final candidate due external provider quota/balance outage (no model response; deterministic fallback); prior exact lifecycle PASS retained in attempts/attempt6-pre-followup-fix.json on lifecycle-identical 9e0fd9e8; see checks/real-model-provider-outage.txt",
+  "real_model_prior_pass_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+  "rendered_evidence": "rendered/rendered-checks.json + 12 PNGs on real FastAPI/SQLite stand (desktop 1280x900, mobile 390x844, /web/shop and /web/#/shop)",
+  "simulated_panel_checks": "json/telegram-panel-checks.json + run_telegram_panel_checks.py (17/17 on exact candidate)"
 }

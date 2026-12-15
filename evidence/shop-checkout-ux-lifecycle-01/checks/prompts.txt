@@ -39,4 +39,4 @@ E               assert 'LORE_INIT_SYSTEM_PROMPT' in '        auto_lore = profile
 tests/test_soul1_registry_completeness.py:244: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
-1 failed, 171 passed, 2 warnings in 15.30s
+1 failed, 171 passed, 2 warnings in 7.25s

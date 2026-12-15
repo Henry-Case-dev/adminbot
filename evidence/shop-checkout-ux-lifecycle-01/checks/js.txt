@@ -5,6 +5,7 @@ SHOP-CHAT-CONFIG-WEB-OK
 SHOP-CHECKOUT-ESCAPE-OK
 == tests/js/shop_checkout_lifecycle_ux_test.js
 SHOP-CHECKOUT-LIFECYCLE-UX-OK
+SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK
 == tests/js/shop_checkout_offer_summary_test.js
 SHOP-CHECKOUT-OFFER-SUMMARY-OK
 == tests/js/shop_duration_selection_test.js

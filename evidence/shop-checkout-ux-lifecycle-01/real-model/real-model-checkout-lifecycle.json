@@ -1,5 +1,5 @@
 {
-  "verdict": "PASS",
+  "verdict": "FAIL",
   "scenarios": [
     {
       "name": "expiry_abandon_restart",
@@ -116,7 +116,7 @@
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -124,13 +124,13 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
@@ -144,7 +144,7 @@
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 203,
           "text": "@adminbot как сам вообще?",
           "reply_to_id": null,
@@ -152,7 +152,7 @@
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 204,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -160,19 +160,82 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1005,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1005,
           "data": "sp:start:personality:0"
         }
       ],
       "verdict": "PASS",
-      "failed_checks": []
+      "failed_checks": [],
+      "captured_surface": {
+        "cards": [
+          {
+            "message_id": 1006,
+            "chat_id": -1005778012842,
+            "text": "@owner, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:85e46ebb",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:85e46ebb",
+                  "url": ""
+                }
+              ]
+            ]
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "🧠 <b>Личность</b>\nОформление отменено: не было ответа. Ничего не списано и не запущено. Чтобы оформить заново, откройте /shop.",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1003,
+            "chat_id": -1005778012842,
+            "text": "я подавился токенами, попробуй позже",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1004,
+            "chat_id": -1005778012842,
+            "text": "внутренняя ошибка базы, иди нахуй",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1006,
+            "chat_id": -1005778012842,
+            "text": "@owner, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:85e46ebb",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:85e46ebb",
+                  "url": ""
+                }
+              ]
+            ],
+            "has_keyboard": true
+          }
+        ]
+      }
     },
     {
       "name": "answer_before_expiry_restart",
@@ -186,20 +249,20 @@
         {
           "name": "description_continues_after_restart",
           "expected": true,
-          "actual": true,
-          "ok": true
+          "actual": false,
+          "ok": false
         },
         {
           "name": "description_saved",
           "expected": true,
-          "actual": true,
-          "ok": true
+          "actual": false,
+          "ok": false
         },
         {
           "name": "no_writer_for_checkout_answer",
           "expected": 0,
-          "actual": 0,
-          "ok": true
+          "actual": 1,
+          "ok": false
         },
         {
           "name": "no_order_before_confirmation",
@@ -210,14 +273,14 @@
         {
           "name": "content_confirm_card_rendered",
           "expected": true,
-          "actual": true,
-          "ok": true
+          "actual": false,
+          "ok": false
         }
       ],
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -225,27 +288,103 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 202,
           "text": "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
           "reply_to_id": null,
           "message_thread_id": null
         }
       ],
-      "verdict": "PASS",
-      "failed_checks": []
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "description_continues_after_restart",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "description_saved",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "no_writer_for_checkout_answer",
+          "expected": 0,
+          "actual": 1,
+          "ok": false
+        },
+        {
+          "name": "content_confirm_card_rendered",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        }
+      ],
+      "captured_surface": {
+        "cards": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "@owner, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:188a4c7c",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:188a4c7c",
+                  "url": ""
+                }
+              ]
+            ]
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "@owner, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:188a4c7c",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:188a4c7c",
+                  "url": ""
+                }
+              ]
+            ],
+            "has_keyboard": true
+          },
+          {
+            "message_id": 1003,
+            "chat_id": -1005778012842,
+            "text": "мои мозги расплавились от твоего бреда",
+            "has_keyboard": false
+          }
+        ]
+      }
     },
     {
       "name": "parallel_and_unusable",
@@ -331,8 +470,8 @@
         {
           "name": "model_semantically_recognizes_unusable",
           "expected": true,
-          "actual": true,
-          "ok": true
+          "actual": false,
+          "ok": false
         },
         {
           "name": "guard_counts_non_decreasing",
@@ -429,39 +568,106 @@
         {
           "input": "абракадабра",
           "stage": "awaiting_description",
-          "guard": {
-            "key": "awaiting_description|personality|",
-            "count": 1
-          },
+          "guard": {},
           "l1": [
-            "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"micro\", \"tone\": \"playful\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.8, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search"
+            ""
           ]
         },
         {
           "input": "фывапролдж",
           "stage": "awaiting_description",
-          "guard": {
-            "key": "awaiting_description|personality|",
-            "count": 2
-          },
+          "guard": {},
           "l1": [
-            "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"micro\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.75, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"\", \"search_intent\": \"not_a"
+            ""
           ]
         },
         {
           "input": "щщщ-000-бвгд",
           "stage": "awaiting_description",
-          "guard": {
-            "key": "awaiting_description|personality|",
-            "count": 2
-          },
+          "guard": {},
           "l1": [
-            "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"compact\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.6, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"sear"
+            ""
           ]
         }
       ],
-      "verdict": "PASS",
-      "failed_checks": []
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "model_semantically_recognizes_unusable",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        }
+      ],
+      "captured_surface": {
+        "cards": [
+          {
+            "message_id": 1004,
+            "chat_id": -1005778012842,
+            "text": "@u7002, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:982d34a5",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:982d34a5",
+                  "url": ""
+                }
+              ]
+            ]
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "🧠 <b>Личность</b>\nОформление отменено: не было ответа. Ничего не списано и не запущено. Чтобы оформить заново, откройте /shop.",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1004,
+            "chat_id": -1005778012842,
+            "text": "@u7002, 🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Виртуальная тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+            "keyboard": [
+              [
+                {
+                  "text": "← Назад",
+                  "callback_data": "sp:bk:982d34a5",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:x:982d34a5",
+                  "url": ""
+                }
+              ]
+            ],
+            "has_keyboard": true
+          },
+          {
+            "message_id": 1005,
+            "chat_id": -1005778012842,
+            "text": "мои мозги расплавились от твоего бреда",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1006,
+            "chat_id": -1005778012842,
+            "text": "мои мозги расплавились от твоего бреда",
+            "has_keyboard": false
+          },
+          {
+            "message_id": 1007,
+            "chat_id": -1005778012842,
+            "text": "я подавился токенами, попробуй позже",
+            "has_keyboard": false
+          }
+        ]
+      }
     },
     {
       "name": "cancel_during_model_call",
@@ -499,8 +705,8 @@
         {
           "name": "late_result_no_writer",
           "expected": 0,
-          "actual": 0,
-          "ok": true
+          "actual": 1,
+          "ok": false
         },
         {
           "name": "no_live_draft_left",
@@ -512,7 +718,7 @@
       "events": [
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 201,
           "text": "/shop@adminbot",
           "reply_to_id": null,
@@ -520,19 +726,19 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:per"
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1001,
           "data": "sp:start:personality:0"
         },
         {
           "kind": "participant_message",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 202,
           "text": "Стань весёлым экскурсоводом по космосу.",
           "reply_to_id": null,
@@ -540,20 +746,38 @@
         },
         {
           "kind": "button",
-          "user_id": owner-redacted,
+          "user_id": "owner-redacted",
           "message_id": 1002,
-          "data": "sp:x:1d3639e6"
+          "data": "sp:x:6912bcad"
         }
       ],
-      "verdict": "PASS",
-      "failed_checks": []
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "late_result_no_writer",
+          "expected": 0,
+          "actual": 1,
+          "ok": false
+        }
+      ],
+      "captured_surface": {
+        "cards": [],
+        "messages": [
+          {
+            "message_id": 1003,
+            "chat_id": -1005778012842,
+            "text": "мои мозги расплавились от твоего бреда",
+            "has_keyboard": false
+          }
+        ]
+      }
     }
   ],
   "model": {
     "provider": "nano-gpt.com",
     "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
   },
-  "candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
-  "timestamp_utc": "2026-12-15T17:30:51.300794+00:00",
-  "work_root": "/tmp/opencode/shop-lifecycle-final4-work"
+  "candidate_commit": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+  "timestamp_utc": "2026-12-15T19:54:03.123125+00:00",
+  "work_root": "/tmp/opencode/shop-final-03a-work"
 }
