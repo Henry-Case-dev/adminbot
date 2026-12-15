@@ -26,6 +26,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -111,7 +112,7 @@ SESSION_EXPIRED = "expired"
 #: пустая конфигурация не должна отключать готовый продукт.
 DEFAULT_POLL_SECONDS = 600           # 10 минут (§7.4)
 DEFAULT_QUORUM = 0                   # единое правило: без кворума
-DEFAULT_SESSION_TTL_SECONDS = 900    # окно предпросмотра/подтверждения
+DEFAULT_SESSION_TTL_SECONDS = 180    # окно ожидания уточнения/подтверждения (3 минуты)
 MIN_POLL_SECONDS = 5                 # нижняя граница native poll timer
 MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll timer
 #: Обычное удаление сообщения Telegram ограничено 48 часами; более длинный
@@ -1215,6 +1216,15 @@ def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
     )
 
 
+def _epoch_stamp(value) -> int:
+    if isinstance(value, datetime):
+        return int(value.timestamp())
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
 class ShopVoteStore:
     """Durable store голосований, правил и checkout-сеансов."""
 
@@ -2248,6 +2258,10 @@ class ShopVoteStore:
         if state is not None:
             sets.append("state=?")
             params.append(str(state))
+            if revision is None:
+                # Every terminal/ownership state transition invalidates any
+                # stale model/preview result bound to an older revision.
+                sets.append("revision=revision+1")
         if proposal_text is not None:
             sets.append("proposal_text=?")
             params.append(str(proposal_text))
@@ -2295,15 +2309,18 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def active_session(self, user_id: int, chat_id: int,
-                       product_key: str) -> CheckoutSession | None:
+                       product_key: str, *, now: int | None = None
+                       ) -> CheckoutSession | None:
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         with self._read_ctx() as conn:
             row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE user_id=? AND chat_id=? AND product_key=? "
-                "AND state IN (?,?,?) ORDER BY updated_at DESC LIMIT 1",
+                "AND state IN (?,?,?) AND (state=? OR expires_at>?) "
+                "ORDER BY updated_at DESC LIMIT 1",
                 (int(user_id), int(chat_id), str(product_key),
                  SESSION_COLLECTING, SESSION_PREVIEW,
-                 SESSION_PURCHASING)).fetchone()
+                 SESSION_PURCHASING, SESSION_PURCHASING, cutoff)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def expired_sessions(self, now: int, *, limit: int = 20
@@ -2317,20 +2334,24 @@ class ShopVoteStore:
         return [self._session_from_row(row) for row in rows]
 
     def session_by_prompt(self, chat_id: int,
-                          message_id: int) -> CheckoutSession | None:
+                          message_id: int, *, now: int | None = None
+                          ) -> CheckoutSession | None:
         """Сеанс, которому принадлежит заданный уточняющий вопрос бота."""
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         with self._read_ctx() as conn:
             row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE chat_id=? AND prompt_message_id=? "
-                "AND state IN (?,?) ORDER BY updated_at DESC LIMIT 1",
+                "AND state IN (?,?) AND expires_at>? "
+                "ORDER BY updated_at DESC LIMIT 1",
                 (int(chat_id), int(message_id), SESSION_COLLECTING,
-                 SESSION_PREVIEW)).fetchone()
+                 SESSION_PREVIEW, cutoff)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def latest_open_session(self, *, user_id: int, chat_id: int,
                             product_key: str | None = None,
-                            thread_id: int | None = None
+                            thread_id: int | None = None,
+                            now: int | None = None
                             ) -> CheckoutSession | None:
         """Most recent collecting/preview session of this buyer in this chat.
 
@@ -2342,9 +2363,11 @@ class ShopVoteStore:
         opened in topic A is never recovered from topic B.
         """
         sql = (f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-               "WHERE user_id=? AND chat_id=? AND state IN (?,?) ")
+               "WHERE user_id=? AND chat_id=? AND state IN (?,?) "
+               "AND expires_at>? ")
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         params: list[Any] = [int(user_id), int(chat_id), SESSION_COLLECTING,
-                             SESSION_PREVIEW]
+                             SESSION_PREVIEW, cutoff]
         if product_key:
             sql += "AND product_key=? "
             params.append(str(product_key))
@@ -2359,15 +2382,20 @@ class ShopVoteStore:
         return self._session_from_row(row) if row is not None else None
 
     def expire_sessions(self, now: int, *, limit: int = 50) -> int:
-        """Закрыть просроченные collecting/preview/purchasing (cleanup)."""
+        """Закрыть просроченные collecting/preview (только ожидание ответа).
+
+        ``purchasing`` — уже выполняющаяся серверная покупка: её нельзя
+        отменять по таймеру ожидания. Зависший claim разбирается отдельно по
+        фактическому отсутствию исполнителя/заказа.
+        """
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET state=?, "
-                "updated_at=? WHERE session_id IN ("
+                "revision=revision+1, updated_at=? WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?,?) AND expires_at<=? LIMIT ?)",
+                "WHERE state IN (?,?) AND expires_at<=? LIMIT ?)",
                 (SESSION_EXPIRED, int(now), SESSION_COLLECTING,
-                 SESSION_PREVIEW, SESSION_PURCHASING, int(now), int(limit)))
+                 SESSION_PREVIEW, int(now), int(limit)))
             return int(cursor.rowcount or 0)
 
     def purge_sessions(self, older_than: int, *, limit: int = 100) -> int:
@@ -2377,9 +2405,9 @@ class ShopVoteStore:
                 f"DELETE FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?,?,?,?) AND updated_at<=? LIMIT ?)",
+                "WHERE state IN (?,?,?,?) AND updated_at<=? LIMIT ?)",
                 (SESSION_PURCHASED, SESSION_CANCELLED, SESSION_EXPIRED,
-                 SESSION_COLLECTING, SESSION_PURCHASING, int(older_than),
+                 SESSION_COLLECTING, int(older_than),
                  int(limit)))
             return int(cursor.rowcount or 0)
 

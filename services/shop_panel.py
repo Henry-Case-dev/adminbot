@@ -107,42 +107,52 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.PERSONALITY: (
         "🧠",
         "Личность",
-        "Измени мой характер на выбранное время. Без голосования.",
-        "Опишите желаемую личность обычным сообщением.",
+        "Можешь временно изменить мой характер, манеру общения и "
+        "поведение. Опиши, каким я должен стать.",
+        "Напиши обычным сообщением, каким я должен стать.",
     ),
     ProductKey.TASK: (
         "📋",
         "Поручение",
-        "Могу выполнить разовое, продолжительное или отложенное поручение.",
-        "Опишите поручение обычным сообщением: что сделать, когда и до "
-        "какого момента.",
+        "Можешь попросить меня выполнить разовое действие, работать по "
+        "расписанию или реагировать на события в чате.",
+        "Опиши задачу обычными словами: что сделать, когда и до какого "
+        "момента.",
     ),
     ProductKey.MODERATION: (
         "⚖️",
         "Модерация",
-        "Предложи административное действие в отношении участника. Конфа "
-        "проголосует, выполнять его или нет.",
-        "Назовите участника (@username или именем в чате) либо ответьте на "
-        "его сообщение и опишите действие своими словами — я уточню детали.",
+        "Предложи действие в отношении участника: например, мут, бан или "
+        "ограничение медиа. После оформления участники чата проголосуют, "
+        "применять ли его.",
+        "Назови участника (@username или именем в чате) либо ответь на его "
+        "сообщение и опиши действие своими словами — недостающие детали "
+        "я уточню до голосования.",
     ),
     ProductKey.PERSONALITY_VOTE: (
         "🗳",
         "Личность через голосование",
-        "Предложи новую личность. Участники беседы решат, принимать ли её.",
-        "Опишите предлагаемую личность обычным сообщением.",
+        "Предложи новую личность: участники чата проголосуют, принимать "
+        "ли её. В отличие от изменения личности сразу, новая личность "
+        "начнёт действовать только после голосования.",
+        "Опиши предлагаемую личность обычным сообщением.",
     ),
     ProductKey.AVATAR: (
         "👤",
         "Аватар",
-        "Изменю фотографию профиля на выбранное время.",
-        "После выбора срока пришлите изображение или ответьте на сообщение "
+        "Можешь на время сменить мне фотографию профиля. Она будет "
+        "действовать во всех чатах, а после окончания срока вернётся "
+        "прежний аватар.",
+        "После выбора срока пришли изображение или ответь на сообщение "
         "с картинкой.",
     ),
     ProductKey.IMAGE_GENERATION: (
         "🎨",
         "Генерации",
-        "Пополните баланс генераций. Купленные генерации не сгорают.",
-        "Промпт не нужен: пакет добавляется к балансу.",
+        "Здесь можно пополнить баланс генераций изображений. Купленные "
+        "генерации не сгорают, а бесплатные доступны по действующему "
+        "дневному лимиту этого чата.",
+        "Промпт не нужен: выбери пакет, и генерации добавятся к балансу.",
     ),
 }
 
@@ -306,6 +316,7 @@ class ProcessEntry:
     until: datetime | None = None
     quorum: int | None = None
     eligible_voters: int | None = None
+    detail: str = ""
 
 
 @dataclass(frozen=True)
@@ -317,6 +328,7 @@ class CompletionEntry:
     user_id: int | None = None
     initiator: str = ""
     at: datetime | None = None
+    detail: str = ""
 
 
 @dataclass(frozen=True)
@@ -987,19 +999,72 @@ def _initiator_name(user_id: int | None, names: Mapping[int, str] | None,
     return str(name).strip() or "участник беседы"
 
 
-def _order_detail(order: Order) -> str:
-    """Short public description of an active personality (never a task text)."""
-    if order.product_key is not ProductKey.PERSONALITY:
-        return ""
+def order_detail(order: Order) -> str:
+    """Compact human identity of one obligation (content/scope, no IDs).
+
+    The same detail is used by active services, recent completions, history
+    and the Web/Mini App list so two obligations of one category are
+    distinguishable by their actual content.
+    """
     quote = order.quote
-    terms = quote.terms if quote is not None else None
-    if not isinstance(terms, Mapping):
-        return ""
-    target = terms.get("target") or terms.get("payload")
-    if not isinstance(target, Mapping):
-        return ""
-    text = target.get("text") or target.get("personality") or ""
-    return short(text, 60) if str(text).strip() else ""
+    terms = quote.terms if quote is not None and isinstance(
+        quote.terms, Mapping) else {}
+    payload = terms.get("target") or terms.get("payload")
+    if not isinstance(payload, Mapping):
+        payload = {}
+    params = terms.get("params")
+    if not isinstance(params, Mapping):
+        params = {}
+    key = order.product_key
+    if key is ProductKey.PERSONALITY:
+        text = (payload.get("text") or payload.get("personality")
+                or params.get("text") or params.get("description") or "")
+        return short(text, 60) if str(text).strip() else ""
+    if key is ProductKey.TASK:
+        text = (payload.get("text") or payload.get("request")
+                or payload.get("description") or params.get("text")
+                or params.get("description") or "")
+        if not str(text).strip():
+            plan = payload.get("plan") or terms.get("plan")
+            if isinstance(plan, Mapping):
+                text = plan.get("title") or plan.get("goal") or ""
+        return short(text, 60) if str(text).strip() else ""
+    if key is ProductKey.MODERATION:
+        action_key = str(params.get("action") or params.get("capability")
+                         or payload.get("action")
+                         or payload.get("capability") or "").strip().lower()
+        title = ""
+        if action_key:
+            try:
+                from services.shop_moderation_intent import (
+                    MODERATION_CAPABILITIES)
+                meta = MODERATION_CAPABILITIES.get(action_key)
+                title = str(getattr(meta, "title", "") or action_key).strip()
+            except Exception:      # noqa: BLE001 — raw action is still honest
+                title = action_key
+            if title:
+                title = title[:1].lower() + title[1:]
+        target = str(params.get("target_label")
+                     or params.get("target_username")
+                     or payload.get("target_label") or "").strip().lstrip("@")
+        if target:
+            detail = f"{title} для {target}" if title else f"для {target}"
+        else:
+            detail = title
+        return short(detail, 60) if detail else ""
+    if key is ProductKey.AVATAR:
+        text = (payload.get("description") or payload.get("avatar_name")
+                or payload.get("text") or "")
+        return short(text, 60) if str(text).strip() else ""
+    if key is ProductKey.PERSONALITY_VOTE:
+        text = (payload.get("text") or params.get("proposal")
+                or params.get("description") or "")
+        return short(text, 60) if str(text).strip() else ""
+    return ""
+
+
+#: Backward-compatible presentation alias (existing internal callers/tests).
+_order_detail = order_detail
 
 
 
@@ -1393,7 +1458,8 @@ def live_state(orders: Sequence[Order], *,
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
-                at=_replaced_moment(replaced[order_id], order)))
+                at=_replaced_moment(replaced[order_id], order),
+                detail=order_detail(order)))
             continue
         if key in SLOT_PANEL_PRODUCTS:
             holder = holders.get(key.value)
@@ -1421,7 +1487,8 @@ def live_state(orders: Sequence[Order], *,
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
-                    at=_as_utc(order.updated_at)))
+                    at=_as_utc(order.updated_at),
+                    detail=order_detail(order)))
                 continue
         if order.status is OrderStatus.DELIVERED:
             if active_session_cancelled(order):
@@ -1430,7 +1497,8 @@ def live_state(orders: Sequence[Order], *,
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
-                    at=_as_utc(order.updated_at)))
+                    at=_as_utc(order.updated_at),
+                    detail=order_detail(order)))
                 continue
             if key in EFFECT_SESSION_PRODUCTS:
                 is_live = order.order_id in live_ids
@@ -1442,7 +1510,7 @@ def live_state(orders: Sequence[Order], *,
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
-                    detail=_order_detail(order),
+                    detail=order_detail(order),
                     scope=getattr(
                         shop_catalog.PRODUCT_SPECS.get(key), "scope", None),
                     active_until=_active_until(order, now=moment)))
@@ -1455,7 +1523,8 @@ def live_state(orders: Sequence[Order], *,
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
-                    at=_as_utc(order.updated_at)))
+                    at=_as_utc(order.updated_at),
+                    detail=order_detail(order)))
             continue
         if order.status in (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
                            OrderStatus.EXECUTING):
@@ -1468,7 +1537,8 @@ def live_state(orders: Sequence[Order], *,
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
-                until=_active_until(order, now=moment)))
+                until=_active_until(order, now=moment),
+                detail=order_detail(order)))
             continue
         if order.status is OrderStatus.AWAITING_PAYMENT:
             if viewer_user_id is not None \
@@ -1478,7 +1548,7 @@ def live_state(orders: Sequence[Order], *,
                         order, now=moment,
                         late_refund_state=late_refunds.get(order_id)),
                     user_id=order.buyer_user_id,
-                    initiator="Вы"))
+                    initiator="Вы", detail=order_detail(order)))
             continue
         if _terminal_status(order, now=moment, live_order_ids=live_ids):
             recent_all.append(CompletionEntry(
@@ -1488,7 +1558,8 @@ def live_state(orders: Sequence[Order], *,
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
-                at=_as_utc(order.updated_at)))
+                at=_as_utc(order.updated_at),
+                detail=order_detail(order)))
 
     process_votes: list[ProcessEntry] = []
     for record in votes:
@@ -1498,6 +1569,12 @@ def live_state(orders: Sequence[Order], *,
         quorum, eligible = _vote_quorum(record)
         closes_at = int(getattr(record, "closes_at", 0) or 0)
         buyer = getattr(record, "buyer_user_id", None)
+        vote_text = str(getattr(record, "proposal_text", "") or "").strip()
+        if not vote_text:
+            intent = getattr(record, "intent", None)
+            if isinstance(intent, Mapping):
+                vote_text = str(intent.get("capability")
+                                or intent.get("action") or "").strip()
         process_votes.append(ProcessEntry(
             product_key=key, status=_vote_status_text(record),
             user_id=int(buyer) if buyer is not None else None,
@@ -1506,7 +1583,8 @@ def live_state(orders: Sequence[Order], *,
                 names, viewer_user_id),
             until=(datetime.fromtimestamp(closes_at, tz=timezone.utc)
                    if closes_at > 0 else None),
-            quorum=quorum, eligible_voters=eligible))
+            quorum=quorum, eligible_voters=eligible,
+            detail=short(vote_text, 60) if vote_text else ""))
 
     active_all.sort(key=lambda entry: (
         entry.active_until is None,
@@ -1555,7 +1633,8 @@ def history_entries(orders: Sequence[Order], *,
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
-                at=_replaced_moment(replaced[order_id], order)))
+                at=_replaced_moment(replaced[order_id], order),
+                detail=order_detail(order)))
             continue
         if not _terminal_status(order, now=moment,
                                 live_order_ids=live_ids):
@@ -1570,12 +1649,14 @@ def history_entries(orders: Sequence[Order], *,
             user_id=order.buyer_user_id,
             initiator=_initiator_name(
                 order.buyer_user_id, names, viewer_user_id),
-            at=_as_utc(order.updated_at)))
+            at=_as_utc(order.updated_at),
+            detail=order_detail(order)))
     entries.sort(key=lambda entry: _as_utc(entry.at) or moment, reverse=True)
     return tuple(entries)
 
 
-def _active_line(entry: ServiceEntry, *, now: datetime) -> str:
+def _active_line(entry: ServiceEntry, *, now: datetime,
+                 chat_id: int | None = None) -> str:
     emoji = product_emoji(entry.product_key)
     label = product_label(entry.product_key)
     title = f"{emoji} <b>{escape(label)}</b>"
@@ -1587,19 +1668,23 @@ def _active_line(entry: ServiceEntry, *, now: datetime) -> str:
     if entry.scope is ProductScope.GLOBAL:
         facts.append("во всех чатах")
     if entry.active_until is not None:
-        end = _format_moment(entry.active_until)
+        end = _format_moment(entry.active_until, chat_id=chat_id)
         left = _remaining_label(int(entry.active_until.timestamp()), now=now)
         if end:
-            facts.append(f"до {end}")
+            facts.append(f"действует до {end}")
         if left:
             facts.append(f"осталось {left}")
     return title + ("\n" + " · ".join(facts) if facts else "")
 
 
-def _process_line(entry: ProcessEntry, *, now: datetime) -> str:
+def _process_line(entry: ProcessEntry, *, now: datetime,
+                  chat_id: int | None = None) -> str:
     emoji = product_emoji(entry.product_key)
     label = product_label(entry.product_key)
-    title = f"{emoji} <b>{escape(label)}</b> — {escape(entry.status)}"
+    title = f"{emoji} <b>{escape(label)}</b>"
+    if entry.detail:
+        title += f" — {escape(entry.detail)}"
+    title += f" — {escape(entry.status)}"
     facts: list[str] = []
     if entry.initiator:
         facts.append(escape(entry.initiator))
@@ -1609,7 +1694,10 @@ def _process_line(entry: ProcessEntry, *, now: datetime) -> str:
         else:
             facts.append(f"кворум {entry.quorum}")
     if entry.until is not None:
+        end = _format_moment(entry.until, chat_id=chat_id)
         left = _remaining_label(int(entry.until.timestamp()), now=now)
+        if end:
+            facts.append(f"до {end}")
         if left:
             facts.append(f"осталось {left}")
     return title + ("\n" + " · ".join(facts) if facts else "")
@@ -1628,21 +1716,25 @@ def _completion_symbol(status: str) -> str:
     return "✓"
 
 
-def _completion_line(entry: CompletionEntry, *, now: datetime) -> str:
+def _completion_line(entry: CompletionEntry, *, now: datetime,
+                     chat_id: int | None = None) -> str:
+    del chat_id
     emoji = product_emoji(entry.product_key)
     label = product_label(entry.product_key)
+    title = f"{emoji} <b>{escape(label)}</b>"
+    if entry.detail:
+        title += f" — {escape(entry.detail)}"
     facts = [escape(entry.status)]
     if entry.initiator:
         facts.insert(0, escape(entry.initiator))
     when = _relative_label(entry.at, now=now)
     if when:
         facts.append(when)
-    return (f"{_completion_symbol(entry.status)} {emoji} "
-            f"<b>{escape(label)}</b> — " + " · ".join(facts))
+    return f"{_completion_symbol(entry.status)} {title} — " + " · ".join(facts)
 
 
 def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
-                         now: datetime) -> list[str]:
+                         now: datetime, chat_id: int | None = None) -> list[str]:
     if live is None:
         return []
     active = next((entry for entry in live.active
@@ -1657,8 +1749,11 @@ def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
         if active.scope is ProductScope.GLOBAL:
             facts.append("во всех чатах")
         if active.active_until is not None:
+            end = _format_moment(active.active_until, chat_id=chat_id)
             left = _remaining_label(int(active.active_until.timestamp()),
                                    now=now)
+            if end:
+                facts.append(f"до {end}")
             if left:
                 facts.append(f"осталось {left}")
         return [title + (" · " + " · ".join(facts) if facts else "")]
@@ -1669,7 +1764,10 @@ def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
         if process.initiator:
             facts.append(escape(process.initiator))
         if process.until is not None:
+            end = _format_moment(process.until, chat_id=chat_id)
             left = _remaining_label(int(process.until.timestamp()), now=now)
+            if end:
+                facts.append(f"до {end}")
             if left:
                 facts.append(f"осталось {left}")
         return [f"Сейчас: {escape(process.status)}"
@@ -1715,7 +1813,8 @@ def home_view(views: Sequence[ShopProductOffer], *,
               showcase_url: str | None = None,
               live: PanelLive | None = None,
               now: datetime | None = None,
-              bot_name: str | None = None) -> PanelView:
+              bot_name: str | None = None,
+              chat_id: int | None = None) -> PanelView:
     by_key = {view.product.key: view for view in views}
 
     def enabled(key: ProductKey) -> bool:
@@ -1729,19 +1828,22 @@ def home_view(views: Sequence[ShopProductOffer], *,
     state = live or PanelLive()
     lines = [
         shop_title(bot_name),
-        "Покупки и поручения в этой беседе.",
+        "Здесь можно временно изменить мой характер, поручить мне "
+        "что-нибудь или предложить действие в отношении участника чата.",
+        "Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия "
+        "и стоимость; если каких-то данных не хватает, уточню.",
         "",
     ]
     if state.active:
         lines.append("⚡ <b>Сейчас активно</b>")
-        lines.extend(_active_line(entry, now=moment)
+        lines.extend(_active_line(entry, now=moment, chat_id=chat_id)
                      for entry in state.active)
         if state.total_active > len(state.active):
             lines.append(f"…и ещё {state.total_active - len(state.active)}")
         lines.append("")
     if state.in_process:
         lines.append("⏳ <b>В процессе</b>")
-        lines.extend(_process_line(entry, now=moment)
+        lines.extend(_process_line(entry, now=moment, chat_id=chat_id)
                      for entry in state.in_process)
         if state.total_in_process > len(state.in_process):
             lines.append(
@@ -1752,7 +1854,7 @@ def home_view(views: Sequence[ShopProductOffer], *,
         lines.append("")
     if state.recent:
         lines.append("<b>Недавно завершено</b>")
-        lines.extend(_completion_line(entry, now=moment)
+        lines.extend(_completion_line(entry, now=moment, chat_id=chat_id)
                      for entry in state.recent)
         if state.total_recent > len(state.recent):
             lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
@@ -1812,8 +1914,16 @@ def personality_choice_view(*, immediate: bool, vote: bool) -> PanelView:
     """One «Личность» section: two independent ways, no third product."""
     lines = [
         "🧠 <b>Личность</b>",
-        "Измени мой характер на выбранное время.",
+        "Можешь временно изменить мой характер, манеру общения и "
+        "поведение. Опиши, каким я должен стать.",
     ]
+    if immediate and vote:
+        lines += [
+            "",
+            "Изменить сразу — новая личность начнёт действовать после "
+            "подтверждения.",
+            "Через голосование — участники чата решат, принимать ли её.",
+        ]
     rows: list[tuple[PanelButton, ...]] = []
     if immediate:
         rows.append((PanelButton(
@@ -1848,10 +1958,14 @@ def with_resume(view: PanelView, token: str) -> PanelView:
 def product_view(view: ShopProductOffer, *,
                  live: PanelLive | None = None,
                  viewer_user_id: int | None = None,
-                 now: datetime | None = None) -> PanelView:
+                 now: datetime | None = None,
+                 chat_id: int | None = None,
+                 balance_text: str | None = None) -> PanelView:
     spec = view.product
     emoji, label, description, requirement = PRODUCT_UI.get(
         spec.key, ("🛒", spec.title, spec.summary, ""))
+    description = str(getattr(spec, "explainer", "") or description)
+    requirement = str(getattr(spec, "how_to", "") or requirement)
     # The navigation and the card use one entity name for personality.  The
     # catalog action title stays available to outcome facts, not as the panel
     # heading (owner copy 2026-12-08).
@@ -1871,9 +1985,16 @@ def product_view(view: ShopProductOffer, *,
     lines = [
         f"{emoji} <b>{escape(title)}</b>",
         escape(description),
-        "",
     ]
+    examples = tuple(getattr(spec, "examples", ()) or ())
+    if examples:
+        lines.append(
+            "Например: " + "; ".join(str(item) for item in examples) + ". "
+            "Это лишь примеры — можно описать своими словами.")
+    lines.append("")
     if spec.key is ProductKey.IMAGE_GENERATION:
+        if balance_text:
+            lines += [escape(balance_text), ""]
         pack = getattr(view.effective, "pack_size", None)
         if pack:
             lines += [f"<b>Пакет:</b> {int(pack)} "
@@ -1884,7 +2005,8 @@ def product_view(view: ShopProductOffer, *,
         lines.append(f"Услуга временно недоступна{detail}.")
         lines.append("")
     if not conflict_lines:
-        state_lines = _product_state_lines(spec.key, live, now=moment)
+        state_lines = _product_state_lines(spec.key, live, now=moment,
+                                           chat_id=chat_id)
         if state_lines:
             lines += ["", *state_lines, ""]
 
@@ -1949,7 +2071,7 @@ def product_view(view: ShopProductOffer, *,
         # contradiction.
         lines += ["", escape(requirement)]
     elif requirement:
-        lines += ["", f"<b>Что нужно:</b> {escape(requirement)}"]
+        lines += ["", f"<b>Как оформить:</b> {escape(requirement)}"]
     if spec.requires_vote:
         lines += [
             "",
@@ -2121,6 +2243,12 @@ def prompt_view(session: PanelSession) -> PanelView:
                      f"{escape(display_excerpt(session.description))}")
     if session.image_file_id:
         text += "\n\n<b>Текущее изображение:</b> выбрано"
+    label = getattr(session, "target_chat_label", None)
+    if label and session.product_key in (ProductKey.PERSONALITY,
+                                         ProductKey.PERSONALITY_VOTE):
+        text += f"\nЛичность для {escape(label)}."
+    text += ("\n\nОтветь обычным сообщением. Пока ничего не запущено; "
+             "до подтверждения можно изменить описание или нажать «Отмена».")
     return PanelView(text, ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
@@ -2136,11 +2264,15 @@ def content_confirm_view(session: PanelSession) -> PanelView:
         head = "Предлагаем эту личность?"
     else:
         head = "Всё верно?"
-    text = f"{head}\n{escape(session.description or '')}\nВсё верно?"
+    text = (f"{head}\n{escape(session.description or '')}\nВсё верно?\n"
+            "Нажатие «Да» ещё не запускает услугу: дальше покажу срок, "
+            "условия и окончательную стоимость.")
     label = getattr(session, "target_chat_label", None)
     if label and key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
         text = (f"{head}\nЛичность для {escape(label)}\n"
-                f"{escape(session.description or '')}\nВсё верно?")
+                f"{escape(session.description or '')}\nВсё верно?\n"
+                "Нажатие «Да» ещё не запускает услугу: дальше покажу срок, "
+                "условия и окончательную стоимость.")
     return PanelView(text, (
         (PanelButton("Да", f"{PANEL_CALLBACK_PREFIX}:cc:{session.token}"),),
         (PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:ce:{session.token}"),
@@ -2241,7 +2373,9 @@ def preview_view(session: PanelSession, offer: Offer, *,
     elif key is ProductKey.PERSONALITY:
         lines += [
             "",
-            "После подтверждения личность изменится.",
+            ("После нажатия кнопки ниже личность изменится."
+             if free else
+             "После подтверждения личность изменится."),
         ]
         if not free:
             lines.append("Оплата звёздами Telegram.")
@@ -2422,7 +2556,7 @@ def duration_choice_view(session: PanelSession,
     deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
     if deadline_epoch:
         moment = datetime.fromtimestamp(int(deadline_epoch), tz=timezone.utc)
-        formatted = _format_moment(moment)
+        formatted = _format_moment(moment, chat_id=session.chat_id)
         if formatted:
             lines.insert(2, f"Выбери тариф до {formatted}")
     excerpt = display_excerpt(session.description)
@@ -2695,7 +2829,8 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
         if deadline_epoch:
             formatted = _format_moment(datetime.fromtimestamp(
-                int(deadline_epoch), tz=timezone.utc))
+                int(deadline_epoch), tz=timezone.utc),
+                chat_id=session.chat_id)
             if formatted:
                 text += f"\n\nВыбери тариф до {formatted}"
         return PanelView(text, tuple(rows))
@@ -2741,6 +2876,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
             ))
             return PanelView("\n".join(lines), tuple(rows))
+        text += "\n\nОтветьте обычным сообщением. Пока ничего не списано."
         return PanelView(text, ((
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -2976,6 +3112,16 @@ def _order_indefinite(order: Order) -> bool:
     return bool(isinstance(terms, Mapping) and terms.get("indefinite"))
 
 
+#: Public canonical end-time helper shared with Web/Mini App and history.
+def order_active_until(order: Order,
+                       now: datetime | None = None) -> datetime | None:
+    return _active_until(order, now=now)
+
+
+def order_indefinite(order: Order) -> bool:
+    return _order_indefinite(order)
+
+
 def _active_until(order: Order, now: datetime | None = None) -> datetime | None:
     if active_session_cancelled(order):
         return None
@@ -2990,12 +3136,38 @@ def _active_until(order: Order, now: datetime | None = None) -> datetime | None:
     return end if end > moment else None
 
 
-def _format_moment(value: datetime | None) -> str:
+def _format_moment(value: datetime | None, *,
+                   chat_id: int | None = None) -> str:
+    """Absolute moment in the canonical chat timezone (never guessed UTC).
+
+    The timezone comes from the existing ``chat_clock`` chain (chat setting,
+    then global, then factory); a genuine UTC fallback is explicitly labelled
+    so the user can tell it is not an inferred local timezone.
+    """
     if value is None:
         return ""
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime("%d.%m %H:%M")
+    zone_name = "UTC"
+    source = "utc_fallback"
+    if chat_id is not None:
+        try:
+            from services import chat_clock
+            zone_name, source, _cv = chat_clock.resolve_chat_timezone_sync(
+                int(chat_id))
+        except Exception:      # noqa: BLE001 — honest UTC fallback
+            zone_name, source = "UTC", "utc_fallback"
+    try:
+        import zoneinfo
+        zone = zoneinfo.ZoneInfo(str(zone_name))
+        local = value.astimezone(zone)
+        rendered = local.strftime("%d.%m %H:%M")
+        if chat_id is None:
+            return rendered
+        return rendered if source != "utc_fallback" else f"{rendered} UTC"
+    except Exception:      # noqa: BLE001
+        rendered = value.astimezone(timezone.utc).strftime("%d.%m %H:%M")
+        return f"{rendered} UTC" if chat_id is not None else rendered
 
 
 def _task_scheduled(order: Order) -> bool:
@@ -3171,6 +3343,55 @@ def is_cancelled_session(order: Order) -> bool:
     return active_session_cancelled(order)
 
 
+async def order_effect(order: Order):
+    """Resolve the owning live-effect seam for one order (shared by surfaces)."""
+    module = None
+    if order.product_key is ProductKey.PERSONALITY:
+        from services import shop_personality_effect as module
+    elif order.product_key is ProductKey.TASK:
+        from services import shop_task_effect as module
+    elif order.product_key is ProductKey.MODERATION:
+        from services import shop_moderation_effect as module
+    if module is None:
+        return None
+    try:
+        return module.default_effect()
+    except Exception:      # noqa: BLE001 — effect not wired
+        logger.info("[shop-panel] effect lookup failed")
+        return None
+
+
+async def order_effect_live(order: Order) -> bool:
+    """Confirmed live directive/overlay, not a guess from the quote term."""
+    effect = await order_effect(order)
+    checker = getattr(effect, "session_live", None)
+    if not callable(checker):
+        return False
+    try:
+        return bool(await checker(order))
+    except Exception:      # noqa: BLE001 — unknown is not live
+        logger.info("[shop-panel] effect live check failed", exc_info=True)
+        return False
+
+
+async def live_effect_order_ids(orders: Sequence[Order]) -> set[str]:
+    """Delivered effect orders whose durable runtime effect is actually live."""
+    live: set[str] = set()
+    for order in orders:
+        if order.order_id in live:
+            continue
+        if is_cancelled_session(order):
+            continue
+        if order.status is not OrderStatus.DELIVERED:
+            continue
+        if (order.product_key not in EFFECT_SESSION_PRODUCTS
+                and order.product_key is not ProductKey.MODERATION):
+            continue
+        if await order_effect_live(order):
+            live.add(order.order_id)
+    return live
+
+
 def stoppable_session(order: Order, *, now: datetime | None = None) -> bool:
     """Доставленная, но ещё действующая личность/поручение.
 
@@ -3235,12 +3456,18 @@ def active_orders(orders: Sequence[Order], *,
     return [order for order in orders if is_active(order, now=moment)]
 
 
+def _button_detail(detail: str, *, limit: int = 26) -> str:
+    text = " ".join(str(detail or "").split())
+    return text if len(text) <= limit else text[: max(1, limit - 1)].rstrip() + "…"
+
+
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 limit: int = 8,
                 stoppable_order_ids: set[str] | None = None,
-                late_refund_states: Mapping[str, str] | None = None
+                late_refund_states: Mapping[str, str] | None = None,
+                chat_id: int | None = None
                 ) -> PanelView:
-    """Мои активные услуги.
+    """Мои активные услуги: one canonical end time per obligation.
 
     ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
     (источник истины для доставленных сессий). Без него сохраняется прежняя
@@ -3250,33 +3477,96 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
     if not orders:
         lines.append("Активных услуг пока нет.")
         return PanelView("\n".join(lines))
+    moment = _as_utc(now) or datetime.now(timezone.utc)
     late_refunds = {str(key): str(value)
                     for key, value in (late_refund_states or {}).items()}
     ordered = sorted(orders, key=lambda item: item.updated_at, reverse=True)
-    rows: list[tuple[PanelButton, ...]] = []
-    for order in ordered[:limit]:
+    entries: list[tuple[Order, PanelButton | None, str]] = []
+    label_counts: dict[str, int] = {}
+    for index, order in enumerate(ordered[:limit]):
         label = product_label(order.product_key)
+        detail = order_detail(order)
         live = (order.order_id in stoppable_order_ids
                 if stoppable_order_ids is not None else False)
         status = status_text(
-            order, now=now,
+            order, now=moment,
             late_refund_state=late_refunds.get(str(order.order_id)))
-        active = _active_until(order, now)
-        if live and order.status is OrderStatus.DELIVERED and active is None \
-                and status == "Выполнено":
-            # Разовое/отложенное поручение: срок заказа 0, но directive жива.
-            status = "Активно"
-        suffix = f" — до {_format_moment(active)}" if active else ""
-        lines.append(f"• {escape(label)} — {escape(status)}{suffix}")
-        if cancellable(order):
-            rows.append((PanelButton(
-                f"Отменить: {label}",
-                f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
-        elif live or (stoppable_order_ids is None
-                      and stoppable_session(order, now=now)):
-            rows.append((PanelButton(
-                f"Остановить: {label}",
-                f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
+        active = _active_until(order, now=moment)
+        head = f"• <b>{escape(label)}</b>"
+        if detail:
+            head += f" — {escape(detail)}"
+        facts: list[str] = []
+        if order.status is OrderStatus.DELIVERED:
+            if active is not None:
+                end_text = _format_moment(active, chat_id=chat_id)
+                left = _remaining_label(int(active.timestamp()), now=moment)
+                facts.append("действует" + (f" до {end_text}" if end_text else ""))
+                if left:
+                    facts.append(f"осталось {left}")
+            elif _order_indefinite(order):
+                facts.append("действует бессрочно")
+            elif live or status == "Выполнено":
+                facts.append("Активно" if live else status)
+            else:
+                facts.append(status)
+        else:
+            facts.append(status)
+            if active is not None:
+                end_text = _format_moment(active, chat_id=chat_id)
+                left = _remaining_label(int(active.timestamp()), now=moment)
+                if end_text:
+                    facts.append(f"до {end_text}")
+                if left:
+                    facts.append(f"осталось {left}")
+        if order.quote is not None and order.quote.scope is ProductScope.GLOBAL:
+            facts.append("во всех чатах")
+        lines.append(head + (" — " + " · ".join(facts) if facts else ""))
+        button: PanelButton | None = None
+        action = "Отменить" if cancellable(order) else None
+        if action is None and (live or (stoppable_order_ids is None
+                                        and stoppable_session(order,
+                                                              now=moment))):
+            action = "Остановить"
+        if action is not None:
+            short_detail = _button_detail(detail)
+            label_counts[action + short_detail] = (
+                label_counts.get(action + short_detail, 0) + 1)
+            base = (f"{action}: {label}"
+                    + (f" — {short_detail}" if short_detail else ""))
+            if label_counts[action + short_detail] > 1:
+                suffix = _format_moment(active or order.updated_at,
+                                        chat_id=chat_id)
+                if suffix:
+                    base = f"{base} · {suffix}"
+            button = PanelButton(
+                base, f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}")
+        entries.append((order, button, label))
+    # Ensure duplicate human labels (same category/detail) still map to their
+    # own exact obligation by appending a short absolute end (and a small
+    # ordinal only if even those are identical).
+    seen_labels: dict[str, int] = {}
+    buttons: list[PanelButton] = []
+    for order, button, label in entries:
+        if button is None:
+            continue
+        text = button.text
+        if text in seen_labels:
+            seen_labels[text] += 1
+            active = _active_until(order, now=moment)
+            suffix = _format_moment(active or order.updated_at,
+                                    chat_id=chat_id)
+            candidate = f"{text} · {suffix}" if suffix else text
+            if candidate in seen_labels:
+                seen_labels[candidate] += 1
+                candidate = f"{candidate} · {seen_labels[candidate]}"
+            else:
+                seen_labels[candidate] = 1
+            text = candidate
+        else:
+            seen_labels[text] = 1
+        buttons.append(PanelButton(text, button.data))
+    rows: list[tuple[PanelButton, ...]] = [
+        (button,) for button in buttons]
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
     return PanelView("\n".join(lines), tuple(rows))
@@ -3311,10 +3601,12 @@ def history_view(items: Sequence[CompletionEntry], *, page: int = 0,
             facts.append(escape(entry.status))
             if when:
                 facts.append(when)
-            lines.append(
-                f"{_completion_symbol(entry.status)} "
-                f"{product_emoji(entry.product_key)} "
-                f"<b>{escape(label)}</b> — " + " · ".join(facts))
+            head = (f"{_completion_symbol(entry.status)} "
+                    f"{product_emoji(entry.product_key)} "
+                    f"<b>{escape(label)}</b>")
+            if entry.detail:
+                head += f" — {escape(entry.detail)}"
+            lines.append(head + " — " + " · ".join(facts))
     rows: list[tuple[PanelButton, ...]] = []
     nav: list[PanelButton] = []
     if page > 0:
@@ -3429,18 +3721,18 @@ def superseded_view(session: PanelSession) -> PanelView:
 
 
 def expired_view(session: PanelSession) -> PanelView:
+    """Terminal expired-checkout card: abandoned checkout never resumes.
+
+    No interactive keyboard: old confirmation/refresh buttons are invalid and
+    a later ordinary message cannot revive this checkout.  Starting the
+    service explicitly (for example via /shop) begins a new checkout.
+    """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
     text = (f"{emoji} <b>{escape(label)}</b>\n"
-            "Оформление устарело, но введённые данные сохранены."
-            f"{_draft_excerpt(session)}\n"
-            "Нажмите «Обновить», чтобы проверить условия заново.")
-    return PanelView(text, (
-        (PanelButton("Обновить",
-                     f"{PANEL_CALLBACK_PREFIX}:rf:{session.token}"),),
-        (PanelButton("Отмена",
-                     f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),),
-    ))
+            "Оформление отменено: не было ответа. Ничего не списано "
+            "и не запущено. Чтобы оформить заново, откройте /shop.")
+    return PanelView(text)
 
 
 def cancelled_session_view() -> PanelView:
@@ -3808,6 +4100,12 @@ __all__ = [
     "SessionStore",
     "active_orders",
     "active_view",
+    "live_effect_order_ids",
+    "order_detail",
+    "order_active_until",
+    "order_indefinite",
+    "order_effect",
+    "order_effect_live",
     "alert_text",
     "cancellable",
     "checkout_error_text",

@@ -732,8 +732,8 @@ async def test_visual_window_expiry_keeps_draft_and_plain_answer_continues(
     description = "После окна: стань спокойным радиоведущим."
     llm = _FakeL1(_personality_continue(description))
     stack = await _stack(tmp_path)
-    panel_handler._sessions = panel.SessionStore(now_fn=lambda: clock[0])
-    panel_handler.setup_shop_panel(stack.service)
+    panel_handler.setup_shop_panel(
+        stack.service, store=panel.SessionStore(now_fn=lambda: clock[0]))
     _wire_direct(stack, llm)
     try:
         session, _panel_id = await _open_shop_personality(stack)

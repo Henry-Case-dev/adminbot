@@ -1626,6 +1626,27 @@ class ShopModerationIntake:
         return data
 
     # ── describe / preview ─────────────────────────────────────────────
+    async def _expired_outcome(self, session, session_id: str
+                               ) -> IntakeOutcome | None:
+        """Expire a stale collecting/preview session instead of reviving it."""
+        if session is None or session.state not in (
+                votes.SESSION_COLLECTING, votes.SESSION_PREVIEW):
+            return None
+        try:
+            expired = int(session.expires_at) <= int(self._now())
+        except (TypeError, ValueError):
+            expired = False
+        if not expired:
+            return None
+        await self._store.run_async(
+            "update_session", session_id,
+            state=votes.SESSION_EXPIRED,
+            expected_state=session.state,
+            expected_revision=int(session.revision))
+        return IntakeOutcome(
+            STATUS_EXPIRED, session_id=session_id,
+            text="Предложение устарело. Опишите действие заново.")
+
     async def describe(self, *, user_id: int, chat_id: int,
                        product_key: str, text: str,
                        reply: moderation.ReplyTarget | None = None,
@@ -1670,6 +1691,9 @@ class ShopModerationIntake:
         if session is not None and session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session.session_id,
                                  order_id=session.order_id)
+        expired = await self._expired_outcome(session, session_id)
+        if expired is not None:
+            return expired
         if (session is not None and expected_revision is not None
                 and int(session.revision) != int(expected_revision)):
             # The caller presented a specific durable revision.  A newer
@@ -2518,6 +2542,9 @@ class ShopModerationIntake:
                        ) -> IntakeOutcome:
         now = self._now()
         current = self._store.session(session_id) if session_id else None
+        expired = await self._expired_outcome(current, session_id)
+        if expired is not None:
+            return expired
         if "target_ambiguous" in missing and "target" not in missing:
             # A conflict leaves no confirmed participant. Use the same marker
             # as a rejected target so neither panel nor store revives it.
@@ -2659,6 +2686,10 @@ class ShopModerationIntake:
             current is not None and preview is None
             and (address_supplied or target_missing
                  or "vote_conditions" in missing))
+        fresh = self._store.session(session_id) if session_id else None
+        expired = await self._expired_outcome(fresh, session_id)
+        if expired is not None:
+            return expired
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
@@ -2940,6 +2971,9 @@ class ShopModerationIntake:
                        thread_id: int | None = None
                        ) -> IntakeOutcome:
         current = self._store.session(session_id)
+        expired = await self._expired_outcome(current, session_id)
+        if expired is not None:
+            return expired
         if (current is not None and expected_state is not None
                 and current.state != expected_state):
             return self._late_state(current, session_id)
@@ -3402,6 +3436,9 @@ class ShopModerationIntake:
                 message_id=intent.target_message_id,
             ).as_mapping()
         current = self._store.session(session_id)
+        expired = await self._expired_outcome(current, session_id)
+        if expired is not None:
+            return expired
         if current is None:
             created = await self._store.run_async(
                 "create_session", votes.CheckoutSession(
@@ -3798,6 +3835,9 @@ class ShopModerationIntake:
             # state other than PREVIEW, so nothing can be charged meanwhile.
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение уже нельзя изменить.")
+        expired = await self._expired_outcome(session, session_id)
+        if expired is not None:
+            return expired
         if expected_fingerprint:
             # The web duration button is bound to the exact opaque card the
             # user saw.  Compare it on the SAME session row this edit will use,
@@ -4925,6 +4965,9 @@ class ShopModerationIntake:
         if session.state != votes.SESSION_PREVIEW:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение уже нельзя изменить.")
+        expired = await self._expired_outcome(session, session_id)
+        if expired is not None:
+            return expired
         if not await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_COLLECTING,
                 expected_state=votes.SESSION_PREVIEW):
@@ -5087,6 +5130,11 @@ class ShopModerationIntake:
         current = self._store.session(snapshot.session_id)
         if current is None or int(current.revision) != int(written_revision):
             return False
+        if current.state != snapshot.state:
+            return False
+        if current.state in (votes.SESSION_COLLECTING, votes.SESSION_PREVIEW) \
+                and int(current.expires_at) <= int(self._now()):
+            return False
         return bool(await self._store.run_async(
             "update_session", snapshot.session_id,
             state=snapshot.state,
@@ -5132,7 +5180,7 @@ class ShopModerationIntake:
             return None
         try:
             kwargs = {"user_id": int(user_id), "chat_id": int(chat_id),
-                      "thread_id": thread_id}
+                      "thread_id": thread_id, "now": int(self._now())}
             if product_key:
                 kwargs["product_key"] = str(product_key)
             return getter(**kwargs)
@@ -5146,8 +5194,8 @@ class ShopModerationIntake:
                              reply: moderation.ReplyTarget | None = None
                              ) -> IntakeOutcome | None:
         """Продолжить сеанс ответом на уточняющий вопрос бота."""
-        session = self._store.session_by_prompt(int(chat_id),
-                                                int(prompt_message_id))
+        session = self._store.session_by_prompt(
+            int(chat_id), int(prompt_message_id), now=int(self._now()))
         if session is None:
             return None
         if int(session.user_id) != int(user_id):

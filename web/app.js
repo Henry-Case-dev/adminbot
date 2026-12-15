@@ -34812,16 +34812,34 @@
       // SHOP-UI-UX-CONTRACT §12/§22: короткие человеческие описания. Цены,
       // сроки и статусы остаются серверными; здесь только микрокопирайт.
       shopProductDescription: function (product) {
+        if (product && product.explainer) return String(product.explainer);
+        if (product && product.summary) return String(product.summary);
         var key = product && product.key;
         var map = {
-          personality: 'Временный характер бота — свой срок и тариф.',
-          task: 'Поручи боту разовое, отложенное или продолжительное действие словами.',
-          moderation: 'Предложи действие в отношении участника. Решает голосование конфы.',
-          personality_vote: 'Предложи новую личность бота, конфа проголосует.',
-          avatar: 'Смени фотографию профиля бота на выбранное время.',
-          image_generation: 'Генерации изображений по запросу с бесплатной ежедневной квотой.',
+          personality: 'Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.',
+          task: 'Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.',
+          moderation: 'Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.',
+          personality_vote: 'Предложи новую личность: участники чата проголосуют, принимать ли её.',
+          avatar: 'Можешь на время сменить мне фотографию профиля. После окончания срока вернётся прежний аватар.',
+          image_generation: 'Здесь можно пополнить баланс генераций изображений. Купленные генерации не сгорают.',
         };
-        return map[key] || (product && product.summary) || '';
+        return map[key] || '';
+      },
+      shopProductHowTo: function (product) {
+        return (product && product.how_to) ? String(product.how_to) : '';
+      },
+      shopProductExamples: function (product) {
+        var list = (product && product.examples) || [];
+        if (!Array.isArray(list)) return [];
+        return list.filter(function (item) {
+          return typeof item === 'string' && item.trim();
+        });
+      },
+      shopStorefrontIntro: function () {
+        return 'Здесь можно временно изменить мой характер, поручить мне '
+          + 'что-нибудь или предложить действие в отношении участника чата. '
+          + 'Выбери услугу и опиши, чего хочешь: перед запуском я покажу '
+          + 'условия и стоимость, а недостающие детали уточню.';
       },
       startCompactShop: async function () {
         var tg = window.Telegram && window.Telegram.WebApp;
@@ -35506,6 +35524,31 @@
         }
         return 'После оплаты';
       },
+      shopCheckoutNextStepNote: function () {
+        var p = this.shopCheckoutProduct;
+        if (!p) return '';
+        if (this.shopCheckoutBlockedReason()) return '';
+        if (p.key === 'avatar' && !this.shopAvatarImageReady(p)) return '';
+        if (this.shopUsesIntake(p)) {
+          if (this.shopIntakeCanConfirm()) {
+            var intakeFree = this.shopIntakeIsFree();
+            return 'Следующее нажатие создаст заказ. '
+              + (intakeFree ? 'Оплата не потребуется.'
+                            : 'Счёт придёт в чат — оплатите его в Telegram Stars.');
+          }
+          return 'Следующее нажатие проверит описание и покажет условия '
+            + 'с финальной стоимостью; заказ ещё не создаётся.';
+        }
+        var free = this.shopCheckoutKind === 'admin'
+          || shopOwnerFreeApplies(p, this) || this.shopIsFree(p);
+        var price = this.shopCheckoutPriceLabel();
+        if (free) {
+          return 'Следующее нажатие запустит услугу. Итоговая стоимость: '
+            + price + '.';
+        }
+        return 'Следующее нажатие создаст счёт и откроет оплату в Telegram '
+          + 'Stars. Итоговая стоимость: ' + price + '.';
+      },
       shopCheckoutFooterNote: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return '';
@@ -36175,6 +36218,10 @@
       // server already exposes both, so no client status invention is needed.
       shopOrderIsActive: function (order, nowMs) {
         if (!order) return false;
+        // Server-canonical activity (includes actually live delivered
+        // services and excludes expired/stopped/superseded ones).  Legacy
+        // objects without the field keep the previous local fallback.
+        if (typeof order.active === 'boolean') return order.active;
         var status = String(order.display_status || '');
         if (status === 'vote_open' || status === 'awaiting_owner') return true;
         if (status !== 'paid' && status !== 'authorized_unpaid'
@@ -36185,13 +36232,35 @@
         return end == null || end > now;
       },
       shopOrderEndMs: function (order) {
-        if (!order || !order.created_at || !order.duration_seconds) return null;
+        if (!order) return null;
+        if (order.active_until) {
+          var canonical = Date.parse(order.active_until);
+          if (isFinite(canonical)) return canonical;
+        }
+        if (!order.created_at || !order.duration_seconds) return null;
         var start = Date.parse(order.created_at);
         var duration = Number(order.duration_seconds);
         if (!isFinite(start) || !isFinite(duration) || duration <= 0) {
           return null;
         }
         return start + duration * 1000;
+      },
+      shopOrderRemainingLabel: function (order, nowMs) {
+        if (!order || !this.shopOrderIsActive(order, nowMs)) return '';
+        var endMs = this.shopOrderEndMs(order);
+        if (endMs == null) return '';
+        var now = (nowMs == null || !isFinite(Number(nowMs)))
+          ? Date.now() : Number(nowMs);
+        var seconds = Math.floor((endMs - now) / 1000);
+        if (seconds <= 0) return '';
+        var totalMinutes = Math.max(1, Math.floor(seconds / 60));
+        var days = Math.floor(totalMinutes / 1440);
+        var rest = totalMinutes % 1440;
+        var hours = Math.floor(rest / 60);
+        var minutes = rest % 60;
+        if (days) return days + ' дн' + (hours ? ' ' + hours + ' ч' : '');
+        if (hours) return hours + ' ч' + (minutes ? ' ' + minutes + ' мин' : '');
+        return minutes + ' мин';
       },
       shopActiveOrders: function () {
         var list = this.shopOrders || [];
@@ -40768,6 +40837,20 @@
         if (!order) return '—';
         return order.status_label || order.display_status || '—';
       },
+      shopOrderActiveStatusLabel: function (order) {
+        if (!order) return '—';
+        if (order.active_state === 'active') {
+          if (order.indefinite) return 'Действует бессрочно';
+          return 'Действует';
+        }
+        if (order.active_state === 'pending') {
+          return this.shopOrderStatusLabel(order);
+        }
+        return this.shopOrderStatusLabel(order);
+      },
+      shopOrderDetail: function (order) {
+        return order && order.detail ? String(order.detail) : '';
+      },
       shopOrderStatusTone: function (order) {
         if (!order) return 'muted';
         return order.status_tone || 'muted';
@@ -40881,6 +40964,7 @@
       },
       shopOrderScopeLabel: function (order) {
         if (!order) return 'Весь бот';
+        if (String(order.scope || '') === 'global') return 'Во всех чатах';
         var raw = String(order.scope_label || '');
         var match = raw.match(/^Чат\s+(-?\d+)$/);
         var chatId = match ? Number(match[1]) : order.chat_id;

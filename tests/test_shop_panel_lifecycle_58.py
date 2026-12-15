@@ -326,7 +326,7 @@ async def test_foreign_user_cannot_confirm_cancel_or_resume(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_expired_draft_is_not_deleted_and_refreshes(tmp_path):
+async def test_expired_draft_is_not_deleted_but_terminal_and_cannot_resume(tmp_path):
     effects = ShopEffectRegistry()
     add_effect(effects)
     stack = make_stack(effects=effects)
@@ -340,22 +340,21 @@ async def test_expired_draft_is_not_deleted_and_refreshes(tmp_path):
         await panel_handler.shop_panel_callback(stale)
         assert stack.bot.invoices == []
         text = stale.message.edited[-1][0]
-        assert "устарело" in text.lower()
-        assert "Обновить" in flat_labels(stale.message)
-        assert "Будь дерзким" in text
-        # Expiry changed only transient UI; the durable row/text still exist.
+        assert "отменено" in text.lower()
+        assert "Обновить" not in flat_labels(stale.message)
+        last_text, last_kwargs = stale.message.edited[-1]
+        assert last_kwargs.get("reply_markup") is None
+        # Expired row stays as evidence but never revives from a stale button.
         row = store.by_token_any(token)
         assert row is not None and row.description == "Будь дерзким"
+        assert row.stage == "expired"
         refresh = FakeCallback(f"sp:rf:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(refresh)
-        refreshed = stack.bot.edited[-1]
-        assert "Будь дерзким" in refreshed["text"]
-        assert "Подтвердить и оплатить" in [
-            button.text for row in refreshed["reply_markup"].inline_keyboard
-            for button in row]
+        assert stack.bot.invoices == []
+        assert store.by_token_any(token).stage == "expired"
         confirm = FakeCallback(f"sp:c:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
-        assert len(stack.bot.invoices) == 1
+        assert stack.bot.invoices == []
     finally:
         store.close()
 

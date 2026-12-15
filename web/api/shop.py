@@ -849,6 +849,9 @@ def _product_payload(effective, chat_id: int | None, *,
         "key": spec.key.value,
         "title": spec.title,
         "summary": spec.summary,
+        "explainer": str(getattr(spec, "explainer", "") or spec.summary),
+        "how_to": str(getattr(spec, "how_to", "") or ""),
+        "examples": list(getattr(spec, "examples", ()) or ()),
         "scope": spec.scope.value,
         "scope_label": ("Во всех чатах" if spec.scope is ProductScope.GLOBAL
                         else "В выбранном чате"),
@@ -1577,15 +1580,63 @@ async def _order_payload(service: Any, order: Order,
         viewer_is_buyer or viewer_is_payer or viewer_is_admin)
     amount_out = amount if can_view_amount else None
     price_display = order_price_display(order)
+    detail = ""
+    active = False
+    active_state = "inactive"
+    active_until_iso = None
+    indefinite = False
+    try:
+        from services import shop_panel as _shop_panel
+        detail = _shop_panel.order_detail(order)
+        indefinite = _shop_panel.order_indefinite(order)
+        now = datetime.now(timezone.utc)
+        if status == "delivered":
+            if order.product_key in (
+                    _shop_panel.EFFECT_SESSION_PRODUCTS
+                    | {ProductKey.MODERATION}):
+                if not _shop_panel.is_cancelled_session(order) \
+                        and await _shop_panel.order_effect_live(order):
+                    active = True
+                    active_state = "active"
+            elif not _shop_panel.is_cancelled_session(order):
+                until = _shop_panel.order_active_until(order, now=now)
+                if indefinite or until is not None:
+                    active = True
+                    active_state = "active"
+        elif status in ("vote_open", "awaiting_owner"):
+            active = True
+            active_state = "pending"
+        elif status in ("paid", "authorized_unpaid", "executing"):
+            duration = int(getattr(quote, "duration_seconds", 0) or 0) \
+                if quote is not None else 0
+            until = _shop_panel.order_active_until(order, now=now)
+            if until is not None or duration <= 0:
+                active = True
+                active_state = "pending"
+        if active and order.status is OrderStatus.DELIVERED:
+            until = _shop_panel.order_active_until(order, now=now)
+            if until is not None:
+                active_until_iso = _iso(until)
+        elif active:
+            until = _shop_panel.order_active_until(order, now=now)
+            if until is not None:
+                active_until_iso = _iso(until)
+    except Exception:      # noqa: BLE001 — presentation enrichment is safe
+        detail = detail if isinstance(detail, str) else ""
     return {
         "order_id": order.order_id,
         "product_key": getattr(order.product_key, "value", str(order.product_key)),
         "product_title": spec_title,
+        "detail": detail,
         "scope": (quote.scope.value if quote is not None else None),
         "chat_id": order.chat_id,
         "status": order.status.value,
         "financial_state": order.financial_state.value,
         "display_status": status,
+        "active": active,
+        "active_state": active_state,
+        "active_until": active_until_iso,
+        "indefinite": indefinite,
         "status_label": _STATUS_LABELS.get(status, status),
         "status_tone": _STATUS_TONES.get(status, "muted"),
         "amount_xtr": amount_out,

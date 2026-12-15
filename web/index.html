@@ -17182,6 +17182,9 @@
                 </nav>
 
                 <div v-if="shopUserTab === 'store'">
+                  <div class="shop-note shop-note--muted" data-shop-intro>
+                    {{ shopStorefrontIntro() }}
+                  </div>
                   <div v-if="shopLoading && !shopCatalog" class="shop-skeleton"
                        data-shop-loading>
                     <div class="shop-skeleton__card"></div>
@@ -17261,7 +17264,7 @@
                     <article v-for="o in shopOrders" :key="'shop-o-' + o.order_id"
                              class="shop-list__row" :data-shop-order="o.order_id">
                       <div class="shop-list__main">
-                        <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
+                        <div class="shop-list__title">{{ o.product_title || o.product_key }}<template v-if="shopOrderDetail(o)"> — {{ shopOrderDetail(o) }}</template></div>
                         <div class="shop-list__sub">
                           {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
                           <template v-if="shopOrderTierName(o)"> · {{ shopOrderTierName(o) }}</template>
@@ -17299,16 +17302,19 @@
                   </div>
                   <div v-else class="shop-list">
                     <article v-for="o in shopActiveOrders()" :key="'shop-a-' + o.order_id"
-                             class="shop-list__row">
+                             class="shop-list__row" :data-shop-active-order="o.order_id">
                       <div class="shop-list__main">
-                        <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
+                        <div class="shop-list__title">{{ o.product_title || o.product_key }}<template v-if="shopOrderDetail(o)"> — {{ shopOrderDetail(o) }}</template></div>
                         <div class="shop-list__sub">
-                          <template v-if="shopOrderEndLabel(o)">Действует до {{ shopOrderEndLabel(o) }}</template>
-                          <template v-else>Состояние: {{ shopOrderStatusLabel(o) }}</template>
+                          <template v-if="shopOrderEndLabel(o)">
+                            Действует до {{ shopOrderEndLabel(o) }}<template v-if="shopOrderRemainingLabel(o)"> · осталось {{ shopOrderRemainingLabel(o) }}</template>
+                          </template>
+                          <template v-else-if="shopOrderRemainingLabel(o)">Осталось {{ shopOrderRemainingLabel(o) }}</template>
+                          <template v-if="shopOrderScopeLabel(o)"> · {{ shopOrderScopeLabel(o) }}</template>
                         </div>
                       </div>
                       <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
-                        {{ shopOrderStatusLabel(o) }}
+                        {{ shopOrderActiveStatusLabel(o) }}
                       </span>
                     </article>
                   </div>
@@ -18464,6 +18470,12 @@
                     <div class="min-w-0">
                       <div class="shop-modal__title">{{ shopCheckoutProduct.title }}</div>
                       <div class="shop-modal__sub">{{ shopProductDescription(shopCheckoutProduct) }}</div>
+                      <div v-if="shopProductHowTo(shopCheckoutProduct)" class="shop-hint" data-shop-howto>
+                        {{ shopProductHowTo(shopCheckoutProduct) }}
+                      </div>
+                      <div v-if="shopProductExamples(shopCheckoutProduct).length" class="shop-hint" data-shop-examples>
+                        Например: {{ shopProductExamples(shopCheckoutProduct).join('; ') }}. Это лишь примеры — можно описать своими словами.
+                      </div>
                     </div>
                     <button type="button" class="shop-modal__close"
                             :disabled="!!shopCheckoutBusy || shopIntakeBusy"
@@ -18683,6 +18695,9 @@
                       <div v-if="shopCheckoutProduct.key !== 'avatar'">
                         <span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong>
                       </div>
+                    </div>
+                    <div v-if="shopCheckoutNextStepNote()" class="shop-note shop-note--info" data-shop-next-step>
+                      {{ shopCheckoutNextStepNote() }}
                     </div>
                     <div v-if="!shopCheckoutBlockedReason() && shopCheckoutFooterNote()" class="shop-note shop-note--muted">
                       {{ shopCheckoutFooterNote() }}
