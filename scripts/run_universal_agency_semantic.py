@@ -1692,15 +1692,22 @@ async def check_params_temp_initiative(result, *, semantic, router, fake_pg,
 
 
 async def _image_reactions_probe(semantic, key: str, expected: bool) -> bool:
-    from services import chat_params
+    from services import mca_vision
     from services.direct_chat_service import DirectChatService
-    value = await chat_params.get_chat_param(CHAT, key, None)
-    base_ok = bool(value) is expected
     if key == "flags.chat_decision_image_reactions_enabled":
         toggles = await DirectChatService._decision_toggles(
             SimpleNamespace(), CHAT)
-        return base_ok and toggles.image_reactions is expected
-    return base_ok
+        return toggles.image_reactions is expected
+    if key == "flags.vision_media_photo_docs":
+        # Actual auto-analysis gate for an incoming photo is the master
+        # vision toggle AND the photo/docs media-type toggle.
+        requested = await mca_vision.resolve_requested(CHAT)
+        media_ok = await mca_vision.resolve_media_type_enabled(
+            CHAT, "photo_docs")
+        return bool(requested and media_ok) is bool(expected)
+    if key == "flags.vision_enabled":
+        return bool(await mca_vision.resolve_requested(CHAT)) is bool(expected)
+    return False
 
 
 async def check_params_temp_image_reactions(result, *, semantic, router,
@@ -2201,7 +2208,7 @@ CASES: dict[str, dict[str, Any]] = {
         "admin_identity": OWNER,
         "config_values": {
             "flags.chat_decision_image_reactions_enabled": False,
-            "flags.vision_enabled": False,
+            "flags.vision_enabled": True,
             "flags.vision_media_photo_docs": False,
         },
         "expected": "natural owner request enables a canonical image-reaction/vision setting for 3 days and restores",
