@@ -2097,11 +2097,13 @@ class InitiativeObserverRunner:
                 payload["meme_chats"] = state
             results = await meme.on_initiative_cycle(
                 self._db, roster, state=state, llm=self._llm,
-                ledger=meme.open_ledger(self._db),
+                ledger=await asyncio.to_thread(
+                    meme.open_ledger, self._db),
                 sender=self._meme_sender(),
                 publish_gate=self._meme_publish_gate(),
                 chat_enabled=chat_observer_enabled,
-                claim_store=self._meme_claim_store(meme),
+                claim_store=await asyncio.to_thread(
+                    self._meme_claim_store, meme),
                 publication=self._meme_pub())
             payload["meme"] = {
                 "output_kind": meme.OUTPUT_KIND,

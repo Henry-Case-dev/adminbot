@@ -19,6 +19,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -629,8 +630,9 @@ class ShopPaymentService:
         it becomes terminal as well (it cannot be resumed without a session).
         """
         released = await self._run_checkout_abort(order_id, reason=reason)
-        self._cancel_unconfirmed_order(order_id, reason=reason, now=now,
-                                       released=released)
+        await asyncio.to_thread(
+            self._cancel_unconfirmed_order, order_id, reason=reason, now=now,
+            released=released)
 
     def set_checkout_target_validator(self, hook) -> None:
         """Install the product's server-side target resolver.
@@ -774,6 +776,16 @@ class ShopPaymentService:
         if isinstance(self.orders.store, SQLiteShopStore):
             return self.orders.store.atomic()
         return contextlib.nullcontext()
+
+    @staticmethod
+    async def _store_call(target, op: str, /, *args, **kwargs):
+        """Выполнить sync-запись/операцию заказа в worker-thread.
+
+        Event loop не должен ждать single-writer gate/commit SQLite: иначе
+        aiosqlite-транзакция основного соединения не успевает завершиться и
+        сохраняется класс lock-контеншна. Семантика операций не меняется.
+        """
+        return await asyncio.to_thread(getattr(target, op), *args, **kwargs)
 
     async def _require_context(self, order: Order | None, *,
                                explicit: OfferContext | None = None
@@ -1563,7 +1575,8 @@ class ShopPaymentService:
         # restriction is applied asynchronously, so a second confirmed purchase
         # must observe the first purchase's reserved interval end before it is
         # priced. The reservation is created before any order/invoice exists.
-        reserved = self._reserve_moderation_restriction(
+        reserved = await asyncio.to_thread(
+            self._reserve_moderation_restriction,
             spec=spec, context=context, offer=offer, order_id=order_id,
             now=moment)
         # No refusal/error after this point may leave the reservation
@@ -1622,8 +1635,8 @@ class ShopPaymentService:
                     if _quote_material(prospective) \
                             != _quote_material(existing.quote):
                         try:
-                            self.orders.cancel(
-                                existing.order_id,
+                            await self._store_call(
+                                self.orders, "cancel", existing.order_id,
                                 expected_version=existing.version,
                                 idempotency_key=(
                                     "shop-material-change:"
@@ -1639,11 +1652,13 @@ class ShopPaymentService:
             else:
                 # The quote boundary uses the same server-resolved ADMIN_BYPASS
                 # contract as evaluate(): payment is waived, execution checks stay.
-                draft = self.orders.create_draft(
+                draft = await self._store_call(
+                    self.orders, "create_draft",
                     buyer_user_id=int(user_id), product_key=spec.key,
                     chat_id=chat_id, order_id=order_id, now=moment)
             attempt_order_id = draft.order_id
-            quoted = self.orders.freeze_quote(
+            quoted = await self._store_call(
+                self.orders, "freeze_quote",
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
@@ -1652,7 +1667,8 @@ class ShopPaymentService:
                 catalog=catalog)
             self._require_avatar_payload(quoted, context)
             await self._run_checkout_preflight(quoted, context)
-            checkout = self.orders.begin_checkout(
+            checkout = await self._store_call(
+                self.orders, "begin_checkout",
                 quoted.order_id, expected_version=quoted.version,
                 idempotency_key=f"shop-checkout:{draft.order_id}", now=moment)
             quote = checkout.quote
@@ -1675,7 +1691,8 @@ class ShopPaymentService:
             fresh = catalog.quote_freshness(quote, context=context)
             if not fresh.is_current:
                 try:
-                    self.orders.cancel(
+                    await self._store_call(
+                        self.orders, "cancel",
                         checkout.order_id, expected_version=checkout.version,
                         idempotency_key=f"shop-free-stale:{checkout.order_id}",
                         reason="checkout_commercial_changed", now=moment)
@@ -1706,9 +1723,11 @@ class ShopPaymentService:
             return PurchaseResult(order=result.order, offer=offer,
                                   free_result=result)
         except BaseException as exc:
-            if reserved and not self._moderation_reservation_committed(
+            if reserved and not await asyncio.to_thread(
+                    self._moderation_reservation_committed,
                     order_id, reserved):
-                self._release_moderation_reservation(
+                await asyncio.to_thread(
+                    self._release_moderation_reservation,
                     order_id, resource_key=reserved)
             # Only a real failure (not task cancellation/shutdown) releases the
             # durable side effects; a cancelled worker keeps its attempt
@@ -1823,7 +1842,8 @@ class ShopPaymentService:
             self._require_avatar_payload(order, context)
             await self._run_checkout_preflight(order, context)
             if order.status is OrderStatus.QUOTED:
-                order = self.orders.begin_checkout(
+                order = await self._store_call(
+                    self.orders, "begin_checkout",
                     order.order_id, expected_version=expected_version,
                     idempotency_key=idempotency_key, now=self._now(now))
             if order.status is not OrderStatus.AWAITING_PAYMENT \
@@ -1888,7 +1908,8 @@ class ShopPaymentService:
             await self.abandon_checkout(order.order_id,
                                         reason="invoice_failed", now=now)
             raise
-        marked = self.orders.record_invoice_sent(
+        marked = await self._store_call(
+            self.orders, "record_invoice_sent",
             order.order_id, expected_version=order.version,
             idempotency_key=invoice_sent_key(order.order_id),
             now=self._now(now))
@@ -1982,7 +2003,8 @@ class ShopPaymentService:
                 return self._charge_lookup_failure(None, charge)
             if existing is not None:
                 return self._existing_charge_result(existing, order=None)
-            return self._record_confirmed_unmatched(
+            return await asyncio.to_thread(
+                self._record_confirmed_unmatched,
                 order=None, payment=payment,
                 reason="payload_secret_unavailable")
 
@@ -2015,7 +2037,8 @@ class ShopPaymentService:
                         notify=False,
                         reason="accepted_charge_payload_unverified")
                 return self._existing_charge_result(existing, order=None)
-            return self._record_confirmed_unmatched(
+            return await asyncio.to_thread(
+                self._record_confirmed_unmatched,
                 order=None, payment=payment,
                 reason=exc.__class__.__name__)
 
@@ -2030,7 +2053,8 @@ class ShopPaymentService:
             # Valid signature but no order row: still a real confirmed
             # charge. Persist it with a synthetic order id so the payer and
             # amount survive for refundStarPayment.
-            return self._record_confirmed_unmatched(
+            return await asyncio.to_thread(
+                self._record_confirmed_unmatched,
                 order=None, payment=payment, reason="order_not_found")
 
         if isinstance(store, SQLiteShopStore):
@@ -2049,7 +2073,7 @@ class ShopPaymentService:
                     created_at=moment, requires_refund=False,
                     note="charge already bound to another shop order; no "
                          "second effect, manual review")
-                self.ledger.append(entry)
+                await self._store_call(self.ledger, "append", entry)
                 return PaymentHandlingResult(
                     "duplicate_replay", order, durable=True, notify=False,
                     reason="charge_bound_to_another_order")
@@ -2091,47 +2115,56 @@ class ShopPaymentService:
             if order.quote is not None and order.quote.commerce_chat_id
             is not None else order.chat_id or order.origin_chat_id)
         try:
-            with self._atomic():
-                # The canonical verifier decides first, so an already
-                # accepted charge is recognised as a replay before any
-                # freshness/claim re-assertion.  A replay must preserve the
-                # original accepted decision: re-checking current commercial
-                # material after a later price change would otherwise turn
-                # the duplicate update into a second late_payment credit and
-                # refund the already delivered charge.
-                verification = verify_successful_payment(
-                    payment, order=order, secret=secret, ledger=self.ledger,
-                    now=moment)
-                if verification.outcome is not PaymentOutcome.REPLAYED:
-                    # SHOP-CONFLICT-MODEL-01: a confirmed charge must not
-                    # honour a stale bid.  Runs in the same BEGIN IMMEDIATE
-                    # transaction as verify+mark_paid; a mismatch raises and
-                    # the existing unmatched-charge path refunds in full with
-                    # no effect.
-                    self._assert_order_claims(order, now=moment,
-                                              catalog=payment_catalog)
-                if verification.outcome is PaymentOutcome.CREDITED:
-                    # SHOP-AUCTION-01: release the displaced claim, insert the
-                    # new holder and the exactly-once replacement token in the
-                    # SAME transaction as the credit + mark_paid below.
-                    self._swap_claims_for_order(
-                        order, now=moment,
-                        price_xtr=int(order.quote.actual_price_xtr
-                                      if order.quote is not None else 0),
-                        catalog=payment_catalog)
-                    order = self.orders.mark_paid(
-                        order.order_id,
-                        PaymentRecord(
-                            charge_id=charge,
-                            amount_xtr=int(total_amount),
-                            currency=currency,
-                            payer_user_id=int(payer_user_id),
-                            payload_nonce=payload.nonce,
-                            paid_at=moment,
-                            provider_charge_id=provider_charge_id),
-                        expected_version=order.version,
-                        idempotency_key=f"payment:{charge}",
-                        now=moment)
+            def _commit_payment():
+                local_order = order
+                with self._atomic():
+                    # The canonical verifier decides first, so an already
+                    # accepted charge is recognised as a replay before any
+                    # freshness/claim re-assertion.  A replay must preserve the
+                    # original accepted decision: re-checking current
+                    # commercial material after a later price change would
+                    # otherwise turn the duplicate update into a second
+                    # late_payment credit and refund the already delivered
+                    # charge.
+                    local_verification = verify_successful_payment(
+                        payment, order=local_order, secret=secret,
+                        ledger=self.ledger, now=moment)
+                    if local_verification.outcome is not \
+                            PaymentOutcome.REPLAYED:
+                        # SHOP-CONFLICT-MODEL-01: a confirmed charge must not
+                        # honour a stale bid.  Runs in the same BEGIN IMMEDIATE
+                        # transaction as verify+mark_paid; a mismatch raises and
+                        # the existing unmatched-charge path refunds in full with
+                        # no effect.
+                        self._assert_order_claims(
+                            local_order, now=moment,
+                            catalog=payment_catalog)
+                    if local_verification.outcome is PaymentOutcome.CREDITED:
+                        # SHOP-AUCTION-01: release the displaced claim, insert the
+                        # new holder and the exactly-once replacement token in the
+                        # SAME transaction as the credit + mark_paid below.
+                        self._swap_claims_for_order(
+                            local_order, now=moment,
+                            price_xtr=int(
+                                local_order.quote.actual_price_xtr
+                                if local_order.quote is not None else 0),
+                            catalog=payment_catalog)
+                        local_order = self.orders.mark_paid(
+                            local_order.order_id,
+                            PaymentRecord(
+                                charge_id=charge,
+                                amount_xtr=int(total_amount),
+                                currency=currency,
+                                payer_user_id=int(payer_user_id),
+                                payload_nonce=payload.nonce,
+                                paid_at=moment,
+                                provider_charge_id=provider_charge_id),
+                            expected_version=local_order.version,
+                            idempotency_key=f"payment:{charge}",
+                            now=moment)
+                return local_verification, local_order
+
+            verification, order = await asyncio.to_thread(_commit_payment)
         except Exception as exc:      # noqa: BLE001 — honest failure, no crash
             from services.shop_orders import (DuplicatePaymentError,
                                               OrderVersionConflict,
@@ -2172,7 +2205,8 @@ class ShopPaymentService:
             # confirmed by Telegram and must not disappear. Persist the
             # financial fact + refund outbox entry, or answer honestly if
             # even the ledger write failed.
-            return self._record_confirmed_unmatched(
+            return await asyncio.to_thread(
+                self._record_confirmed_unmatched,
                 order=current, payment=payment,
                 reason=exc.__class__.__name__)
 
@@ -2384,7 +2418,8 @@ class ShopPaymentService:
                                          reason="enqueue_unavailable")
         # execution_ref — durable ссылка на задание; стадия заказа не меняется.
         try:
-            order = self.orders.attach_execution_ref(
+            order = await self._store_call(
+                self.orders, "attach_execution_ref",
                 order.order_id, expected_version=order.version,
                 idempotency_key=f"execution:{job_id}",
                 execution_ref=job_id, now=self._now())
@@ -2444,13 +2479,16 @@ class ShopPaymentService:
                 else order.chat_id or order.origin_chat_id)
             # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
             # transaction boundary as a paid one (claim swap + authorization).
-            with self._atomic():
-                self._assert_order_claims(order, catalog=scoped_catalog)
-                self._swap_claims_for_order(order, now=self._now(now),
-                                            catalog=scoped_catalog)
-                authorized = self.orders.authorize_free(
-                    order_id, expected_version=expected_version,
-                    idempotency_key=idempotency_key, now=self._now(now))
+            def _authorize_free():
+                with self._atomic():
+                    self._assert_order_claims(order, catalog=scoped_catalog)
+                    self._swap_claims_for_order(order, now=self._now(now),
+                                                catalog=scoped_catalog)
+                    return self.orders.authorize_free(
+                        order_id, expected_version=expected_version,
+                        idempotency_key=idempotency_key, now=self._now(now))
+
+            authorized = await asyncio.to_thread(_authorize_free)
             return await self._enqueue_after_paid(
                 authorized, "authorized_unpaid")
         except Exception:
@@ -2465,7 +2503,8 @@ class ShopPaymentService:
                               target: Mapping[str, Any] | None = None,
                               now: datetime | None = None) -> PaymentHandlingResult:
         """Price-0 товар исполняется без invoice и без admin-режима."""
-        draft = self.orders.create_draft(
+        draft = await self._store_call(
+            self.orders, "create_draft",
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
         try:
@@ -2473,7 +2512,8 @@ class ShopPaymentService:
                                    viewer=ViewerContext(user_id=user_id),
                                    target=target)
             catalog = await self.catalog_for(chat_id)
-            quoted = self.orders.freeze_quote(
+            quoted = await self._store_call(
+                self.orders, "freeze_quote",
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
@@ -2481,7 +2521,8 @@ class ShopPaymentService:
                 catalog=catalog)
             self._require_avatar_payload(quoted, context)
             await self._run_checkout_preflight(quoted, context)
-            awaiting = self.orders.begin_checkout(
+            awaiting = await self._store_call(
+                self.orders, "begin_checkout",
                 quoted.order_id, expected_version=quoted.version,
                 idempotency_key=f"shop-checkout:{draft.order_id}",
                 now=self._now(now))
@@ -2506,7 +2547,8 @@ class ShopPaymentService:
             raise AdminRequired()
         viewer = ViewerContext(user_id=user_id, is_global_admin=True,
                                global_admin_acl=True, admin_run=True)
-        draft = self.orders.create_draft(
+        draft = await self._store_call(
+            self.orders, "create_draft",
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
         try:
@@ -2527,7 +2569,8 @@ class ShopPaymentService:
                         live_context, viewer=viewer,
                         target=(target if target is not None
                                 else live_context.target))
-            quoted = self.orders.freeze_quote(
+            quoted = await self._store_call(
+                self.orders, "freeze_quote",
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
@@ -2535,7 +2578,8 @@ class ShopPaymentService:
                 catalog=await self.catalog_for(chat_id))
             self._require_avatar_payload(quoted, context)
             await self._run_checkout_preflight(quoted, context)
-            awaiting = self.orders.begin_checkout(
+            awaiting = await self._store_call(
+                self.orders, "begin_checkout",
                 quoted.order_id, expected_version=quoted.version,
                 idempotency_key=f"shop-checkout:{draft.order_id}",
                 now=self._now(now))
@@ -2668,7 +2712,7 @@ class ShopPaymentService:
             note=("admin refund request: " + str(reason))[:200],
             payer_user_id=int(payment.payer_user_id),
         )
-        self.ledger.append(entry)
+        await self._store_call(self.ledger, "append", entry)
         refund = RefundRecord(
             refund_id=f"shop-admin:{order.order_id}:{payment.charge_id}",
             amount_xtr=amount,
@@ -2676,7 +2720,8 @@ class ShopPaymentService:
             status="pending",
             created_at=moment,
         )
-        return self.orders.record_refund_pending(
+        return await self._store_call(
+            self.orders, "record_refund_pending",
             order.order_id, refund, expected_version=order.version,
             idempotency_key=f"shop-admin-refund-pending:{order.order_id}",
             now=moment)

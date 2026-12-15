@@ -1233,19 +1233,21 @@ async def on_startup():
             TelegramRefundAPI as _ShopRefundAPI,
         )
 
-        _shop_store = _ShopStore(settings.DB_PATH)
+        _shop_store = await asyncio.to_thread(_ShopStore, settings.DB_PATH)
         _shop_store_ref = _shop_store
         # The same durable vote/rule store is passed to the moderation state
         # port so delete-new free_upto reads the real active standing rule.
         from services.shop_votes import ShopVoteStore as _ShopVoteStore
-        _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
+        _shop_vote_store = await asyncio.to_thread(
+            _ShopVoteStore, settings.DB_PATH)
         _shop_vote_store_ref = _shop_vote_store
         # Durable panel checkout drafts: a visible preview survives /shop
         # reopen and bot restart; callbacks resolve by draft token (v58).
         from services.shop_panel_store import (
             SQLitePanelDraftStore as _ShopPanelStore,
         )
-        _shop_panel_store = _ShopPanelStore(settings.DB_PATH)
+        _shop_panel_store = await asyncio.to_thread(
+            _ShopPanelStore, settings.DB_PATH)
         _shop_panel_store_ref = _shop_panel_store
         _shop_resolver = _ShopConfigResolver()
         _set_shop_resolver(_shop_resolver)
@@ -1363,7 +1365,7 @@ async def on_startup():
             )
             _avatar_store = _AvatarStore(settings.DB_PATH)
             try:
-                _avatar_store.ensure_schema()
+                await asyncio.to_thread(_avatar_store.ensure_schema)
             except Exception:      # noqa: BLE001 — canonical path is migration v56
                 logger.warning("[avatar] schema check failed", exc_info=True)
             _avatar_store_ref = _avatar_store

@@ -14,6 +14,7 @@ checkout unchanged.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from services import shop_catalog as catalog
@@ -130,12 +131,14 @@ async def _record_stop(service, order) -> bool:
     try:
         if latest.status is OrderStatus.EXECUTING:
             if not latest.has_payment_fact:
-                service.orders.cancel(
+                await asyncio.to_thread(
+                    service.orders.cancel,
                     latest.order_id, expected_version=latest.version,
                     idempotency_key=f"direct-stop:{latest.order_id}:{latest.version}",
                     reason="buyer_cancelled_from_chat")
             return True
-        service.orders.cancel_active_session(
+        await asyncio.to_thread(
+            service.orders.cancel_active_session,
             latest.order_id, expected_version=latest.version,
             idempotency_key=(
                 f"direct-stop:{latest.order_id}:{latest.version}"),

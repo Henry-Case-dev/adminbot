@@ -39,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Mapping, Protocol, Sequence
 
 from services import shop_claims
+from services import sqlite_write_gate as _write_gate
 from services.shop_catalog import (
     AuthorizationSource,
     Directive,
@@ -454,44 +455,57 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
     """Durable store+ledger на одном SQLite-соединении (WAL)."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0):
+        self._path = str(db_path)
         self._lock = threading.RLock()
         self._tx_depth = 0
-        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._conn = sqlite3.connect(self._path, timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute("PRAGMA busy_timeout=5000")
-        ensure_schema(self._conn)
-        self._conn.commit()
+        with _write_gate.sync_write_guard(self._path):
+            ensure_schema(self._conn)
+            self._conn.commit()
 
     # --- lifecycle/transaction -----------------------------------------
     def close(self) -> None:
         with self._lock:
             self._conn.close()
 
+    async def run_async(self, op: str, *args, **kwargs):
+        """Выполнить sync-операцию store в worker-thread (не на event loop)."""
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
+
     @contextlib.contextmanager
     def atomic(self):
         """Явная транзакция для verify+mark_paid; вложенные вызовы — no-op."""
-        with self._lock:
-            if self._tx_depth:
-                self._tx_depth += 1
+        with _write_gate.sync_write_guard(self._path):
+            with self._lock:
+                if self._tx_depth:
+                    self._tx_depth += 1
+                    try:
+                        yield self
+                    finally:
+                        self._tx_depth -= 1
+                    return
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as exc:
+                    if _write_gate.is_locked_error(exc):
+                        _write_gate.note_lock_exhausted(
+                            "shop_store", "begin_immediate", 1, exc, log=logger)
+                    raise
+                self._tx_depth = 1
                 try:
                     yield self
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+                else:
+                    self._conn.commit()
                 finally:
-                    self._tx_depth -= 1
-                return
-            self._conn.execute("BEGIN IMMEDIATE")
-            self._tx_depth = 1
-            try:
-                yield self
-            except BaseException:
-                self._conn.rollback()
-                raise
-            else:
-                self._conn.commit()
-            finally:
-                self._tx_depth = 0
+                    self._tx_depth = 0
 
     @contextlib.contextmanager
     def _write(self):
@@ -575,7 +589,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         sql += " ORDER BY created_at, order_id"
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-        return [self._order_from_row(row) for row in rows]
+            return self._orders_from_rows(rows)
 
     def list_all(self, *, limit: int | None = None) -> list[Order]:
         """Durable admin journal: newest first, optional limit."""
@@ -587,7 +601,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             params = (max(1, int(limit)),)
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-        return [self._order_from_row(row) for row in rows]
+            return self._orders_from_rows(rows)
 
     def list_by_chat(self, chat_id: int, *,
                      statuses: Sequence[OrderStatus] | None = None
@@ -614,7 +628,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         sql += " ORDER BY updated_at DESC, rowid DESC"
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
-        return [self._order_from_row(row) for row in rows]
+            return self._orders_from_rows(rows)
 
     def active_slot_orders(self) -> list[Order]:
         """Заказы, чей оплаченный срок может занимать продуктовый слот.
@@ -622,6 +636,10 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         Чтение без DDL: слот магазина — это реальная durable-запись, а не
         RAM-флаг. ``PAID``/``AUTHORIZED_UNPAID`` резервируют слот до старта,
         ``EXECUTING``/``DELIVERED`` — на весь оплаченный срок.
+
+        События/идемпотентность читаются одним батчем на список, а не N+1
+        запросами на заказ: на event loop это раньше давало секундные
+        задержки и удерживало write-лок основного соединения.
         """
         statuses = (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
                     OrderStatus.EXECUTING, OrderStatus.DELIVERED)
@@ -631,7 +649,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                 "WHERE status IN (?,?,?,?) "
                 "ORDER BY updated_at DESC, rowid DESC",
                 tuple(s.value for s in statuses)).fetchall()
-            return [self._order_from_row(row) for row in rows]
+            return self._orders_from_rows(rows)
 
     def find_by_charge(self, charge_id: str) -> Order | None:
         with self._lock:
@@ -879,10 +897,66 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         columns = [c.strip() for c in _ORDER_COLUMNS.split(",")]
         return ", ".join(f"{name}=?" for name in columns if name != "order_id")
 
-    def _order_from_row(self, row: sqlite3.Row) -> Order:
+    def _orders_from_rows(self, rows) -> list[Order]:
+        """Собрать список Order с батчевой загрузкой events/idempotency."""
+        order_ids = [str(row["order_id"]) for row in rows]
+        if not order_ids:
+            return []
+        events_by_order = self._events_for_orders(order_ids)
+        idem_by_order = self._idempotency_for_orders(order_ids)
+        return [
+            self._order_from_row(
+                row,
+                events=events_by_order.get(str(row["order_id"]), ()),
+                idempotency=idem_by_order.get(str(row["order_id"]), {}))
+            for row in rows
+        ]
+
+    def _events_for_orders(self, order_ids: Sequence[str]
+                           ) -> dict[str, tuple[OrderEvent, ...]]:
+        result: dict[str, list[OrderEvent]] = {}
+        for start in range(0, len(order_ids), 400):
+            chunk = list(order_ids[start:start + 400])
+            markers = ",".join("?" * len(chunk))
+            rows = self._conn.execute(
+                f"SELECT order_id, from_status, to_status, at, reason, "
+                f"idempotency_key FROM {SHOP_ORDER_EVENTS_TABLE} "
+                f"WHERE order_id IN ({markers}) "
+                "ORDER BY order_id, event_id", chunk).fetchall()
+            for row in rows:
+                result.setdefault(str(row["order_id"]), []).append(OrderEvent(
+                    from_status=OrderStatus(row["from_status"]),
+                    to_status=OrderStatus(row["to_status"]),
+                    at=_dt(row["at"]),
+                    reason=row["reason"],
+                    idempotency_key=row["idempotency_key"]))
+        return {key: tuple(value) for key, value in result.items()}
+
+    def _idempotency_for_orders(self, order_ids: Sequence[str]
+                                ) -> dict[str, dict[str, IdempotencyRecord]]:
+        result: dict[str, dict[str, IdempotencyRecord]] = {}
+        for start in range(0, len(order_ids), 400):
+            chunk = list(order_ids[start:start + 400])
+            markers = ",".join("?" * len(chunk))
+            rows = self._conn.execute(
+                f"SELECT order_id, idempotency_key, target_status, "
+                f"result_version, applied_at FROM {SHOP_IDEMPOTENCY_TABLE} "
+                f"WHERE order_id IN ({markers})", chunk).fetchall()
+            for row in rows:
+                result.setdefault(str(row["order_id"]), {})[
+                    str(row["idempotency_key"])] = IdempotencyRecord(
+                        target_status=OrderStatus(row["target_status"]),
+                        result_version=int(row["result_version"]),
+                        applied_at=_dt(row["applied_at"]))
+        return result
+
+    def _order_from_row(self, row: sqlite3.Row, *, events=None,
+                        idempotency=None) -> Order:
         order_id = str(row["order_id"])
-        events = self._event_rows(order_id)
-        idempotency = self._idempotency_rows(order_id)
+        if events is None:
+            events = self._event_rows(order_id)
+        if idempotency is None:
+            idempotency = self._idempotency_rows(order_id)
         return Order(
             order_id=order_id,
             product_key=ProductKey(row["product_key"]),
@@ -1959,14 +2033,19 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
     """
     results: list[dict] = []
     moment = now or datetime.now(timezone.utc)
-    entries = list(store.outbox_entries())[:max(1, int(max_entries))]
+
+    async def _store_op(name: str, /, *args, **kwargs):
+        return await asyncio.to_thread(getattr(store, name), *args, **kwargs)
+
+    entries = list(await _store_op("outbox_entries"))[:max(
+        1, int(max_entries))]
     needs_reconcile = any(
         entry.refund_state == "attention" and entry.charge_id
         and entry.amount_xtr > 0 for entry in entries)
     transactions: list[_RefundTx] | None = (
         await _refund_transactions(star_port) if needs_reconcile else [])
     can_bind = hasattr(store, "bind_refund_transaction")
-    bindings = (store.refund_tx_bindings()
+    bindings = (await _store_op("refund_tx_bindings")
                 if hasattr(store, "refund_tx_bindings") else [])
     bound_entry_ids = {binding.entry_id for binding in bindings}
     bound_tx_ids = {binding.transaction_id for binding in bindings}
@@ -1978,19 +2057,20 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
     ambiguous: set[tuple[int, int | None]] = set()
     if transactions is not None:
         if can_bind:
-            blocked = _reserve_confirmed_refund_transactions(
+            blocked = await asyncio.to_thread(
+                _reserve_confirmed_refund_transactions,
                 store, available, bound_entry_ids=bound_entry_ids)
-        ambiguous = _ambiguous_attention_fingerprints(
-            store, entries, available)
+        ambiguous = await asyncio.to_thread(
+            _ambiguous_attention_fingerprints, store, entries, available)
     for entry in entries:
         if not entry.charge_id or entry.amount_xtr <= 0:
-            store.mark_outbox(entry.entry_id, "done")
+            await _store_op("mark_outbox", entry.entry_id, "done")
             results.append({"entry_id": entry.entry_id, "outcome": "skipped"})
             continue
         # Один confirmed refund на charge: повторная/лишняя outbox-запись
         # (например, несколько duplicate update) не вызывает API снова.
-        if store.confirmed_refund_for(entry.charge_id) is not None:
-            store.mark_outbox(entry.entry_id, "done")
+        if await _store_op("confirmed_refund_for", entry.charge_id) is not None:
+            await _store_op("mark_outbox", entry.entry_id, "done")
             results.append({"entry_id": entry.entry_id,
                             "outcome": "already_refunded"})
             continue
@@ -2006,7 +2086,7 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                           if binding.entry_id == entry.entry_id), None)
             matched_id: str | None = bound.transaction_id if bound else None
             if matched_id is None:
-                payer = _entry_payer(store, entry)
+                payer = await asyncio.to_thread(_entry_payer, store, entry)
                 fingerprint = (int(entry.amount_xtr),
                                int(payer) if payer is not None else None)
                 if fingerprint in blocked:
@@ -2034,7 +2114,8 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                     continue
                 if len(candidates) == 1:
                     candidate = candidates[0]
-                    if not store.bind_refund_transaction(
+                    if not await _store_op(
+                            "bind_refund_transaction",
                             transaction_id=candidate.transaction_id,
                             entry_id=entry.entry_id,
                             charge_id=entry.charge_id,
@@ -2052,7 +2133,7 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                 # transaction exists, so retrying the API is safe.
             if matched_id is not None:
                 refund_id = f"tg-reconcile:{matched_id}"
-                try:
+                def _apply_bound_refund() -> None:
                     with _maybe_atomic(store):
                         record_refund_result(
                             order_id=entry.order_id, refund_id=refund_id,
@@ -2063,13 +2144,15 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                         store.mark_outbox(entry.entry_id, "done")
                         _finalize_confirmed_refund(
                             store, order_service, entry, refund_id, moment)
+                try:
+                    await asyncio.to_thread(_apply_bound_refund)
                 except DuplicateRefundError:
-                    store.mark_outbox(entry.entry_id, "done")
+                    await _store_op("mark_outbox", entry.entry_id, "done")
                     results.append({"entry_id": entry.entry_id,
                                     "outcome": "already_refunded"})
                     continue
                 except Exception:      # noqa: BLE001 — keep attention
-                    store.mark_outbox(entry.entry_id, "attention")
+                    await _store_op("mark_outbox", entry.entry_id, "attention")
                     logger.warning("[shop] refund reconcile ledger write "
                                    "failed | order=%s", entry.order_id,
                                    exc_info=True)
@@ -2082,26 +2165,26 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                                 "refund_id": refund_id})
                 continue
         # pending фиксируется до вызова; исход обновляется после.
-        store.mark_outbox(entry.entry_id, "pending")
+        await _store_op("mark_outbox", entry.entry_id, "pending")
         refund_id: str | None = None
         try:
             refund_id = await asyncio.wait_for(
                 refund_api.refund(entry.charge_id, entry.amount_xtr),
                 timeout=REFUND_API_TIMEOUT_SECONDS)
         except Exception:      # noqa: BLE001 — unknown outcome => attention
-            store.mark_outbox(entry.entry_id, "attention")
-            _record_unknown_refund(store, entry, moment)
+            await _store_op("mark_outbox", entry.entry_id, "attention")
+            await asyncio.to_thread(_record_unknown_refund, store, entry, moment)
             results.append({"entry_id": entry.entry_id,
                             "outcome": "attention"})
             continue
         if not refund_id:
-            store.mark_outbox(entry.entry_id, "attention")
-            _record_unknown_refund(store, entry, moment)
+            await _store_op("mark_outbox", entry.entry_id, "attention")
+            await asyncio.to_thread(_record_unknown_refund, store, entry, moment)
             results.append({"entry_id": entry.entry_id,
                             "outcome": "attention"})
             continue
 
-        try:
+        def _apply_refund_result() -> None:
             with _maybe_atomic(store):
                 record_refund_result(
                     order_id=entry.order_id, refund_id=str(refund_id),
@@ -2114,14 +2197,16 @@ async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
                 # меняет судьбу исходного заказа.
                 _finalize_confirmed_refund(
                     store, order_service, entry, str(refund_id), moment)
+        try:
+            await asyncio.to_thread(_apply_refund_result)
         except DuplicateRefundError:
             # Гонка с другим worker/повтором: эффект уже подтверждён.
-            store.mark_outbox(entry.entry_id, "done")
+            await _store_op("mark_outbox", entry.entry_id, "done")
             results.append({"entry_id": entry.entry_id,
                             "outcome": "already_refunded"})
             continue
         except Exception:      # noqa: BLE001 — ledger write failed => retry
-            store.mark_outbox(entry.entry_id, "attention")
+            await _store_op("mark_outbox", entry.entry_id, "attention")
             logger.warning("[shop] refund ledger write failed | order=%s",
                            entry.order_id, exc_info=True)
             results.append({"entry_id": entry.entry_id,

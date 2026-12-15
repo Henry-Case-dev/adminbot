@@ -1,0 +1,7 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.......SQLITE_STRESS_METRICS {"elapsed_s": 1.009, "event_loop_ticks": 96, "lock_exhausted": 0, "lock_retries": 0, "max_event_loop_lag_s": 0.0037, "max_workload_s": {"ballots": 0.161, "directives": 0.682, "lifecycle_background": 0.28, "meme_ledger": 0.479, "memory": 0.542, "memory_communities": 0.358, "panel": 0.466, "publication_claims": 1.006, "shop_orders": 0.524, "slot_claims": 0.219, "smart_cache": 0.588, "vote_sessions": 0.31}}
+.
+8 passed, 1 warning in 3.77s

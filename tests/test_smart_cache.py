@@ -324,7 +324,7 @@ class TestLockResilience:
                                           ttl_seconds=60)
         assert proxy.attempts == 3          # 2 сбоя + 1 успех
         assert proxy._remaining == 0
-        assert "smart_cache_lock_exhausted" not in caplog.text
+        assert "event=database_lock_exhausted" not in caplog.text
         cache._db = real
         assert await cache.get_update_marker(key, ttl_seconds=60) == \
             "маркер после ретраев"
@@ -344,7 +344,8 @@ class TestLockResilience:
         assert proxy.attempts == 4          # 1 попытка + 3 повтора
         assert smart_cache_lock_exhausted_total() == before + 1
         events = [r for r in caplog.records
-                  if "event=smart_cache_lock_exhausted" in r.message]
+                  if "event=database_lock_exhausted" in r.message
+                  and "subsystem=smart_cache" in r.message]
         assert events, "ожидался структурный WARNING при исчерпании"
         assert "op=set" in events[0].message
         assert f"key={key}" in events[0].message
@@ -366,7 +367,7 @@ class TestLockResilience:
                 "direct_update\x00none", ttl_seconds=60) is None
         assert proxy.attempts == 4
         assert smart_cache_lock_exhausted_total() == before + 1
-        assert any("op=get" in r.message and "event=smart_cache_lock_exhausted" in r.message
+        assert any("op=get" in r.message and "event=database_lock_exhausted" in r.message
                    for r in caplog.records)
 
     @pytest.mark.asyncio
@@ -382,7 +383,7 @@ class TestLockResilience:
         assert boom.attempts == 1
         assert smart_cache_lock_exhausted_total() == before
         assert any("smart cache: set failed" in r.message for r in caplog.records)
-        assert "smart_cache_lock_exhausted" not in caplog.text
+        assert "event=database_lock_exhausted" not in caplog.text
         cache._db = real                     # вернуть реальное соединение (fixture)
 
     @pytest.mark.asyncio
@@ -421,7 +422,7 @@ class TestLockResilience:
             assert proxy.attempts == 1
             assert smart_cache_lock_exhausted_total() == before
             assert any("smart cache: set failed" in r.message for r in caplog.records)
-            assert "smart_cache_lock_exhausted" not in caplog.text
+            assert "event=database_lock_exhausted" not in caplog.text
         finally:
             await c.close()
 

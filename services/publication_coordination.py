@@ -54,6 +54,8 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from services import sqlite_write_gate as _write_gate
+
 logger = logging.getLogger(__name__)
 
 # ── kinds публикаций ────────────────────────────────────────────────────────
@@ -463,12 +465,16 @@ class SqliteClaimStore:
     # ── схема ─────────────────────────────────────────────────────────────
     def apply_schema(self) -> None:
         """Применить DDL (миграция v41 и тесты). Горячий путь её не зовёт."""
-        conn = _connect(self.path)
-        try:
-            for statement in CLAIM_DDL_SQLITE:
-                conn.execute(statement)
-        finally:
-            conn.close()
+        def _attempt() -> None:
+            conn = _connect(self.path)
+            try:
+                for statement in CLAIM_DDL_SQLITE:
+                    conn.execute(statement)
+            finally:
+                conn.close()
+        _write_gate.sync_retry_write(
+            self.path, _attempt, subsystem="publication_claims",
+            op_name="apply_schema", attempts=1, log=logger)
 
     def table_present(self) -> bool:
         conn = _connect(self.path)
@@ -513,18 +519,25 @@ class SqliteClaimStore:
             "other_ts": int(other_ts) if other_ts else None,
         }
         before = self.snapshot(chat_id)
-        conn = _connect(self.path)
+
+        def _attempt() -> bool:
+            conn = _connect(self.path)
+            try:
+                cursor = conn.execute(_ACQUIRE_SQL, params)
+                return int(cursor.rowcount or 0) == 1
+            finally:
+                conn.close()
+
         try:
-            cursor = conn.execute(_ACQUIRE_SQL, params)
-            granted = int(cursor.rowcount or 0) == 1
+            granted = bool(_write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="publication_claims",
+                op_name="claim_acquire", attempts=1, chat_id=chat_id, log=logger))
         except Exception:
             logger.warning("[publish] claim acquire failed | chat=%s",
                            chat_id, exc_info=True)
             return ClaimDecision(granted=False, reason=REASON_CONFLICT,
                                  detail=DETAIL_CLAIM_HELD,
                                  coordination=COORDINATION_DEGRADED)
-        finally:
-            conn.close()
         row = self.snapshot(chat_id)
         recovered = bool(
             before
@@ -550,21 +563,28 @@ class SqliteClaimStore:
                       manual: bool = False,
                       ttl: int = SENDING_TTL_SECONDS) -> ClaimDecision:
         """`claimed → sending`. Единственное разрешение звать sender."""
-        conn = _connect(self.path)
+        def _attempt() -> bool:
+            conn = _connect(self.path)
+            try:
+                cursor = conn.execute(_BEGIN_SENDING_SQL, {
+                    "chat": int(chat_id), "cid": str(claim_id),
+                    "now": int(now),
+                    "exp": int(now) + max(1, _as_int(ttl, SENDING_TTL_SECONDS)),
+                    "manual": 1 if manual else 0})
+                return int(cursor.rowcount or 0) == 1
+            finally:
+                conn.close()
+
         try:
-            cursor = conn.execute(_BEGIN_SENDING_SQL, {
-                "chat": int(chat_id), "cid": str(claim_id), "now": int(now),
-                "exp": int(now) + max(1, _as_int(ttl, SENDING_TTL_SECONDS)),
-                "manual": 1 if manual else 0})
-            granted = int(cursor.rowcount or 0) == 1
+            granted = bool(_write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="publication_claims",
+                op_name="begin_sending", attempts=1, chat_id=chat_id, log=logger))
         except Exception:
             logger.warning("[publish] begin_sending failed | chat=%s",
                            chat_id, exc_info=True)
             return ClaimDecision(granted=False, reason=REASON_EXPIRED,
                                  detail=DETAIL_CLAIM_HELD,
                                  coordination=COORDINATION_DEGRADED)
-        finally:
-            conn.close()
         if granted:
             return ClaimDecision(granted=True, claim_id=str(claim_id),
                                  state="sending",
@@ -578,19 +598,26 @@ class SqliteClaimStore:
                 published: bool, holder_kind: str, holder_ref: str = ""
                 ) -> bool:
         """Освободить СВОЮ бронь; ``published`` пишет watermark публикации."""
-        conn = _connect(self.path)
+        def _attempt() -> bool:
+            conn = _connect(self.path)
+            try:
+                cursor = conn.execute(_RELEASE_SQL, {
+                    "chat": int(chat_id), "cid": str(claim_id),
+                    "now": int(now), "published": 1 if published else 0,
+                    "kind": str(holder_kind),
+                    "ref": str(holder_ref or "")[:160]})
+                return int(cursor.rowcount or 0) >= 1
+            finally:
+                conn.close()
+
         try:
-            cursor = conn.execute(_RELEASE_SQL, {
-                "chat": int(chat_id), "cid": str(claim_id), "now": int(now),
-                "published": 1 if published else 0,
-                "kind": str(holder_kind), "ref": str(holder_ref or "")[:160]})
-            changed = int(cursor.rowcount or 0) >= 1
+            changed = bool(_write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="publication_claims",
+                op_name="claim_release", attempts=1, chat_id=chat_id, log=logger))
         except Exception:
             logger.warning("[publish] claim release failed | chat=%s",
                            chat_id, exc_info=True)
             return False
-        finally:
-            conn.close()
         # P0 scheduler F1: сигнал потокобезопасен (release может выполняться в
         # worker-thread через `asyncio.to_thread`); CAS/SQL не затронуты.
         _signal_release(chat_id)
@@ -615,28 +642,39 @@ class SqliteClaimStore:
         поэтому второй запуск не может прочитать чужое значение.
         """
         base = int(now) + max(1, _as_int(ttl, MANUAL_PRIORITY_SECONDS))
-        conn = _connect(self.path)
-        try:
-            conn.execute("BEGIN IMMEDIATE")
+
+        def _attempt() -> int:
+            conn = _connect(self.path)
             try:
-                row = conn.execute(
-                    f"SELECT manual_priority_until FROM {CLAIM_TABLE} "
-                    "WHERE chat_id = ?", (int(chat_id),)).fetchone()
-                current = _as_int(row[0] if row is not None else 0, 0)
-                until = base if current < base else current + 1
-                conn.execute(_MANUAL_PRIORITY_SQL,
-                             {"chat": int(chat_id), "now": int(now),
-                              "until": until})
-                conn.execute("COMMIT")
-            except Exception:
-                conn.execute("ROLLBACK")
-                raise
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    row = conn.execute(
+                        f"SELECT manual_priority_until FROM {CLAIM_TABLE} "
+                        "WHERE chat_id = ?", (int(chat_id),)).fetchone()
+                    current = _as_int(row[0] if row is not None else 0, 0)
+                    until = base if current < base else current + 1
+                    conn.execute(_MANUAL_PRIORITY_SQL,
+                                 {"chat": int(chat_id), "now": int(now),
+                                  "until": until})
+                    conn.execute("COMMIT")
+                    return until
+                except BaseException:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+            finally:
+                conn.close()
+
+        try:
+            until = int(_write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="publication_claims",
+                op_name="manual_priority", attempts=1, chat_id=chat_id, log=logger))
         except Exception:
             logger.warning("[publish] manual priority failed | chat=%s",
                            chat_id, exc_info=True)
             return 0
-        finally:
-            conn.close()
         return until
 
     def release_manual_priority(self, *, chat_id: int, now: int,
@@ -653,18 +691,25 @@ class SqliteClaimStore:
         mark = _as_int(until, 0)
         if not mark:
             return False
-        conn = _connect(self.path)
+
+        def _attempt() -> bool:
+            conn = _connect(self.path)
+            try:
+                cursor = conn.execute(_MANUAL_PRIORITY_CLEAR_SQL,
+                                      {"chat": int(chat_id), "now": int(now),
+                                       "until": mark})
+                return int(cursor.rowcount or 0) >= 1
+            finally:
+                conn.close()
+
         try:
-            cursor = conn.execute(_MANUAL_PRIORITY_CLEAR_SQL,
-                                  {"chat": int(chat_id), "now": int(now),
-                                   "until": mark})
-            cleared = int(cursor.rowcount or 0) >= 1
+            cleared = bool(_write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="publication_claims",
+                op_name="manual_priority_clear", attempts=1, chat_id=chat_id, log=logger))
         except Exception:
             logger.warning("[publish] manual priority clear failed | chat=%s",
                            chat_id, exc_info=True)
             return False
-        finally:
-            conn.close()
         return cleared
 
     # ── helpers ───────────────────────────────────────────────────────────

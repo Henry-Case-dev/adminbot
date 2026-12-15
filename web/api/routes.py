@@ -8253,12 +8253,15 @@ async def _meme_settings_payload(chat_id: int, db, visible=None) -> dict:
     """
     from services import meme_initiative as mi
     cfg = await mi.load_settings(chat_id)
-    ledger = mi.open_ledger(db) if db is not None else None
+    ledger = (await asyncio.to_thread(mi.open_ledger, db)
+              if db is not None else None)
     day = mi.day_window(chat_id)
-    quota = mi.quota_view(ledger, chat_id=chat_id, day=day,
-                          limit=cfg.daily_limit)
-    analytics = mi.analytics_snapshot(ledger, chat_id=chat_id, day=day,
-                                      limit=cfg.daily_limit)
+    quota = await asyncio.to_thread(
+        mi.quota_view, ledger, chat_id=chat_id, day=day,
+        limit=cfg.daily_limit)
+    analytics = await asyncio.to_thread(
+        mi.analytics_snapshot, ledger, chat_id=chat_id, day=day,
+        limit=cfg.daily_limit)
     availability = await mi.availability(chat_id, settings=cfg, ledger=ledger)
     try:
         model_chars = await mi.model_prompt_chars()
@@ -8334,7 +8337,9 @@ async def _meme_settings_payload(chat_id: int, db, visible=None) -> dict:
             "events": list(analytics.get("events") or ()),
             "event_names": list(mi.MEME_EVENTS),
         },
-        "schema_present": bool(ledger is not None and ledger.table_present()),
+        "schema_present": bool(
+            ledger is not None
+            and await asyncio.to_thread(ledger.table_present)),
         "defaults": {
             "enabled": mi.DEFAULT_ENABLED,
             "window_messages": mi.DEFAULT_WINDOW_MESSAGES,

@@ -20,6 +20,7 @@ RBAC: все маршруты требуют подписанный Telegram ini
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import inspect
 import json
@@ -1975,7 +1976,8 @@ async def _create_order_quote(
                 normalized_target["chat_id"] = int(chat_id)
 
     try:
-        draft = orders.create_draft(
+        draft = await asyncio.to_thread(
+            orders.create_draft,
             buyer_user_id=user_id, product_key=spec.key, chat_id=chat_id)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
@@ -1984,7 +1986,9 @@ async def _create_order_quote(
     context = await _provider_context(
         service, draft, duration_seconds=duration_seconds)
     if context is None:
-        _cancel_draft(service, draft, "provider_unavailable", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "provider_unavailable",
+            orders=orders)
         return None, "context_provider_missing", None
     # A stale-bid guard applies only when the client confirmed a specific
     # displayed revision.  Without an explicit ``expected_bid`` the server
@@ -1992,12 +1996,14 @@ async def _create_order_quote(
     # contract (tier price for the selected term) keeps working.
     if (check_bid and expected_bid is not None
             and expected_bid != _bid_revision(context.conflict)):
-        _cancel_draft(service, draft, 'bid_changed', orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, 'bid_changed', orders=orders)
         raise CheckoutStale('bid_changed', {
             'message': 'Условия замены изменились. Проверьте новое предложение.'})
     if spec.scope is ProductScope.CHAT and (
             context.chat_id is None or int(context.chat_id) != int(chat_id)):
-        _cancel_draft(service, draft, "scope_mismatch", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "scope_mismatch", orders=orders)
         return None, "context_scope_mismatch", None
     context = replace(
         context,
@@ -2020,7 +2026,8 @@ async def _create_order_quote(
         context = replace(context, target=normalized_target)
 
     try:
-        quoted = orders.freeze_quote(
+        quoted = await asyncio.to_thread(
+            orders.freeze_quote,
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
             duration_seconds=duration_seconds, tier_id=tier_id,
@@ -2028,7 +2035,8 @@ async def _create_order_quote(
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
-        _cancel_draft(service, draft, "quote_rejected", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "quote_rejected", orders=orders)
         return None, "offer_unavailable", {
             "detail": exc.__class__.__name__,
             "reasons": [r.value for r in getattr(exc, "reasons", ())],
@@ -2074,7 +2082,8 @@ async def _checkout_response(service: Any, order: Order,
             # reflect that no payable invoice exists (one shared boundary).
             await service.abandon_checkout(
                 order.order_id, reason="invoice_rejected")
-            _cancel_unstarted_quote(service, order, "invoice_rejected")
+            await asyncio.to_thread(
+                _cancel_unstarted_quote, service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
             avatar_reason = str(getattr(exc, "reason", "") or "")
@@ -2134,7 +2143,8 @@ async def _checkout_response(service: Any, order: Order,
                         "подтвердите оплату.").format(amount=int(result.amount_xtr)),
         }
     try:
-        awaiting = service.orders.begin_checkout(
+        awaiting = await asyncio.to_thread(
+            service.orders.begin_checkout,
             order.order_id, expected_version=order.version,
             idempotency_key=f"web-checkout:{order.order_id}")
         result = await service.authorize_free(
@@ -2153,8 +2163,9 @@ async def _checkout_response(service: Any, order: Order,
                     order.order_id, exc.available, exc.promised)
         await service.abandon_checkout(
             order.order_id, reason="free_schedule_unreachable")
-        _cancel_failed_free_authorization(service, order,
-                                          "free_schedule_unreachable")
+        await asyncio.to_thread(
+            _cancel_failed_free_authorization, service, order,
+            "free_schedule_unreachable")
         from services import shop_panel as _shop_panel
         return {
             "status": "offer_unavailable",
@@ -2167,7 +2178,8 @@ async def _checkout_response(service: Any, order: Order,
                     exc.__class__.__name__, str(exc)[:160])
         await service.abandon_checkout(
             order.order_id, reason="free_rejected")
-        _cancel_failed_free_authorization(service, order, "free_rejected")
+        await asyncio.to_thread(
+            _cancel_failed_free_authorization, service, order, "free_rejected")
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
@@ -2380,7 +2392,8 @@ async def shop_checkout(
             and not state["paid"]):
         # Defense-in-depth (например, цена изменилась между pre-check и quote):
         # закрываем платный путь и убираем уже созданный draft/quote.
-        _cancel_draft(service, order, "secret_missing")
+        await asyncio.to_thread(
+            _cancel_draft, service, order, "secret_missing")
         return {"status": "closed", "reason": "secret_missing",
                 "message": _no_debit(
                     _CHECKOUT_CLOSED_MESSAGES["secret_missing"], False)}
