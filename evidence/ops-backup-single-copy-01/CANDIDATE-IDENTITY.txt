@@ -1,0 +1,7 @@
+task: OPS-BACKUP-SINGLE-COPY-01
+branch: ops/backup-single-copy-2026-12-15
+base: a763df868eec9debe2c34aefe7c921d3be7d0616
+candidate_commit: 950cec3e9686e6df06cb4980a8364d8eb66cd157
+candidate_tree: 5a748a960ee2819a4e2274cbe7b18d64bf188e47
+identity_recorded_at_utc: 2026-12-15T16:31:24Z
+stage: Builder only; production read-only recon, no deploy/cleanup
