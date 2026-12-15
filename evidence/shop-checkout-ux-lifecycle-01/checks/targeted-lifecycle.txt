@@ -1,0 +1,34 @@
+$ /scratch/oc-abvenv312/bin/pytest -q tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py tests/test_shop_interface_lifecycle_rev8.py tests/test_shop_interface_lifecycle_rev14.py tests/test_shop_interface_lifecycle_rev20.py tests/test_shop_window_lifecycle_02.py tests/test_shop_window_cleanup_03.py tests/test_shop_release_258298.py tests/test_shop_natural_personality_group_2026_12_15.py tests/test_shop_moderation_intake.py tests/test_moderation_interaction_live_01.py tests/test_shop_pending_input_plain_2026_12_12.py --disable-warnings
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 25%]
+........................................................................ [ 50%]
+........................................................................ [ 75%]
+......................................F................................. [100%]
+=================================== FAILURES ===================================
+__________ test_bot_mention_with_reply_target_uses_named_participant ___________
+
+    @pytest.mark.asyncio
+    async def test_bot_mention_with_reply_target_uses_named_participant():
+        """A bot mention is the addressee; the replied participant is the target."""
+        stack = _make_tiered_stack()
+        stack.bot.username = "PERMsoc_bot"
+        make_intake(stack, payload=[_payload("mute", 3600)])
+        reply = _target_message()
+        message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                              bot=stack.bot, message_id=847,
+                              reply_to_message=reply)
+        assert await panel_handler.execute_service_request(
+            _plan("mute", message.text, 3600, username="PERMsoc_bot",
+                  label="PERMsoc_bot", relation="new"), message) is True
+        assert stack.bot.sent, "no moderation answer rendered"
+        sent = stack.bot.sent[-1]["text"]
+>       assert "@light34" in sent
+E       AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.\n\nОтветьте обычным сообщением. Пока ничего не списано.'
+
+tests/test_moderation_interaction_live_01.py:719: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+1 failed, 287 passed, 2 warnings in 54.43s

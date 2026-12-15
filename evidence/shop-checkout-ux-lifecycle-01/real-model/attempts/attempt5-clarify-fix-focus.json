@@ -1,0 +1,235 @@
+{
+  "verdict": "FAIL",
+  "scenarios": [
+    {
+      "name": "parallel_and_unusable",
+      "checks": [
+        {
+          "name": "two_parallel_drafts",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "one_due_checkout_closes",
+          "expected": "expired",
+          "actual": "expired",
+          "ok": true
+        },
+        {
+          "name": "other_buyer_checkout_stays_open",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "sweep_only_own_timeout",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_1_no_corruption",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_1_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_2_no_corruption",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_2_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_3_no_corruption",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unusable_turn_3_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "model_semantically_recognizes_unusable",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "guard_counts_non_decreasing",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "fewer_unusable_answers_keep_checkout_open",
+          "expected": "awaiting_description",
+          "actual": "cancelled",
+          "ok": false
+        },
+        {
+          "name": "unusable_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": 7001,
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": 7001,
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": 7001,
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 202,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": 7002,
+          "message_id": 1003,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": 7002,
+          "message_id": 1003,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 203,
+          "text": "абракадабра",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 204,
+          "text": "фывапролдж",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 205,
+          "text": "щщщ-000-бвгд",
+          "reply_to_id": null,
+          "message_thread_id": null
+        }
+      ],
+      "unusable_turns": [
+        {
+          "input": "абракадабра",
+          "stage": "awaiting_description",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 1
+          },
+          "l1": [
+            "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"micro\", \"tone\": \"playful\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"sear"
+          ]
+        },
+        {
+          "input": "фывапролдж",
+          "stage": "awaiting_description",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 2
+          },
+          "l1": [
+            "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"clarification\",\"extent\":\"micro\",\"tone\":\"playful\",\"emotional_mirroring\":\"light\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":true,\"clarification_target\":\"описание желаемой личности для оформления\",\"confidence\":0.8,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_"
+          ]
+        },
+        {
+          "input": "щщщ-000-бвгд",
+          "stage": "cancelled",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 2
+          },
+          "l1": [
+            "{\"action\": \"reply\", \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"micro\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.6, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_app"
+          ]
+        }
+      ],
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "fewer_unusable_answers_keep_checkout_open",
+          "expected": "awaiting_description",
+          "actual": "cancelled",
+          "ok": false
+        }
+      ]
+    }
+  ],
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "candidate_commit": "COMMIT",
+  "timestamp_utc": "2026-12-15T17:29:28.727539+00:00",
+  "work_root": "/tmp/opencode/shop-lifecycle-focus-work"
+}

@@ -1,0 +1,21 @@
+$ for f in tests/js/shop*.js; do node "$f"; done
+== tests/js/shop_chat_config_web_test.js
+SHOP-CHAT-CONFIG-WEB-OK
+== tests/js/shop_checkout_escape_test.js
+SHOP-CHECKOUT-ESCAPE-OK
+== tests/js/shop_checkout_lifecycle_ux_test.js
+SHOP-CHECKOUT-LIFECYCLE-UX-OK
+== tests/js/shop_checkout_offer_summary_test.js
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+== tests/js/shop_duration_selection_test.js
+SHOP-DURATION-SELECTION-OK
+== tests/js/shop_offer_presentation_ux_test.js
+SHOP-OFFER-PRESENTATION-UX-OK
+== tests/js/shop_task_scope_ui_test.js
+SHOP-TASK-SCOPE-UI-OK
+== tests/js/shop_ui_test.js
+SHOP-UI-OK
+SHOP-UI-OK
+
+$ node --check web/app.js
+JS_SYNTAX_OK

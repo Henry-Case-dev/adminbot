@@ -1,0 +1,6 @@
+$ /scratch/oc-abvenv312/bin/python -m compileall -q handlers/shop_panel.py services/direct_chat_service.py services/direct_l1.py services/shop_catalog.py services/shop_moderation_intake.py services/shop_panel.py services/shop_panel_store.py services/shop_votes.py services/param_catalog.py services/chat_prompts.py web/api/shop.py scripts/run_shop_checkout_lifecycle_semantic.py tests/test_shop_checkout_lifecycle_ux_2026_12_15.py
+COMPILEALL_OK
+$ import smoke
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+IMPORT_SMOKE_OK

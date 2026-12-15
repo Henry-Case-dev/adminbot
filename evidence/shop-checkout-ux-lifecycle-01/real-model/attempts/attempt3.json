@@ -1,0 +1,530 @@
+{
+  "verdict": "FAIL",
+  "scenarios": [
+    {
+      "name": "expiry_abandon_restart",
+      "checks": [
+        {
+          "name": "open_prompt_shown",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "wait_default_three_minutes",
+          "expected": 180,
+          "actual": 180,
+          "ok": true
+        },
+        {
+          "name": "other_participant_keeps_draft",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "other_participant_does_not_extend_wait",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "other_participant_gets_answer",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "sweep_closes_abandoned_checkout",
+          "expected": "expired",
+          "actual": "expired",
+          "ok": true
+        },
+        {
+          "name": "sweep_detaches_old_window",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "no_order_or_invoice_after_expiry",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "expiry_sweep_timed_out",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "expired_not_in_l1_context",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "ordinary_turn_answered_by_writer",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "old_checkout_not_revived",
+          "expected": "expired",
+          "actual": "expired",
+          "ok": true
+        },
+        {
+          "name": "no_new_draft_by_ordinary_message",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "still_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "explicit_new_start_is_fresh",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "old_token_stays_terminal",
+          "expected": "expired",
+          "actual": "expired",
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 202,
+          "text": "@adminbot коротко расскажи, что нового?",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 203,
+          "text": "@adminbot как сам вообще?",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 204,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1005,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1005,
+          "data": "sp:start:personality:0"
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": []
+    },
+    {
+      "name": "answer_before_expiry_restart",
+      "checks": [
+        {
+          "name": "still_open_after_one_minute",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "description_continues_after_restart",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "description_saved",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_writer_for_checkout_answer",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_order_before_confirmation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "content_confirm_card_rendered",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 202,
+          "text": "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+          "reply_to_id": null,
+          "message_thread_id": null
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": []
+    },
+    {
+      "name": "parallel_and_unusable",
+      "checks": [
+        {
+          "name": "two_parallel_drafts",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "one_due_checkout_closes",
+          "expected": "expired",
+          "actual": "expired",
+          "ok": true
+        },
+        {
+          "name": "other_buyer_checkout_stays_open",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "sweep_only_own_timeout",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "unusable_1_keeps_checkout_open",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unusable_1_guard_increments",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "unusable_2_keeps_checkout_open",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unusable_2_guard_increments",
+          "expected": 2,
+          "actual": 1,
+          "ok": false
+        },
+        {
+          "name": "three_unusable_answers_close_checkout",
+          "expected": "cancelled",
+          "actual": "awaiting_description",
+          "ok": false
+        },
+        {
+          "name": "unusable_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": 7001,
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": 7001,
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": 7001,
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 202,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": 7002,
+          "message_id": 1003,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": 7002,
+          "message_id": 1003,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 203,
+          "text": "абракадабра",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 204,
+          "text": "банан-космос-42",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "participant_message",
+          "user_id": 7002,
+          "message_id": 205,
+          "text": "просто бессмысленный набор слов",
+          "reply_to_id": null,
+          "message_thread_id": null
+        }
+      ],
+      "unusable_turns": [
+        {
+          "input": "абракадабра",
+          "stage": "awaiting_description",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 1
+          },
+          "l1": [
+            "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"micro\", \"tone\": \"playful\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.75, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"searc"
+          ]
+        },
+        {
+          "input": "банан-космос-42",
+          "stage": "awaiting_description",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 1
+          },
+          "l1": [
+            "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"other\",\"extent\":\"micro\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.6,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\""
+          ]
+        },
+        {
+          "input": "просто бессмысленный набор слов",
+          "stage": "awaiting_description",
+          "guard": {
+            "key": "awaiting_description|personality|",
+            "count": 1
+          },
+          "l1": [
+            "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"clarification\",\"extent\":\"micro\",\"tone\":\"playful\",\"emotional_mirroring\":\"light\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"none\",\"capabilities_needed\":[],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.7,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_sour"
+          ]
+        }
+      ],
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "unusable_2_guard_increments",
+          "expected": 2,
+          "actual": 1,
+          "ok": false
+        },
+        {
+          "name": "three_unusable_answers_close_checkout",
+          "expected": "cancelled",
+          "actual": "awaiting_description",
+          "ok": false
+        }
+      ]
+    },
+    {
+      "name": "cancel_during_model_call",
+      "checks": [
+        {
+          "name": "cancelled_during_call",
+          "expected": "cancelled",
+          "actual": "cancelled",
+          "ok": true
+        },
+        {
+          "name": "late_result_does_not_revive",
+          "expected": "cancelled",
+          "actual": "cancelled",
+          "ok": true
+        },
+        {
+          "name": "late_result_not_written",
+          "expected": "",
+          "actual": "",
+          "ok": true
+        },
+        {
+          "name": "late_result_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "late_result_no_writer",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_live_draft_left",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": owner-redacted,
+          "message_id": 202,
+          "text": "Стань весёлым экскурсоводом по космосу.",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": owner-redacted,
+          "message_id": 1002,
+          "data": "sp:x:0e44d8e1"
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": []
+    }
+  ],
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "candidate_commit": "d5628f6b0ebc306094109199136f79ae434773ff",
+  "timestamp_utc": "2026-12-15T17:16:24.088819+00:00",
+  "work_root": "/tmp/opencode/shop-lifecycle-final-work"
+}

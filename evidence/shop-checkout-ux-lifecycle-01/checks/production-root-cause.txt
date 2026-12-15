@@ -1,0 +1,22 @@
+Production root-cause inspection (read-only SSH + SQLite/journal, 2026-12-15; IDs redacted)
+
+Observed sequence (UTC):
+- 2026-12-14 20:57: panel personality draft opened in the group; description
+  length 8; durable draft TTL was 24 hours (PANEL_SESSION_TTL=24h); draft
+  remained active across the 2026-12-15 00:43 deploy/restart.
+- 2026-12-15 05:36: an ordinary owner message reached the L1 path with the
+  stale draft still reported as pending input; the old checkout was resumed
+  8h40m after opening instead of being expired.
+- 2026-12-15 05:37: the old draft row was cancelled; 05:39 a new checkout
+  succeeded. This shows the visible 2-minute window cleanup did not govern
+  the durable panel draft/pending-input lifecycle.
+
+Cause: panel draft wait lifetime (24h) was independent from the checkout
+session setting and ordinary/late saves renewed/blurred activity; expiry only
+hid the card instead of terminalizing the durable checkout and pending input.
+
+Fix: one short wait (default 180s via existing scoped
+shop.votes.session_ttl_seconds), terminal expiry on the existing shop sweep,
+activity renewal only from the buyer's meaningful action in that checkout,
+in-flight model-call protection, revision-fenced late results, and bounded
+semantic unusable-answer handling.
