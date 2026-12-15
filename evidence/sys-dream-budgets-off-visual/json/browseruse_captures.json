@@ -1,0 +1,3956 @@
+{
+  "1280x900 status gate_disabled beliefs": {
+    "exists": true,
+    "sel": ".ribbon--beliefs .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 591.65625,
+      "right": 889.328125,
+      "top": 481.984375,
+      "bottom": 497.828125,
+      "w": 297.671875,
+      "h": 15.84375
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status gate_disabled paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+    "visible": true,
+    "rect": {
+      "left": 923.328125,
+      "right": 1220.984375,
+      "top": 474.328125,
+      "bottom": 506.015625,
+      "w": 297.65625,
+      "h": 31.6875
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status gate_disabled traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 260,
+      "right": 557.65625,
+      "top": 473.921875,
+      "bottom": 505.609375,
+      "w": 297.65625,
+      "h": 31.6875
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status gate_disabled sleep-card": {
+    "exists": true,
+    "sel": "[data-status-sleep]",
+    "text": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 232,
+      "right": 560.328125,
+      "top": 299.3125,
+      "bottom": 680.40625,
+      "w": 328.328125,
+      "h": 381.09375
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 2,
+    "scrollYOverflow": 2,
+    "fontSize": "16px",
+    "color": "rgb(244, 247, 251)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status gate_disabled": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": -15,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": false
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "visible": true
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "none",
+      "visible": false
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+      "beliefsReason": "Причина: сон выключен для этого чата",
+      "paradigmsReason": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+      "traitsReason": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 232,
+        "right": 1249,
+        "top": 945.796875,
+        "bottom": 1888.3125,
+        "w": 1017,
+        "h": 942.515625,
+        "scrollW": 1015,
+        "clientW": 1015
+      },
+      "sleep": {
+        "left": 232,
+        "right": 560.328125,
+        "top": 1904.3125,
+        "bottom": 2285.40625,
+        "w": 328.328125,
+        "h": 381.09375,
+        "scrollW": 326,
+        "clientW": 326
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "У Учебный чат ЧАТ ▾",
+      "triggerRect": {
+        "left": 631.640625,
+        "right": 839.90625,
+        "top": 12.203125,
+        "bottom": 50.984375,
+        "w": 208.265625,
+        "h": 38.78125,
+        "scrollW": 206,
+        "clientW": 206
+      }
+    }
+  },
+  "1280x900 module gate_disabled overview": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника 15.12.2026, 19:25:40 run чат -1001234567890",
+    "nowText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "1002",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "contained": true
+      },
+      {
+        "key": "1001",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 249,
+      "right": 1215,
+      "top": 431.859375,
+      "bottom": 556.484375,
+      "scrollW": 966,
+      "clientW": 966
+    },
+    "scope": {
+      "left": 646.640625,
+      "right": 854.90625
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 history gate_disabled history": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "rowCount": 3,
+    "rows": [
+      {
+        "key": "1003",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:35:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1027.53125,
+          "right": 1215,
+          "top": 423.921875,
+          "bottom": 440.109375,
+          "w": 187.46875,
+          "h": 16.1875,
+          "scrollW": 187,
+          "clientW": 187,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1002",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 996.953125,
+          "right": 1215,
+          "top": 455.234375,
+          "bottom": 471.421875,
+          "w": 218.046875,
+          "h": 16.1875,
+          "scrollW": 218,
+          "clientW": 218,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1215,
+          "right": 1215,
+          "top": 494.640625,
+          "bottom": 494.640625,
+          "w": 0,
+          "h": 0,
+          "scrollW": 0,
+          "clientW": 0,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 232,
+      "right": 1232,
+      "top": 323.859375,
+      "bottom": 524.796875,
+      "scrollW": 1000,
+      "clientW": 998
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 status gate_reason paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата [flags.deep_sleep_enabled=false (source=global)].",
+    "visible": true,
+    "rect": {
+      "left": 923.328125,
+      "right": 1220.984375,
+      "top": 474.328125,
+      "bottom": 506.015625,
+      "w": 297.65625,
+      "h": 31.6875
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status gate_reason traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 260,
+      "right": 557.65625,
+      "top": 473.921875,
+      "bottom": 505.609375,
+      "w": 297.65625,
+      "h": 31.6875
+    },
+    "innerWidth": 1280,
+    "pageOverflow": -15,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "1280x900 status budget_skip": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": -15,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": false
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": false
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "visible": true
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "none",
+      "visible": false
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: пропущено по бюджету",
+      "beliefsReason": "Причина: пропущено по бюджету",
+      "paradigmsReason": "Последняя попытка: пропущено по бюджету · следующая автопопытка 15.12.2026, 20:45:40.",
+      "traitsReason": "Причина: дневной бюджет фоновых задач исчерпан. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 232,
+        "right": 1249,
+        "top": 945.796875,
+        "bottom": 1888.3125,
+        "w": 1017,
+        "h": 942.515625,
+        "scrollW": 1015,
+        "clientW": 1015
+      },
+      "sleep": {
+        "left": 232,
+        "right": 560.328125,
+        "top": 1904.3125,
+        "bottom": 2285.40625,
+        "w": 328.328125,
+        "h": 381.09375,
+        "scrollW": 326,
+        "clientW": 326
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "У Учебный чат ЧАТ ▾",
+      "triggerRect": {
+        "left": 631.640625,
+        "right": 839.90625,
+        "top": 12.203125,
+        "bottom": 50.984375,
+        "w": 208.265625,
+        "h": 38.78125,
+        "scrollW": 206,
+        "clientW": 206
+      }
+    }
+  },
+  "1280x900 module budget_skip overview": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит ⟳ Последние события: 15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит",
+    "rows": [
+      {
+        "key": "2002",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 249,
+      "right": 1215,
+      "top": 431.859375,
+      "bottom": 525.171875,
+      "scrollW": 966,
+      "clientW": 966
+    },
+    "scope": {
+      "left": 646.640625,
+      "right": 854.90625
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 history budget_skip history": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "rowCount": 2,
+    "rows": [
+      {
+        "key": "2001",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 423.921875,
+          "bottom": 440.109375,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "2002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 455.234375,
+          "bottom": 471.421875,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        }
+      ]
+    },
+    "panel": {
+      "left": 232,
+      "right": 1232,
+      "top": 323.859375,
+      "bottom": 493.484375,
+      "scrollW": 1000,
+      "clientW": 998
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 history legacy_origin legacy-origin-capture": {
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "statusText": "сон выключен для этого чата",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата"
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "statusText": "",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890"
+      }
+    ],
+    "legacy_origin_exposed_by_row": false
+  },
+  "1280x900 history legacy_origin history": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "rowCount": 5,
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1027.53125,
+          "right": 1215,
+          "top": 423.921875,
+          "bottom": 440.109375,
+          "w": 187.46875,
+          "h": 16.1875,
+          "scrollW": 187,
+          "clientW": 187,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 455.234375,
+          "bottom": 471.421875,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 486.546875,
+          "bottom": 502.734375,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 517.859375,
+          "bottom": 534.046875,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1215,
+          "right": 1215,
+          "top": 557.265625,
+          "bottom": 557.265625,
+          "w": 0,
+          "h": 0,
+          "scrollW": 0,
+          "clientW": 0,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 232,
+      "right": 1232,
+      "top": 323.859375,
+      "bottom": 587.421875,
+      "scrollW": 1000,
+      "clientW": 998
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 history all_statuses history": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": -15,
+    "rowCount": 16,
+    "rows": [
+      {
+        "key": "4016",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:45:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1027.53125,
+          "right": 1215,
+          "top": 423.921875,
+          "bottom": 440.109375,
+          "w": 187.46875,
+          "h": 16.1875,
+          "scrollW": 187,
+          "clientW": 187,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4015",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1215,
+          "right": 1215,
+          "top": 463.328125,
+          "bottom": 463.328125,
+          "w": 0,
+          "h": 0,
+          "scrollW": 0,
+          "clientW": 0,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4014",
+        "statusCode": "unchanged",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1096.34375,
+          "right": 1215,
+          "top": 486.546875,
+          "bottom": 502.734375,
+          "w": 118.65625,
+          "h": 16.1875,
+          "scrollW": 119,
+          "clientW": 119,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4013",
+        "statusCode": "error",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1166.875,
+          "right": 1215,
+          "top": 517.859375,
+          "bottom": 534.046875,
+          "w": 48.125,
+          "h": 16.1875,
+          "scrollW": 48,
+          "clientW": 48,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4012",
+        "statusCode": "window_skip",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1023.671875,
+          "right": 1215,
+          "top": 549.171875,
+          "bottom": 565.359375,
+          "w": 191.328125,
+          "h": 16.1875,
+          "scrollW": 191,
+          "clientW": 191,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4011",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1038.796875,
+          "right": 1215,
+          "top": 580.484375,
+          "bottom": 596.671875,
+          "w": 176.203125,
+          "h": 16.1875,
+          "scrollW": 176,
+          "clientW": 176,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4010",
+        "statusCode": "budget_override",
+        "text": "15.12.2026, 19:27:40 skipped чат -1001234567890 ручной запуск поверх лимита",
+        "statusText": "ручной запуск поверх лимита",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1025.203125,
+          "right": 1215,
+          "top": 611.796875,
+          "bottom": 627.984375,
+          "w": 189.796875,
+          "h": 16.1875,
+          "scrollW": 190,
+          "clientW": 190,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4009",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:24:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 996.953125,
+          "right": 1215,
+          "top": 643.109375,
+          "bottom": 659.296875,
+          "w": 218.046875,
+          "h": 16.1875,
+          "scrollW": 218,
+          "clientW": 218,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4008",
+        "statusCode": "cluster_deferred",
+        "text": "15.12.2026, 19:21:40 skipped чат -1001234567890 отложено на следующий прогон (очередь групп)",
+        "statusText": "отложено на следующий прогон (очередь групп)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 901.390625,
+          "right": 1215,
+          "top": 674.421875,
+          "bottom": 690.609375,
+          "w": 313.609375,
+          "h": 16.1875,
+          "scrollW": 314,
+          "clientW": 314,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4007",
+        "statusCode": "duplicate",
+        "text": "15.12.2026, 19:18:40 distilled чат -1001234567890 все выводы — дубликаты",
+        "statusText": "все выводы — дубликаты",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1052.4375,
+          "right": 1215,
+          "top": 705.734375,
+          "bottom": 721.921875,
+          "w": 162.5625,
+          "h": 16.1875,
+          "scrollW": 163,
+          "clientW": 163,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4006",
+        "statusCode": "no_anchors",
+        "text": "15.12.2026, 19:15:40 skipped чат -1001234567890 мало исторических опор",
+        "statusText": "мало исторических опор",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1058.4375,
+          "right": 1215,
+          "top": 737.046875,
+          "bottom": 753.234375,
+          "w": 156.5625,
+          "h": 16.1875,
+          "scrollW": 157,
+          "clientW": 157,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4005",
+        "statusCode": "cooldown",
+        "text": "15.12.2026, 19:12:40 skipped чат -1001234567890 слишком рано (cooldown)",
+        "statusText": "слишком рано (cooldown)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1054.15625,
+          "right": 1215,
+          "top": 768.359375,
+          "bottom": 784.546875,
+          "w": 160.84375,
+          "h": 16.1875,
+          "scrollW": 161,
+          "clientW": 161,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4004",
+        "statusCode": "daily_limit",
+        "text": "15.12.2026, 19:09:40 skipped чат -1001234567890 дневной лимит прогонов",
+        "statusText": "дневной лимит прогонов",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1055.765625,
+          "right": 1215,
+          "top": 799.671875,
+          "bottom": 815.859375,
+          "w": 159.234375,
+          "h": 16.1875,
+          "scrollW": 159,
+          "clientW": 159,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4003",
+        "statusCode": "insufficient_evidence",
+        "text": "15.12.2026, 19:06:40 skipped чат -1001234567890 мало независимых доказательств",
+        "statusText": "мало независимых доказательств",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 998.34375,
+          "right": 1215,
+          "top": 830.984375,
+          "bottom": 847.171875,
+          "w": 216.65625,
+          "h": 16.1875,
+          "scrollW": 217,
+          "clientW": 217,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4002",
+        "statusCode": "disabled",
+        "text": "15.12.2026, 19:03:40 skipped чат -1001234567890 выключено",
+        "statusText": "выключено",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1143.765625,
+          "right": 1215,
+          "top": 862.296875,
+          "bottom": 878.484375,
+          "w": 71.234375,
+          "h": 16.1875,
+          "scrollW": 71,
+          "clientW": 71,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4001",
+        "statusCode": "some_new_code",
+        "text": "15.12.2026, 19:00:40 skipped чат -1001234567890 some_new_code",
+        "statusText": "some_new_code",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 1116.578125,
+          "right": 1215,
+          "top": 893.609375,
+          "bottom": 909.796875,
+          "w": 98.421875,
+          "h": 16.1875,
+          "scrollW": 98,
+          "clientW": 98,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        },
+        {
+          "value": "unchanged",
+          "label": "без нового вывода"
+        },
+        {
+          "value": "error",
+          "label": "ошибка"
+        },
+        {
+          "value": "window_skip",
+          "label": "вне окна — отложено до окна"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "budget_override",
+          "label": "ручной запуск поверх лимита"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "cluster_deferred",
+          "label": "отложено на следующий прогон (очередь групп)"
+        },
+        {
+          "value": "duplicate",
+          "label": "все выводы — дубликаты"
+        },
+        {
+          "value": "no_anchors",
+          "label": "мало исторических опор"
+        },
+        {
+          "value": "cooldown",
+          "label": "слишком рано (cooldown)"
+        },
+        {
+          "value": "daily_limit",
+          "label": "дневной лимит прогонов"
+        },
+        {
+          "value": "insufficient_evidence",
+          "label": "мало независимых доказательств"
+        },
+        {
+          "value": "disabled",
+          "label": "выключено"
+        },
+        {
+          "value": "some_new_code",
+          "label": "some_new_code"
+        }
+      ]
+    },
+    "panel": {
+      "left": 232,
+      "right": 1232,
+      "top": 323.859375,
+      "bottom": 931.859375,
+      "scrollW": 1000,
+      "clientW": 998
+    },
+    "refresh": "Обновить историю"
+  },
+  "1280x900 module all_statuses overview": {
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:42:40 run чат -1001234567890 15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода 15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка 15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна 15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "4015",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      },
+      {
+        "key": "4014",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "contained": true
+      },
+      {
+        "key": "4013",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "contained": true
+      },
+      {
+        "key": "4012",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "contained": true
+      },
+      {
+        "key": "4011",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 249,
+      "right": 1215,
+      "top": 431.859375,
+      "bottom": 650.421875,
+      "scrollW": 966,
+      "clientW": 966
+    },
+    "scope": {
+      "left": 566.90625,
+      "right": 854.90625
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 status gate_disabled keyboard-arrow": {
+    "tab": "beliefs",
+    "focus": "beliefs",
+    "visibleSections": [
+      "beliefs"
+    ]
+  },
+  "390x844 status gate_disabled tab beliefs": {
+    "exists": true,
+    "sel": ".ribbon--beliefs .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 480.359375,
+      "bottom": 496.203125,
+      "w": 318,
+      "h": 15.84375
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status gate_disabled tab paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 472.03125,
+      "bottom": 503.71875,
+      "w": 318,
+      "h": 31.6875
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status gate_disabled tab traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 472.03125,
+      "bottom": 503.71875,
+      "w": 318,
+      "h": 31.6875
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status gate_disabled sleep-card": {
+    "exists": true,
+    "sel": "[data-status-sleep]",
+    "text": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 8,
+      "right": 382,
+      "top": 292.46875,
+      "bottom": 683.5625,
+      "w": 374,
+      "h": 391.09375
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "16px",
+    "color": "rgb(244, 247, 251)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status gate_disabled": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "visible": false
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "flex",
+      "visible": true
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+      "beliefsReason": "Причина: сон выключен для этого чата",
+      "paradigmsReason": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+      "traitsReason": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 8,
+        "right": 382,
+        "top": 1453.171875,
+        "bottom": 2577.46875,
+        "w": 374,
+        "h": 1124.296875,
+        "scrollW": 372,
+        "clientW": 372
+      },
+      "sleep": {
+        "left": 8,
+        "right": 382,
+        "top": 2593.46875,
+        "bottom": 2984.5625,
+        "w": 374,
+        "h": 391.09375,
+        "scrollW": 372,
+        "clientW": 372
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "Учебный чат ЧАТ ▾",
+      "triggerRect": {
+        "left": 144.859375,
+        "right": 270.03125,
+        "top": 6.390625,
+        "bottom": 50.390625,
+        "w": 125.171875,
+        "h": 44,
+        "scrollW": 123,
+        "clientW": 123
+      }
+    }
+  },
+  "390x844 module gate_disabled overview": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника 15.12.2026, 19:25:40 run чат -1001234567890",
+    "nowText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "1002",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "contained": true
+      },
+      {
+        "key": "1001",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 365,
+      "top": 623.453125,
+      "bottom": 826.265625,
+      "scrollW": 340,
+      "clientW": 340
+    },
+    "scope": {
+      "left": 144.859375,
+      "right": 270.03125
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 history gate_disabled history": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "rowCount": 3,
+    "rows": [
+      {
+        "key": "1003",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:35:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 571.765625,
+          "bottom": 587.953125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1002",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 625.265625,
+          "bottom": 641.453125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 678.765625,
+          "bottom": 678.765625,
+          "w": 340,
+          "h": 0,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 382,
+      "top": 425.453125,
+      "bottom": 698.765625,
+      "scrollW": 374,
+      "clientW": 372
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 status gate_reason paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата [flags.deep_sleep_enabled=false (source=global)].",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 472.03125,
+      "bottom": 503.71875,
+      "w": 318,
+      "h": 31.6875
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status gate_reason traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 472.03125,
+      "bottom": 503.71875,
+      "w": 318,
+      "h": 31.6875
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 status budget_skip": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "visible": false
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "flex",
+      "visible": true
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: пропущено по бюджету",
+      "beliefsReason": "Причина: пропущено по бюджету",
+      "paradigmsReason": "Последняя попытка: пропущено по бюджету · следующая автопопытка 15.12.2026, 20:45:40.",
+      "traitsReason": "Причина: дневной бюджет фоновых задач исчерпан. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 8,
+        "right": 382,
+        "top": 1453.171875,
+        "bottom": 2577.46875,
+        "w": 374,
+        "h": 1124.296875,
+        "scrollW": 372,
+        "clientW": 372
+      },
+      "sleep": {
+        "left": 8,
+        "right": 382,
+        "top": 2593.46875,
+        "bottom": 2984.5625,
+        "w": 374,
+        "h": 391.09375,
+        "scrollW": 372,
+        "clientW": 372
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "Учебный чат ЧАТ ▾",
+      "triggerRect": {
+        "left": 144.859375,
+        "right": 270.03125,
+        "top": 6.390625,
+        "bottom": 50.390625,
+        "w": 125.171875,
+        "h": 44,
+        "scrollW": 123,
+        "clientW": 123
+      }
+    }
+  },
+  "390x844 status budget_skip paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Последняя попытка: пропущено по бюджету · следующая автопопытка 15.12.2026, 20:45:40.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 354,
+      "top": 472.03125,
+      "bottom": 503.71875,
+      "w": 318,
+      "h": 31.6875
+    },
+    "innerWidth": 390,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "390x844 module budget_skip overview": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит ⟳ Последние события: 15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит",
+    "rows": [
+      {
+        "key": "2002",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 365,
+      "top": 623.453125,
+      "bottom": 811.140625,
+      "scrollW": 340,
+      "clientW": 340
+    },
+    "scope": {
+      "left": 144.859375,
+      "right": 270.03125
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 history budget_skip history": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "rowCount": 2,
+    "rows": [
+      {
+        "key": "2001",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 571.765625,
+          "bottom": 587.953125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "2002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 647.453125,
+          "bottom": 663.640625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 382,
+      "top": 425.453125,
+      "bottom": 683.640625,
+      "scrollW": 374,
+      "clientW": 372
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 history legacy_origin legacy-origin-capture": {
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "statusText": "сон выключен для этого чата",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата"
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "statusText": "",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890"
+      }
+    ],
+    "legacy_origin_exposed_by_row": false
+  },
+  "390x844 history legacy_origin history": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "rowCount": 5,
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 571.765625,
+          "bottom": 587.953125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 625.265625,
+          "bottom": 641.453125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 678.765625,
+          "bottom": 694.953125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 754.453125,
+          "bottom": 770.640625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 807.953125,
+          "bottom": 807.953125,
+          "w": 340,
+          "h": 0,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 382,
+      "top": 425.453125,
+      "bottom": 827.953125,
+      "scrollW": 374,
+      "clientW": 372
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 history all_statuses history": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "rowCount": 16,
+    "rows": [
+      {
+        "key": "4016",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:45:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 593.765625,
+          "bottom": 609.953125,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4015",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 647.265625,
+          "bottom": 647.265625,
+          "w": 340,
+          "h": 0,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4014",
+        "statusCode": "unchanged",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 684.578125,
+          "bottom": 700.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4013",
+        "statusCode": "error",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 738.078125,
+          "bottom": 754.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4012",
+        "statusCode": "window_skip",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 791.578125,
+          "bottom": 807.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4011",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 845.078125,
+          "bottom": 861.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4010",
+        "statusCode": "budget_override",
+        "text": "15.12.2026, 19:27:40 skipped чат -1001234567890 ручной запуск поверх лимита",
+        "statusText": "ручной запуск поверх лимита",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 898.578125,
+          "bottom": 914.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4009",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:24:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 952.078125,
+          "bottom": 968.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4008",
+        "statusCode": "cluster_deferred",
+        "text": "15.12.2026, 19:21:40 skipped чат -1001234567890 отложено на следующий прогон (очередь групп)",
+        "statusText": "отложено на следующий прогон (очередь групп)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1005.578125,
+          "bottom": 1021.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4007",
+        "statusCode": "duplicate",
+        "text": "15.12.2026, 19:18:40 distilled чат -1001234567890 все выводы — дубликаты",
+        "statusText": "все выводы — дубликаты",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1059.078125,
+          "bottom": 1075.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4006",
+        "statusCode": "no_anchors",
+        "text": "15.12.2026, 19:15:40 skipped чат -1001234567890 мало исторических опор",
+        "statusText": "мало исторических опор",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1112.578125,
+          "bottom": 1128.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4005",
+        "statusCode": "cooldown",
+        "text": "15.12.2026, 19:12:40 skipped чат -1001234567890 слишком рано (cooldown)",
+        "statusText": "слишком рано (cooldown)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1166.078125,
+          "bottom": 1182.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4004",
+        "statusCode": "daily_limit",
+        "text": "15.12.2026, 19:09:40 skipped чат -1001234567890 дневной лимит прогонов",
+        "statusText": "дневной лимит прогонов",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1219.578125,
+          "bottom": 1235.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4003",
+        "statusCode": "insufficient_evidence",
+        "text": "15.12.2026, 19:06:40 skipped чат -1001234567890 мало независимых доказательств",
+        "statusText": "мало независимых доказательств",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1273.078125,
+          "bottom": 1289.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4002",
+        "statusCode": "disabled",
+        "text": "15.12.2026, 19:03:40 skipped чат -1001234567890 выключено",
+        "statusText": "выключено",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1326.578125,
+          "bottom": 1342.765625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4001",
+        "statusCode": "some_new_code",
+        "text": "15.12.2026, 19:00:40 skipped чат -1001234567890 some_new_code",
+        "statusText": "some_new_code",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 365,
+          "top": 1380.078125,
+          "bottom": 1396.265625,
+          "w": 340,
+          "h": 16.1875,
+          "scrollW": 340,
+          "clientW": 340,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        },
+        {
+          "value": "unchanged",
+          "label": "без нового вывода"
+        },
+        {
+          "value": "error",
+          "label": "ошибка"
+        },
+        {
+          "value": "window_skip",
+          "label": "вне окна — отложено до окна"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "budget_override",
+          "label": "ручной запуск поверх лимита"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "cluster_deferred",
+          "label": "отложено на следующий прогон (очередь групп)"
+        },
+        {
+          "value": "duplicate",
+          "label": "все выводы — дубликаты"
+        },
+        {
+          "value": "no_anchors",
+          "label": "мало исторических опор"
+        },
+        {
+          "value": "cooldown",
+          "label": "слишком рано (cooldown)"
+        },
+        {
+          "value": "daily_limit",
+          "label": "дневной лимит прогонов"
+        },
+        {
+          "value": "insufficient_evidence",
+          "label": "мало независимых доказательств"
+        },
+        {
+          "value": "disabled",
+          "label": "выключено"
+        },
+        {
+          "value": "some_new_code",
+          "label": "some_new_code"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 382,
+      "top": 425.453125,
+      "bottom": 1416.265625,
+      "scrollW": 374,
+      "clientW": 372
+    },
+    "refresh": "Обновить историю"
+  },
+  "390x844 module all_statuses overview": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:42:40 run чат -1001234567890 15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода 15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка 15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна 15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "4015",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      },
+      {
+        "key": "4014",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "contained": true
+      },
+      {
+        "key": "4013",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "contained": true
+      },
+      {
+        "key": "4012",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "contained": true
+      },
+      {
+        "key": "4011",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 365,
+      "top": 623.453125,
+      "bottom": 986.765625,
+      "scrollW": 340,
+      "clientW": 340
+    },
+    "scope": {
+      "left": 144.859375,
+      "right": 270.03125
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 status gate_disabled keyboard-arrow": {
+    "tab": "beliefs",
+    "focus": "beliefs",
+    "visibleSections": [
+      "beliefs"
+    ]
+  },
+  "320x640 status gate_disabled tab beliefs": {
+    "exists": true,
+    "sel": ".ribbon--beliefs .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 405.53125,
+      "bottom": 421.375,
+      "w": 248,
+      "h": 15.84375
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status gate_disabled tab paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 390.546875,
+      "bottom": 438.078125,
+      "w": 248,
+      "h": 47.53125
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status gate_disabled tab traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 397.875,
+      "bottom": 429.5625,
+      "w": 248,
+      "h": 31.6875
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status gate_disabled sleep-card": {
+    "exists": true,
+    "sel": "[data-status-sleep]",
+    "text": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+    "visible": true,
+    "rect": {
+      "left": 8,
+      "right": 312,
+      "top": 210.734375,
+      "bottom": 617.828125,
+      "w": 304,
+      "h": 407.09375
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 2,
+    "scrollYOverflow": 2,
+    "fontSize": "16px",
+    "color": "rgb(244, 247, 251)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status gate_disabled": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "visible": false
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "flex",
+      "visible": true
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: сон выключен для этого чата",
+      "beliefsReason": "Причина: сон выключен для этого чата",
+      "paradigmsReason": "Последняя попытка: сон выключен для этого чата · следующая автопопытка 15.12.2026, 21:45:40.",
+      "traitsReason": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 8,
+        "right": 312,
+        "top": 1677.34375,
+        "bottom": 3030.734375,
+        "w": 304,
+        "h": 1353.390625,
+        "scrollW": 302,
+        "clientW": 302
+      },
+      "sleep": {
+        "left": 8,
+        "right": 312,
+        "top": 3046.734375,
+        "bottom": 3453.828125,
+        "w": 304,
+        "h": 407.09375,
+        "scrollW": 302,
+        "clientW": 302
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "Учебный чат ЧАТ",
+      "triggerRect": {
+        "left": 110.375,
+        "right": 203.234375,
+        "top": 6.390625,
+        "bottom": 50.390625,
+        "w": 92.859375,
+        "h": 44,
+        "scrollW": 91,
+        "clientW": 91
+      }
+    }
+  },
+  "320x640 module gate_disabled overview": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника 15.12.2026, 19:25:40 run чат -1001234567890",
+    "nowText": "Сейчас: 15.12.2026, 19:35:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "1002",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "contained": true
+      },
+      {
+        "key": "1001",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 295,
+      "top": 651.453125,
+      "bottom": 914.640625,
+      "scrollW": 270,
+      "clientW": 270
+    },
+    "scope": {
+      "left": 110.375,
+      "right": 203.234375
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 history gate_disabled history": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "rowCount": 3,
+    "rows": [
+      {
+        "key": "1003",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:35:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 643.953125,
+          "bottom": 660.140625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1002",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 719.640625,
+          "bottom": 735.828125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "1001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:25:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 795.328125,
+          "bottom": 795.328125,
+          "w": 270,
+          "h": 0,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 312,
+      "top": 453.453125,
+      "bottom": 815.328125,
+      "scrollW": 304,
+      "clientW": 302
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 status gate_reason paradigms": {
+    "exists": true,
+    "sel": ".ribbon--paradigms .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата [flags.deep_sleep_enabled=false (source=global)].",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 390.546875,
+      "bottom": 438.078125,
+      "w": 248,
+      "h": 47.53125
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status gate_reason traits": {
+    "exists": true,
+    "sel": ".ribbon--traits .ribbon-empty__reason",
+    "text": "Причина: сон выключен для этого чата. Self-фактов за 30 дней: 4.",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 397.875,
+      "bottom": 429.5625,
+      "w": 248,
+      "h": 31.6875
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 status budget_skip": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "statusRibbonTab": "facts",
+    "activeTab": "status",
+    "tabs": [
+      {
+        "id": "facts",
+        "text": "Факты",
+        "role": "tab",
+        "ariaSelected": "true",
+        "tabIndex": 0,
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "text": "Убеждения",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "paradigms",
+        "text": "Парадигмы",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "traits",
+        "text": "Эволюция",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      },
+      {
+        "id": "dossier",
+        "text": "Досье",
+        "role": "tab",
+        "ariaSelected": "false",
+        "tabIndex": -1,
+        "visible": true
+      }
+    ],
+    "sections": [
+      {
+        "id": "facts",
+        "visible": true
+      },
+      {
+        "id": "beliefs",
+        "visible": false
+      },
+      {
+        "id": "paradigms",
+        "visible": false
+      },
+      {
+        "id": "traits",
+        "visible": false
+      },
+      {
+        "id": "dossier",
+        "visible": false
+      }
+    ],
+    "tablist": {
+      "role": "tablist",
+      "ariaLabel": "Секции мониторинга интеллекта",
+      "display": "flex",
+      "visible": true
+    },
+    "text": {
+      "sleep": " Норма 1797363940 Сон / Глубокий сон ⟳ ☀️ Сон через 2ч 0м 🌅 Глубокий сон через 1ч 0м Обычный сон Стадия: ожидание окна расписания Сейчас: не активен Следующий запуск: через 2ч 0м Последний запуск: 15.12.2026, 19:30:40 Результат: синтезов сегодня: 0 · токенов: 0 Глубокий сон Стадия: ожидание расписания Сейчас: не активен Следующий запуск: через 1ч 0м Последний запуск: 14.12.2026, 19:45:40 Результат: пропущено по бюджету",
+      "beliefsReason": "Причина: пропущено по бюджету",
+      "paradigmsReason": "Последняя попытка: пропущено по бюджету · следующая автопопытка 15.12.2026, 20:45:40.",
+      "traitsReason": "Причина: дневной бюджет фоновых задач исчерпан. Self-фактов за 30 дней: 4."
+    },
+    "rects": {
+      "intel": {
+        "left": 8,
+        "right": 312,
+        "top": 1677.34375,
+        "bottom": 3030.734375,
+        "w": 304,
+        "h": 1353.390625,
+        "scrollW": 302,
+        "clientW": 302
+      },
+      "sleep": {
+        "left": 8,
+        "right": 312,
+        "top": 3046.734375,
+        "bottom": 3453.828125,
+        "w": 304,
+        "h": 407.09375,
+        "scrollW": 302,
+        "clientW": 302
+      }
+    },
+    "aria": {
+      "sleepRefresh": "Обновить",
+      "intelRefresh": "Обновить"
+    },
+    "scope": {
+      "triggerText": "Учебный чат ЧАТ",
+      "triggerRect": {
+        "left": 110.375,
+        "right": 203.234375,
+        "top": 6.390625,
+        "bottom": 50.390625,
+        "w": 92.859375,
+        "h": 44,
+        "scrollW": 91,
+        "clientW": 91
+      }
+    }
+  },
+  "320x640 status budget_skip beliefs": {
+    "exists": true,
+    "sel": ".ribbon--beliefs .ribbon-empty__reason",
+    "text": "Причина: пропущено по бюджету",
+    "visible": true,
+    "rect": {
+      "left": 36,
+      "right": 284,
+      "top": 405.53125,
+      "bottom": 421.375,
+      "w": 248,
+      "h": 15.84375
+    },
+    "innerWidth": 320,
+    "pageOverflow": 0,
+    "scrollXOverflow": 0,
+    "scrollYOverflow": 0,
+    "fontSize": "10.56px",
+    "color": "rgb(100, 116, 139)",
+    "insideParent": true,
+    "insideViewportX": true,
+    "covered": false
+  },
+  "320x640 module budget_skip overview": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит ⟳ Последние события: 15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:37:20 · skipped · чат -1001234567890 · пропущено: дневной лимит",
+    "rows": [
+      {
+        "key": "2002",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 295,
+      "top": 651.453125,
+      "bottom": 855.140625,
+      "scrollW": 270,
+      "clientW": 270
+    },
+    "scope": {
+      "left": 110.375,
+      "right": 203.234375
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 history budget_skip history": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "rowCount": 2,
+    "rows": [
+      {
+        "key": "2001",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 621.953125,
+          "bottom": 638.140625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "2002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 697.640625,
+          "bottom": 713.828125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 312,
+      "top": 453.453125,
+      "bottom": 733.828125,
+      "scrollW": 304,
+      "clientW": 302
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 history legacy_origin legacy-origin-capture": {
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "statusText": "сон выключен для этого чата",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата"
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "statusText": "пропущено: дневной лимит",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит"
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "statusText": "",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890"
+      }
+    ],
+    "legacy_origin_exposed_by_row": false
+  },
+  "320x640 history legacy_origin history": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "rowCount": 5,
+    "rows": [
+      {
+        "key": "3005",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:40:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 643.953125,
+          "bottom": 660.140625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3004",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:37:20 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 719.640625,
+          "bottom": 735.828125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3003",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:34:00 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 795.328125,
+          "bottom": 811.515625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3002",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 deep_skip чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 871.015625,
+          "bottom": 887.203125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "3001",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:27:20 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 946.703125,
+          "bottom": 946.703125,
+          "w": 270,
+          "h": 0,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 312,
+      "top": 453.453125,
+      "bottom": 966.703125,
+      "scrollW": 304,
+      "clientW": 302
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 history all_statuses history": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "rowCount": 16,
+    "rows": [
+      {
+        "key": "4016",
+        "statusCode": "gate_disabled",
+        "text": "15.12.2026, 19:45:40 skipped чат -1001234567890 сон выключен для этого чата",
+        "statusText": "сон выключен для этого чата",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 643.953125,
+          "bottom": 660.140625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4015",
+        "statusCode": "ok",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 719.640625,
+          "bottom": 719.640625,
+          "w": 270,
+          "h": 0,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 0,
+          "clientH": 0
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4014",
+        "statusCode": "unchanged",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 779.140625,
+          "bottom": 795.328125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4013",
+        "statusCode": "error",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 854.828125,
+          "bottom": 871.015625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4012",
+        "statusCode": "window_skip",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 930.515625,
+          "bottom": 946.703125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4011",
+        "statusCode": "budget_skip",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1006.203125,
+          "bottom": 1022.390625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4010",
+        "statusCode": "budget_override",
+        "text": "15.12.2026, 19:27:40 skipped чат -1001234567890 ручной запуск поверх лимита",
+        "statusText": "ручной запуск поверх лимита",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1081.890625,
+          "bottom": 1098.078125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4009",
+        "statusCode": "gate_override",
+        "text": "15.12.2026, 19:24:40 skipped чат -1001234567890 ручной запуск поверх рубильника",
+        "statusText": "ручной запуск поверх рубильника",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1157.578125,
+          "bottom": 1173.765625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4008",
+        "statusCode": "cluster_deferred",
+        "text": "15.12.2026, 19:21:40 skipped чат -1001234567890 отложено на следующий прогон (очередь групп)",
+        "statusText": "отложено на следующий прогон (очередь групп)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1233.265625,
+          "bottom": 1265.640625,
+          "w": 270,
+          "h": 32.375,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 32,
+          "clientH": 32
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4007",
+        "statusCode": "duplicate",
+        "text": "15.12.2026, 19:18:40 distilled чат -1001234567890 все выводы — дубликаты",
+        "statusText": "все выводы — дубликаты",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1325.140625,
+          "bottom": 1341.328125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4006",
+        "statusCode": "no_anchors",
+        "text": "15.12.2026, 19:15:40 skipped чат -1001234567890 мало исторических опор",
+        "statusText": "мало исторических опор",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1400.828125,
+          "bottom": 1417.015625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4005",
+        "statusCode": "cooldown",
+        "text": "15.12.2026, 19:12:40 skipped чат -1001234567890 слишком рано (cooldown)",
+        "statusText": "слишком рано (cooldown)",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1476.515625,
+          "bottom": 1492.703125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4004",
+        "statusCode": "daily_limit",
+        "text": "15.12.2026, 19:09:40 skipped чат -1001234567890 дневной лимит прогонов",
+        "statusText": "дневной лимит прогонов",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1552.203125,
+          "bottom": 1568.390625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4003",
+        "statusCode": "insufficient_evidence",
+        "text": "15.12.2026, 19:06:40 skipped чат -1001234567890 мало независимых доказательств",
+        "statusText": "мало независимых доказательств",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1627.890625,
+          "bottom": 1644.078125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4002",
+        "statusCode": "disabled",
+        "text": "15.12.2026, 19:03:40 skipped чат -1001234567890 выключено",
+        "statusText": "выключено",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1703.578125,
+          "bottom": 1719.765625,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      },
+      {
+        "key": "4001",
+        "statusCode": "some_new_code",
+        "text": "15.12.2026, 19:00:40 skipped чат -1001234567890 some_new_code",
+        "statusText": "some_new_code",
+        "visible": true,
+        "statusInsideRow": true,
+        "statusRect": {
+          "left": 25,
+          "right": 295,
+          "top": 1779.265625,
+          "bottom": 1795.453125,
+          "w": 270,
+          "h": 16.1875,
+          "scrollW": 270,
+          "clientW": 270,
+          "scrollH": 16,
+          "clientH": 16
+        },
+        "childrenOverlap": false
+      }
+    ],
+    "filter": {
+      "value": "",
+      "labelText": "Статус:",
+      "options": [
+        {
+          "value": "",
+          "label": "Все статусы"
+        },
+        {
+          "value": "gate_disabled",
+          "label": "сон выключен для этого чата"
+        },
+        {
+          "value": "ok",
+          "label": "ok"
+        },
+        {
+          "value": "unchanged",
+          "label": "без нового вывода"
+        },
+        {
+          "value": "error",
+          "label": "ошибка"
+        },
+        {
+          "value": "window_skip",
+          "label": "вне окна — отложено до окна"
+        },
+        {
+          "value": "budget_skip",
+          "label": "пропущено: дневной лимит"
+        },
+        {
+          "value": "budget_override",
+          "label": "ручной запуск поверх лимита"
+        },
+        {
+          "value": "gate_override",
+          "label": "ручной запуск поверх рубильника"
+        },
+        {
+          "value": "cluster_deferred",
+          "label": "отложено на следующий прогон (очередь групп)"
+        },
+        {
+          "value": "duplicate",
+          "label": "все выводы — дубликаты"
+        },
+        {
+          "value": "no_anchors",
+          "label": "мало исторических опор"
+        },
+        {
+          "value": "cooldown",
+          "label": "слишком рано (cooldown)"
+        },
+        {
+          "value": "daily_limit",
+          "label": "дневной лимит прогонов"
+        },
+        {
+          "value": "insufficient_evidence",
+          "label": "мало независимых доказательств"
+        },
+        {
+          "value": "disabled",
+          "label": "выключено"
+        },
+        {
+          "value": "some_new_code",
+          "label": "some_new_code"
+        }
+      ]
+    },
+    "panel": {
+      "left": 8,
+      "right": 312,
+      "top": 453.453125,
+      "bottom": 1815.453125,
+      "scrollW": 368,
+      "clientW": 302
+    },
+    "refresh": "Обновить историю"
+  },
+  "320x640 module all_statuses overview": {
+    "viewport": {
+      "w": 320,
+      "h": 640
+    },
+    "pageOverflow": 0,
+    "hasDreamPanel": true,
+    "panelText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата ⟳ Последние события: 15.12.2026, 19:42:40 run чат -1001234567890 15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода 15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка 15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна 15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+    "nowText": "Сейчас: 15.12.2026, 19:45:40 · skipped · чат -1001234567890 · сон выключен для этого чата",
+    "rows": [
+      {
+        "key": "4015",
+        "text": "15.12.2026, 19:42:40 run чат -1001234567890",
+        "statusText": "",
+        "contained": true
+      },
+      {
+        "key": "4014",
+        "text": "15.12.2026, 19:39:40 skipped чат -1001234567890 без нового вывода",
+        "statusText": "без нового вывода",
+        "contained": true
+      },
+      {
+        "key": "4013",
+        "text": "15.12.2026, 19:36:40 skipped чат -1001234567890 ошибка",
+        "statusText": "ошибка",
+        "contained": true
+      },
+      {
+        "key": "4012",
+        "text": "15.12.2026, 19:33:40 skipped чат -1001234567890 вне окна — отложено до окна",
+        "statusText": "вне окна — отложено до окна",
+        "contained": true
+      },
+      {
+        "key": "4011",
+        "text": "15.12.2026, 19:30:40 skipped чат -1001234567890 пропущено: дневной лимит",
+        "statusText": "пропущено: дневной лимит",
+        "contained": true
+      }
+    ],
+    "panel": {
+      "left": 25,
+      "right": 295,
+      "top": 651.453125,
+      "bottom": 1141.703125,
+      "scrollW": 270,
+      "clientW": 270
+    },
+    "scope": {
+      "left": 110.375,
+      "right": 203.234375
+    },
+    "refresh": "Обновить историю"
+  }
+}

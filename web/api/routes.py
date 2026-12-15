@@ -6353,18 +6353,24 @@ async def _persona_traits_meta(out: dict, *, chat_id: int | None) -> None:
     if chat_id is not None:
         try:
             from services import lore_runtime
-            from services.dream_worker import _PERSONA_SELF_LOOKBACK_DAYS
+            from services.dream_worker import (
+                _PERSONA_SELF_LOOKBACK_DAYS, load_self_facts)
             db = lore_runtime.get_lore_db()
         except Exception:
             db = None
             _PERSONA_SELF_LOOKBACK_DAYS = 30
+            load_self_facts = None
         if db is not None:
             try:
                 now = int(time.time())
-                facts = await db.get_dream_candidates(
-                    int(chat_id), now, origins=("bot_self_reply",),
-                    since_ts=now - _PERSONA_SELF_LOOKBACK_DAYS * 86400,
-                    limit=50)
+                if load_self_facts is not None:
+                    facts = await load_self_facts(
+                        db, int(chat_id), now=now, limit=50)
+                else:
+                    facts = await db.get_dream_candidates(
+                        int(chat_id), now, origins=("bot_self_reply",),
+                        since_ts=now - _PERSONA_SELF_LOOKBACK_DAYS * 86400,
+                        limit=50)
                 self_facts_count = len(facts or [])
             except Exception:
                 self_facts_count = None

@@ -1,0 +1,32 @@
+{
+  "started_at": 1797363940,
+  "candidate": "9c8c3b0cef549394ef7dd810a56a2fd282f51055",
+  "worktree_head": "4bd2402764cdf12a5be5836222e14d537a2fbb90",
+  "scenarios": {
+    "gate_disabled": {
+      "port": 47981,
+      "url": "http://127.0.0.1:47981/web/index.html"
+    },
+    "gate_reason": {
+      "port": 47982,
+      "url": "http://127.0.0.1:47982/web/index.html"
+    },
+    "budget_skip": {
+      "port": 47983,
+      "url": "http://127.0.0.1:47983/web/index.html"
+    },
+    "legacy_origin": {
+      "port": 47984,
+      "url": "http://127.0.0.1:47984/web/index.html"
+    },
+    "all_statuses": {
+      "port": 47985,
+      "url": "http://127.0.0.1:47985/web/index.html"
+    }
+  },
+  "chat_id": -1001234567890,
+  "long_chat_title": "Очень длинное название учебного чата для проверки переноса строк в шапке и селекторе области",
+  "candidate_tree": "16e9257973cf46e34ffc24223c849de3a4bc19ac",
+  "base": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
+  "note": "local synthetic stand scenarios; no production/auth/Telegram"
+}

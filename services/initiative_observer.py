@@ -2740,6 +2740,13 @@ class InitiativeObserverRunner:
         """Существующий worker-budget (llm_calls global+chat); fail-open."""
         try:
             from services import worker_budget
+            from services import budget_gate
+            if not await budget_gate.budgets_enabled(int(chat_id)):
+                await worker_budget.record_consumption(
+                    None, "global", "llm_calls", 1)
+                await worker_budget.record_consumption(
+                    None, f"chat:{int(chat_id)}", "llm_calls", 1)
+                return True
             if not await worker_budget.consume(None, "global", "llm_calls", 1):
                 return False
             if not await worker_budget.consume(

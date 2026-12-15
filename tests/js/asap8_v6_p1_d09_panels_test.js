@@ -75,6 +75,7 @@ assert(/отложен/i.test(ctx.dreamStatusLabel('cluster_deferred')),
   'cluster_deferred должен объясняться как отложенная группа');
 // failure/deferred причины сна/глубокого сна
 assert(/лимит/i.test(ctx.dreamStatusLabel('budget_skip')));
+assert(/выключен/i.test(ctx.dreamStatusLabel('gate_disabled')));
 assert(/окна/i.test(ctx.dreamStatusLabel('window_skip')));
 assert(/ошибка/i.test(ctx.dreamStatusLabel('error')));
 assert(/дубликат/i.test(ctx.dreamStatusLabel('duplicate')));

@@ -67,6 +67,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from zoneinfo import ZoneInfo
 
 from config.settings import settings
+from services import budget_gate
 from services import hot_config as hot
 from services import mca_gates
 from services import mca_dream_evidence as mca_evidence
@@ -102,6 +103,21 @@ def _tick_jitter(base_minutes: int) -> int:
         return 0
 
 
+async def _record_worker_usage(worker_budget, chat_id: int, est: int) -> None:
+    """Записать расход фонового LLM-вызова (global + chat) без enforcement.
+
+    Effective budgets OFF снимает только ограничения; накопление usage/
+    статистики продолжается (F21 §D4 / owner contract)."""
+    await worker_budget.record_consumption(
+        None, "global", "llm_calls", 1)
+    await worker_budget.record_consumption(
+        None, "global", "llm_tokens", est)
+    await worker_budget.record_consumption(
+        None, f"chat:{chat_id}", "llm_calls", 1)
+    await worker_budget.record_consumption(
+        None, f"chat:{chat_id}", "llm_tokens", est)
+
+
 async def _dream_budget_ok(chat_id: int, user_text: str, *,
                            manual: bool = False) -> bool:
     """F-10 §5: consume до LLM-вызова дистилляции — global + chat:<id>
@@ -112,9 +128,18 @@ async def _dream_budget_ok(chat_id: int, user_text: str, *,
     F2 (ADR-1018-2 D2, spec §4.2, T-1715/T-1767): `manual=True` — ручной
     запуск обходит экономические гейты БЕЗУСЛОВНО (деградация/лимит не
     отклоняют), но расход `worker_budget.consume` всё равно записывается
-    (fail-open учёт стоимости). Никаких фича-флагов."""
+    (fail-open учёт стоимости). Никаких фича-флагов.
+
+    Effective ``flags.budgets_enabled=false`` для чата снимает enforcement
+    полностью (включая global-деградацию этого чата), но расход пишется в
+    статистику через ``record_consumption``."""
     from services import worker_budget
-    degraded = not await worker_budget.global_degradation_allows("dream")
+    est = worker_budget.estimate_tokens(user_text)
+    if not await budget_gate.budgets_enabled(chat_id):
+        await _record_worker_usage(worker_budget, chat_id, est)
+        return True
+    degraded = not await worker_budget.global_degradation_allows(
+        "dream", chat_id=chat_id)
     if degraded:
         if not manual:
             logger.warning(
@@ -124,7 +149,6 @@ async def _dream_budget_ok(chat_id: int, user_text: str, *,
         logger.warning(
             "[dream] manual override: global budget degradation | chat=%s",
             chat_id)
-    est = worker_budget.estimate_tokens(user_text)
     if manual:
         # D3/T-1771: при manual все 4 consume выполняются НЕЗАВИСИМО (иначе
         # короткое замыкание цепочки теряло бы часть per-chat статистики),
@@ -144,6 +168,85 @@ async def _dream_budget_ok(chat_id: int, user_text: str, *,
         ok = await worker_budget.consume(None, f"chat:{chat_id}",
                                          "llm_tokens", est)
     return ok
+
+
+async def load_self_facts(db, chat_id: int, *, now: int | None = None,
+                          limit: int = 50) -> list:
+    """Self-факты бота (``origin='bot_self_reply'``) за окно личности.
+
+    Собственные ответы бота хранятся ``tentative`` (SPEECH-P0-A2), поэтому
+    traits-контур читает и confirmed, и tentative. Для DB-портов без
+    ``get_self_reply_facts`` пробуем расширенный ``get_dream_candidates
+    (statuses=...)``, затем прямой read-only SQL по ``db.db`` (если порт его
+    предоставляет) и только потом прежний confirmed-путь."""
+    now = _now_ts() if now is None else int(now)
+    since_ts = now - _PERSONA_SELF_LOOKBACK_DAYS * 86400
+    loader = getattr(db, "get_self_reply_facts", None)
+    if callable(loader):
+        return await loader(chat_id, now, since_ts=since_ts, limit=limit)
+    getter = getattr(db, "get_dream_candidates", None)
+    if callable(getter):
+        try:
+            import inspect
+            params = list(inspect.signature(getter).parameters.values())
+            supports_statuses = any(
+                p.name == "statuses" or p.kind == p.VAR_KEYWORD
+                for p in params)
+        except Exception:
+            supports_statuses = False
+        if supports_statuses:
+            return await getter(
+                chat_id, now, origins=("bot_self_reply",),
+                since_ts=since_ts, limit=limit,
+                statuses=("confirmed", "tentative"))
+    raw_db = getattr(db, "db", None)
+    if raw_db is not None and hasattr(raw_db, "execute"):
+        try:
+            cursor = await raw_db.execute(
+                "SELECT id, fact, origin, created_at, message_timestamp, "
+                "importance, weight FROM graph_facts "
+                "WHERE chat_id = ? AND kind = 'fact' "
+                "AND status IN ('confirmed', 'tentative') "
+                "AND origin = 'bot_self_reply' "
+                "AND (expires_at IS NULL OR expires_at > ?) "
+                "ORDER BY id ASC LIMIT ?",
+                (int(chat_id), now, int(limit)))
+            rows = await cursor.fetchall()
+            out = []
+            for row in rows:
+                try:
+                    out.append(dict(row))
+                except Exception:
+                    out.append(row)
+            return out
+        except Exception:
+            pass
+    if callable(getter):
+        return await getter(
+            chat_id, now, origins=("bot_self_reply",),
+            since_ts=since_ts, limit=limit)
+    return []
+
+
+async def _cap_candidate_chats_by_budget(chats: list, max_chats: int) -> list:
+    """Применить per-run cap чатов только к чатам с effective budgets ON.
+
+    Чаты с effective budgets OFF (включая chat override OFF при global ON)
+    не выпадают из-за счётчика owner-enabled чатов; порядок кандидатов
+    сохраняется."""
+    if not chats:
+        return []
+    limit = max(1, int(max_chats))
+    out: list = []
+    on_seen = 0
+    for chat in chats:
+        cid = int(chat["chat_id"])
+        if await budget_gate.budgets_enabled(cid):
+            if on_seen >= limit:
+                continue
+            on_seen += 1
+        out.append(chat)
+    return out
 
 logger = logging.getLogger(__name__)
 
@@ -216,11 +319,10 @@ _CLUSTER_STATE_WINDOW = 1000      # bounded: последние строки а�
 
 
 def _cluster_source_ids(cluster: list) -> list[int]:
-    """source_ids кластера ровно в том виде, какой пишет дистилляция
-    (хронологический порядок order_dream_rows с капой user-блока) —
-    отпечаток сопоставим со строками memory_dream_log 1:1."""
+    """Полные source_ids кластера в хронологическом порядке (без капы
+    user-блока): отпечаток exactly-once и аудит не теряют факты >25."""
     return [int(r["id"]) for r in order_dream_rows(
-        [dict(r) for r in cluster], max_facts=_DREAM_MAX_USER_FACTS)]
+        [dict(r) for r in cluster], max_facts=None)]
 
 
 def _cluster_key(source_ids: list[int]) -> str:
@@ -845,6 +947,9 @@ class DreamWorker:
             chats = [{"chat_id": int(only_chat), "new_count": 0,
                       "max_fact_id": 0}]
         else:
+            max_chats = int(self._key(
+                "max_chats_per_run",
+                settings.DREAM_MAX_CHATS_PER_RUN) or 10)
             chats = await self.db.get_dream_candidate_chats(
                 now,
                 origins=_DREAM_SOURCE_ORIGINS,
@@ -854,12 +959,11 @@ class DreamWorker:
                 min_new_facts=int(self._key(
                     "min_new_facts_per_chat",
                     settings.DREAM_MIN_NEW_FACTS_PER_CHAT) or 5),
-                max_chats=int(self._key(
-                    "max_chats_per_run",
-                    settings.DREAM_MAX_CHATS_PER_RUN) or 10),
+                max_chats=None,
                 quiet_after_ts=now - int(self._key(
                     "quiet_check_minutes",
                     settings.DREAM_QUIET_CHECK_MINUTES) or 30) * 60)
+            chats = await _cap_candidate_chats_by_budget(chats, max_chats)
         # F3/T-1435: запоминаем чаты прогона — хук after_sleep запустит по ним
         # глубокий сон сразу после завершения обычного (spec §3).
         self._last_chat_ids = [int(c["chat_id"]) for c in chats]
@@ -918,6 +1022,38 @@ class DreamWorker:
             logger.debug("[dream] chat skipped (dream off) | chat_id=%s",
                          chat_id)
             return out
+        # Раунд 10 (F-10 §6): тяжёлый гейт dream — kill-switch
+        # (chat gates[dream] → глобальный флаг → False). Проверяется ДО
+        # отбора/записи run-строки: отключённый чат не выдаёт фиктивный
+        # «run ok» и не маскируется под budget_skip (origin диагностики —
+        # собственный статус gate_disabled). ФИКС R5: ручной run_once
+        # обходит kill-switch с аудитом gate_override.
+        run_at = now
+        try:
+            from services.feature_gates import gates_enabled
+            # F7: явный gates[dream] — kill-switch; иначе fallback — уже
+            # разрешённый per-chat memory.dream_enabled (chat → global).
+            gate_ok = await gates_enabled(chat_id, "dream", fallback=enabled)
+            if not gate_ok and not manual:
+                logger.warning(
+                    "[dream] WARNING skip: gate dream disabled | chat_id=%s",
+                    chat_id)
+                await self.db.log_dream_event(
+                    chat_id, run_at, kind="skipped", status="gate_disabled")
+                return out
+            if not gate_ok and manual:
+                # F2 (ADR-1018-2 D2, spec §4.2, T-1715/T-1767): ручной запуск
+                # обходит kill-switch БЕЗУСЛОВНО — базовая логика без
+                # фича-флагов. Аудит — существующая memory_dream_log
+                # (status='gate_override' — строка, не каталог; Δ=0, R17-safe).
+                logger.warning(
+                    "[dream] manual override: gate dream | chat_id=%s",
+                    chat_id)
+                await self.db.log_dream_event(
+                    chat_id, run_at, kind="skipped", status="gate_override")
+        except Exception:
+            logger.warning("[dream] gate check failed — fail-open | "
+                           "chat_id=%s", chat_id, exc_info=True)
         try:
             rows = await self._candidates(chat_id, now)
         except Exception:
@@ -982,12 +1118,18 @@ class DreamWorker:
                     if k not in done_keys]
         ranked = ([(cl, k) for cl, k in eligible if k in pending_set]
                   + [(cl, k) for cl, k in eligible if k not in pending_set])
+        budgets_on = await budget_gate.budgets_enabled(chat_id)
         max_clusters = int(await self._key_for(
             chat_id, "max_clusters_per_run",
             settings.DREAM_MAX_CLUSTERS_PER_RUN) or 5)
-        top = ranked[:max_clusters]
-        leftover = ranked[max_clusters:]
-        run_at = now
+        if budgets_on:
+            top = ranked[:max_clusters]
+            leftover = ranked[max_clusters:]
+        else:
+            # Effective budgets OFF: искусственный per-run cap кластеров не
+            # дробит работу; D09 exactly-once/watermark-guard сохраняются.
+            top = ranked
+            leftover = []
         await self.db.log_dream_event(chat_id, run_at, kind="run",
                                       status="ok")
         # F3 (spec §5): пре-гейт-диагностика — «Max importance» = макс. Σ
@@ -1018,36 +1160,6 @@ class DreamWorker:
             "[Sleep] Chunks: %d, Clusters formed: %d, Max importance: %d "
             "-> Passed (threshold %d)",
             len(rows), len(clusters), max_importance, sum_min)
-        # Раунд 10 (F-10 §6): тяжёлый гейт dream — kill-switch
-        # (chat gates[dream] → глобальный флаг → False); skip-аудит —
-        # memory_dream_log status='budget_skip' (прецедент). ФИКС R5:
-        # гейт применяется и к ручному run_once (F-10 §6 БЕЗ carve-out) —
-        # kill-switch останавливает и ручные запуски.
-        try:
-            from services.feature_gates import gates_enabled
-            # F7: явный gates[dream] — kill-switch; иначе fallback — уже
-            # разрешённый per-chat memory.dream_enabled (chat → global).
-            gate_ok = await gates_enabled(chat_id, "dream", fallback=enabled)
-            if not gate_ok and not manual:
-                logger.warning(
-                    "[dream] WARNING skip: gate dream | chat_id=%s",
-                    chat_id)
-                await self.db.log_dream_event(
-                    chat_id, run_at, kind="skipped", status="budget_skip")
-                return out
-            if not gate_ok and manual:
-                # F2 (ADR-1018-2 D2, spec §4.2, T-1715/T-1767): ручной запуск
-                # обходит kill-switch БЕЗУСЛОВНО — базовая логика без
-                # фича-флагов. Аудит — существующая memory_dream_log
-                # (status='gate_override' — строка, не каталог; Δ=0, R17-safe).
-                logger.warning(
-                    "[dream] manual override: gate dream | chat_id=%s",
-                    chat_id)
-                await self.db.log_dream_event(
-                    chat_id, run_at, kind="skipped", status="gate_override")
-        except Exception:
-            logger.warning("[dream] gate check failed — fail-open | "
-                           "chat_id=%s", chat_id, exc_info=True)
         day_start = _day_start_ts(now, self._tz_name)
         # F7/S10.18-1: суточный расход считается ПО ЧАТУ (chat_id) — per-chat
         # override лимита не должен сравниваться с чужим/общим расходом.
@@ -1083,11 +1195,17 @@ class DreamWorker:
         # (per-chat резолв стабилен на протяжении тика — незачем ходить в БД
         # на каждую итерацию). Расход (distilled_today/tokens_today) растёт
         # внутри цикла и сравнивается с уже разрешёнными лимитами.
-        dist_max = await self._daily_limit_for(
-            chat_id, "distillations_per_day",
-            settings.DREAM_DISTILLATIONS_PER_DAY)
-        tok_max = await self._daily_limit_for(
-            chat_id, "tokens_per_day", settings.DREAM_TOKENS_PER_DAY)
+        # Effective budgets OFF: искусственные суточные лимиты и near-limit
+        # не останавливают полезный тик; расход/аудит продолжают писаться.
+        if budgets_on:
+            dist_max = await self._daily_limit_for(
+                chat_id, "distillations_per_day",
+                settings.DREAM_DISTILLATIONS_PER_DAY)
+            tok_max = await self._daily_limit_for(
+                chat_id, "tokens_per_day", settings.DREAM_TOKENS_PER_DAY)
+        else:
+            dist_max = 0
+            tok_max = 0
         for cluster_id, (cluster, cluster_key) in enumerate(top, 1):
             if not manual and not await self._window_open_for(chat_id, now):
                 # §3.4.2/D-5: вне окна — только отбор/кластеризация,
@@ -1104,7 +1222,7 @@ class DreamWorker:
             # суточные бюджеты (§3.4.4) — стоп тика заранее (per-chat);
             # manual их игнорирует (см. budget_override выше). Лимиты уже
             # разрешены ДО цикла (D8/T-1771) — здесь только сравнение.
-            if not manual:
+            if not manual and budgets_on:
                 reason = None
                 if dist_max and distilled_today >= dist_max:
                     reason = "distillations"
@@ -1309,7 +1427,10 @@ class DreamWorker:
     async def _budget_reason_for(self, chat_id: int, distilled_today: int,
                                  tokens_today: int) -> str | None:
         """Суточные бюджеты §3.4.4 (per-chat): дистилляции/токены. None —
-        можно работать."""
+        можно работать. Effective budgets OFF → бюджета нет (и ручной
+        запуск не пишет ложный budget_override)."""
+        if not await budget_gate.budgets_enabled(chat_id):
+            return None
         dist_max = await self._daily_limit_for(
             chat_id, "distillations_per_day",
             settings.DREAM_DISTILLATIONS_PER_DAY)
@@ -1332,10 +1453,19 @@ class DreamWorker:
         evidence вне списка — отброс; belief с <2 реальными source_ids НЕ
         пишется. НИКОГДА не бросает (fail-open, NFR-4)."""
         cluster_rows = [dict(r) for r in cluster]
+        budgets_on = await budget_gate.budgets_enabled(chat_id)
         # F1/T-1421 (spec §6): evidence-нумерация user-блока — по позиции в
         # ХРОНОЛОГИЧЕСКОМ порядке (тот же порядок, что рендерит build_dream_user).
-        source_ids = [int(r["id"]) for r in order_dream_rows(
-            cluster_rows, max_facts=_DREAM_MAX_USER_FACTS)]
+        # Аудит/source_ids кластера — ВСЕ факты (без потери >25); компактный
+        # user-блок при effective budgets ON ограничен _DREAM_MAX_USER_FACTS,
+        # при OFF — полный набор фактов кластера.
+        ordered_all = order_dream_rows(cluster_rows, max_facts=None)
+        source_ids = [int(r["id"]) for r in ordered_all]
+        prompt_max_facts = (
+            _DREAM_MAX_USER_FACTS if budgets_on else None)
+        prompt_fact_ids = [
+            int(r["id"]) for r in order_dream_rows(
+                cluster_rows, max_facts=prompt_max_facts)]
         # F2/T-1428 (spec §4.3, Сон-Реаниматор): ДО LLM-синтеза сверяем
         # кластер свежих фактов с архивом чата; сильное совпадение → синтез
         # отменяется (экономия), старый belief воскрешается с новой датой.
@@ -1351,7 +1481,7 @@ class DreamWorker:
             if reanimated:
                 return "unchanged", 0, True
         user_text = build_dream_user(cluster_rows,
-                                     max_facts=_DREAM_MAX_USER_FACTS)
+                                     max_facts=prompt_max_facts)
         prompt_text = DREAM_DISTILL_PROMPT + "\n" + user_text
         messages = [{"role": "system", "content": DREAM_DISTILL_PROMPT},
                     {"role": "user", "content": user_text}]
@@ -1375,7 +1505,7 @@ class DreamWorker:
                 tokens=tokens, status="error")
             return "error", tokens, False
         try:
-            beliefs = parse_distill_answer(raw, source_ids)
+            beliefs = parse_distill_answer(raw, prompt_fact_ids)
         except ValueError:
             # 1 retry (кривой JSON/исключение — §3.4.5)
             raw2, tokens2 = await self._llm_once(messages, prompt_text)
@@ -1387,7 +1517,7 @@ class DreamWorker:
                     tokens=tokens, status="error")
                 return "error", tokens, False
             try:
-                beliefs = parse_distill_answer(raw2, source_ids)
+                beliefs = parse_distill_answer(raw2, prompt_fact_ids)
             except ValueError:
                 await self.db.log_dream_event(
                     chat_id, run_at, kind="error", cluster_id=cluster_id,
@@ -1405,7 +1535,9 @@ class DreamWorker:
             return "unchanged", tokens, True
         by_id = {int(r["id"]): r for r in cluster}
         written = []
-        for belief in beliefs[:_DREAM_MAX_BELIEFS]:
+        target_beliefs = (beliefs[:_DREAM_MAX_BELIEFS]
+                          if budgets_on else beliefs)
+        for belief in target_beliefs:
             sources = [by_id[fid] for fid in belief["evidence"]
                        if fid in by_id]
             if not sources:
@@ -1820,8 +1952,18 @@ class DreamWorker:
         if not eligible:
             return dict(empty)
         if manual and only_chat is None:
-            # R10.18-5: без явной цели — жёсткий кап ручного каскада.
-            eligible = eligible[:_MANUAL_DEEP_CASCADE_MAX]
+            # R10.18-5: без явной цели — кап ручного каскада применяется
+            # только к чатам с effective budgets ON; чаты с budgets OFF
+            # (включая chat override OFF при global ON) не ограничиваются.
+            capped: list[int] = []
+            on_seen = 0
+            for cid in eligible:
+                if await budget_gate.budgets_enabled(int(cid)):
+                    if on_seen >= _MANUAL_DEEP_CASCADE_MAX:
+                        continue
+                    on_seen += 1
+                capped.append(cid)
+            eligible = capped
         return await self._run_deep_all(eligible,
                                         since_ts=self._last_run_started,
                                         manual=manual)
@@ -1936,13 +2078,15 @@ class DreamWorker:
         """R10.18-2: чаты-кандидаты глубокого сна (свежая активность за
         `_DEEP_SLEEP_LOOKBACK_HOURS`); общий путь для `_deep_tick` и
         `_run_deep_all(None)`."""
+        max_chats = int(self._key(
+            "max_chats_per_run", settings.DREAM_MAX_CHATS_PER_RUN) or 10)
         candidates = await self.db.get_dream_candidate_chats(
             now, origins=_DREAM_SOURCE_ORIGINS,
             initial_window_hours=_DEEP_SLEEP_LOOKBACK_HOURS,
             min_new_facts=1,
-            max_chats=int(self._key(
-                "max_chats_per_run",
-                settings.DREAM_MAX_CHATS_PER_RUN) or 10))
+            max_chats=None)
+        candidates = await _cap_candidate_chats_by_budget(
+            candidates, max_chats)
         return [int(c["chat_id"]) for c in candidates]
 
     async def _run_deep_all(self, chat_ids=None, *, since_ts: int | None = None,
@@ -1973,15 +2117,22 @@ class DreamWorker:
                         chat_ids = []
                 stats = {"chats": 0, "paradigms": 0, "ran": 0, "skipped": 0,
                          "traits": 0}
+                on_successes = 0
                 for cid in chat_ids:
+                    cid_int = int(cid)
+                    chat_budgets_on = await budget_gate.budgets_enabled(cid_int)
+                    if not manual and chat_budgets_on and on_successes >= 1:
+                        # Авто-кап «1 успешный прогон» применяется только к
+                        # чатам с effective budgets ON; OFF-чаты идут дальше.
+                        continue
                     try:
                         out = await self._run_deep_once(
-                            int(cid), since_ts=since_ts, manual=manual)
+                            cid_int, since_ts=since_ts, manual=manual)
                     except Exception:
                         logger.warning("[deep_sleep] deep run failed — "
                                        "fail-open | chat_id=%s", cid,
                                        exc_info=True)
-                        _trace_deep(int(cid), "deep", "error",
+                        _trace_deep(cid_int, "deep", "error",
                                     reason="run_exception")
                         out = _deep_result("error")
                     stats["chats"] += 1
@@ -1989,8 +2140,8 @@ class DreamWorker:
                     stats["traits"] += int(out.get("traits") or 0)
                     if out.get("status") in ("ok", "written"):
                         stats["ran"] += 1
-                        if not manual:
-                            break      # авто: 1 успешный прогон за раз
+                        if not manual and chat_budgets_on:
+                            on_successes += 1
                     else:
                         stats["skipped"] += 1
                 return stats
@@ -2097,6 +2248,7 @@ class DreamWorker:
         """Один прогон «Поиска по якорям» + «Моста времени» для чата (spec
         §4). Никогда не бросает (fail-open): ошибка RAG/LLM/записи → skip."""
         now = _now_ts()
+        budgets_on = await budget_gate.budgets_enabled(chat_id)
 
         def _rep(**kw) -> None:
             if report is not None:
@@ -2136,7 +2288,9 @@ class DreamWorker:
         pre_blocked = (resolver_on and gate is not None and gate.blocked
                        and gate.reason in ("deep_sleep_off", "cooldown",
                                            "resource_limit",
-                                           "schedule_outside_window"))
+                                           "schedule_outside_window")
+                       and not (gate.reason == "resource_limit"
+                                and not budgets_on))
         if pre_blocked:
             reason = str(gate.reason)
             status = {"cooldown": "cooldown",
@@ -2158,7 +2312,9 @@ class DreamWorker:
                 # S10.13-2: суточный лимит и cooldown учитывают и неуспешные
                 # попытки (deep_skip), иначе no_anchors/unchanged/duplicate/
                 # error повторялись бы каждый тик/after_sleep.
-                if await self.db.count_deep_attempts(
+                # Effective budgets OFF снимает искусственный суточный cap
+                # попыток; cooldown/анти-наложение остаются.
+                if budgets_on and await self.db.count_deep_attempts(
                         _day_start_ts(now, self._deep_tz_name)) >= 1:
                     _trace_deep(chat_id, "deep", "skip", reason="daily_limit")
                     return _deep_result(_canon_status("daily_limit"))
@@ -2468,10 +2624,12 @@ class DreamWorker:
         max_paradigms = _hot_number(
             "limits.deep_sleep_max_paradigms_per_run",
             settings.DEEP_SLEEP_MAX_PARADIGMS, int)
+        target_paradigms = (paradigms[: max(1, max_paradigms)]
+                            if budgets_on else paradigms)
         written = 0
         write_attempts = 0
         write_errors = 0
-        for item in paradigms[: max(1, max_paradigms)]:
+        for item in target_paradigms:
             anchor_items = item.get("_anchor_items")
             if anchor_items is None:
                 anchor_items = [historical[i - 1] for i in item["anchors"]
@@ -2567,16 +2725,19 @@ class DreamWorker:
     async def _build_deep_packet(self, chat_id: int, now: int,
                                  since_ts: int | None) -> dict:
         """Пакет «Поиска по якорям» (spec §2): свежие beliefs (обычного сна)
-        + выжимка 12ч (свежие graph_facts по importance, до 6000 символов).
-        source_ids — id опор (beliefs + фактов) для `source_ids` парадигмы."""
+        + выжимка 12ч (свежие graph_facts по importance; prompt-excerpt
+        ограничен _DEEP_SLEEP_SUMMARY_MAX_CHARS). source_ids — полный набор id
+        опор (beliefs + фактов) без усечения: при effective budgets OFF
+        выборка фактов/beliefs тоже без искусственного лимита."""
+        budgets_on = await budget_gate.budgets_enabled(chat_id)
         recent_since = now - _DEEP_SLEEP_LOOKBACK_HOURS * 3600
         facts = await self.db.get_dream_candidates(
             chat_id, now, origins=_DREAM_SOURCE_ORIGINS,
-            since_ts=recent_since, limit=200)
+            since_ts=recent_since, limit=(200 if budgets_on else None))
         try:
             rows = await self.db.list_recent_beliefs(
-                chat_id=chat_id, limit=100, status="confirmed",
-                belief_type="belief")
+                chat_id=chat_id, limit=(100 if budgets_on else None),
+                status="confirmed", belief_type="belief")
         except Exception:
             rows = []
         beliefs_since = int(since_ts) if since_ts else recent_since
@@ -2607,7 +2768,7 @@ class DreamWorker:
         source_ids = ([int(b["id"]) for b in fresh]
                       + [int(r["id"]) for r in facts])
         return {"beliefs": fresh, "recent": recent,
-                "source_ids": source_ids[:50]}
+                "source_ids": source_ids}
 
     async def _deep_llm_once(self, messages: list, prompt_text: str):
         """Один вызов выделенной LLM роли history через роутер воркеров
@@ -2637,11 +2798,17 @@ class DreamWorker:
         сейчас» НЕ отклоняется суточным капом и деградацией (безусловный
         приоритет); расход consume всё равно пишется для учёта, но verdict
         не применяется. Без кап-обхода Личность была недостижима при
-        исчерпанном `deep_sleep_tokens_per_day`."""
+        исчерпанном `deep_sleep_tokens_per_day`.
+
+        Effective budgets OFF для чата снимает суточный токен-кап, global-
+        деградацию и enforcement consume; расход пишется в статистику."""
         from services import worker_budget
         cap = _hot_number("limits.deep_sleep_tokens_per_day",
                           settings.DEEP_SLEEP_TOKENS_PER_DAY, int)
         est = worker_budget.estimate_tokens(prompt_text)
+        if not await budget_gate.budgets_enabled(chat_id):
+            await _record_worker_usage(worker_budget, chat_id, est)
+            return True
         day_start = _day_start_ts(_now_ts(), self._deep_tz_name)
         try:
             used = await self.db.sum_dream_log_tokens(day_start, kind="deep_run")
@@ -2662,7 +2829,7 @@ class DreamWorker:
                 "used=%d | cap=%d", chat_id, used, cap)
         try:
             if not await worker_budget.global_degradation_allows(
-                    worker_budget.WORKER_DEEP_SLEEP):
+                    worker_budget.WORKER_DEEP_SLEEP, chat_id=chat_id):
                 if not manual:
                     logger.warning(
                         "[deep_sleep] global budget degradation — skip | "
@@ -2793,10 +2960,11 @@ class DreamWorker:
         )
         now = _now_ts() if now is None else int(now)
         try:
-            self_facts = await self.db.get_dream_candidates(
-                chat_id, now, origins=("bot_self_reply",),
-                since_ts=now - _PERSONA_SELF_LOOKBACK_DAYS * 86400,
-                limit=50)
+            # Self-факты бота пишутся tentative (SPEECH-P0-A2) — читаем их
+            # адресно (confirmed+tentative), иначе развитие личности глохнет
+            # на фильтре confirmed.
+            self_facts = await load_self_facts(self.db, chat_id, now=now,
+                                               limit=50)
         except Exception:
             self_facts = []
         try:
@@ -2894,7 +3062,7 @@ class DreamWorker:
                         fact_refs = tuple(
                             f"fact:{r['id']}" for r in (self_facts or [])
                             if r.get("id") is not None)
-                        for _m in measurements[:20]:
+                        for _m in measurements:
                             _text = str(_m.get("text") or "")
                             _dim = _m.get("dimension")
                             if not _text:

@@ -1,0 +1,5 @@
+# Independent MCP Browser Use checks (own Chromium, not Playwright)
+# executed via MCP browser_exec on dedicated CDP tab; local isolated stand
+# candidate: 9c8c3b0cef549394ef7dd810a56a2fd282f51055
+BROWSER_USE_DONE total=618 passed=617 failed=1
+FAIL 320x640 history all_statuses: panel no overflow: {'left': 8, 'right': 312, 'top': 453.453125, 'bottom': 1815.453125, 'scrollW': 368, 'clientW': 302}

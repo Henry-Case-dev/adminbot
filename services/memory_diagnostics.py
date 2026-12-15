@@ -737,24 +737,41 @@ async def _skip_counts(db, chat_id: int | None) -> dict:
         [_EXTRACT_EVENT, *params])
     dream_rows = await _fetchall(
         db,
-        "SELECT kind, COALESCE(status, '') AS status, COUNT(*) AS c "
+        "SELECT kind, COALESCE(status, '') AS status, "
+        "CASE WHEN kind = 'skipped' AND status = 'budget_skip' "
+        "AND cluster_id IS NULL THEN 'legacy_gate_skip' "
+        "WHEN status = 'budget_skip' THEN 'budget' "
+        "WHEN status = 'gate_disabled' THEN 'gate_disabled' "
+        "ELSE 'other' END AS origin, COUNT(*) AS c "
         "FROM memory_dream_log WHERE kind IN ('skipped', 'deep_skip')"
-        + clause + " GROUP BY kind, status",
+        + clause + " GROUP BY kind, status, origin",
         params)
     unconfirmed = await _fetchone(
         db,
         "SELECT COUNT(*) AS c FROM graph_facts WHERE status = 'unconfirmed'"
         + clause,
         params)
+    skipped_by_status: dict[str, int] = {}
+    by_origin: dict[str, int] = {
+        "budget": 0, "gate_disabled": 0, "legacy_gate_skip": 0, "other": 0}
+    for row in dream_rows:
+        key = f"{row['kind']}:{row['status'] or 'unknown'}"
+        skipped_by_status[key] = skipped_by_status.get(key, 0) + int(row["c"])
+        origin = str(row.get("origin") or "other")
+        by_origin[origin] = by_origin.get(origin, 0) + int(row["c"])
     return {
         "extract_skipped_by_reason": {
             str(row["reason"] or "unknown"): int(row["c"])
             for row in extract_rows
         },
-        "dream_skipped_by_status": {
-            f"{row['kind']}:{row['status'] or 'unknown'}": int(row["c"])
-            for row in dream_rows
-        },
+        "dream_skipped_by_status": skipped_by_status,
+        # Origin diagnóstico: бюджетный пропуск, выключенный фича-гейт и
+        # исторические записи старого кода (gate-скип писался как
+        # budget_skip без cluster_id/source_ids) — разные причины, не один
+        # смешанный счётчик.
+        "dream_budget_skipped": int(by_origin.get("budget", 0)),
+        "dream_gate_disabled_skips": int(by_origin.get("gate_disabled", 0)),
+        "dream_legacy_gate_skips": int(by_origin.get("legacy_gate_skip", 0)),
         "unconfirmed_facts": int(unconfirmed["c"]) if unconfirmed else 0,
     }
 

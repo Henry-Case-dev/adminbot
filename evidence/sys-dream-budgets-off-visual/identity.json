@@ -1,0 +1,55 @@
+{
+  "task": "SYS-DREAM-BUDGETS-OFF-01 non-author visual re-verification",
+  "date_utc": "2026-12-15T20:04:10.934596+00:00",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SYS-DREAM-BUDGETS-OFF-VISUAL",
+  "branch": "evidence/sys-dream-budgets-off-visual",
+  "head_commit": "4bd2402764cdf12a5be5836222e14d537a2fbb90",
+  "head_tree": "97cc3f504ada2a75b3ca8b1970162fe6a72f1a81",
+  "product_candidate": "9c8c3b0cef549394ef7dd810a56a2fd282f51055",
+  "product_candidate_tree": "16e9257973cf46e34ffc24223c849de3a4bc19ac",
+  "base_commit": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
+  "candidate_is_ancestor_of_head": true,
+  "status_short": [
+    "?? evidence/sys-dream-budgets-off-visual/"
+  ],
+  "ui_files": {
+    "web/app.js": {
+      "worktree_sha256": "cd044beab666980b32da07a483457c2c07e0abb2824b739ae7835e3205f9b1d6",
+      "candidate_blob_sha256": "cd044beab666980b32da07a483457c2c07e0abb2824b739ae7835e3205f9b1d6",
+      "match_candidate": true
+    },
+    "web/index.html": {
+      "worktree_sha256": "4fbecb75ae102467ecb5cb614e44eeddeaf9d07d6b709dd0cd88803a25ac881b",
+      "candidate_blob_sha256": "4fbecb75ae102467ecb5cb614e44eeddeaf9d07d6b709dd0cd88803a25ac881b",
+      "match_candidate": true
+    },
+    "web/static/app.css": {
+      "worktree_sha256": "221588c8cf18bcfa3f26f2fdd0abc6ba13103e238ae39c477097d037cd2c246b",
+      "candidate_blob_sha256": "221588c8cf18bcfa3f26f2fdd0abc6ba13103e238ae39c477097d037cd2c246b",
+      "match_candidate": true
+    },
+    "web/api/routes.py": {
+      "worktree_sha256": "a69c0a16bc6df115d8b29f12acf690ab730b7dcaa6e01ad1736a593d3469a889",
+      "candidate_blob_sha256": "a69c0a16bc6df115d8b29f12acf690ab730b7dcaa6e01ad1736a593d3469a889",
+      "match_candidate": true
+    },
+    "services/dream_worker.py": {
+      "worktree_sha256": "3f191fec14f8ba1f5900a4f54c16f69b2b9f80144e5891019608657285f8e342",
+      "candidate_blob_sha256": "3f191fec14f8ba1f5900a4f54c16f69b2b9f80144e5891019608657285f8e342",
+      "match_candidate": true
+    },
+    "services/memory_diagnostics.py": {
+      "worktree_sha256": "a2547e1eeded4e8e28c54a06f5c8789698333612e005c5a86e8409d784c08fca",
+      "candidate_blob_sha256": "a2547e1eeded4e8e28c54a06f5c8789698333612e005c5a86e8409d784c08fca",
+      "match_candidate": true
+    },
+    "services/mca_dream_evidence.py": {
+      "worktree_sha256": "3e42aa048db5262c864025dc54ff2ce6f77485c1349ca2d4ec436717178d8487",
+      "candidate_blob_sha256": "3e42aa048db5262c864025dc54ff2ce6f77485c1349ca2d4ec436717178d8487",
+      "match_candidate": true
+    }
+  },
+  "web_index_css_diff_base_candidate_empty": true,
+  "app_js_diff_base_candidate": "diff --git a/web/app.js b/web/app.js\nindex c60060f41..14a88e45a 100644\n--- a/web/app.js\n+++ b/web/app.js\n@@ -2349,6 +2349,7 @@\n     window_skip: 'вне окна — отложено до окна',\n     budget_skip: 'пропущено: дневной лимит',\n     budget_override: 'ручной запуск поверх лимита',\n+    gate_disabled: 'сон выключен для этого чата',\n     gate_override: 'ручной запуск поверх рубильника',\n     cluster_deferred: 'отложено на следующий прогон (очередь групп)',\n     duplicate: 'все выводы — дубликаты',\n@@ -28554,6 +28555,7 @@\n           no_anchors: 'нет якорей', no_context: 'нет контекста',\n           cooldown: 'кулдаун', daily_limit: 'дневной лимит',\n           budget: 'пропущено по бюджету', budget_skip: 'пропущено по бюджету',\n+          gate_disabled: 'сон выключен для этого чата',\n           unchanged: 'без изменений', empty: 'без изменений',\n           duplicate: 'дубликат', error: 'ошибка', ok: 'ок',\n           written: 'записано', ok2: 'ок',\n@@ -51695,6 +51697,7 @@\n           master_off: 'мастер-рубильник памяти выключен (нужно решение ' +\n             'владельца)',\n           budget_skip: 'дневной бюджет фоновых задач исчерпан',\n+          gate_disabled: 'сон выключен для этого чата',\n           cooldown: 'ещё не прошёл интервал между прогонами',\n           daily_limit: 'суточный лимит прогонов исчерпан',\n           no_anchors: 'недостаточно исторических фактов (нужны минимум 2 ' +\n@@ -51935,6 +51938,7 @@\n           empty: 'пусто (без изменений)',\n           duplicate: 'все кандидаты уже записаны',\n           budget_skip: 'пропущено по бюджету',\n+          gate_disabled: 'сон выключен для этого чата',\n           error: 'техническая ошибка',\n           ok: 'успешно',\n           master_off: 'выключено настройками',\n",
+  "note": "Exact product candidate web/* is served unmodified from the worktree; HEAD 4bd240276 only adds evidence/sys-dream-budgets-off-01/** on top of product candidate 9c8c3b0cef549394ef7dd810a56a2fd282f51055. This visual package adds evidence/sys-dream-budgets-off-visual/** only."
+}

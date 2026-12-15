@@ -1,0 +1,296 @@
+{
+  "captured_at": "2026-12-15T20:06:11.905076+00:00",
+  "candidate": "9c8c3b0cef549394ef7dd810a56a2fd282f51055",
+  "results": {
+    "dream": {
+      "ok": "",
+      "unchanged": "без нового вывода",
+      "error": "ошибка",
+      "window_skip": "вне окна — отложено до окна",
+      "budget_skip": "пропущено: дневной лимит",
+      "budget_override": "ручной запуск поверх лимита",
+      "gate_disabled": "сон выключен для этого чата",
+      "gate_override": "ручной запуск поверх рубильника",
+      "cluster_deferred": "отложено на следующий прогон (очередь групп)",
+      "duplicate": "все выводы — дубликаты",
+      "no_anchors": "мало исторических опор",
+      "cooldown": "слишком рано (cooldown)",
+      "daily_limit": "дневной лимит прогонов",
+      "insufficient_evidence": "мало независимых доказательств",
+      "disabled": "выключено",
+      "some_new_code": "some_new_code"
+    },
+    "empty": {
+      "gate_disabled": "сон выключен для этого чата",
+      "budget_skip": "дневной бюджет фоновых задач исчерпан",
+      "master_off": "мастер-рубильник памяти выключен (нужно решение владельца)",
+      "persona_disabled": "модуль «Личность» выключен для этого чата",
+      "deep_sleep_off": "глубокий сон выключен (flags.deep_sleep_enabled)",
+      "no_self_facts": "за последние 30 дней нет self-фактов — бот ещё не сформировал наблюдений о собственном поведении",
+      "cooldown": "ещё не прошёл интервал между прогонами"
+    },
+    "last": {
+      "gate_disabled": "сон выключен для этого чата",
+      "budget_skip": "пропущено по бюджету",
+      "ok": "успешно",
+      "error": "техническая ошибка",
+      "no_context": "нет контекста в окне",
+      "no_anchors": "нет исторических якорей",
+      "insufficient_evidence": "мало подтверждённых данных",
+      "duplicate": "все кандидаты уже записаны",
+      "empty": "пусто (без изменений)",
+      "master_off": "выключено настройками"
+    },
+    "oversight": {
+      "gate_disabled": "сон выключен для этого чата",
+      "budget_skip": "пропущено по бюджету",
+      "budget": "пропущено по бюджету",
+      "unchanged": "без изменений",
+      "some_new_code": "some_new_code"
+    },
+    "badge_gate": "badge-warn",
+    "badge_budget": "badge-warn"
+  },
+  "checks": [
+    {
+      "name": "dreamStatusLabel(ok)",
+      "ok": true,
+      "got": "",
+      "expected": ""
+    },
+    {
+      "name": "dreamStatusLabel(unchanged)",
+      "ok": true,
+      "got": "без нового вывода",
+      "expected": "без нового вывода"
+    },
+    {
+      "name": "dreamStatusLabel(error)",
+      "ok": true,
+      "got": "ошибка",
+      "expected": "ошибка"
+    },
+    {
+      "name": "dreamStatusLabel(window_skip)",
+      "ok": true,
+      "got": "вне окна — отложено до окна",
+      "expected": "вне окна — отложено до окна"
+    },
+    {
+      "name": "dreamStatusLabel(budget_skip)",
+      "ok": true,
+      "got": "пропущено: дневной лимит",
+      "expected": "пропущено: дневной лимит"
+    },
+    {
+      "name": "dreamStatusLabel(budget_override)",
+      "ok": true,
+      "got": "ручной запуск поверх лимита",
+      "expected": "ручной запуск поверх лимита"
+    },
+    {
+      "name": "dreamStatusLabel(gate_disabled)",
+      "ok": true,
+      "got": "сон выключен для этого чата",
+      "expected": "сон выключен для этого чата"
+    },
+    {
+      "name": "dreamStatusLabel(gate_override)",
+      "ok": true,
+      "got": "ручной запуск поверх рубильника",
+      "expected": "ручной запуск поверх рубильника"
+    },
+    {
+      "name": "dreamStatusLabel(cluster_deferred)",
+      "ok": true,
+      "got": "отложено на следующий прогон (очередь групп)",
+      "expected": "отложено на следующий прогон (очередь групп)"
+    },
+    {
+      "name": "dreamStatusLabel(duplicate)",
+      "ok": true,
+      "got": "все выводы — дубликаты",
+      "expected": "все выводы — дубликаты"
+    },
+    {
+      "name": "dreamStatusLabel(no_anchors)",
+      "ok": true,
+      "got": "мало исторических опор",
+      "expected": "мало исторических опор"
+    },
+    {
+      "name": "dreamStatusLabel(cooldown)",
+      "ok": true,
+      "got": "слишком рано (cooldown)",
+      "expected": "слишком рано (cooldown)"
+    },
+    {
+      "name": "dreamStatusLabel(daily_limit)",
+      "ok": true,
+      "got": "дневной лимит прогонов",
+      "expected": "дневной лимит прогонов"
+    },
+    {
+      "name": "dreamStatusLabel(insufficient_evidence)",
+      "ok": true,
+      "got": "мало независимых доказательств",
+      "expected": "мало независимых доказательств"
+    },
+    {
+      "name": "dreamStatusLabel(disabled)",
+      "ok": true,
+      "got": "выключено",
+      "expected": "выключено"
+    },
+    {
+      "name": "dreamStatusLabel(some_new_code)",
+      "ok": true,
+      "got": "some_new_code",
+      "expected": "some_new_code"
+    },
+    {
+      "name": "emptyReasonLabel(gate_disabled)",
+      "ok": true,
+      "got": "сон выключен для этого чата",
+      "expected": "сон выключен для этого чата"
+    },
+    {
+      "name": "emptyReasonLabel(budget_skip)",
+      "ok": true,
+      "got": "дневной бюджет фоновых задач исчерпан",
+      "expected": "дневной бюджет фоновых задач исчерпан"
+    },
+    {
+      "name": "emptyReasonLabel(master_off)",
+      "ok": true,
+      "got": "мастер-рубильник памяти выключен (нужно решение владельца)",
+      "expected": "мастер-рубильник памяти выключен (нужно решение владельца)"
+    },
+    {
+      "name": "emptyReasonLabel(persona_disabled)",
+      "ok": true,
+      "got": "модуль «Личность» выключен для этого чата",
+      "expected": "модуль «Личность» выключен для этого чата"
+    },
+    {
+      "name": "emptyReasonLabel(deep_sleep_off)",
+      "ok": true,
+      "got": "глубокий сон выключен (flags.deep_sleep_enabled)",
+      "expected": "глубокий сон выключен (flags.deep_sleep_enabled)"
+    },
+    {
+      "name": "emptyReasonLabel(no_self_facts)",
+      "ok": true,
+      "got": "за последние 30 дней нет self-фактов — бот ещё не сформировал наблюдений о собственном поведении",
+      "expected": "за последние 30 дней нет self-фактов — бот ещё не сформировал наблюдений о собственном поведении"
+    },
+    {
+      "name": "emptyReasonLabel(cooldown)",
+      "ok": true,
+      "got": "ещё не прошёл интервал между прогонами",
+      "expected": "ещё не прошёл интервал между прогонами"
+    },
+    {
+      "name": "lastAttemptLabel(gate_disabled)",
+      "ok": true,
+      "got": "сон выключен для этого чата",
+      "expected": "сон выключен для этого чата"
+    },
+    {
+      "name": "lastAttemptLabel(budget_skip)",
+      "ok": true,
+      "got": "пропущено по бюджету",
+      "expected": "пропущено по бюджету"
+    },
+    {
+      "name": "lastAttemptLabel(ok)",
+      "ok": true,
+      "got": "успешно",
+      "expected": "успешно"
+    },
+    {
+      "name": "lastAttemptLabel(error)",
+      "ok": true,
+      "got": "техническая ошибка",
+      "expected": "техническая ошибка"
+    },
+    {
+      "name": "lastAttemptLabel(no_context)",
+      "ok": true,
+      "got": "нет контекста в окне",
+      "expected": "нет контекста в окне"
+    },
+    {
+      "name": "lastAttemptLabel(no_anchors)",
+      "ok": true,
+      "got": "нет исторических якорей",
+      "expected": "нет исторических якорей"
+    },
+    {
+      "name": "lastAttemptLabel(insufficient_evidence)",
+      "ok": true,
+      "got": "мало подтверждённых данных",
+      "expected": "мало подтверждённых данных"
+    },
+    {
+      "name": "lastAttemptLabel(duplicate)",
+      "ok": true,
+      "got": "все кандидаты уже записаны",
+      "expected": "все кандидаты уже записаны"
+    },
+    {
+      "name": "lastAttemptLabel(empty)",
+      "ok": true,
+      "got": "пусто (без изменений)",
+      "expected": "пусто (без изменений)"
+    },
+    {
+      "name": "lastAttemptLabel(master_off)",
+      "ok": true,
+      "got": "выключено настройками",
+      "expected": "выключено настройками"
+    },
+    {
+      "name": "oversightDeepReasonLabel(gate_disabled)",
+      "ok": true,
+      "got": "сон выключен для этого чата",
+      "expected": "сон выключен для этого чата"
+    },
+    {
+      "name": "oversightDeepReasonLabel(budget_skip)",
+      "ok": true,
+      "got": "пропущено по бюджету",
+      "expected": "пропущено по бюджету"
+    },
+    {
+      "name": "oversightDeepReasonLabel(budget)",
+      "ok": true,
+      "got": "пропущено по бюджету",
+      "expected": "пропущено по бюджету"
+    },
+    {
+      "name": "oversightDeepReasonLabel(unchanged)",
+      "ok": true,
+      "got": "без изменений",
+      "expected": "без изменений"
+    },
+    {
+      "name": "oversightDeepReasonLabel(some_new_code)",
+      "ok": true,
+      "got": "some_new_code",
+      "expected": "some_new_code"
+    },
+    {
+      "name": "dreamStatusBadgeClass(gate_disabled)=badge-warn",
+      "ok": true,
+      "got": "badge-warn",
+      "expected": "badge-warn"
+    },
+    {
+      "name": "dreamStatusBadgeClass(budget_skip)=badge-warn",
+      "ok": true,
+      "got": "badge-warn",
+      "expected": "badge-warn"
+    }
+  ]
+}
