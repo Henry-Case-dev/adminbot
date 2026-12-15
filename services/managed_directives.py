@@ -5367,9 +5367,77 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
         return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
     if ctx.chat_id is None:
         return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
-    # SHOP-UNIVERSAL-SCOPE-01: a media delivery is an external chat effect and
-    # must pass the same fresh task-scope gate as a text delivery before any
-    # media resolution or send.
+    try:
+        media_spec = resolve_step_value(step.get("media"), ctx)
+        raw_text = (resolve_step_value(step.get("text"), ctx)
+                    if step.get("text") is not None else "")
+        reply_to = _resolved_int(step.get("reply_to"), ctx)
+    except _RefError as exc:
+        return {"ok": False, "reason": exc.reason}
+    if reply_to is None:
+        reply_to = _int_or_none((ctx.targets or {}).get(
+            "reply_to_message_id"))
+    if isinstance(raw_text, (list, tuple)):
+        raw_text = "\n\n".join(str(item) for item in raw_text
+                               if isinstance(item, str) and item.strip())
+    caption = str(raw_text or "") if str(raw_text or "").strip() else ""
+    # A durable delivery cursor is the exactly-once boundary. Evaluate it
+    # BEFORE the fresh task-scope gate and before media resolution: a step
+    # already confirmed delivered (or one whose send is ambiguous) must keep
+    # its truthful outcome even if an admin revokes the task scope before
+    # recovery. Only a new pending send needs fresh scope authorization.
+    resume_result = getattr(ctx, "resume_result", None)
+    progress = _delivery_progress(resume_result)
+    stored_media_result = (resume_result.get("media_result")
+                           if isinstance(resume_result, Mapping) else None)
+    if progress is not None:
+        progress_asset_id = ""
+        if isinstance(stored_media_result, Mapping):
+            for key in ("artifact_id", "media_asset_id", "artifact"):
+                token = str(stored_media_result.get(key) or "").strip()
+                if token:
+                    progress_asset_id = token
+                    break
+        if not progress_asset_id:
+            for key in ("artifact_id", "media_asset_id", "artifact"):
+                token = str(progress.get(key) or "").strip()
+                if token:
+                    progress_asset_id = token
+                    break
+        if progress.get("in_flight") is not None:
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": {
+                        "artifacts": ([progress_asset_id]
+                                      if progress_asset_id else []),
+                        "media_asset_id": (progress_asset_id or None),
+                        "ok": False, "delivered": False}}
+        if progress_asset_id:
+            stored_signature = _delivery_signature([
+                "media", progress_asset_id, caption, str(reply_to or "")])
+            if str(progress.get("signature") or "") != stored_signature:
+                return {"ok": False, "reason": "delivery_unknown",
+                        "outcome_unknown": True,
+                        "result": {
+                            "artifact_id": progress_asset_id,
+                            "media_asset_id": progress_asset_id,
+                            "ok": False, "delivered": False}}
+        if int(_int_or_none(progress.get("cursor")) or 0) >= 1:
+            if isinstance(stored_media_result, Mapping):
+                result = dict(stored_media_result)
+            else:
+                result = {
+                    "delivered": True, "ok": True,
+                    "message_id": ((progress.get("message_ids") or [None])[-1]),
+                    "message_ids": list(progress.get("message_ids") or []),
+                    "text": caption,
+                    "artifact_id": progress_asset_id or None,
+                    "media_asset_id": progress_asset_id or None,
+                }
+            return {"ok": True, "delivered": True, "result": result}
+    # SHOP-UNIVERSAL-SCOPE-01: a new media delivery is an external chat effect
+    # and must pass the same fresh task-scope gate as a text delivery before
+    # any media resolution or send.
     _is_task_ctx = False
     try:
         from services import task_scope as _task_scope
@@ -5388,20 +5456,6 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
             return {"ok": False, "reason": "scope_unavailable",
                     "delivered": False,
                     "result": {"ok": False, "delivered": False}}
-    try:
-        media_spec = resolve_step_value(step.get("media"), ctx)
-        raw_text = (resolve_step_value(step.get("text"), ctx)
-                    if step.get("text") is not None else "")
-        reply_to = _resolved_int(step.get("reply_to"), ctx)
-    except _RefError as exc:
-        return {"ok": False, "reason": exc.reason}
-    if reply_to is None:
-        reply_to = _int_or_none((ctx.targets or {}).get(
-            "reply_to_message_id"))
-    if isinstance(raw_text, (list, tuple)):
-        raw_text = "\n\n".join(str(item) for item in raw_text
-                               if isinstance(item, str) and item.strip())
-    caption = str(raw_text or "") if str(raw_text or "").strip() else ""
     event_desc = await _event_media_descriptor(ctx, db)
     try:
         artifact = await _media_refs.resolve_deliver_media(
@@ -5421,14 +5475,7 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
         return {"ok": False, "reason": "media_unavailable"}
     signature = _delivery_signature([
         "media", str(artifact.asset_id), caption, str(reply_to or "")])
-    progress = _delivery_progress(getattr(ctx, "resume_result", None))
     if progress is not None:
-        if progress.get("in_flight") is not None:
-            return {"ok": False, "reason": "delivery_unknown",
-                    "outcome_unknown": True,
-                    "result": {"artifacts": [artifact.asset_id],
-                               "media_asset_id": artifact.asset_id,
-                               "ok": False, "delivered": False}}
         if str(progress.get("signature") or "") != signature:
             return {"ok": False, "reason": "delivery_unknown",
                     "outcome_unknown": True,
@@ -5436,10 +5483,8 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
                                "media_asset_id": artifact.asset_id,
                                "ok": False, "delivered": False}}
         if int(_int_or_none(progress.get("cursor")) or 0) >= 1:
-            stored_result = (ctx.resume_result or {}).get("media_result") \
-                if isinstance(ctx.resume_result, Mapping) else None
-            if isinstance(stored_result, Mapping):
-                result = dict(stored_result)
+            if isinstance(stored_media_result, Mapping):
+                result = dict(stored_media_result)
             else:
                 result = {
                     "delivered": True, "ok": True,
@@ -5464,6 +5509,8 @@ async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
             "sent_count": int(payload.get("sent_count", 0)),
             "in_flight": payload.get("in_flight"),
             "message_ids": list(payload.get("message_ids") or []),
+            "artifact_id": artifact.asset_id,
+            "media_asset_id": artifact.asset_id,
             "parts": [{"index": 0,
                        "message_ids": list(payload.get("message_ids") or []),
                        "sent": int(payload.get("sent_count", 0))}],
