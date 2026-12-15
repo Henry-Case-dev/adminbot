@@ -1,0 +1,9 @@
+version_contract OK
+APP_VERSION 2.58.350
+declared_version 2.58.350
+FACTORY_SET_SHA256_12 487057e586e7
+factory_set_fingerprint 487057e586e7
+migration_head 64 steps 64
+SHOP_SCHEMA_VERSION 55
+index_uses_version True
+IDENTITY_VERSION_SCHEMA_OK

@@ -1,0 +1,65 @@
+Known base-identical failures (no candidate-only failures)
+
+1) tests/test_memory_backup.py::TestBackupAndExport::test_subprocess_missing_sqlite_quiet_warning
+   Observed in 350-targeted-combined.txt (1 failed, 890 passed) and
+   disk-retention-extra.txt (1 failed, 115 passed).
+   Environment failure: /usr/bin/sqlite3 exists, so the expected fallback
+   warning is absent. Identical on 2.58.350 base:
+   evidence/epic-lp-release-350-01/checks/base-memory-backup-env.txt.
+
+2) Broad shop/moderation/commercial/owner-free (5 failed, 2751 passed):
+   tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+   tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+   tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+   tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+   tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+   Identical 5 node IDs on 2.58.350 base:
+   evidence/epic-lp-release-350-01/checks/base-moderation-5-failures.txt.
+
+3) Avatar/generation/web suite (15 failed, 423 passed):
+   tests/test_avatars_round1017.py::TestBrotliDecisionDocs::test_docs_record_wontfix_zstd_gzip
+   tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard
+   tests/test_webapp_js_unit.py::test_js_unit_round1021_ui_audit
+   tests/test_webapp_js_unit.py::test_js_unit_round1024_nodeflow
+   tests/test_webapp_js_unit.py::test_js_unit_round1024_image_key
+   tests/test_webapp_js_unit.py::test_js_unit_round1024_dossier_feed
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix7_shell_glass_heartbeat
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix8_shell_aurora
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix9_shell_flex_glass_aurora
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix10_glass_geometry_bg
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_f5_models
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_f6_analytics_memory
+   tests/test_webapp_js_unit.py::test_js_unit_round1025_f7_permsoc_local
+   tests/test_webapp_js_unit.py::test_js_unit_ur_f_inspector_step3
+   tests/test_webapp_parity_smoke.py::TestCatalogParity::test_catalog_total_392
+   Node set diff versus evidence/epic-lp-release-350-01/checks/base-avatar-generation-web-failures.txt: empty.
+
+4) Version/registry/callers (9 failed, 85 passed):
+   tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract
+   tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact
+   tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen
+   tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline
+   tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty
+   tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit
+   tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place
+   tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed
+   tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero
+   Identical to base evidence/epic-lp-release-350-01/checks/base-version-registry-callers.txt.
+
+5) tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
+   (1 failed, 11 passed) identical to base
+   evidence/epic-lp-release-350-01/checks/base-soul1-registry-completeness.txt.
+
+6) Extra legacy budget suite (tests/test_budget_global_toggle_round1024.py)
+   included in agency-new-and-budget-regressions.txt: 4 failed, 157 passed.
+   These failures are pre-existing source drift on cbf7421d0, not from the
+   merge: test file is unchanged; base cbf7421d0 direct_chat_service already
+   passes projection=projection to _render_thread while the stub in the test
+   accepts only 3 args; base param_catalog EXPECTED_REGISTRY_SIZE is 703 while
+   Registry length is 761 (param_catalog unchanged). No product file around
+   these assertions was modified by the integration.
+
+Note: one initial concurrent run of test_direct_chat*.py alongside another
+pytest process showed a timing flake in
+test_queued_turn_uses_message_date_for_clock; the final sequential run in
+direct-chat-suite.txt passed 416/416.
