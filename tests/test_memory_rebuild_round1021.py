@@ -153,8 +153,11 @@ class TestSafetyNet:
             assert len(files) == 1
             payload = json.loads(files[0].read_text(encoding="utf-8").strip())
             assert payload["fact"] == "orphan"
-            # авто-бэкап создан (Backup API) — файл .db непуст
-            backups = list(bak.glob("memory_rebuild_*.db"))
+            # авто-бэкап создан как единый проверенный current snapshot
+            from services import memory_backup as _mb
+            status = _mb.snapshot_status(backup_dir=bak)
+            assert status["manifest"] and status["current_verified"]
+            backups = list(bak.glob("local_database_current.db*"))
             assert backups and backups[0].stat().st_size > 0
         finally:
             await db.close()

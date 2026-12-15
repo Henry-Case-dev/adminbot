@@ -1,5 +1,13 @@
 # Deployment: сервер-sайд retention/cleanup диска (T-4506 → T-4507)
 
+> **Исторический документ (2026-11).** Действующая политика резервного
+> копирования и retention — в
+> [`runbook-disk-retention.md`](runbook-disk-retention.md) (2026-12-15 §8:
+> один проверенный current snapshot Adminbot SQLite; legacy-пулы keep=2 и
+> отдельные pre-deploy/pre-migration копии больше не действуют). Описанные
+> ниже правила T-4506 относятся к отдельному серверному скрипту
+> `tools/disk_retention.py` и не заменяют runtime lifecycle.
+
 Feature: `post-asap4-corrective-pass` · Задача: **T-4506 [@Builder]** (реализация + тесты) →
 **T-4507 [@DevOps]** (установка на прод + первая чистка по disk-audit §9).
 Скрипт: `tools/disk_retention.py` (только stdlib, без импорта приложения).

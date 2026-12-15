@@ -190,12 +190,15 @@ class TestStyleRequestsDdl:
         try:
             cur = await db2.db.execute("PRAGMA user_version")
             assert (await cur.fetchone())[0] == _tail_version()
-            backups = list(tmp_path.glob("pre_migration_*.db"))
-            assert backups, "pre-migration backup не создан"
-            conn = sqlite3.connect(str(backups[-1]))
+            from services import memory_backup as mb
+            assert (tmp_path / "local_database_current.manifest.json").is_file(), \
+                "pre-migration backup не создан"
+            restored = tmp_path / "restored_check.db"
+            info = mb.restore_current_snapshot(restored, backup_dir=tmp_path)
+            conn = sqlite3.connect(str(restored))
             backup_version = conn.execute("PRAGMA user_version").fetchone()[0]
             conn.close()
-            assert backup_version == 25  # read-back копии
+            assert backup_version == 25 == info["user_version"]  # read-back копии
         finally:
             await db2.close()
 

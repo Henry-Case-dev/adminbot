@@ -123,16 +123,22 @@ async def test_kill_switch_off_legacy_path(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_migration_backup_created_and_readable(tmp_path):
-    """SC-03/SC-04: backup `pre_migration_*.db` читается (integrity ok)."""
-    from services.memory_backup import migration_backup
+    """SC-03/SC-04: unified current snapshot is created and readable/verified
+    (restored copy has integrity ok and expected user_version)."""
+    from services import memory_backup as mb
 
     d = DatabaseService(str(tmp_path / "src.db"))
     await d.initialize()
     try:
         target_version = _target_version()
-        target = await migration_backup(d, target_version=target_version)
+        target = await mb.migration_backup(d, target_version=target_version)
         assert target is not None and target.exists()
-        conn = sqlite3.connect(str(target))
+        assert target.name.startswith("local_database_current.db")
+        restored = tmp_path / "restored_check.db"
+        info = mb.restore_current_snapshot(restored, backup_dir=tmp_path)
+        assert info["integrity_check"] == "ok"
+        assert info["user_version"] == target_version
+        conn = sqlite3.connect(str(restored))
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert conn.execute(
             "PRAGMA user_version").fetchone()[0] == target_version
@@ -392,8 +398,9 @@ async def test_fresh_init_failure_on_early_step_recovers(tmp_path, monkeypatch):
 
 # ── L-MCA14-1: ротация pre-migration копий отдельно от daily-бэкапов ────────
 
-def test_prune_migration_backups_keeps_one_and_spares_daily(tmp_path):
-    """L-MCA14-1: `pre_migration_*` ротируются до 1, daily-бэкапы не тронуты."""
+def test_prune_migration_backups_unified_single_copy(tmp_path):
+    """2026-12-15 single-copy policy: legacy migration/daily copies share one
+    pool; only the newest full copy remains."""
     from services.disk_retention import prune_migration_backups
 
     old = tmp_path / "pre_migration_20200101_000000.db"
@@ -404,7 +411,9 @@ def test_prune_migration_backups_keeps_one_and_spares_daily(tmp_path):
     import os
     os.utime(old, (1, 1))
     os.utime(new, (2, 2))
+    os.utime(daily, (3, 3))
     removed = prune_migration_backups(tmp_path, keep=1)
-    assert [p for p in removed] == [str(old)]
-    assert not old.exists()
-    assert new.exists() and daily.exists()   # daily-бэкап не тронут
+    assert set(removed) == {str(old), str(new)}
+    assert daily.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if p.name.startswith(("local_database_", "pre_migration_"))]) == 1

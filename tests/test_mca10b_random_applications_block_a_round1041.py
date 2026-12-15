@@ -446,7 +446,7 @@ async def test_ddl_v30_simulation_from_v29_with_backup(tmp_path):
     """v29→v30 (симуляция прод-апгрейда): непустые эпизоды переживают ALTER;
     backup-guard создаёт pre_migration-копию c read-back (user_version=29);
     повтор — no-op."""
-    from services.memory_backup import _MIGRATION_BACKUP_PREFIX
+    from services import memory_backup as _mb
     path = str(tmp_path / "mca10b_upgrade.db")
     db = DatabaseService(path)
     await db.initialize()
@@ -484,12 +484,15 @@ async def test_ddl_v30_simulation_from_v29_with_backup(tmp_path):
     db2 = DatabaseService(path)
     await db2.initialize()          # backup-guard → v30
     from pathlib import Path as _Path
-    backups = list(_Path(path).parent.glob(f"{_MIGRATION_BACKUP_PREFIX}*.db"))
-    assert backups, "pre_migration backup expected"
-    backup = backups[0]
-    conn = sqlite3.connect(str(backup))
+    backup_dir = _Path(path).parent
+    assert (backup_dir / "local_database_current.manifest.json").is_file(), \
+        "pre_migration backup expected"
+    restored = backup_dir / "restored_v29_check.db"
+    info = _mb.restore_current_snapshot(restored, backup_dir=backup_dir)
+    conn = sqlite3.connect(str(restored))
     try:
         assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 29
+        assert info["user_version"] == 29
         episodes = int(conn.execute(
             "SELECT COUNT(*) FROM mca_episodes").fetchone()[0])
         assert episodes == 1        # данные прод-БД в копии

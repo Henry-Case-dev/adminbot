@@ -1,5 +1,5 @@
-"""Epic 60 (Section 64.3/64.9, T-464): MemoryBackupService — VACUUM INTO-
-бэкап + текстовый экспорт фактов + ротация + ленивый скип."""
+"""Epic 60 + OPS-BACKUP-SINGLE-COPY-01: MemoryBackupService — единый
+проверенный current snapshot + текстовый экспорт фактов + ленивый скип."""
 import asyncio
 import logging
 from dataclasses import replace
@@ -30,7 +30,8 @@ def _patch_settings(monkeypatch, **kwargs):
 
 
 def _backup_files(tmp_path):
-    return sorted(tmp_path.glob("local_database_*.db"))
+    """Canonical current snapshot files (`.db` or compressed `.db.zst`)."""
+    return sorted(tmp_path.glob("local_database_current.db*"))
 
 
 def _export_files(tmp_path):
@@ -51,8 +52,14 @@ class TestBackupAndExport:
         backups = _backup_files(tmp_path)
         exports = _export_files(tmp_path)
         assert len(backups) == 1
-        assert backups[0].name.startswith("local_database_")
+        assert backups[0].name.startswith("local_database_current.db")
         assert backups[0].stat().st_size > 0
+        manifest = tmp_path / "local_database_current.manifest.json"
+        assert manifest.is_file()
+        import json as _json
+        meta = _json.loads(manifest.read_text(encoding="utf-8"))
+        assert meta["status"] == "verified" and meta["filename"] == backups[0].name
+        assert meta["sqlite"]["integrity_check"] == "ok"
 
         assert len(exports) == 1
         text = exports[0].read_text(encoding="utf-8")
@@ -93,9 +100,10 @@ class TestBackupAndExport:
 
         backups = _backup_files(tmp_path)
         exports = _export_files(tmp_path)
-        assert len(backups) == 1        # строго 1 (политика UPD3 №5)
+        assert len(backups) == 1        # строго 1 current snapshot
         assert len(exports) == 1
-        assert backups[0].name.startswith("local_database_")
+        assert backups[0].name.startswith("local_database_current.db")
+        assert not list(tmp_path.glob("local_database_20260*.db"))
 
     @pytest.mark.asyncio
     async def test_rotation_hot_key_override_ignored(self, db, tmp_path,
@@ -118,23 +126,25 @@ class TestBackupAndExport:
         assert len(_export_files(tmp_path)) == 1
 
     @pytest.mark.asyncio
-    async def test_vacuum_into_failure_falls_back_to_subprocess(
+    async def test_in_memory_snapshot_failure_preserves_old_copy(
             self, db, tmp_path, monkeypatch):
+        """Failed new snapshot creation never removes/overwrites the previous
+        verified copy; error propagates (no silent fictitious success)."""
         _patch_settings(monkeypatch, MEMORY_BACKUP_DIR=str(tmp_path))
         await db.insert_graph_fact(-100, "факт", "search_fact", None)
         service = MemoryBackupService(db)
-        service._backup_subprocess = AsyncMock()
-
-        real_execute = db.db.execute
-
-        async def guarded_execute(sql, params=()):
-            if "VACUUM INTO" in str(sql):
-                raise Exception("old sqlite: no VACUUM INTO")
-            return await real_execute(sql, params)
-
-        db.db.execute = guarded_execute
         await service.backup_and_export()
-        assert service._backup_subprocess.await_count == 1
+        old_manifest = (tmp_path / "local_database_current.manifest.json").read_text(encoding="utf-8")
+        old_files = [p.name for p in _backup_files(tmp_path)]
+
+        async def _boom(*args, **kwargs):
+            raise RuntimeError("vacuum failed")
+        import services.memory_backup as _mb
+        monkeypatch.setattr(_mb, "ensure_current_snapshot", _boom)
+        with pytest.raises(RuntimeError, match="vacuum failed"):
+            await service.backup_and_export()
+        assert (tmp_path / "local_database_current.manifest.json").read_text(encoding="utf-8") == old_manifest
+        assert [p.name for p in _backup_files(tmp_path)] == old_files
 
     @pytest.mark.asyncio
     async def test_subprocess_missing_sqlite_quiet_warning(self, db, tmp_path,
@@ -145,7 +155,8 @@ class TestBackupAndExport:
         with caplog.at_level(logging.WARNING):
             await service._backup_subprocess(tmp_path / "x.db")
         assert any(("sqlite3 CLI not found" in r.message or
-                    "subprocess backup failed" in r.message)
+                    "subprocess backup failed" in r.message or
+                    "backup skipped" in r.message)
                    for r in caplog.records)
 
     def test_parse_hour_invalid_falls_back(self, caplog):
@@ -176,13 +187,15 @@ class TestMigrationBackupLocationAndPool:
         finally:
             await d.close()
         assert target is not None and target.parent == backup_dir
+        assert target.name.startswith("local_database_current.db")
         assert not list(live.parent.glob("pre_migration_*.db"))
+        assert (backup_dir / "local_database_current.manifest.json").is_file()
 
     @pytest.mark.asyncio
-    async def test_migration_backup_immediately_enforces_combined_pool(
+    async def test_migration_backup_enforces_single_current_snapshot(
             self, tmp_path, monkeypatch):
-        """Новая pre_migration-копия сразу подрезает общий rollback-пул до 2
-        новейших, не дожидаясь ручного/ежедневного cleanup."""
+        """A new migration snapshot atomically replaces legacy daily/deploy
+        copies; after verification only one current full copy remains."""
         import os
         import time
         live = tmp_path / "app" / "local_database.db"
@@ -208,7 +221,10 @@ class TestMigrationBackupLocationAndPool:
         finally:
             await d.close()
         assert target is not None and target.exists()
-        assert not old.exists()
-        assert mid.exists() and target.exists() and daily.exists()
-        remaining = sorted(p.name for p in backup_dir.glob("pre_*.db"))
-        assert len(remaining) == 2
+        assert target.name.startswith("local_database_current.db")
+        assert not old.exists() and not mid.exists() and not daily.exists()
+        full = [p for p in backup_dir.iterdir()
+                if mb._is_full_backup_name(p.name)]
+        assert len(full) == 1 and full[0] == target
+        manifest = backup_dir / "local_database_current.manifest.json"
+        assert manifest.is_file()

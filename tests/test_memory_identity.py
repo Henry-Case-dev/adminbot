@@ -316,7 +316,7 @@ def test_migration_v43_upgrades_v42_database_on_disk(tmp_path):
             "SELECT name FROM schema_migrations WHERE version = 44"))
         assert [row["name"] for row in loop.run_until_complete(
             cursor.fetchall())] == [mcomm.COMMUNITIES_MIGRATION_STEP_NAME]
-        assert list(tmp_path.glob("pre_migration_*.db")), \
+        assert (Path(tmp_path) / "local_database_current.manifest.json").is_file(), \
             "backup-guard до миграции не сработал"
         book_after = counts_after["schema_migrations"]
     finally:

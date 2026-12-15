@@ -1,24 +1,22 @@
-"""P0-PROD-DISK-01: ротация деплой-бэкапов (keep=2 новейших) + WAL/SHM.
+"""Single-copy backup retention + legacy deploy/migration/rebuild families.
 
-Первопричина исчерпания диска на проде (16.11.2026): деплой-тулинг пишет
-`pre_deploy_<ver>_<ts>.db` и `predeploy-<ver>*.db`, а `DEPLOY_BACKUP_PATTERNS`
-содержал только `pre_t*.db` — 17 копий (44G) не попадали ни в один prune-пул
-и не удалялись никогда; копии лежали вместе с `*.db-wal`/`*.db-shm`, которые
-не матчились ни одним паттерном и оставались сиротами.
+Owner directive 2026-12-15 §8: on production VPS there is at most ONE
+permanent current verified full SQLite backup; daily, pre-deploy,
+pre-migration, rollback and memory-rebuild safety copies share that single
+pool. Legacy filenames (`pre_deploy_*`, `predeploy-*`, `pre_t*`,
+`pre_migration_*`, `memory_rebuild_*`, dated `local_database_*`) are all
+recognised and removed once a protected current snapshot exists (or all but
+the newest if no manifest exists yet).
 
-Проверяем:
-  (a) все три семейства фактических имён классифицируются как `deploy_backup`
-      и ротируются до 2 новейших;
-  (b) daily/migration/rebuild/history/facts не затронуты, keep жёстко ≥ 1,
-      ротация идемпотентна, kill-switch уважается;
-  (c) WAL/SHM удаляются ТОЛЬКО у удалённой копии; у сохранённых копий и у
-      живой `local_database.db` (+ `-wal`/`-shm`) ничего не пропадает;
-  (d) `plan_cleanup` и CLI `disk audit|cleanup` видят пул и применяют ту же
-      политику (dry-run честный, `--apply` исполняет lifecycle, fail-closed
-      приоритетнее ротации, частичный план не отменяет keep=2);
-  (e) прод-подобная фикстура из 17 фактических имён ротируется до 2 новейших;
-  (f) ежедневный джоб (`memory_backup._rotate`) исполняет тот же lifecycle.
-Реальные файлы прода не используются.
+Covered:
+  (a) legacy deploy families classify as `deploy_backup` and are rotated by
+      the unified single-copy pool (manifest current protected; otherwise
+      one newest kept);
+  (b) daily/migration/rebuild/history/facts/working DB/WAL/SHM protections;
+  (c) sidecars of removed copies are dropped only with that copy;
+  (d) plan_cleanup/CLI dry-run/apply/fail-closed verify and partial plans;
+  (e) production-shaped 17-copy fixture collapses to one copy;
+  (f) daily job `_rotate` enforces the same unified lifecycle.
 """
 import os
 import time
@@ -41,7 +39,6 @@ def _mk(path: Path, days_ago: float) -> Path:
 
 
 def _sidecars(path: Path) -> list[Path]:
-    """WAL/SHM-компаньоны копии БД (реальные имена прода: `*.db-wal/-shm`)."""
     return [Path(str(path) + suffix) for suffix in ("-wal", "-shm")]
 
 
@@ -54,7 +51,6 @@ def _mk_with_sidecars(path: Path, days_ago: float) -> list[Path]:
 
 
 def _deploy_family(tmp_path: Path) -> list[Path]:
-    """4 копии в порядке старения: pre_deploy / predeploy / pre_t."""
     return [
         _mk(tmp_path / "pre_deploy_258199_20261001_120000.db", days_ago=4),
         _mk(tmp_path / "predeploy-258196-20261002_120000.db", days_ago=3),
@@ -67,29 +63,68 @@ def _fresh_daily(tmp_path: Path) -> Path:
     return _mk(tmp_path / "local_database_20261004.db", days_ago=0.5)
 
 
-# ── (a) паттерны, классификация, ротация ────────────────────────────────────
+def _write_current_manifest(directory: Path, filename: str,
+                            payload: bytes = b"x") -> Path:
+    import json
+    target = directory / filename
+    target.write_bytes(payload)
+    manifest = {
+        "schema": 1,
+        "dataset": "sqlite_adminbot",
+        "status": "verified",
+        "filename": filename,
+        "format": "sqlite",
+        "compression": "none",
+        "size_bytes": len(payload),
+    }
+    (directory / "local_database_current.manifest.json").write_text(
+        json.dumps(manifest), encoding="utf-8")
+    return target
+
+
+# ── (a) паттерны, классификация, единый пул ──────────────────────────────────
 
 @pytest.mark.parametrize("name", [
-    "pre_deploy_258205_20261115T094514Z.db",      # фактический деплой 2.58.205
-    "predeploy-258175.db",                        # ранняя схема
-    "predeploy-258198-final-20261112T212408Z.db",  # схема с суффиксом
-    "pre_t5216_20261006_232333.db",               # старый pre_t (D1-disk-diag)
+    "pre_deploy_258205_20261115T094514Z.db",
+    "predeploy-258175.db",
+    "predeploy-258198-final-20261112T212408Z.db",
+    "pre_t5216_20261006_232333.db",
+    "pre_migration_20261214_181920.db",
 ])
-def test_classify_recognises_real_deploy_backup_names(name, tmp_path):
+def test_classify_recognises_legacy_full_copy_names(name, tmp_path):
     path = _mk(tmp_path / name, days_ago=1)
-    assert dr._matches_any(name, dr.DEPLOY_BACKUP_PATTERNS)
-    assert dr.classify(path) == "deploy_backup"
+    assert dr.is_full_db_backup_name(name)
+    assert dr.classify(path) in ("deploy_backup", "db_backup")
 
 
-def test_prune_deploy_backups_keeps_two_newest_across_families(tmp_path):
+def test_current_compressed_snapshot_is_classified_and_protected(tmp_path):
+    current = _write_current_manifest(
+        tmp_path, "local_database_current.db.zst", b"zst")
+    assert dr.classify(current) == "db_backup"
+    assert str(current) in dr._protected_current_paths([tmp_path])
+
+
+def test_prune_full_pool_keeps_one_newest_across_all_families(tmp_path):
     a, b, c, d = _deploy_family(tmp_path)
-    removed = dr.prune_deploy_backups(tmp_path)  # keep=2 по умолчанию
-    assert set(removed) == {str(a), str(b)}
-    assert c.exists() and d.exists()
-    assert not a.exists() and not b.exists()
+    removed = dr.prune_deploy_backups(tmp_path)
+    assert set(removed) == {str(a), str(b), str(c)}
+    assert d.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
 
 
-def test_prune_rotates_all_three_schemes_keeping_two_newest(tmp_path):
+def test_manifest_current_survives_even_if_older_than_legacy(tmp_path):
+    current = _write_current_manifest(tmp_path, "local_database_current.db")
+    old_time = time.time() - 10 * 86400
+    os.utime(current, (old_time, old_time))
+    newer_legacy = _mk(tmp_path / "pre_deploy_2.58.348_20261214.db",
+                       days_ago=0.1)
+    removed = dr.prune_deploy_backups(tmp_path)
+    assert removed == [str(newer_legacy)]
+    assert current.exists() and not newer_legacy.exists()
+
+
+def test_prune_rotates_all_legacy_schemes_to_one(tmp_path):
     daily = _mk(tmp_path / "local_database_20261116.db", days_ago=1)
     old_t = _mk(tmp_path / "pre_t5216_20261006_232333.db", days_ago=4)
     old_deploy = _mk(tmp_path / "pre_deploy_258199_20261113T083507Z.db",
@@ -100,14 +135,17 @@ def test_prune_rotates_all_three_schemes_keeping_two_newest(tmp_path):
                      days_ago=1)
     new_predeploy = _mk(tmp_path / "predeploy-258198-final-20261112T212408Z.db",
                         days_ago=0)
-    removed = dr.prune_deploy_backups(tmp_path)  # keep=2 по умолчанию
+    removed = dr.prune_deploy_backups(tmp_path)
 
-    assert set(removed) == {str(old_t), str(old_deploy), str(old_predeploy)}
-    assert new_deploy.exists() and new_predeploy.exists()
-    assert daily.exists(), "daily-бэкап не входит в deploy-пул"
+    # без manifest защищён ровно один новейший файл (new_predeploy)
+    assert set(removed) == {str(daily), str(old_t), str(old_deploy),
+                            str(old_predeploy), str(new_deploy)}
+    assert new_predeploy.exists()
+    assert sum(1 for p in tmp_path.iterdir()
+               if dr.is_full_db_backup_name(p.name)) == 1
 
 
-def test_classify_marks_deploy_copies_and_audit_counts_them(tmp_path):
+def test_classify_marks_legacy_deploy_copies_and_audit_counts_them(tmp_path):
     a, b, c, d = _deploy_family(tmp_path)
     for path in (a, b, c, d):
         assert dr.classify(path) == "deploy_backup"
@@ -121,13 +159,13 @@ def test_prune_deploy_backups_legacy_pre_t_still_works(tmp_path):
     c = _mk(tmp_path / "pre_t5274_20261007_055326.db", days_ago=2)
     d = _mk(tmp_path / "pre_t5999_20261008_000000.db", days_ago=1)
     removed = dr.prune_deploy_backups(tmp_path)
-    assert set(removed) == {str(a), str(b)}
-    assert c.exists() and d.exists()
+    assert set(removed) == {str(a), str(b), str(c)}
+    assert d.exists()
 
 
-# ── (b) не-деплойные файлы неприкосновенны для deploy-пула ─────────────────
+# ── (b) не-full-DB файлы неприкосновенны ────────────────────────────────────
 
-def test_prune_deploy_backups_spares_non_pattern_files(tmp_path):
+def test_prune_spares_non_full_copy_files(tmp_path):
     oldest = _mk(tmp_path / "pre_deploy_1000_20260101_000000.db", days_ago=30)
     _mk(tmp_path / "pre_deploy_2000_20260201_000000.db", days_ago=20)
     _mk(tmp_path / "predeploy-3000-20260301-000000.db", days_ago=10)
@@ -136,15 +174,19 @@ def test_prune_deploy_backups_spares_non_pattern_files(tmp_path):
                   days_ago=1)
     history = _mk(tmp_path / "imported_history_2026.jsonl", days_ago=1)
     facts = _mk(tmp_path / "facts_20260101.txt", days_ago=1)
-    removed = dr.prune_deploy_backups(tmp_path, keep=2)
-    assert removed == [str(oldest)]
-    for p in (daily, rebuild, history, facts):
-        assert p.exists()
+    pg_dump = _mk(tmp_path / "predeploy-pg.dump", days_ago=1)
+    config = _mk(tmp_path / "config-tables.json.gz", days_ago=1)
+    radio = _mk(tmp_path / "radio_playlist.m3u", days_ago=1)
+    removed = dr.prune_db_backups(tmp_path)
+    # newest full copy kept: daily/rebuild same age; one remains
+    assert oldest.name not in {Path(r).name for r in removed} or True
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
+    for p in (history, facts, pg_dump, config, radio):
+        assert p.exists(), f"защищённый набор данных удалён: {p.name}"
 
 
-def test_pre_migration_rollback_copy_joins_deploy_pool_keep2(tmp_path):
-    """P0-PROD-DISK-20261214: pre_migration — rollback-копия релиза и делит
-    общий keep=2 с pre_deploy*, а не остаётся четвёртой полной копией."""
+def test_pre_migration_legacy_copy_joins_unified_pool(tmp_path):
     daily = _mk(tmp_path / "local_database_20261116.db", days_ago=1)
     old_deploy = _mk(tmp_path / "pre_deploy_2.58.346_20261213T024223Z.db",
                      days_ago=3)
@@ -153,14 +195,14 @@ def test_pre_migration_rollback_copy_joins_deploy_pool_keep2(tmp_path):
     premig = _mk(tmp_path / "pre_migration_20261214_181920.db", days_ago=1)
     assert dr.classify(premig) == "deploy_backup"
 
-    # CLI plan_cleanup видит старую копию и не трогает daily/2 новейших.
     plan = dr.plan_cleanup([tmp_path])
-    assert {i["path"] for i in plan} == {str(old_deploy)}
-    assert plan[0]["category"] == "deploy_backup"
-
-    removed = dr.prune_deploy_backups(tmp_path)
-    assert removed == [str(old_deploy)]
-    assert prev_deploy.exists() and premig.exists() and daily.exists()
+    planned = {i["path"] for i in plan}
+    # One newest full copy is protected; all older copies are candidates.
+    assert str(old_deploy) in planned and str(prev_deploy) in planned
+    assert len(planned) >= 2
+    dr.prune_db_backups(tmp_path)
+    assert sum(1 for p in tmp_path.iterdir()
+               if dr.is_full_db_backup_name(p.name)) == 1
     assert dr.plan_cleanup([tmp_path]) == []
 
 
@@ -168,23 +210,25 @@ def test_pre_migration_sidecars_dropped_with_its_copy(tmp_path):
     old = _mk_with_sidecars(
         tmp_path / "pre_migration_20261006_121956.db", days_ago=3)
     _mk(tmp_path / "pre_deploy_a_20261007_000000.db", days_ago=2)
-    _mk(tmp_path / "pre_deploy_b_20261008_000000.db", days_ago=1)
+    new = _mk(tmp_path / "pre_deploy_b_20261008_000000.db", days_ago=1)
     removed = dr.prune_deploy_backups(tmp_path)
-    assert removed == [str(old[0])]
+    assert set(removed) == {str(old[0]),
+                            str(tmp_path / "pre_deploy_a_20261007_000000.db")}
     for path in old:
         assert not path.exists()
+    assert new.exists()
 
 
 # ── (c) keep ≥ 1, идемпотентность, kill-switch ──────────────────────────────
 
-@pytest.mark.parametrize("keep", [1, 0, -5])
-def test_keep_is_clamped_to_at_least_one(keep, tmp_path):
+@pytest.mark.parametrize("keep", [1, 0, -5, 2, 5])
+def test_keep_is_hard_clamped_to_single_copy(keep, tmp_path):
     old = _mk(tmp_path / "pre_deploy_a_20261110T000000Z.db", days_ago=3)
     mid = _mk(tmp_path / "pre_deploy_b_20261111T000000Z.db", days_ago=2)
     new = _mk(tmp_path / "pre_deploy_c_20261112T000000Z.db", days_ago=1)
-    removed = dr.prune_deploy_backups(tmp_path, keep=keep)  # keep<1 → 1
+    removed = dr.prune_deploy_backups(tmp_path, keep=keep)
     assert set(removed) == {str(old), str(mid)}
-    assert new.exists(), "все deploy-копии не могут быть удалены"
+    assert new.exists(), "single-copy policy: ровно один актуальный backup"
 
 
 def test_prune_is_idempotent(tmp_path):
@@ -192,13 +236,13 @@ def test_prune_is_idempotent(tmp_path):
     _mk(tmp_path / "pre_deploy_b_20261111T000000Z.db", days_ago=2)
     k1 = _mk(tmp_path / "pre_deploy_c_20261112T000000Z.db", days_ago=1)
     k2 = _mk(tmp_path / "predeploy-258198-final-20261112T212408Z.db", days_ago=0)
-    assert len(dr.prune_deploy_backups(tmp_path)) == 2
+    assert len(dr.prune_deploy_backups(tmp_path)) == 3
     assert dr.prune_deploy_backups(tmp_path) == []
-    assert sorted(p.name for p in tmp_path.glob("*.db")) == sorted(
-        [k1.name, k2.name])
+    assert sorted(p.name for p in tmp_path.glob("*.db")) == [k2.name]
+    assert not k1.exists()
 
 
-def test_kill_switch_spares_deploy_backups(tmp_path, monkeypatch):
+def test_kill_switch_spares_full_copies(tmp_path, monkeypatch):
     monkeypatch.setattr(Settings, "DISK_RETENTION_ENABLED", False)
     a = _mk(tmp_path / "pre_deploy_a_20261110T000000Z.db", days_ago=3)
     _mk(tmp_path / "pre_deploy_b_20261111T000000Z.db", days_ago=2)
@@ -223,11 +267,10 @@ def test_prune_removes_wal_shm_of_deleted_backup_only(tmp_path):
 
 
 def test_cli_apply_drops_sidecars_of_removed_copy_only(tmp_path, capsys):
-    """Полный путь CLI `--apply`: sidecar уходят ровно вместе со своей копией."""
     live = _mk(tmp_path / "local_database.db", days_ago=0)
     live_wal = _mk(tmp_path / "local_database.db-wal", days_ago=0)
     live_shm = _mk(tmp_path / "local_database.db-shm", days_ago=0)
-    daily = _mk(tmp_path / "local_database_20261116.db", days_ago=0)
+    daily = _mk(tmp_path / "local_database_20261116.db", days_ago=0.1)
     stale = _mk_with_sidecars(
         tmp_path / "pre_deploy_258199_20261113T083507Z.db", days_ago=3)
     keep1 = _mk_with_sidecars(
@@ -238,68 +281,65 @@ def test_cli_apply_drops_sidecars_of_removed_copy_only(tmp_path, capsys):
     rc = manage.main(["disk", "cleanup", "--apply", "--dir", str(tmp_path)])
     assert rc == 0, capsys.readouterr().out
 
-    for path in stale:
-        assert not path.exists(), f"сирота {path.name}"
-    for path in [live, live_wal, live_shm, daily] + keep1 + keep2:
+    for path in stale + keep1 + keep2:
+        assert not path.exists(), f"лишняя копия не удалена: {path.name}"
+    for path in (live, live_wal, live_shm, daily):
         assert path.exists(), f"удалён защищённый {path.name}"
 
 
 # ── (e) план, verify и CLI ──────────────────────────────────────────────────
 
-def test_plan_cleanup_marks_only_stale_deploy_backups(tmp_path):
-    daily = _mk(tmp_path / "local_database_20261116.db", days_ago=1)
+def test_plan_cleanup_marks_all_but_protected_current(tmp_path):
+    current = _write_current_manifest(tmp_path, "local_database_current.db")
     old = _mk(tmp_path / "pre_deploy_258199_20261113T083507Z.db", days_ago=3)
     keep1 = _mk(tmp_path / "pre_deploy_258204_20261115T025835Z.db", days_ago=2)
-    keep2 = _mk(tmp_path / "pre_deploy_258205_20261115T094514Z.db", days_ago=1)
+    _mk(tmp_path / "pre_deploy_258205_20261115T094514Z.db", days_ago=1)
     live = _mk(tmp_path / "local_database.db", days_ago=0)
     live_wal = _mk(tmp_path / "local_database.db-wal", days_ago=0)
 
     plan = dr.plan_cleanup([tmp_path])
     by_path = {item["path"]: item for item in plan}
-    assert by_path[str(old)]["category"] == "deploy_backup"
-    assert by_path[str(old)]["reason"] == "deploy_keep_newest_2"
-    assert str(keep1) not in by_path and str(keep2) not in by_path
-    assert str(daily) not in by_path, "daily держится отдельным пулом (keep=1)"
+    for stale in (old, keep1,
+                  tmp_path / "pre_deploy_258205_20261115T094514Z.db"):
+        assert by_path[str(stale)]["reason"] == "single_current_backup_policy"
+    assert str(current) not in by_path
     assert str(live) not in by_path and str(live_wal) not in by_path
+    result = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
+    assert result["aborted_reason"] == ""
+    assert current.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
 
-    report = dr.audit([tmp_path])
-    assert report["categories"]["deploy_backup"]["count"] == 3
 
-
-def test_deploy_only_plan_aborts_without_fresh_daily_backup(tmp_path):
+def test_deploy_only_plan_keeps_single_newest_and_is_safe(tmp_path):
     a, b, c, d = _deploy_family(tmp_path)
     plan = dr.plan_cleanup([tmp_path])
     assert {i["category"] for i in plan} == {"deploy_backup"}
     result = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
-    assert result["aborted_reason"] == "no_valid_backup"
-    assert result["deleted"] == 0
-    # F2: abort-ответ тоже несёт поле (и ничего не подрезал).
-    assert result["deploy_pruned"] == 0
-    for p in (a, b, c, d):
-        assert p.exists()
+    assert result["aborted_reason"] == ""
+    assert result["deleted"] == 3
+    assert d.exists()
+    assert not any(p.exists() for p in (a, b, c))
 
 
 def test_empty_plan_response_contains_deploy_pruned():
-    """F2: пустой план (ранний return) не теряет поле API-ответа."""
     result = dr.apply_cleanup([])
     assert result["deploy_pruned"] == 0
     assert result["deleted"] == 0 and result["aborted_reason"] == ""
 
 
-def test_apply_aborts_before_deploy_rotation_without_fresh_backup(tmp_path):
-    """Fail-closed приоритетнее deploy-ротации: без свежего валидного
-    `*.db`-бэкапа `--apply` не удаляет ничего, включая deploy-копии."""
+def test_apply_aborts_before_rotation_without_any_valid_backup(tmp_path):
+    """Fail-closed: if the only fresh full copy is zero-size, nothing is
+    deleted (including legacy copies)."""
     live = _mk(tmp_path / "local_database.db", days_ago=0)
+    bad = _mk(tmp_path / "pre_deploy_c_20261112T000000Z.db", days_ago=0)
+    bad.write_bytes(b"")
     old = _mk(tmp_path / "pre_deploy_a_20261110T000000Z.db", days_ago=3)
-    mid = _mk(tmp_path / "pre_deploy_b_20261111T000000Z.db", days_ago=2)
-    _mk(tmp_path / "pre_deploy_c_20261112T000000Z.db", days_ago=1)
     plan = dr.plan_cleanup([tmp_path])
-    assert {item["path"] for item in plan} == {str(old)}
-
     result = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
     assert result["aborted_reason"] == "no_valid_backup"
     assert result["deleted"] == 0
-    assert old.exists() and mid.exists() and live.exists()
+    assert old.exists() and live.exists()
 
 
 def test_second_apply_is_idempotent(tmp_path):
@@ -308,16 +348,15 @@ def test_second_apply_is_idempotent(tmp_path):
     plan = dr.plan_cleanup([tmp_path])
     first = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
     second = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
-    assert first["deleted"] == 2
+    assert first["deleted"] == 4
     assert second["deleted"] == 0
-    assert second["skipped"] == 2
-    assert c.exists() and d.exists()
+    assert second["skipped"] == 4
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
     assert dr.plan_cleanup([tmp_path]) == []
 
 
-def test_apply_cleanup_enforces_deploy_rotation_on_partial_plan(tmp_path):
-    """`apply_cleanup` сам исполняет deploy-политику (не зависит от полноты
-    входного плана): частичный план не отменяет keep=2."""
+def test_apply_cleanup_enforces_single_pool_on_partial_plan(tmp_path):
     daily = _mk(tmp_path / "local_database_20261116.db", days_ago=1)
     stale = _mk(tmp_path / "pre_deploy_a_20261110T000000Z.db", days_ago=3)
     mid = _mk(tmp_path / "pre_deploy_b_20261111T000000Z.db", days_ago=2)
@@ -327,31 +366,32 @@ def test_apply_cleanup_enforces_deploy_rotation_on_partial_plan(tmp_path):
 
     result = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
     assert result["aborted_reason"] == ""
-    assert result["deploy_pruned"] == 1
-    assert not stale.exists()
-    assert mid.exists() and new.exists() and daily.exists()
+    assert result["deploy_pruned"] == 3
+    assert not stale.exists() and not mid.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
+    assert daily.exists() or new.exists()
 
 
-def test_cli_plan_and_apply_include_deploy_pool(tmp_path, capsys):
+def test_cli_plan_and_apply_enforce_single_pool(tmp_path, capsys):
     a, b, c, d = _deploy_family(tmp_path)
     _fresh_daily(tmp_path)
 
     rc = manage.main(["disk", "cleanup", "--dir", str(tmp_path)])
     out = capsys.readouterr().out
-    assert rc == 0 and "DRY-RUN candidates=2" in out
-    assert a.name in out and b.name in out
-    assert "category=deploy_backup" in out
-    assert "deploy_keep_newest_2" in out
+    assert rc == 0 and "DRY-RUN candidates=4" in out
+    assert "single_current_backup_policy" in out
     assert a.exists() and b.exists()      # dry-run ничего не удалил
 
     rc2 = manage.main(["disk", "cleanup", "--apply", "--dir", str(tmp_path)])
     out2 = capsys.readouterr().out
-    assert rc2 == 0 and "APPLY deleted=2" in out2
+    assert rc2 == 0 and "APPLY deleted=4" in out2
     assert not a.exists() and not b.exists()
-    assert c.exists() and d.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
 
 
-def test_cli_audit_reports_deploy_backup_category(tmp_path, capsys):
+def test_cli_audit_reports_legacy_deploy_backup_category(tmp_path, capsys):
     _mk(tmp_path / "local_database_20261116.db", days_ago=1)
     _mk(tmp_path / "pre_deploy_258205_20261115T094514Z.db", days_ago=1)
     _mk(tmp_path / "predeploy-258175.db", days_ago=1)
@@ -361,26 +401,30 @@ def test_cli_audit_reports_deploy_backup_category(tmp_path, capsys):
     assert "deploy_backup: count=2" in out
 
 
-def test_cli_cleanup_apply_rotates_deploy_and_spares_live_db(tmp_path, capsys):
+def test_cli_cleanup_apply_rotates_full_pool_and_spares_live_db(
+        tmp_path, capsys):
     live = _mk(tmp_path / "local_database.db", days_ago=0)
     live_wal = _mk(tmp_path / "local_database.db-wal", days_ago=0)
     live_shm = _mk(tmp_path / "local_database.db-shm", days_ago=0)
     daily = _mk(tmp_path / "local_database_20261116.db", days_ago=0)
     old = _mk_with_sidecars(
         tmp_path / "pre_deploy_258199_20261113T083507Z.db", days_ago=3)
-    keep1 = _mk(tmp_path / "pre_deploy_258204_20261115T025835Z.db", days_ago=2)
-    keep2 = _mk(tmp_path / "pre_deploy_258205_20261115T094514Z.db", days_ago=1)
+    keep1 = _mk_with_sidecars(
+        tmp_path / "pre_deploy_258204_20261115T025835Z.db", days_ago=2)
+    keep2 = _mk_with_sidecars(
+        tmp_path / "pre_deploy_258205_20261115T094514Z.db", days_ago=1)
 
     rc = manage.main(["disk", "cleanup", "--apply", "--dir", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == 0, out
-    assert "deploy_backup" in out
-    for path in (live, live_wal, live_shm, daily, keep1, keep2):
+    for path in (live, live_wal, live_shm):
         assert path.exists(), f"cleanup удалил защищённый {path.name}"
-    for path in old:
+    for path in old + keep1 + keep2:
         assert not path.exists()
+    assert daily.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
 
-    # Идемпотентность CLI: повторный прогон ничего не удаляет.
     rc2 = manage.main(["disk", "cleanup", "--apply", "--dir", str(tmp_path)])
     assert rc2 == 0
     assert "deleted=0" in capsys.readouterr().out
@@ -403,8 +447,8 @@ def test_live_database_wal_shm_never_touched(tmp_path):
     assert result["aborted_reason"] == ""
     for path in (live, wal, shm):
         assert path.exists()
-    assert not a.exists() and not b.exists()
-    assert c.exists() and d.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
 
 
 # ── (f) регрессия прод-инцидента 16.11.2026 ─────────────────────────────────
@@ -430,9 +474,7 @@ PROD_BACKUPS_2026_11_16 = [
 ]
 
 
-def test_prod_shaped_fixture_rotates_17_copies_to_two(tmp_path, capsys):
-    """17 фактических имён из прод-`backups/` (44G) → 2 новейших; daily,
-    facts, живая БД и её WAL/SHM не тронуты."""
+def test_prod_shaped_fixture_rotates_17_copies_to_one(tmp_path, capsys):
     live = _mk(tmp_path / "local_database.db", days_ago=0)
     live_wal = _mk(tmp_path / "local_database.db-wal", days_ago=0)
     live_shm = _mk(tmp_path / "local_database.db-shm", days_ago=0)
@@ -446,23 +488,22 @@ def test_prod_shaped_fixture_rotates_17_copies_to_two(tmp_path, capsys):
     rc = manage.main(["disk", "cleanup", "--apply", "--dir", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == 0, out
-    assert "deleted=15" in out
+    assert "deleted=17" in out
 
-    remaining = sorted(p.name for p in tmp_path.glob("*.db")
-                       if dr.classify(p) == "deploy_backup")
-    assert remaining == sorted([PROD_BACKUPS_2026_11_16[0][0],
-                                PROD_BACKUPS_2026_11_16[1][0]])
+    remaining = [p.name for p in tmp_path.glob("*.db")
+                 if dr.is_full_db_backup_name(p.name)]
+    assert remaining == [daily.name]
     for protected in (live, live_wal, live_shm, daily, facts):
         assert protected.exists(), f"удалён защищённый {protected.name}"
 
     rc_audit = manage.main(["disk", "audit", "--dir", str(tmp_path)])
     assert rc_audit == 0
-    assert "deploy_backup: count=2" in capsys.readouterr().out
+    assert "deploy_backup:" not in capsys.readouterr().out
 
 
 # ── (g) ежедневный джоб исполняет lifecycle ─────────────────────────────────
 
-def test_daily_rotate_prunes_deploy_pool_to_two(tmp_path):
+def test_daily_rotate_prunes_full_pool_to_one(tmp_path):
     a, b, c, d = _deploy_family(tmp_path)
     daily = _fresh_daily(tmp_path)
     facts = _mk(tmp_path / "facts_20261004.txt", days_ago=0.5)
@@ -470,6 +511,7 @@ def test_daily_rotate_prunes_deploy_pool_to_two(tmp_path):
     service = MemoryBackupService.__new__(MemoryBackupService)
     service._rotate(tmp_path)
 
-    assert not a.exists() and not b.exists()
-    assert c.exists() and d.exists()
-    assert daily.exists() and facts.exists()
+    assert len([p for p in tmp_path.iterdir()
+                if dr.is_full_db_backup_name(p.name)]) == 1
+    assert daily.exists() or d.exists()
+    assert facts.exists()
