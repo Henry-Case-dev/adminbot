@@ -1161,6 +1161,72 @@ async def test_b4_avatar_request_requires_upload_then_uses_checkout():
 
 
 @pytest.mark.asyncio
+async def test_b4_avatar_natural_duration_choice_still_requires_image():
+    from handlers import shop_panel as panel_handler
+    from handlers import shop_votes as shop_votes_handler
+    from services import shop_panel as panel
+    from services.shop_catalog import ProductKey
+    from services.shop_execution import ShopEffectRegistry
+    from tests.test_shop_panel import (
+        BUYER, CHAT as SHOP_CHAT, FakeCallback, FakeMessage, add_effect,
+        make_stack, settings_values, setup,
+    )
+
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.AVATAR)
+    values = settings_values()
+    values["shop.products.avatar.pricing_mode"] = "tiers"
+    values["shop.products.avatar.tiers"] = [
+        {"duration_seconds": 3600, "price_xtr": 22, "label": "1 час"},
+        {"duration_seconds": 86400, "price_xtr": 80, "label": "24 часа"},
+    ]
+    stack = setup(make_stack(effects=effects, values=values))
+    try:
+        stack.bot.sent = []
+        stack.bot.edited = []
+        router = _router(bot=stack.bot)
+        ctx = ToolContext(
+            SHOP_CHAT, "Бот, смени аватар на необычный срок",
+            bot=stack.bot, user_id=BUYER)
+        out = json.loads(await router.dispatch(
+            "shop_service_request",
+            {"service_id": "avatar", "duration_seconds": 12345}, ctx))
+        assert out["status"] == "handled", out
+        session = panel_handler._sessions.get(SHOP_CHAT, BUYER)
+        assert session is not None and session.product_key is ProductKey.AVATAR
+        assert session.stage == "awaiting_tier"
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        choose = FakeCallback(f"sp:tw:{session.token}:3600",
+                              user_id=BUYER, chat_id=SHOP_CHAT,
+                              bot=stack.bot,
+                              message=FakeMessage(
+                                  message_id=session.session_message_id
+                                  or 900, bot=stack.bot))
+        await panel_handler.shop_panel_callback(choose)
+        assert session.stage == "awaiting_image"
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        photo = FakeMessage(
+            None, user_id=BUYER, chat_id=SHOP_CHAT, bot=stack.bot,
+            photo=[SimpleNamespace(file_id="avatar-natural-tier-file",
+                                   file_unique_id="uniq-tier-1")])
+        await panel_handler.shop_panel_pending_input(photo)
+        assert session.stage == "preview"
+        assert "1 час" in stack.bot.edited[-1]["text"]
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        panel_handler._panel_service = None
+        panel_handler._sessions = panel.SessionStore()
+        panel_handler.reset_shop_panel_state()
+        shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+
+
+@pytest.mark.asyncio
 async def test_b4_personality_vote_request_previews_and_confirms_via_intake(
         tmp_path, monkeypatch):
     from handlers import shop_panel as panel_handler
