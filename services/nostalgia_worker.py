@@ -1831,12 +1831,26 @@ class NostalgiaWorker:
         ФИКС R4: приоритетная деградация по global-лимиту (nostalgia падает
         последней — allowed_workers) до consume."""
         from services import worker_budget
-        if not await worker_budget.global_degradation_allows("nostalgia"):
+        from services import budget_gate
+        est = worker_budget.estimate_tokens(text)
+        if not await budget_gate.budgets_enabled(int(chat_id)):
+            # Effective budgets OFF: enforcement (включая global-деградацию
+            # этого чата) снят; расход пишется в статистику.
+            await worker_budget.record_consumption(
+                None, "global", "llm_calls", 1)
+            await worker_budget.record_consumption(
+                None, "global", "llm_tokens", est)
+            await worker_budget.record_consumption(
+                None, f"chat:{chat_id}", "llm_calls", 1)
+            await worker_budget.record_consumption(
+                None, f"chat:{chat_id}", "llm_tokens", est)
+            return True
+        if not await worker_budget.global_degradation_allows(
+                "nostalgia", chat_id=int(chat_id)):
             logger.warning(
                 "[nostalgia] skip: global budget exhausted — degradation "
                 "nostalgia | chat=%s", chat_id)
             return False
-        est = worker_budget.estimate_tokens(text)
         ok = await worker_budget.consume(None, "global", "llm_calls", 1)
         if ok:
             ok = await worker_budget.consume(None, "global", "llm_tokens", est)

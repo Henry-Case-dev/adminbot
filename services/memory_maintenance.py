@@ -914,18 +914,25 @@ class MemoryMaintenanceService:
                 return
             status = "error"
             try:
-                if not await worker_budget.consume(None, "global",
-                                                   "llm_calls", 1):
-                    logger.info(
-                        "[f6] worker budget exhausted — initiative deferred "
-                        "| chat=%s", chat_id)
-                    return
-                if not await worker_budget.consume(None, f"chat:{chat_id}",
-                                                   "llm_calls", 1):
-                    logger.info(
-                        "[f6] chat budget exhausted — initiative deferred | "
-                        "chat=%s", chat_id)
-                    return
+                from services import budget_gate
+                if not await budget_gate.budgets_enabled(int(chat_id)):
+                    await worker_budget.record_consumption(
+                        None, "global", "llm_calls", 1)
+                    await worker_budget.record_consumption(
+                        None, f"chat:{chat_id}", "llm_calls", 1)
+                else:
+                    if not await worker_budget.consume(None, "global",
+                                                       "llm_calls", 1):
+                        logger.info(
+                            "[f6] worker budget exhausted — initiative "
+                            "deferred | chat=%s", chat_id)
+                        return
+                    if not await worker_budget.consume(
+                            None, f"chat:{chat_id}", "llm_calls", 1):
+                        logger.info(
+                            "[f6] chat budget exhausted — initiative "
+                            "deferred | chat=%s", chat_id)
+                        return
                 situation = await situation_builder(self.db, chat_id, row)
 
                 async def _guarded() -> str | None:

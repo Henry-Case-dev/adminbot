@@ -11360,14 +11360,17 @@ class DatabaseService:
 
     async def get_dream_candidate_chats(self, now_ts: int, *, origins,
                                         initial_window_hours: int,
-                                        min_new_facts: int, max_chats: int,
+                                        min_new_facts: int,
+                                        max_chats: int | None,
                                         quiet_after_ts: int | None = None
                                         ) -> list[dict]:
         """Чаты-кандидаты тика (Q9/§3.4.2): новые confirmed kind='fact'
         (id > watermark для чатов со строкой dream_state; created_at в окне
         прогрева — для чатов БЕЗ строки), новых ≥ min_new_facts; сортировка
-        по числу новых DESC, лимит max_chats. quiet_after_ts — «не пик»:
-        чат с сообщениями в окне тишины исключается (smart_messages)."""
+        по числу новых DESC, лимит max_chats (None — без лимита: effective
+        budgets OFF не ограничивает число обрабатываемых чатов).
+        quiet_after_ts — «не пик»: чат с сообщениями в окне тишины
+        исключается (smart_messages)."""
         in_origins = ",".join("?" * len(origins))
         sql = (
             "SELECT f.chat_id AS chat_id, COUNT(*) AS new_count, "
@@ -11387,29 +11390,41 @@ class DatabaseService:
                     "WHERE s.chat_id = f.chat_id AND s.timestamp >= ?) ")
             params.append(int(quiet_after_ts))
         sql += ("GROUP BY f.chat_id HAVING COUNT(*) >= ? "
-                "ORDER BY new_count DESC, f.chat_id ASC LIMIT ?")
-        params.extend([int(min_new_facts), int(max_chats)])
+                "ORDER BY new_count DESC, f.chat_id ASC ")
+        params.append(int(min_new_facts))
+        if max_chats is not None:
+            sql += "LIMIT ?"
+            params.append(int(max_chats))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
 
     async def get_dream_candidates(self, chat_id: int, now_ts: int, *,
                                    origins, since_id: int = 0,
                                    since_ts: int | None = None,
-                                   limit: int = 1000) -> list:
-        """Кандидаты чата: confirmed kind='fact' живые в списке origins,
-        id ASC. since_id>0 → новые после watermark (id > since_id); иначе —
+                                   limit: int = 1000,
+                                   statuses: tuple[str, ...] = ("confirmed",)
+                                   ) -> list:
+        """Кандидаты чата: kind='fact' живые в списке origins и ``statuses``
+        (default только ``confirmed`` — паритет прежнего контракта), id ASC.
+        since_id>0 → новые после watermark (id > since_id); иначе —
         created_at >= since_ts (окно прогрева первого «сна», §3.4.2).
         Лимит строк — потолок одного тик-батча чата (хвост доберёт
-        следующий тик: watermark двигается до MAX обработанного)."""
+        следующий тик: watermark двигается до MAX обработанного).
+
+        ``statuses`` нужен адресным читателям (persona traits: self-факты
+        ``bot_self_reply`` пишутся ``tentative`` по SPEECH-P0-A2 и не должны
+        исчезать из развития личности из-за фильтра ``confirmed``)."""
         in_origins = ",".join("?" * len(origins))
+        in_statuses = ",".join("?" * len(statuses))
         sql = (
             "SELECT id, fact, origin, created_at, message_timestamp, "
             "importance, weight FROM graph_facts "
-            "WHERE chat_id = ? AND status = 'confirmed' AND kind = 'fact' "
+            "WHERE chat_id = ? AND kind = 'fact' "
+            f"AND status IN ({in_statuses}) "
             f"AND origin IN ({in_origins}) "
             "AND (expires_at IS NULL OR expires_at > ?) "
         )
-        params: list = [chat_id, *origins, now_ts]
+        params: list = [chat_id, *statuses, *origins, now_ts]
         if since_id and int(since_id) > 0:
             sql += "AND id > ? "
             params.append(int(since_id))
@@ -11420,6 +11435,21 @@ class DatabaseService:
         params.append(int(limit))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
+
+    async def get_self_reply_facts(self, chat_id: int, now_ts: int, *,
+                                   since_id: int = 0,
+                                   since_ts: int | None = None,
+                                   limit: int = 50) -> list:
+        """Self-факты бота (origin='bot_self_reply') для развития личности.
+
+        Собственные ответы бота пишутся ``status='tentative'`` (SPEECH-P0-A2:
+        не подтверждённое знание о мире), поэтому для traits-контура читаются
+        и confirmed, и tentative живые факты чата; остальные read-path'ы
+        продолжают видеть только confirmed через ``get_dream_candidates``."""
+        return await self.get_dream_candidates(
+            chat_id, now_ts, origins=("bot_self_reply",),
+            since_id=since_id, since_ts=since_ts, limit=limit,
+            statuses=("confirmed", "tentative"))
 
     # ── Раунд 9 (фикс-раунд, spec §3.2.1 п.4/major-2): имена из графа ─────
     # Источник ИМЁН для FTS dig_into_lore: BFS по nodes/edges (имена людей/

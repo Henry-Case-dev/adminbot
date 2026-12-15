@@ -2310,6 +2310,11 @@ async def deep_bootstrap_cap_ok(db, chat_id: int | None, now: int,
     if last_attempt is not None and \
             (int(now) - int(last_attempt)) < DEEP_BOOTSTRAP_INTERVAL_SECONDS:
         return False            # 2-часовой интервал bootstrap-класса
+    from services import budget_gate
+    if not await budget_gate.budgets_enabled(int(chat_id)):
+        # Effective budgets OFF: интервал против busy-loop сохраняется,
+        # искусственный суточный cap bootstrap-попыток не ограничивает.
+        return True
     try:
         from services.dream_worker import _day_start_ts
         day_start = _day_start_ts(int(now),
@@ -2502,8 +2507,15 @@ async def _resource_gate(db, chat_id: int | None, now: int) -> DreamGateState | 
     Обе причины `resource_limit`, `detail` различает per-chat/глобальный.
     OFF → прежний глобальный путь (`MCA_DREAM_DAILY_ATTEMPTS_LIMIT`, default 1,
     паритет 2.58.48). Ошибка чтения НЕ глотается — вызывающий уходит в legacy
-    fail-safe."""
+    fail-safe.
+
+    Effective ``flags.budgets_enabled=false`` для чата отключает суточный
+    стоимостный cap попыток: это искусственный дневной лимит, а не реальный
+    предел платформы/модели; анти-наложение и cooldown остаются."""
     if db is None:
+        return None
+    from services import budget_gate
+    if not await budget_gate.budgets_enabled(chat_id):
         return None
     from services.dream_worker import _day_start_ts
     tz = getattr(settings, "WORKER_BUDGET_TZ", "UTC")

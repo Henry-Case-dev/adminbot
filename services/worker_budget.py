@@ -347,7 +347,8 @@ def allowed_workers(worker_ids, used_calls: int, limit_calls: int) -> dict[str, 
     return out
 
 
-async def global_degradation_allows(worker_id: str, pg=None) -> bool:
+async def global_degradation_allows(worker_id: str, pg=None, *,
+                                    chat_id: int | None = None) -> bool:
     """ФИКС R4: разрешён ли тик воркера текущим global-бюджетом
     (использует allowed_workers по фактическому used дня). Fail-open:
     PG/строка недоступна → True (воркеры не останавливаются, §1-4).
@@ -355,9 +356,10 @@ async def global_degradation_allows(worker_id: str, pg=None) -> bool:
     F21 (ADR-1024-22 D4): master-рубильник бюджетов приоритетен — при OFF
     (`flags.budgets_enabled=false`, скоп `global`) фон не ограничивается
     совсем: возвращаем True ДО чтения usage, чтобы предохранитель деградации
-    не скипал тики. Fail-open ON: ошибка резолва флага → деградация как
-    прежде."""
-    if not await budget_gate.budgets_enabled(None):
+    не скипал тики. ``chat_id`` (если передан) — effective область чата:
+    явный chat override OFF снимает деградацию для его фоновых вызовов.
+    Fail-open ON: ошибка резолва флага → деградация как прежде."""
+    if not await budget_gate.budgets_enabled(chat_id):
         return True
     try:
         rows = await get_usage(pg, scope="global")
@@ -390,38 +392,72 @@ async def _pool(pg):
     return getattr(pg, "pool", None) if pg is not None else None
 
 
-async def consume(pg, scope: str, metric: str, amount: int = 1) -> bool:
-    """Атомарный апсерт счётчика. False = лимит превышен или запрещён (`0`);
-    `<0` = безлимит (расход пишется, cap не применяется); PG down → True
-    (fail-open: воркер не останавливается) + WARNING с дедупом.
-    `scope` — 'global' | 'chat:<id>'. pg=None → runtime-PG."""
-    if not metric:
-        return True
+async def _upsert_usage(pg, scope: str, metric: str,
+                        amount: int = 1) -> tuple[bool, int | None]:
+    """Записать фактический расход в ``worker_budget`` (UPSERT, без enforcement).
+
+    Возвращает ``(ok, used)``: ``ok=False`` — PG/пул недоступны (fail-open,
+    WARNING с дедупом); ``used`` — новое значение счётчика при успехе.
+    Единый примитив и для ``consume`` (учёт + проверка лимита), и для
+    ``record_consumption`` (учёт при effective budgets OFF без лимита)."""
     pool = await _pool(pg)
     if pool is None:
         _warn_once("nopool", f"PG down — fail-open consume=True | "
                              f"scope={scope} metric={metric}")
-        return True
+        return False, None
     try:
         async with pool.acquire() as conn:
             row = await conn.fetchrow(UPSERT_SQL, today(), scope, metric,
                                       max(0, int(amount)))
         used = int(row["used"]) if row else 0
+        return True, used
     except Exception:
         _warn_once("err", f"consume failed — fail-open=True | scope={scope} "
                           f"metric={metric}")
+        return False, None
+
+
+async def record_consumption(pg, scope: str, metric: str,
+                             amount: int = 1) -> bool:
+    """Записать расход в статистику БЕЗ enforcement лимита.
+
+    Используется вызывающими при effective ``flags.budgets_enabled=false``:
+    бюджеты не ограничивают работу, но накопление usage/статистики
+    продолжается (F21 §D4, owner contract «учёт статистики продолжается»).
+    Fail-open: ошибка/недоступность PG не прерывает работу."""
+    if not metric:
+        return True
+    await _upsert_usage(pg, scope, metric, amount)
+    return True
+
+
+async def consume(pg, scope: str, metric: str, amount: int = 1, *,
+                  chat_id: int | None = None) -> bool:
+    """Атомарный апсерт счётчика. False = лимит превышен или запрещён (`0`);
+    `<0` = безлимит (расход пишется, cap не применяется); PG down → True
+    (fail-open: воркер не останавливается) + WARNING с дедупом.
+    `scope` — 'global' | 'chat:<id>'. pg=None → runtime-PG.
+    ``chat_id`` — effective область чата для резолва master-флага: для
+    global-скоупа вызова из конкретного чата OFF этого чата снимает и
+    глобальный enforcement (иначе chat-override OFF не наследовался бы в
+    global-контур фонового вызова)."""
+    if not metric:
+        return True
+    ok, used = await _upsert_usage(pg, scope, metric, amount)
+    if not ok:
         return True
     # F21 (ADR-1024-22 §D4): UPSERT уже выполнен (учёт всегда ведётся) —
     # master OFF ниже снимает только enforcement (лимит не применяется,
     # `_metric_limit` при OFF не вызывается).
-    if not await budget_gate.budgets_enabled(_scope_chat_id(scope)):
+    effective_chat = chat_id if chat_id is not None else _scope_chat_id(scope)
+    if not await budget_gate.budgets_enabled(effective_chat):
         return True
     limit = await _metric_limit(scope, metric)
     if budget_limits.is_forbidden(limit):
         return False                       # 0 = расход запрещён
     if budget_limits.is_unlimited(limit):
         return True                        # <0 = безлимит (учёт уже записан)
-    return used <= limit
+    return int(used or 0) <= limit
 
 
 def _scope_chat_id(scope: str | None) -> int | None:

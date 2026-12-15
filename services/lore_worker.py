@@ -98,12 +98,26 @@ async def _budget_ok(chat_id: int, tokens_estimate: int,
     пайплайн передаёт 2: Слой А + Слой Б); дефолт 1 сохраняет путь 10.20
     байт-совместимым."""
     from services import worker_budget
-    if not await worker_budget.global_degradation_allows(worker_id):
+    from services import budget_gate
+    n_calls = max(1, int(calls))
+    if not await budget_gate.budgets_enabled(int(chat_id)):
+        # Effective budgets OFF: enforcement (включая global-деградацию для
+        # этого чата) снят, статистика расхода продолжает писаться.
+        await worker_budget.record_consumption(
+            None, "global", "llm_calls", n_calls)
+        await worker_budget.record_consumption(
+            None, "global", "llm_tokens", tokens_estimate)
+        await worker_budget.record_consumption(
+            None, f"chat:{chat_id}", "llm_calls", n_calls)
+        await worker_budget.record_consumption(
+            None, f"chat:{chat_id}", "llm_tokens", tokens_estimate)
+        return True
+    if not await worker_budget.global_degradation_allows(
+            worker_id, chat_id=int(chat_id)):
         logger.warning(
             "[lore_worker] skip: global budget exhausted — degradation %s | "
             "chat=%s", worker_id, chat_id)
         return False
-    n_calls = max(1, int(calls))
     ok = await worker_budget.consume(None, "global", "llm_calls", n_calls)
     if ok:
         ok = await worker_budget.consume(None, "global", "llm_tokens",
@@ -123,7 +137,14 @@ async def _budget_extra_calls(chat_id: int, calls: int = 1) -> bool:
     `llm_calls` (токены уже покрыты прогнозом); fail-open — не блокирует
     прогон, лишь фиксирует расход."""
     from services import worker_budget
+    from services import budget_gate
     n = max(1, int(calls))
+    if not await budget_gate.budgets_enabled(int(chat_id)):
+        await worker_budget.record_consumption(
+            None, "global", "llm_calls", n)
+        await worker_budget.record_consumption(
+            None, f"chat:{chat_id}", "llm_calls", n)
+        return True
     ok = await worker_budget.consume(None, "global", "llm_calls", n)
     if ok:
         ok = await worker_budget.consume(None, f"chat:{chat_id}",

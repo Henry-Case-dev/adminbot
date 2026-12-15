@@ -355,22 +355,30 @@ async def enrich_history(chat_id: int, messages, *, checkpoint: dict | None = No
     носитель `task_jobs`, не `payload`-трекинг; урок L-EXTRA-6). Exhaustion →
     `paused`, НИКОГДА не гильотина. Kill-switch OFF → enrichment не
     запускается (вызывающий проверяет гейт до вызова)."""
-    rounds_max = int(max_rounds or mca_gates.dream_enrich_max_rounds())
     batch = int(batch_size or mca_gates.dream_enrich_batch_messages())
-    rounds_max = max(1, rounds_max)
     batch = max(1, batch)
     ckpt = dict(checkpoint or {})
     seen = set(str(x) for x in (ckpt.get("seen") or []))
     offset = int(ckpt.get("offset") or 0)
     items = list(messages or [])
+    # Effective budgets OFF: дефолтный env-кап раундов не дробит полезную
+    # работу; явный аргумент max_rounds сохраняет контракт вызывающего.
+    from services import budget_gate
+    budgets_on = await budget_gate.budgets_enabled(int(chat_id))
+    if max_rounds is None and not budgets_on:
+        remaining = max(0, len(items) - offset)
+        rounds_max = max(1, (remaining + batch - 1) // batch)
+    else:
+        rounds_max = int(max_rounds or mca_gates.dream_enrich_max_rounds())
+    rounds_max = max(1, rounds_max)
     processed = 0
     rounds = 0
     duplicates = 0
     # REUSE worker-budget: предпроверка деградации (fail-open при отсутствии).
     try:
         from services import worker_budget
-        if not await worker_budget.global_degradation_allows(
-                worker_budget.WORKER_DEEP_SLEEP):
+        if budgets_on and not await worker_budget.global_degradation_allows(
+                worker_budget.WORKER_DEEP_SLEEP, chat_id=int(chat_id)):
             ckpt.update({"offset": offset, "seen": sorted(seen)})
             return EnrichmentResult("paused", 0, 0, ckpt, 0,
                                     "worker_budget_degraded")
@@ -389,11 +397,19 @@ async def enrich_history(chat_id: int, messages, *, checkpoint: dict | None = No
         rounds += 1
         try:
             if worker_budget is not None:
-                ok = await worker_budget.consume(None, "global", "llm_calls", 1)
-                if not ok:
-                    ckpt.update({"offset": offset, "seen": sorted(seen)})
-                    return EnrichmentResult("paused", processed, rounds, ckpt,
-                                            duplicates, "budget_exhausted")
+                if budgets_on:
+                    ok = await worker_budget.consume(
+                        None, "global", "llm_calls", 1)
+                    if not ok:
+                        ckpt.update({"offset": offset, "seen": sorted(seen)})
+                        return EnrichmentResult(
+                            "paused", processed, rounds, ckpt,
+                            duplicates, "budget_exhausted")
+                else:
+                    await worker_budget.record_consumption(
+                        None, "global", "llm_calls", 1)
+                    await worker_budget.record_consumption(
+                        None, f"chat:{chat_id}", "llm_calls", 1)
         except Exception:
             pass
     ckpt.update({"offset": offset, "seen": sorted(seen)})
