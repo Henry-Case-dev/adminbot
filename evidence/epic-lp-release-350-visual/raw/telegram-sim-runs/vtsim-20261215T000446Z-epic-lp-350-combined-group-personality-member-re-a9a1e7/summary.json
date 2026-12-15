@@ -1,0 +1,10 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T00:04:46.971+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T000446Z-epic-lp-350-combined-group-personality-member-re-a9a1e7",
+  "scenario": "epic-lp-350-combined-group-personality-member-reply",
+  "verdict": "PASS"
+}

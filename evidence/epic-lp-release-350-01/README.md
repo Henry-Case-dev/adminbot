@@ -13,7 +13,7 @@ workflow DB/AGENTS не выполнялись.
 | Price branch / product | `e9bc66633` / `a48715b03cea9eceaf89a5d4393fcff6b9f81076` |
 | Merges | `9f3727178` (personality), `ac196d0ff` (price) |
 | Runtime product + version bump | `dd6005197` (tree `c321b5eb…`) |
-| **Code candidate (+ prompt-audit pin)** | **`8046e01ad2f570649790e4c6afbca259930318`** (tree `4fb3ff72…`) |
+| **Code candidate (+ prompt-audit pin)** | **`8046e01ad2fad570649790e4c6afbca259930318`** (tree `4fb3ff72…`) |
 | Release candidate (+ evidence) | branch HEAD после evidence-коммита (SHA в handoff/remote ref) |
 | APP_VERSION | `2.58.350` |
 | Schema | global `PRAGMA user_version` **64** (без изменений), shop schema **55** |

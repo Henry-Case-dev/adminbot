@@ -1,0 +1,10 @@
+{
+  "checks": 4,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T00:04:52.211+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T000452Z-epic-lp-350-combined-group-cancel-96978e",
+  "scenario": "epic-lp-350-combined-group-cancel",
+  "verdict": "PASS"
+}

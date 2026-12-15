@@ -1,0 +1,25 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "grouping_supplementary": false,
+    "member_id": 7001,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/service/SQLite + virtual Telegram transport; external LLM/effect/planner boundaries frozen; local simulation, not official client",
+    "owner_id": 9001,
+    "personality_vote_enabled": false,
+    "product_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+    "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "role": "member",
+    "surface": "telegram-shop-panel"
+  },
+  "expected": "owner/member Telegram cards and preview expose real prices, dynamic moderation conditions/tariffs, disabled product absent, approved personality grouping and no duplicate privilege line",
+  "run_id": "vtsim-20261215T001158Z-epic-lp-350-telegram-telegram-member-main-0a7f67",
+  "scenario": "epic-lp-350-telegram-telegram-member-main",
+  "seed": 349,
+  "started_at": "2026-12-15T00:11:58.585+00:00",
+  "version": {
+    "commit": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-350-VISUAL"
+  }
+}

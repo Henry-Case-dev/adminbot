@@ -1,0 +1,42 @@
+{
+  "task": "EPIC-LP-RELEASE-350-01 non-authoring visual evidence executor",
+  "generated_at": "2026-12-15T00:07:54.912592+00:00",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-350-VISUAL",
+  "branch": "evidence/epic-lp-release-350-visual",
+  "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "release_candidate_tree_expected": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "release_candidate_tree_actual": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "head_commit_at_run": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "head_tree_at_run": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "code_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+  "code_candidate_tree_expected": "4fb3ff7243f0623f17539c45dd32cf70ed1d3d28",
+  "code_candidate_tree_actual": "4fb3ff7243f0623f17539c45dd32cf70ed1d3d28",
+  "product_diff_vs_code_candidate_commit": [],
+  "product_diff_vs_code_candidate_worktree": [],
+  "status_short_at_identity_time": [
+    "M evidence/epic-lp-release-350-01/DEPLOY.md",
+    " M evidence/epic-lp-release-350-01/IDENTITY.md",
+    " M evidence/epic-lp-release-350-01/README.md",
+    " M evidence/epic-lp-release-350-01/SHA256SUMS",
+    " M evidence/epic-lp-release-350-01/TESTS.md",
+    "?? evidence/epic-lp-release-350-visual/"
+  ],
+  "product_ui_file_sha256": {
+    "web/app.js": "dcc101966653ff3fec2e6ba2dbda27d0f83d6c9b53260c46b8074d616b624297",
+    "web/index.html": "9cb817c646994e74204b1064a33b7de1475bc5828f4b5f1e28a6ead47e19ab05",
+    "web/static/app.css": "09b701af719c9f9e4d41d9c84a1b168ac5a387fcfd733a5294ce80eadee6a483",
+    "web/api/shop.py": "46e36ac2542a83d38f7b4b2395ef9a2fd1e6372fa5a831c07f95750da5c36174",
+    "services/shop_commercial_display.py": "7c810439a22662903428ffcac1431b2f60da604050e3baf22c91ffc8f2a666c0",
+    "services/shop_panel.py": "9e9de32387bce6237f8ab6aba83b047fe70b25ce3e3c8ec5eefe372f3028281a",
+    "handlers/shop_panel.py": "657d2179443b20315e0d1fca3107a67abee6a2f5ea323874dce835797bf75ab8",
+    "services/shop_moderation_intake.py": "03ed2a6582314f68e9993efec49f8d689946213fc520cf6264a4aa39de5e5064",
+    "services/shop_moderation_intent.py": "79f192f8b24ff4f1e61359b6690968071e36b09a9373a86e58bbd5b4a204d58d",
+    "services/shop_vote_lifecycle.py": "042a5744cc9a69ac3e3568652d1effb9c9947cc08187323d968f4ba169a72e52",
+    "services/shop_catalog.py": "15c68872216903dc47b1e624a75985bc45b0597492a9559366abce5e70351db7",
+    "services/shop_service.py": "36badb3e0851dd0fedbfab8fa49107be4002e23d0f59f320361759901d86a361",
+    "services/shop_orders.py": "da6b46151f1b4d74c8bd08cf23756427a5e3b4b4bb4ea872785d35b3389ffd24",
+    "services/direct_chat_service.py": "4c46f13f238f74c8e88cb3ec53f6ce9da3b1b934cd5d544ae0619e0040beabe3",
+    "services/shop_avatar.py": "dbd59391840811150998f56e6e45d9d6c5b4e9687a76997c5201cae6b3f169e8"
+  },
+  "note": "Only new evidence/epic-lp-release-350-visual/** and doc typo fixes under evidence/epic-lp-release-350-01/** were changed by this executor; product code/tests/workflow/production were not modified. Release candidate 960994a0f adds only the epic-lp-release-350-01 evidence package on top of code candidate 8046e01ad."
+}

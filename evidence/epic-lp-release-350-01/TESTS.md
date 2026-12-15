@@ -7,7 +7,7 @@ gitignored). Base-identical comparison was read-only in
 `/scratch/worktrees/b09e23f3a1543f6e/MASTER-DOCS-INTEGRATION-20261214`
 (`8f7427c38`, deployed 2.58.349 lineage).
 
-Code candidate `8046e01ad2f570649790e4c6afbca259930318` includes runtime
+Code candidate `8046e01ad2fad570649790e4c6afbca259930318` includes runtime
 product commit `dd6005197946b50ac4459ca6868b05b22f11558c` and test/docs
 prompt-audit pin fix `8046e01ad`.
 

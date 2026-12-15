@@ -18,7 +18,7 @@ All commits/trees confirmed with `git rev-parse`. Work was done only in
 | Merge 1 (personality branch) | `9f3727178217ad0e1d6cc3b34d17b91021ab98c2` | `e87c29b2cf81e9f807fd94aa79e332b2d5b91dbd` |
 | Merge 2 (price branch) | `ac196d0ffae16d8b9cd4b7ad083c1b191b15aa89` | `5648cee0f3b1efe0d53377eb7b0acc3ca71dc12b` |
 | Runtime/product code candidate + version bump | `dd6005197946b50ac4459ca6868b05b22f11558c` | `c321b5eb0b620788257fc7fb5fb8e5a42de127e7` |
-| **Code candidate (includes prompt-audit pin fix)** | **`8046e01ad2f570649790e4c6afbca259930318`** | **`4fb3ff7243f0623f17539c45dd32cf70ed1d3d28`** |
+| **Code candidate (includes prompt-audit pin fix)** | **`8046e01ad2fad570649790e4c6afbca259930318`** | **`4fb3ff7243f0623f17539c45dd32cf70ed1d3d28`** |
 | Release candidate (+ this evidence package) | branch HEAD after evidence commit (SHA in handoff and `git ls-remote` ref) | — |
 
 Merge bases: personality branch `574df719dcb18626f828e258c708552105e5e026`;

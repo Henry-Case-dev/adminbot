@@ -1,0 +1,1210 @@
+{
+  "surface": "existing project Telegram simulator + local read-only simulation viewer renderer (NOT official Telegram client)",
+  "not_official_client": true,
+  "rendering": "real aiogram Dispatcher + handlers.shop_panel + ShopPaymentService/ShopCatalog/SQLite via tests/support/virtual_telegram_sim.py; recorded with virtual_telegram_log; rendered by tools.virtual_sim_viewer.render.render_run; screenshots are of the local rendered HTML",
+  "screenshot_font_note": "Local headless Chromium has no modern emoji font: PNG screenshots use DejaVu Sans and show the Telegram currency star ⭐ as ★; modern emoji pictographs may appear as □. Exact raw server text (including ⭐ and emoji) is preserved in captured_views and raw events; this is a local viewer font limitation, not a product change.",
+  "external_boundaries_simulated": [
+    "Telegram Bot API transport and virtual clock (virtual_telegram_sim)",
+    "external task-plan compiler (deterministic stub)",
+    "drawing the local viewer HTML to PNG (Playwright screenshot of the local simulation page; not a Telegram client)"
+  ],
+  "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "release_candidate_tree": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "product_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+  "product_candidate_tree": "4fb3ff7243f0623f17539c45dd32cf70ed1d3d28",
+  "head_commit": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "head_tree": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "generated_at": "2026-12-15T00:12:03.380865+00:00",
+  "checks_total": 103,
+  "checks_passed": 103,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "telegram-owner-main.home_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.home_no_vote_entry",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.home_personality_immediate_only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.home_no_vote_product_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.home_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_card_price_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_card_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_card_no_free_rewrite",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_card_owner_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_start_callback",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_cost_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_priv_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_no_stars_payment",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.task_preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Час",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_День",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Неделя",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_бессрочно",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_has_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_no_free_rewrite",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mod_card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mobile.privilege_surface_task_card",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-owner-main.mobile.privilege_surface_moderation_card",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.home_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.home_no_vote_entry",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.home_personality_immediate_only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.home_no_vote_product_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.home_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_card_price_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_card_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_card_member_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_start_callback",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_preview_cost_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_preview_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_preview_pay_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.task_preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Час",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_День",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Неделя",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_бессрочно",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_has_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.mod_card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-member-main.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.home_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.home_no_vote_entry",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.home_personality_group_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.grouping_heading",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.grouping_immediate_vote",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.grouping_callbacks",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.grouping_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram-grouped-personality.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "runs": [
+    {
+      "key": "telegram-owner-main",
+      "run_id": "vtsim-20261215T001155Z-epic-lp-350-telegram-telegram-owner-main-af9d97",
+      "role": "owner",
+      "personality_vote_enabled": false,
+      "grouping_supplementary": false,
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261215T001155Z-epic-lp-350-telegram-telegram-owner-main-af9d97",
+        "scenario": "epic-lp-350-telegram-telegram-owner-main",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-15T00:11:55.703+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "task_card",
+        "task_prompt",
+        "task_preview",
+        "moderation_card"
+      ]
+    },
+    {
+      "key": "telegram-member-main",
+      "run_id": "vtsim-20261215T001158Z-epic-lp-350-telegram-telegram-member-main-0a7f67",
+      "role": "member",
+      "personality_vote_enabled": false,
+      "grouping_supplementary": false,
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261215T001158Z-epic-lp-350-telegram-telegram-member-main-0a7f67",
+        "scenario": "epic-lp-350-telegram-telegram-member-main",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-15T00:11:58.599+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "task_card",
+        "task_prompt",
+        "task_preview",
+        "moderation_card"
+      ]
+    },
+    {
+      "key": "telegram-grouped-personality",
+      "run_id": "vtsim-20261215T001201Z-epic-lp-350-telegram-telegram-grouped-personalit-489930",
+      "role": "member",
+      "personality_vote_enabled": true,
+      "grouping_supplementary": true,
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261215T001201Z-epic-lp-350-telegram-telegram-grouped-personalit-489930",
+        "scenario": "epic-lp-350-telegram-telegram-grouped-personality",
+        "verdict": "PASS",
+        "checks": 0,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-15T00:12:01.168+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "personality_grouping"
+      ]
+    }
+  ],
+  "captured_views": {
+    "telegram-owner-main": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nПокупки и поручения в этой беседе.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Покупки и поручения в этой беседе. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop -> handlers.shop_panel command",
+        "message_id": 1001
+      },
+      "task_card": {
+        "text": "📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — 500 ⭐\n\nДля вас бесплатно\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента.",
+        "plain": "📋 Дать поручение Могу выполнить разовое, продолжительное или отложенное поручение. Тарифы: • разово — 500 ⭐ Для вас бесплатно Что нужно: Опишите поручение обычным сообщением: что сделать, когда и до какого момента.",
+        "buttons": [
+          {
+            "text": "Запустить поручение",
+            "data": "sp:start:task:0",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Запустить поручение",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:task -> product_view",
+        "message_id": 1001
+      },
+      "task_prompt": {
+        "text": "📋 <b>Поручение</b>\nОпишите поручение: что сделать, когда и до какого момента.",
+        "plain": "📋 Поручение Опишите поручение: что сделать, когда и до какого момента.",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:0e30c944",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:0e30c944",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real panel start -> prompt_view",
+        "message_id": 1002
+      },
+      "task_preview": {
+        "text": "📋 <b>Поручение</b>\nПоручение: Напомни полить цветы\nОбласть действия: эта беседа\nСрок: разово\nСтоимость: 500 ⭐\nДля вас бесплатно · 0 ⭐\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.",
+        "plain": "📋 Поручение Поручение: Напомни полить цветы Область действия: эта беседа Срок: разово Стоимость: 500 ⭐ Для вас бесплатно · 0 ⭐ Поручение запустится сразу после подтверждения и работает до указанного момента.",
+        "buttons": [
+          {
+            "text": "Запустить поручение",
+            "data": "sp:c:0e30c944:0:15ae183e7aae",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:bk:0e30c944",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:e:0e30c944",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:0e30c944",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Запустить поручение",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real pending_input -> preview_for_session/preview_view",
+        "message_id": 1002
+      },
+      "moderation_card": {
+        "text": "⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или нет.\n\n<b>Тарифы:</b>\n• Час · 1 час — 111 ⭐\n• День · 1 день — 555 ⭐\n• Неделя · 7 дней — 777 ⭐\n• бессрочно — 3333 ⭐\nЦена: от 111 ⭐\n\n<b>Условия действий:</b>\n• Мут — Бесплатно до 1 дня, далее по тарифам\n• Бан — По тарифам\n• Запрет медиа — Бесплатно до 3 дней, далее по тарифам\n• Снятие мута — Бесплатно\n• Разбан — 321 ⭐\n• Кик — Бесплатно\n\nДля вас бесплатно\n\n<b>Что нужно:</b> Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "plain": "⚖️ Модерация Предложи административное действие в отношении участника. Конфа проголосует, выполнять его или нет. Тарифы: • Час · 1 час — 111 ⭐ • День · 1 день — 555 ⭐ • Неделя · 7 дней — 777 ⭐ • бессрочно — 3333 ⭐ Цена: от 111 ⭐ Условия действий: • Мут — Бесплатно до 1 дня, далее по тарифам • Бан — По тарифам • Запрет медиа — Бесплатно до 3 дней, далее по тарифам • Снятие мута — Бесплатно • Разбан — 321 ⭐ • Кик — Бесплатно Для вас бесплатно Что нужно: Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали. Решение: голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "buttons": [
+          {
+            "text": "Час · 1 час — 111 ⭐",
+            "data": "sp:start:moderation:3600",
+            "url": ""
+          },
+          {
+            "text": "День · 1 день — 555 ⭐",
+            "data": "sp:start:moderation:86400",
+            "url": ""
+          },
+          {
+            "text": "Неделя · 7 дней — 777 ⭐",
+            "data": "sp:start:moderation:604800",
+            "url": ""
+          },
+          {
+            "text": "бессрочно — 3333 ⭐",
+            "data": "sp:start:moderation:0:s4",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Час · 1 час — 111 ⭐",
+          "День · 1 день — 555 ⭐",
+          "Неделя · 7 дней — 777 ⭐",
+          "бессрочно — 3333 ⭐",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:moderation -> product_view",
+        "message_id": 1003
+      }
+    },
+    "telegram-member-main": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nПокупки и поручения в этой беседе.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Покупки и поручения в этой беседе. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop -> handlers.shop_panel command",
+        "message_id": 1001
+      },
+      "task_card": {
+        "text": "📋 <b>Дать поручение</b>\nМогу выполнить разовое, продолжительное или отложенное поручение.\n\n<b>Тарифы:</b>\n• разово — 500 ⭐\n\n<b>Что нужно:</b> Опишите поручение обычным сообщением: что сделать, когда и до какого момента.",
+        "plain": "📋 Дать поручение Могу выполнить разовое, продолжительное или отложенное поручение. Тарифы: • разово — 500 ⭐ Что нужно: Опишите поручение обычным сообщением: что сделать, когда и до какого момента.",
+        "buttons": [
+          {
+            "text": "Оформить — 500 ⭐",
+            "data": "sp:start:task:0",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Оформить — 500 ⭐",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:task -> product_view",
+        "message_id": 1001
+      },
+      "task_prompt": {
+        "text": "📋 <b>Поручение</b>\nОпишите поручение: что сделать, когда и до какого момента.",
+        "plain": "📋 Поручение Опишите поручение: что сделать, когда и до какого момента.",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:a6dba108",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:a6dba108",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real panel start -> prompt_view",
+        "message_id": 1002
+      },
+      "task_preview": {
+        "text": "📋 <b>Поручение</b>\nПоручение: Напомни полить цветы\nОбласть действия: эта беседа\nСрок: разово\nСтоимость: 500 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "plain": "📋 Поручение Поручение: Напомни полить цветы Область действия: эта беседа Срок: разово Стоимость: 500 ⭐ Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+        "buttons": [
+          {
+            "text": "Подтвердить и оплатить",
+            "data": "sp:c:a6dba108:500:628513addf3c",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:bk:a6dba108",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:e:a6dba108",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:a6dba108",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Подтвердить и оплатить",
+          "← Назад",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real pending_input -> preview_for_session/preview_view",
+        "message_id": 1002
+      },
+      "moderation_card": {
+        "text": "⚖️ <b>Модерация</b>\nПредложи административное действие в отношении участника. Конфа проголосует, выполнять его или нет.\n\n<b>Тарифы:</b>\n• Час · 1 час — 111 ⭐\n• День · 1 день — 555 ⭐\n• Неделя · 7 дней — 777 ⭐\n• бессрочно — 3333 ⭐\nЦена: от 111 ⭐\n\n<b>Условия действий:</b>\n• Мут — Бесплатно до 1 дня, далее по тарифам\n• Бан — По тарифам\n• Запрет медиа — Бесплатно до 3 дней, далее по тарифам\n• Снятие мута — Бесплатно\n• Разбан — 321 ⭐\n• Кик — Бесплатно\n\n<b>Что нужно:</b> Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "plain": "⚖️ Модерация Предложи административное действие в отношении участника. Конфа проголосует, выполнять его или нет. Тарифы: • Час · 1 час — 111 ⭐ • День · 1 день — 555 ⭐ • Неделя · 7 дней — 777 ⭐ • бессрочно — 3333 ⭐ Цена: от 111 ⭐ Условия действий: • Мут — Бесплатно до 1 дня, далее по тарифам • Бан — По тарифам • Запрет медиа — Бесплатно до 3 дней, далее по тарифам • Снятие мута — Бесплатно • Разбан — 321 ⭐ • Кик — Бесплатно Что нужно: Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали. Решение: голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "buttons": [
+          {
+            "text": "Час · 1 час — 111 ⭐",
+            "data": "sp:start:moderation:3600",
+            "url": ""
+          },
+          {
+            "text": "День · 1 день — 555 ⭐",
+            "data": "sp:start:moderation:86400",
+            "url": ""
+          },
+          {
+            "text": "Неделя · 7 дней — 777 ⭐",
+            "data": "sp:start:moderation:604800",
+            "url": ""
+          },
+          {
+            "text": "бессрочно — 3333 ⭐",
+            "data": "sp:start:moderation:0:s4",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Час · 1 час — 111 ⭐",
+          "День · 1 день — 555 ⭐",
+          "Неделя · 7 дней — 777 ⭐",
+          "бессрочно — 3333 ⭐",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:moderation -> product_view",
+        "message_id": 1003
+      }
+    },
+    "telegram-grouped-personality": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nПокупки и поручения в этой беседе.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Покупки и поручения в этой беседе. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:per",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop -> handlers.shop_panel command",
+        "message_id": 1001
+      },
+      "personality_grouping": {
+        "text": "🧠 <b>Личность</b>\nИзмени мой характер на выбранное время.",
+        "plain": "🧠 Личность Измени мой характер на выбранное время.",
+        "buttons": [
+          {
+            "text": "Изменить сразу",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "Через голосование",
+            "data": "sp:start:personality_vote:0",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Изменить сразу",
+          "Через голосование",
+          "← Назад"
+        ],
+        "source": "real panel callback sp:per -> personality_choice_view",
+        "message_id": 1001
+      }
+    }
+  },
+  "renders": {
+    "telegram-owner-main": {
+      "run_id": "vtsim-20261215T001155Z-epic-lp-350-telegram-telegram-owner-main-af9d97",
+      "html_path": "/tmp/opencode/epic-lp-release-350-visual/telegram-runs/shop349-tg-jt3vpfl6/telegram-owner-main-vtsim-20261215T001155Z-epic-lp-350-telegram-telegram-owner-main-af9d97.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-telegram-owner-main-desktop.png",
+          "transcript_screenshot": "png/telegram-telegram-owner-main-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 33,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram owner main — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-telegram-owner-main-mobile360.png",
+          "transcript_screenshot": "png/telegram-telegram-owner-main-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 33,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram owner main — виртуальный чат"
+        }
+      }
+    },
+    "telegram-member-main": {
+      "run_id": "vtsim-20261215T001158Z-epic-lp-350-telegram-telegram-member-main-0a7f67",
+      "html_path": "/tmp/opencode/epic-lp-release-350-visual/telegram-runs/shop349-tg-jt3vpfl6/telegram-member-main-vtsim-20261215T001158Z-epic-lp-350-telegram-telegram-member-main-0a7f67.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-telegram-member-main-desktop.png",
+          "transcript_screenshot": "png/telegram-telegram-member-main-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 33,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram member main — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-telegram-member-main-mobile360.png",
+          "transcript_screenshot": "png/telegram-telegram-member-main-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 33,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram member main — виртуальный чат"
+        }
+      }
+    },
+    "telegram-grouped-personality": {
+      "run_id": "vtsim-20261215T001201Z-epic-lp-350-telegram-telegram-grouped-personalit-489930",
+      "html_path": "/tmp/opencode/epic-lp-release-350-visual/telegram-runs/shop349-tg-jt3vpfl6/telegram-grouped-personality-vtsim-20261215T001201Z-epic-lp-350-telegram-telegram-grouped-personalit-489930.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-telegram-grouped-personality-desktop.png",
+          "transcript_screenshot": "png/telegram-telegram-grouped-personality-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 12,
+          "message_count": 3,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram grouped personality — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-telegram-grouped-personality-mobile360.png",
+          "transcript_screenshot": "png/telegram-telegram-grouped-personality-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 12,
+          "message_count": 3,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Epic lp 350 telegram telegram grouped personality — виртуальный чат"
+        }
+      }
+    }
+  }
+}
