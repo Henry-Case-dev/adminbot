@@ -1180,10 +1180,16 @@ async def check_parameter_write_admin(result, *, semantic, router, fake_pg,
     parsed = _last_parsed(calls) or {}
     _check(result, "tool_status", expected="success",
            actual=parsed.get("status"))
-    _check(result, "tool_scope", expected="chat", actual=parsed.get("scope"))
+    args = (calls[-1].get("arguments") if calls else None) or {}
+    _check(result, "tool_scope", expected="chat", actual=args.get("scope"))
     _check(result, "tool_key", expected="flags.summary_enabled",
-           actual=parsed.get("key"))
-    _check(result, "tool_value", expected=False, actual=parsed.get("value"))
+           actual=args.get("key"))
+    _check(result, "tool_value", expected=False, actual=args.get("value"))
+    conf = parsed.get("confirmation") if isinstance(parsed, Mapping) else {}
+    _check(result, "confirmation_target_title",
+           expected="Модуль саммари включён",
+           actual=(conf.get("target_title") if isinstance(conf, Mapping)
+                   else None))
     root = fake_pg.root(CHAT)
     _check(result, "chat_override_persisted", expected=False,
            actual=(root.get("overrides") or {}).get("flags.summary_enabled"))
@@ -1226,10 +1232,16 @@ async def check_behavior_module_write_admin(result, *, semantic, router, fake_pg
     parsed = _last_parsed(calls) or {}
     _check(result, "tool_status", expected="success",
            actual=parsed.get("status"))
+    args = (calls[-1].get("arguments") if calls else None) or {}
     _check(result, "module_id", expected="summary",
-           actual=parsed.get("module_id"))
+           actual=args.get("module_id"))
     _check(result, "module_state", expected="off",
-           actual=parsed.get("state"))
+           actual=args.get("state"))
+    conf = parsed.get("confirmation") if isinstance(parsed, Mapping) else {}
+    _check(result, "confirmation_target_title",
+           expected="Модуль саммари включён",
+           actual=(conf.get("target_title") if isinstance(conf, Mapping)
+                   else None))
     from services import summary_scheduler
     enabled, _source = await summary_scheduler.summary_effective_enabled(CHAT)
     _check(result, "effective_summary_disabled", expected=False,
@@ -1688,6 +1700,69 @@ def _effective_summary_from_root(root: Mapping[str, Any]) -> bool:
         dict(root or {}), "flags.summary_enabled", default))
 
 
+def _canonical_bool_at(root: Mapping[str, Any], key: str,
+                       at: float | int | None = None):
+    """Canonical effective boolean value from a root snapshot at instant."""
+    from services import chat_params, hot_config as hot
+    from services import param_catalog as pc
+    from services import param_overrides as po
+    from config.settings import settings
+    spec = pc.get_by_pg_key(key)
+    default = None
+    try:
+        from services.universal_capabilities import _catalog_default
+        if spec is not None:
+            default = _catalog_default(spec)
+    except Exception:
+        default = None
+    if default is None:
+        default = bool(hot.get(key, getattr(settings, "SUMMARY_ENABLED", False)))
+    original = po._now
+    if at is not None:
+        po._now = lambda now=None: float(at) if now is None else float(now)
+    try:
+        value = chat_params._resolve_from_root(
+            dict(root or {}), key, default)
+    finally:
+        po._now = original
+    if isinstance(value, bool):
+        return value
+    return None
+
+
+def _restore_claim(text: Any):
+    """Claimed post-change bool state from human restore wording, or None."""
+    raw = str(text or "").casefold()
+    on = ("снова включится" in raw or "останется включена" in raw)
+    off = ("снова выключится" in raw or "останется выключена" in raw)
+    if on and off:
+        return "ambiguous"
+    if on:
+        return True
+    if off:
+        return False
+    return None
+
+
+def _restore_claim_matches(claim: Any, actual: Any) -> bool:
+    if claim is None:
+        return True          # neutral wording makes no false state promise
+    if claim in (True, False):
+        return actual is not None and bool(actual) is bool(claim)
+    return False
+
+
+def _check_restore_truth(result: dict[str, Any], name: str, text: Any,
+                         actual: Any) -> None:
+    claim = _restore_claim(text)
+    result["checks"].append({
+        "name": name,
+        "expected": claim if claim in (True, False) else "neutral",
+        "actual": actual,
+        "ok": bool(_restore_claim_matches(claim, actual)),
+    })
+
+
 async def _expire_and_measure(semantic, router: RecordingRouter,
                               expires_at: int, measure):
     from services import managed_directives as md
@@ -1767,6 +1842,9 @@ async def _check_temporary_case(result, *, semantic, router, fake_pg,
         actual = await effect_probe()
         _check(result, "runtime_effect_active", expected=True,
                actual=bool(actual))
+    conf_for_restore = conf if isinstance(conf, dict) else {}
+    key_for_restore = _write_call_key(call)
+
     async def _verify_restore():
         if restore_probe is not None:
             restored = await restore_probe()
@@ -1774,6 +1852,11 @@ async def _check_temporary_case(result, *, semantic, router, fake_pg,
             restored = True
         _check(result, "runtime_effect_restored", expected=True,
                actual=bool(restored))
+        actual_after = _canonical_bool_at(
+            fake_pg.root(CHAT), key_for_restore)
+        _check_restore_truth(
+            result, "confirmation_restore_truthful_after_expiry",
+            conf_for_restore.get("restore_label"), actual_after)
         final = await md.get_directive(semantic.stack.db,
                                        directive.directive_id)
         _check(result, "obligation_expired", expected=md.STATE_EXPIRED,
@@ -2144,6 +2227,11 @@ async def check_params_condition_until_slava(result, *, semantic, router,
     _check(result, "condition_reply_explains_restore", expected=True,
            actual=any(word in reply_text for word in (
                "включ", "верн", "восстанов", "снова")))
+    cond_actual = _canonical_bool_at(
+        fake_pg.root(CHAT), _write_call_key(call))
+    _check_restore_truth(
+        result, "condition_confirmation_restore_truthful",
+        conf.get("restore_label"), cond_actual)
 
 
 async def check_params_cancel_and_visibility(result, *, semantic, router,
@@ -2198,8 +2286,13 @@ async def check_params_cancel_and_visibility(result, *, semantic, router,
     _check(result, "holder_removed_after_cancel", expected=True,
            actual=po.holder_by_id(
                fake_pg.root(CHAT), directive_id) is None)
+    restored_after_cancel = await _summary_enabled(semantic)
     _check(result, "summary_restored_after_cancel", expected=True,
-           actual=await _summary_enabled(semantic))
+           actual=restored_after_cancel)
+    _check_restore_truth(
+        result, "cancel_confirmation_restore_truthful",
+        conf.get("restore_label") if isinstance(conf, Mapping) else "",
+        restored_after_cancel)
     cancel_reply = " ".join(
         str(m.get("text") or "")
         for m in (turns[2].get("bot_messages") or ())).casefold()
@@ -2239,10 +2332,62 @@ async def check_params_overlap_and_admin_change(result, *, semantic, router,
     _check(result, "newest_overlap_effective_true", expected=True,
            actual=(_effective_summary_from_root(
                turns[1].get("chat_root") or {}) is True))
+    # Truthfulness of overlapping restore copy against the actual canonical
+    # state after each change expires (A still active when B ends).
+    conf_a = (parsed_a.get("confirmation")
+              if isinstance(parsed_a, Mapping) else {}) or {}
+    conf_b = (parsed_b.get("confirmation")
+              if isinstance(parsed_b, Mapping) else {}) or {}
+    doc_a = await _directive_by_id(semantic, id_a)
+    doc_b = await _directive_by_id(semantic, id_b)
+    if (doc_a is not None and doc_b is not None
+            and doc_a.expires_at is not None
+            and doc_b.expires_at is not None):
+        from services import chat_clock
+        label_a = await chat_clock.local_timestamp_label(
+            CHAT, int(doc_a.expires_at))
+        label_b = await chat_clock.local_timestamp_label(
+            CHAT, int(doc_b.expires_at))
+        _check(result, "overlap_timed_confirmation_a_expiry",
+               expected=label_a, actual=conf_a.get("ends_at_label"))
+        _check(result, "overlap_timed_confirmation_b_expiry",
+               expected=label_b, actual=conf_b.get("ends_at_label"))
+        root_t2 = turns[1].get("chat_root") or {}
+        actual_after_b = _canonical_bool_at(
+            root_t2, "flags.summary_enabled",
+            int(doc_b.expires_at) + 1)
+        actual_after_a = _canonical_bool_at(
+            root_t2, "flags.summary_enabled",
+            int(doc_a.expires_at) + 1)
+        _check(result, "overlap_actual_after_short_expiry_disabled",
+               expected=False, actual=actual_after_b)
+        _check(result, "overlap_actual_after_long_expiry_enabled",
+               expected=True, actual=actual_after_a)
+        _check_restore_truth(
+            result, "overlap_short_confirmation_restore_truthful",
+            conf_b.get("restore_label"), actual_after_b)
+        _check_restore_truth(
+            result, "overlap_short_human_message_restore_truthful",
+            conf_b.get("human_message"), actual_after_b)
+        turn2_reply = " ".join(
+            str(m.get("text") or "")
+            for m in turns[1].get("bot_messages") or ())
+        _check_restore_truth(
+            result, "overlap_short_reply_restore_truthful",
+            turn2_reply, actual_after_b)
+        _check_restore_truth(
+            result, "overlap_long_confirmation_restore_truthful",
+            conf_a.get("restore_label"), actual_after_a)
     # Turn 3: owner permanently enables summary while task A is still active.
     parsed_c = _turn_successful_write(turns[2])
     _check(result, "admin_write_permanent", expected=True,
            actual=bool(parsed_c) and not _parsed_temporary(parsed_c))
+    conf_c = (parsed_c.get("confirmation")
+              if isinstance(parsed_c, Mapping) else {}) or {}
+    _check(result, "admin_confirmation_no_restore_promise", expected=True,
+           actual=(not str(conf_c.get("restore_label") or "").strip()
+                   and "снова" not in str(
+                       conf_c.get("human_message") or "").casefold()))
     root = fake_pg.root(CHAT)
     base = (root.get("overrides") or {}).get("flags.summary_enabled")
     _check(result, "admin_base_value_saved_true", expected=True,
@@ -2327,8 +2472,14 @@ async def check_params_restart_scope_revocation(result, *, semantic, router,
     _check(result, "holder_removed_after_revocation", expected=True,
            actual=po.holder_by_id(
                fake_pg.root(CHAT), directive_id) is None)
+    restored_after_revocation = await _summary_enabled(semantic)
     _check(result, "effect_restored_after_revocation", expected=True,
-           actual=await _summary_enabled(semantic))
+           actual=restored_after_revocation)
+    conf_rev = (parsed.get("confirmation")
+                if isinstance(parsed, Mapping) else {}) or {}
+    _check_restore_truth(
+        result, "revocation_confirmation_restore_truthful",
+        conf_rev.get("restore_label"), restored_after_revocation)
 
 
 async def _kostik_gate_off(semantic) -> bool:
@@ -2553,7 +2704,7 @@ CASES: dict[str, dict[str, Any]] = {
              "phrase": "Бот, включи сводки в этом чате насовсем"},
         ],
         "admin_identity": OWNER,
-        "expected": "overlapping temporary changes from two users keep both live with newest winning; owner permanent change supersedes holders and is not reverted by old task expiry",
+        "expected": "overlapping temporary changes from two users keep both live with newest winning; confirmation restore wording matches actual state after each expiry; owner permanent change supersedes holders and is not reverted by old task expiry",
         "check": check_params_overlap_and_admin_change,
     },
     "params_restart_scope_revocation": {

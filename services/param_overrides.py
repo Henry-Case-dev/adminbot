@@ -184,6 +184,33 @@ def _holder_priority(holder: Mapping) -> tuple:
     )
 
 
+def holders_for(root: Any, key: str, *,
+                domain: str = DOMAIN_OVERRIDE) -> list[dict]:
+    """Raw stored holders for one ``(domain, key)`` target (all states)."""
+    if not isinstance(root, Mapping):
+        return []
+    overrides = root.get("overrides")
+    if not isinstance(overrides, Mapping):
+        return []
+    raw_doc = overrides.get(OVERLAY_KEY)
+    if not raw_doc:
+        return []
+    target_key = str(key or "").strip()
+    target_domain = str(domain or DOMAIN_OVERRIDE)
+    return [
+        holder for holder in _holder_list(raw_doc)
+        if holder.get("domain") == target_domain
+        and holder.get("key") == target_key
+    ]
+
+
+def holder_valid_at(holder: Mapping, at: float | int | None) -> bool:
+    """Whether ``holder`` is structurally active at instant ``at``."""
+    if not isinstance(holder, Mapping):
+        return False
+    return _holder_valid(holder, now=_now(at))
+
+
 def active_holder(root: Any, key: str, *, domain: str = DOMAIN_OVERRIDE,
                   now: float | int | None = None) -> dict | None:
     """Return the effective temporary holder for ``(domain, key)`` or None.

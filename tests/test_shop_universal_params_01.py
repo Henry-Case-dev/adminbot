@@ -1913,3 +1913,329 @@ def test_permsoc_frontend_uses_catalog_owner_and_accessible_empty_search():
     assert "data-empty-search" in html
     assert "currentTabGroups.length === 0" in html
 
+
+async def _live_param_map(db):
+    return {d.directive_id: d for d in await _live_parameter_directives(db)}
+
+
+@pytest.mark.asyncio
+async def test_overlap_restore_wording_accounts_remaining_shorter_holder(
+        params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_restore_short.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert first["status"] == "success", first
+    assert "снова включится" in first["confirmation"]["restore_label"]
+    a_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    second = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": True, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != a_doc.directive_id)
+    conf = second["confirmation"]
+    assert "снова включится" not in conf["restore_label"]
+    assert "снова выключится" in conf["restore_label"]
+    assert "снова включится" not in conf["human_message"]
+    assert "снова выключится" in conf["human_message"]
+    # Actual canonical state after the shorter change ends: the longer
+    # disable holder still governs -> disabled.
+    params_env.clock["now"] = int(b_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is False
+    # Once the remaining holder expires, base/global true is restored.
+    params_env.clock["now"] = int(a_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_overlap_same_value_shorter_holder_uses_stay_wording(
+        params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_same_value.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert first["status"] == "success", first
+    a_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    second = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != a_doc.directive_id)
+    conf = second["confirmation"]
+    assert "останется выключена" in conf["restore_label"]
+    assert "снова выключится" not in conf["restore_label"]
+    assert "снова включится" not in conf["human_message"]
+    params_env.clock["now"] = int(b_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is False
+    params_env.clock["now"] = int(a_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_overlap_new_longer_holder_restores_base_truthfully(params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_longer_new.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert first["status"] == "success", first
+    params_env.clock["now"] = now + 10
+    second = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if int(d.expires_at) == now + 10 + 2 * 86400)
+    conf = second["confirmation"]
+    assert "снова включится" in conf["restore_label"]
+    assert "снова выключится" not in conf["restore_label"]
+    params_env.clock["now"] = int(b_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_three_holders_and_extension_confirmation_truthful(params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_three.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 10 * 86400,
+    }, _task_ctx())
+    assert first["status"] == "success", first
+    a_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    second = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": True, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != a_doc.directive_id)
+    assert "снова выключится" in second["confirmation"]["restore_label"]
+    params_env.clock["now"] = now + 20
+    third = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert third["status"] == "success", third
+    c_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did not in {a_doc.directive_id, b_doc.directive_id})
+    conf3 = third["confirmation"]
+    assert "останется выключена" in conf3["restore_label"]
+    assert "снова включится" not in conf3["human_message"]
+    # Extend B past C expiry (still before A expiry): after extension ends A
+    # still governs false, so wording must say "снова выключится", not on.
+    params_env.clock["now"] = now + 30
+    extended = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": True, "scope": "chat",
+        "duration_seconds": 4 * 86400,
+        "obligation_id": b_doc.obligation_id or b_doc.directive_id,
+    }, _task_ctx())
+    assert extended["status"] == "success", extended
+    assert c_doc.expires_at < a_doc.expires_at
+    ext_doc = await md.get_directive(db, b_doc.directive_id)
+    assert ext_doc is not None and ext_doc.expires_at > c_doc.expires_at
+    conf_ext = extended["confirmation"]
+    assert "снова включится" not in conf_ext["restore_label"]
+    assert "снова выключится" in conf_ext["restore_label"]
+    params_env.clock["now"] = int(ext_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is False
+    params_env.clock["now"] = int(a_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_overlap_gate_module_confirmation_truthful(params_env):
+    from services import feature_gates as fg
+    params_env.cache.values["memory.nostalgia_enabled"] = True
+    db = await _db(params_env, "overlap_gate.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = json.loads(await router.dispatch("set_behavior_module", {
+        "module_id": "nostalgia", "state": "off",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx()))
+    assert first["status"] == "success", first
+    assert "снова включится" in first["confirmation"]["restore_label"]
+    a_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    second = json.loads(await router.dispatch("set_behavior_module", {
+        "module_id": "nostalgia", "state": "on",
+        "duration_seconds": 3600,
+    }, _task_ctx()))
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != a_doc.directive_id)
+    conf = second["confirmation"]
+    assert "снова включится" not in conf["restore_label"]
+    assert "снова выключится" in conf["restore_label"]
+    assert "снова включится" not in conf["human_message"]
+    assert await fg.gates_enabled(CHAT, "nostalgia") is True
+    params_env.clock["now"] = int(b_doc.expires_at) + 1
+    assert await fg.gates_enabled(CHAT, "nostalgia") is False
+    params_env.clock["now"] = int(a_doc.expires_at) + 1
+    assert await fg.gates_enabled(CHAT, "nostalgia") is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_condition_confirmation_with_other_holder_is_neutral(
+        params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_condition.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    timed = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert timed["status"] == "success", timed
+    timed_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    condition = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": True, "scope": "chat",
+        "ends_when": {"user_id": SLAVIK_UID},
+    }, _task_ctx())
+    assert condition["status"] == "success", condition
+    cond_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != timed_doc.directive_id)
+    conf = condition["confirmation"]
+    assert "действие этого временного изменения прекратится" \
+        in conf["restore_label"]
+    assert "снова включится" not in conf["human_message"]
+    assert "снова выключится" not in conf["human_message"]
+    matched = await md.notify_event(
+        db, _event(user_id=SLAVIK_UID, message_id=31), now=now + 20)
+    assert matched.completed == (cond_doc.directive_id,)
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is False
+    params_env.clock["now"] = int(timed_doc.expires_at) + 1
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is True
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_admin_change_during_holder_has_no_restore_promise(params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "admin_during_holder.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    temp = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert temp["status"] == "success", temp
+    assert "снова включится" in temp["confirmation"]["restore_label"]
+    admin = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+    }, _direct_ctx())
+    assert admin["status"] == "success", admin
+    conf = admin["confirmation"]
+    assert conf["temporary"] is False
+    assert conf["restore_label"] == ""
+    assert "снова" not in conf["human_message"]
+    assert await summary_scheduler.summary_effective_enabled(CHAT) \
+        == (False, "chat")
+    params_env.clock["now"] = now + 2 * 86400 + 1
+    assert await summary_scheduler.summary_effective_enabled(CHAT) \
+        == (False, "chat")
+    assert params_env.pg.root(CHAT)["overrides"][
+        "flags.summary_enabled"] is False
+    await db.close()
+
+
+@pytest.mark.asyncio
+async def test_overlap_cancel_reply_reports_remaining_holder_state(
+        params_env):
+    from services import summary_scheduler
+    root = params_env.pg.root(CHAT)
+    root["overrides"].pop("flags.summary_enabled", None)
+    params_env.pg.update_profile(CHAT, root)
+    db = await _db(params_env, "overlap_cancel.db")
+    router = _router(db=db)
+    now = params_env.clock["now"]
+    first = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": False, "scope": "chat",
+        "duration_seconds": 2 * 86400,
+    }, _task_ctx())
+    assert first["status"] == "success", first
+    a_doc = next(iter((await _live_param_map(db)).values()))
+    params_env.clock["now"] = now + 10
+    second = await _set_params(router, {
+        "key": "flags.summary_enabled", "value": True, "scope": "chat",
+        "duration_seconds": 3600,
+    }, _task_ctx())
+    assert second["status"] == "success", second
+    b_doc = next(
+        d for did, d in (await _live_param_map(db)).items()
+        if did != a_doc.directive_id)
+    cancelled = await md.cancel_directive(
+        db, b_doc.directive_id, actor_source="direct_chat",
+        reason="user_cancelled", now=now + 20)
+    assert cancelled.ok and cancelled.directive is not None
+    text = await free_tasks._cancel_done_text(
+        cancelled.directive, chat_id=CHAT)
+    assert "настройка «Модуль саммари включён»" in text
+    assert "сейчас выключена" in text
+    assert "другое временное изменение" in text
+    assert "снова включена" not in text
+    enabled, _ = await summary_scheduler.summary_effective_enabled(CHAT)
+    assert enabled is False
+    await db.close()

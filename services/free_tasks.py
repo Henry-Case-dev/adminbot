@@ -338,7 +338,18 @@ async def _cancel_done_text(target, *, chat_id: int) -> str:
                 default = _catalog_default(spec)
             restored = await chat_params.get_chat_param(
                 chat_id, key, default)
-        if restored is True:
+        root = await chat_params.get_all_chat_params(int(chat_id))
+        other = po.active_holder(root, key, domain=domain)
+        if other is not None:
+            if restored is True:
+                state = ("сейчас включена — действует другое временное "
+                         "изменение")
+            elif restored is False:
+                state = ("сейчас выключена — действует другое временное "
+                         "изменение")
+            else:
+                state = "сейчас действует другое временное изменение"
+        elif restored is True:
             state = "снова включена"
         elif restored is False:
             state = "снова выключена"

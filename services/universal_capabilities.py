@@ -9,6 +9,7 @@ handlers exist.
 from __future__ import annotations
 
 import asyncio
+import copy
 from collections.abc import Mapping
 import json
 import logging
@@ -1420,6 +1421,147 @@ async def _base_value_for_restore(chat_id, domain: str, key: str,
         return default
 
 
+_RESTORE_UNSET = object()
+
+
+async def _current_effective_value(chat_id, domain: str, key: str,
+                                   module_id: str = ""):
+    """Current canonical effective value (including active holders)."""
+    from services import chat_params
+    from services import feature_gates as fg
+    from services import param_catalog as pc
+    from services import param_overrides as po
+    if chat_id is None:
+        return None
+    if domain == po.DOMAIN_GATE:
+        try:
+            return bool(await fg.gates_enabled(int(chat_id), key))
+        except Exception:
+            return None
+    spec = pc.get_by_pg_key(key)
+    default = _catalog_default(spec) if spec is not None else None
+    try:
+        return await chat_params.get_chat_param(int(chat_id), key,
+                                                default=default)
+    except Exception:
+        return default
+
+
+async def _temporary_restore_state(chat_id, domain: str, key: str,
+                                   module_id: str, *, exclude_id: str,
+                                   expires_ts: int | None,
+                                   has_condition: bool
+                                   ) -> tuple[Any, bool]:
+    """Effective state immediately after this temporary change ends.
+
+    Returns ``(value, uncertain)``.  Other holders that remain active at the
+    end instant are evaluated through the canonical resolver (newest holder
+    wins); if another holder is condition-bound or its lifetime relative to a
+    condition-completion is unknowable, the result is marked uncertain so the
+    human confirmation never promises a false final state.
+    """
+    from services import chat_params
+    from services import feature_gates as fg
+    from services import param_catalog as pc
+    from services import param_overrides as po
+
+    base_value = await _base_value_for_restore(
+        chat_id, domain, key, module_id)
+    if chat_id is None:
+        return base_value, False
+    try:
+        root = await chat_params.get_all_chat_params(int(chat_id))
+    except Exception:
+        return base_value, False
+    if not isinstance(root, Mapping):
+        return base_value, False
+    now_ts = float(time.time())
+    try:
+        holders = po.holders_for(root, key, domain=domain)
+    except Exception:
+        holders = []
+    target_id = str(exclude_id or "")
+    others = [
+        holder for holder in holders
+        if str(holder.get("holder_id") or holder.get("directive_id") or "")
+        != target_id
+    ]
+
+    def _holder_future_live(holder: Mapping) -> bool:
+        raw_exp = holder.get("expires_at")
+        if raw_exp is None:
+            return isinstance(holder.get("condition"), Mapping)
+        try:
+            return float(raw_exp) > now_ts
+        except (TypeError, ValueError):
+            return False
+
+    if has_condition or expires_ts is None:
+        # Completion time is event-driven; any other holder that is live now
+        # or scheduled/live in the future makes the final state unknowable.
+        if any(_holder_future_live(holder) for holder in others):
+            return None, True
+        return base_value, False
+
+    at = int(expires_ts)
+    active_at_end = [
+        holder for holder in others
+        if po.holder_valid_at(holder, at)
+    ]
+    if not active_at_end:
+        return base_value, False
+    # Select the effective remaining holder at the moment this change ends,
+    # preserving canonical priority (newest activation wins).
+    root_other = copy.deepcopy(dict(root)) if isinstance(root, dict) \
+        else dict(root)
+    overrides_other = dict(root_other.get("overrides") or {})
+    doc_other = po.compose_document(active_at_end)
+    if doc_other is None:
+        overrides_other.pop(po.OVERLAY_KEY, None)
+    else:
+        overrides_other[po.OVERLAY_KEY] = doc_other
+    root_other["overrides"] = overrides_other
+    chosen = po.active_holder(root_other, key, domain=domain, now=at)
+    if chosen is None:
+        return base_value, False
+    if isinstance(chosen.get("condition"), Mapping):
+        # A condition may complete before/after the current change ends.
+        return None, True
+    exp = chosen.get("expires_at")
+    try:
+        if float(exp) <= now_ts:
+            return base_value, False
+    except (TypeError, ValueError):
+        return None, True
+    # Evaluate the chosen remaining holder through the canonical resolver
+    # without relying on wall-clock future semantics: starts_at=0, same
+    # priority metadata and expiry already known to be > now.
+    winner = copy.deepcopy(dict(chosen))
+    winner["starts_at"] = 0
+    root_after = copy.deepcopy(dict(root)) if isinstance(root, dict) \
+        else dict(root)
+    overrides_after = dict(root_after.get("overrides") or {})
+    doc_after = po.compose_document([winner])
+    overrides_after[po.OVERLAY_KEY] = doc_after
+    root_after["overrides"] = overrides_after
+    if domain == po.DOMAIN_GATE:
+        try:
+            snap = await fg.gate_state(
+                int(chat_id), key, root=root_after)
+            if snap is not None:
+                return bool(snap.effective_runtime), False
+        except Exception:
+            pass
+        return bool(winner.get("value")), False
+    spec = pc.get_by_pg_key(key)
+    default = _catalog_default(spec) if spec is not None else None
+    try:
+        return chat_params._resolve_from_root(
+            root_after, key, default), False
+    except Exception:
+        return base_value, False
+
+
 def _value_human(value, *, feminine: bool = True) -> str:
     from services import obligations_admin
     return obligations_admin.value_state_word(value, feminine=feminine)
@@ -1429,6 +1571,8 @@ async def _confirmation_payload(*, ctx, domain: str, key: str,
                                 module_id: str, value, scope: str,
                                 temporary: bool,
                                 previous_value=None,
+                                restore_value=_RESTORE_UNSET,
+                                restore_uncertain: bool = False,
                                 start_ts: int | None = None,
                                 expires_ts: int | None = None,
                                 condition: Mapping | None = None,
@@ -1475,11 +1619,6 @@ async def _confirmation_payload(*, ctx, domain: str, key: str,
                         else ("однократно" if expires_ts is not None else ""))
     cond_label = (condition_label or
                   oa.condition_label(condition) if has_condition else "")
-    restore_verb = "вернётся к прежнему значению"
-    if previous_value is True:
-        restore_verb = "снова включится"
-    elif previous_value is False:
-        restore_verb = "снова выключится"
     if temporary:
         if has_condition and ends_label:
             restore_when = "после выполнения условия или по истечении срока"
@@ -1487,7 +1626,25 @@ async def _confirmation_payload(*, ctx, domain: str, key: str,
             restore_when = "после выполнения условия"
         else:
             restore_when = "после окончания срока"
-        restore_label = f"{restore_when} настройка {restore_verb}."
+        after_value = (previous_value if restore_value is _RESTORE_UNSET
+                       else restore_value)
+        if restore_uncertain:
+            restore_label = (
+                f"{restore_when} действие этого временного изменения "
+                "прекратится.")
+        elif isinstance(after_value, bool) and isinstance(value, bool):
+            if after_value is value:
+                state_word = ("останется включена" if after_value
+                              else "останется выключена")
+                restore_label = f"{restore_when} настройка {state_word}."
+            else:
+                restore_verb = ("снова включится" if after_value
+                                else "снова выключится")
+                restore_label = f"{restore_when} настройка {restore_verb}."
+        else:
+            restore_label = (
+                f"{restore_when} действие этого временного изменения "
+                "прекратится.")
         term = ""
         if has_condition and cond_label:
             term = f" {cond_label}"
@@ -1656,7 +1813,7 @@ async def _write_parameter_core(ctx, key: str, value,
     new_overrides = dict(old_overrides)
     previous = old_overrides.get(spec.pg_key)
     try:
-        previous_value = await chat_params.get_chat_param_base(
+        previous_value = await chat_params.get_chat_param(
             chat_id, spec.pg_key, default=_catalog_default(spec))
     except Exception:
         previous_value = previous
@@ -1912,7 +2069,7 @@ async def _start_temporary_override(router, ctx, *, domain: str, key: str,
         raise _ConfigError("invalid_schedule")
     if expires_ts is None and condition_doc is None:
         raise _ConfigError("expiry_required")
-    base_value = await _base_value_for_restore(
+    before_value = await _current_effective_value(
         chat_id, domain, str(key), str(module_id or ""))
     step = {
         "action": "parameter",
@@ -2049,10 +2206,18 @@ async def _start_temporary_override(router, ctx, *, domain: str, key: str,
             applied = directive.state == md.STATE_ACTIVE
     actual_expires = (int(directive.expires_at)
                       if directive.expires_at is not None else None)
+    restore_value, restore_uncertain = await _temporary_restore_state(
+        chat_id, domain, str(key), str(module_id or ""),
+        exclude_id=str(directive.directive_id or ""),
+        expires_ts=actual_expires,
+        has_condition=bool(condition_doc))
     confirmation = await _confirmation_payload(
         ctx=ctx, domain=domain, key=str(key), module_id=str(module_id or ""),
         value=value, scope=parameter_scope, temporary=True,
-        previous_value=base_value, start_ts=int(start_ts),
+        previous_value=before_value,
+        restore_value=restore_value,
+        restore_uncertain=restore_uncertain,
+        start_ts=int(start_ts),
         expires_ts=actual_expires, condition=condition_doc,
         condition_label=condition_label, scheduled=bool(scheduled))
     return {
