@@ -65,17 +65,47 @@ def _fresh_daily(tmp_path: Path) -> Path:
 
 def _write_current_manifest(directory: Path, filename: str,
                             payload: bytes = b"x") -> Path:
+    import hashlib
     import json
     target = directory / filename
     target.write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    compressed = filename.endswith(".db.zst")
     manifest = {
         "schema": 1,
         "dataset": "sqlite_adminbot",
+        "kind": "full_snapshot",
         "status": "verified",
         "filename": filename,
-        "format": "sqlite",
-        "compression": "none",
+        "format": "sqlite-zstd" if compressed else "sqlite",
+        "compression": "zstd" if compressed else "none",
+        "compression_level": "3" if compressed else None,
         "size_bytes": len(payload),
+        "uncompressed_bytes": len(payload) if not compressed else max(len(payload), 1),
+        "sha256": digest,
+        "uncompressed_sha256": digest if not compressed else "0" * 64,
+        "sqlite": {
+            "integrity_check": "ok",
+            "user_version": 64,
+            "page_count": 1,
+            "schema_objects": 1,
+        },
+        "source": {
+            "method": "test_fixture",
+            "db_bytes": len(payload),
+            "wal_bytes": 0,
+            "user_version": 64,
+        },
+        "created_at": "2026-12-15T00:00:00Z",
+        "created_ts": time.time(),
+        "verified_at": "2026-12-15T00:00:00Z",
+        "verification": {
+            "integrity_check": "ok",
+            "roundtrip": "sha256_matched" if compressed else "sha256_recorded",
+            "reason": "test_fixture",
+        },
+        "purposes": ["daily"],
+        "legacy_adopted": False,
     }
     (directory / "local_database_current.manifest.json").write_text(
         json.dumps(manifest), encoding="utf-8")
@@ -178,8 +208,9 @@ def test_prune_spares_non_full_copy_files(tmp_path):
     config = _mk(tmp_path / "config-tables.json.gz", days_ago=1)
     radio = _mk(tmp_path / "radio_playlist.m3u", days_ago=1)
     removed = dr.prune_db_backups(tmp_path)
-    # newest full copy kept: daily/rebuild same age; one remains
-    assert oldest.name not in {Path(r).name for r in removed} or True
+    # newest full copy kept; older full copies removed; non-SQLite untouched
+    removed_names = {Path(r).name for r in removed}
+    assert oldest.name in removed_names  # older than newest daily/rebuild
     assert len([p for p in tmp_path.iterdir()
                 if dr.is_full_db_backup_name(p.name)]) == 1
     for p in (history, facts, pg_dump, config, radio):

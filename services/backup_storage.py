@@ -33,6 +33,128 @@ PENDING_MANIFEST_PREFIX = f".{CURRENT_SNAPSHOT_STEM}.manifest.tmp-"
 STORAGE_LOCK_NAME = ".backup.lock"
 MAX_JSON_BYTES = 1024 * 1024
 
+# Canonical manifest schema/format constants shared by backup lifecycle and
+# retention validation (authoritative boundary for "verified current snapshot").
+MANIFEST_SCHEMA = 1
+DATASET_SQLITE = "sqlite_adminbot"
+SNAPSHOT_KIND = "full_snapshot"
+FORMAT_SQLITE = "sqlite"
+FORMAT_SQLITE_ZSTD = "sqlite-zstd"
+COMPRESSION_NONE = "none"
+COMPRESSION_ZSTD = "zstd"
+_CANONICAL_FORMAT_FILENAMES = {
+    FORMAT_SQLITE: f"{CURRENT_SNAPSHOT_STEM}.db",
+    FORMAT_SQLITE_ZSTD: f"{CURRENT_SNAPSHOT_STEM}.db.zst",
+}
+
+
+def _is_hex64(value) -> bool:
+    return (isinstance(value, str) and len(value) == 64
+            and all(ch in "0123456789abcdef" for ch in value))
+
+
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def validate_snapshot_manifest(data: dict | None) -> dict | None:
+    """Fail-closed validation of the full current-snapshot manifest.
+
+    Validates every field required for trustworthy retention/restore:
+    schema/dataset/kind/status, canonical filename for format/compression,
+    positive sizes, 64-hex SHA-256 digests, SQLite integrity/version metadata,
+    timestamps, purposes, verification and source fields.
+    """
+    if not isinstance(data, dict):
+        return None
+    if data.get("schema") != MANIFEST_SCHEMA:
+        return None
+    if data.get("dataset") != DATASET_SQLITE:
+        return None
+    if data.get("kind") != SNAPSHOT_KIND:
+        return None
+    if data.get("status") != "verified":
+        return None
+    filename = data.get("filename")
+    if not isinstance(filename, str) or not filename:
+        return None
+    if "/" in filename or "\\" in filename or filename in (".", ".."):
+        return None
+    fmt = data.get("format")
+    compression = data.get("compression")
+    if fmt not in _CANONICAL_FORMAT_FILENAMES:
+        return None
+    if fmt == FORMAT_SQLITE_ZSTD:
+        if compression != COMPRESSION_ZSTD:
+            return None
+        if filename != _CANONICAL_FORMAT_FILENAMES[fmt]:
+            return None
+    else:
+        if compression != COMPRESSION_NONE:
+            return None
+        if filename != _CANONICAL_FORMAT_FILENAMES[fmt]:
+            return None
+    if not _is_int(data.get("size_bytes")) or data["size_bytes"] <= 0:
+        return None
+    if not _is_int(data.get("uncompressed_bytes")) or data["uncompressed_bytes"] <= 0:
+        return None
+    sha = data.get("sha256")
+    uncompressed_sha = data.get("uncompressed_sha256")
+    if not _is_hex64(sha) or not _is_hex64(uncompressed_sha):
+        return None
+    if fmt == FORMAT_SQLITE and sha != uncompressed_sha:
+        return None
+    sqlite_meta = data.get("sqlite")
+    if not isinstance(sqlite_meta, dict):
+        return None
+    if sqlite_meta.get("integrity_check") != "ok":
+        return None
+    if not _is_int(sqlite_meta.get("user_version")) or sqlite_meta["user_version"] < 0:
+        return None
+    if not _is_int(sqlite_meta.get("page_count")) or sqlite_meta["page_count"] < 0:
+        return None
+    if not _is_int(sqlite_meta.get("schema_objects")) or sqlite_meta["schema_objects"] < 0:
+        return None
+    for key in ("created_at", "verified_at"):
+        if not isinstance(data.get(key), str) or not data[key]:
+            return None
+    if not isinstance(data.get("created_ts"), (int, float)) or isinstance(data.get("created_ts"), bool):
+        return None
+    purposes = data.get("purposes")
+    if (not isinstance(purposes, list) or not purposes
+            or any(not isinstance(p, str) or not p for p in purposes)):
+        return None
+    verification = data.get("verification")
+    if not isinstance(verification, dict):
+        return None
+    if verification.get("integrity_check") != "ok":
+        return None
+    if not isinstance(verification.get("roundtrip"), str) or not verification["roundtrip"]:
+        return None
+    if not isinstance(verification.get("reason"), str):
+        return None
+    source = data.get("source")
+    if not isinstance(source, dict):
+        return None
+    if not isinstance(source.get("method"), str) or not source["method"]:
+        return None
+    for key in ("db_bytes", "wal_bytes", "user_version"):
+        if not _is_int(source.get(key)) or source[key] < 0:
+            return None
+    if not isinstance(data.get("legacy_adopted"), bool):
+        return None
+    return data
+
+
+def sha256_file(path: str | os.PathLike) -> str:
+    """Streaming SHA-256 of a local file (authoritative verification helper)."""
+    import hashlib
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 
 class BackupStorageError(RuntimeError):
     """A storage operation failed without a safe fallback."""

@@ -602,8 +602,9 @@ class TestCli:
             "migrate_history"}
         assert rules["db_anchor_backups"].roots == (
             "/home/nik/backups", "/home/nik/backups_adminbot")
-        assert rules["db_anchor_backups"].keep_newest == 2
-        assert rules["db_anchor_backups"].keep_current_month is True
+        # HISTORICAL script aligned with 2026-12-15 single-copy policy
+        assert rules["db_anchor_backups"].keep_newest == 1
+        assert rules["db_anchor_backups"].keep_current_month is False
         assert rules["app_adhoc_db_baks"].patterns == \
             ("local_database.db.bak.*",)
         assert rules["playwright_artifacts"].min_age_days == 7.0

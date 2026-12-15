@@ -540,16 +540,18 @@ def test_restore_requires_stopped_target_and_removes_stale_sidecars_on_force(
     target.write_bytes(b"old-not-sqlite")
     wal = tmp_path / "target.db-wal"
     shm = tmp_path / "target.db-shm"
+    journal = tmp_path / "target.db-journal"
     wal.write_bytes(b"stale-wal")
     shm.write_bytes(b"stale-shm")
+    journal.write_bytes(b"stale-journal")
     with pytest.raises(mb.SnapshotError, match="exists"):
         mb.restore_current_snapshot(target, backup_dir=backup_dir)
     assert target.read_bytes() == b"old-not-sqlite"
-    assert wal.exists() and shm.exists()
+    assert wal.exists() and shm.exists() and journal.exists()
     info = mb.restore_current_snapshot(
         target, backup_dir=backup_dir, force=True)
     assert info["integrity_check"] == "ok"
-    assert not wal.exists() and not shm.exists()
+    assert not wal.exists() and not shm.exists() and not journal.exists()
     conn = sqlite3.connect(str(target))
     try:
         assert conn.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 10
@@ -652,3 +654,211 @@ def test_cli_backup_status_ensure_verify_restore(tmp_path, capsys):
         assert conn.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 15
     finally:
         conn.close()
+
+
+# ── reviewer follow-up: fail-closed manifest integrity / sidecars / reuse ─────
+
+def test_corrupted_current_same_size_fail_closed_and_no_destructive_prune(
+        tmp_path):
+    source = _make_db(tmp_path / "live.db", rows=30)
+    backup_dir = tmp_path / "backups"
+    created = mb.create_current_snapshot_sync(
+        source, backup_dir=backup_dir, purpose="daily", compression="none")
+    legacy = _make_db(backup_dir / "pre_deploy_2.58.349_20261214.db",
+                      rows=5, user_version=63)
+    old_ts = time.time() - 86400
+    os.utime(legacy, (old_ts, old_ts))
+    current_path = backup_dir / created.manifest["filename"]
+    good_bytes = current_path.read_bytes()
+    # Same size, one byte changed: exactly the bit-rot/substitution case.
+    corrupted = bytes([good_bytes[0] ^ 0xFF]) + good_bytes[1:]
+    assert len(corrupted) == len(good_bytes)
+    current_path.write_bytes(corrupted)
+
+    assert dr.plan_cleanup([backup_dir]) == []
+    stale_plan = [{"path": str(legacy), "category": "deploy_backup",
+                   "reason": "stale-plan", "bytes": legacy.stat().st_size}]
+    result = dr.apply_cleanup(stale_plan, verify=True, dirs=[backup_dir])
+    assert result["aborted_reason"] == "current_backup_unverified"
+    assert result["deleted"] == 0
+    assert legacy.exists() and current_path.exists()
+    # Direct prune must also refuse to delete legacy copies while manifest
+    # current is unverified.
+    assert dr.prune_db_backups(backup_dir) == []
+    assert legacy.exists() and current_path.exists()
+
+    # Restoring the verified bytes makes the same cleanup succeed normally.
+    current_path.write_bytes(good_bytes)
+    plan = dr.plan_cleanup([backup_dir])
+    assert {Path(i["path"]).name for i in plan} == {legacy.name}
+    res = dr.apply_cleanup(plan, verify=True, dirs=[backup_dir])
+    assert res["aborted_reason"] == ""
+    assert res["deleted"] == 1
+    assert current_path.exists() and not legacy.exists()
+
+
+def test_incomplete_or_invalid_manifest_blocks_prune(tmp_path):
+    import copy
+    source = _make_db(tmp_path / "live.db", rows=10)
+    base_dir = tmp_path / "base"
+    mb.create_current_snapshot_sync(
+        source, backup_dir=base_dir, purpose="daily", compression="none")
+    base_manifest = _manifest(base_dir)
+    mutations = {
+        "missing_sqlite": lambda m: m.pop("sqlite"),
+        "bad_status": lambda m: m.update(status="pending"),
+        "bad_format": lambda m: m.update(format="tar"),
+        "size_mismatch": lambda m: m.update(size_bytes=m["size_bytes"] + 1),
+        "bad_sha_hex": lambda m: m.update(sha256="z" * 64),
+    }
+    for name, mutate in mutations.items():
+        d = tmp_path / name
+        d.mkdir()
+        current = d / base_manifest["filename"]
+        current.write_bytes((base_dir / base_manifest["filename"]).read_bytes())
+        man = copy.deepcopy(base_manifest)
+        mutate(man)
+        (d / CURRENT_SNAPSHOT_MANIFEST).write_text(
+            json.dumps(man), encoding="utf-8")
+        legacy = _make_db(d / "local_database_20260101.db", rows=2)
+        old_ts = time.time() - 86400
+        os.utime(legacy, (old_ts, old_ts))
+        assert dr.plan_cleanup([d]) == [], name
+        assert dr.prune_db_backups(d) == [], name
+        assert legacy.exists() and current.exists(), name
+        res = dr.apply_cleanup(
+            [{"path": str(legacy), "category": "db_backup",
+              "reason": "stale", "bytes": legacy.stat().st_size}],
+            verify=True, dirs=[d])
+        assert res["aborted_reason"] == "current_backup_unverified", name
+        assert res["deleted"] == 0 and legacy.exists(), name
+
+
+def test_sidecars_dropped_for_removed_local_database_and_rebuild_copies(
+        tmp_path):
+    working = tmp_path / "local_database.db"
+    working.write_bytes(b"live")
+    working_wal = tmp_path / "local_database.db-wal"
+    working_shm = tmp_path / "local_database.db-shm"
+    working_wal.write_bytes(b"live-wal")
+    working_shm.write_bytes(b"live-shm")
+
+    old_db = tmp_path / "local_database_20260101.db"
+    old_rebuild = tmp_path / "memory_rebuild_20260101_000000_000000.db"
+    old_db.write_bytes(b"old-daily")
+    old_rebuild.write_bytes(b"old-rebuild")
+    old_ts = time.time() - 5 * 86400
+    os.utime(old_db, (old_ts, old_ts))
+    os.utime(old_rebuild, (old_ts, old_ts))
+    for base in (old_db, old_rebuild):
+        Path(str(base) + "-wal").write_bytes(b"old-wal")
+        Path(str(base) + "-shm").write_bytes(b"old-shm")
+        Path(str(base) + "-journal").write_bytes(b"old-journal")
+
+    kept = tmp_path / "local_database_20261215.db"
+    kept.write_bytes(b"kept")
+    kept_wal = Path(str(kept) + "-wal")
+    kept_shm = Path(str(kept) + "-shm")
+    kept_wal.write_bytes(b"kept-wal")
+    kept_shm.write_bytes(b"kept-shm")
+
+    plan = dr.plan_cleanup([tmp_path])
+    assert {Path(i["path"]).name for i in plan} == {
+        old_db.name, old_rebuild.name}
+    res = dr.apply_cleanup(plan, verify=True, dirs=[tmp_path])
+    assert res["aborted_reason"] == ""
+    assert res["deleted"] == 2
+    for base in (old_db, old_rebuild):
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            assert not Path(str(base) + suffix).exists()
+    for protected in (working, working_wal, working_shm, kept, kept_wal,
+                      kept_shm):
+        assert protected.exists(), f"protected sidecar/file deleted: {protected.name}"
+
+
+def test_direct_prune_drops_sidecars_for_db_backup_family(tmp_path):
+    working_wal = tmp_path / "local_database.db-wal"
+    working_shm = tmp_path / "local_database.db-shm"
+    working_wal.write_bytes(b"live")
+    working_shm.write_bytes(b"live")
+    old = tmp_path / "memory_rebuild_20260101_000000_000000.db"
+    old.write_bytes(b"old")
+    Path(str(old) + "-wal").write_bytes(b"old-wal")
+    Path(str(old) + "-shm").write_bytes(b"old-shm")
+    old_ts = time.time() - 86400
+    os.utime(old, (old_ts, old_ts))
+    kept = tmp_path / "local_database_20261215.db"
+    kept.write_bytes(b"kept")
+    kept_wal = Path(str(kept) + "-wal")
+    kept_wal.write_bytes(b"kept-wal")
+    removed = dr.prune_db_backups(tmp_path)
+    assert removed == [str(old)]
+    assert not old.exists()
+    assert not Path(str(old) + "-wal").exists()
+    assert not Path(str(old) + "-shm").exists()
+    assert kept.exists() and kept_wal.exists()
+    assert working_wal.exists() and working_shm.exists()
+
+
+def test_stale_code_only_release_refuses_new_snapshot_and_creates_none(
+        tmp_path):
+    source = _make_db(tmp_path / "live.db", rows=20)
+    backup_dir = tmp_path / "backups"
+    result = mb.create_current_snapshot_sync(
+        source, backup_dir=backup_dir, purpose="daily", compression="none")
+    man = _manifest(backup_dir)
+    man["created_ts"] = time.time() - 8 * 86400
+    (backup_dir / CURRENT_SNAPSHOT_MANIFEST).write_text(
+        json.dumps(man), encoding="utf-8")
+    before = result.path.read_bytes()
+    with pytest.raises(mb.SnapshotError, match="no suitable verified existing"):
+        mb.ensure_release_backup(
+            source, release_class="code-only",
+            old_code_schema_compatible=True, backup_dir=backup_dir,
+            purpose="deploy")
+    assert result.path.read_bytes() == before
+    assert _full_copy_names(backup_dir) == [result.path.name]
+    assert _manifest(backup_dir)["created_ts"] == man["created_ts"]
+
+
+def test_reuse_window_env_and_cli_override(tmp_path, monkeypatch, capsys):
+    source = _make_db(tmp_path / "live.db", rows=10)
+    backup_dir = tmp_path / "backups"
+    first = mb.create_current_snapshot_sync(
+        source, backup_dir=backup_dir, purpose="daily", compression="none")
+    second = mb.create_current_snapshot_sync(
+        source, backup_dir=backup_dir, purpose="daily", compression="none")
+    assert second.reused and not second.created
+    assert second.path == first.path
+
+    monkeypatch.setenv("ADMINBOT_BACKUP_REUSE_SECONDS", "0")
+    third = mb.create_current_snapshot_sync(
+        source, backup_dir=backup_dir, purpose="daily", compression="none")
+    assert third.created and not third.reused
+    assert _full_copy_names(backup_dir) == [third.path.name]
+
+    # CLI --reuse-seconds override: 3600 reuses a fresh snapshot; 0 forces a
+    # fresh verified replacement without creating a duplicate file.
+    cli_dir = tmp_path / "cli-backups"
+    monkeypatch.setenv("ADMINBOT_BACKUP_REUSE_SECONDS", "3600")
+    rc = manage.main([
+        "backup", "ensure", "--db", str(source), "--dir", str(cli_dir),
+        "--purpose", "daily", "--compression", "none", "--json"])
+    assert rc == 0, capsys.readouterr().out
+    created = json.loads(capsys.readouterr().out)
+    assert created["created"] is True
+    rc = manage.main([
+        "backup", "ensure", "--db", str(source), "--dir", str(cli_dir),
+        "--purpose", "daily", "--compression", "none",
+        "--reuse-seconds", "3600", "--json"])
+    assert rc == 0
+    reused = json.loads(capsys.readouterr().out)
+    assert reused["reused"] is True and reused["created"] is False
+    rc = manage.main([
+        "backup", "ensure", "--db", str(source), "--dir", str(cli_dir),
+        "--purpose", "daily", "--compression", "none",
+        "--reuse-seconds", "0", "--json"])
+    assert rc == 0
+    recreated = json.loads(capsys.readouterr().out)
+    assert recreated["created"] is True and recreated["reused"] is False
+    assert len(_full_copy_names(cli_dir)) == 1

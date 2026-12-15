@@ -256,47 +256,77 @@ def is_full_db_backup_name(name: str) -> bool:
     return _matches_any(str(name or ""), FULL_DB_BACKUP_PATTERNS)
 
 
-def _manifest_paths_for_dir(base: Path) -> dict:
-    """Read the canonical current-snapshot manifest (READ-ONLY).
+def _manifest_inspection(base: Path) -> tuple[dict | None, str]:
+    """Validate manifest and protected snapshot content (READ-ONLY, fail-closed).
 
-    Returns the manifest dict when it references an existing file with
-    matching size, otherwise None.  Redundant local validation avoids
-    importing the backup service here (no circular dependency)."""
-    from services.backup_storage import CURRENT_SNAPSHOT_MANIFEST
+    Returns ``(manifest, "valid"|"absent"|"invalid")``.  A manifest is valid
+    only when the full schema is correct AND the referenced file exists with
+    matching size and actual SHA-256 (same-size corruption/substitution is
+    rejected).  Missing manifest is ``absent`` (legacy policy); any malformed,
+    missing-file, size-mismatch or checksum-mismatch manifest is ``invalid``
+    and callers must not perform destructive pruning.
+    """
+    from services.backup_storage import (
+        CURRENT_SNAPSHOT_MANIFEST, MAX_JSON_BYTES, sha256_file,
+        validate_snapshot_manifest,
+    )
     path = base / CURRENT_SNAPSHOT_MANIFEST
+    if not path.exists() and not path.is_symlink():
+        return None, "absent"
     try:
-        if path.is_symlink() or path.stat().st_size > 1024 * 1024:
-            return {}
+        if path.is_symlink() or path.stat().st_size > MAX_JSON_BYTES:
+            return None, "invalid"
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeError):
-        return {}
-    if not isinstance(data, dict) or data.get("status") != "verified":
-        return {}
-    filename = data.get("filename")
-    if not isinstance(filename, str) or not filename:
-        return {}
+        return None, "invalid"
+    manifest = validate_snapshot_manifest(data)
+    if not manifest:
+        return None, "invalid"
+    filename = manifest["filename"]
     target = base / filename
-    if not target.is_file():
-        return {}
     try:
-        if target.stat().st_size != int(data.get("size_bytes", -1)):
-            return {}
+        if target.is_symlink() or not target.is_file():
+            return None, "invalid"
+        if target.stat().st_size != int(manifest["size_bytes"]):
+            return None, "invalid"
+        if sha256_file(target) != manifest["sha256"]:
+            return None, "invalid"
     except (OSError, TypeError, ValueError):
-        return {}
-    return data
+        return None, "invalid"
+    return manifest, "valid"
+
+
+def _manifest_paths_for_dir(base: Path) -> dict:
+    """Backward-compatible helper: valid manifest dict or empty dict."""
+    manifest, state = _manifest_inspection(base)
+    return manifest if state == "valid" and manifest else {}
+
+
+def _inspect_manifest_dirs(dirs) -> dict[str, tuple[dict | None, str]]:
+    out: dict[str, tuple[dict | None, str]] = {}
+    for entry in dirs or ():
+        base = Path(entry)
+        if base.is_dir():
+            key = str(base)
+            if key not in out:
+                out[key] = _manifest_inspection(base)
+    return out
 
 
 def _protected_current_paths(dirs) -> set[str]:
     protected: set[str] = set()
-    for entry in dirs or ():
-        base = Path(entry)
-        if not base.is_dir():
-            continue
-        manifest = _manifest_paths_for_dir(base)
-        filename = manifest.get("filename") if manifest else None
-        if filename:
-            protected.add(str(base / filename))
+    for base_key, (manifest, state) in _inspect_manifest_dirs(dirs).items():
+        if state == "valid" and manifest:
+            protected.add(str(Path(base_key) / manifest["filename"]))
     return protected
+
+
+def _invalid_manifest_dirs(dirs) -> set[str]:
+    return {
+        base_key
+        for base_key, (_, state) in _inspect_manifest_dirs(dirs).items()
+        if state == "invalid"
+    }
 
 
 # ── сбор файлов ─────────────────────────────────────────────────────────────
@@ -368,8 +398,8 @@ def _newest_last(files) -> list[Path]:
 
 
 def _sidecar_paths(path: Path) -> list[Path]:
-    """WAL/SHM-компаньоны копии БД (реальные имена прода: `*.db-wal/-shm`)."""
-    return [Path(f"{path}{suffix}") for suffix in ("-wal", "-shm")]
+    """Exact WAL/SHM/journal companions of one DB copy (never a mask)."""
+    return [Path(f"{path}{suffix}") for suffix in ("-wal", "-shm", "-journal")]
 
 
 def _drop_sidecars(path: Path) -> int:
@@ -398,13 +428,18 @@ def _drop_sidecars(path: Path) -> int:
 def _prune_full_backups(directory, *, keep: int = 1) -> list[str]:
     """Enforce at most one permanent current full SQLite copy in `directory`.
 
-    The manifest-referenced current snapshot is always protected when valid;
-    otherwise the newest full copy is kept.  The `keep` argument is accepted
-    for call compatibility but hard-clamped to 1 (owner single-copy policy).
+    Manifest failure semantics are fail-closed:
+      * valid manifest (schema + size + actual SHA-256 verified): the
+        referenced current snapshot is protected and all other legacy full
+        copies are removed;
+      * no manifest: legacy policy protects the newest full copy and removes
+        older duplicates, never deleting the only copy;
+      * invalid/corrupted manifest: return [] without deleting anything.
+    `keep` is hard-clamped to 1 by the owner single-copy policy.
     All legacy daily/migration/deploy/rebuild families share one pool; every
-    other full copy and its exact WAL/SHM sidecars are removed. Non-SQLite
-    datasets (PG dumps, config dirs, facts, media, radio data, live DB/WAL)
-    never match the patterns and stay untouched.
+    other full copy and its exact WAL/SHM/journal sidecars are removed.
+    Non-SQLite datasets (PG dumps, config dirs, facts, media, radio data,
+    live DB/WAL/SHM) never match patterns and stay untouched.
     """
     if not _retention_enabled():
         logger.info("[disk_retention] prune_db_backups skipped (disabled)")
@@ -412,13 +447,20 @@ def _prune_full_backups(directory, *, keep: int = 1) -> list[str]:
     base = Path(directory)
     if not base.is_dir():
         return []
+    manifest, state = _manifest_inspection(base)
+    if state == "invalid":
+        logger.warning("[disk_retention] prune aborted — current manifest or "
+                       "snapshot verification failed | dir=%s", base)
+        return []
     if keep and int(keep) != 1:
         logger.info("[disk_retention] keep=%s clamped to 1 by single-copy "
                     "policy", keep)
     files = _collect(base, FULL_DB_BACKUP_PATTERNS)
     if not files:
         return []
-    protected = _protected_current_paths([base])
+    protected: set[str] = set()
+    if state == "valid" and manifest:
+        protected.add(str(base / manifest["filename"]))
     keep_paths = [p for p in files if str(p) in protected]
     if not keep_paths:
         keep_paths = [max(_newest_last(files),
@@ -520,18 +562,30 @@ def _plan_item(path: Path, category: str, reason: str) -> dict:
 def plan_cleanup(dirs) -> list[dict]:
     """Кандидаты на удаление без побочных эффектов. IMMUTABLE исключены.
 
-    Full SQLite copies are one unified pool: the valid manifest-referenced
-    current snapshot is protected; otherwise the newest copy is kept. All
-    other copies (including legacy daily/pre_deploy/pre_migration/rebuild) are
-    candidates. `facts_*.txt` keeps one; non-history JSONL older than the
-    window are candidates. Working DB/WAL/SHM and non-SQLite datasets are
-    never matched.
+    Full SQLite copies are one unified pool: a valid manifest-referenced
+    current snapshot (verified by full schema + size + actual SHA-256) is
+    protected; otherwise the newest copy is kept. An invalid/corrupted
+    manifest makes the plan fail-closed empty (no destructive plan proposed).
+    `facts_*.txt` keeps one; non-history JSONL older than the window are
+    candidates. Working DB/WAL/SHM and non-SQLite datasets are never matched.
     """
     if not _retention_enabled():
         return []
+    inspections = _inspect_manifest_dirs(dirs)
+    invalid = [base for base, (_, state) in inspections.items()
+               if state == "invalid"]
+    if invalid:
+        logger.warning("[disk_retention] cleanup plan deferred — current "
+                       "manifest/snapshot verification failed | dirs=%d",
+                       len(invalid))
+        return []
     plan: list[dict] = []
     full_files = _all_full_db_backups(dirs)
-    protected = _protected_current_paths(dirs)
+    protected = {
+        str(Path(base) / manifest["filename"])
+        for base, (manifest, state) in inspections.items()
+        if state == "valid" and manifest
+    }
     if full_files:
         keep_paths = [p for p in full_files if str(p) in protected]
         if not keep_paths:
@@ -565,26 +619,39 @@ def plan_cleanup(dirs) -> list[dict]:
 # ── применение очистки (fail-closed; T-2258/D3) ─────────────────────────────
 
 def _valid_fresh_backups(dirs, *, exclude: set[str]) -> list[Path]:
-    """Fresh usable full backups not scheduled for deletion.
+    """Fresh usable full backups not scheduled for deletion (fail-closed).
 
-    A manifest-referenced current `.db.zst`/`.db` is valid when the matching
-    manifest is verified and its size matches; legacy `.db` copies count when
-    non-empty/fresh.  This is the fail-closed guard for cleanup.
+    A manifest-referenced current snapshot counts only after full manifest
+    validation and actual SHA-256 verification in `_manifest_inspection`.
+    Legacy `.db` copies count only when no manifest exists in that directory
+    and the file is non-empty/fresh; unreferenced `.db.zst` never counts.
     """
     now = time.time()
     valid: list[Path] = []
-    protected = _protected_current_paths(dirs)
-    for path in _all_full_db_backups(dirs):
-        if str(path) in exclude:
+    inspections = _inspect_manifest_dirs(dirs)
+    for base_key, (manifest, state) in inspections.items():
+        base = Path(base_key)
+        if state == "invalid":
             continue
-        if _size(path) <= 0:
+        if state == "valid" and manifest:
+            path = base / manifest["filename"]
+            if str(path) in exclude or _size(path) <= 0:
+                continue
+            age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
+            if age_days <= FRESH_BACKUP_DAYS:
+                valid.append(path)
             continue
-        if path.name.endswith(".db.zst") and str(path) not in protected:
-            # Unreferenced compressed file cannot be assumed verified.
-            continue
-        age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
-        if age_days <= FRESH_BACKUP_DAYS:
-            valid.append(path)
+        if state == "absent":
+            for path in _collect(base, FULL_DB_BACKUP_PATTERNS):
+                if str(path) in exclude:
+                    continue
+                if _size(path) <= 0:
+                    continue
+                if path.name.endswith(".db.zst"):
+                    continue
+                age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
+                if age_days <= FRESH_BACKUP_DAYS:
+                    valid.append(path)
     return valid
 
 
@@ -614,6 +681,20 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
         return out
     scan_dirs = list(dirs) if dirs else sorted(
         {str(Path(item["path"]).parent) for item in items})
+    inspections = _inspect_manifest_dirs(scan_dirs)
+    if any(state == "invalid" for _, state in inspections.values()):
+        logger.warning("[disk_retention] cleanup aborted — current manifest/"
+                       "snapshot verification failed (fail-closed)")
+        out["aborted_reason"] = "current_backup_unverified"
+        _emit_retention("skipped",
+                        reason_code="cleanup_deferred_dependency_unverified",
+                        usage_json={"candidates": len(items)})
+        return out
+    protected_current = {
+        str(Path(base) / manifest["filename"])
+        for base, (manifest, state) in inspections.items()
+        if state == "valid" and manifest
+    }
     if verify:
         # Удаляемые full-копии (daily/legacy deploy/migration/rebuild) не
         # подтверждают verify — страховкой считается только свежий валидный
@@ -647,11 +728,17 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
             logger.warning("[disk_retention] cleanup blocked immutable | "
                            "name=%s", path.name)
             continue
+        if str(path) in protected_current:
+            out["blocked"] += 1
+            logger.warning("[disk_retention] cleanup blocked protected "
+                           "current snapshot | name=%s", path.name)
+            continue
         try:
             size = _size(path)
             path.unlink()
-            if real_category == "deploy_backup":
-                # WAL/SHM удалённой деплой-копии — не оставляем сиротами.
+            if real_category in ("deploy_backup", "db_backup"):
+                # WAL/SHM/journal companions of ANY removed full copy (both
+                # legacy deploy and legacy db families) — no orphan sidecars.
                 size += _drop_sidecars(path)
             out["deleted"] += 1
             out["bytes_freed"] += size

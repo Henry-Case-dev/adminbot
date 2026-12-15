@@ -61,6 +61,7 @@ from services.backup_storage import (
     BackupStorage,
     BackupStorageError,
     LocalFilesystemBackupStorage,
+    validate_snapshot_manifest,
 )
 
 logger = logging.getLogger(__name__)
@@ -505,26 +506,8 @@ def _copy_sqlite_file_to_temp(db_path: Path, target: Path) -> str:
 # ── manifest / recovery ────────────────────────────────────────────────────
 
 def _validate_manifest(data: dict | None) -> dict | None:
-    if not isinstance(data, dict):
-        return None
-    if data.get("schema") != _SNAPSHOT_MANIFEST_SCHEMA:
-        return None
-    if data.get("dataset") != _DATASET_SQLITE:
-        return None
-    if data.get("status") != "verified":
-        return None
-    filename = data.get("filename")
-    if not isinstance(filename, str) or not filename:
-        return None
-    if data.get("format") not in (_FORMAT_SQLITE, _FORMAT_SQLITE_ZSTD):
-        return None
-    try:
-        int(data.get("size_bytes"))
-    except (TypeError, ValueError):
-        return None
-    if not isinstance(data.get("sha256"), str) or not data["sha256"]:
-        return None
-    return data
+    """Authoritative fail-closed manifest schema validation (shared)."""
+    return validate_snapshot_manifest(data)
 
 
 def _load_current_manifest(storage: BackupStorage) -> dict | None:
@@ -1213,8 +1196,8 @@ def restore_current_snapshot(
 
     Service must be stopped by the operator (documented runbook); this routine
     verifies the stored checksum and SQLite integrity before replacing the
-    target atomically, and removes stale target `-wal`/`-shm` sidecars only
-    after a verified replace.
+    target atomically, and removes stale target `-wal`/`-shm`/`-journal`
+    sidecars only after a verified replace.
     """
     store = _resolve_storage(backup_dir, storage)
     target = Path(target_path)
@@ -1255,7 +1238,7 @@ def restore_current_snapshot(
                 os.fsync(fh.fileno())
             if target.exists() and force:
                 os.replace(str(tmp), str(target))
-                for suffix in ("-wal", "-shm"):
+                for suffix in ("-wal", "-shm", "-journal"):
                     try:
                         Path(str(target) + suffix).unlink(missing_ok=True)
                     except OSError:

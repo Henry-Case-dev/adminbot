@@ -38,6 +38,35 @@ read-only recon; no deploy, cleanup, version bump, AGENTS.md or harness edit.
   адаптация существующих memory_backup/disk_retention/migration/rebuild
   тестов к новому контракту.
 
+## Исправления по независимому review (R2, 2026-12-15)
+
+- **B1 fail-closed manifest/integrity.** `services/backup_storage.py` получил
+  единый `validate_snapshot_manifest` (schema/dataset/kind/status, канонический
+  filename/format/compression, размеры, SHA-256, sqlite integrity/version/
+  schema_objects, timestamps, purposes, verification, source). `disk_retention`
+  проверяет ВСЕ обязательные поля manifest и **фактический SHA-256** защищаемого
+  current-файла (same-size corruption/substitution отклоняется). При
+  отсутствующем manifest действует legacy-политика (один новейший, без удаления
+  единственной копии); при невалидном/повреждённом manifest:
+  `plan_cleanup` возвращает пустой план, `apply_cleanup` abort
+  `current_backup_unverified` без единого удаления, прямой `prune_db_backups`
+  возвращает `[]` и ничего не удаляет. Валидный current по-прежнему защищён и
+  очистка legacy работает.
+- **B2 sidecars.** `apply_cleanup` удаляет точные `-wal`/`-shm`/`-journal`
+  компаньоны и для `db_backup` (`local_database_*`, `memory_rebuild_*`), и для
+  `deploy_backup`; `prune_db_backups` делает то же. Sidecars сохраняемой копии
+  и рабочей `local_database.db` не затрагиваются; добавлены тесты.
+- **Nonblocking.** В `restore_current_snapshot --force` удаляются также
+  устаревшие `target-journal` (документировано); добавлены тесты stale
+  code-only snapshot + `ADMINBOT_BACKUP_REUSE_SECONDS`/`--reuse-seconds`
+  (reuse vs fresh replacement без дубля); убран vacuous `or True` в
+  retention-тесте; `plans/MEMORY.md` обновлён на single-copy политику;
+  `tools/disk_retention.py` явно помечен HISTORICAL old-host script, его
+  default DB-anchor rule приведён к `keep_newest=1`/`keep_current_month=False`
+  с сохранённым denylist (текущий `backups/` он не управляет; DevOps проверяет
+  legacy-копии явно). `tests.txt` содержит точные команды и полный node list
+  (429 тестов).
+
 ## Формат/время/сжатие/восстановление (см. `benchmark.md`)
 
 Локальная изолированная реалистичная копия 403 MB (синтетическая БД:
@@ -51,8 +80,8 @@ fallback). На prod доступен `/usr/bin/zstd` 1.5.5; Python 3.12.3.
 
 ## Проверки
 
-- `python -m pytest` (Python 3.12 venv) по затронутым файлам: **423 passed**
-  (вывод — `tests.txt`), включая `test_backup_single_copy.py`,
+- `python -m pytest` (Python 3.12 venv) по затронутым файлам после R2:
+  **429 passed** (точные команды и полный node list — `tests.txt`), включая `test_backup_single_copy.py`,
   `test_memory_backup.py`, `test_disk_retention_round1024.py`,
   `test_disk_retention_deploy_backups.py`, `test_disk_retention_server_t4506.py`,
   `test_mca14_schema_additive_round1027.py`, rebuild/consolidation,
@@ -61,8 +90,8 @@ fallback). На prod доступен `/usr/bin/zstd` 1.5.5; Python 3.12.3.
   `test_memory_identity.py` и устаревшие ожидания версии схемы 48 в
   `test_memory_communities_migration.py` (база уже на v64) — не вызваны
   этим изменением.
-- `compileall` (Python 3.12): services/config/handlers/web/bot/manage/tests —
-  OK.
+- `compileall` (Python 3.12): затронутые services/manage/tools/tests — OK
+  (ранее также services/config/handlers/web/bot/manage — OK).
 - `git diff --check` — OK.
 
 ## Production read-only baseline (2026-12-15 16:26 UTC, `vanilla-dream-vps`)

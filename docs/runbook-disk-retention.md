@@ -127,7 +127,7 @@ snapshot защищён; остальные legacy-полные копии уд�
 (остановить, не перезапускать до завершения restore). Команда `backup restore`
 проверяет SHA-256, декомпрессию и `PRAGMA integrity_check` во временном файле;
 только после успешной проверки атомарно заменяет цель и (при `--force`) убирает
-устаревшие `target-wal`/`target-shm`.
+устаревшие `target-wal`/`target-shm`/`target-journal`.
 
 ```bash
 cd /var/www/admin_bot && source venv/bin/activate
@@ -233,6 +233,11 @@ journalctl --disk-usage
 - Исторические материалы (`docs/deploy-disk-retention-t4506.md`,
   `plans/archive/...`, старые evidence) описывают прежние пулы keep=2 и
   являются историей; действующая политика — этот runbook.
+- `tools/disk_retention.py` — HISTORICAL old-host whitelist script (T-4506),
+  текущий каталог `backups/` и single-copy lifecycle им не управляются;
+  default DB-anchor rule приведён к одному новейшему (без current-month пула),
+  denylist сохранён как дополнительная защита; лишние legacy-копии DevOps
+  проверяет явно через `manage.py backup`/`disk`.
 - Kill-switch retention: `DISK_RETENTION_ENABLED=false` (runtime) /
   `ADMINBOT_DISK_RETENTION_ENABLED=0` (server-side `tools/disk_retention.py`).
   Отключение не удаляет данные и не ослабляет fail-closed verify.
