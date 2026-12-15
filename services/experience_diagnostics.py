@@ -1336,6 +1336,10 @@ async def _learning_analytics(db, *, chat_id: int | None = None) -> dict:
             # legacy-снимок без замера честно падает на backlog (pending).
             "lag_rows": _int(progress.get("lag_rows", progress.get(
                 "backlog_rows"))),
+            # P0E 16.12.2026: свежий поток и исторический хвост измеряются
+            # раздельно; None = старый снимок без раздельного замера.
+            "fresh_lag_rows": _opt_int(progress.get("fresh_lag_rows")),
+            "history_lag_rows": _opt_int(progress.get("history_lag_rows")),
             "pending_rows": _int(progress.get("pending_rows", progress.get(
                 "backlog_rows"))),
             "lag_source": str(progress.get("lag_source") or "pending"),
