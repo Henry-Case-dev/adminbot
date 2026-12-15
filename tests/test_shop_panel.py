@@ -1380,7 +1380,7 @@ async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
     data = [button.callback_data
             for row in private["reply_markup"].inline_keyboard
             for button in row if button.callback_data]
-    assert "Остановить: Личность — Пират" in labels
+    assert "Остановить: Личность — Пират · чат: Тестовая" in labels
     assert f"sp:oc:{order.order_id}" in data
 
     foreign = FakeCallback(
@@ -1461,7 +1461,8 @@ async def test_delivered_task_zero_duration_is_listed_and_stoppable():
     data = [button.callback_data
             for row in private["reply_markup"].inline_keyboard
             for button in row if button.callback_data]
-    assert "Остановить: Поручение — Отправь готово завтра" in labels
+    assert ("Остановить: Поручение — Отправь готово завтра"
+            " · чат: Тестовая") in labels
     assert f"sp:oc:{order.order_id}" in data
 
     owner = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,

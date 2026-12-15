@@ -44,9 +44,13 @@ from services.shop_catalog import (
     UnavailableReason,
 )
 from services.shop_orders import (
+    ACTIVE_SESSION_CANCELLED_REASON,
     FinancialState,
+    IllegalTransition,
     Order,
     OrderStatus,
+    OrderVersionConflict,
+    RefundRequiredError,
     active_session_cancelled,
 )
 from services.shop_service import (
@@ -303,6 +307,8 @@ class ServiceEntry:
     detail: str = ""
     scope: ProductScope | None = None
     active_until: datetime | None = None
+    chat_id: int | None = None
+    chat_label: str = ""
 
 
 @dataclass(frozen=True)
@@ -317,6 +323,8 @@ class ProcessEntry:
     quorum: int | None = None
     eligible_voters: int | None = None
     detail: str = ""
+    chat_id: int | None = None
+    chat_label: str = ""
 
 
 @dataclass(frozen=True)
@@ -355,6 +363,21 @@ def escape(value: object) -> str:
 def short(value: object, limit: int = 30) -> str:
     text = str(value).strip()
     return text if len(text) <= limit else text[: max(1, limit - 1)].rstrip() + "…"
+
+
+def _compact_middle(value: object, limit: int) -> str:
+    """Truncate a long scope label while preserving its distinguishing tail."""
+    text = " ".join(str(value or "").split())
+    if len(text) <= limit:
+        return text
+    if limit <= 1:
+        return "…"
+    if limit <= 4:
+        return text[:limit - 1] + "…"
+    available = limit - 1
+    left = available // 2
+    right = available - left
+    return (text[:left].rstrip() + "…" + text[-right:].lstrip())
 
 
 def display_excerpt(value: object, limit: int = 1200) -> str:
@@ -916,6 +939,77 @@ def _scope_text(scope: ProductScope) -> str:
     return "во всех чатах" if scope is ProductScope.GLOBAL else "эта беседа"
 
 
+def _order_quote_scope(order: Order) -> ProductScope | None:
+    quote = getattr(order, "quote", None)
+    scope = getattr(quote, "scope", None)
+    if isinstance(scope, ProductScope):
+        return scope
+    spec = shop_catalog.PRODUCT_SPECS.get(getattr(order, "product_key", None))
+    return getattr(spec, "scope", None)
+
+
+def _order_time_chat_id(order: Order, fallback: int | None = None) -> int | None:
+    """Chat whose timezone renders this obligation's moment.
+
+    A chat obligation always uses its own chat; a global one falls back to
+    the origin chat and then the viewing surface chat, if known.
+    """
+    for candidate in (getattr(order, "chat_id", None),
+                      getattr(order, "origin_chat_id", None)):
+        if candidate is not None:
+            try:
+                return int(candidate)
+            except (TypeError, ValueError):
+                continue
+    if fallback is None:
+        return None
+    try:
+        return int(fallback)
+    except (TypeError, ValueError):
+        return None
+
+
+def _scope_fact(scope: ProductScope | None, chat_label: str = "", *,
+                fallback_chat_id: int | None = None,
+                chat_id: int | None = None,
+                limit: int | None = 28) -> str:
+    """Compact human chat/scope fact for Telegram rows and buttons."""
+    if scope is ProductScope.GLOBAL:
+        return "во всех чатах"
+    if scope is None:
+        return ""
+    label = str(chat_label or "").strip()
+    if label:
+        shown = _compact_middle(label, limit) if limit else label
+        return f"чат: {shown}"
+    if (chat_id is not None and fallback_chat_id is not None
+            and int(chat_id) == int(fallback_chat_id)):
+        return "этот чат"
+    return "в чате"
+
+
+def _order_scope_fact(order: Order, chat_labels: Mapping[int, str] | None = None,
+                      *, fallback_chat_id: int | None = None,
+                      limit: int | None = 28) -> str:
+    scope = _order_quote_scope(order)
+    if scope is ProductScope.GLOBAL:
+        return "во всех чатах"
+    cid = _order_time_chat_id(order, fallback_chat_id)
+    label = (chat_labels or {}).get(cid, "") if cid is not None else ""
+    return _scope_fact(scope, label, fallback_chat_id=fallback_chat_id,
+                       chat_id=cid, limit=limit)
+
+
+def _chat_label_for(chat_id: int | None,
+                    chat_labels: Mapping[int, str] | None) -> str:
+    if chat_id is None or not chat_labels:
+        return ""
+    try:
+        return str(chat_labels.get(int(chat_id), "") or "").strip()
+    except (TypeError, ValueError):
+        return ""
+
+
 def _range_label(offers: Sequence[Offer]) -> str:
     if not offers:
         return "Бесплатно"
@@ -1048,7 +1142,10 @@ def order_detail(order: Order) -> str:
                      or params.get("target_username")
                      or payload.get("target_label") or "").strip().lstrip("@")
         if target:
-            detail = f"{title} для {target}" if title else f"для {target}"
+            # Avoid inventing a declension for an arbitrary display name
+            # («мут для Лёха»): the dash keeps the exact name grammatical for
+            # every Russian/custom name while preserving the action identity.
+            detail = f"{title} — {target}" if title else f"цель — {target}"
         else:
             detail = title
         return short(detail, 60) if detail else ""
@@ -1353,12 +1450,13 @@ _REPLACEMENT_FINANCIAL_LABELS = frozenset({
 
 def _replacement_status(order: Order, *,
                         late_refund_state: str | None,
-                        now: datetime | None) -> str:
+                        now: datetime | None,
+                        chat_id: int | None = None) -> str:
     """Compose the formally proven replacement with the canonical financial
     status. ``status_text`` owns precedence for the order and its ledger.
     """
     financial = status_text(
-        order, now=now, late_refund_state=late_refund_state)
+        order, now=now, late_refund_state=late_refund_state, chat_id=chat_id)
     if financial in _REPLACEMENT_FINANCIAL_LABELS:
         return f"{REPLACED_STATUS} · {financial}"
     return REPLACED_STATUS
@@ -1366,7 +1464,8 @@ def _replacement_status(order: Order, *,
 
 def _completion_status(order: Order, *, is_live: bool = False,
                        now: datetime | None = None,
-                       late_refund_state: str | None = None) -> str:
+                       late_refund_state: str | None = None,
+                       chat_id: int | None = None) -> str:
     """Honest terminal label for delivered effect sessions.
 
     A delivered personality/task whose confirmed effect is gone has actually
@@ -1381,7 +1480,8 @@ def _completion_status(order: Order, *, is_live: bool = False,
     if order.financial_state in (FinancialState.REFUND_ATTENTION,
                                  FinancialState.REFUND_PENDING):
         return status_text(order, now=now,
-                           late_refund_state=late_refund_state)
+                           late_refund_state=late_refund_state,
+                           chat_id=chat_id)
     if (order.status is OrderStatus.REFUNDED
             or order.financial_state is FinancialState.REFUNDED):
         return "Звёзды возвращены"
@@ -1390,7 +1490,8 @@ def _completion_status(order: Order, *, is_live: bool = False,
     if order.status is OrderStatus.DELIVERED \
             and order.product_key in EFFECT_SESSION_PRODUCTS and not is_live:
         return "Выполнено"
-    return status_text(order, now=now, late_refund_state=late_refund_state)
+    return status_text(order, now=now, late_refund_state=late_refund_state,
+                       chat_id=chat_id)
 
 
 def _replaced_moment(value: datetime | None,
@@ -1413,6 +1514,7 @@ def live_state(orders: Sequence[Order], *,
                slot_holders: Mapping[str, str] | None = None,
                replaced_at: Mapping[str, datetime | None] | None = None,
                late_refund_states: Mapping[str, str] | None = None,
+               chat_labels: Mapping[int, str] | None = None,
                now: datetime | None = None,
                limit: int = 8,
                recent_limit: int = RECENT_SAMPLE_LIMIT) -> PanelLive:
@@ -1505,15 +1607,17 @@ def live_state(orders: Sequence[Order], *,
             else:
                 is_live = is_active(order, now=moment)
             if is_live:
+                active_chat_id = _order_time_chat_id(order)
                 active_all.append(ServiceEntry(
                     product_key=key,
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
                     detail=order_detail(order),
-                    scope=getattr(
-                        shop_catalog.PRODUCT_SPECS.get(key), "scope", None),
-                    active_until=_active_until(order, now=moment)))
+                    scope=_order_quote_scope(order),
+                    active_until=_active_until(order, now=moment),
+                    chat_id=active_chat_id,
+                    chat_label=_chat_label_for(active_chat_id, chat_labels)))
             else:
                 recent_all.append(CompletionEntry(
                     product_key=key,
@@ -1530,25 +1634,33 @@ def live_state(orders: Sequence[Order], *,
                            OrderStatus.EXECUTING):
             if order.order_id in vote_order_ids and key in vote_products:
                 continue
+            process_chat_id = _order_time_chat_id(order)
             process_all.append(ProcessEntry(
                 product_key=key, status=status_text(
                     order, now=moment,
-                    late_refund_state=late_refunds.get(order_id)),
+                    late_refund_state=late_refunds.get(order_id),
+                    chat_id=process_chat_id),
                 user_id=order.buyer_user_id,
                 initiator=_initiator_name(
                     order.buyer_user_id, names, viewer_user_id),
                 until=_active_until(order, now=moment),
-                detail=order_detail(order)))
+                detail=order_detail(order),
+                chat_id=process_chat_id,
+                chat_label=_chat_label_for(process_chat_id, chat_labels)))
             continue
         if order.status is OrderStatus.AWAITING_PAYMENT:
             if viewer_user_id is not None \
                     and int(order.buyer_user_id) == int(viewer_user_id):
+                process_chat_id = _order_time_chat_id(order)
                 process_all.append(ProcessEntry(
                     product_key=key, status=status_text(
                         order, now=moment,
-                        late_refund_state=late_refunds.get(order_id)),
+                        late_refund_state=late_refunds.get(order_id),
+                        chat_id=process_chat_id),
                     user_id=order.buyer_user_id,
-                    initiator="Вы", detail=order_detail(order)))
+                    initiator="Вы", detail=order_detail(order),
+                    chat_id=process_chat_id,
+                    chat_label=_chat_label_for(process_chat_id, chat_labels)))
             continue
         if _terminal_status(order, now=moment, live_order_ids=live_ids):
             recent_all.append(CompletionEntry(
@@ -1575,6 +1687,8 @@ def live_state(orders: Sequence[Order], *,
             if isinstance(intent, Mapping):
                 vote_text = str(intent.get("capability")
                                 or intent.get("action") or "").strip()
+        vote_chat = getattr(record, "chat_id", None)
+        vote_chat_id = int(vote_chat) if vote_chat is not None else None
         process_votes.append(ProcessEntry(
             product_key=key, status=_vote_status_text(record),
             user_id=int(buyer) if buyer is not None else None,
@@ -1584,7 +1698,9 @@ def live_state(orders: Sequence[Order], *,
             until=(datetime.fromtimestamp(closes_at, tz=timezone.utc)
                    if closes_at > 0 else None),
             quorum=quorum, eligible_voters=eligible,
-            detail=short(vote_text, 60) if vote_text else ""))
+            detail=short(vote_text, 60) if vote_text else "",
+            chat_id=vote_chat_id,
+            chat_label=_chat_label_for(vote_chat_id, chat_labels)))
 
     active_all.sort(key=lambda entry: (
         entry.active_until is None,
@@ -1665,10 +1781,14 @@ def _active_line(entry: ServiceEntry, *, now: datetime,
     facts: list[str] = []
     if entry.initiator:
         facts.append(escape(entry.initiator))
-    if entry.scope is ProductScope.GLOBAL:
-        facts.append("во всех чатах")
+    scope_fact = _scope_fact(
+        entry.scope, entry.chat_label,
+        fallback_chat_id=chat_id, chat_id=entry.chat_id, limit=28)
+    if scope_fact:
+        facts.append(escape(scope_fact))
     if entry.active_until is not None:
-        end = _format_moment(entry.active_until, chat_id=chat_id)
+        moment_chat = entry.chat_id if entry.chat_id is not None else chat_id
+        end = _format_moment(entry.active_until, chat_id=moment_chat)
         left = _remaining_label(int(entry.active_until.timestamp()), now=now)
         if end:
             facts.append(f"действует до {end}")
@@ -1688,13 +1808,20 @@ def _process_line(entry: ProcessEntry, *, now: datetime,
     facts: list[str] = []
     if entry.initiator:
         facts.append(escape(entry.initiator))
+    if entry.chat_id is not None or entry.chat_label:
+        scope_fact = _scope_fact(
+            ProductScope.CHAT, entry.chat_label,
+            fallback_chat_id=chat_id, chat_id=entry.chat_id, limit=28)
+        if scope_fact:
+            facts.append(escape(scope_fact))
     if entry.quorum is not None:
         if entry.eligible_voters is not None:
             facts.append(f"кворум {entry.quorum} из {entry.eligible_voters}")
         else:
             facts.append(f"кворум {entry.quorum}")
     if entry.until is not None:
-        end = _format_moment(entry.until, chat_id=chat_id)
+        moment_chat = entry.chat_id if entry.chat_id is not None else chat_id
+        end = _format_moment(entry.until, chat_id=moment_chat)
         left = _remaining_label(int(entry.until.timestamp()), now=now)
         if end:
             facts.append(f"до {end}")
@@ -3162,12 +3289,33 @@ def _format_moment(value: datetime | None, *,
         zone = zoneinfo.ZoneInfo(str(zone_name))
         local = value.astimezone(zone)
         rendered = local.strftime("%d.%m %H:%M")
-        if chat_id is None:
-            return rendered
         return rendered if source != "utc_fallback" else f"{rendered} UTC"
     except Exception:      # noqa: BLE001
         rendered = value.astimezone(timezone.utc).strftime("%d.%m %H:%M")
-        return f"{rendered} UTC" if chat_id is not None else rendered
+        return f"{rendered} UTC"
+
+
+def _format_day(value: datetime | None, *,
+                chat_id: int | None = None) -> str:
+    """Calendar day in the same canonical chat timezone as ``_format_moment``."""
+    if value is None:
+        return ""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    zone_name = "UTC"
+    if chat_id is not None:
+        try:
+            from services import chat_clock
+            zone_name, _source, _cv = chat_clock.resolve_chat_timezone_sync(
+                int(chat_id))
+        except Exception:      # noqa: BLE001 — honest UTC fallback
+            zone_name = "UTC"
+    try:
+        import zoneinfo
+        return value.astimezone(zoneinfo.ZoneInfo(str(zone_name))).strftime(
+            "%d.%m")
+    except Exception:      # noqa: BLE001
+        return value.astimezone(timezone.utc).strftime("%d.%m")
 
 
 def _task_scheduled(order: Order) -> bool:
@@ -3223,8 +3371,57 @@ def late_refund_states_for(store: object,
     return states
 
 
+#: Replacement states that prove the old service was really displaced.
+REPLACED_STATES = frozenset({"swapped", "applied"})
+
+
+def replacement_moments_for(store: object,
+                            orders: Sequence[Order]) -> dict[str, datetime]:
+    """Old order id → confirmed displacement moment (durable rows).
+
+    The owning reader is the single source for both Telegram and Web; a
+    missing/failed store read keeps history readable without inventing a
+    replacement.
+    """
+    reader = getattr(store, "replacements_for_replaced", None)
+    if not callable(reader):
+        return {}
+    replaced: dict[str, datetime] = {}
+    for order in orders:
+        order_id = str(getattr(order, "order_id", "") or "")
+        if not order_id:
+            continue
+        try:
+            records = tuple(reader(order_id))
+        except Exception:      # noqa: BLE001 — history stays readable
+            logger.info("[shop-panel] replacement read failed", exc_info=True)
+            continue
+        moments: list[datetime] = []
+        for record in records:
+            if str(getattr(record, "state", "")) not in REPLACED_STATES:
+                continue
+            raw = getattr(record, "created_at", None)
+            try:
+                seconds = int(raw)
+            except (TypeError, ValueError):
+                seconds = 0
+            moment = (datetime.fromtimestamp(seconds, tz=timezone.utc)
+                      if seconds > 0 else None)
+            if moment is None:
+                moment = getattr(order, "updated_at", None)
+            if moment is None:
+                continue
+            moment = _as_utc(moment)
+            if moment is not None:
+                moments.append(moment)
+        if moments:
+            replaced[order_id] = min(moments)
+    return replaced
+
+
 def status_text(order: Order, *, now: datetime | None = None,
-                late_refund_state: str | None = None) -> str:
+                late_refund_state: str | None = None,
+                chat_id: int | None = None) -> str:
     """Понятный пользовательский статус из контракта §11.
 
     ``late_refund_state`` carries separate ledger projections for uncredited
@@ -3273,7 +3470,9 @@ def status_text(order: Order, *, now: datetime | None = None,
             return "Действует бессрочно"
         active = _active_until(order, moment)
         if active is not None:
-            return f"Действует до {_format_moment(active)}"
+            moment_chat = (chat_id if chat_id is not None
+                           else _order_time_chat_id(order))
+            return f"Действует до {_format_moment(active, chat_id=moment_chat)}"
         return "Выполнено"
     if order.status is OrderStatus.EXECUTING:
         if _task_scheduled(order):
@@ -3296,7 +3495,8 @@ def status_text(order: Order, *, now: datetime | None = None,
 def replacement_aware_status(order: Order, *,
                              replaced_at: datetime | None = None,
                              late_refund_state: str | None = None,
-                             now: datetime | None = None) -> str:
+                             now: datetime | None = None,
+                             chat_id: int | None = None) -> str:
     """Personal read status: a proven formal replacement never hides money.
 
     ``replaced_at`` is the exact displacement moment of the durable
@@ -3308,17 +3508,59 @@ def replacement_aware_status(order: Order, *,
     """
     if replaced_at is not None:
         return _replacement_status(
-            order, late_refund_state=late_refund_state, now=now)
-    return status_text(order, now=now, late_refund_state=late_refund_state)
+            order, late_refund_state=late_refund_state, now=now,
+            chat_id=chat_id)
+    return status_text(order, now=now, late_refund_state=late_refund_state,
+                       chat_id=chat_id)
 
 
 def financial_status(order: Order, *, late_refund_state: str | None = None,
                      now: datetime | None = None,
-                     replaced_at: datetime | None = None) -> str:
+                     replaced_at: datetime | None = None,
+                     chat_id: int | None = None) -> str:
     """Canonical presentation renderer: order status + ledger refund truth."""
     return replacement_aware_status(
         order, replaced_at=replaced_at,
-        late_refund_state=late_refund_state, now=now)
+        late_refund_state=late_refund_state, now=now, chat_id=chat_id)
+
+
+def presentation_status(order: Order, *, live: bool | None = None,
+                        replaced_at: datetime | None = None,
+                        late_refund_state: str | None = None,
+                        now: datetime | None = None,
+                        chat_id: int | None = None) -> str:
+    """Canonical user-facing lifecycle label shared by Web and Telegram.
+
+    ``live`` carries the confirmed effect state for delivered effect sessions
+    (personality/task/moderation) so an actually live service is never shown
+    as «Выполнено» and a stopped one is never shown as active. Other products
+    keep the order/quote term rule from ``status_text``.
+    """
+    moment = now or datetime.now(timezone.utc)
+    moment_chat = chat_id if chat_id is not None else _order_time_chat_id(order)
+    if replaced_at is not None:
+        return _replacement_status(
+            order, late_refund_state=late_refund_state, now=moment,
+            chat_id=moment_chat)
+    if order.status is OrderStatus.DELIVERED:
+        if active_session_cancelled(order):
+            return "Отменено"
+        if (live is not None
+                and order.product_key in EFFECT_SESSION_PRODUCTS):
+            if live:
+                if _order_indefinite(order):
+                    return "Действует бессрочно"
+                until = _active_until(order, moment)
+                if until is not None:
+                    return (f"Действует до "
+                            f"{_format_moment(until, chat_id=moment_chat)}")
+                return "Действует"
+            return _completion_status(
+                order, is_live=False, now=moment,
+                late_refund_state=late_refund_state, chat_id=moment_chat)
+    return status_text(order, now=moment,
+                       late_refund_state=late_refund_state,
+                       chat_id=moment_chat)
 
 
 def order_price_text(order: Order) -> str:
@@ -3374,6 +3616,139 @@ async def order_effect_live(order: Order) -> bool:
         return False
 
 
+async def cancel_effect_for_order(order: Order, *, user_id: int,
+                                  actor_source: str = "shop_web") -> bool:
+    """Stop the owning live effect via the same seam used by the panel."""
+    effect = await order_effect(order)
+    if effect is None:
+        return False
+    try:
+        return bool(await effect.cancel(
+            order, actor_user_id=int(user_id),
+            actor_source=str(actor_source),
+            reason=ACTIVE_SESSION_CANCELLED_REASON))
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.warning("[shop-panel] effect cancel failed | order=%s | "
+                       "product=%s", getattr(order, "order_id", "?"),
+                       getattr(getattr(order, "product_key", None),
+                               "value", "?"), exc_info=True)
+        return False
+
+
+@dataclass(frozen=True)
+class BuyerOrderActionOutcome:
+    ok: bool
+    action: str
+    message: str
+    alert: bool = False
+
+
+async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
+                               actor_source: str = "shop_web",
+                               chat_id: int | None = None
+                               ) -> BuyerOrderActionOutcome:
+    """Canonical buyer stop/cancel operation shared by Telegram and Web.
+
+    Ownership must be checked by the caller. A delivered live personality/
+    task/moderation session is stopped through the effect seam and recorded
+    with ``cancel_active_session``; other unpaid/unstarted orders use the
+    ordinary order cancel with the same state/refund guards as the panel.
+    """
+    if (order.product_key in EFFECT_SESSION_PRODUCTS
+            and order.status is OrderStatus.DELIVERED):
+        if is_cancelled_session(order):
+            return BuyerOrderActionOutcome(
+                True, "already_stopped", "Действие уже остановлено.")
+        was_live = await order_effect_live(order)
+        if not was_live:
+            if not await cancel_effect_for_order(
+                    order, user_id=user_id, actor_source=actor_source):
+                return BuyerOrderActionOutcome(
+                    False, "effect_failed",
+                    "Не удалось подтвердить завершение действия. "
+                    "Попробуйте позже.", alert=True)
+            return BuyerOrderActionOutcome(
+                True, "already_completed", "Действие уже завершено.")
+        if not await cancel_effect_for_order(
+                order, user_id=user_id, actor_source=actor_source):
+            return BuyerOrderActionOutcome(
+                False, "effect_failed",
+                "Не удалось остановить действие. Попробуйте позже.",
+                alert=True)
+        current = order
+        try:
+            latest = service.orders.store.get(order.order_id)
+            if latest is not None:
+                current = latest
+            if not is_cancelled_session(current):
+                service.orders.cancel_active_session(
+                    current.order_id, expected_version=current.version,
+                    idempotency_key=(
+                        f"panel-stop:{current.order_id}:{current.version}"),
+                    reason=ACTIVE_SESSION_CANCELLED_REASON)
+        except (IllegalTransition, OrderVersionConflict):
+            return BuyerOrderActionOutcome(
+                False, "conflict",
+                "Действие остановлено, состояние заказа уже изменилось. "
+                "Откройте «Активные действия» заново.", alert=True)
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop-panel] active session record failed | "
+                           "order=%s", getattr(order, "order_id", "?"),
+                           exc_info=True)
+            return BuyerOrderActionOutcome(
+                False, "record_failed",
+                "Действие остановлено, но заказ не удалось обновить. "
+                "Напишите /paysupport.", alert=True)
+        return BuyerOrderActionOutcome(
+            True, "stopped", "Действие остановлено.")
+    if not cancellable(order):
+        if order.has_payment_fact:
+            message = ("Оплаченный заказ нельзя отменить кнопкой. "
+                       "Напишите /paysupport — проверим возврат.")
+        else:
+            store = getattr(getattr(service, "orders", None), "store", None)
+            late = late_refund_states_for(store, [order]).get(
+                str(order.order_id))
+            replaced = replacement_moments_for(store, [order]).get(
+                str(order.order_id))
+            message = financial_status(
+                order, late_refund_state=late, replaced_at=replaced,
+                chat_id=chat_id)
+        return BuyerOrderActionOutcome(
+            False, "not_cancellable", message, alert=True)
+    if (order.product_key in EFFECT_SESSION_PRODUCTS
+            and order.status is OrderStatus.EXECUTING
+            and await order_effect_live(order)):
+        if not await cancel_effect_for_order(
+                order, user_id=user_id, actor_source=actor_source):
+            return BuyerOrderActionOutcome(
+                False, "effect_failed",
+                "Не удалось остановить действие. Попробуйте позже.",
+                alert=True)
+    try:
+        service.orders.cancel(
+            order.order_id, expected_version=order.version,
+            idempotency_key=(
+                f"panel-cancel:{order.order_id}:{order.version}"),
+            reason="buyer_cancelled_from_panel")
+    except RefundRequiredError:
+        return BuyerOrderActionOutcome(
+            False, "not_cancellable",
+            "Оплаченный заказ нельзя отменить кнопкой. Напишите "
+            "/paysupport — проверим возврат.", alert=True)
+    except (IllegalTransition, OrderVersionConflict):
+        return BuyerOrderActionOutcome(
+            False, "conflict",
+            "Заказ уже изменился. Откройте «Активные действия» заново.",
+            alert=True)
+    except Exception as exc:      # noqa: BLE001
+        logger.info("[shop-panel] cancel failed", exc_info=True)
+        return BuyerOrderActionOutcome(
+            False, "error", checkout_error_text(
+                exc, free=is_free_order(order)), alert=True)
+    return BuyerOrderActionOutcome(True, "cancelled", "Отменено.")
+
+
 async def live_effect_order_ids(orders: Sequence[Order]) -> set[str]:
     """Delivered effect orders whose durable runtime effect is actually live."""
     live: set[str] = set()
@@ -3424,7 +3799,9 @@ def cancellable(order: Order) -> bool:
 
 def purchases_text(orders: Sequence[Order], *, limit: int = 8,
                    late_refund_states: Mapping[str, str] | None = None,
-                   replaced_at: Mapping[str, datetime | None] | None = None
+                   replaced_at: Mapping[str, datetime | None] | None = None,
+                   chat_id: int | None = None,
+                   chat_labels: Mapping[int, str] | None = None
                    ) -> str:
     late_refunds = {str(key): str(value)
                     for key, value in (late_refund_states or {}).items()}
@@ -3437,13 +3814,23 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
     ordered = sorted(orders, key=lambda item: item.created_at, reverse=True)
     for order in ordered[:limit]:
         label = product_label(order.product_key)
-        date = order.created_at.strftime("%d.%m")
+        detail = order_detail(order)
+        scope_fact = _order_scope_fact(
+            order, chat_labels, fallback_chat_id=chat_id, limit=28)
         order_id = str(order.order_id)
+        moment_chat = _order_time_chat_id(order, chat_id)
+        date = _format_day(order.created_at, chat_id=moment_chat)
         status = replacement_aware_status(
             order, replaced_at=replaced.get(order_id),
-            late_refund_state=late_refunds.get(order_id))
+            late_refund_state=late_refunds.get(order_id),
+            chat_id=moment_chat)
+        head = f"• <b>{escape(label)}</b>"
+        if detail:
+            head += f" — {escape(detail)}"
+        if scope_fact:
+            head += f" · {escape(scope_fact)}"
         lines.append(
-            f"• {escape(label)} — {escape(status)} — "
+            f"{head} — {escape(status)} — "
             f"{escape(order_price_text(order))} — {date}")
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
@@ -3461,11 +3848,42 @@ def _button_detail(detail: str, *, limit: int = 26) -> str:
     return text if len(text) <= limit else text[: max(1, limit - 1)].rstrip() + "…"
 
 
+def _button_suffix(text: str, suffix: str, *, limit: int = 64) -> str:
+    tail = f" · {suffix}" if suffix else ""
+    if not tail:
+        return short(text, limit)
+    room = max(1, limit - len(tail))
+    head = text if len(text) <= room else (
+        text[:max(1, room - 1)].rstrip() + "…")
+    return head + tail
+
+
+def _compose_action_button(action: str, label: str, detail: str,
+                           scope: str, *, limit: int = 64) -> str:
+    """Compact action button that still names detail + chat scope."""
+    head = f"{action}: {label}"
+    detail_text = " ".join(str(detail or "").split())
+    scope_text = " ".join(str(scope or "").split())
+    if not detail_text and not scope_text:
+        return short(head, limit)
+    if detail_text and scope_text:
+        scope_budget = min(18, max(8, (limit - len(head) - 8) // 2))
+        scope_text = _compact_middle(scope_text, scope_budget)
+        detail_budget = max(4, limit - len(head) - len(scope_text) - 6)
+        detail_text = _compact_middle(detail_text, detail_budget)
+        return f"{head} — {detail_text} · {scope_text}"
+    if detail_text:
+        budget = max(4, limit - len(head) - 3)
+        return f"{head} — {short(detail_text, budget)}"
+    return f"{head} · {short(scope_text, max(4, limit - len(head) - 3))}"
+
+
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 limit: int = 8,
                 stoppable_order_ids: set[str] | None = None,
                 late_refund_states: Mapping[str, str] | None = None,
-                chat_id: int | None = None
+                chat_id: int | None = None,
+                chat_labels: Mapping[int, str] | None = None
                 ) -> PanelView:
     """Мои активные услуги: one canonical end time per obligation.
 
@@ -3488,17 +3906,21 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
         detail = order_detail(order)
         live = (order.order_id in stoppable_order_ids
                 if stoppable_order_ids is not None else False)
+        moment_chat = _order_time_chat_id(order, chat_id)
         status = status_text(
             order, now=moment,
-            late_refund_state=late_refunds.get(str(order.order_id)))
+            late_refund_state=late_refunds.get(str(order.order_id)),
+            chat_id=moment_chat)
         active = _active_until(order, now=moment)
+        scope_fact = _order_scope_fact(
+            order, chat_labels, fallback_chat_id=chat_id, limit=30)
         head = f"• <b>{escape(label)}</b>"
         if detail:
             head += f" — {escape(detail)}"
         facts: list[str] = []
         if order.status is OrderStatus.DELIVERED:
             if active is not None:
-                end_text = _format_moment(active, chat_id=chat_id)
+                end_text = _format_moment(active, chat_id=moment_chat)
                 left = _remaining_label(int(active.timestamp()), now=moment)
                 facts.append("действует" + (f" до {end_text}" if end_text else ""))
                 if left:
@@ -3512,14 +3934,14 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
         else:
             facts.append(status)
             if active is not None:
-                end_text = _format_moment(active, chat_id=chat_id)
+                end_text = _format_moment(active, chat_id=moment_chat)
                 left = _remaining_label(int(active.timestamp()), now=moment)
                 if end_text:
                     facts.append(f"до {end_text}")
                 if left:
                     facts.append(f"осталось {left}")
-        if order.quote is not None and order.quote.scope is ProductScope.GLOBAL:
-            facts.append("во всех чатах")
+        if scope_fact:
+            facts.append(scope_fact)
         lines.append(head + (" — " + " · ".join(facts) if facts else ""))
         button: PanelButton | None = None
         action = "Отменить" if cancellable(order) else None
@@ -3528,21 +3950,23 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                                                               now=moment))):
             action = "Остановить"
         if action is not None:
-            short_detail = _button_detail(detail)
-            label_counts[action + short_detail] = (
-                label_counts.get(action + short_detail, 0) + 1)
-            base = (f"{action}: {label}"
-                    + (f" — {short_detail}" if short_detail else ""))
-            if label_counts[action + short_detail] > 1:
+            short_detail = _button_detail(detail, limit=30)
+            button_scope = _order_scope_fact(
+                order, chat_labels, fallback_chat_id=chat_id, limit=30)
+            base = _compose_action_button(
+                action, label, detail, button_scope)
+            key = action + short_detail + button_scope
+            label_counts[key] = label_counts.get(key, 0) + 1
+            if label_counts[key] > 1:
                 suffix = _format_moment(active or order.updated_at,
-                                        chat_id=chat_id)
+                                        chat_id=moment_chat)
                 if suffix:
-                    base = f"{base} · {suffix}"
+                    base = _button_suffix(base, suffix)
             button = PanelButton(
                 base, f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}")
         entries.append((order, button, label))
-    # Ensure duplicate human labels (same category/detail) still map to their
-    # own exact obligation by appending a short absolute end (and a small
+    # Ensure duplicate human labels (same category/detail/chat) still map to
+    # their own exact obligation by appending a short absolute end (and a small
     # ordinal only if even those are identical).
     seen_labels: dict[str, int] = {}
     buttons: list[PanelButton] = []
@@ -3553,12 +3977,14 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
         if text in seen_labels:
             seen_labels[text] += 1
             active = _active_until(order, now=moment)
+            moment_chat = _order_time_chat_id(order, chat_id)
             suffix = _format_moment(active or order.updated_at,
-                                    chat_id=chat_id)
-            candidate = f"{text} · {suffix}" if suffix else text
+                                    chat_id=moment_chat)
+            candidate = _button_suffix(text, suffix)
             if candidate in seen_labels:
                 seen_labels[candidate] += 1
-                candidate = f"{candidate} · {seen_labels[candidate]}"
+                candidate = _button_suffix(
+                    candidate, str(seen_labels[candidate]))
             else:
                 seen_labels[candidate] = 1
             text = candidate
@@ -3675,7 +4101,8 @@ def purchase_view(result: PurchaseResult, *,
 
 def order_card_view(order: Order, *,
                     late_refund_state: str | None = None,
-                    replaced_at: datetime | None = None) -> PanelView:
+                    replaced_at: datetime | None = None,
+                    chat_id: int | None = None) -> PanelView:
     """Read-only same-message status card; never creates or mutates an order."""
     key = order.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
@@ -3685,7 +4112,9 @@ def order_card_view(order: Order, *,
         lines.append(escape(note))
     lines.append(escape(replacement_aware_status(
         order, replaced_at=replaced_at,
-        late_refund_state=late_refund_state)))
+        late_refund_state=late_refund_state,
+        chat_id=chat_id if chat_id is not None
+        else _order_time_chat_id(order))))
     rows = (
         (PanelButton("Обновить",
                      f"{PANEL_CALLBACK_PREFIX}:o:{order.order_id}"),),

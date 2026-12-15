@@ -1466,7 +1466,7 @@ async def _show_done_order(callback, service, session) -> None:
                 if order is not None else None)
     view = (panel.order_card_view(
         order, late_refund_state=_late_refund_state(service, order),
-        replaced_at=replaced)
+        replaced_at=replaced, chat_id=_order_chat_id(order, session.chat_id))
         if order is not None else panel.cancelled_session_view())
     rendered = await _edit_message(callback.message, view, allow_resend=False)
     if not rendered:
@@ -1521,6 +1521,17 @@ def _late_refund_state(service, order) -> str | None:
     return _late_refund_states(service, [order]).get(str(order.order_id))
 
 
+def _order_chat_id(order, fallback: int | None = None) -> int | None:
+    for candidate in (getattr(order, "chat_id", None),
+                      getattr(order, "origin_chat_id", None)):
+        if candidate is not None:
+            try:
+                return int(candidate)
+            except (TypeError, ValueError):
+                continue
+    return int(fallback) if fallback is not None else None
+
+
 def _vote_store():
     try:
         from handlers.shop_votes import get_shop_intake, get_shop_lifecycle
@@ -1569,21 +1580,6 @@ def _slot_holders(views) -> dict[str, str]:
     return holders
 
 
-#: Replacement states that mean the old service really was displaced.  A
-#: failed swap is restored/failed and must not be shown as replaced.
-_REPLACED_STATES = frozenset({"swapped", "applied"})
-
-
-def _epoch_moment(value) -> datetime | None:
-    try:
-        seconds = int(value)
-    except (TypeError, ValueError):
-        return None
-    if seconds <= 0:
-        return None
-    return datetime.fromtimestamp(seconds, tz=timezone.utc)
-
-
 def _replaced_orders(service, orders) -> dict[str, datetime]:
     """Old order id → confirmed displacement moment (durable replacement rows).
 
@@ -1591,34 +1587,55 @@ def _replaced_orders(service, orders) -> dict[str, datetime]:
     service must appear there immediately and never later become "Выполнено".
     """
     store = getattr(getattr(service, "orders", None), "store", None)
-    reader = getattr(store, "replacements_for_replaced", None)
-    if not callable(reader):
-        return {}
-    replaced: dict[str, datetime] = {}
-    for order in orders:
-        order_id = str(getattr(order, "order_id", "") or "")
-        if not order_id:
+    return panel.replacement_moments_for(store, orders)
+
+
+def _source_chat_info(source) -> tuple[int | None, str]:
+    message = getattr(source, "message", None) or source
+    chat = getattr(message, "chat", None) if message is not None else None
+    if chat is None:
+        return None, ""
+    try:
+        chat_id = int(chat.id)
+    except (AttributeError, TypeError, ValueError):
+        chat_id = None
+    title = _target_chat_label(source) or ""
+    return chat_id, str(title).strip()
+
+
+async def _chat_titles(bot, chat_ids, *, source=None) -> dict[int, str]:
+    """Best-effort human titles for personal obligations across chats."""
+    ids = set()
+    for value in chat_ids or ():
+        if value is None:
             continue
         try:
-            records = tuple(reader(order_id))
-        except Exception:      # noqa: BLE001 — history stays readable
-            logger.info("[shop-panel] replacement read failed", exc_info=True)
+            ids.add(int(value))
+        except (TypeError, ValueError):
             continue
-        moments: list[datetime] = []
-        for record in records:
-            if str(getattr(record, "state", "")) not in _REPLACED_STATES:
-                continue
-            moment = _epoch_moment(getattr(record, "created_at", None))
-            if moment is None:
-                moment = getattr(order, "updated_at", None)
-            if moment is None:
-                continue
-            if moment.tzinfo is None:
-                moment = moment.replace(tzinfo=timezone.utc)
-            moments.append(moment)
-        if moments:
-            replaced[order_id] = min(moments)
-    return replaced
+    labels: dict[int, str] = {}
+    source_id, source_title = _source_chat_info(source)
+    if source_id is not None and source_id in ids and source_title:
+        labels[source_id] = source_title
+    if bot is None:
+        return labels
+    for chat_id in sorted(ids):
+        if chat_id in labels:
+            continue
+        try:
+            chat = await bot.get_chat(chat_id)
+        except Exception:      # noqa: BLE001 — scope fact falls back honestly
+            continue
+        title = str(getattr(chat, "title", "") or "").strip()
+        if not title:
+            title = " ".join(filter(None, [
+                str(getattr(chat, "first_name", "") or ""),
+                str(getattr(chat, "last_name", "") or "")])).strip()
+        if not title:
+            title = str(getattr(chat, "username", "") or "").strip()
+        if title:
+            labels[chat_id] = title
+    return labels
 
 
 async def _member_names(bot, chat_id: int,
@@ -1646,7 +1663,8 @@ async def _member_names(bot, chat_id: int,
 
 
 async def _load_live(service, views, bot, user_id: int,
-                     chat_id: int, *, full: bool = False) -> panel.PanelLive:
+                     chat_id: int, *, full: bool = False,
+                     source=None) -> panel.PanelLive:
     """Assemble live state.
 
     ``full`` lifts the presentation sample cap for a single product card: the
@@ -1661,10 +1679,13 @@ async def _load_live(service, views, bot, user_id: int,
     sample = max(1, len(orders)) if full else 8
     recent_sample = (max(1, len(orders)) if full
                      else panel.RECENT_SAMPLE_LIMIT)
+    chat_ids = {_order_chat_id(order, chat_id) for order in orders}
+    chat_labels = await _chat_titles(bot, chat_ids, source=source)
     kwargs = dict(
         live_order_ids=live_ids, votes=votes, slot_holders=holders,
         replaced_at=replaced,
         late_refund_states=_late_refund_states(service, orders),
+        chat_labels=chat_labels,
         viewer_user_id=user_id, now=moment,
         limit=sample, recent_limit=recent_sample)
     state = panel.live_state(orders, **kwargs)
@@ -1714,7 +1735,7 @@ async def open_shop_panel(message: types.Message) -> None:
         # participant's unpaid orders/finances.  Personal data lives in the
         # DM surfaces reached from «Мои покупки»/«Активные действия».
         live = await _load_live(service, views, getattr(message, "bot", None),
-                                None, chat_id)
+                                None, chat_id, source=message)
         view = panel.home_view(views, showcase_url=_showcase_url(),
                                live=live, now=_now(),
                                bot_name=await _character_name(message),
@@ -1881,7 +1902,7 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
             await _handle_status(callback, service, user_id, chat_id,
                                  action.order_id)
         elif action.kind == "mine":
-            await _handle_mine(callback, service, user_id)
+            await _handle_mine(callback, service, user_id, chat_id)
         elif action.kind == "history":
             await _handle_history(callback, service, user_id, chat_id,
                                   action.page)
@@ -1910,7 +1931,8 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
 async def _handle_home(callback, service, user_id: int, chat_id: int) -> None:
     views = await _load_views(service, user_id, chat_id)
     # Shared surface: never personalise another participant's orders/finances.
-    live = await _load_live(service, views, _bot_of(callback), None, chat_id)
+    live = await _load_live(service, views, _bot_of(callback), None, chat_id,
+                            source=callback)
     view = panel.home_view(views, showcase_url=_showcase_url(),
                            live=live, now=_now(),
                            bot_name=await _character_name(callback),
@@ -1961,7 +1983,7 @@ async def _handle_product(callback, service, user_id: int, chat_id: int,
                       alert=True)
         return
     live = await _load_live(service, views, _bot_of(callback), None,
-                            chat_id, full=True)
+                            chat_id, full=True, source=callback)
     balance_text = None
     if key is ProductKey.IMAGE_GENERATION:
         summary = None
@@ -5023,7 +5045,7 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
                      if item.product.key is session.product_key), None)
         if view is not None:
             live = await _load_live(service, views, _bot_of(callback),
-                                    None, chat_id, full=True)
+                                    None, chat_id, full=True, source=callback)
             card = panel.product_view(view, live=live,
                                       viewer_user_id=None, now=_now(),
                                       chat_id=chat_id)
@@ -5430,7 +5452,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 existing,
                 late_refund_state=_late_refund_state(service, existing),
                 replaced_at=_replaced_orders(
-                    service, [existing]).get(existing.order_id)))
+                    service, [existing]).get(existing.order_id),
+                chat_id=_order_chat_id(existing, chat_id)))
         await _answer(callback)
         return
     claim_token = checkout_claim.begin(claim_key)
@@ -6104,7 +6127,7 @@ async def _handle_order_refresh(callback, service, user_id: int, chat_id: int,
         callback.message,
         panel.order_card_view(
             order, late_refund_state=_late_refund_state(service, order),
-            replaced_at=replaced))
+            replaced_at=replaced, chat_id=_order_chat_id(order, chat_id)))
     await _answer(callback)
 
 
@@ -6120,7 +6143,8 @@ async def _handle_status(callback, service, user_id: int, chat_id: int,
     late_state = _late_refund_state(service, order)
     replaced = _replaced_orders(service, [order]).get(order.order_id)
     text = panel.financial_status(
-        order, late_refund_state=late_state, replaced_at=replaced)
+        order, late_refund_state=late_state, replaced_at=replaced,
+        chat_id=_order_chat_id(order, chat_id))
     if order.status is OrderStatus.AWAITING_PAYMENT \
             and order.payment is None \
             and late_state is None \
@@ -6132,16 +6156,21 @@ async def _handle_status(callback, service, user_id: int, chat_id: int,
     await _answer(callback, text, alert=True)
 
 
-async def _handle_mine(callback, service, user_id: int) -> None:
+async def _handle_mine(callback, service, user_id: int,
+                       chat_id: int | None = None) -> None:
     try:
         orders = service.orders.list_by_user(int(user_id))
     except Exception:      # noqa: BLE001
         await _answer(callback, "Не удалось получить покупки. Попробуйте позже.",
                       alert=True)
         return
+    chat_ids = {_order_chat_id(order, chat_id) for order in orders}
+    chat_labels = await _chat_titles(
+        _bot_of(callback), chat_ids, source=callback)
     text = panel.purchases_text(
         orders, late_refund_states=_late_refund_states(service, orders),
-        replaced_at=_replaced_orders(service, orders))
+        replaced_at=_replaced_orders(service, orders),
+        chat_id=chat_id, chat_labels=chat_labels)
     if await _send_private(callback, panel.PanelView(text)):
         await _answer(callback)
     else:
@@ -6206,10 +6235,13 @@ async def _handle_active(callback, service, user_id: int,
     if not active:
         await _answer(callback, "Активных действий пока нет.", alert=True)
         return
+    chat_ids = {_order_chat_id(order, chat_id) for order in active}
+    chat_labels = await _chat_titles(
+        _bot_of(callback), chat_ids, source=callback)
     view = panel.active_view(
         active, now=_now(), stoppable_order_ids=live_ids,
         late_refund_states=_late_refund_states(service, active),
-        chat_id=chat_id)
+        chat_id=chat_id, chat_labels=chat_labels)
     sent = await _send_private(callback, view)
     if sent is not None:
         _remember_active_surface(user_id, int(user_id),
@@ -6220,27 +6252,9 @@ async def _handle_active(callback, service, user_id: int,
 
 
 async def _effect_cancel(order, user_id: int) -> bool:
-    """Остановить live-эффект личности/поручения через общий seam.
-
-    Панель не создаёт второй путь отмены: используется тот же
-    ``PersonalityEffect``/``TaskEffect``, который применял директиву. Для
-    личности это также снимает chat_params-overlay; иначе generic-отмена
-    оставила бы чужой характер активным.
-    """
-    effect = await _effect_for(order)
-    if effect is None:
-        return False
-    try:
-        return bool(await effect.cancel(
-            order, actor_user_id=int(user_id),
-            actor_source="shop_panel",
-            reason=ACTIVE_SESSION_CANCELLED_REASON))
-    except Exception:      # noqa: BLE001 — no stack trace to chat
-        logger.warning("[shop-panel] effect cancel failed | order=%s | "
-                       "product=%s", getattr(order, "order_id", "?"),
-                       getattr(getattr(order, "product_key", None),
-                               "value", "?"), exc_info=True)
-        return False
+    """Остановить live-эффект личности/поручения через общий seam."""
+    return await panel.cancel_effect_for_order(
+        order, user_id=user_id, actor_source="shop_panel")
 
 
 async def _edit_private_surface(bot, user_id: int, message_id: int,
@@ -6268,10 +6282,13 @@ async def _refresh_active_surface(callback, service, user_id: int,
         orders = service.orders.list_by_user(int(user_id))
         live_ids = await _live_effect_ids(orders)
         active = _active_with_live(orders, live_ids, now=_now())
+        chat_ids = {_order_chat_id(order, chat_id) for order in active}
+        chat_labels = await _chat_titles(
+            _bot_of(callback), chat_ids, source=callback)
         view = panel.active_view(
             active, now=_now(), stoppable_order_ids=live_ids,
             late_refund_states=_late_refund_states(service, active),
-            chat_id=chat_id)
+            chat_id=chat_id, chat_labels=chat_labels)
         if int(chat_id) == int(user_id):
             await _edit_message(callback.message, view)
             _remember_active_surface(
@@ -6294,52 +6311,12 @@ async def _refresh_active_surface(callback, service, user_id: int,
 async def _handle_stop_active_session(callback, service, order, user_id: int,
                                       chat_id: int) -> None:
     """Досрочно закрыть доставленную активную личность/поручение владельца."""
-    if panel.is_cancelled_session(order):
-        await _answer(callback, "Действие уже остановлено.")
+    outcome = await panel.buyer_cancel_or_stop(
+        service, order, user_id=user_id, actor_source="shop_panel",
+        chat_id=chat_id)
+    await _answer(callback, outcome.message, alert=outcome.alert)
+    if outcome.ok:
         await _refresh_active_surface(callback, service, user_id, chat_id)
-        return
-    was_live = await _effect_live(order)
-    if not was_live:
-        # Directive уже терминальна. Ещё раз снимаем возможный overlay
-        # (частично неудачная прошлая отмена) и не выдаём «завершено», если
-        # очистку не удалось подтвердить.
-        if not await _effect_cancel(order, user_id):
-            await _answer(callback, "Не удалось подтвердить завершение "
-                                    "действия. Попробуйте позже.", alert=True)
-            return
-        await _answer(callback, "Действие уже завершено.")
-        await _refresh_active_surface(callback, service, user_id, chat_id)
-        return
-    if not await _effect_cancel(order, user_id):
-        # Повторное нажатие после неудачного clear(): overlay ещё жив, отмена
-        # должна оставаться доступной. Успех без живого эффекта не выдумываем.
-        await _answer(callback, "Не удалось остановить действие. "
-                                "Попробуйте позже.", alert=True)
-        return
-    current = order
-    try:
-        latest = service.orders.store.get(order.order_id)
-        if latest is not None:
-            current = latest
-        if not panel.is_cancelled_session(current):
-            service.orders.cancel_active_session(
-                current.order_id, expected_version=current.version,
-                idempotency_key=(
-                    f"panel-stop:{current.order_id}:{current.version}"),
-                reason=ACTIVE_SESSION_CANCELLED_REASON)
-    except (IllegalTransition, OrderVersionConflict):
-        await _answer(callback, "Действие остановлено, состояние заказа уже "
-                                "изменилось. Откройте «Активные действия» "
-                                "заново.", alert=True)
-        return
-    except Exception:      # noqa: BLE001
-        logger.warning("[shop-panel] active session record failed | order=%s",
-                       getattr(order, "order_id", "?"), exc_info=True)
-        await _answer(callback, "Действие остановлено, но заказ не удалось "
-                                "обновить. Напишите /paysupport.", alert=True)
-        return
-    await _answer(callback, "Действие остановлено.")
-    await _refresh_active_surface(callback, service, user_id, chat_id)
 
 
 async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
@@ -6348,61 +6325,12 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
     if order is None:
         await _answer(callback, "Заказ не найден.", alert=True)
         return
-    # Любая доставленная личность/поручение закрывается только через
-    # effect-seam: срок заказа здесь не источник истины.
-    if (order.status is OrderStatus.DELIVERED
-            and order.product_key in panel.EFFECT_SESSION_PRODUCTS):
-        await _handle_stop_active_session(callback, service, order, user_id,
-                                          chat_id)
-        return
-    if not panel.cancellable(order):
-        if order.has_payment_fact:
-            await _answer(callback, "Оплаченный заказ нельзя отменить "
-                                    "кнопкой. Напишите /paysupport — проверим "
-                                    "возврат.", alert=True)
-        else:
-            await _answer(
-                callback,
-                panel.financial_status(
-                    order,
-                    late_refund_state=_late_refund_state(service, order),
-                    replaced_at=_replaced_orders(
-                        service, [order]).get(order.order_id)),
-                alert=True)
-        return
-    # Личность/поручение сначала снимают живой эффект: generic-отмена заказа
-    # без остановки директивы оставила бы overlay активным. Если directive
-    # ещё не создана (компиляция/рестарт), живой эффект отсутствует и обычная
-    # отмена заказа не блокирует пользователя.
-    if (order.product_key in panel.EFFECT_SESSION_PRODUCTS
-            and order.status is OrderStatus.EXECUTING
-            and await _effect_live(order)):
-        if not await _effect_cancel(order, user_id):
-            await _answer(callback, "Не удалось остановить действие. "
-                                    "Попробуйте позже.", alert=True)
-            return
-    try:
-        service.orders.cancel(
-            order.order_id, expected_version=order.version,
-            idempotency_key=f"panel-cancel:{order.order_id}:{order.version}",
-            reason="buyer_cancelled_from_panel")
-    except RefundRequiredError:
-        await _answer(callback, "Оплаченный заказ нельзя отменить кнопкой. "
-                                "Напишите /paysupport — проверим возврат.",
-                      alert=True)
-        return
-    except (IllegalTransition, OrderVersionConflict):
-        await _answer(callback, "Заказ уже изменился. Откройте «Активные "
-                                "действия» заново.", alert=True)
-        return
-    except Exception as exc:      # noqa: BLE001
-        logger.info("[shop-panel] cancel failed", exc_info=True)
-        await _answer(callback,
-                      panel.checkout_error_text(
-                          exc, free=panel.is_free_order(order)), alert=True)
-        return
-    await _answer(callback, "Отменено.")
-    await _refresh_active_surface(callback, service, user_id, chat_id)
+    outcome = await panel.buyer_cancel_or_stop(
+        service, order, user_id=user_id, actor_source="shop_panel",
+        chat_id=chat_id)
+    await _answer(callback, outcome.message, alert=outcome.alert)
+    if outcome.ok:
+        await _refresh_active_surface(callback, service, user_id, chat_id)
 
 
 async def _handle_close(callback) -> None:

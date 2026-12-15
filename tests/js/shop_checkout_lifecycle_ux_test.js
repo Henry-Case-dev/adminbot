@@ -160,3 +160,109 @@ assert.ok(shop.includes('<!-- shop:store -->') && shop.includes('<!-- shop:check
   'compact shop page uses the shared store/checkout templates');
 
 console.log('SHOP-CHECKOUT-LIFECYCLE-UX-OK');
+
+// ── image package needs no prompt; explicit metadata drives prompt input ──
+const packageProduct = {
+  key: 'image_generation', requires_target: false, requires_prompt: false,
+};
+assert.strictEqual(methods.shopRequiresPrompt.call({}, packageProduct),
+  false, 'пакет генераций не требует prompt');
+const packageCtx = {
+  shopCheckoutProduct: packageProduct,
+  shopCheckoutBlockedReason: function () { return ''; },
+  shopUsesIntake: function () { return false; },
+  shopCheckoutKind: 'user',
+  shopNeedsUserInput: methods.shopNeedsUserInput,
+  shopRequiresPrompt: methods.shopRequiresPrompt,
+  shopImagePromptError: methods.shopImagePromptError,
+  shopTargetPayload: methods.shopTargetPayload,
+  shopTargetDraft: methods.shopTargetDraft,
+  shopTargets: { image_generation: { prompt: '' } },
+};
+assert.strictEqual(methods.shopNeedsUserInput.call(packageCtx, packageProduct),
+  false, 'пакет не ждёт пользовательского ввода');
+assert.strictEqual(methods.shopTargetPayload.call(packageCtx, packageProduct),
+  null, 'пакет уходит без prompt');
+assert.strictEqual(methods.shopCheckoutDisabled.call(packageCtx), false,
+  'пакет можно купить без prompt');
+assert.strictEqual(methods.shopImagePromptError.call(packageCtx, packageProduct),
+  '', 'пакет не показывает ошибку prompt');
+const promptProduct = {
+  key: 'image_generation', requires_target: false, requires_prompt: true,
+};
+assert.strictEqual(methods.shopRequiresPrompt.call({}, promptProduct), true);
+assert.strictEqual(methods.shopNeedsUserInput.call(packageCtx, promptProduct),
+  true, 'позиция с requires_prompt ждёт prompt');
+assert.ok(/Опишите/.test(methods.shopImagePromptError.call(
+  packageCtx, promptProduct)), 'позиция с requires_prompt валидирует prompt');
+const markerIndex = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+assert.ok(markerIndex.includes('shopRequiresPrompt(shopCheckoutProduct)'),
+  'prompt-поле управляется server metadata');
+assert.ok(markerIndex.includes('shopOrderCanCancel(o)')
+  && markerIndex.includes('data-shop-order-cancel'),
+  'кнопка отмены привязана к обязательству');
+
+// ── per-order cancel/stop: confirm, loading, errors and hidden state ─────
+(async function () {
+  assert.strictEqual(methods.shopOrderCanCancel.call({}, { order_id: 'x' }),
+    false, 'заказ без can_cancel не показывает кнопку');
+  assert.strictEqual(methods.shopOrderCanCancel.call({}, {
+    order_id: 'x', can_cancel: true }), true);
+  const order = {
+    order_id: 'ord-1', product_title: 'Личность', detail: 'Пират',
+    can_cancel: true, cancel_kind: 'stop', cancel_label: 'Остановить',
+  };
+  assert.strictEqual(methods.shopOrderCancelLabel.call({}, order),
+    'Остановить');
+  const calls = [];
+  let loads = 0;
+  let notice = null;
+  const ctx = {
+    shopCancelBusy: '',
+    shopOrderDetail: methods.shopOrderDetail,
+    shopOrderCanCancel: methods.shopOrderCanCancel,
+    shopOrderCancelLabel: methods.shopOrderCancelLabel,
+    shopOrderCancelPendingLabel: methods.shopOrderCancelPendingLabel,
+    shopSetNotice: function (text, kind) { notice = { text: text, kind: kind }; },
+    loadShopOrders: async function () { loads += 1; },
+    api: async function (url, opts) {
+      calls.push({ url: url, opts: opts, busy: ctx.shopCancelBusy });
+      return { ok: true, message: 'Действие остановлено.' };
+    },
+  };
+  window.confirm = function () { return false; };
+  await methods.shopCancelOrder.call(ctx, order);
+  assert.strictEqual(calls.length, 0, 'отказ в confirm не отправляет запрос');
+  window.confirm = function () { return true; };
+  await methods.shopCancelOrder.call(ctx, order);
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].url, '/api/shop/orders/ord-1/cancel');
+  assert.strictEqual(calls[0].opts.method, 'POST');
+  assert.strictEqual(calls[0].busy, 'ord-1',
+    'во время запроса кнопка в состоянии выполнения');
+  assert.strictEqual(ctx.shopCancelBusy, '', 'состояние сбрасывается после ответа');
+  assert.strictEqual(loads, 1, 'список обновляется после успеха');
+  assert.strictEqual(notice.kind, 'ok');
+
+  ctx.api = async function () {
+    const err = new Error('Заказ уже изменился.');
+    err.status = 409;
+    throw err;
+  };
+  await methods.shopCancelOrder.call(ctx, order);
+  assert.strictEqual(notice.kind, 'warn');
+  assert.ok(/изменился/i.test(notice.text));
+  assert.strictEqual(ctx.shopCancelBusy, '');
+  assert.strictEqual(loads, 2, 'конфликт обновляет список');
+
+  let blockedCalls = 0;
+  ctx.api = async function () { blockedCalls += 1; };
+  await methods.shopCancelOrder.call(ctx,
+    Object.assign({}, order, { can_cancel: false }));
+  assert.strictEqual(blockedCalls, 0,
+    'неотменяемое обязательство не вызывает API');
+  console.log('SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK');
+})().catch(function (err) {
+  console.error(err);
+  process.exit(1);
+});

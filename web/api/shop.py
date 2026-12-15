@@ -861,11 +861,11 @@ def _product_payload(effective, chat_id: int | None, *,
         "max_duration_seconds": spec.max_duration_seconds,
         "default_duration_seconds": spec.default_duration_seconds,
         "requires_vote": bool(spec.requires_vote),
-        # Цель нужна и sensitive-товарам (moderation/vote), и товару
-        # генерации изображения (prompt). UI рендерит prompt-поле по
-        # requires_prompt; серверная проверка остаётся авторитетной.
+        # Цель нужна sensitive-товарам (moderation/vote); prompt-поле
+        # рендерится и проверяется только по явным метаданным товара
+        # (requires_prompt). Пакет генераций промпт для покупки не требует.
         "requires_target": spec.key in TARGET_REQUIRED_PRODUCTS,
-        "requires_prompt": spec.key is ProductKey.IMAGE_GENERATION,
+        "requires_prompt": bool(spec.requires_prompt),
         "enabled": bool(effective.enabled),
         "enabled_source": effective.enabled_source.value,
         "pricing_mode": effective.pricing_mode.value,
@@ -1457,6 +1457,41 @@ def _vote_display_status(order: Order) -> str:
         return ""
 
 
+def _vote_closes_at(order: Order) -> datetime | None:
+    """Actual vote end from durable ``shop_votes`` (not the role quote TTL)."""
+    try:
+        from handlers.shop_votes import get_shop_intake, get_shop_lifecycle
+        store = getattr(get_shop_lifecycle(), "store", None)
+        if store is None:
+            intake = get_shop_intake()
+            store = getattr(intake, "store", None) or getattr(
+                intake, "_store", None)
+        list_for_order = getattr(store, "list_for_order", None)
+        if not callable(list_for_order):
+            return None
+        votes = list(list_for_order(str(order.order_id)))
+        if not votes:
+            return None
+        latest = votes[-1]
+        closes_at = int(getattr(latest, "closes_at", 0) or 0)
+        if closes_at <= 0:
+            return None
+        return datetime.fromtimestamp(closes_at, tz=timezone.utc)
+    except Exception:      # noqa: BLE001 — vote time absent is not invented
+        return None
+
+
+def _order_status_tone(status: str, *, active: bool,
+                       status_label: str) -> str:
+    if status_label == "Отменено":
+        return "muted"
+    if status_label.startswith("Заменена новой услугой"):
+        return "warn"
+    if active:
+        return "ok"
+    return _STATUS_TONES.get(status, "muted")
+
+
 def _refund_state(order: Order, entries: list[Any]) -> str:
     """Refund state из финансового состояния/ledger, не из display_status."""
     kinds = {_entry_kind(e) for e in entries}
@@ -1585,42 +1620,99 @@ async def _order_payload(service: Any, order: Order,
     active_state = "inactive"
     active_until_iso = None
     indefinite = False
+    status_label = _STATUS_LABELS.get(status, status)
+    status_tone = _STATUS_TONES.get(status, "muted")
+    can_cancel = False
+    cancel_kind: str | None = None
+    cancel_label: str | None = None
     try:
         from services import shop_panel as _shop_panel
         detail = _shop_panel.order_detail(order)
         indefinite = _shop_panel.order_indefinite(order)
+        store = getattr(getattr(service, "orders", None), "store", None)
+        late_state = _shop_panel.late_refund_states_for(store, [order]).get(
+            str(order.order_id))
+        replaced_at = _shop_panel.replacement_moments_for(
+            store, [order]).get(str(order.order_id))
+        moment_chat = (order.chat_id if order.chat_id is not None
+                       else getattr(order, "origin_chat_id", None))
         now = datetime.now(timezone.utc)
-        if status == "delivered":
-            if order.product_key in (
-                    _shop_panel.EFFECT_SESSION_PRODUCTS
-                    | {ProductKey.MODERATION}):
-                if not _shop_panel.is_cancelled_session(order) \
-                        and await _shop_panel.order_effect_live(order):
-                    active = True
-                    active_state = "active"
-            elif not _shop_panel.is_cancelled_session(order):
-                until = _shop_panel.order_active_until(order, now=now)
-                if indefinite or until is not None:
-                    active = True
-                    active_state = "active"
-        elif status in ("vote_open", "awaiting_owner"):
-            active = True
-            active_state = "pending"
-        elif status in ("paid", "authorized_unpaid", "executing"):
-            duration = int(getattr(quote, "duration_seconds", 0) or 0) \
-                if quote is not None else 0
-            until = _shop_panel.order_active_until(order, now=now)
-            if until is not None or duration <= 0:
+        effect_product = bool(
+            order.product_key in (
+                _shop_panel.EFFECT_SESSION_PRODUCTS | {ProductKey.MODERATION}))
+        cancelled = _shop_panel.is_cancelled_session(order)
+        live_effect = False
+        if (effect_product and order.status is OrderStatus.DELIVERED
+                and not cancelled and replaced_at is None):
+            live_effect = await _shop_panel.order_effect_live(order)
+        if replaced_at is None:
+            if status == "delivered":
+                if effect_product:
+                    if not cancelled and live_effect:
+                        active = True
+                        active_state = "active"
+                elif not cancelled:
+                    until = _shop_panel.order_active_until(order, now=now)
+                    if indefinite or until is not None:
+                        active = True
+                        active_state = "active"
+            elif status in ("vote_open", "awaiting_owner"):
                 active = True
                 active_state = "pending"
-        if active and order.status is OrderStatus.DELIVERED:
-            until = _shop_panel.order_active_until(order, now=now)
+            elif status in ("paid", "authorized_unpaid", "executing"):
+                duration = int(getattr(quote, "duration_seconds", 0) or 0) \
+                    if quote is not None else 0
+                until = _shop_panel.order_active_until(order, now=now)
+                if until is not None or duration <= 0:
+                    active = True
+                    active_state = "pending"
+        if active:
+            if status in ("vote_open", "awaiting_owner"):
+                until = _vote_closes_at(order)
+                if until is None:
+                    until = _shop_panel.order_active_until(order, now=now)
+            else:
+                until = _shop_panel.order_active_until(order, now=now)
             if until is not None:
                 active_until_iso = _iso(until)
-        elif active:
-            until = _shop_panel.order_active_until(order, now=now)
-            if until is not None:
-                active_until_iso = _iso(until)
+        vote_status = status in (
+            "vote_open", "awaiting_owner", "owner_rejected", "vote_rejected",
+            "vote_failed", "vote_cancelled", "vote_executed", "vote_expired")
+        if replaced_at is not None:
+            status_label = _shop_panel.replacement_aware_status(
+                order, replaced_at=replaced_at,
+                late_refund_state=late_state, now=now,
+                chat_id=moment_chat)
+            status_tone = _order_status_tone(
+                status, active=False, status_label=status_label)
+        elif order.status is OrderStatus.DELIVERED and not vote_status:
+            if cancelled:
+                status_label = "Отменено"
+                status_tone = "muted"
+            elif active:
+                status_label = _shop_panel.presentation_status(
+                    order, live=(live_effect if effect_product else None),
+                    late_refund_state=late_state, now=now,
+                    chat_id=moment_chat)
+                status_tone = "ok"
+            else:
+                status_label = _STATUS_LABELS.get(status, status)
+                status_tone = _order_status_tone(
+                    status, active=False, status_label=status_label)
+        else:
+            status_label = _STATUS_LABELS.get(status, status)
+            status_tone = _order_status_tone(
+                status, active=active, status_label=status_label)
+        if replaced_at is None and not cancelled:
+            if (effect_product and order.status is OrderStatus.DELIVERED
+                    and live_effect):
+                can_cancel = True
+                cancel_kind = "stop"
+                cancel_label = "Остановить"
+            elif _shop_panel.cancellable(order):
+                can_cancel = True
+                cancel_kind = "cancel"
+                cancel_label = "Отменить"
     except Exception:      # noqa: BLE001 — presentation enrichment is safe
         detail = detail if isinstance(detail, str) else ""
     return {
@@ -1637,8 +1729,11 @@ async def _order_payload(service: Any, order: Order,
         "active_state": active_state,
         "active_until": active_until_iso,
         "indefinite": indefinite,
-        "status_label": _STATUS_LABELS.get(status, status),
-        "status_tone": _STATUS_TONES.get(status, "muted"),
+        "can_cancel": can_cancel,
+        "cancel_kind": cancel_kind,
+        "cancel_label": cancel_label,
+        "status_label": status_label,
+        "status_tone": status_tone,
         "amount_xtr": amount_out,
         "currency": "XTR" if amount_out is not None else None,
         # Purchase-time commercial snapshot (frozen quote/list price), never
@@ -1958,8 +2053,8 @@ async def _create_order_quote(
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
-    if spec.key in TARGET_REQUIRED_PRODUCTS and not target:
-        if spec.key is ProductKey.IMAGE_GENERATION:
+    if (spec.key in TARGET_REQUIRED_PRODUCTS or spec.requires_prompt) and not target:
+        if spec.requires_prompt or spec.key is ProductKey.IMAGE_GENERATION:
             return None, "prompt_required", None
         return None, "target_required", None
     normalized_target = None
@@ -2523,6 +2618,56 @@ async def shop_order_detail(
             status_code=503,
             detail="Статус заказа временно недоступен: проверьте позже.")
     return {"ok": True, "order": payload}
+
+
+@shop_router.post("/orders/{order_id}/cancel")
+async def shop_cancel_order(
+    order_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+) -> dict[str, Any]:
+    """Stop/cancel one owned active obligation through the canonical seam."""
+    service = get_shop_service()
+    if service is None:
+        raise HTTPException(status_code=503,
+                            detail="Магазин временно недоступен.")
+    try:
+        order = service.orders.store.get(order_id)
+    except Exception:      # noqa: BLE001
+        order = None
+    if order is None or not _order_visible_to(order, [], int(user.id)):
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    from services import shop_panel as _shop_panel
+    try:
+        outcome = await _shop_panel.buyer_cancel_or_stop(
+            service, order, user_id=int(user.id), actor_source="shop_web",
+            chat_id=(order.chat_id if order.chat_id is not None
+                     else getattr(order, "origin_chat_id", None)))
+    except Exception as exc:      # noqa: BLE001 — no internal text to client
+        logger.warning("[shop-web] order cancel failed | order=%s | %s",
+                       order_id, exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось изменить заказ. Попробуйте позже.") from exc
+    if not outcome.ok:
+        code = (409 if outcome.action in ("not_cancellable", "conflict")
+                else 503)
+        raise HTTPException(status_code=code, detail=outcome.message)
+    try:
+        fresh = service.orders.store.get(order_id) or order
+        payload = await _order_payload(
+            service, fresh, viewer_id=int(user.id),
+            viewer_is_admin=_is_global_admin(request, user))
+    except Exception:      # noqa: BLE001 — action committed; refresh list
+        logger.warning("[shop-web] order payload after cancel failed | %s",
+                       order_id)
+        payload = None
+    return {
+        "ok": True,
+        "action": outcome.action,
+        "message": outcome.message,
+        "order": payload,
+    }
 
 
 @shop_router.get("/admin/task-scope")

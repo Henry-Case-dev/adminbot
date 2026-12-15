@@ -242,6 +242,63 @@ def _reply_count(stack, chat_id: int) -> int:
                 and str(item.get("text") or "") not in ("", "panel")])
 
 
+def _serialize_markup(markup: Any) -> list[list[dict[str, Any]]]:
+    rows = getattr(markup, "inline_keyboard", None) or ()
+    out: list[list[dict[str, Any]]] = []
+    for row in rows:
+        line: list[dict[str, Any]] = []
+        for button in row:
+            line.append({
+                "text": str(getattr(button, "text", "") or ""),
+                "callback_data": str(
+                    getattr(button, "callback_data", "") or ""),
+                "url": str(getattr(button, "url", "") or ""),
+            })
+        out.append(line)
+    return out
+
+
+def _capture_surface(stack) -> dict[str, Any]:
+    cards = []
+    messages = []
+    for item in stack.session.messages:
+        text = str(item.get("text") or "")
+        markup = item.get("reply_markup")
+        row = {
+            "message_id": item.get("message_id"),
+            "chat_id": item.get("chat_id"),
+            "text": text,
+        }
+        if markup is not None:
+            row["keyboard"] = _serialize_markup(markup)
+            cards.append(row)
+        messages.append({**row, "has_keyboard": markup is not None})
+    return {"cards": cards, "messages": messages}
+
+
+def _attach_surface(report: dict[str, Any], rt: Runtime) -> None:
+    try:
+        report["captured_surface"] = _capture_surface(rt.stack)
+    except Exception as exc:      # noqa: BLE001 — evidence stays honest
+        report["captured_surface_error"] = f"{type(exc).__name__}: {exc}"
+
+
+def _sanitize_owner(value: Any, owner_id: int) -> Any:
+    if isinstance(value, dict):
+        return {str(k): _sanitize_owner(v, owner_id)
+                for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_owner(v, owner_id) for v in value]
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return "owner-redacted" if value == owner_id else value
+    if isinstance(value, str):
+        token = str(owner_id)
+        return value.replace(token, "owner-redacted") if token in value else value
+    return value
+
+
 
 async def _close_runtime(rt: Runtime) -> None:
     try:
@@ -350,6 +407,7 @@ async def _scenario_expiry_abandon_restart(args, llm, root: Path
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
     finally:
+        _attach_surface(report, rt)
         await _close_runtime(rt)
 
 
@@ -405,6 +463,7 @@ async def _scenario_answer_before_expiry_and_restart(args, llm, root: Path
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
     finally:
+        _attach_surface(report, rt)
         await _close_runtime(rt)
 
 
@@ -514,6 +573,7 @@ async def _scenario_parallel_and_unusable(args, llm, root: Path
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
     finally:
+        _attach_surface(report, rt)
         await _close_runtime(rt)
 
 
@@ -571,6 +631,7 @@ async def _scenario_cancel_during_model_call(args, llm, root: Path
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
     finally:
+        _attach_surface(report, rt)
         await _close_runtime(rt)
 
 
@@ -614,8 +675,13 @@ def _write_report(args: argparse.Namespace, report: dict[str, Any]) -> None:
         return
     out = Path(args.evidence_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # Round-trip through JSON first so dataclasses/tuples become plain JSON
+    # values, then redact the owner id recursively as a quoted string.  The
+    # emitted artifact is always valid JSON (never textual substitution).
+    plain = json.loads(json.dumps(report, ensure_ascii=False, default=str))
+    clean = _sanitize_owner(plain, OWNER)
     (out / "real-model-checkout-lifecycle.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2, default=str),
+        json.dumps(clean, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
 

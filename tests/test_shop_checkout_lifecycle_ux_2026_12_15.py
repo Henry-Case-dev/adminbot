@@ -877,7 +877,8 @@ def test_order_detail_is_category_aware_for_task_moderation_and_vote():
         quote=SimpleNamespace(terms={
             "params": {"action": "mute", "target_label": "Славик"}}))
     detail = panel.order_detail(moderation)
-    assert "Славик" in detail and "мут" in detail.lower()
+    assert detail == "мут — Славик"
+    assert " для " not in detail
     vote = SimpleNamespace(
         product_key=ProductKey.PERSONALITY_VOTE,
         quote=SimpleNamespace(terms={
@@ -930,3 +931,147 @@ async def test_web_shop_payloads_expose_ux_metadata_and_active_detail(
     finally:
         if hasattr(store, "close"):
             store.close()
+
+
+@pytest.mark.asyncio
+async def test_active_and_main_show_chat_scope_for_duplicate_personalities(
+        tmp_path):
+    from tests.test_shop_panel import FakeEffect
+
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [{
+        "duration_seconds": 7 * 86400, "price_xtr": 0, "label": "7 дней"}]
+    stack, store, clock = _clocked_stack(tmp_path, values=values)
+    second_chat = CHAT - 1
+    try:
+        async def _deliver(chat_id, text="Пират"):
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=BUYER, chat_id=chat_id,
+                duration_seconds=7 * 86400,
+                target={"chat_id": chat_id, "text": text})
+            order = stack.orders.start_execution(
+                result.order.order_id, expected_version=result.order.version,
+                idempotency_key=f"exec:{result.order.order_id}", now=NOW)
+            return stack.orders.mark_delivered(
+                order.order_id, expected_version=order.version,
+                idempotency_key=f"deliver:{order.order_id}",
+                execution_ref=f"directive:{order.order_id}", now=NOW)
+
+        order1 = await _deliver(CHAT)
+        order2 = await _deliver(second_chat)
+        titles = {
+            CHAT: "Очень длинное название чата — Альфа",
+            second_chat: "Очень длинное название чата — Бета",
+        }
+
+        async def _get_chat(chat_id):
+            return SimpleNamespace(
+                id=int(chat_id), type="supergroup",
+                title=titles.get(int(chat_id), "Тестовая"))
+
+        stack.bot.get_chat = _get_chat
+        personality_effect_module.set_default_effect(FakeEffect(live=True))
+
+        callback = FakeCallback("sp:active", user_id=BUYER, chat_id=BUYER,
+                                bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback)
+        private = stack.bot.sent[-1]
+        text = private["text"]
+        assert text.count("Пират") == 2
+        assert "Альфа" in text and "Бета" in text
+        buttons = [button for row in private["reply_markup"].inline_keyboard
+                   for button in row]
+        labels = [button.text for button in buttons]
+        assert len(labels) == 2 and len(set(labels)) == 2
+        assert all(len(label) <= 64 for label in labels), labels
+        assert any("Альфа" in label for label in labels)
+        assert any("Бета" in label for label in labels)
+        data = {button.callback_data for button in buttons
+                if button.callback_data}
+        assert {f"sp:oc:{order1.order_id}",
+                f"sp:oc:{order2.order_id}"} <= data
+
+        # The shared main menu also names the chat scope of the obligation.
+        message = FakeMessage("/shop", bot=stack.bot, chat_id=CHAT)
+        await panel_handler.shop_panel_command(message)
+        home_text = message.answers[-1][0]
+        assert "Пират" in home_text
+        assert "чат: Тестовая" in home_text
+    finally:
+        if hasattr(store, "close"):
+            store.close()
+
+
+@pytest.mark.asyncio
+async def test_purchases_and_status_card_share_chat_timezone_and_detail(
+        tmp_path, monkeypatch):
+    from tests.test_shop_panel import FakeEffect
+
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [{
+        "duration_seconds": 30 * 86400, "price_xtr": 0, "label": "30 дней"}]
+    stack, store, clock = _clocked_stack(tmp_path, values=values)
+    try:
+        result = await stack.service.start_purchase(
+            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+            duration_seconds=30 * 86400,
+            target={"chat_id": CHAT, "text": "Пират"})
+        order = stack.orders.start_execution(
+            result.order.order_id, expected_version=result.order.version,
+            idempotency_key="tz-exec", now=NOW)
+        order = stack.orders.mark_delivered(
+            order.order_id, expected_version=order.version,
+            idempotency_key="tz-deliver",
+            execution_ref=f"directive:{order.order_id}", now=NOW)
+        personality_effect_module.set_default_effect(FakeEffect(live=True))
+        monkeypatch.setattr(
+            "services.chat_clock.resolve_chat_timezone_sync",
+            lambda chat_id: (("Asia/Yekaterinburg", "chat", "")
+                             if int(chat_id) == CHAT
+                             else ("UTC", "utc_fallback", "")))
+        labels = {CHAT: "Тестовая"}
+
+        active = panel.active_view(
+            [order], now=NOW, stoppable_order_ids={order.order_id},
+            chat_id=CHAT, chat_labels=labels)
+        purchases = panel.purchases_text(
+            [order], chat_id=CHAT, chat_labels=labels)
+        card = panel.order_card_view(order, chat_id=CHAT)
+        # 2027-01-01 12:00 UTC -> 17:00 in Asia/Yekaterinburg (+05:00).
+        for text in (active.text, purchases, card.text):
+            assert "01.01 17:00" in text, text
+            assert "01.01 12:00" not in text, text
+
+        callback_mine = FakeCallback("sp:mine", chat_id=CHAT, bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback_mine)
+        mine = stack.bot.sent[-1]["text"]
+        assert "Пират" in mine
+        assert "чат: Тестовая" in mine
+        assert "01.01 17:00" in mine
+
+        callback_status = FakeCallback(
+            f"sp:st:{order.order_id}", user_id=BUYER, chat_id=CHAT,
+            bot=stack.bot)
+        await panel_handler.shop_panel_callback(callback_status)
+        status_alert = callback_status.answers[-1]["text"]
+        assert "01.01 17:00" in status_alert
+        assert "01.01 12:00" not in status_alert
+    finally:
+        if hasattr(store, "close"):
+            store.close()
+
+
+def test_vote_active_obligation_uses_real_closes_at_not_role_ttl():
+    created = int(NOW.timestamp())
+    closes = created + 600
+    record = SimpleNamespace(
+        vote_id="vote-1", order_id="order-1", kind="personality_vote",
+        state="open", chat_id=CHAT, buyer_user_id=BUYER,
+        proposal_text="Пират", intent={}, closes_at=closes,
+        created_at=created)
+    state = panel.live_state([], votes=[record], now=NOW)
+    assert len(state.in_process) == 1
+    assert int(state.in_process[0].until.timestamp()) == closes
+    home = panel.plain_text(panel.home_view(
+        [], live=state, now=NOW, chat_id=CHAT).text)
+    assert "10 мин" in home

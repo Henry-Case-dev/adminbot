@@ -9333,6 +9333,7 @@
         shopOrders: [],
         shopOrdersLoading: false,
         shopOrdersError: '',
+        shopCancelBusy: '',
         shopAdmin: null,
         shopAdminLoading: false,
         shopAdminError: '',
@@ -40192,12 +40193,14 @@
       // на сервер как намерение пользователя.
       shopNeedsUserInput: function (product) {
         if (!product) return false;
-        return ['image_generation', 'personality', 'task', 'moderation',
-          'personality_vote', 'avatar'].indexOf(product.key) >= 0;
+        if (['personality', 'task', 'moderation',
+             'personality_vote', 'avatar'].indexOf(product.key) >= 0) return true;
+        // A prompt is an explicit server metadata property, not a product-key
+        // special case. The image *package* purchase needs no prompt.
+        return !!(product && product.requires_prompt === true);
       },
       shopRequiresPrompt: function (product) {
-        return !!(product && (product.requires_prompt
-          || product.key === 'image_generation'));
+        return !!(product && product.requires_prompt === true);
       },
       shopTargetDraft: function (product) {
         if (!product || !this.shopTargets) return {};
@@ -40209,7 +40212,7 @@
       // MIN_IMAGE_PROMPT_CHARS (3). Это НЕ квота и НЕ обрезка: текст
       // запроса не сокращается; реальные лимиты провайдера — в сервисе.
       shopImagePromptError: function (product) {
-        if (!product || product.key !== 'image_generation') return '';
+        if (!product || !this.shopRequiresPrompt(product)) return '';
         var d = this.shopTargetDraft(product);
         var prompt = String((d && d.prompt) == null ? '' : d.prompt).trim();
         if (!prompt) return 'Опишите запрос для генерации изображения.';
@@ -40847,6 +40850,62 @@
           return this.shopOrderStatusLabel(order);
         }
         return this.shopOrderStatusLabel(order);
+      },
+      shopOrderCanCancel: function (order) {
+        return !!(order && order.can_cancel === true && order.order_id);
+      },
+      shopOrderCancelLabel: function (order) {
+        if (!order) return '';
+        if (order.cancel_label) return String(order.cancel_label);
+        return order.cancel_kind === 'stop' ? 'Остановить' : 'Отменить';
+      },
+      shopOrderCancelPendingLabel: function (order) {
+        return order && order.cancel_kind === 'stop'
+          ? 'Останавливаю…' : 'Отменяю…';
+      },
+      shopCancelOrder: async function (order) {
+        if (!order || !order.order_id || this.shopCancelBusy) return;
+        if (!this.shopOrderCanCancel(order)) return;
+        var what = String(order.product_title || order.product_key || 'Услуга');
+        var detail = this.shopOrderDetail(order);
+        if (detail) what += ' — ' + detail;
+        var stop = order.cancel_kind === 'stop';
+        var question = stop
+          ? ('Остановить действие «' + what + '»? Оно прекратится досрочно.')
+          : ('Отменить «' + what + '»? Заказ не будет запущен.');
+        if (typeof window !== 'undefined'
+            && typeof window.confirm === 'function'
+            && !window.confirm(question)) {
+          return;
+        }
+        this.shopCancelBusy = order.order_id;
+        this.shopSetNotice('', 'info');
+        try {
+          var resp = await this.api(
+            '/api/shop/orders/' + encodeURIComponent(order.order_id) + '/cancel',
+            { method: 'POST', body: JSON.stringify({}) });
+          this.shopSetNotice((resp && resp.message) || 'Готово.', 'ok');
+          await this.loadShopOrders();
+        } catch (e) {
+          var detailMsg = e && e.message;
+          if (detailMsg && typeof detailMsg === 'object') {
+            detailMsg = detailMsg.message || '';
+          }
+          detailMsg = detailMsg ? String(detailMsg) : '';
+          if (e && e.status === 404) {
+            detailMsg = 'Заказ не найден или уже недоступен.';
+          } else if (!detailMsg) {
+            detailMsg = (e && e.status === 409)
+              ? 'Заказ уже изменился. Обновите список.'
+              : 'Не удалось изменить заказ. Попробуйте позже.';
+          }
+          this.shopSetNotice(detailMsg, 'warn');
+          if (e && (e.status === 409 || e.status === 404)) {
+            await this.loadShopOrders();
+          }
+        } finally {
+          this.shopCancelBusy = '';
+        }
       },
       shopOrderDetail: function (order) {
         return order && order.detail ? String(order.detail) : '';

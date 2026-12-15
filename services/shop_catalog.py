@@ -604,6 +604,12 @@ class ProductSpec:
     #: A few broad examples; they illustrate the range, not a closed command
     #: list.
     examples: tuple[str, ...] = ()
+    #: Whether this product's purchase needs a user-authored generation
+    #: prompt. The image product is a prepaid *package*: the prompt belongs
+    #: to a later generation request, not to buying credits, so it defaults
+    #: to False. Metadata is explicit so Web/Mini App and the server agree
+    #: instead of hardcoding a product key.
+    requires_prompt: bool = False
 
     @property
     def price_setting_key(self) -> str:
@@ -760,6 +766,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=0,
         default_duration_seconds=0,
         tiers_supported=False,
+        # Package purchase: no prompt is needed to add generations to the
+        # balance. A prompt may still arrive as an optional resume payload
+        # for a blocked generation request, but it is not a purchase field.
+        requires_prompt=False,
     ),
 }
 

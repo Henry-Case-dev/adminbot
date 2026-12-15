@@ -17316,6 +17316,16 @@
                       <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
                         {{ shopOrderActiveStatusLabel(o) }}
                       </span>
+                      <button v-if="shopOrderCanCancel(o)" type="button"
+                              class="btn-ghost text-xs"
+                              data-shop-order-cancel
+                              :data-shop-cancel-kind="o.cancel_kind || 'cancel'"
+                              :disabled="!!shopCancelBusy"
+                              @click="shopCancelOrder(o)">
+                        {{ shopCancelBusy === o.order_id
+                           ? shopOrderCancelPendingLabel(o)
+                           : shopOrderCancelLabel(o) }}
+                      </button>
                     </article>
                   </div>
                 </div>
@@ -18561,6 +18571,8 @@
                              data-shop-pack-size>
                           {{ shopPackSizeLabel() }} в пакете
                         </div>
+                    </div>
+                    <div v-if="shopRequiresPrompt(shopCheckoutProduct)" class="shop-field">
                       <label class="shop-field__label" for="shop-prompt">Что нарисовать</label>
                       <textarea id="shop-prompt" class="field" rows="3"
                                 data-shop-target-prompt
