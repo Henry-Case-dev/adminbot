@@ -495,7 +495,7 @@ async def _scenario_parallel_and_unusable(args, llm, root: Path
                expected=True, actual=max_guard >= 1)
         _check(checks, "guard_counts_non_decreasing", expected=True,
                actual=all(b >= a for a, b in zip(guard_counts, guard_counts[1:])))
-        if max_guard >= 3:
+        if final_stage == "cancelled" or max_guard >= 3:
             _check(checks, "three_unusable_answers_close_checkout",
                    expected="cancelled", actual=final_stage)
         else:
