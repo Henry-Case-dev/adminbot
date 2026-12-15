@@ -185,6 +185,33 @@ def _message_ref_schema() -> dict:
     }
 
 
+async def _media_download_enabled_for_chat(chat_id) -> bool:
+    """Canonical per-chat gate for the media download capability."""
+    try:
+        from services import media_download as _md
+        return bool(await _md.module_enabled(chat_id))
+    except Exception:
+        return False
+
+
+async def _summary_enabled_for_chat(chat_id) -> bool:
+    """Canonical per-chat gate for the dry-run summary capability."""
+    try:
+        from services import summary_scheduler as _sched
+        enabled, _source = await _sched.summary_effective_enabled(chat_id)
+        return bool(enabled)
+    except Exception:
+        return False
+
+
+def _chat_statistics_enabled() -> bool:
+    try:
+        from services import mca_gates as _gates
+        return bool(_gates.chat_statistics_enabled())
+    except Exception:
+        return False
+
+
 def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
     send_message = CapabilityDeclaration(
         capability_id="send_message",
@@ -292,6 +319,8 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         retryable=True,
         category="external_read",
         metered=True,
+        gates=("flags.download_enabled", "MCA_SAFE_FETCH_ENABLED"),
+        enabled_for_chat=_media_download_enabled_for_chat,
         handler="services.universal_capabilities:fetch_media",
     )
     participants = CapabilityDeclaration(
@@ -375,11 +404,14 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "configuration contract. The server checks the canonical "
             "parameter catalog, current access rights, scope and value type. "
             "Prices, permissions, owner rights, credentials/provider keys, "
-            "prompts and hidden/critical settings are refused.",
+            "prompts and hidden/critical settings are refused. If the exact "
+            "canonical key is unknown, call get_parameters first (by key, "
+            "category or group) instead of guessing names.",
             {
                 "key": {
                     "type": "string",
-                    "description": "Canonical dotted parameter key.",
+                    "description": ("Canonical dotted parameter key, for "
+                                    "example flags.summary_enabled."),
                 },
                 "value": {
                     "description": ("New value (JSON-compatible; type is "
@@ -439,11 +471,14 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "Change an allowed behavior module in the current chat through "
             "its canonical gate/parameter contract. The server checks access "
             "rights and uses the existing feature gate or parameter storage; "
-            "unsupported/critical modules are refused.",
+            "unsupported/critical modules are refused. If the canonical "
+            "module id is unknown, call get_behavior_modules first instead "
+            "of guessing ids.",
             {
                 "module_id": {
                     "type": "string",
-                    "description": "Module id from the canonical registry.",
+                    "description": ("Module id from the canonical registry, "
+                                    "for example summary."),
                 },
                 "state": {
                     "type": "string",
@@ -460,6 +495,189 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         category="external_write",
         handler="services.universal_capabilities:set_behavior_module",
     )
+    chat_analytics = CapabilityDeclaration(
+        capability_id="chat_analytics",
+        tool_name="get_chat_analytics",
+        title="Аналитика чата",
+        label="аналитика чата",
+        schema=_tool_schema(
+            "get_chat_analytics",
+            "Measure chat history through the canonical chat_statistics "
+            "contract. Counts messages/occurrences/distinct authors for a "
+            "phrase/terms, optional author, period and sender filter; returns "
+            "the canonical metric result with honesty about coverage/unknown "
+            "attribution. Never invents numbers.",
+            {
+                "phrase": {"type": "string",
+                           "description": "Phrase or query terms to measure."},
+                "terms": {"type": "array", "items": {"type": "string"},
+                          "description": "Optional explicit terms."},
+                "metric": {
+                    "type": "string",
+                    "enum": ["messages", "occurrences", "distinct_authors"],
+                    "description": "Metric to compute (default messages).",
+                },
+                "match_mode": {
+                    "type": "string",
+                    "enum": ["exact_phrase", "token", "prefix",
+                             "all_terms", "any_terms"],
+                    "description": "Canonical chat_statistics match mode.",
+                },
+                "author": {
+                    "type": "string",
+                    "description": ("Optional author filter: participant "
+                                    "name/alias, Telegram user id or 'me'."),
+                },
+                "time_range": {
+                    "type": "string",
+                    "enum": ["last_day", "last_week", "last_month", "all"],
+                    "description": "Optional relative period.",
+                },
+                "year_from": {"type": "integer",
+                              "description": "Optional start year."},
+                "year_to": {"type": "integer",
+                            "description": "Optional end year."},
+                "sender": {
+                    "type": "string",
+                    "enum": ["any", "human", "bot", "unknown"],
+                    "description": "Optional sender-kind filter.",
+                },
+                "quote_forward": {
+                    "type": "string",
+                    "enum": ["include", "exclude", "only"],
+                    "description": "Quoted/forwarded message handling.",
+                },
+            },
+            []),
+        auth_class="memory_read",
+        effect="read",
+        output_types=("text", "evidence"),
+        idempotent=True,
+        retryable=True,
+        category="memory_read",
+        gates=("MCA_CHAT_STATISTICS_ENABLED",),
+        enabled=_chat_statistics_enabled,
+        handler="services.universal_capabilities:get_chat_analytics",
+    )
+    chat_summary = CapabilityDeclaration(
+        capability_id="chat_summary",
+        tool_name="summarize_chat",
+        title="Сводка чата",
+        label="сводка чата",
+        schema=_tool_schema(
+            "summarize_chat",
+            "Build a read-only preview summary of recent chat history with the "
+            "existing Summary pipeline (no publication, no memory writes, no "
+            "charges). Use when the user asks for a summary/recap of recent "
+            "conversation. Requires the canonical summary generator in the "
+            "runtime; otherwise reports it as unavailable.",
+            {
+                "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Window size in hours (optional).",
+                },
+            },
+            []),
+        auth_class="external_read",
+        effect="read",
+        output_types=("text", "evidence"),
+        idempotent=True,
+        retryable=True,
+        category="external_read",
+        gates=("flags.summary_enabled",),
+        enabled_for_chat=_summary_enabled_for_chat,
+        handler="services.universal_capabilities:summarize_chat",
+    )
+    shop_request = CapabilityDeclaration(
+        capability_id="shop_service_request",
+        tool_name="shop_service_request",
+        title="Запрос услуги магазина или модерации",
+        label="запрос услуги магазина или модерации",
+        schema=_tool_schema(
+            "shop_service_request",
+            "Start, continue or cancel a shop/moderation service through the "
+            "existing checkout/panel/vote flow. This NEVER applies a moderation "
+            "effect, starts a paid order or charges by itself: the canonical "
+            "shop handler resolves catalog price, permissions, votes and the "
+            "buyer's explicit confirmation in the existing panel flow. Use "
+            "service_id moderation for moderation requests and fill the "
+            "moderation fields; use personality/task/image_generation for "
+            "other services. The chat and user are always the trusted current "
+            "context; price, totals, order ids, grants and user/chat ids are "
+            "not accepted from arguments.",
+            {
+                "service_id": {
+                    "type": "string",
+                    "enum": ["personality", "task", "moderation",
+                             "image_generation"],
+                    "description": "Canonical shop service id.",
+                },
+                "service_action": {
+                    "type": "string",
+                    "enum": ["start", "cancel"],
+                    "description": "Start a checkout or cancel an open one.",
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Free user request text for the service.",
+                },
+                "duration_seconds": {
+                    "type": "integer",
+                    "description": "Requested term in seconds, if any.",
+                },
+                "action": {
+                    "type": "string",
+                    "description": ("Moderation capability/action id, e.g. "
+                                    "mute, ban, kick, media_restrict, "
+                                    "media_allow, unmute, unban, "
+                                    "delete_message, warn."),
+                },
+                "target_username": {
+                    "type": "string",
+                    "description": "Moderation target @username or name is "
+                                   "not trusted as identity by itself; the "
+                                   "canonical resolver verifies it.",
+                },
+                "target_label": {
+                    "type": "string",
+                    "description": "Visible participant label/name.",
+                },
+                "target_ref": {
+                    "type": "string",
+                    "description": "Opaque candidate reference from canonical context.",
+                },
+                "match_media": {
+                    "type": "string",
+                    "description": "Optional formal media-kind filter.",
+                },
+                "indefinite": {
+                    "type": "boolean",
+                    "description": "Explicit indefinite term where supported.",
+                },
+                "effect_duration_seconds": {
+                    "type": "integer",
+                    "description": "Optional moderation effect duration.",
+                },
+                "schedule": {
+                    "type": "object",
+                    "description": "Optional canonical moderation schedule.",
+                },
+                "relation": {
+                    "type": "string",
+                    "enum": ["new", "continue", "edit"],
+                    "description": "Relation to an already open checkout.",
+                },
+            },
+            ["service_id"]),
+        auth_class="service_request",
+        effect="create",
+        output_types=("text", "message", "delivery"),
+        idempotent=False,
+        retryable=False,
+        category="external_write",
+        handler="services.universal_capabilities:shop_service_request",
+    )
     return (
         send_message,
         send_media,
@@ -469,6 +687,9 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         parameters_write,
         behavior_modules_read,
         behavior_modules_write,
+        chat_analytics,
+        chat_summary,
+        shop_request,
     )
 
 

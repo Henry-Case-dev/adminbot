@@ -8,8 +8,11 @@ handlers exist.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -148,17 +151,29 @@ class _MediaFetchError(Exception):
         self.message = str(message or "")
 
 
-async def _download_link_media(router, ctx, url: str) -> dict:
-    from services import media_artifacts as _store
-    from services.safe_fetch import SafeFetchError, SafeFetcher
-    from tools.video_downloader import (
-        DownloadError, is_direct_media_url, is_platform_url,
-        is_youtube_url,
-    )
+def _read_head(path: Path, size: int = 64) -> bytes:
+    try:
+        with path.open("rb") as handle:
+            return handle.read(size)
+    except OSError:
+        return b""
 
-    text = str(url or "").strip()
-    if not (text.startswith("http://") or text.startswith("https://")):
-        raise _MediaFetchError("invalid_url", "Нужна http(s)-ссылка")
+
+async def _module_download_enabled(ctx) -> bool:
+    """Canonical per-chat download module gate (flags.download_enabled)."""
+    from services import media_download
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return False
+    try:
+        return bool(await media_download.module_enabled(chat_id))
+    except Exception:
+        return False
+
+
+async def _require_download_module(ctx) -> None:
+    if not await _module_download_enabled(ctx):
+        raise _MediaFetchError("module_disabled", "Скачивание медиа отключено")
     try:
         from services import mca_gates as _gates
         if not _gates.safe_fetch_enabled():
@@ -168,109 +183,264 @@ async def _download_link_media(router, ctx, url: str) -> dict:
         raise
     except Exception:
         pass
+
+
+async def _cooldown_check(router, ctx):
+    """Apply the same download cooldown as the canonical download_media tool."""
+    cooldown = None
+    try:
+        getter = getattr(router, "download_cooldown", None)
+        if callable(getter):
+            cooldown = getter()
+        else:
+            provider = getattr(getattr(router, "deps", None),
+                               "download_cooldown", None)
+            if callable(provider):
+                cooldown = provider()
+            elif provider is not None:
+                cooldown = provider
+    except Exception:
+        cooldown = None
+    if cooldown is None or getattr(ctx, "user_id", None) is None:
+        return None
+    try:
+        from config.settings import settings
+        from services import hot_config as _hot
+        from services.persistent_throttling import (
+            cooldown_refresh, cooldown_remaining,
+        )
+        cooldown_refresh(cooldown, _hot.get("limits.download_cooldown",
+                                           settings.DOWNLOAD_COOLDOWN))
+        remaining = await cooldown_remaining(
+            cooldown, ctx.chat_id, ctx.user_id)
+        if remaining and float(remaining) > 0:
+            raise _MediaFetchError("cooldown",
+                                   "Скачивание на кулдауне — позже")
+    except _MediaFetchError:
+        raise
+    except Exception:
+        # A broken non-canonical cooldown provider is not a permission to
+        # bypass; keep behavior aligned with the existing download tool,
+        # which logs and treats provider failures as unavailable/no gate.
+        return None
+    return cooldown
+
+
+async def _cooldown_touch(cooldown, ctx) -> None:
+    if cooldown is None or getattr(ctx, "user_id", None) is None:
+        return
+    try:
+        from services.persistent_throttling import cooldown_touch
+        await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
+    except Exception:
+        pass
+
+
+def _safe_fetch_reason(exc) -> str:
+    code = str(getattr(exc, "code", "") or "fetch_failed")
+    if code == "safe_fetch_timeout":
+        return "timeout"
+    return code or "fetch_failed"
+
+
+def _downloader_error_reason(exc) -> str:
+    from tools.video_downloader import (
+        DownloadBusyError, DownloadError, DownloadTooBigError,
+        DownloadUnavailableError,
+    )
+    if isinstance(exc, asyncio.TimeoutError):
+        return "timeout"
+    if isinstance(exc, DownloadTooBigError):
+        return "too_many_bytes"
+    if isinstance(exc, DownloadBusyError):
+        return "busy"
+    if isinstance(exc, DownloadUnavailableError):
+        return "unavailable"
+    if isinstance(exc, DownloadError):
+        reason = str(getattr(exc, "reason", "") or "unknown")
+        if reason in ("direct_too_big", "cobalt_too_big"):
+            return "too_many_bytes"
+        if reason == "destination_blocked":
+            return "destination_blocked"
+        if "timeout" in reason:
+            return "timeout"
+        if reason == "busy":
+            return "busy"
+    return "download_failed"
+
+
+async def _safe_stream_to_temp(text: str, *, profile: str) -> Path:
+    """Stream an HTTP URL into a temporary file (never whole-file memory)."""
+    from services.safe_fetch import SafeFetchError, SafeFetcher
+    fd, tmp_name = tempfile.mkstemp(prefix="fetch_media_", suffix=".bin")
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        fetcher = SafeFetcher()
+        stream = getattr(fetcher, "stream_to_file", None)
+        if callable(stream):
+            await stream(text, tmp_name, profile=profile)
+        else:
+            # Compatibility for simple transport doubles that implement only
+            # fetch(); real production SafeFetcher always streams.
+            response = await fetcher.fetch(text, profile=profile)
+            status = int(getattr(response, "status_code", 0) or 0)
+            if status and not (200 <= status < 300):
+                raise SafeFetchError("client_error", "stream",
+                                     f"HTTP {status}")
+            body = bytes(getattr(response, "content", b"") or b"")
+            if not body:
+                raise SafeFetchError("client_error", "stream", "empty body")
+            tmp_path.write_bytes(body)
+        try:
+            size = tmp_path.stat().st_size
+        except OSError:
+            size = 0
+        if size <= 0:
+            raise SafeFetchError("client_error", "stream", "empty body")
+        return tmp_path
+    except SafeFetchError:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    except asyncio.TimeoutError:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise SafeFetchError("safe_fetch_timeout", "stream",
+                             "download timeout", retryable=True)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+async def _download_link_to_path(router, ctx, url: str) -> dict:
+    """Download a link through canonical downloader/SafeFetcher to a temp file.
+
+    Returns ``{"path": Path, "filename", "mime", "kind", "temp": True}``.
+    Caller owns the returned temp file (persist with ``move_source=True`` or
+    remove in ``finally``).  Platform/direct media uses the existing
+    VideoDownloader contract (lock/timeout/max bytes/preflight), everything
+    else streams through SafeFetcher's image profile.
+    """
+    from services import media_artifacts as _store
+    from services import media_download as _md
+    from services.safe_fetch import SafeFetchError
+    from tools.video_downloader import (
+        is_direct_media_url, is_platform_url, is_youtube_url,
+    )
+
+    text = str(url or "").strip()
+    if not (text.startswith("http://") or text.startswith("https://")):
+        raise _MediaFetchError("invalid_url", "Нужна http(s)-ссылка")
+    await _require_download_module(ctx)
     platform = is_platform_url(text) or is_youtube_url(text)
     direct_media = is_direct_media_url(text)
-    downloader = getattr(getattr(router, "deps", None), "downloader", None)
+    cooldown = await _cooldown_check(router, ctx)
     if platform or direct_media:
+        downloader = getattr(getattr(router, "deps", None), "downloader", None)
         if downloader is not None and hasattr(downloader, "download"):
             try:
-                path = await downloader.download(text, None)
-            except DownloadError as exc:
-                reason = str(getattr(exc, "reason", "") or "download_failed")
+                from services import tool_router as _tr
+                timeout = float(getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+                max_bytes = int(getattr(
+                    _tr, "_DOWNLOAD_NATIVE_MAX_BYTES", 2_000_000_000))
+                path = await asyncio.wait_for(
+                    downloader.download(text, None), timeout=timeout)
+            except Exception as exc:
+                reason = _downloader_error_reason(exc)
                 logger.warning("[universal] media download failed | reason=%s",
                                reason)
-                raise _MediaFetchError("download_failed",
-                                       "Не удалось скачать медиа") from exc
-            except Exception as exc:
-                logger.warning("[universal] media download failed | error=%s",
-                               type(exc).__name__)
-                raise _MediaFetchError("download_failed",
+                if reason == "timeout":
+                    raise _MediaFetchError("timeout",
+                                           "Таймаут скачивания медиа") from exc
+                if reason == "too_many_bytes":
+                    raise _MediaFetchError("too_many_bytes",
+                                           "Файл больше допустимого размера"
+                                           ) from exc
+                if reason == "busy":
+                    raise _MediaFetchError("busy",
+                                           "Скачивание уже выполняется"
+                                           ) from exc
+                if reason == "unavailable":
+                    raise _MediaFetchError("unavailable",
+                                           "Сервис скачивания недоступен"
+                                           ) from exc
+                raise _MediaFetchError(reason,
                                        "Не удалось скачать медиа") from exc
             if path is None:
                 raise _MediaFetchError("download_failed",
                                        "Источник не вернул файл")
             p = Path(path)
             try:
-                data = p.read_bytes()
-                filename = p.name
+                size = int(p.stat().st_size)
             except OSError as exc:
                 raise _MediaFetchError("download_failed",
                                        "Скачанный файл недоступен") from exc
-            finally:
+            if size <= 0:
                 try:
                     p.unlink(missing_ok=True)
                 except OSError:
                     pass
-            if not data:
                 raise _MediaFetchError("download_failed", "Пустой файл")
-            mime = _store.sniff_mime(data, filename=filename)
-            return {"data": data, "mime": mime,
-                    "filename": filename,
-                    "kind": _store.kind_for_mime(mime, filename)}
-        # No video downloader: a direct media URL can still be streamed via
-        # the shared SafeFetcher video profile to a temporary file.
-        import tempfile
+            if size > max_bytes:
+                try:
+                    p.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise _MediaFetchError("too_many_bytes",
+                                       "Файл больше допустимого размера")
+            filename = Path(p.name or "").name or                 Path(text.split("?", 1)[0]).name or "media.bin"
+            mime = _store.sniff_mime(_read_head(p), filename=filename)
+            await _cooldown_touch(cooldown, ctx)
+            return {"path": p, "filename": filename, "mime": mime,
+                    "kind": _store.kind_for_mime(mime, filename), "temp": True}
         if not direct_media:
             raise _MediaFetchError("unavailable",
                                    "Сервис скачивания видео недоступен")
-        fd, tmp_name = tempfile.mkstemp(prefix="fetch_media_", suffix=".bin")
         try:
-            import os
-            os.close(fd)
-            try:
-                await SafeFetcher().stream_to_file(
-                    text, tmp_name, profile="video")
-            except SafeFetchError as exc:
-                raise _MediaFetchError(
-                    str(getattr(exc, "code", "") or "download_failed"),
-                    "Не удалось скачать файл") from exc
-            data = Path(tmp_name).read_bytes()
-        finally:
-            try:
-                Path(tmp_name).unlink(missing_ok=True)
-            except OSError:
-                pass
-        if not data:
-            raise _MediaFetchError("download_failed", "Пустой файл")
-        from urllib.parse import urlsplit
-        filename = Path(urlsplit(text).path).name or "media.bin"
-        mime = _store.sniff_mime(data, filename=filename)
-        return {"data": data, "mime": mime, "filename": filename,
-                "kind": _store.kind_for_mime(mime, filename)}
+            from services import tool_router as _tr
+            timeout = float(getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+            p = await asyncio.wait_for(
+                _safe_stream_to_temp(text, profile="video"), timeout=timeout)
+        except SafeFetchError as exc:
+            reason = _safe_fetch_reason(exc)
+            raise _MediaFetchError(reason, "Не удалось скачать файл") from exc
+        filename = Path(text.split("?", 1)[0]).name or "media.bin"
+        mime = _store.sniff_mime(_read_head(p), filename=filename)
+        await _cooldown_touch(cooldown, ctx)
+        return {"path": p, "filename": filename, "mime": mime,
+                "kind": _store.kind_for_mime(mime, filename), "temp": True}
     try:
-        response = await SafeFetcher().fetch(text, profile="image")
+        from services import tool_router as _tr
+        timeout = float(getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+        p = await asyncio.wait_for(
+            _safe_stream_to_temp(text, profile="image"), timeout=timeout)
     except SafeFetchError as exc:
-        reason = str(getattr(exc, "code", "") or "fetch_failed")
+        reason = _safe_fetch_reason(exc)
         logger.warning("[universal] media fetch failed | reason=%s", reason)
-        raise _MediaFetchError(reason,
-                               "Не удалось загрузить медиа") from exc
-    except Exception as exc:
-        logger.warning("[universal] media fetch failed | error=%s",
-                       type(exc).__name__)
-        raise _MediaFetchError("fetch_failed",
-                               "Не удалось загрузить медиа") from exc
-    status = int(getattr(response, "status_code", 0) or 0)
-    if status and not (200 <= status < 300):
-        raise _MediaFetchError("fetch_failed",
-                               f"Источник ответил HTTP {status}")
-    data = bytes(getattr(response, "content", b"") or b"")
-    if not data:
-        raise _MediaFetchError("empty_content", "Источник вернул пустой файл")
-    headers = getattr(response, "headers", None) or {}
-    declared = ""
-    try:
-        declared = str(headers.get("content-type") or "")
-    except Exception:
-        declared = ""
-    from urllib.parse import urlsplit
-    filename = Path(urlsplit(text).path).name or "media.bin"
-    mime = _store.sniff_mime(data, filename=filename,
-                             declared_mime=declared)
-    return {"data": data, "mime": mime, "filename": filename,
-            "kind": _store.kind_for_mime(mime, filename)}
+        if reason == "too_many_bytes":
+            raise _MediaFetchError("too_many_bytes",
+                                   "Файл больше допустимого размера") from exc
+        if reason == "timeout":
+            raise _MediaFetchError("timeout",
+                                   "Таймаут загрузки медиа") from exc
+        raise _MediaFetchError(reason, "Не удалось загрузить медиа") from exc
+    filename = Path(text.split("?", 1)[0]).name or "media.bin"
+    mime = _store.sniff_mime(_read_head(p), filename=filename)
+    await _cooldown_touch(cooldown, ctx)
+    return {"path": p, "filename": filename, "mime": mime,
+            "kind": _store.kind_for_mime(mime, filename), "temp": True}
 
 
-async def _load_reply_media(router, ctx) -> dict:
+async def _load_reply_media_to_path(router, ctx) -> dict:
+    """Resolve replied/native media through existing streaming downloaders."""
     from services import media_artifacts as _store
     from services import media_download, native_media
 
@@ -279,33 +449,69 @@ async def _load_reply_media(router, ctx) -> dict:
     native = getattr(ctx, "native_media", None)
     if bot is not None and native is not None:
         try:
-            path = await native_media.download_to_tmp(
-                bot, native, timeout=180.0)
+            from services import tool_router as _tr
+            timeout = float(getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+            max_bytes = int(getattr(
+                _tr, "_DOWNLOAD_NATIVE_MAX_BYTES", 2_000_000_000))
+            path = await asyncio.wait_for(
+                native_media.download_to_tmp(
+                    bot, native, timeout=timeout, max_bytes=max_bytes),
+                timeout=timeout)
+        except asyncio.TimeoutError as exc:
+            raise _MediaFetchError("timeout",
+                                   "Таймаут получения медиа из сообщения"
+                                   ) from exc
         except Exception as exc:
+            kind = str(getattr(exc, "error_class", "") or "")
+            if kind == "oversized":
+                raise _MediaFetchError("too_many_bytes",
+                                       "Файл больше допустимого размера"
+                                       ) from exc
+            if kind == "timeout":
+                raise _MediaFetchError("timeout",
+                                       "Таймаут получения медиа") from exc
             logger.warning("[universal] native media fetch failed | error=%s",
                            type(exc).__name__)
             raise _MediaFetchError("download_failed",
                                    "Не удалось получить медиа из сообщения"
                                    ) from exc
+        p = Path(path)
         try:
-            data = Path(path).read_bytes()
-            filename = Path(path).name
-        finally:
+            size = int(p.stat().st_size)
+        except OSError as exc:
             try:
-                Path(path).unlink(missing_ok=True)
+                p.unlink(missing_ok=True)
             except OSError:
                 pass
-        if not data:
+            raise _MediaFetchError("download_failed",
+                                   "Скачанный файл недоступен") from exc
+        if size <= 0:
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
             raise _MediaFetchError("download_failed", "Пустой файл")
-        kind = str(getattr(native, "kind", "") or "")
+        if size > max_bytes:
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise _MediaFetchError("too_many_bytes",
+                                   "Файл больше допустимого размера")
+        native_kind = str(getattr(native, "kind", "") or "")
         mime = {
             "voice": "audio/ogg",
             "video_note": "video/mp4",
             "video": "video/mp4",
             "audio": "audio/mpeg",
-        }.get(kind, "") or _store.sniff_mime(data, filename=filename)
-        return {"data": data, "mime": mime, "filename": filename,
-                "kind": _store.kind_for_mime(mime, filename) or kind}
+        }.get(native_kind, "") or _store.sniff_mime(
+            _read_head(p), filename=p.name)
+        suffix = native_media.media_suffix(native) if hasattr(
+            native_media, "media_suffix") else ""
+        filename = f"{native_kind or 'media'}{suffix or p.suffix}"
+        kind = _store.kind_for_mime(mime, filename) or native_kind
+        return {"path": p, "filename": filename, "mime": mime,
+                "kind": kind, "temp": True}
     if chat_id is not None and bot is not None:
         db = getattr(getattr(router, "deps", None), "db", None)
         getter = getattr(db, "get_media_assets_for_message", None)
@@ -317,27 +523,58 @@ async def _load_reply_media(router, ctx) -> dict:
                 rows = await getter(chat_id, int(target_id))
             except Exception:
                 rows = []
+            from services import tool_router as _tr
+            timeout = float(getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+            max_bytes = int(getattr(
+                _tr, "_DOWNLOAD_NATIVE_MAX_BYTES", 2_000_000_000))
+            last_reason = "download_failed"
             for row in rows or ():
                 file_id = str((row or {}).get("file_id") or "")
                 if not file_id:
                     continue
+                fd, tmp_name = tempfile.mkstemp(prefix="reply_media_",
+                                                suffix=".bin")
+                os.close(fd)
+                tmp_path = Path(tmp_name)
                 try:
-                    data = await media_download.download_api_file_bytes(
-                        bot, file_id, site="media")
+                    await asyncio.wait_for(
+                        media_download.download_api_file_to_path(
+                            bot, file_id, tmp_name, site="media",
+                            timeout=timeout, max_bytes=max_bytes),
+                        timeout=timeout)
+                except asyncio.TimeoutError:
+                    last_reason = "timeout"
+                    tmp_path.unlink(missing_ok=True)
+                    continue
                 except Exception as exc:
-                    logger.warning(
-                        "[universal] reply media download failed | error=%s",
-                        type(exc).__name__)
+                    err_class = str(getattr(exc, "error_class", "") or "")
+                    if err_class == "oversized":
+                        last_reason = "too_many_bytes"
+                    elif err_class == "timeout":
+                        last_reason = "timeout"
+                    else:
+                        last_reason = "download_failed"
+                    tmp_path.unlink(missing_ok=True)
                     continue
-                if not data:
+                try:
+                    size = int(tmp_path.stat().st_size)
+                except OSError:
+                    size = 0
+                if size <= 0 or size > max_bytes:
+                    tmp_path.unlink(missing_ok=True)
+                    last_reason = ("too_many_bytes" if size > max_bytes
+                                   else "download_failed")
                     continue
-                mime = str((row or {}).get("mime") or "") \
-                    or _store.sniff_mime(data)
+                declared = str((row or {}).get("mime") or "")
+                filename = f"{row.get('asset_kind') or 'media'}.bin"
+                mime = declared or _store.sniff_mime(
+                    _read_head(tmp_path), filename=filename)
                 kind = _store.kind_for_mime(
                     mime, str((row or {}).get("asset_kind") or ""))
-                return {"data": bytes(data), "mime": mime,
-                        "filename": f"{row.get('asset_kind') or 'media'}.bin",
-                        "kind": kind}
+                return {"path": tmp_path, "filename": filename, "mime": mime,
+                        "kind": kind, "temp": True}
+            raise _MediaFetchError(last_reason,
+                                   "Не удалось получить медиа из сообщения")
     raise _MediaFetchError("no_source",
                            "Нет медиа в сообщении или ответе")
 
@@ -349,34 +586,45 @@ async def fetch_media(router, arguments: dict, ctx) -> str:
     chat_id = _chat_id(ctx)
     if chat_id is None:
         return _error("no_chat", "Не определён текущий чат")
+    if not await _module_download_enabled(ctx):
+        return _error("module_disabled", "Скачивание медиа отключено")
     url = str(args.get("url") or "").strip()
     source = str(args.get("source") or "").strip().lower()
     if not url and not source:
         url = str(getattr(ctx, "resolved_url", "") or "").strip()
+    temp_path: Path | None = None
     try:
         if source == "reply" or (not url and (
                 getattr(ctx, "native_media", None) is not None
                 or getattr(ctx, "reply_source_message_id", None)
                 or getattr(ctx, "media_target_message_id", None))):
-            media = await _load_reply_media(router, ctx)
+            media = await _load_reply_media_to_path(router, ctx)
             source_kind = "reply"
         elif url:
-            media = await _download_link_media(router, ctx, url)
+            media = await _download_link_to_path(router, ctx, url)
             source_kind = "link"
         else:
             return _error("no_source",
                           "Не указана ссылка или сообщение с медиа")
+        temp_path = Path(media["path"])
+        artifact = await _store.persist_path_async(
+            chat_id, temp_path, filename=media.get("filename", ""),
+            mime=media.get("mime", ""), kind=media.get("kind", ""),
+            db=getattr(getattr(router, "deps", None), "db", None),
+            move_source=True)
+        temp_path = None
     except _MediaFetchError as exc:
         return _error(exc.reason, exc.message)
-    try:
-        artifact = await _store.persist_bytes_async(
-            chat_id, media["data"], filename=media.get("filename", ""),
-            mime=media.get("mime", ""), kind=media.get("kind", ""),
-            db=getattr(getattr(router, "deps", None), "db", None))
     except Exception as exc:
         logger.warning("[universal] media persist failed | error=%s",
                        type(exc).__name__)
         return _error("store_failed", "Не удалось сохранить медиа")
+    finally:
+        if temp_path is not None:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
     artifact_ref = artifact.as_ref()
     media_ref = artifact.media_ref()
     _publish(ctx, "fetch_media", media=(media_ref,),
@@ -414,14 +662,16 @@ async def send_media(router, arguments: dict, ctx) -> str:
     media_arg = str(args.get("media") or "").strip()
     asset_id = str(args.get("asset_id") or "").strip()
 
-    content = None
-    path = None
+    path: Path | None = None
+    temp_path: Path | None = None
     artifact = None
     mime = filename = kind = ""
     try:
         if source == "reply":
-            fetched = await _load_reply_media(router, ctx)
-            content = fetched["data"]
+            await _require_download_module(ctx)
+            fetched = await _load_reply_media_to_path(router, ctx)
+            temp_path = Path(fetched["path"])
+            path = temp_path
             mime, filename, kind = (fetched["mime"], fetched["filename"],
                                     fetched["kind"])
         else:
@@ -448,8 +698,9 @@ async def send_media(router, arguments: dict, ctx) -> str:
             elif source in ("auto", "link") and (
                     media_arg.startswith("http://")
                     or media_arg.startswith("https://")):
-                fetched = await _download_link_media(router, ctx, media_arg)
-                content = fetched["data"]
+                fetched = await _download_link_to_path(router, ctx, media_arg)
+                temp_path = Path(fetched["path"])
+                path = temp_path
                 mime, filename, kind = (fetched["mime"], fetched["filename"],
                                         fetched["kind"])
             elif source in ("auto", "artifact") and media_arg:
@@ -461,23 +712,30 @@ async def send_media(router, arguments: dict, ctx) -> str:
                 mime, filename, kind = (artifact.mime, artifact.filename,
                                         artifact.kind)
             elif source == "auto":
-                fetched = await _load_reply_media(router, ctx)
-                content = fetched["data"]
+                await _require_download_module(ctx)
+                fetched = await _load_reply_media_to_path(router, ctx)
+                temp_path = Path(fetched["path"])
+                path = temp_path
                 mime, filename, kind = (fetched["mime"], fetched["filename"],
                                         fetched["kind"])
             else:
                 return _error("no_media", "Не указан источник медиа")
-    except _MediaFetchError as exc:
-        return _error(exc.reason, exc.message)
-    try:
         sent = await media_send.send_media_asset(
-            getattr(ctx, "bot"), chat_id, content=content, path=path,
+            getattr(ctx, "bot"), chat_id, path=path,
             mime=mime, kind=kind, filename=filename, reply_to=reply_to,
             caption=caption)
+    except _MediaFetchError as exc:
+        return _error(exc.reason, exc.message)
     except Exception as exc:
         logger.warning("[universal] send_media failed | chat=%s | error=%s",
                        chat_id, type(exc).__name__)
         return _error("send_failed", "Не удалось отправить медиа")
+    finally:
+        if temp_path is not None:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
     if sent is None:
         _tool_result.set_signal(ctx, {
             "status": _tool_result.STATUS_DELIVERY_UNKNOWN,
@@ -502,6 +760,234 @@ async def send_media(router, arguments: dict, ctx) -> str:
         "kind": kind,
         "mime": mime,
         "artifact": artifact.as_dict() if artifact is not None else None,
+    })
+
+
+# ── chat analytics / summary / shop service request ────────────────────────
+
+async def get_chat_analytics(router, arguments: dict, ctx) -> str:
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return _error("no_chat", "Не определён текущий чат")
+    method = getattr(router, "chat_analytics", None)
+    if not callable(method):
+        return _error("unavailable", "Сервис аналитики недоступен")
+    args = arguments if isinstance(arguments, dict) else {}
+    try:
+        raw = await method(args, ctx)
+    except Exception as exc:
+        logger.warning("[universal] analytics failed | error=%s",
+                       type(exc).__name__)
+        return _error("analytics_failed", "Не удалось посчитать аналитику")
+    text = raw if isinstance(raw, str) else _json(raw or {})
+    _publish(ctx, "get_chat_analytics", text=text)
+    return text
+
+
+async def summarize_chat(router, arguments: dict, ctx) -> str:
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return _error("no_chat", "Не определён текущий чат")
+    args = arguments if isinstance(arguments, dict) else {}
+    window: dict = {}
+    raw_hours = args.get("hours")
+    if raw_hours not in (None, ""):
+        hours = _positive_int(raw_hours)
+        if hours is None:
+            return _error("invalid_arguments", "Часы должны быть целым > 0")
+        window["hours"] = hours
+    try:
+        from services import summary_scheduler, summary_test_run, web_runtime
+        enabled, source = await summary_scheduler.summary_effective_enabled(
+            chat_id)
+        if not enabled:
+            return _error("module_disabled", "Сводки отключены",
+                          source=source)
+        generator = web_runtime.get_summary_generator()
+        if generator is None:
+            return _error("unavailable", "Сервис сводок недоступен")
+        correlation_id = (getattr(ctx, "correlation_id", None)
+                          or getattr(ctx, "run_id", None))
+        result = await summary_test_run.run_summary_test(
+            chat_id, window, correlation_id=correlation_id,
+            generator=generator)
+        payload = result.as_dict() if hasattr(result, "as_dict") else {}
+    except Exception as exc:
+        logger.warning("[universal] summary failed | error=%s",
+                       type(exc).__name__)
+        return _error("summary_failed", "Не удалось построить сводку")
+    status = str(payload.get("status") or "")
+    diagnostics = payload.get("diagnostics") or []
+    stages = payload.get("stages") or {}
+    if status in ("error", "invalid"):
+        reason = ""
+        if diagnostics and isinstance(diagnostics[0], dict):
+            reason = str(diagnostics[0].get("code")
+                         or diagnostics[0].get("reason") or "")
+        return _error(reason or "summary_failed",
+                      "Не удалось построить сводку",
+                      diagnostics=diagnostics, stages=stages)
+    if status in ("empty", "skipped"):
+        reason = ""
+        if diagnostics and isinstance(diagnostics[0], dict):
+            reason = str(diagnostics[0].get("code") or "")
+        return _json({
+            "status": status,
+            "reason": reason or status,
+            "dry_run": True,
+            "publication": payload.get("publication") or {},
+            "window": payload.get("window") or {},
+            "stages": stages,
+            "diagnostics": diagnostics,
+        })
+    artifacts = payload.get("artifacts") or {}
+    summary_text = (str(artifacts.get("plain_preview") or "")
+                    or str(artifacts.get("rich_preview") or ""))
+    if not summary_text.strip():
+        return _error("empty_summary", "Сводка не содержит текста",
+                      stages=stages, diagnostics=diagnostics)
+    _publish(ctx, "summarize_chat", text=summary_text)
+    return _json({
+        "status": "ok",
+        "dry_run": True,
+        "publication": payload.get("publication") or {},
+        "window": payload.get("window") or {},
+        "summary": summary_text,
+        "stages": stages,
+        "diagnostics": diagnostics,
+    })
+
+
+class _ToolMessageAdapter:
+    """Minimal aiogram-Message-like source bound to the trusted ToolContext."""
+
+    def __init__(self, ctx) -> None:
+        from types import SimpleNamespace
+        self.bot = getattr(ctx, "bot", None)
+        user_id = getattr(ctx, "user_id", None)
+        self.from_user = SimpleNamespace(
+            id=int(user_id) if user_id is not None else 0,
+            is_bot=False, username="", first_name="", last_name="")
+        self.chat = SimpleNamespace(
+            id=int(getattr(ctx, "chat_id")),
+            type="supergroup", title="")
+        self.text = str(getattr(ctx, "query", "") or "")
+        try:
+            self.message_id = int(getattr(ctx, "reply_to_message_id", 0) or 0)
+        except (TypeError, ValueError):
+            self.message_id = 0
+        self.message_thread_id = None
+        self.reply_to_message = None
+        self.sent: list = []
+        self.last_message_id: int | None = None
+
+    async def answer(self, text, **kwargs):
+        if self.bot is None:
+            raise RuntimeError("bot_unavailable")
+        sent = await self.bot.send_message(
+            chat_id=int(self.chat.id), text=text, **kwargs)
+        self.sent.append(sent)
+        mid = getattr(sent, "message_id", None)
+        if mid is not None:
+            try:
+                self.last_message_id = int(mid)
+            except (TypeError, ValueError):
+                pass
+        return sent
+
+
+async def shop_service_request(router, arguments: dict, ctx) -> str:
+    """Delegate a shop/moderation request to the existing canonical flow.
+
+    Starts/continues/cancels the existing panel checkout; it never applies a
+    moderation effect, creates a paid order or charges without the canonical
+    catalog/payment/vote/ACL/confirmation path owned by ``handlers.shop_panel``.
+    """
+    from services import direct_l1 as _l1
+    from services import shop_catalog as _catalog
+
+    args = arguments if isinstance(arguments, dict) else {}
+    chat_id = _chat_id(ctx)
+    if chat_id is None:
+        return _error("no_chat", "Не определён текущий чат")
+    user_id = getattr(ctx, "user_id", None)
+    if user_id in (None, 0):
+        return _error("permission_denied", "Нет доверенного пользователя")
+    service_id = str(args.get("service_id") or "").strip().lower()
+    allowed = set(getattr(_catalog, "NATURAL_PRODUCT_VALUES", ()) or ())
+    if service_id not in allowed:
+        return _error("invalid_service", "Неизвестная услуга")
+    service_action = str(args.get("service_action") or "start").strip().lower()
+    if service_action not in (_l1.SERVICE_ACTION_START,
+                              _l1.SERVICE_ACTION_CANCEL):
+        return _error("invalid_arguments", "Некорректное действие услуги")
+    raw_params: dict = {}
+    for key in ("description", "duration_seconds", "action",
+                "target_username", "target_label", "target_ref",
+                "indefinite", "schedule", "match_media",
+                "effect_duration_seconds", "relation"):
+        value = args.get(key)
+        if value not in (None, "", [], {}):
+            raw_params[key] = value
+    params = _l1.normalize_service_params(raw_params)
+    if params is None:
+        if service_id in ("moderation", "task", "personality"):
+            # The existing flow can still start from the trusted raw query;
+            # without any request text there is nothing legitimate to check out.
+            if not str(getattr(ctx, "query", "") or "").strip():
+                return _error("invalid_arguments",
+                              "Не указаны параметры услуги")
+        else:
+            return _error("invalid_arguments", "Не указаны параметры услуги")
+    plan = _l1.L1Plan(
+        action="reply",
+        request_kind=_l1.REQUEST_KIND_MANAGED_SERVICE,
+        service_id=service_id,
+        service_params=params,
+        service_action=service_action)
+    try:
+        from handlers import shop_panel as _panel_handler
+    except Exception:
+        return _error("unavailable", "Оформление услуги недоступно")
+    if getattr(ctx, "bot", None) is None:
+        return _error("unavailable", "Оформление услуги недоступно")
+    adapter = _ToolMessageAdapter(ctx)
+    try:
+        handled = bool(await _panel_handler.execute_service_request(
+            plan, adapter))
+    except Exception as exc:
+        logger.warning("[universal] shop request failed | error=%s",
+                       type(exc).__name__)
+        return _error("service_failed", "Не удалось обработать запрос услуги")
+    if not handled:
+        return _error("unavailable", "Оформление услуги недоступно")
+    summary = ""
+    try:
+        summary = str(_panel_handler.open_checkout_summary(
+            int(chat_id), int(user_id)) or "")
+    except Exception:
+        summary = ""
+    if adapter.last_message_id is not None:
+        _set_delivery_receipt(ctx, chat_id, adapter.last_message_id,
+                              "shop_service_request")
+        try:
+            ref = _ar.MessageRef(
+                ref_id=f"tg:{chat_id}:{adapter.last_message_id}",
+                chat_scope=chat_id, origin="telegram",
+                producer="shop_service_request")
+            _publish(ctx, "shop_service_request", messages=(ref,),
+                     text=summary)
+        except Exception:
+            pass
+    elif summary:
+        _publish(ctx, "shop_service_request", text=summary)
+    return _json({
+        "status": "handled",
+        "service_id": service_id,
+        "service_action": service_action,
+        "message_id": adapter.last_message_id,
+        "checkout_summary": summary,
+        "effects_applied": False,
     })
 
 
@@ -1163,5 +1649,6 @@ async def set_behavior_module(router, arguments: dict, ctx) -> str:
 __all__ = [
     "send_message", "fetch_media", "send_media", "resolve_participants",
     "get_parameters", "set_parameter", "get_behavior_modules",
-    "set_behavior_module",
+    "set_behavior_module", "get_chat_analytics", "summarize_chat",
+    "shop_service_request",
 ]

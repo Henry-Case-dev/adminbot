@@ -461,6 +461,224 @@ class _DerivationLimitations(list):
         self.unsupported: list[dict] = list(unsupported)
 
 
+_ARG_TYPE_CHECKS = {
+    "string": lambda v: isinstance(v, str),
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: (isinstance(v, (int, float))
+                         and not isinstance(v, bool)),
+    "boolean": lambda v: isinstance(v, bool),
+    "array": lambda v: isinstance(v, (list, tuple)),
+    "object": lambda v: isinstance(v, dict),
+}
+
+
+def _arg_value_valid(spec, value) -> bool:
+    if not isinstance(spec, dict):
+        return True
+    expected = str(spec.get("type") or "").strip().lower()
+    checker = _ARG_TYPE_CHECKS.get(expected)
+    if checker is not None and not checker(value):
+        return False
+    if "enum" in spec:
+        choices = spec.get("enum")
+        if isinstance(choices, (list, tuple)) and value not in choices:
+            return False
+    if expected in ("integer", "number")             and isinstance(value, (int, float)) \
+            and not isinstance(value, bool):
+        if isinstance(spec.get("minimum"), (int, float)):
+            if value < spec["minimum"]:
+                return False
+        if isinstance(spec.get("maximum"), (int, float)):
+            if value > spec["maximum"]:
+                return False
+    if expected == "array" and isinstance(value, (list, tuple)):
+        item_spec = spec.get("items")
+        if isinstance(item_spec, dict):
+            if not all(_arg_value_valid(item_spec, item) for item in value):
+                return False
+    if expected == "object" and isinstance(value, dict):
+        schema = {"type": "object", "properties": spec.get("properties") or {},
+                  "required": spec.get("required") or [],
+                  "additionalProperties": spec.get("additionalProperties")}
+        _clean, err = _validate_tool_arguments_schema(schema, value,
+                                                      tool="argument")
+        if err:
+            return False
+    return True
+
+
+def _validate_tool_arguments_schema(params: dict, arguments,
+                                    *, tool: str) -> tuple[dict, str]:
+    if not isinstance(params, dict):
+        return dict(arguments or {}), ""
+    if not isinstance(arguments, dict):
+        return {}, "invalid_arguments"
+    props = params.get("properties")
+    if not isinstance(props, dict):
+        props = {}
+    if params.get("additionalProperties") is False:
+        for key in arguments:
+            if str(key) not in props:
+                return {}, "invalid_arguments"
+    required = params.get("required") or ()
+    for key in required:
+        value = arguments.get(key)
+        if value is None:
+            return {}, "invalid_arguments"
+        if isinstance(value, str) and not value.strip():
+            return {}, "invalid_arguments"
+    for key, value in arguments.items():
+        spec = props.get(str(key))
+        if isinstance(spec, dict) and not _arg_value_valid(spec, value):
+            return {}, "invalid_arguments"
+    return dict(arguments), ""
+
+
+def _validate_tool_arguments(tool: str, arguments) -> tuple[dict, str]:
+    """Validate arguments against the canonical declared tool schema."""
+    try:
+        from services import capability_catalog as _catalog
+        decl = _catalog.declaration_for_tool(tool)
+    except Exception:
+        decl = None
+    if decl is None:
+        return (dict(arguments) if isinstance(arguments, dict) else {}), ""
+    params = (((decl.schema or {}).get("function") or {})
+              .get("parameters") or {})
+    return _validate_tool_arguments_schema(params, arguments, tool=tool)
+
+
+def _explicit_capability_arguments(plan, cap: str, tool: str
+                                   ) -> tuple[dict | None, str, bool]:
+    raw = getattr(plan, "capability_arguments", None)
+    if not isinstance(raw, dict):
+        return None, "", False
+    source = None
+    found = False
+    if cap in raw:
+        source = raw.get(cap)
+        found = True
+    elif tool in raw:
+        source = raw.get(tool)
+        found = True
+    if not found:
+        return None, "", False
+    if not isinstance(source, dict):
+        return None, "invalid_arguments", True
+    args, err = _validate_tool_arguments(tool, source)
+    return args, err, True
+
+
+def _declared_tools_for_capability(cap: str) -> tuple[str, ...]:
+    """Tools registered through the canonical capability catalog only.
+
+    Legacy direct_capabilities entries keep their pre-existing deterministic
+    derivation branches below; the generic catalog branch must not turn them
+    into ``needs_model_arguments``.
+    """
+    try:
+        from services import capability_catalog as _catalog
+        from services import direct_capabilities as _dc
+        tools = tuple(_dc.CAPABILITY_TOOLS.get(cap, ()) or ())
+        if _catalog.declaration_for(cap) is not None:
+            return tools
+        return tuple(tool for tool in tools
+                     if _catalog.declaration_for_tool(tool) is not None)
+    except Exception:
+        return ()
+
+
+def _fallback_capability_arguments(*, cap: str, tool: str, plan, q: str,
+                                   urls: list[str], ctx, steps: list[dict]
+                                   ) -> tuple[dict, str]:
+    """Deterministic fallback only where args are structurally in context.
+
+    Anything that genuinely requires model-chosen arguments returns
+    ``needs_model_arguments`` so the existing adaptive orchestrator (with full
+    JSON schemas) may form them; no phrase parser or guessed value is used.
+    """
+    if tool == "send_message":
+        free = getattr(plan, "free_task", None)
+        text = str(getattr(free, "text", "") or "") if free is not None else ""
+        if text.strip():
+            return {"text": text}, ""
+        return {}, "needs_model_arguments"
+    if tool == "fetch_media":
+        if urls:
+            return {"url": urls[0], "source": "link"}, ""
+        if (getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            return {"source": "reply"}, ""
+        return {}, "no_source"
+    if tool == "send_media":
+        for step in reversed(steps):
+            if str(step.get("tool") or "") == "fetch_media":
+                return {}, ""  # bind handled by caller
+        if urls:
+            return {"source": "link", "media": urls[0]}, ""
+        if (getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            return {"source": "reply"}, ""
+        return {}, "no_source"
+    if tool == "resolve_participants":
+        target_uid = getattr(plan, "target_user_id", None)
+        if target_uid is not None:
+            return {"user_id": int(target_uid)}, ""
+        return {}, "needs_model_arguments"
+    if tool in ("get_parameters", "get_chat_analytics"):
+        return {}, "needs_model_arguments"
+    if tool == "set_parameter":
+        return {}, "needs_model_arguments"
+    if tool == "get_behavior_modules":
+        return {}, "needs_model_arguments"
+    if tool == "set_behavior_module":
+        return {}, "needs_model_arguments"
+    if tool == "summarize_chat":
+        # The canonical structural period parser resolves relative windows
+        # ("за последние сутки", "за 12 часов") without a new phrase table;
+        # otherwise the adaptive orchestrator fills the declared hours field.
+        try:
+            from services.tool_router import (
+                extract_history_window, resolve_history_window_at,
+            )
+            spec = extract_history_window(q)
+            if spec is not None and spec.kind == "duration":
+                resolved = resolve_history_window_at(
+                    spec, as_of=int(time.time()), timezone="UTC")
+                seconds = int(resolved.get("to") or 0) - int(
+                    resolved.get("from") or 0)
+                if seconds >= 3600 and seconds % 3600 == 0:
+                    hours = seconds // 3600
+                    if hours >= 1:
+                        return {"hours": int(hours)}, ""
+        except Exception:
+            pass
+        return {}, "needs_model_arguments"
+    if tool == "shop_service_request":
+        service_id = str(getattr(plan, "service_id", "") or "").strip().lower()
+        params = getattr(plan, "service_params", None)
+        if not service_id and params is None:
+            return {}, "needs_model_arguments"
+        args: dict = {"service_id": service_id,
+                      "service_action": str(
+                          getattr(plan, "service_action", "start")
+                          or "start")}
+        if params is not None:
+            for key in ("description", "duration_seconds", "action",
+                        "target_username", "target_label", "target_ref",
+                        "indefinite", "schedule", "match_media",
+                        "effect_duration_seconds", "relation"):
+                value = getattr(params, key, None)
+                if value not in (None, "", [], {}):
+                    args[key] = value
+        if not service_id:
+            return {}, "invalid_arguments"
+        return args, ""
+    return {}, "needs_model_arguments"
+
+
 def _memory_step_years(query: str) -> tuple[int, ...]:
     """Годы периода запроса для шага `query_chat_memory` (0 LLM).
 
@@ -807,6 +1025,76 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                     "capability": cap, "tool": tool,
                     "reason": "tool_absent", "message": text})
                 continue
+            declared_tools = _declared_tools_for_capability(cap)
+            if declared_tools:
+                handled_declared = False
+                for tool in declared_tools:
+                    if tool not in active:
+                        text = (f"{cap}: инструмент {tool} не активен — "
+                                f"не исполнено")
+                        limitations.append(text)
+                        limitations.unsupported.append({
+                            "capability": cap, "tool": tool,
+                            "reason": "tool_absent", "message": text})
+                        handled_declared = True
+                        continue
+                    explicit, explicit_err, has_explicit = \
+                        _explicit_capability_arguments(plan, cap, tool)
+                    bind = None
+                    if has_explicit:
+                        if explicit_err:
+                            text = (f"{cap}: некорректные аргументы — "
+                                    f"не исполнено")
+                            limitations.append(text)
+                            limitations.unsupported.append({
+                                "capability": cap, "tool": tool,
+                                "reason": explicit_err, "message": text})
+                            handled_declared = True
+                            continue
+                        args = explicit
+                    else:
+                        args, fallback_err = _fallback_capability_arguments(
+                            cap=cap, tool=tool, plan=plan, q=q, urls=urls,
+                            ctx=ctx, steps=steps)
+                        if fallback_err:
+                            text = f"{cap}: {fallback_err} — не исполнено"
+                            limitations.append(text)
+                            limitations.unsupported.append({
+                                "capability": cap, "tool": tool,
+                                "reason": fallback_err, "message": text})
+                            handled_declared = True
+                            continue
+                        if tool == "send_media" and not args:
+                            for prior in reversed(steps):
+                                if str(prior.get("tool") or "") == \
+                                        "fetch_media":
+                                    bind = {"media": {
+                                        "from_step": str(
+                                            prior.get("step_id") or ""),
+                                        "output": "artifact"}}
+                                    args = {"source": "artifact"}
+                                    break
+                    checked, check_err = _validate_tool_arguments(tool, args)
+                    if check_err:
+                        text = (f"{cap}: аргументы не соответствуют схеме — "
+                                f"не исполнено")
+                        limitations.append(text)
+                        limitations.unsupported.append({
+                            "capability": cap, "tool": tool,
+                            "reason": check_err, "message": text})
+                        handled_declared = True
+                        continue
+                    index += 1
+                    step = {
+                        "step_id": f"{cap}_{index}", "tool": tool,
+                        "capability": cap, "arguments": checked,
+                        "depends_on": [], "failure_policy": "optional"}
+                    if bind:
+                        step["bind"] = bind
+                    steps.append(step)
+                    handled_declared = True
+                if handled_declared:
+                    continue
             mapping = _QUERY_CAPS.get(cap)
             if not mapping:
                 text = f"{cap}: нет дет. деривации — не исполнено"
@@ -1465,11 +1753,14 @@ def _orchestrator_messages(*, query: str, allowlist, evidence_sources,
                 fn = (schema or {}).get("function") or {}
                 name = str(fn.get("name") or "")
                 desc = str(fn.get("description") or "")
+                params = fn.get("parameters") or {}
             except Exception:
                 continue
             if name:
+                schema_json = json.dumps(params, ensure_ascii=False,
+                                         separators=(",", ":"))
                 tools_lines.append(
-                    f"- {name}: {desc[:ORCHESTRATOR_TOOL_DESC_CHARS]}")
+                    f"- {name}: {desc}\n  arguments_schema: {schema_json}")
         evidence_lines = []
         for src in (evidence_sources or [])[-6:]:
             # ER-08 (№31): планировщику нужен СТРУКТУРНЫЙ статус источника, а
@@ -2587,6 +2878,9 @@ def _chain_source_insufficient(raw) -> bool:
                           tool_result.STATUS_CANCELLED):
                 return True
             if row.get("partial") or row.get("truncated"):
+                return True
+        for src in getattr(raw, "evidence_sources", ()) or ():
+            if str(getattr(src, "status", "") or "") == "unsupported":
                 return True
         return False
     except Exception:      # pragma: no cover - защитная ветка

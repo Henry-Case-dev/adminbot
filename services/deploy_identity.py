@@ -105,7 +105,22 @@ _DENIED_DIRS = {
     "migrate_history",
     "chrome-profile",
     "bot-chrome-profile",
+    # Telegram Bot API local storage/session/data and runtime state.
+    "var",
+    "telegram-bot-api",
+    ".ssh",
+    ".aws",
+    ".gnupg",
+    ".kube",
+    ".deploy",
+    ".secrets",
 }
+_DENIED_SUFFIXES = (
+    ".db", ".db-wal", ".db-shm",
+    ".sqlite", ".sqlite-wal", ".sqlite-shm",
+    ".sqlite3", ".sqlite3-wal", ".sqlite3-shm",
+    ".session", ".session-wal", ".session-shm", ".session-journal",
+)
 _DENIED_SUBSTRINGS = ("credential", "secret", "cookie")
 _DENIED_FILES = {
     "deploy_commands.txt",
@@ -278,6 +293,10 @@ def path_is_denied(rel_path: str) -> bool:
         return True
     if any(part == ".git" for part in exact):
         return True
+    # Hidden files/directories are private or VCS/runtime metadata; the public
+    # template ``.env.example`` remains readable as documentation.
+    if any(part.startswith(".") and part != ".env.example" for part in exact):
+        return True
     if any(any(needle in part for needle in _DENIED_SUBSTRINGS)
            for part in lower):
         return True
@@ -293,7 +312,7 @@ def path_is_denied(rel_path: str) -> bool:
         return True
     if name.startswith(("id_rsa", "id_ed25519")):
         return True
-    if name.endswith((".db", ".db-wal", ".db-shm")):
+    if name.endswith(_DENIED_SUFFIXES):
         return True
     if name.startswith("pre_migration_") and name.endswith(".db"):
         return True

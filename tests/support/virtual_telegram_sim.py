@@ -14,12 +14,14 @@ handlers, stores, lifecycle, payments and effects stay real, exactly as in
 from __future__ import annotations
 
 import random
+from pathlib import Path
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
 from aiogram.types import (
     Chat,
+    File,
     ChatMemberAdministrator,
     ChatMemberBanned,
     ChatMemberLeft,
@@ -222,6 +224,11 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         self.bot_admins.update(
             int(participant.user_id) for participant in participants
             if participant.role == "bot")
+        # Simulated Telegram media storage (Bot API boundary only).
+        self.media_sent: list[dict[str, Any]] = []
+        self.files: dict[str, dict[str, Any]] = {}
+        self.file_contents: dict[str, bytes] = {}
+        self.send_media_raises: dict[str, bool] = {}
 
     # -- external truth helpers -------------------------------------------
     def _emit(self, kind: str, **data: Any) -> None:
@@ -263,6 +270,14 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
             "rich_messages": [dict(item) for item in self.rich_messages],
             "polls": [self.poll_snapshot(poll_id) for poll_id in self.polls],
             "pinned": [[int(cid), int(mid)] for cid, mid in self.pinned],
+            "media_sent": [dict(item) for item in self.media_sent],
+            "files": [
+                {"file_id": file_id,
+                 "file_path": str(meta.get("file_path") or ""),
+                 "size": int(meta.get("size") or 0),
+                 "mime": str(meta.get("mime") or "")}
+                for file_id, meta in sorted(self.files.items())
+            ],
             "logs": {
                 "restricted": list(self.restricted),
                 "banned": list(self.banned),
@@ -341,6 +356,153 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         state = self.member_states.get(int(user_id))
         if state is not None:
             state.username = username
+
+    # -- simulated Bot API media (external Telegram boundary) -------------
+    def register_file(self, file_id: str, data: bytes, *,
+                      file_path: str,
+                      mime: str = "application/octet-stream") -> None:
+        """Expose synthetic bytes as a Telegram file for getFile/download."""
+        if not file_id or not file_path:
+            raise ValueError("file_id and file_path are required")
+        blob = bytes(data)
+        self.files[str(file_id)] = {
+            "file_id": str(file_id),
+            "file_path": str(file_path),
+            "size": len(blob),
+            "mime": str(mime or ""),
+        }
+        self.file_contents[str(file_path)] = blob
+
+    @staticmethod
+    def _input_file_bytes(source: Any) -> tuple[bytes, str]:
+        """Read FSInputFile/BufferedInputFile without contacting Telegram."""
+        raw_path = getattr(source, "path", None)
+        if raw_path is not None:
+            try:
+                return Path(raw_path).read_bytes(), str(
+                    getattr(source, "filename", "")
+                    or Path(raw_path).name)
+            except OSError:
+                return b"", str(getattr(source, "filename", "")
+                                or Path(raw_path).name)
+        raw_data = getattr(source, "data", None)
+        if raw_data is not None:
+            return bytes(raw_data), str(
+                getattr(source, "filename", "") or "file")
+        if isinstance(source, (bytes, bytearray)):
+            return bytes(source), "file"
+        return b"", str(source or "file")
+
+    async def stream_content(
+            self, url: str = "", headers: dict[str, Any] | None = None,
+            timeout: int = 30, chunk_size: int = 65536,
+            raise_for_status: bool = True):  # pragma: no cover - async gen
+        """Simulated Bot API file download over aiogram's cloud seam.
+
+        Matches a registered ``file_path`` inside the synthetic file URL and
+        yields the stored bytes in chunks.  Unknown files fail loudly rather
+        than returning invented content.
+        """
+        matched = None
+        for path, data in self.file_contents.items():
+            if path and path in str(url or ""):
+                matched = data
+                break
+        if matched is None:
+            raise RuntimeError("Telegram file not found in simulator")
+        for start in range(0, len(matched), max(1, int(chunk_size or 1))):
+            yield matched[start:start + max(1, int(chunk_size or 1))]
+
+    def _record_sent_media(self, method: Any, kind: str) -> dict[str, Any]:
+        field = getattr(method, kind, None)
+        if isinstance(field, (list, tuple)):
+            field = field[-1] if field else None
+        data, filename = self._input_file_bytes(field)
+        import hashlib as _hashlib
+        return {
+            "kind": kind,
+            "chat_id": int(getattr(method, "chat_id", self.chat_id)),
+            "message_id": int(
+                (getattr(method, "_vsim_message_id", 0) or 0)),
+            "filename": filename,
+            "caption": str(getattr(method, "caption", "") or ""),
+            "reply_to_message_id": getattr(method, "reply_to_message_id", None),
+            "size": len(data),
+            "sha256": _hashlib.sha256(data).hexdigest(),
+            "data": data,
+        }
+
+    def _virtual_SendMedia(self, bot, method):
+        name = type(method).__name__
+        kind = name[len("Send"):].lower()
+        if self.send_media_raises.get(name) or self.send_media_raises.get(
+                kind):
+            raise RuntimeError(f"simulated {name} failure")
+        message_id = self._next_id()
+        method._vsim_message_id = message_id  # type: ignore[attr-defined]
+        entry = self._record_sent_media(method, kind)
+        entry["method"] = name
+        self.media_sent.append(entry)
+        text = entry.get("caption") or f"[{kind}]"
+        stored = {
+            "chat_id": int(getattr(method, "chat_id", self.chat_id)),
+            "message_id": message_id,
+            "text": str(text),
+            "media_kind": kind,
+            "reply_markup": None,
+        }
+        self.messages.append(stored)
+        self._emit("media_sent", message_id=message_id,
+                   chat_id=stored["chat_id"], media_kind=kind,
+                   filename=entry["filename"], size=entry["size"],
+                   mime=entry.get("mime") or "")
+        return self._message_model(
+            message_id=message_id, chat_id=stored["chat_id"],
+            text=str(text))
+
+    async def _virtual_SendPhoto(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVideo(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendDocument(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendAudio(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVoice(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendAnimation(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_GetFile(self, bot, method):
+        file_id = str(getattr(method, "file_id", "") or "")
+        meta = self.files.get(file_id)
+        if meta is None:
+            raise RuntimeError("Bad Request: invalid file_id or unavailable")
+        return File(
+            file_id=file_id,
+            file_unique_id=str(meta.get("file_unique_id") or file_id),
+            file_size=int(meta.get("size") or 0),
+            file_path=str(meta.get("file_path") or ""))
+
+    def _message_model(self, *, message_id: int, chat_id: int,
+                       text: str = "") -> Any:
+        from aiogram.types import Message, Chat, User
+        return Message(
+            message_id=int(message_id), date=self._now_dt(),
+            chat=Chat(id=int(chat_id), type=self.chat_type,
+                      title="Виртуальная тестовая"),
+            from_user=User(id=self._bot_user_id, is_bot=True,
+                           first_name="Adminbot", username="adminbot"),
+            text=text)
+
+    @property
+    def _bot_user_id(self) -> int:
+        return int(BOT_ID)
 
     def advance_to(self, epoch: int) -> None:
         """Move the virtual clock and process due Telegram-side events."""

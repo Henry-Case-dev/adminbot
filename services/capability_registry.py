@@ -977,6 +977,10 @@ AUTH_CHAT_WRITE = "chat_write"
 #: Universal Action Router: an allowed configuration/behavior-module change.
 #: The handler re-checks the canonical ACL/matrix at execution time.
 AUTH_CONFIG_WRITE = "config_write"
+#: Universal Action Router: start/continue an existing shop/moderation service
+#: request (checkout/vote/panel).  The handler delegates to the canonical shop
+#: flow; pricing, payment, votes and ACL remain server-enforced there.
+AUTH_SERVICE_REQUEST = "service_request"
 #: EPIC-LIVING-PERSONALITY v0.6 §6: the server-side authority of a durable
 #: managed directive. It is deliberately not a model-callable tool; the
 #: directive runner consumes the grant before a step.
@@ -989,7 +993,7 @@ AUTH_PAID_DIRECTIVE = "paid_directive"
 MANAGED_BEHAVIOR_CAPABILITY = "managed_behavior"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
-    AUTH_CHAT_WRITE, AUTH_CONFIG_WRITE,
+    AUTH_CHAT_WRITE, AUTH_CONFIG_WRITE, AUTH_SERVICE_REQUEST,
     # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
     # (см. action_policy.GRANT_AUTH_CLASSES); capability-метаданные магазина
     # используют эти классы, поэтому набор остаётся закрытым и валидируемым.
@@ -1580,7 +1584,7 @@ __all__ = [
     "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
     "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
     "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_CHAT_WRITE", "AUTH_CONFIG_WRITE",
-    "AUTH_PAID_DIRECTIVE",
+    "AUTH_SERVICE_REQUEST", "AUTH_PAID_DIRECTIVE",
     "MANAGED_BEHAVIOR_CAPABILITY",
 ]
 

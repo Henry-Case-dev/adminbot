@@ -690,7 +690,7 @@ class TestSanctions:
         # ASAP5 §20 (edit-route): канон 14 → 15 (+edit_image в хвост);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code в хвост).
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
-        assert len(names) == len(set(names)) == 28
+        assert len(names) == len(set(names)) == 31
         assert names[15] == "read_source_code"
         assert names[16] == "inspect_runtime"
         assert names[17] == "prompt_readback"

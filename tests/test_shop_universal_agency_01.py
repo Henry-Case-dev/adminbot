@@ -48,8 +48,29 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"universal-agency-image" * 4
 NEW_TOOLS = (
     "send_message", "send_media", "fetch_media", "resolve_participants",
     "get_parameters", "set_parameter", "get_behavior_modules",
-    "set_behavior_module",
+    "set_behavior_module", "get_chat_analytics", "summarize_chat",
+    "shop_service_request",
 )
+
+
+class _GateCache:
+    """Minimal hot-config double for per-chat feature gates in tests."""
+
+    def __init__(self, values):
+        self.values = dict(values)
+
+    def get(self, key, default=None):
+        return self.values.get(key, default)
+
+    async def get_chat_params(self, chat_id):
+        return {}
+
+
+def _enable_download(monkeypatch, enabled=True):
+    monkeypatch.setattr(hot, "_cache", _GateCache({
+        "flags.download_enabled": bool(enabled),
+        "flags.summary_enabled": True,
+    }))
 
 
 @pytest.fixture(autouse=True)
@@ -118,6 +139,13 @@ class _FakeFetcher:
         return SafeFetchResponse(200, {"content-type": "image/png"},
                                  self.payload, url)
 
+    async def stream_to_file(self, url, dest_path, **kwargs):
+        self.calls.append(url)
+        if self.error is not None:
+            raise self.error
+        Path(dest_path).write_bytes(self.payload)
+        return len(self.payload)
+
 
 def _router(bot=None, *, db=None, source_reader=None, downloader=None):
     return ToolRouter(ToolDeps(
@@ -137,7 +165,8 @@ def _tool_schema_names():
 # ── 1. canonical capability declarations and metadata ──────────────────────
 
 @pytest.mark.asyncio
-async def test_builtin_universal_capabilities_declared_and_exposed():
+async def test_builtin_universal_capabilities_declared_and_exposed(monkeypatch):
+    _enable_download(monkeypatch, True)
     names = _tool_schema_names()
     for tool in NEW_TOOLS:
         assert tool in names
@@ -246,6 +275,7 @@ async def test_new_capability_auto_registers_through_one_declaration():
 
 @pytest.mark.asyncio
 async def test_download_to_send_artifact_handoff(monkeypatch, tmp_path):
+    _enable_download(monkeypatch, True)
     monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
     fetcher = _FakeFetcher(PNG)
     monkeypatch.setattr("services.safe_fetch.SafeFetcher",
@@ -272,7 +302,8 @@ async def test_download_to_send_artifact_handoff(monkeypatch, tmp_path):
     assert len(bot.sent_media) == 1
     sent_chat, sent_bytes, _kw = bot.sent_media[0]
     assert sent_chat == CHAT and sent_bytes == PNG
-    artifacts = list((tmp_path / "artifacts").glob("med_*@*"))
+    artifacts = list((tmp_path / "artifacts" / "media_artifacts").glob(
+        "med_*@*"))
     assert artifacts and artifacts[0].read_bytes() == PNG
     assert ctx.action_delivery_receipt["tg_message_id"]
 
@@ -280,6 +311,7 @@ async def test_download_to_send_artifact_handoff(monkeypatch, tmp_path):
 @pytest.mark.asyncio
 async def test_simple_tools_bind_handoff_uses_real_router(monkeypatch,
                                                           tmp_path):
+    _enable_download(monkeypatch, True)
     monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
     fetcher = _FakeFetcher(PNG)
     monkeypatch.setattr("services.safe_fetch.SafeFetcher",
@@ -387,6 +419,7 @@ async def test_recognition_to_factcheck_analysis_handoff(monkeypatch):
 @pytest.mark.asyncio
 async def test_partial_failure_does_not_duplicate_effect_or_claim_success(
         monkeypatch, tmp_path):
+    _enable_download(monkeypatch, True)
     monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
     fetcher = _FakeFetcher(PNG)
     monkeypatch.setattr("services.safe_fetch.SafeFetcher",
@@ -420,7 +453,8 @@ async def test_partial_failure_does_not_duplicate_effect_or_claim_success(
     assert statuses[2][0] == "send_media" and statuses[2][2] is True
     # Downloaded artifact is preserved; the Writer sees the partial limitation
     # instead of a fabricated full success.
-    assert list((tmp_path / "artifacts").glob("med_*@*"))
+    assert list((tmp_path / "artifacts" / "media_artifacts").glob(
+        "med_*@*"))
     rendered = json.dumps(llm.messages, ensure_ascii=False)
     assert "не выполнился" in rendered
     assert "send_media" in rendered
@@ -471,6 +505,7 @@ async def test_partial_status_propagates_honestly_in_tool_loop_and_simple(
 @pytest.mark.asyncio
 async def test_missing_or_unavailable_capability_never_fakes_success(
         monkeypatch, tmp_path):
+    _enable_download(monkeypatch, True)
     monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
     bot = _FakeBot()
     router = _router(bot=bot)
@@ -901,6 +936,7 @@ async def test_behavior_modules_read_and_refuse_critical(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_scope_metadata_and_forged_arguments(monkeypatch, tmp_path):
+    _enable_download(monkeypatch, True)
     monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
     bot = _FakeBot()
     router = _router(bot=bot)

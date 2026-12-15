@@ -2509,8 +2509,13 @@ class ToolRouter:
             if _catalog.declaration_for_tool(name) is not None and \
                     not await _catalog.is_tool_enabled_for_chat(
                         name, getattr(ctx, "chat_id", None)):
-                return (f"ОШИБКА {name}: действие отклонено "
-                        f"(capability_disabled)")
+                return json.dumps({
+                    "status": "error",
+                    "reason": "capability_disabled",
+                    "error": "capability_disabled",
+                    "tool": name,
+                    "message": "Действие недоступно в этом чате",
+                }, ensure_ascii=False)
         except Exception:      # pragma: no cover - defensive import boundary
             pass
         # SELF-DIAG-01 D2 (owner amendment 2026-11-09): решение политики
@@ -3484,6 +3489,28 @@ class ToolRouter:
         if detail:
             payload["scope"] = {"detail": detail}
         return json.dumps(payload, ensure_ascii=False)
+
+    async def chat_analytics(self, arguments: dict, ctx: ToolContext) -> str:
+        """Canonical public analytics entrypoint for the universal capability.
+
+        Delegates to the existing ``query_chat_memory`` stats implementation so
+        validation, identity resolution, period windows, coverage honesty and
+        ``MetricResult`` registration stay in one place.
+        """
+        args = arguments if isinstance(arguments, dict) else {}
+        stats_arg: dict = {}
+        for key in ("metric", "match_mode", "terms", "author", "sender",
+                    "quote_forward"):
+            if args.get(key) is not None:
+                stats_arg[key] = args.get(key)
+        phrase = str(args.get("phrase") or "").strip()
+        if phrase:
+            stats_arg["phrase"] = phrase
+        query_args: dict = {"query": phrase}
+        for key in ("time_range", "year_from", "year_to"):
+            if args.get(key) is not None:
+                query_args[key] = args.get(key)
+        return await self._query_chat_memory_stats(query_args, stats_arg, ctx)
 
     async def _query_chat_memory_stats(self, arguments: dict,
                                        stats_arg: dict,
@@ -7329,6 +7356,10 @@ class ToolRouter:
         if _native_tools_enabled() and native_ok:
             return "native", None, native
         return None, None, None
+
+    def download_cooldown(self):
+        """Public canonical download-cooldown provider (shared with tools)."""
+        return self._download_cooldown()
 
     def _download_cooldown(self):
         """Общий download-кулдаун роутера 4e | None (R10.15-9). Провайдер —

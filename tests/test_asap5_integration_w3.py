@@ -1568,7 +1568,7 @@ class TestImageGenDirectAdmin:
         assert names_on[17] == "prompt_readback"
         assert names_on[18] == "search_social_sources"      # SELF-DIAG-01 D5/D6
         assert names_on[19] == "get_current_state"          # CS-AWARENESS-01
-        assert len(names_on) == 28
+        assert len(names_on) == 31
 
     @pytest.mark.asyncio
     async def test_c14_no_false_promises_after_failure(self, db):

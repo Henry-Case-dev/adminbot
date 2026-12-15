@@ -172,7 +172,8 @@ def media_suffix(media: NativeMedia) -> str:
 
 
 async def download_to_tmp(bot, media: NativeMedia, *,
-                          timeout: float = _DEFAULT_FETCH_TIMEOUT) -> Path:
+                          timeout: float = _DEFAULT_FETCH_TIMEOUT,
+                          max_bytes: int | None = None) -> Path:
     """Скачать нативное медиа во временный файл (``fetch_media_to_tmp``).
 
     Возвращает существующий ``Path``; при провале/таймауте tmp-файл удаляется,
@@ -187,7 +188,8 @@ async def download_to_tmp(bot, media: NativeMedia, *,
     os.close(fd)
     try:
         await asyncio.wait_for(
-            fetch_media_to_tmp(bot, media.media, tmp_path), timeout=timeout)
+            fetch_media_to_tmp(bot, media.media, tmp_path,
+                               max_bytes=max_bytes), timeout=timeout)
     except BaseException:
         try:
             os.unlink(tmp_path)

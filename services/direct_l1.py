@@ -31,7 +31,7 @@ import logging
 import re
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from dataclasses import replace as dataclass_replace
 
 from config.settings import settings
@@ -706,6 +706,11 @@ class L1Plan:
     delivery_hint: str = "plain"
     tool_policy: str = "none"
     capabilities_needed: tuple[str, ...] = ()
+    #: Optional structured arguments for declared capabilities/tools (keyed by
+    #: capability id or tool name).  They are model data, validated against the
+    #: canonical declaration schema by the derivation/runtime; absent/invalid
+    #: arguments are never invented or truncated.
+    capability_arguments: dict = field(default_factory=dict)
     needs_clarification: bool = False
     clarification_target: str | None = None
     confidence: float = 0.0
@@ -1322,8 +1327,6 @@ def normalize_free_task(raw) -> "FreeTask | None":
             cap = _clip_word(item, 40, "")
             if cap and cap not in caps:
                 caps.append(cap)
-            if len(caps) >= CAPABILITIES_MAX:
-                break
     due = raw.get("due")
     due_day = due_hour = due_minute = None
     if due is not None:
@@ -1508,9 +1511,19 @@ def normalize_l1_plan(data) -> L1Plan | None:
             name = _clip_word(item, 40, "")
             if name and name not in seen:
                 seen.append(name)
-            if len(seen) >= CAPABILITIES_MAX:
-                break
         plan.capabilities_needed = tuple(seen)
+    raw_cap_args = data.get("capability_arguments")
+    if not isinstance(raw_cap_args, dict):
+        raw_cap_args = data.get("tool_arguments")
+    if isinstance(raw_cap_args, dict):
+        clean_args: dict = {}
+        for raw_key, raw_value in raw_cap_args.items():
+            if not isinstance(raw_key, str) or not isinstance(raw_value, dict):
+                continue
+            key = raw_key.strip().lower()[:64]
+            if key:
+                clean_args[key] = dict(raw_value)
+        plan.capability_arguments = clean_args
     # ── ASAP 2 Direct Chat (§3.2 source-2026-10-22.md, 23.10.2026): строгий
     # JSON boolean. Только реальный true → True; «false»/null/«true»-строка/
     # список/объект → False (не запрос уточнения). Безопасный fallback
@@ -3314,8 +3327,34 @@ def build_l1_context(*, query, current_question: str = "",
             tail_sections.append(("РЕЧЕВОЙ СИГНАЛ",
                                   str(speech_hints).strip()))
         caps = [str(c) for c in (capabilities or ()) if str(c).strip()]
-        tail_sections.append(("ДОСТУПНЫЕ ВОЗМОЖНОСТИ",
-                              ", ".join(caps) if caps else "нет"))
+        caps_text = ", ".join(caps) if caps else "нет"
+        # Catalog-declared capabilities carry a canonical human description.
+        # It is decision data for the planner (the same declaration that
+        # drives the executable schema); legacy capabilities keep the exact
+        # previous context bytes.
+        try:
+            from services import capability_catalog as _cap_catalog
+            _hint_lines = []
+            for _cap in caps:
+                _decl = _cap_catalog.declaration_for(_cap)
+                if _decl is None:
+                    continue
+                _fn = (_decl.schema or {}).get("function") or {}
+                _desc = " ".join(
+                    str(_fn.get("description") or "").split())
+                _short = _desc[:240].strip()
+                if _short and len(_desc) > 240:
+                    _short += "..."
+                _label = str(_decl.title or _decl.label or _cap).strip()
+                if _short:
+                    _hint_lines.append(
+                        f"- {_cap} ({_label}): {_short}")
+            if _hint_lines:
+                caps_text += ("\nСмысл доступных действий:\n"
+                              + "\n".join(_hint_lines))
+        except Exception:      # pragma: no cover - context must never fail
+            pass
+        tail_sections.append(("ДОСТУПНЫЕ ВОЗМОЖНОСТИ", caps_text))
         # SHOP-CANCEL-INTENT-01: optional structured action contract of the
         # same L1 call. Empty for callers without a shop executor.
         if str(service_actions or "").strip():

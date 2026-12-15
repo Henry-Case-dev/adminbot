@@ -175,7 +175,7 @@ class TestContract:
 
     def test_canon_twelve_tail_only(self):
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 28
+        assert len(TOOL_CALLING_TOOLS) == 31
         assert TOOL_CALLING_TOOLS[11] is TOOL_GET_USER_CONTEXT
         assert TOOL_CALLING_TOOLS[12]["function"]["name"] == (
             "recognize_image")   # MCA-19 (ADR-1028-19 §8.6)
@@ -203,7 +203,8 @@ class TestContract:
             "search_social_sources", "get_current_state",
             "send_message", "send_media", "fetch_media",
             "resolve_participants", "get_parameters", "set_parameter",
-            "get_behavior_modules", "set_behavior_module"]
+            "get_behavior_modules", "set_behavior_module",
+            "get_chat_analytics", "summarize_chat", "shop_service_request"]
 
     def test_first_eleven_byte_identical(self):
         from services.tool_schemas import (
@@ -233,7 +234,7 @@ class TestContract:
         # +fact_check (mca-20) +read_source_code (W6) +inspect_runtime (D3)
         # +prompt_readback (SELF-DIAG-01 D5/D6) +search_social_sources (LP-12-B)
         # +get_current_state (CURRENT-STATE-AWARENESS-01)
-        assert len(names) == 26
+        assert len(names) == 29
         assert MEMORY_LOOKUP_TOOL_NAME in names
         assert "generate_image" not in names          # image OFF (дефолт)
 
@@ -251,8 +252,9 @@ class TestContract:
             "search_social_sources", "get_current_state",
             "send_message", "send_media", "fetch_media",
             "resolve_participants", "get_parameters", "set_parameter",
-            "get_behavior_modules", "set_behavior_module"]
-        assert len(TOOL_CALLING_TOOLS) == 28          # схема/канон безусловны
+            "get_behavior_modules", "set_behavior_module",
+            "get_chat_analytics", "summarize_chat", "shop_service_request"]
+        assert len(TOOL_CALLING_TOOLS) == 31          # схема/канон безусловны
 
     def test_factcheck_tools_unchanged_three(self):
         names = [t["function"]["name"] for t in factcheck_tools()]

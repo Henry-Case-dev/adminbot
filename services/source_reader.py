@@ -1367,6 +1367,11 @@ def _local_relative_file(root: Path | None, rel: Any) -> str:
         return ""
     try:
         base = root.resolve(strict=True)
+        parts = [part for part in text.split("/") if part not in ("", ".")]
+        if not parts or any(part == ".." for part in parts):
+            return ""
+        if _has_symlink_component(base, parts):
+            return ""
         resolved = (base / text).resolve(strict=True)
     except (OSError, RuntimeError, ValueError):
         return ""
@@ -2131,6 +2136,9 @@ class LocalSnapshotProvider:
                                    detail="commit_not_available")
         rel = "/".join(part for part in raw_rel.split("/")
                        if part not in ("", "."))
+        if not rel or path_is_denied(rel):
+            raise SourceFetchError(ERR_PATH_DENIED, STAGE_FETCH,
+                                   detail="path_denied")
         target = _local_target(root, rel)
         if target is None:
             raise SourceFetchError(ERR_PATH_DENIED, STAGE_FETCH,
@@ -2249,22 +2257,52 @@ def _default_identity_reader(repo_root):
     return deploy_identity.collect_identity(repo_root)
 
 
+def _has_symlink_component(root: Path, parts: list[str]) -> bool:
+    """True when any path component (including parents) is a symlink."""
+    current = root
+    for part in parts:
+        current = current / part
+        try:
+            if current.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def _local_target(root: Path, rel: str) -> Path | None:
-    """Repo-relative путь → путь внутри ``root`` (или None = path_denied)."""
-    parts = [part for part in str(rel or "").split("/")
-             if part not in ("", ".")]
+    """Repo-relative путь → путь внутри ``root`` (или None = path_denied).
+
+    The lexical relative path is checked again, every component must be a real
+    (non-symlink) entry inside the snapshot root, and the resolved real path
+    must stay inside the root and pass the same path denylist.  This closes
+    inside-root symlink directories that point to backups/.git/private data.
+    """
+    raw = str(rel or "").replace("\\", "/")
+    parts = [part for part in raw.split("/") if part not in ("", ".")]
     if not parts or any(part == ".." for part in parts):
         return None
-    candidate = root.joinpath(*parts)
-    if candidate.is_symlink():
+    normalized = "/".join(parts)
+    if path_is_denied(normalized):
         return None
+    try:
+        base = root.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if _has_symlink_component(base, parts):
+        return None
+    candidate = base.joinpath(*parts)
     try:
         resolved = candidate.resolve(strict=False)
     except (OSError, RuntimeError):
         return None
     try:
-        resolved.relative_to(root)
+        relative = resolved.relative_to(base)
     except ValueError:
+        return None
+    if not relative.parts:
+        return None
+    if path_is_denied(relative.as_posix()):
         return None
     return resolved
 

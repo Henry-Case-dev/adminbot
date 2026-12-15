@@ -1,23 +1,34 @@
-"""Managed media artifact store for the universal Action Router.
+"""Durable managed media artifact store for the universal Action Router.
 
 Downloaded media (images, video, audio, documents) must survive between tool
-calls of a composite task and be addressable by a chat-scoped artifact id.
-This module reuses the existing managed artifact directory and media asset
-registry (no new database/table): files live under
-``image_generation.artifact_dir()`` with a chat-scoped filename
-``<asset_id>@<chat_id><suffix>``; metadata is additionally recorded in the
-existing ``mca_media_assets`` registry when a DatabaseService is available.
+calls of a composite task, across active durable obligations, normal image
+generation and restarts, and be addressable by a chat-scoped artifact id.
 
-It performs no network/shell/exec work and never logs raw URLs or file bytes.
+Storage is intentionally simple and durable — no new database/table:
+
+* bytes live in a dedicated subdirectory of the existing managed artifact
+  directory (``image_generation.artifact_dir()/media_artifacts``), so the
+  ordinary image-generation retention sweep never evicts them;
+* a small JSON sidecar records chat scope, original filename/MIME/kind/size
+  and SHA-256; the existing ``mca_media_assets`` registry is updated
+  best-effort when a DatabaseService is available;
+* retention protects artifacts referenced by active durable obligations /
+  directives / jobs / orders (and explicit durable ``refs/`` markers) and
+  prunes only unreferenced files beyond the existing bounded keep policy.
+
+No network/shell/exec work is performed and raw URLs/bytes are never logged.
 """
 from __future__ import annotations
 
 import dataclasses
 import hashlib
+import json
 import logging
 import mimetypes
+import os
 import re
 import shutil
+import time
 from pathlib import Path
 
 from services import action_runtime as _ar
@@ -25,6 +36,13 @@ from services import action_runtime as _ar
 logger = logging.getLogger(__name__)
 
 ASSET_ID_RE = re.compile(r"^med_[0-9a-f]{32}$")
+STORE_SUBDIR = "media_artifacts"
+META_SUBDIR = "meta"
+REFS_SUBDIR = "refs"
+REF_ENV_KEEP = "MEDIA_ARTIFACT_KEEP"
+_DEFAULT_KEEP = 500
+_STREAM_CHUNK = 1024 * 128
+
 _SUFFIX_BY_MIME = {
     "image/png": ".png",
     "image/jpeg": ".jpg",
@@ -56,6 +74,28 @@ _MIME_ALIASES = {
     "audio/wave": "audio/wav",
     "audio/m4a": "audio/mp4",
 }
+
+# Tables/columns scanned for active durable references.  Read-only; each query
+# is wrapped fail-open when a table/column does not exist in a test fixture.
+_ACTIVE_DB_QUERIES = (
+    ("action_directives",
+     "SELECT directive_id, steps_json, targets_json, limits_json, source_text "
+     "FROM action_directives WHERE state IN ('active','paused','stopped')"),
+    ("action_directive_steps",
+     "SELECT s.directive_id, s.result_json FROM action_directive_steps s "
+     "JOIN action_directives d ON d.directive_id = s.directive_id "
+     "WHERE d.state IN ('active','paused','stopped')"),
+    ("task_jobs",
+     "SELECT job_id, payload, result_ref FROM task_jobs "
+     "WHERE status IN ('queued','running')"),
+    ("shop_orders",
+     "SELECT order_id, quote_json, execution_ref FROM shop_orders "
+     "WHERE status IN ('draft','quoted','awaiting_payment','paid',"
+     "'authorized_unpaid','executing')"),
+    ("obligation_effects",
+     "SELECT effect_key, desired_json, observed_json FROM obligation_effects "
+     "WHERE state IN ('pending','unknown')"),
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -94,9 +134,40 @@ class MediaArtifact:
         }
 
 
-def _store_dir() -> Path:
+def _legacy_dir() -> Path:
     from services import image_generation as _ig
     return _ig.artifact_dir()
+
+
+def _store_dir() -> Path:
+    return _legacy_dir() / STORE_SUBDIR
+
+
+def media_dir() -> Path:
+    """Public durable media directory (created lazily)."""
+    directory = _store_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _meta_dir() -> Path:
+    directory = _store_dir() / META_SUBDIR
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _refs_dir() -> Path:
+    directory = _store_dir() / REFS_SUBDIR
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _keep_limit() -> int:
+    try:
+        return max(0, int(os.getenv(REF_ENV_KEEP,
+                                    str(_DEFAULT_KEEP))))
+    except (TypeError, ValueError):
+        return _DEFAULT_KEEP
 
 
 def normalize_mime(mime: str, filename: str = "") -> str:
@@ -176,71 +247,83 @@ def _suffix(mime: str, filename: str = "") -> str:
     return ".bin"
 
 
-def _asset_id(chat_id: int, kind: str, content: bytes, suffix: str) -> str:
-    digest = hashlib.sha256(bytes(content or b"")).hexdigest()
+def _asset_id(chat_id: int, kind: str, digest: str, suffix: str) -> str:
     seed = "|".join((str(int(chat_id)), str(kind or ""), str(suffix),
-                     digest))
+                     str(digest)))
     return "med_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:32]
 
 
-def _prune(directory: Path) -> None:
+def _file_digest(path: Path) -> tuple[str, int]:
+    hasher = hashlib.sha256()
+    size = 0
+    with path.open("rb") as handle:
+        while True:
+            chunk = handle.read(_STREAM_CHUNK)
+            if not chunk:
+                break
+            size += len(chunk)
+            hasher.update(chunk)
+    return hasher.hexdigest(), size
+
+
+def _read_head(path: Path, size: int = 64) -> bytes:
     try:
-        from services import image_generation as _ig
-        _ig._prune_artifacts(directory)
-    except Exception:
-        pass
+        with path.open("rb") as handle:
+            return handle.read(size)
+    except OSError:
+        return b""
 
 
-def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
-                  mime: str = "", kind: str = "", db=None) -> MediaArtifact:
-    """Persist bytes in the managed artifact directory. Raises on write error."""
-    blob = bytes(content or b"")
-    if not blob:
-        raise ValueError("empty media content")
-    resolved_mime = sniff_mime(blob, filename=filename, declared_mime=mime)
-    resolved_kind = str(kind or "").strip() or kind_for_mime(
-        resolved_mime, filename)
-    suffix = _suffix(resolved_mime, filename)
-    asset_id = _asset_id(int(chat_id), resolved_kind, blob, suffix)
-    directory = _store_dir()
-    directory.mkdir(parents=True, exist_ok=True)
-    target = directory / f"{asset_id}@{int(chat_id)}{suffix}"
-    if not target.exists():
-        tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_bytes(blob)
-        tmp.replace(target)
-    _prune(directory)
-    digest = hashlib.sha256(blob).hexdigest()
-    artifact = MediaArtifact(
-        asset_id=asset_id, chat_id=int(chat_id), path=target,
-        filename=Path(str(filename or "")).name or target.name,
-        mime=resolved_mime, kind=resolved_kind, sha256=digest,
-        byte_size=len(blob), stored=True)
-    if db is not None and hasattr(db, "upsert_media_asset"):
-        try:
-            # Existing registry is async; callers that want metadata pass a
-            # ready coroutine via persist_bytes_async. Best-effort here only
-            # when a synchronous double is provided.
-            res = db.upsert_media_asset(_asset_record(artifact, digest))
-            if hasattr(res, "__await__"):
-                # close unawaited coroutine cleanly — async callers use
-                # persist_bytes_async
-                res.close()
-        except Exception:
-            logger.debug("[media-artifacts] metadata sync upsert skipped")
-    return artifact
+def _meta_path(asset_id: str) -> Path:
+    return _meta_dir() / f"{asset_id}.json"
+
+
+def _ref_path(asset_id: str) -> Path:
+    return _refs_dir() / f"{asset_id}.json"
+
+
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    tmp = path.with_suffix(path.suffix + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                              separators=(",", ":")), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _read_meta(asset_id: str) -> dict:
+    try:
+        raw = _meta_path(asset_id).read_text(encoding="utf-8")
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def _write_meta(artifact: MediaArtifact, *, created_at: float | None = None
+                ) -> None:
+    _write_json_atomic(_meta_path(artifact.asset_id), {
+        "asset_id": artifact.asset_id,
+        "chat_id": int(artifact.chat_id),
+        "stored_name": artifact.path.name,
+        "filename": artifact.filename,
+        "mime": artifact.mime,
+        "kind": artifact.kind,
+        "sha256": artifact.sha256,
+        "byte_size": int(artifact.byte_size),
+        "created_at": float(created_at if created_at is not None
+                            else time.time()),
+    })
 
 
 def _asset_record(artifact: MediaArtifact, digest: str) -> dict:
     return {
         "asset_id": artifact.asset_id,
-        "message_key": f"artifact:{artifact.asset_id}",
+        "message_key": f"media_artifact:{artifact.asset_id}",
         "chat_id": int(artifact.chat_id),
         "tg_message_id": None,
         "asset_kind": artifact.kind,
         "file_id": None,
         "file_unique_id": None,
-        "size_variant": "artifact",
+        "size_variant": "media_artifact",
         "mime": artifact.mime,
         "byte_size": int(artifact.byte_size),
         "width": None,
@@ -248,6 +331,300 @@ def _asset_record(artifact: MediaArtifact, digest: str) -> dict:
         "media_group_id": None,
         "revision": 1,
     }
+
+
+async def _record_metadata(db, artifact: MediaArtifact) -> None:
+    if db is None or not hasattr(db, "upsert_media_asset"):
+        return
+    try:
+        await db.upsert_media_asset(_asset_record(artifact, artifact.sha256))
+        if hasattr(db, "set_media_asset_content_hash"):
+            try:
+                await db.set_media_asset_content_hash(
+                    artifact.asset_id, artifact.sha256)
+            except Exception:
+                pass
+    except Exception:
+        logger.debug("[media-artifacts] metadata write failed | chat=%s",
+                     artifact.chat_id, exc_info=False)
+
+
+# ── durable active references ──────────────────────────────────────────────
+
+def track_reference(asset_id: str, chat_id: int, *, ref_kind: str,
+                    ref_id: str, expires_at: float | None = None) -> bool:
+    """Persist an active reference marker for an artifact.
+
+    The marker lives next to the artifact and survives restarts and cache
+    cleanup.  It is an additional protection on top of scanning active durable
+    rows; ``release_reference`` removes it when the obligation ends.
+    """
+    raw = str(asset_id or "").strip()
+    if not ASSET_ID_RE.match(raw):
+        return False
+    meta = _read_meta(raw)
+    if meta and int(meta.get("chat_id", 0) or 0) != int(chat_id):
+        return False
+    path = _ref_path(raw)
+    current: list[dict] = []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("refs"), list):
+            current = [dict(item) for item in data["refs"]
+                       if isinstance(item, dict)]
+    except (OSError, ValueError, TypeError):
+        current = []
+    key = (str(ref_kind or ""), str(ref_id or ""))
+    item = {"ref_kind": key[0], "ref_id": key[1],
+            "chat_id": int(chat_id),
+            "expires_at": float(expires_at) if expires_at is not None else None,
+            "created_at": time.time()}
+    current = [r for r in current
+               if (str(r.get("ref_kind") or ""),
+                   str(r.get("ref_id") or "")) != key]
+    current.append(item)
+    try:
+        _write_json_atomic(path, {"asset_id": raw, "chat_id": int(chat_id),
+                                  "refs": current})
+        return True
+    except OSError:
+        return False
+
+
+def release_reference(asset_id: str, chat_id: int, *, ref_kind: str,
+                      ref_id: str) -> bool:
+    raw = str(asset_id or "").strip()
+    if not ASSET_ID_RE.match(raw):
+        return False
+    path = _ref_path(raw)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return False
+    refs = [dict(item) for item in (data.get("refs") or [])
+            if isinstance(item, dict)]
+    key = (str(ref_kind or ""), str(ref_id or ""))
+    remaining = [r for r in refs
+                 if (str(r.get("ref_kind") or ""),
+                     str(r.get("ref_id") or "")) != key]
+    try:
+        if remaining:
+            _write_json_atomic(path, {"asset_id": raw,
+                                      "chat_id": int(chat_id),
+                                      "refs": remaining})
+        else:
+            path.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def active_references(asset_id: str, *, now: float | None = None
+                      ) -> list[dict]:
+    raw = str(asset_id or "").strip()
+    if not ASSET_ID_RE.match(raw):
+        return []
+    try:
+        data = json.loads(_ref_path(raw).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return []
+    moment = float(now if now is not None else time.time())
+    out: list[dict] = []
+    for item in data.get("refs") or ():
+        if not isinstance(item, dict):
+            continue
+        expires = item.get("expires_at")
+        try:
+            if expires is not None and float(expires) <= moment:
+                continue
+        except (TypeError, ValueError):
+            continue
+        out.append(dict(item))
+    return out
+
+
+async def _db_active_asset_ids(db, candidates: set[str],
+                               now: float | None = None) -> set[str]:
+    """Scan active durable rows for candidate asset ids (fail-open, read-only)."""
+    found: set[str] = set()
+    if db is None or not candidates:
+        return found
+    conn = getattr(db, "db", None)
+    if conn is None:
+        return found
+    blob_cache: list[str] = list(candidates)
+    for _name, sql in _ACTIVE_DB_QUERIES:
+        try:
+            cursor = await conn.execute(sql)
+            rows = await cursor.fetchall()
+        except Exception:
+            continue
+        for row in rows or ():
+            if row is None:
+                continue
+            try:
+                values = list(row)
+            except TypeError:
+                values = [row]
+            text = " ".join(str(v) for v in values if v is not None)
+            for asset_id in blob_cache:
+                if asset_id in text:
+                    found.add(asset_id)
+    return found
+
+
+def _protected_ids_sync(candidates: set[str], *, now: float | None = None
+                        ) -> set[str]:
+    return {asset_id for asset_id in candidates
+            if active_references(asset_id, now=now)}
+
+
+def _prune_sync(directory: Path, *, protected: set[str] | None = None,
+                keep: int | None = None) -> list[str]:
+    """Remove unreferenced media files beyond ``keep`` newest entries."""
+    protected = set(protected or ())
+    limit = _keep_limit() if keep is None else max(0, int(keep))
+    try:
+        entries = [p for p in directory.iterdir()
+                   if p.is_file() and p.name.startswith("med_")]
+    except OSError:
+        return []
+    # Never touch meta/refs JSON even if they accidentally match.
+    entries = [p for p in entries
+               if not p.name.endswith((".json", ".tmp"))]
+    if not entries:
+        return []
+    remaining: list[Path] = []
+    for path in entries:
+        asset_id = path.name.split("@", 1)[0]
+        if asset_id in protected:
+            continue
+        remaining.append(path)
+    if len(remaining) <= limit:
+        return []
+    try:
+        remaining.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return []
+    removed: list[str] = []
+    for stale in remaining[limit:]:
+        asset_id = stale.name.split("@", 1)[0]
+        if asset_id in protected:
+            continue
+        try:
+            stale.unlink()
+        except OSError:
+            continue
+        removed.append(asset_id)
+        try:
+            _meta_path(asset_id).unlink(missing_ok=True)
+        except OSError:
+            pass
+    return removed
+
+
+async def prune_artifacts(*, db=None, keep: int | None = None,
+                          now: float | None = None) -> list[str]:
+    """Public retention sweep: protect active refs, prune unreferenced tail."""
+    directory = _store_dir()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return []
+    candidates = {
+        path.name.split("@", 1)[0]
+        for path in directory.iterdir()
+        if path.is_file() and path.name.startswith("med_")
+        and not path.name.endswith((".json", ".tmp"))
+    }
+    protected = _protected_ids_sync(candidates, now=now)
+    protected |= await _db_active_asset_ids(db, candidates, now=now)
+    removed = _prune_sync(directory, protected=protected, keep=keep)
+    # Drop stale reference/meta sidecars of artifacts that no longer exist.
+    for sidecar in list(_refs_dir().glob("*.json")):
+        asset_id = sidecar.stem
+        if asset_id not in candidates or asset_id in removed:
+            try:
+                sidecar.unlink(missing_ok=True)
+            except OSError:
+                pass
+    return removed
+
+
+async def cleanup_unreferenced(*, db=None, keep: int = 0,
+                               now: float | None = None) -> list[str]:
+    """Cleanup policy helper for explicitly unreferenced artifacts."""
+    return await prune_artifacts(db=db, keep=keep, now=now)
+
+
+# ── persistence / loading ──────────────────────────────────────────────────
+
+def _artifact_from_path(chat_id: int, path: Path, *, asset_id: str,
+                        filename: str = "", mime: str = "", kind: str = "",
+                        sha256: str = "", byte_size: int | None = None
+                        ) -> MediaArtifact:
+    meta = _read_meta(asset_id)
+    original_name = (str(filename or "") or str(meta.get("filename") or "")
+                     or path.name)
+    resolved_mime = normalize_mime(
+        mime or str(meta.get("mime") or ""),
+        filename=original_name or path.name)
+    if not resolved_mime or resolved_mime == "application/octet-stream":
+        resolved_mime = sniff_mime(_read_head(path),
+                                   filename=original_name or path.name,
+                                   declared_mime=mime)
+    resolved_kind = (str(kind or "") or str(meta.get("kind") or "")
+                     or kind_for_mime(resolved_mime, original_name))
+    digest = str(sha256 or "") or str(meta.get("sha256") or "")
+    if not digest:
+        digest, _size = _file_digest(path)
+    size = int(byte_size if byte_size is not None
+               else (meta.get("byte_size")
+                     if meta.get("byte_size") is not None
+                     else path.stat().st_size))
+    return MediaArtifact(
+        asset_id=asset_id, chat_id=int(chat_id), path=path,
+        filename=original_name, mime=resolved_mime, kind=resolved_kind,
+        sha256=digest, byte_size=size, stored=True)
+
+
+def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
+                  mime: str = "", kind: str = "", db=None) -> MediaArtifact:
+    """Persist bytes in the durable media store (sync helper)."""
+    blob = bytes(content or b"")
+    if not blob:
+        raise ValueError("empty media content")
+    resolved_mime = sniff_mime(blob, filename=filename, declared_mime=mime)
+    resolved_kind = str(kind or "").strip() or kind_for_mime(
+        resolved_mime, filename)
+    suffix = _suffix(resolved_mime, filename)
+    digest = hashlib.sha256(blob).hexdigest()
+    asset_id = _asset_id(int(chat_id), resolved_kind, digest, suffix)
+    directory = media_dir()
+    target = directory / f"{asset_id}@{int(chat_id)}{suffix}"
+    if not target.exists():
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(blob)
+        tmp.replace(target)
+    artifact = MediaArtifact(
+        asset_id=asset_id, chat_id=int(chat_id), path=target,
+        filename=Path(str(filename or "")).name or target.name,
+        mime=resolved_mime, kind=resolved_kind, sha256=digest,
+        byte_size=len(blob), stored=True)
+    _write_meta(artifact)
+    try:
+        protected = _protected_ids_sync({asset_id})
+        _prune_sync(directory, protected=protected)
+    except OSError:
+        pass
+    if db is not None and hasattr(db, "upsert_media_asset"):
+        try:
+            res = db.upsert_media_asset(_asset_record(artifact, digest))
+            if hasattr(res, "__await__"):
+                res.close()
+        except Exception:
+            logger.debug("[media-artifacts] sync metadata upsert skipped")
+    return artifact
 
 
 async def persist_bytes_async(chat_id: int, content: bytes, *,
@@ -261,50 +638,72 @@ async def persist_bytes_async(chat_id: int, content: bytes, *,
     resolved_kind = str(kind or "").strip() or kind_for_mime(
         resolved_mime, filename)
     suffix = _suffix(resolved_mime, filename)
-    asset_id = _asset_id(int(chat_id), resolved_kind, blob, suffix)
-    directory = _store_dir()
-    directory.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(blob).hexdigest()
+    asset_id = _asset_id(int(chat_id), resolved_kind, digest, suffix)
+    directory = media_dir()
     target = directory / f"{asset_id}@{int(chat_id)}{suffix}"
     if not target.exists():
         tmp = target.with_suffix(target.suffix + ".tmp")
         tmp.write_bytes(blob)
         tmp.replace(target)
-    _prune(directory)
-    digest = hashlib.sha256(blob).hexdigest()
     artifact = MediaArtifact(
         asset_id=asset_id, chat_id=int(chat_id), path=target,
         filename=Path(str(filename or "")).name or target.name,
         mime=resolved_mime, kind=resolved_kind, sha256=digest,
         byte_size=len(blob), stored=True)
-    if db is not None and hasattr(db, "upsert_media_asset"):
-        try:
-            await db.upsert_media_asset(_asset_record(artifact, digest))
-            if hasattr(db, "set_media_asset_content_hash"):
-                try:
-                    await db.set_media_asset_content_hash(
-                        artifact.asset_id, digest)
-                except Exception:
-                    pass
-        except Exception:
-            logger.debug("[media-artifacts] metadata write failed | chat=%s",
-                         chat_id, exc_info=False)
+    _write_meta(artifact)
+    await _record_metadata(db, artifact)
+    await prune_artifacts(db=db)
     return artifact
 
 
 async def persist_path_async(chat_id: int, source_path, *, filename: str = "",
                              mime: str = "", kind: str = "",
-                             db=None) -> MediaArtifact:
-    """Copy an existing downloaded file into the managed store."""
+                             db=None, move_source: bool = False
+                             ) -> MediaArtifact:
+    """Persist an already downloaded file without loading it all into RAM."""
     src = Path(source_path)
-    resolved_mime = normalize_mime(
-        mime or mimetypes.guess_type(str(filename or src.name))[0] or "",
-        filename or src.name)
-    data = src.read_bytes()
-    if not data:
+    if not src.is_file():
+        raise FileNotFoundError(str(src))
+    digest, size = _file_digest(src)
+    if size <= 0:
         raise ValueError("empty media content")
-    return await persist_bytes_async(
-        chat_id, data, filename=filename or src.name,
-        mime=resolved_mime, kind=kind, db=db)
+    head = _read_head(src)
+    name_hint = str(filename or src.name)
+    declared = str(mime or "")
+    resolved_mime = sniff_mime(head, filename=name_hint,
+                               declared_mime=declared) \
+        or normalize_mime(declared, name_hint)
+    resolved_kind = str(kind or "").strip() or kind_for_mime(
+        resolved_mime, name_hint)
+    suffix = _suffix(resolved_mime, name_hint)
+    asset_id = _asset_id(int(chat_id), resolved_kind, digest, suffix)
+    directory = media_dir()
+    target = directory / f"{asset_id}@{int(chat_id)}{suffix}"
+    if not target.exists():
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        if move_source:
+            try:
+                os.replace(src, tmp)
+            except OSError:
+                shutil.copyfile(src, tmp)
+        else:
+            shutil.copyfile(src, tmp)
+        tmp.replace(target)
+    elif move_source:
+        try:
+            src.unlink(missing_ok=True)
+        except OSError:
+            pass
+    artifact = MediaArtifact(
+        asset_id=asset_id, chat_id=int(chat_id), path=target,
+        filename=Path(str(filename or "")).name or src.name or target.name,
+        mime=resolved_mime, kind=resolved_kind, sha256=digest,
+        byte_size=size, stored=True)
+    _write_meta(artifact)
+    await _record_metadata(db, artifact)
+    await prune_artifacts(db=db)
+    return artifact
 
 
 def load_artifact(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
@@ -312,29 +711,30 @@ def load_artifact(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
     raw = str(asset_id or "").strip()
     if not ASSET_ID_RE.match(raw):
         return None
-    directory = _store_dir()
+    directories = [_store_dir(), _legacy_dir()]
     pattern = f"{raw}@{int(chat_id)}.*"
-    try:
-        matches = sorted(directory.glob(pattern))
-    except OSError:
-        return None
-    for path in matches:
-        if path.name.endswith(".tmp") or not path.is_file():
-            continue
+    for directory in directories:
         try:
-            blob = path.read_bytes()
+            matches = sorted(directory.glob(pattern))
         except OSError:
             continue
-        if not blob:
-            continue
-        mime = _MIME_BY_SUFFIX.get(path.suffix.lower(), "") \
-            or sniff_mime(blob, filename=path.name)
-        return MediaArtifact(
-            asset_id=raw, chat_id=int(chat_id), path=path,
-            filename=path.name, mime=mime,
-            kind=kind_for_mime(mime, path.name),
-            sha256=hashlib.sha256(blob).hexdigest(),
-            byte_size=len(blob), stored=True)
+        for path in matches:
+            if (path.name.endswith((".tmp", ".json"))
+                    or not path.is_file()):
+                continue
+            try:
+                if path.stat().st_size <= 0:
+                    continue
+                artifact = _artifact_from_path(
+                    int(chat_id), path, asset_id=raw)
+            except OSError:
+                continue
+            try:
+                # Refresh mtime so recently used unreferenced media ages last.
+                os.utime(path, None)
+            except OSError:
+                pass
+            return artifact
     return None
 
 
@@ -342,8 +742,15 @@ def path_for(artifact: MediaArtifact) -> Path:
     return artifact.path
 
 
+def stored_path(asset_id: str, chat_id: int) -> Path | None:
+    artifact = load_artifact(asset_id, chat_id=int(chat_id))
+    return artifact.path if artifact is not None else None
+
+
 __all__ = [
-    "MediaArtifact", "ASSET_ID_RE", "sniff_mime", "normalize_mime",
-    "kind_for_mime", "persist_bytes", "persist_bytes_async",
-    "persist_path_async", "load_artifact", "path_for",
+    "MediaArtifact", "ASSET_ID_RE", "STORE_SUBDIR", "media_dir",
+    "sniff_mime", "normalize_mime", "kind_for_mime", "persist_bytes",
+    "persist_bytes_async", "persist_path_async", "load_artifact",
+    "path_for", "stored_path", "track_reference", "release_reference",
+    "active_references", "prune_artifacts", "cleanup_unreferenced",
 ]
