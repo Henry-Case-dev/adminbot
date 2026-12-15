@@ -1,0 +1,43 @@
+SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL candidate binding (generated 2026-12-15T12:31:52.571401+00:00)
+worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL
+branch: evidence/shop-universal-params-visual-final
+executed_head_commit: a6f4b0f2d9256767c24f332bb3d8ec6ff0a5c519
+executed_head_tree: d904c6754ee6efd98600d73b24b2459717676b19
+candidate_commit: 39191a6c74811e1e156d8e0a6c5f30e89cafaa62
+candidate_tree: 2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8
+candidate_commit_object: commit
+candidate_tree_object: tree
+base_commit: 696d182f13dce7a87554431ad029bcf3511f70ce
+product_paths_diff_vs_candidate (services web handlers config scripts tests):
+(empty = product/test code identical to candidate 39191a6c)
+
+verified final-batch JSON candidate binding and file hashes:
+evidence/shop-universal-params-01/real-model/final-batch1.json: sha256=3b3222aaf2bc98f4a8aaa4556ec7bc0336f31c0bbce7c851c25afa24715c9c69 commit=39191a6c74811e1e156d8e0a6c5f30e89cafaa62 tree=2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8 base=696d182f13dce7a87554431ad029bcf3511f70ce hashes_ok=26 hashes_mismatch=0 summary={'total': 7, 'passed': 7, 'failed': 0, 'errors': 0, 'unavailable': 0}
+evidence/shop-universal-params-01/real-model/final-batch2.json: sha256=91fef7fd0f7dba1da128c09c71ae7cd4019aa539c08e8aa935dbf50732596e20 commit=39191a6c74811e1e156d8e0a6c5f30e89cafaa62 tree=2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8 base=696d182f13dce7a87554431ad029bcf3511f70ce hashes_ok=26 hashes_mismatch=0 summary={'total': 5, 'passed': 5, 'failed': 0, 'errors': 0, 'unavailable': 0}
+
+files changed candidate..HEAD:
+evidence/shop-universal-params-01/README.md
+evidence/shop-universal-params-01/SHA256SUMS
+evidence/shop-universal-params-01/changed-files.txt
+evidence/shop-universal-params-01/checks/base-identical-failures.txt
+evidence/shop-universal-params-01/checks/broad-related-pytest.txt
+evidence/shop-universal-params-01/checks/commands.txt
+evidence/shop-universal-params-01/checks/compileall.txt
+evidence/shop-universal-params-01/checks/focused-pytest.txt
+evidence/shop-universal-params-01/checks/js-tests.txt
+evidence/shop-universal-params-01/checks/params-suite.txt
+evidence/shop-universal-params-01/checks/targeted-pytest.txt
+evidence/shop-universal-params-01/gaps.md
+evidence/shop-universal-params-01/identity.json
+evidence/shop-universal-params-01/real-model/attempts/intermediate-41aca-batch2.json
+evidence/shop-universal-params-01/real-model/attempts/intermediate-41aca-failed-batch1.json
+evidence/shop-universal-params-01/real-model/attempts/intermediate-41aca-slavik-retry.json
+evidence/shop-universal-params-01/real-model/attempts/prev054a-final-batch1.json
+evidence/shop-universal-params-01/real-model/attempts/prev054a-final-batch2.json
+evidence/shop-universal-params-01/real-model/command.txt
+evidence/shop-universal-params-01/real-model/final-batch1.json
+evidence/shop-universal-params-01/real-model/final-batch2.json
+evidence/shop-universal-params-01/real-model/summary.json
+evidence/shop-universal-params-01/visual/RENDERED.md
+evidence/shop-universal-params-01/visual/SCOPE.md
+evidence/shop-universal-params-01/visual/rendered-web-check.json

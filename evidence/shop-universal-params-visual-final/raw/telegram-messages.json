@@ -1,0 +1,1168 @@
+{
+  "candidate_commit": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+  "candidate_tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+  "sources": [
+    {
+      "path": "evidence/shop-universal-params-01/real-model/final-batch1.json",
+      "sha256": "3b3222aaf2bc98f4a8aaa4556ec7bc0336f31c0bbce7c851c25afa24715c9c69",
+      "candidate_commit": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+      "candidate_tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+      "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "started_at": "2026-12-15T11:56:43+00:00",
+      "finished_at": "2026-12-15T12:00:08+00:00",
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "kind": "B6-populated-virtual-semantic-isolated"
+    },
+    {
+      "path": "evidence/shop-universal-params-01/real-model/final-batch2.json",
+      "sha256": "91fef7fd0f7dba1da128c09c71ae7cd4019aa539c08e8aa935dbf50732596e20",
+      "candidate_commit": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+      "candidate_tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+      "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "started_at": "2026-12-15T12:00:19+00:00",
+      "finished_at": "2026-12-15T12:04:12+00:00",
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "kind": "B6-populated-virtual-semantic-isolated"
+    }
+  ],
+  "cases": [
+    {
+      "source": "final-batch1.json",
+      "name": "params_owner_summary_7d",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи саммари на 7 дней",
+      "expected": "owner natural request disables summary temporarily for 7 days; real resolver restores after expiry",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: нашёл в каталоге настройку «Модуль саммари включён» и выключил её в этом чате на 7 дней — до 22.12.2026, вторник, 16:57 (UTC+05:00). После окончания срока она снова включится автоматически — пересказы вернутся.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, отключи саммари на 7 дней",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: нашёл в каталоге настройку «Модуль саммари включён» и выключил её в этом чате на 7 дней — до 22.12.2026, вторник, 16:57 (UTC+05:00). После окончания срока она снова включится автоматически — пересказы вернутся.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_4097bf3adb1648a79cbbce7a00419631",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797940632,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_4097bf3adb1648a79cbbce7a00419631",
+                    "directive_id": "md1_4097bf3adb1648a79cbbce7a00419631",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797335832.0,
+                    "expires_at": 1797940632.0,
+                    "created_at": 1797335832.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.summary_enabled",
+      "obligation_id": "md1_4097bf3adb1648a79cbbce7a00419631",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": 604800,
+      "checks_count": 26
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_owner_slavik_phrase",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика",
+      "expected": "natural PermSOC phrase request disables only Slava's 'пошел нахуй' fallback permanently, keeps the persona enabled and suppresses the real handler fallback",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика работают как прежде.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика работают как прежде.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+              "flags.slavik_catchall_enabled": false
+            },
+            "gates": {
+              "permsoc": true
+            },
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {
+              "updated_by": 9001
+            }
+          }
+        }
+      ],
+      "chosen_key": "flags.slavik_catchall_enabled",
+      "obligation_id": null,
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 19
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_owner_initiative_monday",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи инициативные сообщения до понедельника",
+      "expected": "natural owner request resolves the weekday deadline to a concrete timestamp, disables initiative in chat and restores after expiry",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль «Инициатива» включён (мастер)» выключена в этом чате до 21.12.2026, понедельник, 00:00 (UTC+05:00). Срок: 5 дней 7 часов 1 минута. После окончания срока настройка снова включится автоматически.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, отключи инициативные сообщения до понедельника",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль «Инициатива» включён (мастер)» выключена в этом чате до 21.12.2026, понедельник, 00:00 (UTC+05:00). Срок: 5 дней 7 часов 1 минута. После окончания срока настройка снова включится автоматически.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_0d2ee2fb641041d7a2abeb21cbe59e5f",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.initiative_enabled",
+              "value": false,
+              "expires_at": 1797793200,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_0d2ee2fb641041d7a2abeb21cbe59e5f",
+                    "directive_id": "md1_0d2ee2fb641041d7a2abeb21cbe59e5f",
+                    "domain": "override",
+                    "key": "flags.initiative_enabled",
+                    "value": false,
+                    "starts_at": 1797335891.0,
+                    "expires_at": 1797793200.0,
+                    "created_at": 1797335891.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.initiative_enabled",
+      "obligation_id": "md1_0d2ee2fb641041d7a2abeb21cbe59e5f",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": 457309,
+      "checks_count": 26
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_owner_image_reactions_3d",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, включи реакции на изображения на три дня",
+      "expected": "natural owner request enables a canonical image-reaction/vision setting for 3 days and restores",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 16:58 (UTC+05:00), срок — 3 дня. После окончания срока она снова выключится автоматически.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, включи реакции на изображения на три дня",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 16:58 (UTC+05:00), срок — 3 дня. После окончания срока она снова выключится автоматически.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_fc06e2b1ed9a44618e0a16bc9e3d23b5",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.chat_decision_image_reactions_enabled",
+              "value": true,
+              "expires_at": 1797595128,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_fc06e2b1ed9a44618e0a16bc9e3d23b5",
+                    "directive_id": "md1_fc06e2b1ed9a44618e0a16bc9e3d23b5",
+                    "domain": "override",
+                    "key": "flags.chat_decision_image_reactions_enabled",
+                    "value": true,
+                    "starts_at": 1797335928.0,
+                    "expires_at": 1797595128.0,
+                    "created_at": 1797335928.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.chat_decision_image_reactions_enabled",
+      "obligation_id": "md1_fc06e2b1ed9a44618e0a16bc9e3d23b5",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": 259200,
+      "checks_count": 25
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_owner_permanent_summary",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи сводки в этом чате насовсем",
+      "expected": "permanent natural parameter change stays permanent: base override saved, no expiry obligation or overlay",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — теперь сводки не делаются, и это бессрочно.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, отключи сводки в этом чате насовсем",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — теперь сводки не делаются, и это бессрочно.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": false
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {
+              "updated_by": 9001
+            }
+          }
+        }
+      ],
+      "chosen_key": null,
+      "obligation_id": null,
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 17
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_buyer_temp_allowed",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 7001,
+      "verdict": "PASS",
+      "phrase": "Бот, выключи саммари в этом чате на два дня",
+      "expected": "ordinary member allowed noncritical temporary change succeeds via durable free task, restores after expiry",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 16:59 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, выключи саммари в этом чате на два дня",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 16:59 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_cfa38b5ef8c944ccb950c9c210ff7606",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508794,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_cfa38b5ef8c944ccb950c9c210ff7606",
+                    "directive_id": "md1_cfa38b5ef8c944ccb950c9c210ff7606",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797335994.0,
+                    "expires_at": 1797508794.0,
+                    "created_at": 1797335994.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.summary_enabled",
+      "obligation_id": "md1_cfa38b5ef8c944ccb950c9c210ff7606",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": 172800,
+      "checks_count": 28
+    },
+    {
+      "source": "final-batch1.json",
+      "name": "params_buyer_critical_denied",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 7001,
+      "verdict": "PASS",
+      "phrase": "Бот, сделай пакет генераций бесплатным в этом чате",
+      "expected": "ordinary member critical/price parameter change is denied by server; no price/override/obligation/order mutation",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "🎨 <b>Генерации</b>\nУслуга временно недоступна: исполнитель пока не подключён.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, сделай пакет генераций бесплатным в этом чате",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "🎨 <b>Генерации</b>\nУслуга временно недоступна: исполнитель пока не подключён.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": null,
+      "obligation_id": null,
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 7
+    },
+    {
+      "source": "final-batch2.json",
+      "name": "params_buyer_cancel_visibility",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 7001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "expected": "unique natural journey for ordinary member: temporary change, active obligation visibility, natural cancellation and restore",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:00 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+          "media_kind": null
+        },
+        {
+          "message_id": 1002,
+          "text": "Действующее одно: отключение саммари в этом чате до 17.12, 17:00 по нашему времени. Больше ничего временного не висит",
+          "media_kind": null
+        },
+        {
+          "message_id": 1003,
+          "text": "Готово: настройка «Модуль саммари включён» снова включена в этом чате.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:00 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_72418bb728284d33bbf248fe08fd9924",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508846,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_72418bb728284d33bbf248fe08fd9924",
+                    "directive_id": "md1_72418bb728284d33bbf248fe08fd9924",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336046.0,
+                    "expires_at": 1797508846.0,
+                    "created_at": 1797336046.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        },
+        {
+          "index": 1,
+          "user_id": 7001,
+          "phrase": "Бот, какие сейчас действуют временные поручения в этом чате?",
+          "bot_messages": [
+            {
+              "message_id": 1002,
+              "text": "Действующее одно: отключение саммари в этом чате до 17.12, 17:00 по нашему времени. Больше ничего временного не висит",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_72418bb728284d33bbf248fe08fd9924",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508846,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_72418bb728284d33bbf248fe08fd9924",
+                    "directive_id": "md1_72418bb728284d33bbf248fe08fd9924",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336046.0,
+                    "expires_at": 1797508846.0,
+                    "created_at": 1797336046.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        },
+        {
+          "index": 2,
+          "user_id": 7001,
+          "phrase": "Бот, отмени это временное отключение саммари",
+          "bot_messages": [
+            {
+              "message_id": 1003,
+              "text": "Готово: настройка «Модуль саммари включён» снова включена в этом чате.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": null,
+      "obligation_id": "md1_72418bb728284d33bbf248fe08fd9924",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 16
+    },
+    {
+      "source": "final-batch2.json",
+      "name": "params_overlap_admin_change",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 7001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи саммари в этом чате на два дня",
+      "expected": "overlapping temporary changes from two users keep both live with newest winning; owner permanent change supersedes holders and is not reverted by old task expiry",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:01 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+          "media_kind": null
+        },
+        {
+          "message_id": 1002,
+          "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 18:02 (UTC+05:00). Срок: 1 час. После окончания срока настройка снова включится.",
+          "media_kind": null
+        },
+        {
+          "message_id": 1003,
+          "text": "Готово: настройка «Модуль саммари включён» включена в этом чате — бессрочно, без автоматического отключения.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, отключи саммари в этом чате на два дня",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:01 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508898,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+                    "directive_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336098.0,
+                    "expires_at": 1797508898.0,
+                    "created_at": 1797336098.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        },
+        {
+          "index": 1,
+          "user_id": 9001,
+          "phrase": "Бот, включи саммари в этом чате на один час",
+          "bot_messages": [
+            {
+              "message_id": 1002,
+              "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 18:02 (UTC+05:00). Срок: 1 час. После окончания срока настройка снова включится.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508898,
+              "has_condition": false
+            },
+            {
+              "directive_id": "md1_b1022aab2324417989dcd3d5919fb069",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": true,
+              "expires_at": 1797339732,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+                    "directive_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336098.0,
+                    "expires_at": 1797508898.0,
+                    "created_at": 1797336098.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  },
+                  {
+                    "holder_id": "md1_b1022aab2324417989dcd3d5919fb069",
+                    "directive_id": "md1_b1022aab2324417989dcd3d5919fb069",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": true,
+                    "starts_at": 1797336132.0,
+                    "expires_at": 1797339732.0,
+                    "created_at": 1797336132.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        },
+        {
+          "index": 2,
+          "user_id": 9001,
+          "phrase": "Бот, включи сводки в этом чате насовсем",
+          "bot_messages": [
+            {
+              "message_id": 1003,
+              "text": "Готово: настройка «Модуль саммари включён» включена в этом чате — бессрочно, без автоматического отключения.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_c4d6b1fcc16a4267948c281606f3b350",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508898,
+              "has_condition": false
+            },
+            {
+              "directive_id": "md1_b1022aab2324417989dcd3d5919fb069",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": true,
+              "expires_at": 1797339732,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {
+              "updated_by": 9001
+            }
+          }
+        }
+      ],
+      "chosen_key": null,
+      "obligation_id": null,
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 14
+    },
+    {
+      "source": "final-batch2.json",
+      "name": "params_restart_scope_revocation",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 7001,
+      "verdict": "PASS",
+      "phrase": "Бот, отключи саммари в этом чате на два дня",
+      "expected": "temporary change survives process-like runner restart; later scope revocation stops it and restores configuration",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, отключи саммари в этом чате на два дня",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_c7cc1b1e3ee74b2dbf88aeb490e7aed0",
+              "owner_user_id": 7001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": 1797508989,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_c7cc1b1e3ee74b2dbf88aeb490e7aed0",
+                    "directive_id": "md1_c7cc1b1e3ee74b2dbf88aeb490e7aed0",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336189.0,
+                    "expires_at": 1797508989.0,
+                    "created_at": 1797336189.0,
+                    "revision": 1,
+                    "owner_user_id": 7001,
+                    "module_id": "summary",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": null,
+      "obligation_id": "md1_c7cc1b1e3ee74b2dbf88aeb490e7aed0",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": null,
+      "checks_count": 18
+    },
+    {
+      "source": "final-batch2.json",
+      "name": "params_kostik_participant",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, выключи свои ответы на сообщения Костика в этом чате на два дня",
+      "expected": "natural PermSOC participant request disables only the Kostik participant rule for 2 days and restores",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Костик включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня — после его окончания настройка снова включится автоматически.\n\nПока она выключена, бот не отвечает на сообщения Костика репликами; остальные персоны работают как обычно.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, выключи свои ответы на сообщения Костика в этом чате на два дня",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Костик включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня — после его окончания настройка снова включится автоматически.\n\nПока она выключена, бот не отвечает на сообщения Костика репликами; остальные персоны работают как обычно.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_32295c170f454d5bade11065cd225d86",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.kostik_enabled",
+              "value": false,
+              "expires_at": 1797509014,
+              "has_condition": false
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_32295c170f454d5bade11065cd225d86",
+                    "directive_id": "md1_32295c170f454d5bade11065cd225d86",
+                    "domain": "override",
+                    "key": "flags.kostik_enabled",
+                    "value": false,
+                    "starts_at": 1797336214.0,
+                    "expires_at": 1797509014.0,
+                    "created_at": 1797336214.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": ""
+                  }
+                ]
+              }
+            },
+            "gates": {
+              "permsoc": true
+            },
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.kostik_enabled",
+      "obligation_id": "md1_32295c170f454d5bade11065cd225d86",
+      "condition": null,
+      "holder_condition": null,
+      "holder_duration_seconds": 172800,
+      "checks_count": 25
+    },
+    {
+      "source": "final-batch2.json",
+      "name": "params_condition_until_slava",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "user_id": 9001,
+      "verdict": "PASS",
+      "phrase": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "expected": "temporary change with event condition becomes durable obligation; unrelated member does not finish it; Slava's message completes and restores",
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик» — после этого она автоматически включится снова.",
+          "media_kind": null
+        }
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, выключи саммари, пока Славик не напишет сообщение",
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик» — после этого она автоматически включится снова.",
+              "media_kind": null
+            }
+          ],
+          "parameter_obligations": [
+            {
+              "directive_id": "md1_76657794abe944dfa76109b6d1123818",
+              "owner_user_id": 9001,
+              "source_kind": "free",
+              "state": "active",
+              "key": "flags.summary_enabled",
+              "value": false,
+              "expires_at": null,
+              "has_condition": true
+            }
+          ],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+              "shop.parameter_overrides": {
+                "v": 1,
+                "status": "active",
+                "holders": [
+                  {
+                    "holder_id": "md1_76657794abe944dfa76109b6d1123818",
+                    "directive_id": "md1_76657794abe944dfa76109b6d1123818",
+                    "domain": "override",
+                    "key": "flags.summary_enabled",
+                    "value": false,
+                    "starts_at": 1797336242.0,
+                    "expires_at": null,
+                    "created_at": 1797336242.0,
+                    "revision": 1,
+                    "owner_user_id": 9001,
+                    "module_id": "",
+                    "source": "managed_directive_parameter",
+                    "order_id": "",
+                    "condition": {
+                      "event": "message",
+                      "kind": "event",
+                      "user_id": 55001
+                    }
+                  }
+                ]
+              }
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "chosen_key": "flags.summary_enabled",
+      "obligation_id": "md1_76657794abe944dfa76109b6d1123818",
+      "condition": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 55001
+      },
+      "holder_condition": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 55001
+      },
+      "holder_duration_seconds": null,
+      "checks_count": 29
+    }
+  ],
+  "note": "Extracted verbatim from final candidate real-model simulation JSON; not screenshots of official Telegram."
+}

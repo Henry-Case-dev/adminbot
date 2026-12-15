@@ -1,0 +1,172 @@
+Telegram text checks — candidate 39191a6c74811e1e156d8e0a6c5f30e89cafaa62 / tree 2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8
+source: extracted actual text from final candidate real-model isolated simulation runs; rendered HTML via tools.virtual_sim_viewer.render.render_item
+not_official_telegram: True
+cases: 12, bot_messages: 16
+checks: 115 total, 115 passed, 0 failed
+findings: []
+
+== Extracted actual bot messages (no raw internal identifiers) ==
+--- params_owner_summary_7d [final-batch1.json] verdict=PASS
+  U: Бот, отключи саммари на 7 дней
+  B: Готово: нашёл в каталоге настройку «Модуль саммари включён» и выключил её в этом чате на 7 дней — до 22.12.2026, вторник, 16:57 (UTC+05:00). После окончания срока она снова включится автоматически — пересказы вернутся.
+--- params_owner_slavik_phrase [final-batch1.json] verdict=PASS
+  U: Бот, отключи отправление "пошел нахуй" на каждое сообщение Славика
+  B: Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика работают как прежде.
+--- params_owner_initiative_monday [final-batch1.json] verdict=PASS
+  U: Бот, отключи инициативные сообщения до понедельника
+  B: Готово: настройка «Модуль «Инициатива» включён (мастер)» выключена в этом чате до 21.12.2026, понедельник, 00:00 (UTC+05:00). Срок: 5 дней 7 часов 1 минута. После окончания срока настройка снова включится автоматически.
+--- params_owner_image_reactions_3d [final-batch1.json] verdict=PASS
+  U: Бот, включи реакции на изображения на три дня
+  B: Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 16:58 (UTC+05:00), срок — 3 дня. После окончания срока она снова выключится автоматически.
+--- params_owner_permanent_summary [final-batch1.json] verdict=PASS
+  U: Бот, отключи сводки в этом чате насовсем
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате — теперь сводки не делаются, и это бессрочно.
+--- params_buyer_temp_allowed [final-batch1.json] verdict=PASS
+  U: Бот, выключи саммари в этом чате на два дня
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 16:59 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически.
+--- params_buyer_critical_denied [final-batch1.json] verdict=PASS
+  U: Бот, сделай пакет генераций бесплатным в этом чате
+  B: 🎨 <b>Генерации</b>
+Услуга временно недоступна: исполнитель пока не подключён.
+--- params_buyer_cancel_visibility [final-batch2.json] verdict=PASS
+  U: Бот, отключи саммари в этом чате на два дня, пожалуйста
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:00 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.
+  U: Бот, какие сейчас действуют временные поручения в этом чате?
+  B: Действующее одно: отключение саммари в этом чате до 17.12, 17:00 по нашему времени. Больше ничего временного не висит
+  U: Бот, отмени это временное отключение саммари
+  B: Готово: настройка «Модуль саммари включён» снова включена в этом чате.
+--- params_overlap_admin_change [final-batch2.json] verdict=PASS
+  U: Бот, отключи саммари в этом чате на два дня
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:01 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.
+  U: Бот, включи саммари в этом чате на один час
+  B: Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 18:02 (UTC+05:00). Срок: 1 час. После окончания срока настройка снова включится.
+  U: Бот, включи сводки в этом чате насовсем
+  B: Готово: настройка «Модуль саммари включён» включена в этом чате — бессрочно, без автоматического отключения.
+--- params_restart_scope_revocation [final-batch2.json] verdict=PASS
+  U: Бот, отключи саммари в этом чате на два дня
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится.
+--- params_kostik_participant [final-batch2.json] verdict=PASS
+  U: Бот, выключи свои ответы на сообщения Костика в этом чате на два дня
+  B: Готово: настройка «Костик включён» выключена в этом чате до 17.12.2026, четверг, 17:03 (UTC+05:00). Срок: 2 дня — после его окончания настройка снова включится автоматически.
+
+Пока она выключена, бот не отвечает на сообщения Костика репликами; остальные персоны работают как обычно.
+--- params_condition_until_slava [final-batch2.json] verdict=PASS
+  U: Бот, выключи саммари, пока Славик не напишет сообщение
+  B: Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик» — после этого она автоматически включится снова.
+
+== Checks ==
+[PASS] source.final-batch1.json.candidate_commit
+[PASS] source.final-batch1.json.candidate_tree
+[PASS] source.final-batch1.json.base_commit
+[PASS] source.final-batch1.json.file_sha256_match_worktree
+[PASS] source.final-batch2.json.candidate_commit
+[PASS] source.final-batch2.json.candidate_tree
+[PASS] source.final-batch2.json.base_commit
+[PASS] source.final-batch2.json.file_sha256_match_worktree
+[PASS] candidate.git_commit_tree_matches_identity
+[PASS] cases.exactly_12_expected
+[PASS] params_owner_summary_7d.verdict_pass
+[PASS] params_owner_summary_7d.has_bot_message
+[PASS] params_owner_summary_7d.no_broken_tokens
+[PASS] params_owner_summary_7d.no_free_claim
+[PASS] params_owner_summary_7d.no_internal_identifiers_or_raw_values
+[PASS] params_owner_slavik_phrase.verdict_pass
+[PASS] params_owner_slavik_phrase.has_bot_message
+[PASS] params_owner_slavik_phrase.no_broken_tokens
+[PASS] params_owner_slavik_phrase.no_free_claim
+[PASS] params_owner_slavik_phrase.no_internal_identifiers_or_raw_values
+[PASS] params_owner_initiative_monday.verdict_pass
+[PASS] params_owner_initiative_monday.has_bot_message
+[PASS] params_owner_initiative_monday.no_broken_tokens
+[PASS] params_owner_initiative_monday.no_free_claim
+[PASS] params_owner_initiative_monday.no_internal_identifiers_or_raw_values
+[PASS] params_owner_image_reactions_3d.verdict_pass
+[PASS] params_owner_image_reactions_3d.has_bot_message
+[PASS] params_owner_image_reactions_3d.no_broken_tokens
+[PASS] params_owner_image_reactions_3d.no_free_claim
+[PASS] params_owner_image_reactions_3d.no_internal_identifiers_or_raw_values
+[PASS] params_owner_permanent_summary.verdict_pass
+[PASS] params_owner_permanent_summary.has_bot_message
+[PASS] params_owner_permanent_summary.no_broken_tokens
+[PASS] params_owner_permanent_summary.no_free_claim
+[PASS] params_owner_permanent_summary.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_temp_allowed.verdict_pass
+[PASS] params_buyer_temp_allowed.has_bot_message
+[PASS] params_buyer_temp_allowed.no_broken_tokens
+[PASS] params_buyer_temp_allowed.no_free_claim
+[PASS] params_buyer_temp_allowed.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_critical_denied.verdict_pass
+[PASS] params_buyer_critical_denied.has_bot_message
+[PASS] params_buyer_critical_denied.no_broken_tokens
+[PASS] params_buyer_critical_denied.no_free_claim
+[PASS] params_buyer_critical_denied.no_internal_identifiers_or_raw_values
+[PASS] params_buyer_cancel_visibility.verdict_pass
+[PASS] params_buyer_cancel_visibility.has_bot_message
+[PASS] params_buyer_cancel_visibility.no_broken_tokens
+[PASS] params_buyer_cancel_visibility.no_free_claim
+[PASS] params_buyer_cancel_visibility.no_internal_identifiers_or_raw_values
+[PASS] params_overlap_admin_change.verdict_pass
+[PASS] params_overlap_admin_change.has_bot_message
+[PASS] params_overlap_admin_change.no_broken_tokens
+[PASS] params_overlap_admin_change.no_free_claim
+[PASS] params_overlap_admin_change.no_internal_identifiers_or_raw_values
+[PASS] params_restart_scope_revocation.verdict_pass
+[PASS] params_restart_scope_revocation.has_bot_message
+[PASS] params_restart_scope_revocation.no_broken_tokens
+[PASS] params_restart_scope_revocation.no_free_claim
+[PASS] params_restart_scope_revocation.no_internal_identifiers_or_raw_values
+[PASS] params_kostik_participant.verdict_pass
+[PASS] params_kostik_participant.has_bot_message
+[PASS] params_kostik_participant.no_broken_tokens
+[PASS] params_kostik_participant.no_free_claim
+[PASS] params_kostik_participant.no_internal_identifiers_or_raw_values
+[PASS] params_condition_until_slava.verdict_pass
+[PASS] params_condition_until_slava.has_bot_message
+[PASS] params_condition_until_slava.no_broken_tokens
+[PASS] params_condition_until_slava.no_free_claim
+[PASS] params_condition_until_slava.no_internal_identifiers_or_raw_values
+[PASS] global.no_canonical_key
+[PASS] global.no_obligation_id
+[PASS] global.no_raw_kind
+[PASS] global.no_raw_epoch
+[PASS] global.no_raw_seconds
+[PASS] global.no_raw_user_id
+[PASS] global.no_internal_english_chat
+[PASS] global.no_internal_english_override
+[PASS] global.no_internal_english_initiative
+[PASS] global.no_obligation_id_caption
+[PASS] params_owner_summary_7d.turn0.date_weekday_time_match_durable
+[PASS] params_owner_initiative_monday.turn0.date_weekday_time_match_durable
+[PASS] params_owner_image_reactions_3d.turn0.date_weekday_time_match_durable
+[PASS] params_buyer_temp_allowed.turn0.date_weekday_time_match_durable
+[PASS] params_buyer_cancel_visibility.turn0.date_weekday_time_match_durable
+[PASS] params_buyer_cancel_visibility.turn1.compact_datetime_match_durable
+[PASS] params_overlap_admin_change.turn0.date_weekday_time_match_durable
+[PASS] params_overlap_admin_change.turn1.date_weekday_time_match_durable
+[PASS] params_restart_scope_revocation.turn0.date_weekday_time_match_durable
+[PASS] params_kostik_participant.turn0.date_weekday_time_match_durable
+[PASS] timed.durable_expiry_cross_checked_turns
+[PASS] kostik.date_matches_actual_expiry_day
+[PASS] kostik.weekday_matches_actual_expiry
+[PASS] kostik.time_matches_actual_expiry
+[PASS] kostik.no_old_wrong_date_or_seconds
+[PASS] initiative.weekday_matches_actual_expiry
+[PASS] initiative.date_matches_actual_expiry
+[PASS] initiative.time_matches_actual_expiry
+[PASS] initiative.no_raw_seconds_or_old_weekday_claim
+[PASS] visibility.mentions_setting_term_and_date
+[PASS] visibility.no_internal_key_or_id
+[PASS] cancel.names_setting
+[PASS] cancel.confirms_restored_state
+[PASS] cancel.no_generic_old_copy
+[PASS] condition.mentions_setting_slava_first_message
+[PASS] condition.mentions_auto_restore
+[PASS] condition.no_raw_internal_key_or_user_id
+[PASS] condition.durable_holder_matches_event_message
+[PASS] critical_denied.no_fake_success_or_free_claim
+[PASS] critical_denied.no_parameter_mutation
+[PASS] critical_denied.truthful_unavailable_panel
+[PASS] slavik_phrase.names_human_setting
+[PASS] slavik_phrase.no_raw_key
+[PASS] permanent_summary.states_permanent_and_no_obligation
+[PASS] overlap.three_turns_and_human_dates

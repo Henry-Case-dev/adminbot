@@ -1,0 +1,46 @@
+# SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL commands (executed 2026-12-15 UTC)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL-FINAL
+# Branch: evidence/shop-universal-params-visual-final
+# Executed worktree HEAD: a6f4b0f2d9256767c24f332bb3d8ec6ff0a5c519 (tree d904c6754ee6efd98600d73b24b2459717676b19)
+# Product candidate: 39191a6c74811e1e156d8e0a6c5f30e89cafaa62 (tree 2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8)
+# Base: 696d182f13dce7a87554431ad029bcf3511f70ce
+# Python for stand/Playwright/text scripts: /scratch/oc-abvenv312/bin/python
+
+# 0) Verify product/test code identical to candidate 39191a6c:
+git diff --name-only 39191a6c74811e1e156d8e0a6c5f30e89cafaa62 HEAD -- services web handlers config scripts tests
+# -> empty (product/test code identical to candidate)
+
+# 1) Extract actual final-candidate real-model Telegram messages, verify commit/tree + 26 file hashes per batch,
+#    run independent copy/truthfulness/leak checks, render exact messages via existing tools.virtual_sim_viewer.render:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual-final/scripts/render_telegram_html.py \
+  --worktree . --out evidence/shop-universal-params-visual-final \
+  --html /tmp/opencode/telegram-render-final.html
+# -> 115/115 checks passed, 12 cases, 16 bot messages, findings []
+
+# 2) Launch isolated local Web/Mini App stand and capture Playwright Chromium checks at
+#    1280x900, 390x844, 320x640 (real web app/app.js/templates/routers/SQLite;
+#    only external Telegram/Stars/chat_params/bot_settings/L1 boundaries simulated;
+#    stand-only /__visual__ endpoints call real product set_parameter/obligations/current_state paths):
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual-final/scripts/run_playwright_checks.py \
+  --worktree . --out evidence/shop-universal-params-visual-final --port 47993 \
+  --stand-root /tmp/opencode/shop-params-pw-final
+# -> 109/109 checks passed, 31 screenshots, page_errors=[], 35 unrelated console error entries
+
+# 3) Independent MCP Browser Use (own Chromium via browser_exec, not Playwright),
+#    separate fresh stand on port 47994:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual-final/scripts/launch_stand.py \
+  --worktree . --root /tmp/opencode/shop-params-bu-final --port 47994
+#    (raw/telegram-render-all.html copied to <stand-root>/telegram-render.html)
+#    browser_exec phase "empty" with GLOBALS BASE/OUT/INIT_OWNER/CHAT_ID/PHASE and
+#    exec(compile(open(scripts/browseruse_checks.py).read(), ...)) -> 70/70 checks, 20 PNG
+#    Seed two real temporary parameter obligations through stand-only route calling real
+#    ToolRouter.dispatch("set_parameter"): timed duration_seconds=172800 and condition
+#    ends_when={"user_id":55001}.
+#    browser_exec phase "active" -> 96/96 cumulative checks, 26 PNG
+#    browser_exec phase "cancel" -> 99/99 cumulative checks, 27 PNG
+#    Own Browser Use tabs were closed after the run.
+
+# 4) Temporary stands killed and /tmp/opencode scratch removed after compact evidence was saved.
+
+# 5) Checksums:
+cd evidence/shop-universal-params-visual-final && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS

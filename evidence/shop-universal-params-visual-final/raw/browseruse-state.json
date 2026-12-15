@@ -1,0 +1,1744 @@
+{
+  "checks": [
+    {
+      "check": "auth.boot_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "obligations.before_seed.empty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.1280x900.row_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.1280x900.title_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.1280x900.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.1280x900.no_raw_key_as_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.1280x900.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.present_without_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.present_after_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.no_raw_key_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.no_empty_owner_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.no_empty_status_when_results",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.empty_search_accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.1280x900.empty_search_hides_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.1280x900.state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.390x844.row_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.390x844.title_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.390x844.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.390x844.no_raw_key_as_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.390x844.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.present_without_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.present_after_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.no_raw_key_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.no_empty_owner_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.no_empty_status_when_results",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.empty_search_accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.390x844.empty_search_hides_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.390x844.state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.320x640.row_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.320x640.title_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.320x640.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.320x640.no_raw_key_as_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task_scope.320x640.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.present_without_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.present_after_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.description_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.no_raw_key_primary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.no_clipping_or_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.no_empty_owner_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.no_empty_status_when_results",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.empty_search_accessible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "settings_permsoc.320x640.empty_search_hides_shells",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.320x640.state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active_empty.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.owner_kostik_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.owner_kostik_persists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.owner_kostik_restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.card_bool_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.card_bool_persists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "toggles.card_bool_restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.rendered_fixed_copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.no_old_defects_or_leaks",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.390.rendered_fixed_copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.390.no_old_defects_or_leaks",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp.compact_no_admin_catalog",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "obligations.active.human_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "obligations.active.render_block",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.two_cards",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.no_raw_kind",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.human_target_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.timed_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.condition_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.1280x900.schedule_line_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.two_cards",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.no_raw_kind",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.human_target_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.timed_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.condition_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.390x844.schedule_line_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.two_cards",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.no_raw_kind",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.human_target_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.timed_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.condition_recurrence_and_end",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "active.320x640.schedule_line_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.rendered_fixed_copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.no_old_defects_or_leaks",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "telegram.1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "cancel.empty_after_ui_cancel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "obligations.cancelled.history_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "cancel.holders_removed_base_intact",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "findings": [],
+  "screenshots": [
+    "png/browseruse-1280-task-scope-param.png",
+    "png/browseruse-1280-settings-permsoc-nosearch.png",
+    "png/browseruse-1280-settings-permsoc-search.png",
+    "png/browseruse-1280-settings-permsoc-empty-search.png",
+    "png/browseruse-1280-active-actions-empty.png",
+    "png/browseruse-390-task-scope-param.png",
+    "png/browseruse-390-settings-permsoc-nosearch.png",
+    "png/browseruse-390-settings-permsoc-search.png",
+    "png/browseruse-390-settings-permsoc-empty-search.png",
+    "png/browseruse-390-active-actions-empty.png",
+    "png/browseruse-320-task-scope-param.png",
+    "png/browseruse-320-settings-permsoc-nosearch.png",
+    "png/browseruse-320-settings-permsoc-search.png",
+    "png/browseruse-320-settings-permsoc-empty-search.png",
+    "png/browseruse-320-active-actions-empty.png",
+    "png/browseruse-1280-telegram-render.png",
+    "png/browseruse-1280-telegram-condition.png",
+    "png/browseruse-1280-telegram-cancel-visibility.png",
+    "png/browseruse-390-telegram-render.png",
+    "png/browseruse-390-miniapp-storefront.png",
+    "png/browseruse-1280-active-actions.png",
+    "png/browseruse-1280-active-actions-cards.png",
+    "png/browseruse-390-active-actions.png",
+    "png/browseruse-390-active-actions-cards.png",
+    "png/browseruse-320-active-actions.png",
+    "png/browseruse-320-active-actions-cards.png",
+    "png/browseruse-1280-active-actions-after-cancel.png"
+  ],
+  "observations": {
+    "obligations.before_seed": {
+      "ok": true,
+      "now": 1797337771,
+      "list_note": "",
+      "entries": [],
+      "active_source": "ok",
+      "active": [],
+      "render_block": "",
+      "summary": {
+        "chat_id": -1005778012842,
+        "now": 1797337771,
+        "effects": [],
+        "votes": [],
+        "obligations": [],
+        "personality": null,
+        "personality_participant": null,
+        "services": [],
+        "pending_execution": [],
+        "sources": {
+          "effects": "ok",
+          "votes": "ok",
+          "obligations": "ok",
+          "services": "ok",
+          "pending_execution": "ok"
+        }
+      },
+      "history_source": "ok",
+      "history": []
+    },
+    "task_scope.1280x900": {
+      "present": true,
+      "row": {
+        "present": true,
+        "text": "Славик: ответ «пошёл нахуй» Функции PERMsoc: рубильники Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся. Наследуется Разрешить Запретить Наследуется Разрешить Запретить",
+        "titleText": "Славик: ответ «пошёл нахуй»",
+        "subs": [
+          "Функции PERMsoc: рубильники",
+          "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+        ],
+        "left": 270,
+        "right": 996,
+        "rowOverflow": 0,
+        "nameOverflow": 0,
+        "clippedSelects": []
+      },
+      "docOverflow": -15,
+      "scopeOverflow": 0
+    },
+    "settings_permsoc.1280x900": {
+      "before": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": false,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 232,
+          "right": 1249,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": -15,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "before_expanded": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 232,
+          "right": 1249,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": -15,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "after": {
+        "hasSearch": true,
+        "searchValue": "пошёл",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 1,
+            "hasCatchall": true
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 232,
+          "right": 1249,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": -15,
+        "tail": "Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить PERMSOC · ТОЛЬКО ЭТОТ ЧАТ ID  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF  Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+      }
+    },
+    "settings_permsoc_empty.1280x900": {
+      "hasSearch": true,
+      "searchValue": "нет-совпадений-zzz",
+      "titlePresent": false,
+      "rawKeyPresent": false,
+      "empty": {
+        "present": true,
+        "role": "status",
+        "ariaLive": "polite",
+        "text": "Ничего не найдено по запросу «нет-совпадений-zzz»."
+      },
+      "groups": [],
+      "catchall": {
+        "present": false
+      },
+      "docOverflow": 0,
+      "tail": "  Статус  Справка  Модули  ИИ  Память  Аналитика  Доступы  PERMsoc PERMsoc Т Тестовая (isolated params visual stand) ЧАТ ▾ ID U U5885953495 admin Поиск Ctrl K Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить Ничего не найдено по запросу «нет-совпадений-zzz». PERMSOC · ТОЛЬКО ЭТОТ ЧАТ ID  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF"
+    },
+    "active_empty.1280x900": {
+      "open": true,
+      "cards": [],
+      "emptyText": "Активных управляемых действий нет.",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "task_scope.390x844": {
+      "present": true,
+      "row": {
+        "present": true,
+        "text": "Славик: ответ «пошёл нахуй» Функции PERMsoc: рубильники Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся. Наследуется Разрешить Запретить Наследуется Разрешить Запретить",
+        "titleText": "Славик: ответ «пошёл нахуй»",
+        "subs": [
+          "Функции PERMsoc: рубильники",
+          "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+        ],
+        "left": 17,
+        "right": 373,
+        "rowOverflow": 0,
+        "nameOverflow": 0,
+        "clippedSelects": []
+      },
+      "docOverflow": 0,
+      "scopeOverflow": 0
+    },
+    "settings_permsoc.390x844": {
+      "before": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": false,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 382,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "before_expanded": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 382,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "after": {
+        "hasSearch": true,
+        "searchValue": "пошёл",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 1,
+            "hasCatchall": true
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 382,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "in Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить PERMSOC · ТОЛЬКО ЭТОТ ЧАТ  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF  Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+      }
+    },
+    "settings_permsoc_empty.390x844": {
+      "hasSearch": true,
+      "searchValue": "нет-совпадений-zzz",
+      "titlePresent": false,
+      "rawKeyPresent": false,
+      "empty": {
+        "present": true,
+        "role": "status",
+        "ariaLive": "polite",
+        "text": "Ничего не найдено по запросу «нет-совпадений-zzz»."
+      },
+      "groups": [],
+      "catchall": {
+        "present": false
+      },
+      "docOverflow": 0,
+      "tail": "PERMsoc Тестовая (isolated params visual stand) ЧАТ ▾ U admin Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить Ничего не найдено по запросу «нет-совпадений-zzz». PERMSOC · ТОЛЬКО ЭТОТ ЧАТ  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF"
+    },
+    "active_empty.390x844": {
+      "open": true,
+      "cards": [],
+      "emptyText": "Активных управляемых действий нет.",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "task_scope.320x640": {
+      "present": true,
+      "row": {
+        "present": true,
+        "text": "Славик: ответ «пошёл нахуй» Функции PERMsoc: рубильники Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся. Наследуется Разрешить Запретить Наследуется Разрешить Запретить",
+        "titleText": "Славик: ответ «пошёл нахуй»",
+        "subs": [
+          "Функции PERMsoc: рубильники",
+          "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+        ],
+        "left": 17,
+        "right": 303,
+        "rowOverflow": 0,
+        "nameOverflow": 0,
+        "clippedSelects": []
+      },
+      "docOverflow": 0,
+      "scopeOverflow": 0
+    },
+    "settings_permsoc.320x640": {
+      "before": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": false,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 312,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "before_expanded": {
+        "hasSearch": true,
+        "searchValue": "",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 16,
+            "hasCatchall": true
+          },
+          {
+            "id": "kostik",
+            "cards": 3,
+            "hasCatchall": false
+          },
+          {
+            "id": "olya",
+            "cards": 11,
+            "hasCatchall": false
+          },
+          {
+            "id": "mimic",
+            "cards": 6,
+            "hasCatchall": false
+          },
+          {
+            "id": "reactions",
+            "cards": 13,
+            "hasCatchall": false
+          },
+          {
+            "id": "schedule",
+            "cards": 10,
+            "hasCatchall": false
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. ОСНОВНОЕ  Источник: заводское значение (наследование) Telegram ID Славика reactions.slavik_user_id копировать Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек. КОНТЕНТ  Источник: заводское значение (наследование) ID relay-канала dead page reactions.dead_page_relay_channel_id копировать Куда бот пересылает посты dead page.  Источник: заводское значение (наследование) ID канала-источника dead page reactions.dead_page_source_channel_id копировать Числовой ID канала-источника. Меняется, если пересоздали канал.  Источник: заводское значение (наследование) Канал-источник dead page (@d_pages) reactions.dead_page_source_channel_username",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 312,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "а. Больше — реже приветствия. ч  Источник: заводское значение (наследование) Кулдаун danger-медиа, сек limits.danger_cooldown копировать Пауза между danger-медиа. Больше — реже опасные реакции.  Источник: заводское значение (наследование) Кулдаун selfdev, сек limits.selfdev_cooldown копировать Пауза между ответами на «саморазвитие». Больше — реже реакции.  Источник: заводское значение (наследование) Кулдаун work, сек limits.work_cooldown копировать Пауза между ответами на «устал» и подобные. Больше — реже реакции.  Источник: заводское значение (наследование) Общий кулдаун common-медиа, сек limits.common_cooldown копировать Общая пауза между любыми медиа-реакциями. Больше — бот спокойнее."
+      },
+      "after": {
+        "hasSearch": true,
+        "searchValue": "пошёл",
+        "titlePresent": true,
+        "rawKeyPresent": true,
+        "empty": {
+          "present": false
+        },
+        "groups": [
+          {
+            "id": "slavik",
+            "cards": 1,
+            "hasCatchall": true
+          }
+        ],
+        "catchall": {
+          "present": true,
+          "titleText": "Славик: ответ «пошёл нахуй»",
+          "titleContainsRawKey": false,
+          "cardText": " Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+          "cardHasDescription": true,
+          "cardHasRawKey": true,
+          "groupId": "slavik",
+          "left": 8,
+          "right": 312,
+          "cardOverflow": 0,
+          "titleOverflow": 0,
+          "allInViewport": true
+        },
+        "docOverflow": 0,
+        "tail": "in Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить PERMSOC · ТОЛЬКО ЭТОТ ЧАТ  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF  Славик Фото, гифки, посты из старого канала и передразнивания Славика. чат  ↪ Глобальное Источник: настройки чата Славик: ответ «пошёл нахуй» flags.slavik_catchall_enabled копировать Что это? Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся."
+      }
+    },
+    "settings_permsoc_empty.320x640": {
+      "hasSearch": true,
+      "searchValue": "нет-совпадений-zzz",
+      "titlePresent": false,
+      "rawKeyPresent": false,
+      "empty": {
+        "present": true,
+        "role": "status",
+        "ariaLive": "polite",
+        "text": "Ничего не найдено по запросу «нет-совпадений-zzz»."
+      },
+      "groups": [],
+      "catchall": {
+        "present": false
+      },
+      "docOverflow": 0,
+      "tail": "PERMsoc Тестовая (isolated params visual stand) ЧАТ U admin Части модулей — отдельные страницы: Настраивается в «Характер» → ✕ Очистить Ничего не найдено по запросу «нет-совпадений-zzz». PERMSOC · ТОЛЬКО ЭТОТ ЧАТ  Мастер PERMsoc Глобальный рубильник плагина персонажей (Славик, Костик, Оля, Мимикрия, Лёха). «Общие реакции» и «Расписания» им не управляются. slavik под-флаг ON kostik под-флаг ON alan derived (master) olya под-флаг ON mimic под-флаг OFF"
+    },
+    "active_empty.320x640": {
+      "open": true,
+      "cards": [],
+      "emptyText": "Активных управляемых действий нет.",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "owner_toggle_initial": {
+      "present": true,
+      "checked": true,
+      "disabled": false
+    },
+    "owner_toggle_after": {
+      "before": true,
+      "after_ui": false,
+      "override": false
+    },
+    "card_toggle_initial": {
+      "present": true,
+      "checked": true,
+      "disabled": false
+    },
+    "card_toggle_after": {
+      "key": "flags.olya_caption_enabled",
+      "before": true,
+      "after_ui": false,
+      "override": false
+    },
+    "telegram.1280": {
+      "sections": 12,
+      "simBanner": true,
+      "monday": true,
+      "kostik": true,
+      "condition": true,
+      "cancel": true,
+      "oldWrongDate": false,
+      "rawKey": false,
+      "rawUserId": false,
+      "oldCancel": false,
+      "rawSeconds": false,
+      "overflow": -15,
+      "sample": "SHOP-UNIVERSAL-PARAMS-01 — фактические ответы бота (кандидат 39191a6c)\nСИМУЛЯЦИЯ · не реальный Telegram\nТолько эта машина\n\nТекст извлечён из реальных модельных прогонов изолированного виртуального чата; HTML отрендерен существующим локальным просмотрщиком tools.virtual_sim_viewer.render. Сообщения в настоящий Telegram не отправлялись.\n\nИсточники: evidence/shop-universal-params-01/real-model/final-batch1.json sha256=3b3222aaf2bc98f4…, evidence/shop-universal-params-01/real-model/final-batch2.json sha256=91fef7fd0f7dba1d…\n\nЭто виртуальный чат: реплики взяты из JSON-записи прогона и показаны здес"
+    },
+    "telegram.390": {
+      "sections": 12,
+      "simBanner": true,
+      "monday": true,
+      "kostik": true,
+      "condition": true,
+      "cancel": true,
+      "oldWrongDate": false,
+      "rawKey": false,
+      "rawUserId": false,
+      "oldCancel": false,
+      "rawSeconds": false,
+      "overflow": 0,
+      "sample": "SHOP-UNIVERSAL-PARAMS-01 — фактические ответы бота (кандидат 39191a6c)\nСИМУЛЯЦИЯ · не реальный Telegram\nТолько эта машина\n\nТекст извлечён из реальных модельных прогонов изолированного виртуального чата; HTML отрендерен существующим локальным просмотрщиком tools.virtual_sim_viewer.render. Сообщения в настоящий Telegram не отправлялись.\n\nИсточники: evidence/shop-universal-params-01/real-model/final-batch1.json sha256=3b3222aaf2bc98f4…, evidence/shop-universal-params-01/real-model/final-batch2.json sha256=91fef7fd0f7dba1d…\n\nЭто виртуальный чат: реплики взяты из JSON-записи прогона и показаны здес"
+    },
+    "miniapp.390": {
+      "text": "ЧАТ ДЛЯ ПОКУПОК Выберите чат Тестовая (isolated params visual stand) Личные сообщения Магазин Возможности бота Доступно Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 10 ★ Для вас бесплатно  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. Бесплатно  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 25 ★ Для вас бесплатно Мут — По тарифам Бан — По тарифам Удаление новых сообщений — По тарифам Запрет медиа — По тарифам  Личность через голосование Предложи новую личность бота, конфа проголосует. 25 ★ Для вас бесплатно  Сменить аватар Смени фотографию профиля бота на выбран",
+      "admin": false,
+      "search": false,
+      "overflow": 0
+    },
+    "obligations.active": {
+      "ok": true,
+      "now": 1797337850,
+      "list_note": "",
+      "entries": [
+        {
+          "directive_id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "obligation_id": "ob1_68e179b54fbd01e5e7902808b7b2c317",
+          "source_kind": "free",
+          "kind": "obligation",
+          "kind_label": "Бесплатное поручение",
+          "title": "Бесплатное поручение",
+          "owner_user_id": 7001,
+          "buyer_user_id": 7001,
+          "chat_id": -1005778012842,
+          "scope_key": "chat:-1005778012842",
+          "scope_label": "чат -1005778012842",
+          "state": "active",
+          "state_label": "активно",
+          "live": true,
+          "attention": false,
+          "generation": 2,
+          "revision": 1,
+          "terms_version": 0,
+          "plan_hash": "",
+          "target_label": "настройка «Модуль саммари включён»",
+          "description": "временная настройка саммари",
+          "summary": "временная настройка саммари",
+          "source_text": "временная настройка саммари",
+          "original_request": "временная настройка саммари",
+          "created_ts": 1797337848,
+          "created_at": 1797337848,
+          "created_label": "15.12.2026 12:30 UTC",
+          "updated_ts": 1797337848,
+          "updated_label": "15.12.2026 12:30 UTC",
+          "end_ts": 1797510648,
+          "end_label": "17.12.2026 12:30 UTC",
+          "indefinite": false,
+          "next_run_ts": 1797510648,
+          "next_run_at": 1797510648,
+          "next_run_label": "17.12.2026 12:30 UTC",
+          "recurrence_label": "однократно",
+          "run_count": 1,
+          "can_cancel": true,
+          "cancellable": true,
+          "cancel_kind": "directive",
+          "can_pause": true,
+          "can_resume": false,
+          "actions": [
+            {
+              "key": "cancel",
+              "label": "Отменить",
+              "enabled": true
+            },
+            {
+              "key": "pause",
+              "label": "Пауза",
+              "enabled": true
+            },
+            {
+              "key": "resume",
+              "label": "Продолжить",
+              "enabled": false
+            }
+          ],
+          "schedule": {
+            "trigger": {
+              "at": 1797337848,
+              "kind": "at"
+            },
+            "recurrence_label": "однократно",
+            "next_run_ts": 1797510648,
+            "next_run_label": "17.12.2026 12:30 UTC",
+            "starts_at": null
+          },
+          "plan": [
+            {
+              "action": "parameter",
+              "domain": "override",
+              "key": "flags.summary_enabled",
+              "parameter_scope": "chat",
+              "value": false
+            }
+          ],
+          "steps": [
+            {
+              "action": "parameter",
+              "domain": "override",
+              "key": "flags.summary_enabled",
+              "parameter_scope": "chat",
+              "value": false
+            }
+          ],
+          "conditions": {},
+          "limits": {},
+          "targets": {
+            "kind": "parameter_override",
+            "module_id": "",
+            "parameter_domain": "override",
+            "parameter_key": "flags.summary_enabled",
+            "parameter_scope": "chat"
+          },
+          "order_id": "",
+          "session_id": "",
+          "intent_id": "",
+          "grant_id": "",
+          "last_error": "",
+          "effect_state": "none",
+          "reconcile_state": "none",
+          "last_reconciled_ts": null,
+          "last_reconciled_label": "",
+          "executions": [],
+          "events": [],
+          "interventions": [],
+          "payment": {},
+          "refund": {},
+          "vote": null,
+          "checked_at": 1797337850,
+          "checked_label": "15.12.2026 12:30 UTC",
+          "technical": {
+            "directive_id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+            "obligation_id": "ob1_68e179b54fbd01e5e7902808b7b2c317",
+            "generation": 2,
+            "revision": 1,
+            "terms_version": 0,
+            "plan_hash": "",
+            "order_id": "",
+            "session_id": "",
+            "intent_id": "",
+            "grant_id": "",
+            "scope_key": "chat:-1005778012842",
+            "trigger": {
+              "at": 1797337848,
+              "kind": "at"
+            },
+            "steps": [
+              {
+                "action": "parameter",
+                "domain": "override",
+                "key": "flags.summary_enabled",
+                "parameter_scope": "chat",
+                "value": false
+              }
+            ],
+            "limits": {},
+            "targets": {
+              "kind": "parameter_override",
+              "module_id": "",
+              "parameter_domain": "override",
+              "parameter_key": "flags.summary_enabled",
+              "parameter_scope": "chat"
+            },
+            "effect_state": "none",
+            "reconcile_state": "none",
+            "last_reconciled_at": null
+          }
+        },
+        {
+          "directive_id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "obligation_id": "ob1_20ab915e134c9b3cb4e0d44274e3722f",
+          "source_kind": "free",
+          "kind": "obligation",
+          "kind_label": "Бесплатное поручение",
+          "title": "Бесплатное поручение",
+          "owner_user_id": 7001,
+          "buyer_user_id": 7001,
+          "chat_id": -1005778012842,
+          "scope_key": "chat:-1005778012842",
+          "scope_label": "чат -1005778012842",
+          "state": "active",
+          "state_label": "активно",
+          "live": true,
+          "attention": false,
+          "generation": 2,
+          "revision": 1,
+          "terms_version": 0,
+          "plan_hash": "",
+          "target_label": "настройка «Модуль саммари включён»",
+          "description": "временная настройка саммари",
+          "summary": "временная настройка саммари",
+          "source_text": "временная настройка саммари",
+          "original_request": "временная настройка саммари",
+          "created_ts": 1797337848,
+          "created_at": 1797337848,
+          "created_label": "15.12.2026 12:30 UTC",
+          "updated_ts": 1797337848,
+          "updated_label": "15.12.2026 12:30 UTC",
+          "end_ts": null,
+          "end_label": "до выполнения условия",
+          "indefinite": false,
+          "next_run_ts": null,
+          "next_run_at": null,
+          "next_run_label": "",
+          "recurrence_label": "по условию",
+          "run_count": 1,
+          "can_cancel": true,
+          "cancellable": true,
+          "cancel_kind": "directive",
+          "can_pause": true,
+          "can_resume": false,
+          "actions": [
+            {
+              "key": "cancel",
+              "label": "Отменить",
+              "enabled": true
+            },
+            {
+              "key": "pause",
+              "label": "Пауза",
+              "enabled": true
+            },
+            {
+              "key": "resume",
+              "label": "Продолжить",
+              "enabled": false
+            }
+          ],
+          "schedule": {
+            "trigger": {
+              "at": 1797337848,
+              "condition": {
+                "event": "message",
+                "kind": "event",
+                "user_id": 55001
+              },
+              "kind": "at"
+            },
+            "recurrence_label": "по условию",
+            "next_run_ts": null,
+            "next_run_label": "",
+            "starts_at": null
+          },
+          "plan": [
+            {
+              "action": "parameter",
+              "domain": "override",
+              "key": "flags.summary_enabled",
+              "parameter_scope": "chat",
+              "value": false
+            }
+          ],
+          "steps": [
+            {
+              "action": "parameter",
+              "domain": "override",
+              "key": "flags.summary_enabled",
+              "parameter_scope": "chat",
+              "value": false
+            }
+          ],
+          "conditions": {},
+          "limits": {},
+          "targets": {
+            "condition": {
+              "event": "message",
+              "kind": "event",
+              "user_id": 55001
+            },
+            "kind": "parameter_override",
+            "module_id": "",
+            "parameter_domain": "override",
+            "parameter_key": "flags.summary_enabled",
+            "parameter_scope": "chat"
+          },
+          "order_id": "",
+          "session_id": "",
+          "intent_id": "",
+          "grant_id": "",
+          "last_error": "",
+          "effect_state": "none",
+          "reconcile_state": "none",
+          "last_reconciled_ts": null,
+          "last_reconciled_label": "",
+          "executions": [],
+          "events": [],
+          "interventions": [],
+          "payment": {},
+          "refund": {},
+          "vote": null,
+          "checked_at": 1797337850,
+          "checked_label": "15.12.2026 12:30 UTC",
+          "technical": {
+            "directive_id": "md1_91874dc9caac4535bfdbae094a59ae71",
+            "obligation_id": "ob1_20ab915e134c9b3cb4e0d44274e3722f",
+            "generation": 2,
+            "revision": 1,
+            "terms_version": 0,
+            "plan_hash": "",
+            "order_id": "",
+            "session_id": "",
+            "intent_id": "",
+            "grant_id": "",
+            "scope_key": "chat:-1005778012842",
+            "trigger": {
+              "at": 1797337848,
+              "condition": {
+                "event": "message",
+                "kind": "event",
+                "user_id": 55001
+              },
+              "kind": "at"
+            },
+            "steps": [
+              {
+                "action": "parameter",
+                "domain": "override",
+                "key": "flags.summary_enabled",
+                "parameter_scope": "chat",
+                "value": false
+              }
+            ],
+            "limits": {},
+            "targets": {
+              "condition": {
+                "event": "message",
+                "kind": "event",
+                "user_id": 55001
+              },
+              "kind": "parameter_override",
+              "module_id": "",
+              "parameter_domain": "override",
+              "parameter_key": "flags.summary_enabled",
+              "parameter_scope": "chat"
+            },
+            "effect_state": "none",
+            "reconcile_state": "none",
+            "last_reconciled_at": null
+          }
+        }
+      ],
+      "active_source": "ok",
+      "active": [
+        {
+          "directive_id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "label": "Бесплатное поручение",
+          "description": "временная настройка саммари",
+          "target": "настройка «Модуль саммари включён»",
+          "state": "активно",
+          "recurrence": "однократно",
+          "next_run_ts": 1797510648,
+          "next_run_clock": "17.12 12:30 UTC",
+          "indefinite": false,
+          "expires_at": 1797510648,
+          "remaining_seconds": 172798,
+          "remaining_label": "1 дн 23 ч",
+          "end_label": "до 17.12 12:30 UTC",
+          "end_clock": "17.12 12:30 UTC"
+        },
+        {
+          "directive_id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "label": "Бесплатное поручение",
+          "description": "временная настройка саммари",
+          "target": "настройка «Модуль саммари включён»",
+          "state": "активно",
+          "recurrence": "по условию",
+          "next_run_ts": null,
+          "next_run_clock": "",
+          "indefinite": false,
+          "expires_at": null,
+          "remaining_seconds": null,
+          "remaining_label": "",
+          "end_label": "до выполнения условия",
+          "end_clock": ""
+        }
+      ],
+      "render_block": "Действующие поручения: «временная настройка саммари» (цель: настройка «Модуль саммари включён») (однократно, следующее 17.12 12:30 UTC) — до 17.12 12:30 UTC (осталось 1 дн 23 ч); «временная настройка саммари» (цель: настройка «Модуль саммари включён») (по условию) — до выполнения условия",
+      "summary": {
+        "chat_id": -1005778012842,
+        "now": 1797337850,
+        "effects": [],
+        "votes": [],
+        "obligations": [
+          {
+            "directive_id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+            "label": "Бесплатное поручение",
+            "description": "временная настройка саммари",
+            "target": "настройка «Модуль саммари включён»",
+            "state": "активно",
+            "recurrence": "однократно",
+            "next_run_ts": 1797510648,
+            "next_run_clock": "17.12 12:30 UTC",
+            "indefinite": false,
+            "expires_at": 1797510648,
+            "remaining_seconds": 172798,
+            "remaining_label": "1 дн 23 ч",
+            "end_label": "до 17.12 12:30 UTC",
+            "end_clock": "17.12 12:30 UTC"
+          },
+          {
+            "directive_id": "md1_91874dc9caac4535bfdbae094a59ae71",
+            "label": "Бесплатное поручение",
+            "description": "временная настройка саммари",
+            "target": "настройка «Модуль саммари включён»",
+            "state": "активно",
+            "recurrence": "по условию",
+            "next_run_ts": null,
+            "next_run_clock": "",
+            "indefinite": false,
+            "expires_at": null,
+            "remaining_seconds": null,
+            "remaining_label": "",
+            "end_label": "до выполнения условия",
+            "end_clock": ""
+          }
+        ],
+        "personality": null,
+        "personality_participant": null,
+        "services": [],
+        "pending_execution": [],
+        "sources": {
+          "effects": "ok",
+          "votes": "ok",
+          "obligations": "ok",
+          "services": "ok",
+          "pending_execution": "ok"
+        }
+      },
+      "history_source": "ok",
+      "history": []
+    },
+    "active.1280x900": {
+      "open": true,
+      "cards": [
+        {
+          "id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 · запусков 1 Порядок: по условию · Окончание: до выполнения условия временная настройка саммари Отменить",
+          "scheduleText": "Порядок: по условию · Окончание: до выполнения условия",
+          "left": 232,
+          "right": 1264,
+          "cardOverflow": 0
+        },
+        {
+          "id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 до 17.12, 12:30 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:30 UTC временная настройка саммари Отменить",
+          "scheduleText": "Порядок: однократно · Окончание: 17.12.2026 12:30 UTC",
+          "left": 232,
+          "right": 1264,
+          "cardOverflow": 0
+        }
+      ],
+      "emptyText": "",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "active.390x844": {
+      "open": true,
+      "cards": [
+        {
+          "id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 · запусков 1 Порядок: по условию · Окончание: до выполнения условия временная настройка саммари Отменить",
+          "scheduleText": "Порядок: по условию · Окончание: до выполнения условия",
+          "left": 8,
+          "right": 382,
+          "cardOverflow": 0
+        },
+        {
+          "id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 до 17.12, 12:30 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:30 UTC временная настройка саммари Отменить",
+          "scheduleText": "Порядок: однократно · Окончание: 17.12.2026 12:30 UTC",
+          "left": 8,
+          "right": 382,
+          "cardOverflow": 0
+        }
+      ],
+      "emptyText": "",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "active.320x640": {
+      "open": true,
+      "cards": [
+        {
+          "id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 · запусков 1 Порядок: по условию · Окончание: до выполнения условия временная настройка саммари Отменить",
+          "scheduleText": "Порядок: по условию · Окончание: до выполнения условия",
+          "left": 8,
+          "right": 312,
+          "cardOverflow": 0
+        },
+        {
+          "id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "text": "Изменение настройки · цель настройка «Модуль саммари включён» Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 12:30 до 17.12, 12:30 · запусков 1 Порядок: однократно · Окончание: 17.12.2026 12:30 UTC временная настройка саммари Отменить",
+          "scheduleText": "Порядок: однократно · Окончание: 17.12.2026 12:30 UTC",
+          "left": 8,
+          "right": 312,
+          "cardOverflow": 0
+        }
+      ],
+      "emptyText": "",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "active_after_cancel": {
+      "open": true,
+      "cards": [],
+      "emptyText": "Активных управляемых действий нет.",
+      "docOverflow": 0,
+      "clippedButtons": []
+    },
+    "obligations.cancelled": {
+      "ok": true,
+      "now": 1797337878,
+      "list_note": "",
+      "entries": [],
+      "active_source": "ok",
+      "active": [],
+      "render_block": "",
+      "summary": {
+        "chat_id": -1005778012842,
+        "now": 1797337878,
+        "effects": [],
+        "votes": [],
+        "obligations": [],
+        "personality": null,
+        "personality_participant": null,
+        "services": [],
+        "pending_execution": [],
+        "sources": {
+          "effects": "ok",
+          "votes": "ok",
+          "obligations": "ok",
+          "services": "ok",
+          "pending_execution": "ok"
+        }
+      },
+      "history_source": "ok",
+      "history": [
+        {
+          "directive_id": "md1_93dfd54727d74fb28eee78b28f7f6d92",
+          "label": "Бесплатное поручение",
+          "description": "временная настройка саммари",
+          "target": "настройка «Модуль саммари включён»",
+          "state": "отменено",
+          "created_ts": 1797337848,
+          "end_ts": 1797510648,
+          "indefinite": false
+        },
+        {
+          "directive_id": "md1_91874dc9caac4535bfdbae094a59ae71",
+          "label": "Бесплатное поручение",
+          "description": "временная настройка саммари",
+          "target": "настройка «Модуль саммари включён»",
+          "state": "отменено",
+          "created_ts": 1797337848,
+          "end_ts": null,
+          "indefinite": false
+        }
+      ]
+    }
+  }
+}
