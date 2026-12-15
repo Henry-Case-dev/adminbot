@@ -47,6 +47,7 @@ import time
 import uuid
 import zoneinfo
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
@@ -796,6 +797,7 @@ def _row_to_directive(directive) -> ManagedDirective | None:
 _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
     "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
+    "media", "media_ref",
 })
 #: Telegram rejects a text message above this many characters.  It is a
 #: physical platform limit, not a task/presentation bound: an over-long part is
@@ -811,7 +813,9 @@ _STEP_ACTIONS = frozenset({
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
 REF_KEY = "$ref"
-_REF_EVENT_FIELDS = frozenset({"chat_id", "user_id", "message_id"})
+_REF_EVENT_FIELDS = frozenset({
+    "chat_id", "user_id", "message_id", "media_asset_id", "media_kind",
+})
 _REF_DIRECTIVE_FIELDS = frozenset(
     {"id", "chat_id", "order_id", "expires_at"})
 _REF_TARGET_FIELDS = frozenset(
@@ -822,9 +826,13 @@ _REF_CLOCK_FIELDS = frozenset({"local", "utc"})
 #: Fields each step kind really produces. A later step may reference only
 #: these, so a plan cannot promise data the executor never records.
 _REF_STEP_FIELDS: dict[str, frozenset[str]] = {
-    "deliver": frozenset({"message_id", "message_ids", "text", "ok"}),
-    "loop": frozenset({"message_id", "message_ids", "text", "ok"}),
-    "tool": frozenset({"message_id", "tool", "ok"}),
+    "deliver": frozenset({"message_id", "message_ids", "text", "ok",
+                          "artifact", "artifact_id", "media_asset_id",
+                          "media_kind"}),
+    "loop": frozenset({"message_id", "message_ids", "text", "ok",
+                       "artifact", "artifact_id", "media_asset_id"}),
+    "tool": frozenset({"message_id", "tool", "ok", "artifact",
+                       "artifact_id", "media_asset_id", "media_kind"}),
     "behavior": frozenset({"ok"}),
     "noop": frozenset({"ok"}),
 }
@@ -847,6 +855,11 @@ LOOP_FORBIDDEN_TOOLS = frozenset({"prompt_readback"})
 #: only: no arbitrary caller keys, prompts, auth data or other chats.
 _EVENT_CONTENT_KEYS = frozenset({
     "text", "kind", "media_kind", "has_media", "reply_to_bot",
+    "source", "media",
+})
+_EVENT_MEDIA_KEYS = frozenset({
+    "asset_id", "kind", "mime", "filename", "file_id", "file_unique_id",
+    "message_id", "byte_size", "width", "height", "duration",
 })
 
 
@@ -855,7 +868,9 @@ def _event_content(event: Mapping) -> dict:
 
     The message text is kept whole (Telegram already caps a message at its
     platform limit; no local truncation). Media facts are stored as typed
-    provenance, never as invented text content.
+    provenance, never as invented text content; an attachment's durable asset
+    id and long-lived Telegram file id are persisted with the occurrence so
+    the authorized executor can address/use the actual media after restart.
     """
     content: dict = {}
     text = event.get("text")
@@ -864,6 +879,9 @@ def _event_content(event: Mapping) -> dict:
     kind = _clean(event.get("kind") or "message", 32)
     if kind:
         content["kind"] = kind
+    source = _clean(event.get("source"), 32)
+    if source and source != "message":
+        content["source"] = source
     media_kind = _clean(event.get("media_kind"), 32)
     if media_kind:
         content["media_kind"] = media_kind
@@ -875,6 +893,30 @@ def _event_content(event: Mapping) -> dict:
     reply_to_bot = event.get("reply_to_bot")
     if isinstance(reply_to_bot, bool):
         content["reply_to_bot"] = reply_to_bot
+    try:
+        from services import media_references as _media_refs
+        media = _media_refs.event_media_content(
+            _int_or_none(event.get("chat_id")), event,
+            message_id=_int_or_none(event.get("message_id")))
+    except Exception:
+        media = None
+    if isinstance(media, Mapping):
+        clean_media = {}
+        for key in ("asset_id", "kind", "mime", "filename", "file_id",
+                    "file_unique_id"):
+            value = media.get(key)
+            if isinstance(value, str) and value:
+                clean_media[key] = value
+        for key in ("message_id", "byte_size", "width", "height",
+                    "duration"):
+            value = _int_or_none(media.get(key))
+            if value is not None:
+                clean_media[key] = value
+        if clean_media.get("asset_id") or clean_media.get("file_id"):
+            content["media"] = clean_media
+            if not content.get("media_kind") and clean_media.get("kind"):
+                content["media_kind"] = _clean(clean_media["kind"], 32)
+            content.setdefault("has_media", True)
     return content
 
 
@@ -923,7 +965,7 @@ def _event_projection(pending_event) -> dict | None:
         text = content.get("text")
         if isinstance(text, str) and text:
             projected["text"] = text
-        for key in ("kind", "media_kind"):
+        for key in ("kind", "media_kind", "source"):
             value = content.get(key)
             if isinstance(value, str) and value.strip():
                 projected[key] = value.strip()
@@ -931,6 +973,28 @@ def _event_projection(pending_event) -> dict | None:
             value = content.get(key)
             if isinstance(value, bool):
                 projected[key] = value
+        raw_media = content.get("media")
+        if isinstance(raw_media, Mapping):
+            media_public: dict = {}
+            for key in ("asset_id", "kind", "mime", "filename"):
+                value = raw_media.get(key)
+                if isinstance(value, str) and value.strip():
+                    media_public[key] = value.strip()
+            for key in ("message_id", "byte_size", "width", "height",
+                        "duration"):
+                value = _int_or_none(raw_media.get(key))
+                if value is not None:
+                    media_public[key] = value
+            if media_public.get("asset_id") or media_public.get("file_id"):
+                # File id/unique id stay in the durable row and are read by
+                # the executor's server-side hydration helper; the model-facing
+                # projection/prompt never carries the raw Telegram file id.
+                media_public["stored"] = False
+                projected["media"] = media_public
+                if media_public.get("asset_id"):
+                    projected["media_asset_id"] = media_public["asset_id"]
+                if media_public.get("kind"):
+                    projected.setdefault("media_kind", media_public["kind"])
     media_kind = projected.get("media_kind")
     if media_kind:
         projected["media_marker"] = _event_media_marker(
@@ -1033,10 +1097,11 @@ def _step_ref_values(step: Mapping) -> list:
         args = step.get("arguments")
         return list(args.values()) if isinstance(args, Mapping) else []
     if action == "deliver":
+        values = [step.get("media")]
         text = step.get("text")
         if isinstance(text, (list, tuple)):
-            return list(text) + [step.get("reply_to")]
-        return [text, step.get("reply_to")]
+            return values + list(text) + [step.get("reply_to")]
+        return values + [text, step.get("reply_to")]
     if action == "behavior":
         return [step.get("text"), step.get("expires_at"),
                 step.get("target_user_id")]
@@ -1098,6 +1163,86 @@ def _validate_step_refs(steps: list[dict],
     return ""
 
 
+_MEDIA_SOURCES = frozenset({"auto", "event", "previous", "saved",
+                            "context", "current", "reply", "artifact"})
+_MEDIA_REFERENCE_KEYS = ("asset_id", "media", "ref_id", "ref", "token")
+
+
+def _valid_media_reference_value(value) -> bool:
+    """True for a concrete asset id, typed token or explicit source keyword."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    text = value.strip()
+    if text.lower() in _MEDIA_SOURCES:
+        return True
+    if re.fullmatch(r"med_[0-9a-f]{32}", text):
+        return True
+    if text.startswith("ar1:"):
+        ref = _ar.decode_ref_token(text)
+        return isinstance(ref, _ar.TypedRef) and ref.kind in (
+            _ar.KIND_ARTIFACT, _ar.KIND_MEDIA)
+    return False
+
+
+def _validate_media_spec(raw, *, allow_ref: bool = True
+                         ) -> tuple[Any, bool]:
+    """Validate a deliver-step media reference (string/mapping/``$ref``).
+
+    Every accepted explicit form (asset_id/media/ref_id/ref/token) is checked
+    identically here; unsupported forms are rejected at validation instead of
+    silently falling back to auto-selection at execution.
+    """
+    if raw is None:
+        return None, True
+    if _ref_source(raw) is not None:
+        if not allow_ref:
+            return None, False
+        return dict(raw) if isinstance(raw, Mapping) else raw, True
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not _valid_media_reference_value(text):
+            return None, False
+        return text, True
+    if isinstance(raw, Mapping):
+        allowed_keys = frozenset({
+            "asset_id", "media", "ref_id", "source", "kind", "message_id",
+            "ref", "token"})
+        if any(key not in allowed_keys for key in raw):
+            return None, False
+        cleaned: dict = {}
+        reference_values: list[str] = []
+        for key, value in raw.items():
+            if key in _MEDIA_REFERENCE_KEYS:
+                if value is None:
+                    continue
+                if not _valid_media_reference_value(value):
+                    return None, False
+                cleaned[key] = value.strip()
+                reference_values.append(value.strip())
+            elif key == "source":
+                if not isinstance(value, str) or \
+                        value.strip().lower() not in _MEDIA_SOURCES:
+                    return None, False
+                cleaned[key] = value.strip().lower()
+            elif key == "kind":
+                if not isinstance(value, str) or not value.strip():
+                    return None, False
+                cleaned[key] = value.strip().lower()
+            elif key == "message_id":
+                number = _int_or_none(value)
+                if number is None:
+                    return None, False
+                cleaned[key] = number
+        if not any(key in cleaned for key in (
+                * _MEDIA_REFERENCE_KEYS, "source")):
+            return None, False
+        if len(set(reference_values)) > 1:
+            # Contradictory explicit forms must not choose one arbitrarily.
+            return None, False
+        return cleaned, True
+    return None, False
+
+
 def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
     if not isinstance(steps, (list, tuple)) or not steps:
         return None, REASON_DIRECTIVE_STEP_INVALID
@@ -1146,9 +1291,15 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step["tool"] = tool[:128]
             step["arguments"] = dict(args or {})
         elif action == "deliver":
+            raw_media = step.get("media", step.get("media_ref"))
+            media_spec = None
+            if raw_media is not None:
+                media_spec, media_ok = _validate_media_spec(raw_media)
+                if not media_ok:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
             text = step.get("text")
             if isinstance(text, (list, tuple)):
-                if not text:
+                if not text or media_spec is not None:
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 clean_texts: list = []
                 for item in text:
@@ -1169,7 +1320,7 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 text = dict(text)
             else:
-                if not str(text or "").strip():
+                if media_spec is None and not str(text or "").strip():
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 text = str(text or "")
             reply_to = step.get("reply_to")
@@ -1181,6 +1332,10 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
                 reply_to = dict(reply_to)
             step["action"] = "deliver"
             step["text"] = text
+            step.pop("media_ref", None)
+            step.pop("media", None)
+            if media_spec is not None:
+                step["media"] = media_spec
             step.pop("reply_to", None)
             if reply_to is not None:
                 step["reply_to"] = reply_to
@@ -1339,6 +1494,71 @@ def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
     return True
 
 
+def _clean_hhmm(value) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", text):
+        return None
+    return text
+
+
+def _validate_time_window(raw) -> dict | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        return None
+    start = _clean_hhmm(raw.get("start", raw.get("from")))
+    end = _clean_hhmm(raw.get("end", raw.get("to")))
+    if not start or not end:
+        return None
+    return {"start": start, "end": end}
+
+
+def _event_time_matches(trigger: Mapping, event: Mapping, *,
+                        now: int | None = None) -> bool:
+    weekdays = trigger.get("weekdays")
+    window = trigger.get("time_window")
+    if weekdays is None and window is None:
+        return True
+    tz_name = _clean(trigger.get("tz"), 64)
+    if not tz_name:
+        return False
+    try:
+        zone = zoneinfo.ZoneInfo(tz_name)
+    except Exception:
+        return False
+    moment = _int_or_none(now)
+    if moment is None:
+        moment = _int_or_none(event.get("timestamp"))
+    if moment is None:
+        moment = _int_or_none(event.get("created_at"))
+    if moment is None:
+        moment = int(_now())
+    local = datetime.fromtimestamp(int(moment), tz=zone)
+    if weekdays is not None:
+        allowed = _calendar.normalize_weekdays(weekdays)
+        if allowed is None or local.weekday() not in allowed:
+            return False
+    if isinstance(window, Mapping):
+        start = _clean_hhmm(window.get("start"))
+        end = _clean_hhmm(window.get("end"))
+        if not start or not end:
+            return False
+        minutes = local.hour * 60 + local.minute
+        start_m = int(start[:2]) * 60 + int(start[3:])
+        end_m = int(end[:2]) * 60 + int(end[3:])
+        if start_m == end_m:
+            return False
+        if start_m < end_m:
+            if not (start_m <= minutes < end_m):
+                return False
+        else:
+            if not (minutes >= start_m or minutes < end_m):
+                return False
+    return True
+
+
 def _validate_trigger(trigger) -> tuple[dict | None, str]:
     if not isinstance(trigger, Mapping):
         return None, REASON_DIRECTIVE_INVALID
@@ -1430,6 +1650,32 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             if every_n is None or every_n < 1:
                 return None, REASON_DIRECTIVE_INVALID
             clean["every_n"] = every_n
+        source = _clean(trigger.get("source"), 32)
+        if trigger.get("source") is not None:
+            if not source:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["source"] = source
+        # Event time conditions: local weekdays and/or a local clock window.
+        # The zone is frozen from the chat/server (never chosen by the model
+        # in production; the planner overwrites tz with the chat zone).
+        if trigger.get("weekdays") is not None:
+            weekdays = _calendar.normalize_weekdays(trigger.get("weekdays"))
+            if weekdays is None:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["weekdays"] = weekdays
+        if trigger.get("time_window") is not None:
+            window = _validate_time_window(trigger.get("time_window"))
+            if window is None:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["time_window"] = window
+        if trigger.get("tz") is not None:
+            tz = _clean(trigger.get("tz"), 64)
+            if not _calendar.valid_timezone(tz):
+                return None, REASON_DIRECTIVE_INVALID
+            clean["tz"] = tz
+        if ("weekdays" in clean or "time_window" in clean) \
+                and not clean.get("tz"):
+            return None, REASON_DIRECTIVE_INVALID
     return clean, ""
 
 
@@ -3880,12 +4126,16 @@ async def _stop_running_directive(db, directive, *, reason: str,
 
 
 # ── event path ────────────────────────────────────────────────────────────
-def event_matches(trigger: Mapping, event: Mapping) -> bool:
+def event_matches(trigger: Mapping, event: Mapping, *,
+                  now: int | float | None = None) -> bool:
     """Pure structured matcher; no semantic/keyword intent classification.
 
     A ``trigger.semantic`` meaning condition is *not* decided here: it is
     evaluated by the real model in :func:`semantic_event_matches`, called from
-    :func:`notify_event` after the structural fields match.
+    :func:`notify_event` after the structural fields match. Time windows and
+    weekdays are formal calendar conditions (evaluated in the frozen chat
+    zone against the event/server instant); ``now`` is the durable notify
+    instant, so replay/restart uses the same deterministic boundary.
     """
     if str(trigger.get("kind") or "") != TRIGGER_EVENT:
         return False
@@ -3899,6 +4149,11 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
             return False
     elif str(expected) != "*" and str(expected) not in kinds:
         return False
+    source = str(trigger.get("source") or "").strip().lower()
+    if source:
+        event_source = str(event.get("source") or "message").strip().lower()
+        if source != event_source:
+            return False
     for key in ("user_id", "chat_id", "message_id"):
         if trigger.get(key) is not None:
             if _int_or_none(trigger.get(key)) != _int_or_none(event.get(key)):
@@ -3916,6 +4171,9 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
         haystack = str(event.get("text") or "").lower()
         if str(contains).lower() not in haystack:
             return False
+    if not _event_time_matches(trigger, event,
+                               now=_int_or_none(now)):
+        return False
     return True
 
 
@@ -3933,17 +4191,51 @@ _SEMANTIC_EVENT_SYSTEM_PROMPT = (
 )
 
 
+def _event_has_media(event: Mapping) -> bool:
+    if not isinstance(event, Mapping):
+        return False
+    if bool(event.get("has_media")):
+        return True
+    if _clean(event.get("media_kind"), 32):
+        return True
+    return isinstance(event.get("media"), Mapping)
+
+
 def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
     """Structured fields for the transient semantic check.
 
     The matched occurrence's content is persisted on its event row only after
     the match succeeds; unmatched messages are never stored by the event path.
+    Media provenance (kind/marker, caption text, public durable media facts)
+    lets a semantic content condition judge a captioned/attached message
+    without exposing raw file ids. This text-only background check does not
+    embed raw pixels; a criterion requiring visual details is judged from the
+    available structured facts and caption, never by a hardcoded false gate.
     """
-    return json.dumps({
+    media_kind = _clean(event.get("media_kind"), 32)
+    payload = {
         "condition": str(trigger.get("semantic") or ""),
         "message": str(event.get("text") or ""),
         "kind": str(event.get("kind") or "message"),
-    }, ensure_ascii=False, sort_keys=True)
+    }
+    if _event_has_media(event):
+        if media_kind:
+            payload["media_kind"] = media_kind
+        payload["has_media"] = True
+        try:
+            from services import media_references as _media_refs
+            media = _media_refs.event_media_content(
+                _int_or_none(event.get("chat_id")), event,
+                message_id=_int_or_none(event.get("message_id")))
+        except Exception:
+            media = None
+        if isinstance(media, Mapping):
+            payload["media"] = {
+                key: media.get(key) for key in
+                ("asset_id", "kind", "mime", "filename")
+                if media.get(key)
+            }
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
 
 def _parse_semantic_match(raw) -> bool:
@@ -3980,7 +4272,11 @@ async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
     """
     criterion = str(trigger.get("semantic") or "").strip()
     text = str(event.get("text") or "").strip()
-    if not criterion or not text or llm is None:
+    # A captionless media occurrence still carries structured media facts
+    # (kind/mime/durable reference). Delegate the meaning decision to the
+    # real model instead of dropping it before the call; a truly empty
+    # message without media still cannot match anything.
+    if not criterion or llm is None or (not text and not _event_has_media(event)):
         return False
     messages = [
         {"role": "system", "content": _SEMANTIC_EVENT_SYSTEM_PROMPT},
@@ -4018,24 +4314,38 @@ async def _event_row_exists(db, directive, *, event_key: str) -> bool:
 
 
 async def notify_event(db, event: Mapping, *, now=None,
-                       semantic_llm=None) -> EventNotifyResult:
+                       semantic_llm=None,
+                       bot_user_id: int | None = None) -> EventNotifyResult:
     """Offer one structured event to active event directives.
 
     Returns the exact directive ids that were newly scheduled. Duplicate
     source event keys are ignored transactionally per directive revision.
     Each newly inserted occurrence row stores the matched event's actual
-    content/provenance (text, kind, media_kind, has_media, reply_to_bot) so
-    the authorized executor can use it after persistence/restart.
+    content/provenance (text, kind, media_kind, has_media, reply_to_bot and
+    durable media reference/attachment facts) so the authorized executor can
+    use it after persistence/restart.
 
     ``semantic_llm`` is the project LLM client. It is required only for
     directives whose trigger carries a ``semantic`` meaning condition; those
     are matched by :func:`semantic_event_matches`, not by substring search.
+    Bot-authored events (self-trigger) are ignored before any match.
     """
     if not isinstance(event, Mapping):
         return EventNotifyResult()
     chat_id = _int_or_none(event.get("chat_id"))
     if chat_id is None:
         return EventNotifyResult()
+    # Self-trigger protection: the bot's own outbound message/initiative must
+    # never satisfy a participant-event obligation without a human action.
+    event_user = _int_or_none(event.get("user_id"))
+    bot_id = _int_or_none(bot_user_id)
+    if any(bool(event.get(flag)) for flag in (
+            "is_bot", "from_bot", "author_is_bot", "sender_is_bot")) \
+            or (bot_id is not None and event_user == bot_id):
+        directives = await list_for_chat(
+            db, chat_id, states=(STATE_ACTIVE,))
+        return EventNotifyResult(
+            ignored=tuple(d.directive_id for d in directives))
     event_key = _clean(event.get("event_key"), 200)
     if not event_key:
         message_id = _int_or_none(event.get("message_id"))
@@ -4050,7 +4360,7 @@ async def notify_event(db, event: Mapping, *, now=None,
     ignored: list[str] = []
     conflicts: list[str] = []
     for directive in directives:
-        if not event_matches(directive.trigger, event):
+        if not event_matches(directive.trigger, event, now=ts):
             ignored.append(directive.directive_id)
             continue
         trigger = directive.trigger
@@ -4239,6 +4549,11 @@ def _resolve_ref_source(source: str, ctx) -> object:
         value = event.get(rest)
         if value is None:
             raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        if rest in ("media_asset_id", "media_kind"):
+            text = str(value or "").strip()
+            if not text:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
         number = _int_or_none(value)
         if number is None:
             raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
@@ -4320,6 +4635,18 @@ def _resolve_ref_source(source: str, ctx) -> object:
             if number is None:
                 raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
             return number
+        if field == "ok":
+            return bool(value)
+        if field in ("artifact", "artifact_id", "media_asset_id"):
+            text = str(value or "").strip()
+            if not text:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
+        if field in ("tool", "text", "output", "media_kind"):
+            text = str(value or "")
+            if not text.strip():
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
         return value
     raise _RefError(REASON_DIRECTIVE_REF_INVALID)
 
@@ -4595,7 +4922,7 @@ def _delivery_resume_state(step, result) -> dict | None:
     return progress
 
 
-def _loop_data_block(ctx) -> str:
+def _loop_data_block(ctx, media_candidates=None) -> str:
     """User-role data facts for a loop: occurrence event content and results.
 
     The event text/media/provenance belongs to the claimed occurrence and is
@@ -4610,7 +4937,7 @@ def _loop_data_block(ctx) -> str:
             value = _int_or_none(ctx.event.get(key))
             if value is not None:
                 facts.append("%s=%s" % (key, value))
-        for key in ("kind", "media_kind"):
+        for key in ("kind", "media_kind", "source"):
             value = ctx.event.get(key)
             if isinstance(value, str) and value.strip():
                 facts.append("%s=%s" % (key, value.strip()))
@@ -4632,6 +4959,19 @@ def _loop_data_block(ctx) -> str:
                 else "")
         if marker:
             lines.append("Медиа события: " + str(marker))
+        media = ctx.event.get("media")
+        if isinstance(media, Mapping):
+            media_bits = []
+            for key in ("asset_id", "kind", "mime", "filename", "message_id"):
+                value = media.get(key)
+                if value not in (None, ""):
+                    media_bits.append(f"{key}={value}")
+            if media_bits:
+                lines.append("Медиа-ссылка события: " + "; ".join(
+                    media_bits))
+        elif ctx.event.get("media_asset_id"):
+            lines.append("Медиа-ссылка события: asset_id=%s"
+                         % ctx.event.get("media_asset_id"))
     for index in sorted((ctx.step_results or {})):
         record = ctx.step_results[index]
         if not isinstance(record, Mapping):
@@ -4646,10 +4986,27 @@ def _loop_data_block(ctx) -> str:
         number = _int_or_none(record.get("message_id"))
         if number is not None:
             parts.append(f"message_id={number}")
+        for key in ("artifact_id", "media_asset_id"):
+            value = record.get(key)
+            if isinstance(value, str) and value.strip():
+                parts.append(f"{key}={value.strip()}")
+                break
+        if isinstance(record.get("media_kind"), str) \
+                and record["media_kind"].strip():
+            parts.append(f"media_kind={record['media_kind'].strip()}")
         if "ok" in record:
             parts.append(f"ok={bool(record.get('ok'))}")
         if parts:
             lines.append(f"Шаг {index}: " + "; ".join(parts))
+    if media_candidates:
+        try:
+            from services import media_references as _media_refs
+            block = _media_refs.render_media_references_block(
+                media_candidates)
+            if block:
+                lines.append(block)
+        except Exception:
+            pass
     return "\n".join(lines)
 
 
@@ -4873,6 +5230,312 @@ async def _send_unit(sender, chat_id, text, reply_to, gate):
     if gate is not None and callable(bind):
         sender = bind(gate)
     return await sender(chat_id, text, reply_to)
+
+
+async def _event_media_descriptor(ctx, db) -> dict | None:
+    """Full durable media descriptor of this occurrence (with file id).
+
+    The public ``ctx.event`` projection deliberately omits the raw Telegram
+    file id. The executor reads the durable event row (or a directly supplied
+    descriptor) server-side to hydrate the actual attachment when needed.
+    """
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return None
+    event = ctx.event or {}
+    event_key = str(event.get("event_key") or "")
+    if db is not None and event_key and getattr(ctx, "directive_id", ""):
+        conn = _conn_of(db)
+        if conn is not None:
+            try:
+                cursor = await conn.execute(
+                    "SELECT content_json FROM %s WHERE directive_id=? AND "
+                    "revision=? AND event_key=?" % ACTION_DIRECTIVE_EVENTS_TABLE,
+                    (str(ctx.directive_id), int(ctx.revision),
+                     _clean(event_key, 200)))
+                row = await cursor.fetchone()
+                if row is not None:
+                    content = _json_load(
+                        _row_get(row, "content_json", 0), {})
+                    if isinstance(content, Mapping) and \
+                            isinstance(content.get("media"), Mapping):
+                        desc = _media_refs.normalize_media_descriptor(
+                            content.get("media"),
+                            message_id=_int_or_none(event.get("message_id")))
+                        if desc is not None:
+                            desc["message_id"] = _int_or_none(
+                                content["media"].get("message_id")
+                                or event.get("message_id"))
+                            return desc
+            except Exception:
+                pass
+    desc = _media_refs.descriptor_from_event(event)
+    return desc
+
+
+async def _directive_media_context(ctx, db) -> tuple[dict | None, list[dict], object]:
+    """Server-side media facts for tool/loop execution of one occurrence."""
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return None, [], None
+    chat_id = _int_or_none(getattr(ctx, "chat_id", None))
+    if chat_id is None:
+        return None, [], None
+    full_desc = await _event_media_descriptor(ctx, db)
+    candidates: list[dict] = []
+    if full_desc is not None:
+        candidate = _media_refs.collect_event_candidates(
+            chat_id, {"media": full_desc,
+                      "message_id": full_desc.get("message_id")}, db=db)
+        candidates.extend(candidate)
+    try:
+        saved = _media_refs.collect_saved_candidates(chat_id, db=db)
+    except Exception:
+        saved = []
+    seen = {str(c.get("asset_id") or "") for c in candidates}
+    for item in saved:
+        aid = str(item.get("asset_id") or "")
+        if aid and aid not in seen:
+            seen.add(aid)
+            candidates.append(item)
+    native = _media_refs.native_media_for_descriptor(full_desc)
+    return full_desc, candidates, native
+
+
+def _tool_artifact_facts(tool_ctx, output: str = "") -> dict:
+    """Extract durable artifact/media references produced by a tool call."""
+    facts: dict = {}
+    try:
+        bucket = getattr(tool_ctx, _ar.OUTPUTS_ATTR, None)
+        if isinstance(bucket, Mapping):
+            for outputs in bucket.values():
+                if not isinstance(outputs, _ar.TypedOutputs):
+                    continue
+                for ref in list(outputs.artifacts) + list(outputs.media):
+                    asset_id = str(ref.ref_id or "")
+                    if not asset_id:
+                        continue
+                    facts.setdefault("artifact", asset_id)
+                    facts.setdefault("artifact_id", asset_id)
+                    facts.setdefault("media_asset_id", asset_id)
+                    if ref.origin:
+                        facts.setdefault("media_kind", str(ref.origin))
+                    facts.setdefault("artifact_ref",
+                                     _ar.encode_ref_token(ref.as_ref())
+                                     if hasattr(ref, "as_ref") else
+                                     _ar.encode_ref_token(ref))
+                    break
+    except Exception:
+        facts = {}
+    text = str(output or "").strip()
+    if not facts.get("artifact_id") and text.startswith("{"):
+        try:
+            payload = json.loads(text)
+        except Exception:
+            payload = None
+        if isinstance(payload, Mapping):
+            art = payload.get("artifact")
+            if isinstance(art, Mapping):
+                asset_id = str(art.get("asset_id") or "").strip()
+                if asset_id:
+                    facts["artifact"] = asset_id
+                    facts["artifact_id"] = asset_id
+                    facts["media_asset_id"] = asset_id
+                    if art.get("kind"):
+                        facts.setdefault("media_kind", str(art.get("kind")))
+            for key in ("artifact_ref", "media_ref"):
+                token = str(payload.get(key) or "").strip()
+                if token.startswith("ar1:"):
+                    ref = _ar.decode_ref_token(token)
+                    if isinstance(ref, _ar.TypedRef) and ref.ref_id:
+                        facts.setdefault("artifact", str(ref.ref_id))
+                        facts.setdefault("artifact_id", str(ref.ref_id))
+                        facts.setdefault("media_asset_id", str(ref.ref_id))
+                        facts.setdefault("artifact_ref", token)
+    return facts
+
+
+async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
+    """Send a durable media artifact for a ``deliver`` step (exactly-once)."""
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    if bot is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    if ctx.chat_id is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    # SHOP-UNIVERSAL-SCOPE-01: a media delivery is an external chat effect and
+    # must pass the same fresh task-scope gate as a text delivery before any
+    # media resolution or send.
+    _is_task_ctx = False
+    try:
+        from services import task_scope as _task_scope
+        _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+        if _is_task_ctx:
+            _scope_decision = await _task_scope.authorize_directive_step(
+                ctx, "deliver", step)
+            if not _scope_decision.allowed:
+                return {"ok": False,
+                        "reason": (_scope_decision.reason_code or
+                                   "task_scope_denied"),
+                        "delivered": False,
+                        "result": {"ok": False, "delivered": False}}
+    except Exception:
+        if _is_task_ctx:
+            return {"ok": False, "reason": "scope_unavailable",
+                    "delivered": False,
+                    "result": {"ok": False, "delivered": False}}
+    try:
+        media_spec = resolve_step_value(step.get("media"), ctx)
+        raw_text = (resolve_step_value(step.get("text"), ctx)
+                    if step.get("text") is not None else "")
+        reply_to = _resolved_int(step.get("reply_to"), ctx)
+    except _RefError as exc:
+        return {"ok": False, "reason": exc.reason}
+    if reply_to is None:
+        reply_to = _int_or_none((ctx.targets or {}).get(
+            "reply_to_message_id"))
+    if isinstance(raw_text, (list, tuple)):
+        raw_text = "\n\n".join(str(item) for item in raw_text
+                               if isinstance(item, str) and item.strip())
+    caption = str(raw_text or "") if str(raw_text or "").strip() else ""
+    event_desc = await _event_media_descriptor(ctx, db)
+    try:
+        artifact = await _media_refs.resolve_deliver_media(
+            media_spec, ctx, chat_id=int(ctx.chat_id), bot=bot, db=db,
+            event_media=event_desc)
+    except _media_refs.MediaReferenceError as exc:
+        return {"ok": False, "reason": exc.reason}
+    except Exception as exc:
+        logger.warning("[managed-directives] media resolve failed | "
+                       "directive=%s | step=%s | error=%s",
+                       getattr(ctx, "directive_id", ""),
+                       getattr(ctx, "step_index", ""),
+                       type(exc).__name__)
+        return {"ok": False, "reason": "media_resolution_failed"}
+    if artifact is None or not getattr(artifact, "stored", False) \
+            or not Path(artifact.path).is_file():
+        return {"ok": False, "reason": "media_unavailable"}
+    signature = _delivery_signature([
+        "media", str(artifact.asset_id), caption, str(reply_to or "")])
+    progress = _delivery_progress(getattr(ctx, "resume_result", None))
+    if progress is not None:
+        if progress.get("in_flight") is not None:
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": {"artifacts": [artifact.asset_id],
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
+        if str(progress.get("signature") or "") != signature:
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": {"artifact_id": artifact.asset_id,
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
+        if int(_int_or_none(progress.get("cursor")) or 0) >= 1:
+            stored_result = (ctx.resume_result or {}).get("media_result") \
+                if isinstance(ctx.resume_result, Mapping) else None
+            if isinstance(stored_result, Mapping):
+                result = dict(stored_result)
+            else:
+                result = {
+                    "delivered": True, "ok": True,
+                    "message_id": ((progress.get("message_ids") or [None])[-1]),
+                    "message_ids": list(progress.get("message_ids") or []),
+                    "text": caption, "artifact_id": artifact.asset_id,
+                    "media_asset_id": artifact.asset_id,
+                    "media_kind": artifact.kind,
+                }
+            return {"ok": True, "delivered": True, "result": result}
+    signature_total = 1
+    checkpoint = getattr(ctx, "checkpoint", None)
+    gate = _step_live_gate(ctx, db=db, now_fn=now_fn)
+
+    async def _save(**payload) -> bool:
+        if checkpoint is None:
+            return True
+        progress_payload = {
+            "signature": signature,
+            "total": signature_total,
+            "cursor": int(payload.get("cursor", 0)),
+            "sent_count": int(payload.get("sent_count", 0)),
+            "in_flight": payload.get("in_flight"),
+            "message_ids": list(payload.get("message_ids") or []),
+            "parts": [{"index": 0,
+                       "message_ids": list(payload.get("message_ids") or []),
+                       "sent": int(payload.get("sent_count", 0))}],
+        }
+        payload_out = {_DELIVERY_PROGRESS_KEY: progress_payload}
+        if isinstance(payload.get("media_result"), Mapping):
+            payload_out["media_result"] = dict(payload["media_result"])
+        try:
+            return bool(await checkpoint(payload_out))
+        except Exception:
+            logger.warning("[managed-directives] media delivery checkpoint "
+                           "failed | directive=%s | step=%s",
+                           getattr(ctx, "directive_id", ""),
+                           getattr(ctx, "step_index", ""), exc_info=True)
+            return False
+
+    if gate is not None:
+        try:
+            await gate.assert_live()
+        except _LoopBlocked as exc:
+            return {"ok": False, "reason": exc.reason,
+                    "result": {"artifact_id": artifact.asset_id,
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
+    if not await _save(cursor=0, sent_count=0, in_flight=0):
+        return {"ok": False, "reason": "delivery_checkpoint_failed"}
+    try:
+        from services import media_send
+        sent = await media_send.send_media_asset(
+            bot, int(ctx.chat_id), path=artifact.path,
+            mime=artifact.mime, kind=artifact.kind,
+            filename=artifact.filename,
+            reply_to=reply_to, caption=caption or None)
+    except _LoopBlocked as exc:
+        return {"ok": False, "reason": str(exc.reason or
+                                           "directive_changed"),
+                "result": {"artifact_id": artifact.asset_id,
+                           "media_asset_id": artifact.asset_id,
+                           "ok": False, "delivered": False}}
+    except Exception as exc:
+        logger.warning("[managed-directives] media delivery failed | "
+                       "directive=%s | step=%s | error=%s",
+                       getattr(ctx, "directive_id", ""),
+                       getattr(ctx, "step_index", ""),
+                       type(exc).__name__)
+        sent = None
+    if not sent:
+        return {"ok": False, "reason": "delivery_failed",
+                "result": {"artifact_id": artifact.asset_id,
+                           "media_asset_id": artifact.asset_id,
+                           "ok": False, "delivered": False}}
+    message_id = _message_id_of(sent)
+    result = {
+        "delivered": True,
+        "ok": True,
+        "message_id": message_id,
+        "message_ids": [message_id] if message_id is not None else [],
+        "text": caption,
+        "artifact": artifact.asset_id,
+        "artifact_id": artifact.asset_id,
+        "media_asset_id": artifact.asset_id,
+        "media_kind": artifact.kind,
+        "media_sha256": artifact.sha256,
+    }
+    if not await _save(cursor=1, sent_count=1, in_flight=None,
+                       message_ids=([message_id] if message_id is not None
+                                    else []),
+                       media_result=result):
+        return {"ok": False, "reason": "delivery_unknown",
+                "outcome_unknown": True,
+                "result": {**result, "delivered": False, "ok": False}}
+    return {"ok": True, "delivered": True, "result": result}
 
 
 def _delivery_result(parts, parts_state, message_ids, sent_count,
@@ -5140,6 +5803,9 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
         if action == "noop":
             return {"ok": True, "result": {"noop": True, "ok": True}}
         if action == "deliver":
+            if step.get("media") is not None:
+                return await _deliver_media_step(
+                    step, ctx, bot=bot, db=db, now_fn=now_fn)
             try:
                 raw_text = resolve_step_value(step.get("text"), ctx)
                 reply_to = _resolved_int(step.get("reply_to"), ctx)
@@ -5226,15 +5892,27 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             # is the trusted turn signal the action policy uses to distinguish
             # a user-authorized step from an autonomous one.  It is not model
             # input and never comes from step arguments.
+            _full_desc, _media_candidates, _native = \
+                await _directive_media_context(ctx, db)
             tool_ctx = ToolContext(
                 ctx.chat_id, ctx.source_text, bot=bot,
                 user_id=ctx.owner_user_id,
-                authorization_ref=ctx.grant_id)
+                authorization_ref=ctx.grant_id,
+                media_target_message_id=(_int_or_none(
+                    ctx.event.get("message_id"))
+                    if isinstance(ctx.event, Mapping) else None),
+                native_media=_native)
             try:
                 from services import task_scope as _task_scope
                 _task_scope.attach_directive_context(tool_ctx, ctx)
             except Exception:
                 pass
+            if _media_candidates:
+                try:
+                    setattr(tool_ctx, "available_media_refs",
+                            list(_media_candidates))
+                except Exception:
+                    pass
             output = await tool_router.dispatch(
                 tool, arguments, tool_ctx)
         except Exception:
@@ -5244,32 +5922,38 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 exc_info=True)
             return {"ok": False, "reason": "tool_error"}
         ok = not (isinstance(output, str) and output.startswith("ОШИБКА"))
-        failure_reason = "" if ok else "tool_error"
+        reason = "" if ok else "tool_error"
         if ok and isinstance(output, str) and output.lstrip().startswith("{"):
             # Structured canonical tool denials/errors (scope revocation,
-            # forbidden parameter, disabled capability) are a failed step,
-            # not a silent success.
+            # forbidden parameter, disabled capability) and media/tool
+            # failures are a failed step, not a silent success.
             try:
                 parsed = json.loads(output)
             except Exception:
                 parsed = None
             if isinstance(parsed, Mapping):
                 status = str(parsed.get("status") or "").strip().lower()
-                if status in ("error", "denied", "unavailable",
+                if status in ("error", "failed", "denied", "disabled",
+                              "skipped", "unavailable", "missing",
+                              "pending", "no_text", "empty", "no_source",
                               "delivery_unknown"):
                     ok = False
-                    failure_reason = str(
-                        parsed.get("reason") or status or "tool_error")[:64]
+                    reason = _clean(
+                        parsed.get("reason") or status or "tool_error", 128)
         message_id = None
         receipt = getattr(tool_ctx, "action_delivery_receipt", None)
         if isinstance(receipt, Mapping):
             message_id = _int_or_none(receipt.get("tg_message_id"))
-        return {"ok": ok,
-                "result": {"tool": tool,
-                           "output": (output or "")[:500],
-                           "message_id": message_id,
-                           "ok": ok},
-                "reason": failure_reason}
+        result = {"tool": tool,
+                  "output": (output or "")[:500],
+                  "message_id": message_id,
+                  "ok": ok}
+        artifact_facts = _tool_artifact_facts(tool_ctx, output or "")
+        if artifact_facts:
+            for key, value in artifact_facts.items():
+                result[key] = value
+        return {"ok": ok, "result": result,
+                "reason": reason}
 
     return _execute
 
@@ -5557,7 +6241,9 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
            for name in declared):
         return {"ok": False, "reason": REASON_LOOP_TOOL_FORBIDDEN}
     tools = [announced[name] for name in declared]
-    data = _loop_data_block(ctx)
+    _full_desc, _media_candidates, _native = \
+        await _directive_media_context(ctx, db)
+    data = _loop_data_block(ctx, media_candidates=_media_candidates)
     content = goal if not data else (goal + "\n\nДанные:\n" + data)
     messages = [{"role": "user", "content": content}]
     try:
@@ -5569,12 +6255,18 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         ctx.chat_id, ctx.source_text, bot=bot, user_id=ctx.owner_user_id,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
-            (ctx.targets or {}).get("reply_to_message_id")))
+            (ctx.targets or {}).get("reply_to_message_id")),
+        native_media=_native)
     try:
         from services import task_scope as _task_scope
         _task_scope.attach_directive_context(loop_ctx, ctx)
     except Exception:
         pass
+    if _media_candidates:
+        try:
+            setattr(loop_ctx, "available_media_refs", list(_media_candidates))
+        except Exception:
+            pass
     # DEF-1: the loop gate must see the same bounded interval grace and the
     # same claimed-run instant as the runner/step gate. The executor's
     # ``now_fn`` is a wall clock and would re-expire a boundary occurrence the

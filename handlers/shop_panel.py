@@ -1084,6 +1084,33 @@ def _is_bare_shop(message: types.Message) -> bool:
     return panel.is_bare_shop_command(getattr(message, "text", None))
 
 
+def _message_body_text(message) -> str:
+    """Own message text, or its caption for a media message (text first)."""
+    for attr in ("text", "caption"):
+        value = getattr(message, attr, None)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _session_awaits_media(session) -> bool:
+    """True when the planner's formal clarification asks for media."""
+    if session is None:
+        return False
+    if getattr(session, "product_key", None) is not ProductKey.TASK:
+        return False
+    if str(getattr(session, "stage", "") or "") != "awaiting_clarification":
+        return False
+    return panel.clarification_parameter(session) == "media"
+
+
+def _clarification_answer_hint(session) -> str:
+    if _session_awaits_media(session):
+        return ("Пришлите нужное фото или напишите, какое медиа имеете "
+                "в виду.")
+    return "Ответьте обычным сообщением."
+
+
 def _has_pending_session(message: types.Message) -> bool:
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
@@ -1095,8 +1122,8 @@ def _has_pending_session(message: types.Message) -> bool:
     if session.stage not in ("awaiting_description", "awaiting_image",
                              *_EDIT_STAGES, "awaiting_clarification"):
         return False
-    text = getattr(message, "text", None)
-    if isinstance(text, str) and text.startswith("/"):
+    text = _message_body_text(message)
+    if text.startswith("/"):
         return False
     # Same acceptance rule the handler uses: an open draft must not swallow a
     # new independent turn before L1 sees it.
@@ -1104,7 +1131,9 @@ def _has_pending_session(message: types.Message) -> bool:
         return False
     if session.stage == "awaiting_image":
         return _extract_image_file_id(message) is not None
-    return bool(isinstance(text, str) and text.strip())
+    if _session_awaits_media(session):
+        return bool(text) or _extract_image_file_id(message) is not None
+    return bool(text)
 
 
 # ---------------------------------------------------------------------------
@@ -1920,17 +1949,19 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
         # new turn for the normal (L1) path, not an answer to this draft.
         return False
     if session.stage in _EDIT_STAGES:
-        text = (getattr(message, "text", None) or "").strip()
+        text = _message_body_text(message)
         if not text:
             return False
         return await _handle_intake_edit_text(message, session, text)
     if session.stage == "awaiting_clarification":
-        text = (getattr(message, "text", None) or "").strip()
-        if not text:
+        text = _message_body_text(message)
+        if not text and not (
+                _session_awaits_media(session)
+                and _extract_image_file_id(message) is not None):
             return False
         return await _consume_pending_session(message, session, text)
     if session.stage == "awaiting_description":
-        text = (getattr(message, "text", None) or "").strip()
+        text = _message_body_text(message)
         if not text:
             return False
         if session.content_required:
@@ -2128,6 +2159,11 @@ def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
     """
     if not _session_thread_scope_ok(_thread_id_of(message), session):
         return False
+    if _session_awaits_media(session) \
+            and _extract_image_file_id(message) is not None:
+        # A media clarification is formally answered by the image itself
+        # (current message or replied image), with or without a caption.
+        return True
     if _is_reply_to_session(message, session):
         return True
     if session.stage in _EDIT_STAGES:
@@ -2176,17 +2212,24 @@ def pending_input_trigger(message, text: str | None = None):
             return None
         if bool(getattr(user, "is_bot", False)):
             return None
-        body = str(text if text is not None
-                   else (getattr(message, "text", None) or "")).strip()
-        if not body or body.startswith("/"):
+        body = str(text if text is not None else "").strip() \
+            or _message_body_text(message)
+        if body.startswith("/"):
+            return None
+        session = _active_session_for_message(message)
+        if session is None or session.stage not in _CONTINUABLE_STAGES:
+            return None
+        if _session_awaits_media(session) \
+                and _extract_image_file_id(message) is not None:
+            # A bare/replied image is a formal answer to the planner's media
+            # clarification (owner/chat/topic already resolved above).
+            return command_prefix.TRIGGER_PENDING_INPUT
+        if not body:
             return None
         if _reply_to_participant(message):
             # A reply to another participant is a different conversation; the
             # target-answer case is already handled by the panel filter. Do
             # not hijack it here.
-            return None
-        session = _active_session_for_message(message)
-        if session is None or session.stage not in _CONTINUABLE_STAGES:
             return None
         return command_prefix.TRIGGER_PENDING_INPUT
     except Exception:      # noqa: BLE001 — a store read must never break Direct
@@ -2379,7 +2422,7 @@ async def try_pending_session(bot, message, text: str) -> bool:
     if bot is not None and int(getattr(user, "id", 0)) == int(
             getattr(bot, "id", 0) or 0):
         return False
-    body = str(getattr(message, "text", None) or text or "").strip()
+    body = _message_body_text(message) or str(text or "").strip()
     session = _active_session_for_message(message)
     if session is None or session.stage not in _CONTINUABLE_STAGES:
         card = _foreign_moderation_card(message, user_id=int(user.id))
@@ -2489,6 +2532,108 @@ async def _report_execute_outcome(message, session: panel.PanelSession,
     return current is not None
 
 
+def _merge_session_media_refs(session, refs) -> None:
+    """Merge model-visible media refs into the durable panel draft."""
+    incoming = []
+    for raw in refs or ():
+        if not isinstance(raw, Mapping):
+            continue
+        try:
+            from services import media_references as _media_refs
+            public = _media_refs.public_candidate(raw)
+        except Exception:
+            public = {k: raw.get(k) for k in (
+                "asset_id", "kind", "mime", "filename", "source",
+                "message_id", "bytes", "stored") if raw.get(k) is not None}
+        asset_id = str(public.get("asset_id") or "")
+        if not asset_id:
+            continue
+        public["asset_id"] = asset_id
+        incoming.append(public)
+    if not incoming:
+        return
+    current = [dict(item) for item in (getattr(session, "media_refs", None)
+                                       or []) if isinstance(item, Mapping)]
+    seen = {str(item.get("asset_id") or "") for item in current}
+    for item in incoming:
+        asset_id = str(item.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            current.append(item)
+    session.media_refs = current
+
+
+async def _collect_task_media_refs(message, session=None, service=None
+                                   ) -> list[dict]:
+    """Extract/persist attachments for a task checkout request.
+
+    Sources: current attachment, replied attachment, previously saved chat
+    resources already offered to the model (or supplied by the tool adapter).
+    Persists actual bytes when the bot transport is usable and always stores a
+    durable Telegram file_id descriptor fallback; never invents media.
+    """
+    if message is None:
+        return []
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return []
+    chat = getattr(message, "chat", None)
+    chat_id = getattr(chat, "id", None)
+    if chat_id is None:
+        return []
+    chat_id = int(chat_id)
+    bot = _bot_of(message) or (
+        getattr(service, "bot", None) if service is not None else None)
+    db = getattr(service, "_image_credits_db", None) if service is not None \
+        else None
+    refs: list[dict] = []
+    seen: set[str] = set()
+    # Tool adapter path may carry internal candidates registered earlier in the
+    # same turn (already includes current/reply/saved refs).
+    for raw in getattr(message, "media_refs", None) or []:
+        if not isinstance(raw, Mapping):
+            continue
+        desc = raw.get("_descriptor") if isinstance(
+            raw.get("_descriptor"), Mapping) else raw
+        persisted = await _media_refs.persist_descriptor(
+            chat_id, desc, bot=bot, db=db,
+            source=str(raw.get("source") or "current"), download=True)
+        if persisted:
+            public = _media_refs.public_candidate(persisted)
+            asset_id = str(public.get("asset_id") or "")
+            if asset_id and asset_id not in seen:
+                seen.add(asset_id)
+                refs.append(public)
+    # Real aiogram message or FakeMessage with direct attachments.
+    try:
+        direct = await _media_refs.persist_message_media_async(
+            chat_id, message, bot=bot, db=db, download=True)
+    except Exception:
+        direct = []
+    for item in direct:
+        asset_id = str(item.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            refs.append(item)
+    # Previously saved allowed chat resources are also reference candidates
+    # (model chooses by asset id / asks when material ambiguity exists).
+    try:
+        saved = await _media_refs.collect_saved_candidates_async(
+            chat_id, db=db)
+    except Exception:
+        saved = []
+    for item in saved:
+        public = _media_refs.public_candidate(item)
+        asset_id = str(public.get("asset_id") or "")
+        if asset_id and asset_id not in seen:
+            seen.add(asset_id)
+            refs.append(public)
+    if session is not None:
+        _merge_session_media_refs(session, refs)
+    return refs
+
+
 async def execute_service_request(plan, message) -> bool:
     """Post-L1: start the existing shop checkout for a `managed_service` plan.
 
@@ -2535,7 +2680,7 @@ async def execute_service_request(plan, message) -> bool:
                    if params is not None else None)
     description = (str(getattr(params, "description", "") or "")
                    if params is not None else "")
-    body = str(getattr(message, "text", None) or "").strip()
+    body = _message_body_text(message)
     previous = _active_session_for_message(message)
     binding = getattr(plan, 'pending_checkout_binding', None)
     if binding:
@@ -2577,6 +2722,17 @@ async def execute_service_request(plan, message) -> bool:
         relation_continues = False
     if product is None:
         return False
+    _pending_task_media: list[dict] = []
+    _media_captured = False
+    if product is ProductKey.TASK:
+        try:
+            _pending_task_media = await _collect_task_media_refs(
+                message, service=service)
+            _media_captured = True
+        except Exception:
+            logger.debug("[shop-panel] task media capture failed",
+                         exc_info=True)
+            _pending_task_media = []
     if raw_seconds is not None and not duration_is_representable(raw_seconds):
         # Never persist an unrepresentable term in the SQLite panel draft just
         # to fail later at grant/order time. This is a storage/format guard.
@@ -2612,6 +2768,8 @@ async def execute_service_request(plan, message) -> bool:
         # The same open draft continues: this L1-classified turn answers its
         # open question rather than starting a second order, so a Telegram
         # reply is not mandatory for a legitimate continuation.
+        if product is ProductKey.TASK and _pending_task_media:
+            _merge_session_media_refs(continued, _pending_task_media)
         if raw_seconds is not None:
             continued.duration_seconds = raw_seconds
         if continued.stage == PANEL_TIER_WAIT_STAGE \
@@ -2659,9 +2817,13 @@ async def execute_service_request(plan, message) -> bool:
         if continued.stage in ("awaiting_description",
                                "awaiting_clarification"):
             text = body if product is ProductKey.TASK else description.strip() or body
-            if text:
+            media_answer = (
+                _session_awaits_media(continued)
+                and _extract_image_file_id(message) is not None)
+            if text or media_answer:
                 return bool(await _consume_pending_session(
-                    message, continued, text))
+                    message, continued, text,
+                    capture_media=not _media_captured))
     if continued is not None and product in INTAKE_PRODUCTS \
             and continued.stage == PANEL_TIER_WAIT_STAGE \
             and raw_seconds is not None:
@@ -2946,6 +3108,8 @@ async def execute_service_request(plan, message) -> bool:
         await _retire_message(_bot_of(message), previous.chat_id,
                               previous.session_message_id)
     session.description = description.strip() if description else ""
+    if product is ProductKey.TASK and _pending_task_media:
+        _merge_session_media_refs(session, _pending_task_media)
     if stage == PANEL_TIER_WAIT_STAGE:
         rendered = await _begin_tier_wait(
             message, session, nearest_offers,
@@ -3166,13 +3330,28 @@ async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
 async def _consume_pending_session(message, session: panel.PanelSession,
                                    text: str, *,
                                    established: Mapping | None = None,
-                                   user_text: str = "") -> bool:
+                                   user_text: str = "",
+                                   capture_media: bool = True) -> bool:
     """Ответ на уже заданный вопрос сессии (в т.ч. reply на сообщение бота)."""
+    if session.product_key is ProductKey.TASK \
+            and session.stage != "awaiting_clarification" and capture_media:
+        try:
+            await _collect_task_media_refs(
+                message, session=session,
+                service=get_shop_panel_service())
+        except Exception:
+            logger.debug("[shop-panel] pending task media capture failed",
+                         exc_info=True)
     if session.stage == "awaiting_clarification":
         body = str(text or "").strip()
-        if not body or session.product_key is not ProductKey.TASK:
+        if session.product_key is not ProductKey.TASK:
             return False
-        return await _recompile_clarified_task(message, session, body)
+        media_answer = (_session_awaits_media(session)
+                        and _extract_image_file_id(message) is not None)
+        if not body and not media_answer:
+            return False
+        return await _recompile_clarified_task(
+            message, session, body, capture_media=capture_media)
     if session.stage == "awaiting_description":
         body = str(text or "").strip()
         if not body:
@@ -3242,6 +3421,9 @@ async def _ask_task_clarification(target, session: panel.PanelSession,
                                   offer, exc: PlanClarificationRequired) -> bool:
     """Persist the question state and render exactly the missing parameter."""
     session.stage = "awaiting_clarification"
+    panel.set_session_task_plan_error(
+        session, kind="clarification", parameter=exc.parameter,
+        question=exc.question)
     if await _sessions.run_async("save", session) is None:
         logger.info("[shop-panel] stale clarification save ignored | token=%s",
                     session.token)
@@ -3253,15 +3435,25 @@ async def _ask_task_clarification(target, session: panel.PanelSession,
 
 
 async def _recompile_clarified_task(target, session: panel.PanelSession,
-                                    answer: str) -> bool:
+                                    answer: str, *,
+                                    capture_media: bool = True) -> bool:
     """Apply the answer and re-run the *same* planner before any charge.
 
     A still-missing parameter is asked again; a complete plan returns to the
     normal preview where the buyer explicitly confirms. The answer never
-    creates an order by itself.
+    creates an order by itself. A media answer may carry no text (bare photo):
+    the stored attachment is supplied to the planner through media_refs.
     """
     service = get_shop_panel_service()
     session.description = _merge_clarification(session.description, answer)
+    if capture_media:
+        try:
+            extra_refs = await _collect_task_media_refs(
+                target, session=session, service=service)
+            del extra_refs
+        except Exception:
+            logger.debug("[shop-panel] clarification media capture failed",
+                         exc_info=True)
     planner = getattr(service, "task_planner_available", None)
     if service is None or not callable(planner) or not planner():
         session.stage = "preview"
@@ -3272,7 +3464,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
         plan = await service.compile_task_plan(
             chat_id=session.chat_id, text=session.description,
             duration_seconds=session.duration_seconds,
-            buyer_user_id=session.user_id)
+            buyer_user_id=session.user_id,
+            media_refs=getattr(session, "media_refs", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,
@@ -3314,7 +3507,7 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
 
 async def open_task_clarification(target, *, text: str,
                                   duration_seconds: int | None,
-                                  question: str) -> bool:
+                                  question: str, parameter: str = "") -> bool:
     """Open a durable panel question for a non-panel checkout path.
 
     The legacy ``/shop buy`` command still calls ``start_purchase`` directly;
@@ -3339,6 +3532,16 @@ async def open_task_clarification(target, *, text: str,
         await _retire_message(_bot_of(target), previous.chat_id,
                               previous.session_message_id)
     session.description = str(text or "").strip()
+    if parameter:
+        panel.set_session_task_plan_error(
+            session, kind="clarification", parameter=parameter,
+            question=question)
+    try:
+        await _collect_task_media_refs(target, session=session,
+                                       service=service)
+    except Exception:
+        logger.debug("[shop-panel] open clarification media capture failed",
+                     exc_info=True)
     if await _sessions.run_async("save", session) is None:
         return False
     offer = await _clarification_offer(service, session)
@@ -4624,9 +4827,11 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Сначала опишите действие обычным сообщением.")
         return
     if session.stage == "awaiting_clarification":
-        await _answer(callback,
-                      "Сначала ответьте на уточняющий вопрос обычным "
-                      "сообщением.")
+        await _answer(
+            callback,
+            "Сначала пришлите нужное фото или ответьте на уточняющий "
+            "вопрос." if _session_awaits_media(session) else
+            "Сначала ответьте на уточняющий вопрос обычным сообщением.")
         return
     if session.stage == "expired":
         await _show_expired(callback, session)
@@ -4732,28 +4937,24 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 str(plan_error.get("parameter") or ""),
                 str(plan_error.get("question") or "")))
             await _ask_task_clarification(callback.bot, session, offer, exc)
-            await _answer(callback,
-                          "Нужно уточнить одну деталь. Ответьте обычным "
-                          "сообщением." if free else
-                          "Нужно уточнить одну деталь. Ответьте обычным "
-                          "сообщением — звёзды не списаны.")
+            hint = "Нужно уточнить одну деталь. " + \
+                _clarification_answer_hint(session)
+            await _answer(callback, hint if free else
+                          hint[:-1] + " — звёзды не списаны.")
             return
         if task_plan is None:
             try:
                 task_plan = await service.compile_task_plan(
                     chat_id=chat_id, text=session.description,
                     duration_seconds=int(offer.duration_seconds),
-                    buyer_user_id=user_id)
+                    buyer_user_id=user_id,
+                    media_refs=getattr(session, "media_refs", None))
             except PlanClarificationRequired as exc:
-                panel.set_session_task_plan_error(
-                    session, kind="clarification",
-                    parameter=exc.parameter, question=exc.question)
                 await _ask_task_clarification(callback.bot, session, offer, exc)
-                await _answer(callback,
-                              "Нужно уточнить одну деталь. Ответьте обычным "
-                              "сообщением." if free else
-                              "Нужно уточнить одну деталь. Ответьте обычным "
-                              "сообщением — звёзды не списаны.")
+                hint = "Нужно уточнить одну деталь. " + \
+                    _clarification_answer_hint(session)
+                await _answer(callback, hint if free else
+                              hint[:-1] + " — звёзды не списаны.")
                 return
             except Exception as exc:  # noqa: BLE001 — honest pre-claim refusal
                 message = panel.checkout_error_text(exc, free=free)
@@ -4912,11 +5113,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 return
             fresh.stage = "preview"
             await _ask_task_clarification(callback.bot, fresh, offer, exc)
-            await _answer(callback,
-                          "Нужно уточнить одну деталь. Ответьте обычным "
-                          "сообщением." if free else
-                          "Нужно уточнить одну деталь. Ответьте обычным "
-                          "сообщением — звёзды не списаны.")
+            hint = "Нужно уточнить одну деталь. " + \
+                _clarification_answer_hint(fresh)
+            await _answer(callback, hint if free else
+                          hint[:-1] + " — звёзды не списаны.")
             return
         except StaleCheckoutMaterial:
             # The frozen quote belongs to different material (an interrupted
@@ -6846,7 +7046,8 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
         plan = await service.compile_task_plan(
             chat_id=session.chat_id, text=session.description,
             duration_seconds=session.duration_seconds,
-            buyer_user_id=session.user_id)
+            buyer_user_id=session.user_id,
+            media_refs=getattr(session, "media_refs", None))
     except PlanClarificationRequired as exc:
         panel.set_session_task_plan_error(
             session, kind="clarification", parameter=exc.parameter,

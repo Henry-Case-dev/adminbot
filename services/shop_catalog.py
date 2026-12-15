@@ -1669,6 +1669,43 @@ def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | Non
                 or message_id <= 0:
             return None
         result["message_id"] = int(message_id)
+    # Public durable media refs attached to a task checkout must survive quote
+    # normalization (otherwise media_refs vanish after the first quote). Only
+    # public fields are copied; raw Telegram file ids are never persisted.
+    media_refs = target.get("media_refs")
+    if media_refs is not None:
+        if not isinstance(media_refs, (list, tuple)):
+            return None
+        clean_refs: list[dict[str, Any]] = []
+        for item in media_refs:
+            if not isinstance(item, MappingABC):
+                return None
+            pub: dict[str, Any] = {}
+            for key in ("asset_id", "kind", "mime", "filename", "source",
+                        "sha256"):
+                value = item.get(key)
+                if value is None:
+                    continue
+                if not isinstance(value, str) or not value.strip():
+                    return None
+                pub[key] = value.strip()
+            if not pub.get("asset_id"):
+                return None
+            for key in ("message_id", "bytes"):
+                value = item.get(key)
+                if value is None:
+                    continue
+                if isinstance(value, bool) or not isinstance(value, int):
+                    return None
+                pub[key] = int(value)
+            stored = item.get("stored")
+            if stored is not None:
+                if not isinstance(stored, bool):
+                    return None
+                pub["stored"] = stored
+            clean_refs.append(pub)
+        if clean_refs:
+            result["media_refs"] = clean_refs
     # A typed execution plan is accepted as produced by the existing
     # LLM/action runtime; the durable directive engine validates its shape.
     for key in ("plan", "steps", "trigger", "limits", "targets",

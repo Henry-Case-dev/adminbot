@@ -1,0 +1,55 @@
+{
+  "mode": "controlled-deterministic-panel-capture",
+  "not_a_semantic_model_run": true,
+  "not_official_telegram_client": true,
+  "label_ru": "Локальная реконструкция интерфейса Telegram (не официальный клиент). Виртуальный Telegram, детерминированный прогон.",
+  "source_binding": {
+    "candidate_commit": "a0bf98131446f04f14021f5d71ff8764df9a49cc",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "candidate_tree": "654e62d0fe66103e99312ab3530800a5bcf39f1f",
+    "file_sha256": {
+      "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+      "services/shop_panel.py": "aea09e690119f5509a5160fac0f5f54c88a6ac22ea3c90754e07b68d2762dd15",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6"
+    }
+  },
+  "cards": [
+    {
+      "name": "media-clarification",
+      "kind": "карточка уточнения: планировщик запросил медиа",
+      "text": "📋 <b>Поручение</b>\nПоручение: Отправляй фотографию в ответ на сообщения Славика\nОбласть действия: эта беседа\nСрок: 1 час\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.\n\n❓ Какую фотографию отправлять?\n\nПришлите фотографию или напишите, какое медиа имеете в виду. Я пересоберу поручение и покажу подтверждение. Звёзды пока не списаны.",
+      "buttons": [
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "source": "panel.clarification_view (real product function)"
+    },
+    {
+      "name": "media-confirmation",
+      "kind": "карточка подтверждения после ответа фотографией",
+      "text": "📋 <b>Поручение</b>\nПоручение: Отправляй фотографию в ответ на сообщения Славика\nОбласть действия: эта беседа\nСрок: по событию, 1 раз\nСтоимость: 50 ⭐\n\nОплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.",
+      "buttons": [
+        "Подтвердить и оплатить",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "source": "shop_panel_pending_input + preview render (real product handler)"
+    }
+  ],
+  "capture": {
+    "owner_id": 7001,
+    "chat_id": -1005778012842,
+    "planner_calls": 1,
+    "media_ref_asset_ids": [
+      "med_f27c9243d2b086bbad590a0ad9e72d07"
+    ],
+    "download_calls": 1,
+    "steps": [
+      "clarification",
+      "bare photo answer",
+      "confirmation preview"
+    ]
+  }
+}

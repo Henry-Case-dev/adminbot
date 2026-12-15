@@ -468,14 +468,16 @@ async def _download_link_to_path(router, ctx, url: str) -> dict:
             "kind": _store.kind_for_mime(mime, filename), "temp": True}
 
 
-async def _load_reply_media_to_path(router, ctx) -> dict:
+async def _load_reply_media_to_path(router, ctx, *,
+                                    allow_context: bool = False) -> dict:
     """Resolve replied/native media through existing streaming downloaders."""
     from services import media_artifacts as _store
-    from services import media_download, native_media
+    from services import media_download, media_references, native_media
 
     chat_id = _chat_id(ctx)
     bot = getattr(ctx, "bot", None)
     native = getattr(ctx, "native_media", None)
+    db = getattr(getattr(router, "deps", None), "db", None)
     if bot is not None and native is not None:
         try:
             from services import tool_router as _tr
@@ -604,6 +606,16 @@ async def _load_reply_media_to_path(router, ctx) -> dict:
                         "kind": kind, "temp": True}
             raise _MediaFetchError(last_reason,
                                    "Не удалось получить медиа из сообщения")
+    if allow_context:
+        # Context/event/saved durable references: resolve a unique candidate,
+        # or report honest ambiguity instead of substituting an arbitrary file.
+        try:
+            extra = await media_references.resolve_tool_media_path(
+                ctx, bot=bot, db=db)
+        except media_references.MediaReferenceError as exc:
+            raise _MediaFetchError(exc.reason, exc.message) from exc
+        if extra is not None:
+            return extra
     raise _MediaFetchError("no_source",
                            "Нет медиа в сообщении или ответе")
 
@@ -623,16 +635,35 @@ async def fetch_media(router, arguments: dict, ctx) -> str:
         url = str(getattr(ctx, "resolved_url", "") or "").strip()
     temp_path: Path | None = None
     try:
-        if source == "reply" or (not url and (
-                getattr(ctx, "native_media", None) is not None
-                or getattr(ctx, "reply_source_message_id", None)
-                or getattr(ctx, "media_target_message_id", None))):
-            media = await _load_reply_media_to_path(router, ctx)
-            source_kind = "reply"
-        elif url:
+        media = None
+        source_kind = ""
+        if url:
             media = await _download_link_to_path(router, ctx, url)
             source_kind = "link"
-        else:
+        elif source == "reply" or (
+                getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            try:
+                media = await _load_reply_media_to_path(router, ctx)
+                source_kind = "reply"
+            except _MediaFetchError as exc:
+                if str(exc.reason or "") != "no_source":
+                    raise
+                media = None
+        if media is None:
+            # Durable saved/context references (current/reply/event candidates
+            # already in tool context or previously stored chat artifacts).
+            from services import media_references as _media_refs
+            try:
+                media = await _media_refs.resolve_tool_media_path(
+                    ctx, bot=getattr(ctx, "bot", None),
+                    db=getattr(getattr(router, "deps", None), "db", None))
+            except _media_refs.MediaReferenceError as exc:
+                raise _MediaFetchError(exc.reason, exc.message) from exc
+            if media is not None:
+                source_kind = "context"
+        if media is None:
             return _error("no_source",
                           "Не указана ссылка или сообщение с медиа")
         temp_path = Path(media["path"])
@@ -669,6 +700,7 @@ async def fetch_media(router, arguments: dict, ctx) -> str:
 
 async def send_media(router, arguments: dict, ctx) -> str:
     from services import media_artifacts as _store
+    from services import media_references as _media_refs
     from services import media_send, telegram_send as _tg
 
     args = arguments if isinstance(arguments, dict) else {}
@@ -718,6 +750,19 @@ async def send_media(router, arguments: dict, ctx) -> str:
             if asset_id:
                 artifact = _store.load_artifact(asset_id, chat_id=chat_id)
                 if artifact is None:
+                    db = getattr(getattr(router, "deps", None), "db", None)
+                    try:
+                        artifact = await _media_refs.ensure_artifact_for_reference(
+                            {"asset_id": asset_id, "source": source},
+                            ctx, chat_id=chat_id,
+                            bot=getattr(ctx, "bot", None), db=db)
+                    except _media_refs.MediaReferenceError as exc:
+                        return _error(exc.reason, exc.message or
+                                      "Медиа недоступно")
+                    except Exception:
+                        artifact = None
+                if artifact is None or not getattr(artifact, "stored", False) \
+                        or not Path(artifact.path).is_file():
                     return _error("artifact_unavailable",
                                   "Медиа-артефакт не найден в этом чате")
                 path = artifact.path
@@ -734,13 +779,27 @@ async def send_media(router, arguments: dict, ctx) -> str:
             elif source in ("auto", "artifact") and media_arg:
                 artifact = _store.load_artifact(media_arg, chat_id=chat_id)
                 if artifact is None:
+                    db = getattr(getattr(router, "deps", None), "db", None)
+                    try:
+                        artifact = await _media_refs.ensure_artifact_for_reference(
+                            {"asset_id": media_arg, "source": source},
+                            ctx, chat_id=chat_id,
+                            bot=getattr(ctx, "bot", None), db=db)
+                    except _media_refs.MediaReferenceError as exc:
+                        return _error(exc.reason, exc.message or
+                                      "Медиа недоступно")
+                    except Exception:
+                        artifact = None
+                if artifact is None or not getattr(artifact, "stored", False) \
+                        or not Path(artifact.path).is_file():
                     return _error("artifact_unavailable",
                                   "Медиа-артефакт не найден в этом чате")
                 path = artifact.path
                 mime, filename, kind = (artifact.mime, artifact.filename,
                                         artifact.kind)
             elif source == "auto":
-                fetched = await _load_reply_media_to_path(router, ctx)
+                fetched = await _load_reply_media_to_path(
+                    router, ctx, allow_context=True)
                 temp_path = Path(fetched["path"])
                 path = temp_path
                 mime, filename, kind = (fetched["mime"], fetched["filename"],
@@ -905,6 +964,14 @@ class _ToolMessageAdapter:
             self.message_id = 0
         self.message_thread_id = None
         self.reply_to_message = None
+        # Preserve the turn's current/reply/event media references so a tool
+        # route into the shop checkout keeps the same attachment context.
+        self.media_refs = [
+            dict(item) for item in (
+                getattr(ctx, "available_media_refs", None) or ())
+            if isinstance(item, dict)
+            and str(item.get("source") or "") in (
+                "current", "reply", "event", "previous")]
         self.sent: list = []
         self.last_message_id: int | None = None
 

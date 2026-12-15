@@ -1,0 +1,41 @@
+{
+  "mode": "deterministic-controlled-fixture",
+  "not_a_semantic_model_run": true,
+  "label_ru": "Локальная реконструкция интерфейса Telegram (не официальный клиент). Виртуальный Telegram, детерминированный прогон.",
+  "source_binding": {
+    "candidate_commit": "a0bf98131446f04f14021f5d71ff8764df9a49cc",
+    "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+    "candidate_tree": "654e62d0fe66103e99312ab3530800a5bcf39f1f",
+    "file_sha256": {
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "services/managed_directives.py": "4e6453e98ba0b56337492f0f05ea62a1a6cff5da5985acf1cb2fdbe30092074a",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4"
+    }
+  },
+  "event_message": {
+    "chat_id": -1005778012842,
+    "user_id": 7002,
+    "message_id": 6001,
+    "author_label": "Славик",
+    "text": "Привет! Что нового?",
+    "event_key": "msg:-1005778012842:6001:message"
+  },
+  "execution": {
+    "directive_id": "md1_5febfb9ca41c495c8ade2f6cf9a67b24",
+    "handler_result": "sentinel.UNHANDLED",
+    "duplicate_events_stored": 1,
+    "media_sent_count": 1,
+    "delivered": [
+      {
+        "kind": "photo",
+        "caption": "Держи фото",
+        "reply_to_message_id": 6001,
+        "size": 25872,
+        "sha256": "157c70d9fc2848daf24d9e10a9c6b24b3eb5531c139e45e77c2aebe9c4365862",
+        "artifact_id": "med_84a4a34650d820183c805382f9e08114"
+      }
+    ],
+    "caption": "Держи фото",
+    "photo_matches_stored_artifact": true
+  }
+}

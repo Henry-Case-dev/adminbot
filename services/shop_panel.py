@@ -847,6 +847,20 @@ def session_task_plan_error(session: "PanelSession", *,
     return dict(error) if isinstance(error, Mapping) else None
 
 
+def clarification_parameter(session: "PanelSession") -> str:
+    """The planner-named missing parameter of an open clarification state."""
+    error = session_task_plan_error(session)
+    if error is None:
+        state = getattr(session, "task_plan_state", None)
+        if isinstance(state, Mapping) and isinstance(
+                state.get("error"), Mapping):
+            error = dict(state.get("error"))
+    if isinstance(error, Mapping) \
+            and str(error.get("kind") or "") == "clarification":
+        return str(error.get("parameter") or "").strip().lower()
+    return ""
+
+
 def set_session_task_plan(session: "PanelSession", plan: Mapping) -> None:
     session.task_plan_state = {
         "key": session_task_plan_key(session),
@@ -2021,6 +2035,10 @@ def session_target(session: PanelSession) -> dict:
             plan = session_task_plan(session)
             if plan:
                 target["plan"] = plan
+            refs = getattr(session, "media_refs", None)
+            if isinstance(refs, list) and refs:
+                target["media_refs"] = [dict(item) for item in refs
+                                        if isinstance(item, Mapping)]
     elif session.product_key in (ProductKey.MODERATION,
                                  ProductKey.PERSONALITY_VOTE):
         if session.description:
@@ -2351,13 +2369,20 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     # Payment reassurance only when the operation is actually paid; an
     # unknown price is not turned into a Stars promise.
     charge_note = "" if free is not False else " Звёзды пока не списаны."
+    media_answer = (session.product_key is ProductKey.TASK
+                    and clarification_parameter(session) == "media")
+    if media_answer:
+        hint = ("Пришлите фотографию или напишите, какое медиа имеете в "
+                "виду. Я пересоберу поручение и покажу подтверждение.")
+    else:
+        hint = ("Ответьте обычным сообщением — я пересоберу поручение и "
+                "покажу подтверждение.")
     if offer is not None:
         view = preview_view(session, offer,
                             viewer_user_id=session.user_id,
                             notice=prompt, allow_confirm=False,
                             task_plan=session_task_plan(session))
-        text = (f"{view.text}\n\nОтветьте обычным сообщением — я пересоберу "
-                f"поручение и покажу подтверждение.{charge_note}")
+        text = f"{view.text}\n\n{hint}{charge_note}"
         return PanelView(text, view.rows)
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
@@ -2369,8 +2394,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         "",
         f"❓ {escape(prompt)}",
         "",
-        "Ответьте обычным сообщением — я пересоберу поручение и покажу "
-        f"подтверждение.{charge_note}",
+        f"{hint}{charge_note}",
     ]
     return PanelView("\n".join(lines), ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),

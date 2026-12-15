@@ -98,6 +98,23 @@ _ACTIVE_DB_QUERIES = (
     ("obligation_effects",
      "SELECT NULL AS row_chat, effect_key, desired_json, observed_json "
      "FROM obligation_effects WHERE state IN ('pending','unknown')"),
+    # Pending event occurrences reference their attachment durably until the
+    # occurrence is processed; a pending media event must protect its resource
+    # across restarts and retention sweeps.
+    ("action_directive_events",
+     "SELECT e.chat_id AS row_chat, e.directive_id, e.event_key, "
+     "e.content_json FROM action_directive_events e "
+     "JOIN action_directives d ON d.directive_id = e.directive_id "
+     "WHERE e.state = 'pending' AND d.state IN ('active','paused','stopped')"),
+    # Active shop panel drafts keep their attached task media refs durable
+    # until the draft is terminal/cancelled/expired; the query takes one
+    # parameter (current epoch seconds) supplied by _db_active_asset_ids.
+    ("shop_panel_drafts",
+     "SELECT chat_id AS row_chat, token, product_key, stage, description, "
+     "image_file_id, reply_target_json, preview_text FROM shop_panel_drafts "
+     "WHERE superseded = 0 "
+     "AND stage NOT IN ('done', 'cancelled', 'expired') "
+     "AND expires_at > ?"),
 )
 
 #: Opaque ``action_runtime.encode_ref_token`` tokens embedded in durable rows.
@@ -115,6 +132,13 @@ class MediaArtifact:
     sha256: str
     byte_size: int
     stored: bool = True
+    #: Long-lived Telegram file identity persisted with the artifact metadata.
+    #: Never rendered to model prompts/logs; used only to hydrate bytes after a
+    #: restart or temporary-cache cleanup when the bytes are not yet stored.
+    telegram_file_id: str = ""
+    telegram_file_unique_id: str = ""
+    tg_message_id: int | None = None
+    source: str = ""
 
     def as_ref(self):
         return _ar.ArtifactRef(
@@ -138,6 +162,15 @@ class MediaArtifact:
             "sha256": self.sha256,
             "stored": bool(self.stored),
         }
+
+    def reference_dict(self) -> dict:
+        """Public durable-reference description (no raw Telegram file id)."""
+        data = self.as_dict()
+        if self.tg_message_id is not None:
+            data["message_id"] = int(self.tg_message_id)
+        if self.source:
+            data["source"] = self.source
+        return data
 
 
 def _legacy_dir() -> Path:
@@ -306,18 +339,63 @@ def _read_meta(asset_id: str) -> dict:
 
 def _write_meta(artifact: MediaArtifact, *, created_at: float | None = None
                 ) -> None:
-    _write_json_atomic(_meta_path(artifact.asset_id), {
+    existing = _read_meta(artifact.asset_id)
+    created = created_at
+    if created is None:
+        try:
+            created = float(existing.get("created_at"))
+        except (TypeError, ValueError):
+            created = time.time()
+    payload = {
         "asset_id": artifact.asset_id,
         "chat_id": int(artifact.chat_id),
-        "stored_name": artifact.path.name,
+        "stored_name": (artifact.path.name if artifact.stored else
+                        str(existing.get("stored_name") or "")),
         "filename": artifact.filename,
         "mime": artifact.mime,
         "kind": artifact.kind,
         "sha256": artifact.sha256,
         "byte_size": int(artifact.byte_size),
-        "created_at": float(created_at if created_at is not None
-                            else time.time()),
-    })
+        "created_at": float(created),
+    }
+    file_id = str(artifact.telegram_file_id
+                  or existing.get("file_id") or "")
+    if file_id:
+        payload["file_id"] = file_id
+    unique_id = str(artifact.telegram_file_unique_id
+                    or existing.get("file_unique_id") or "")
+    if unique_id:
+        payload["file_unique_id"] = unique_id
+    message_id = (artifact.tg_message_id
+                  if artifact.tg_message_id is not None
+                  else existing.get("tg_message_id"))
+    if message_id is not None:
+        try:
+            payload["tg_message_id"] = int(message_id)
+        except (TypeError, ValueError):
+            pass
+    source = str(artifact.source or existing.get("source") or "")
+    if source:
+        payload["source"] = source
+    _write_json_atomic(_meta_path(artifact.asset_id), payload)
+
+
+def telegram_asset_id(chat_id: int, kind: str, *, file_unique_id: str = "",
+                      file_id: str = "") -> str:
+    """Deterministic durable id for one Telegram media identity in a chat."""
+    identity = str(file_unique_id or file_id or "").strip()
+    seed = "|".join((str(int(chat_id)), str(kind or ""), identity,
+                     "telegram"))
+    return "med_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:32]
+
+
+def _int_or_none_meta(value) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _asset_record(artifact: MediaArtifact, digest: str) -> dict:
@@ -325,10 +403,10 @@ def _asset_record(artifact: MediaArtifact, digest: str) -> dict:
         "asset_id": artifact.asset_id,
         "message_key": f"media_artifact:{artifact.asset_id}",
         "chat_id": int(artifact.chat_id),
-        "tg_message_id": None,
+        "tg_message_id": artifact.tg_message_id,
         "asset_kind": artifact.kind,
-        "file_id": None,
-        "file_unique_id": None,
+        "file_id": artifact.telegram_file_id or None,
+        "file_unique_id": artifact.telegram_file_unique_id or None,
         "size_variant": "media_artifact",
         "mime": artifact.mime,
         "byte_size": int(artifact.byte_size),
@@ -519,9 +597,13 @@ async def _db_active_asset_ids(db, candidates: set[str],
         return found
     blob_cache: list[str] = list(candidates)
     chat_map = _candidate_chat_ids(candidates)
+    moment = float(now if now is not None else time.time())
     for _name, sql in _ACTIVE_DB_QUERIES:
         try:
-            cursor = await conn.execute(sql)
+            if "?" in sql:
+                cursor = await conn.execute(sql, (int(moment),))
+            else:
+                cursor = await conn.execute(sql)
             rows = await cursor.fetchall()
         except Exception:
             continue
@@ -625,17 +707,63 @@ async def prune_artifacts(*, db=None, keep: int | None = None,
         if path.is_file() and path.name.startswith("med_")
         and not path.name.endswith((".json", ".tmp"))
     }
-    protected = _protected_ids_sync(candidates, now=now)
-    protected |= await _db_active_asset_ids(db, candidates, now=now)
+    meta_ids: set[str] = set()
+    try:
+        meta_ids = {
+            path.stem for path in _meta_dir().glob("*.json")
+            if ASSET_ID_RE.match(path.stem)
+        }
+    except OSError:
+        meta_ids = set()
+    all_ids = set(candidates) | set(meta_ids)
+    protected = _protected_ids_sync(all_ids, now=now)
+    protected |= await _db_active_asset_ids(db, all_ids, now=now)
     removed = _prune_sync(directory, protected=protected, keep=keep)
+    # Remote metadata-only references (Telegram file_id descriptors whose
+    # bytes were not hydrated) follow the same unreferenced retention policy.
+    limit = _keep_limit() if keep is None else max(0, int(keep))
+    remote = sorted(
+        (asset_id for asset_id in meta_ids
+         if asset_id not in candidates and asset_id not in protected),
+        key=_meta_created, reverse=True)
+    if limit <= 0:
+        stale_remote = list(remote)
+    elif len(remote) > limit:
+        stale_remote = list(remote[limit:])
+    else:
+        stale_remote = []
+    removed_remote: list[str] = []
+    for asset_id in stale_remote:
+        try:
+            _meta_path(asset_id).unlink(missing_ok=True)
+            _ref_path(asset_id).unlink(missing_ok=True)
+            removed_remote.append(asset_id)
+        except OSError:
+            continue
+    removed.extend(removed_remote)
     # Drop stale reference/meta sidecars of artifacts that no longer exist.
     for sidecar in list(_refs_dir().glob("*.json")):
         asset_id = sidecar.stem
-        if asset_id not in candidates or asset_id in removed:
+        if asset_id not in candidates and asset_id not in meta_ids:
             try:
                 sidecar.unlink(missing_ok=True)
             except OSError:
                 pass
+        elif asset_id in removed:
+            try:
+                sidecar.unlink(missing_ok=True)
+            except OSError:
+                pass
+        elif asset_id in meta_ids and not _meta_path(asset_id).exists():
+            try:
+                sidecar.unlink(missing_ok=True)
+            except OSError:
+                pass
+    for asset_id in removed:
+        try:
+            _meta_path(asset_id).unlink(missing_ok=True)
+        except OSError:
+            pass
     return removed
 
 
@@ -673,7 +801,11 @@ def _artifact_from_path(chat_id: int, path: Path, *, asset_id: str,
     return MediaArtifact(
         asset_id=asset_id, chat_id=int(chat_id), path=path,
         filename=original_name, mime=resolved_mime, kind=resolved_kind,
-        sha256=digest, byte_size=size, stored=True)
+        sha256=digest, byte_size=size, stored=True,
+        telegram_file_id=str(meta.get("file_id") or ""),
+        telegram_file_unique_id=str(meta.get("file_unique_id") or ""),
+        tg_message_id=_int_or_none_meta(meta.get("tg_message_id")),
+        source=str(meta.get("source") or ""))
 
 
 def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
@@ -794,8 +926,7 @@ async def persist_path_async(chat_id: int, source_path, *, filename: str = "",
     return artifact
 
 
-def load_artifact(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
-    """Load a chat-scoped artifact by id; missing/foreign → None."""
+def _artifact_stored_bytes(asset_id: str, chat_id: int) -> MediaArtifact | None:
     raw = str(asset_id or "").strip()
     if not ASSET_ID_RE.match(raw):
         return None
@@ -826,6 +957,307 @@ def load_artifact(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
     return None
 
 
+def load_artifact(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
+    """Load a chat-scoped stored artifact by id; missing/foreign → None."""
+    return _artifact_stored_bytes(asset_id, chat_id)
+
+
+def _reference_from_meta(asset_id: str, chat_id: int) -> MediaArtifact | None:
+    raw = str(asset_id or "").strip()
+    if not ASSET_ID_RE.match(raw):
+        return None
+    meta = _read_meta(raw)
+    if not meta:
+        return None
+    try:
+        owner = int(meta.get("chat_id"))
+    except (TypeError, ValueError):
+        return None
+    if owner != int(chat_id):
+        return None
+    stored = _artifact_stored_bytes(raw, chat_id)
+    if stored is not None:
+        return stored
+    filename = str(meta.get("filename") or raw)
+    mime = normalize_mime(str(meta.get("mime") or ""), filename)
+    kind = str(meta.get("kind") or "") or kind_for_mime(mime, filename)
+    suffix = _suffix(mime, filename)
+    path = _store_dir() / f"{raw}@{int(chat_id)}{suffix}"
+    return MediaArtifact(
+        asset_id=raw, chat_id=int(chat_id), path=path,
+        filename=filename, mime=mime, kind=kind,
+        sha256=str(meta.get("sha256") or ""),
+        byte_size=int(meta.get("byte_size") or 0), stored=False,
+        telegram_file_id=str(meta.get("file_id") or ""),
+        telegram_file_unique_id=str(meta.get("file_unique_id") or ""),
+        tg_message_id=_int_or_none_meta(meta.get("tg_message_id")),
+        source=str(meta.get("source") or ""))
+
+
+def load_reference(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
+    """Load a stored OR durable Telegram-reference descriptor for a chat.
+
+    A descriptor with ``stored=False`` keeps the long-lived Telegram file id in
+    its sidecar; :func:`hydrate_telegram_reference` materializes the bytes
+    later (restart/long wait/temp-cache cleanup) under the same asset id.
+    """
+    return _reference_from_meta(asset_id, chat_id)
+
+
+def register_telegram_reference(
+        chat_id: int, *, kind: str, file_id: str,
+        file_unique_id: str = "", mime: str = "", filename: str = "",
+        byte_size: int | None = None, message_id: int | None = None,
+        db=None) -> MediaArtifact:
+    """Persist durable metadata for an incoming Telegram attachment.
+
+    No bytes are downloaded here: the long-lived Telegram ``file_id`` is stored
+    in the chat-scoped sidecar (never in prompts/logs), and the bytes can be
+    hydrated later through the existing streaming Bot API transport. If the
+    bytes are already stored under the same deterministic id they are kept.
+    """
+    resolved_kind = str(kind or "").strip() or "document"
+    resolved_file_id = str(file_id or "").strip()
+    identity = str(file_unique_id or resolved_file_id).strip()
+    if not identity:
+        raise ValueError("telegram media reference needs file_id")
+    resolved_mime = normalize_mime(mime, filename)
+    if not resolved_mime:
+        resolved_mime = {
+            "photo": "image/jpeg", "video": "video/mp4",
+            "video_note": "video/mp4", "animation": "video/mp4",
+            "voice": "audio/ogg", "audio": "audio/mpeg",
+            "sticker": "image/webp",
+        }.get(resolved_kind, "application/octet-stream")
+    resolved_filename = (Path(str(filename or "")).name
+                         or f"{resolved_kind}.{_suffix(resolved_mime).lstrip('.')}")
+    asset_id = telegram_asset_id(
+        chat_id, resolved_kind, file_unique_id=file_unique_id,
+        file_id=resolved_file_id)
+    stored = _artifact_stored_bytes(asset_id, chat_id)
+    if stored is not None:
+        artifact = dataclasses.replace(
+            stored, filename=(str(filename) if filename else stored.filename),
+            mime=(resolved_mime or stored.mime), kind=(resolved_kind or stored.kind),
+            telegram_file_id=resolved_file_id,
+            telegram_file_unique_id=str(file_unique_id or ""),
+            tg_message_id=(int(message_id) if message_id is not None else
+                           stored.tg_message_id),
+            source="telegram")
+        _write_meta(artifact)
+        return artifact
+    suffix = _suffix(resolved_mime, resolved_filename)
+    target = media_dir() / f"{asset_id}@{int(chat_id)}{suffix}"
+    artifact = MediaArtifact(
+        asset_id=asset_id, chat_id=int(chat_id), path=target,
+        filename=resolved_filename, mime=resolved_mime,
+        kind=resolved_kind, sha256="",
+        byte_size=int(byte_size or 0), stored=False,
+        telegram_file_id=resolved_file_id,
+        telegram_file_unique_id=str(file_unique_id or ""),
+        tg_message_id=(int(message_id) if message_id is not None else None),
+        source="telegram")
+    _write_meta(artifact)
+    if db is not None and hasattr(db, "upsert_media_asset"):
+        try:
+            res = db.upsert_media_asset(_asset_record(artifact, ""))
+            if hasattr(res, "__await__"):
+                res.close()
+        except Exception:
+            logger.debug("[media-artifacts] telegram ref metadata skipped")
+    return artifact
+
+
+async def store_telegram_bytes_async(
+        chat_id: int, content: bytes, *, kind: str, mime: str = "",
+        filename: str = "", file_id: str = "", file_unique_id: str = "",
+        message_id: int | None = None, asset_id: str = "", db=None
+        ) -> MediaArtifact:
+    """Persist actual bytes of a Telegram attachment under its durable id."""
+    blob = bytes(content or b"")
+    if not blob:
+        raise ValueError("empty media content")
+    resolved_kind = str(kind or "").strip() or "document"
+    resolved_mime = sniff_mime(blob, filename=filename, declared_mime=mime)
+    resolved_kind = kind_for_mime(resolved_mime, filename) if not kind \
+        else resolved_kind
+    resolved_filename = Path(str(filename or "")).name or (
+        f"{resolved_kind}{_suffix(resolved_mime)}")
+    if asset_id and ASSET_ID_RE.match(str(asset_id)):
+        target_id = str(asset_id)
+    elif file_unique_id or file_id:
+        target_id = telegram_asset_id(
+            chat_id, resolved_kind, file_unique_id=file_unique_id,
+            file_id=file_id)
+    else:
+        digest = hashlib.sha256(blob).hexdigest()
+        suffix = _suffix(resolved_mime, resolved_filename)
+        target_id = _asset_id(int(chat_id), resolved_kind, digest, suffix)
+    suffix = _suffix(resolved_mime, resolved_filename)
+    directory = media_dir()
+    target = directory / f"{target_id}@{int(chat_id)}{suffix}"
+    if not target.exists():
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(blob)
+        tmp.replace(target)
+    digest = hashlib.sha256(blob).hexdigest()
+    artifact = MediaArtifact(
+        asset_id=target_id, chat_id=int(chat_id), path=target,
+        filename=resolved_filename, mime=resolved_mime,
+        kind=resolved_kind, sha256=digest, byte_size=len(blob),
+        stored=True,
+        telegram_file_id=str(file_id or ""),
+        telegram_file_unique_id=str(file_unique_id or ""),
+        tg_message_id=(int(message_id) if message_id is not None else None),
+        source="telegram")
+    _write_meta(artifact)
+    if db is not None and hasattr(db, "upsert_media_asset"):
+        await _record_metadata(db, artifact)
+    await prune_artifacts(db=db)
+    return artifact
+
+
+async def hydrate_telegram_reference(asset_id: str, *, chat_id: int, bot,
+                                     db=None, timeout: float | None = None,
+                                     max_bytes: int | None = None
+                                     ) -> MediaArtifact | None:
+    """Materialize durable bytes for a Telegram reference (if needed).
+
+    Uses the canonical streaming transport (``media_download``). Errors are
+    honest ``None``; the descriptor with its long-lived file id stays intact
+    for a retry after a restart or transient provider failure.
+    """
+    import asyncio
+    import tempfile
+
+    stored = _artifact_stored_bytes(asset_id, chat_id)
+    if stored is not None:
+        return stored
+    reference = _reference_from_meta(asset_id, chat_id)
+    if reference is None or not reference.telegram_file_id or bot is None:
+        return None
+    try:
+        from services import media_download
+        from services import tool_router as _tr
+    except Exception:
+        return None
+    timeout_value = float(timeout if timeout is not None
+                          else getattr(_tr, "_DOWNLOAD_TOOL_TIMEOUT", 180.0))
+    max_value = int(max_bytes if max_bytes is not None
+                    else getattr(_tr, "_DOWNLOAD_NATIVE_MAX_BYTES",
+                                 2_000_000_000))
+    fd, tmp_name = tempfile.mkstemp(prefix="durable_media_", suffix=".bin")
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        await asyncio.wait_for(
+            media_download.download_api_file_to_path(
+                bot, reference.telegram_file_id, tmp_name, site="media",
+                timeout=timeout_value, max_bytes=max_value),
+            timeout=timeout_value)
+        size = int(tmp_path.stat().st_size)
+        if size <= 0 or size > max_value:
+            return None
+        head = _read_head(tmp_path)
+        resolved_mime = sniff_mime(
+            head, filename=reference.filename,
+            declared_mime=reference.mime) or reference.mime
+        resolved_kind = (reference.kind
+                         or kind_for_mime(resolved_mime,
+                                          reference.filename))
+        suffix = _suffix(resolved_mime, reference.filename)
+        directory = media_dir()
+        target = directory / f"{reference.asset_id}@{int(chat_id)}{suffix}"
+        tmp_target = target.with_suffix(target.suffix + f".{os.getpid()}.tmp")
+        shutil.copyfile(tmp_path, tmp_target)
+        tmp_target.replace(target)
+        digest, _size = _file_digest(target)
+        artifact = MediaArtifact(
+            asset_id=reference.asset_id, chat_id=int(chat_id), path=target,
+            filename=reference.filename, mime=resolved_mime,
+            kind=resolved_kind, sha256=digest, byte_size=size, stored=True,
+            telegram_file_id=reference.telegram_file_id,
+            telegram_file_unique_id=reference.telegram_file_unique_id,
+            tg_message_id=reference.tg_message_id,
+            source=reference.source or "telegram")
+        _write_meta(artifact)
+        if db is not None:
+            await _record_metadata(db, artifact)
+        await prune_artifacts(db=db)
+        return artifact
+    except Exception as exc:
+        logger.warning("[media-artifacts] telegram hydrate failed | chat=%s | "
+                       "error=%s", chat_id, type(exc).__name__)
+        return None
+    finally:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def list_chat_references(chat_id: int, *, include_remote: bool = True
+                         ) -> list[MediaArtifact]:
+    """All durable references/artifacts of one chat (newest first)."""
+    owner = int(chat_id)
+    by_id: dict[str, MediaArtifact] = {}
+    directory = _store_dir()
+    try:
+        entries = list(directory.iterdir())
+    except OSError:
+        entries = []
+    for path in entries:
+        if not path.is_file() or not path.name.startswith("med_"):
+            continue
+        if path.name.endswith((".json", ".tmp")):
+            continue
+        asset_id, _, rest = path.name.partition("@")
+        if "@" not in path.name or not ASSET_ID_RE.match(asset_id):
+            continue
+        try:
+            if int(rest.split(".", 1)[0]) != owner:
+                continue
+            artifact = _artifact_from_path(owner, path, asset_id=asset_id)
+        except (TypeError, ValueError, OSError):
+            continue
+        by_id[asset_id] = artifact
+    if include_remote:
+        try:
+            meta_files = list(_meta_dir().glob("*.json"))
+        except OSError:
+            meta_files = []
+        for meta_path in meta_files:
+            asset_id = meta_path.stem
+            if asset_id in by_id or not ASSET_ID_RE.match(asset_id):
+                continue
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if int(meta.get("chat_id")) != owner:
+                    continue
+            except (OSError, ValueError, TypeError):
+                continue
+            reference = _reference_from_meta(asset_id, owner)
+            if reference is not None:
+                by_id[asset_id] = reference
+    try:
+        ordered = sorted(
+            by_id.values(),
+            key=lambda item: (float(_meta_created(item.asset_id)),
+                              item.asset_id),
+            reverse=True)
+    except Exception:
+        ordered = list(by_id.values())
+    return ordered
+
+
+def _meta_created(asset_id: str) -> float:
+    meta = _read_meta(asset_id)
+    try:
+        return float(meta.get("created_at") or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def path_for(artifact: MediaArtifact) -> Path:
     return artifact.path
 
@@ -839,6 +1271,9 @@ __all__ = [
     "MediaArtifact", "ASSET_ID_RE", "STORE_SUBDIR", "media_dir",
     "sniff_mime", "normalize_mime", "kind_for_mime", "persist_bytes",
     "persist_bytes_async", "persist_path_async", "load_artifact",
+    "load_reference", "register_telegram_reference",
+    "store_telegram_bytes_async", "hydrate_telegram_reference",
+    "list_chat_references", "telegram_asset_id",
     "path_for", "stored_path", "track_reference", "release_reference",
     "active_references", "prune_artifacts", "cleanup_unreferenced",
 ]

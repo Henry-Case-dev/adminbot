@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f5; color: #1b1f24;
+         font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { padding: 16px; display: flex; justify-content: center; }
+  .chat { width: min(100%, 720px); }
+  header { background: #f7f8fa; border: 1px solid #dfe3e8;
+           border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 12px; color: #5c6672;
+             line-height: 1.35; }
+  .meta { color: #5c6672; font-size: 12px; margin: 0 2px 8px;
+           overflow-wrap: anywhere; }
+  .msg { background: #ffffff; border: 1px solid #dfe3e8; border-radius: 14px;
+         padding: 12px 14px; box-shadow: 0 1px 0 rgba(16,24,40,.04); }
+  .author { color: #2b6cb0; font-size: 13px; font-weight: 600;
+            margin-bottom: 6px; }
+  .text { white-space: normal; overflow-wrap: anywhere; font-size: 15px;
+          line-height: 1.45; }
+  .text b { color: #111827; }
+  .star { color: #b7791f; }
+  .keyboard { margin-top: 10px; display: grid; gap: 6px; }
+  .btnrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px; }
+  .btnrow:has(.btn:only-child) { grid-template-columns: 1fr; }
+  .btn { background: #e8f1fb; border: 1px solid #c7dcf4;
+         border-radius: 9px; padding: 10px 12px; text-align: center;
+         font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+  @media (max-width: 400px) {
+    .wrap { padding: 12px; }
+    .text { font-size: 15px; }
+  }
+</style></head><body><div class="wrap"><div class="chat">
+  <header><h1>Тестовая</h1><p>Локальная реконструкция интерфейса Telegram (не официальный клиент). Виртуальный Telegram, детерминированный прогон. Кандидат: a0bf98131446.</p></header>
+  <div class="meta">карточка подтверждения после ответа фотографией</div>
+  <div class="msg"><div class="author">Adminbot</div>
+    <div class="text" id="card-text"><span aria-label="список">▤</span> <b>Поручение</b><br>Поручение: Отправляй фотографию в ответ на сообщения Славика<br>Область действия: эта беседа<br>Срок: по событию, 1 раз<br>Стоимость: 50 <span class="star" aria-label="звезда">★</span><br><br>Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. Если оплата не пройдёт или вы отмените оформление до неё, списания не будет. Если поручение выполнится не полностью, напишите /paysupport. Оплату проверим.</div><div class="keyboard"><div class="btnrow"><div class="btn">Подтвердить и оплатить</div><div class="btn">← Назад</div></div><div class="btnrow"><div class="btn">Изменить</div><div class="btn">Отмена</div></div></div>
+  </div>
+</div></div></body></html>

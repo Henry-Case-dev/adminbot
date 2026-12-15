@@ -3178,6 +3178,7 @@ def build_l1_context(*, query, current_question: str = "",
                      history_partial: bool = False,
                      history_range_note: str = "",
                      time_context: str = "",
+                     media_references: str = "",
                      window_limit: int | None = None,
                      line_chars: int | None = None,
                      preallocated: bool = False,
@@ -3360,6 +3361,11 @@ def build_l1_context(*, query, current_question: str = "",
         if str(service_actions or "").strip():
             tail_sections.append((SERVICE_ACTIONS_SECTION,
                                   str(service_actions).strip()))
+        # Durable multimodal references are decision DATA for media-capable
+        # tools/plans; empty when no attachment/saved resource exists (existing
+        # context bytes stay byte-identical). No raw file ids in this block.
+        if str(media_references or "").strip():
+            tail_sections.append(("МЕДИА", str(media_references).strip()))
         # SHOP-CANCEL-ORDER-TRUTH-01: structured live obligations of this
         # owner/chat. The model chooses the target by meaning; the server
         # validates owner/chat/state. Empty for callers without a durable
@@ -3621,6 +3627,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     "МЕДИА",
                      ACTIVE_OBLIGATIONS_SECTION, PENDING_CHECKOUT_SECTION,
                      CURRENT_STATE_SECTION,
                      OPEN_CHECKOUT_SECTION,
