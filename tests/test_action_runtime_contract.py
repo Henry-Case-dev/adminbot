@@ -372,6 +372,12 @@ def _hermetic_dispatch(monkeypatch):
     async def _guard(self, name, ctx):
         return None
 
+    async def _enabled(tool_name, chat_id):
+        return True
+
+    from services import capability_catalog as _catalog
+    monkeypatch.setattr(_catalog, "is_tool_enabled_for_chat", _enabled)
+
     async def _output(self, name, ctx, result):
         return result
 

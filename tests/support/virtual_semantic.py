@@ -390,8 +390,16 @@ async def build_semantic_stack(
         tmp_path: Path | str, *, participants: Sequence[VirtualParticipant],
         llm: Any, price: int = 0, seed: int = 0, strict: bool = False,
         chat_id: int = DEFAULT_CHAT,
-        outcome_notifier: Any = None) -> SemanticStack:
-    """Build the real product graph wired to the semantic checkout lane."""
+        outcome_notifier: Any = None, memory: Any | None = None,
+        tool_router: Any | None = None,
+        free_task: Any | None = None) -> SemanticStack:
+    """Build the real product graph wired to the semantic checkout lane.
+
+    By default the isolated memory seam is empty (the historical moderation
+    scenarios start in a fresh chat).  Callers that need a populated chat can
+    pass the real product memory over the same temp database and optionally
+    the canonical ToolRouter/free-task hook; no other contract changes.
+    """
     from handlers import shop_panel as panel_handler
     from handlers import shop_votes as shop_votes_handler
     from handlers.direct_chat import setup_direct_chat
@@ -415,11 +423,14 @@ async def build_semantic_stack(
     panel_handler._sessions = panel.SessionStore()
 
     direct = DirectChatService(
-        EmptyMemorySeam(), stack.db, llm, AliasResolver("{}"),
+        memory if memory is not None else EmptyMemorySeam(),
+        stack.db, llm, AliasResolver("{}"),
         bot_id=stack.bot.id, bot_username=BOT_USERNAME,
+        tool_router=tool_router,
         throttle=DirectChatThrottle(50, 0.0),
         pending_session=panel_handler.try_pending_session,
-        service_request=execute_service_request)
+        service_request=execute_service_request,
+        free_task=free_task)
     setup_direct_chat(direct, stack.bot.id, BOT_USERNAME)
     return SemanticStack(
         stack=stack, intake=intake, direct=direct, llm=llm,

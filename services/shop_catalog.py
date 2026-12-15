@@ -250,6 +250,8 @@ NATURAL_PRODUCTS = frozenset({
     ProductKey.TASK,
     ProductKey.MODERATION,
     ProductKey.IMAGE_GENERATION,
+    ProductKey.PERSONALITY_VOTE,
+    ProductKey.AVATAR,
 })
 #: Значения для сверки со строкой из плана (без Enum-объектов).
 NATURAL_PRODUCT_VALUES = frozenset(item.value for item in NATURAL_PRODUCTS)

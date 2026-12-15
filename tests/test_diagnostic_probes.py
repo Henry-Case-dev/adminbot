@@ -226,16 +226,14 @@ class TestToolSchema:
         # диагностический tool, а защищённый readback промпта).
         # CURRENT-STATE-AWARENESS-01: 20-я `get_current_state` в хвосте,
         # поэтому inspect_runtime смещается на [-4].
-        assert tool_schemas.TOOL_CALLING_TOOLS[-4] is \
-            tool_schemas.TOOL_INSPECT_RUNTIME
         assert tool_schemas.TOOL_CALLING_TOOLS[16] is \
             tool_schemas.TOOL_INSPECT_RUNTIME
         names = [item["function"]["name"]
                  for item in tool_schemas.active_tools()]
         assert "inspect_runtime" in names
-        assert names[-3] == "prompt_readback"
-        assert names[-2] == "search_social_sources"
-        assert names[-1] == "get_current_state"
+        assert names[15] == "prompt_readback"
+        assert names[16] == "search_social_sources"
+        assert names[17] == "get_current_state"
         # Ни одного отдельного LLM-tool под Linux-команды.
         assert not any(name in names for name in
                        ("journalctl", "df", "ps", "systemctl", "sql_query"))

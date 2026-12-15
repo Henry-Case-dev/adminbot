@@ -513,7 +513,16 @@ class TestSchemasContract:
                                        "get_user_context",
                                        "recognize_image", "fact_check",
                                        "edit_image", "read_source_code",
-                                       "inspect_runtime", "prompt_readback", "search_social_sources"]
+                                       "inspect_runtime", "prompt_readback",
+                                       "search_social_sources",
+                                       "get_current_state",
+                                       "send_message", "send_media",
+                                       "fetch_media", "resolve_participants",
+                                       "get_parameters", "set_parameter",
+                                       "get_behavior_modules",
+                                       "set_behavior_module",
+                                       "get_chat_analytics", "summarize_chat",
+                                       "shop_service_request"]
         assert TOOL_TRANSCRIBE_VIDEO in TOOL_CALLING_TOOLS
         assert TOOL_CALLING_TOOLS[9] is TOOL_TRANSCRIBE_VIDEO
         assert TOOL_TRANSCRIBE_VIDEO["function"]["name"] == "transcribe_video"

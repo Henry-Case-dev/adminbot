@@ -316,6 +316,12 @@ SHOP-PRICE-DISPLAY-349-01 (2.58.350) добавил
 `services/shop_commercial_display.py` (каноническая проекция цен и условий,
 prompt-констант нет) — 392 файла / 95 кандидатов / 93 закрыто code_source /
 2 allowlist / 0 вне реестра.
+SHOP-UNIVERSAL-AGENCY-01 (15.12.2026) добавил
+`services/capability_catalog.py`, `services/universal_capabilities.py` и
+`services/media_artifacts.py` (декларации/обработчики универсальных
+capability и хранилище медиа, prompt-констант нет) — на интегрированной
+базе 395 файлов / 95 кандидатов / 93 закрыто code_source / 2 allowlist /
+0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

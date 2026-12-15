@@ -157,6 +157,14 @@ METERED_EVIDENCE_READ_ONLY = frozenset({
     "read_source_code",
 })
 
+# Canonical capability declarations may mark their tool as metered /
+# read-only; synchronize the sets through the single registry.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_tool_loop()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
+
 
 def cost_limited_tool(name: str) -> bool:
     """Попадает ли вызов под «денежный» счётчик платных операций.
@@ -626,6 +634,15 @@ def _research_gaps(items, requests_by_fp=None) -> list[dict]:
                       tool_result.STATUS_CANCELLED):
             gap = {"kind": "failed", "tool": tool, "code": code,
                    "retryable": bool(item.get("retryable")), "token": ""}
+        elif item.get("partial"):
+            # A partial result is information, not a silent complete success:
+            # the research/composition state stays honest (partial), the
+            # Writer sees the limitation, and dependants may still use the
+            # available portion.
+            gap = {"kind": "incomplete", "tool": tool,
+                   "code": code or "partial", "retryable": False,
+                   "token": _safe_code(_payload_continuation(data).get(
+                       "cursor") or "")}
         elif status == tool_result.STATUS_DENIED:
             gap = {"kind": "unavailable", "tool": tool, "code": code,
                    "retryable": False, "token": ""}
@@ -2450,6 +2467,9 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 # (г) failure_policy (§19 + AR-C2): optional → limitation;
                 # required → limitation + блокировка ТОЛЬКО транзитивных
                 # зависимых (независимые ветки сохраняют результаты).
+                if info.get("partial"):
+                    plan_limitations.append(
+                        f"шаг {step['step_id']} выполнен частично")
                 if status not in (tool_result.STATUS_OK,
                                   tool_result.STATUS_EMPTY):
                     err = str(info.get("error_code")

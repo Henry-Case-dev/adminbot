@@ -343,6 +343,12 @@ def _is_http_url(url: str) -> bool:
     return bool(_HTTP_URL_RE.match(str(url or "").strip()))
 
 
+def _action_step_id(ctx, tool: str) -> str:
+    """Per-call step identity for typed outputs (bound plan step > run > tool)."""
+    return str(getattr(ctx, "current_plan_step", "") or
+               getattr(ctx, "run_id", None) or tool)
+
+
 def _path_ext(path) -> str:
     """Расширение tmp-файла для STT (без точки); пусто/нет суффикса → ``mp4``."""
     try:
@@ -2476,8 +2482,42 @@ class ToolRouter:
         }
         method = registry.get(name)
         if method is None:
+            # Capabilities registered through the canonical catalog are
+            # dispatched by their declared handler; a subclass/test may also
+            # provide an explicit _<name> override.
+            override = getattr(self, f"_{name}", None)
+            if callable(override):
+                method = override
+            else:
+                try:
+                    from services import capability_catalog as _catalog
+                    handler = _catalog.get_handler(name)
+                    if handler is not None:
+                        async def _declared_handler(arguments, ctx,
+                                                    _handler=handler):
+                            return await _handler(self, arguments, ctx)
+                        method = _declared_handler
+                except Exception:
+                    method = None
+        if method is None:
             logger.warning("[tools] unknown tool | name=%s", name)
             return f"ОШИБКА: неизвестный инструмент {name}"
+        # Canonical capability declaration gate is checked at execution time
+        # (server-side), not only when the schema set was announced.
+        try:
+            from services import capability_catalog as _catalog
+            if _catalog.declaration_for_tool(name) is not None and \
+                    not await _catalog.is_tool_enabled_for_chat(
+                        name, getattr(ctx, "chat_id", None)):
+                return json.dumps({
+                    "status": "error",
+                    "reason": "capability_disabled",
+                    "error": "capability_disabled",
+                    "tool": name,
+                    "message": "Действие недоступно в этом чате",
+                }, ensure_ascii=False)
+        except Exception:      # pragma: no cover - defensive import boundary
+            pass
         # SELF-DIAG-01 D2 (owner amendment 2026-11-09): решение политики
         # доступа принимается ДО выполнения инструмента; principal берётся
         # только из Telegram-контекста (chat_id/user_id), не из arguments.
@@ -2569,7 +2609,17 @@ class ToolRouter:
         # SELF-DIAG-01 D2: перепроверка прав ПЕРЕД возвратом защищённого
         # результата (revocation действует на уже запущенную проверку) +
         # структурное удаление секретов из результата инструмента.
-        return await self._diagnostic_output(name, ctx, result)
+        final_result = await self._diagnostic_output(name, ctx, result)
+        # AR-C1/A→B handoff: publish a canonical typed output for the tool
+        # result when the handler did not already publish one. This makes
+        # single tool results usable by the next plan step (bind) and keeps
+        # intermediate state structured instead of only prose.
+        try:
+            _action_runtime.publish_tool_outputs(
+                ctx, name, final_result, step_id=_action_step_id(ctx, name))
+        except Exception:      # pragma: no cover - observation must not break
+            pass
+        return final_result
 
     # ── SELF-DIAG-01 D2: политика доступа к диагностике ────────────
     #
@@ -3439,6 +3489,28 @@ class ToolRouter:
         if detail:
             payload["scope"] = {"detail": detail}
         return json.dumps(payload, ensure_ascii=False)
+
+    async def chat_analytics(self, arguments: dict, ctx: ToolContext) -> str:
+        """Canonical public analytics entrypoint for the universal capability.
+
+        Delegates to the existing ``query_chat_memory`` stats implementation so
+        validation, identity resolution, period windows, coverage honesty and
+        ``MetricResult`` registration stay in one place.
+        """
+        args = arguments if isinstance(arguments, dict) else {}
+        stats_arg: dict = {}
+        for key in ("metric", "match_mode", "terms", "author", "sender",
+                    "quote_forward"):
+            if args.get(key) is not None:
+                stats_arg[key] = args.get(key)
+        phrase = str(args.get("phrase") or "").strip()
+        if phrase:
+            stats_arg["phrase"] = phrase
+        query_args: dict = {"query": phrase}
+        for key in ("time_range", "year_from", "year_to"):
+            if args.get(key) is not None:
+                query_args[key] = args.get(key)
+        return await self._query_chat_memory_stats(query_args, stats_arg, ctx)
 
     async def _query_chat_memory_stats(self, arguments: dict,
                                        stats_arg: dict,
@@ -7285,6 +7357,10 @@ class ToolRouter:
             return "native", None, native
         return None, None, None
 
+    def download_cooldown(self):
+        """Public canonical download-cooldown provider (shared with tools)."""
+        return self._download_cooldown()
+
     def _download_cooldown(self):
         """Общий download-кулдаун роутера 4e | None (R10.15-9). Провайдер —
         zero-arg callable (ленивая ссылка на трекер); сбой провайдера → None
@@ -9253,15 +9329,24 @@ class ToolRouter:
                                artifacts=(), receipt_message_id=None) -> None:
         """Опубликовать typed-выходы шага (AR-C1) — вне модельного payload."""
         try:
-            step = str(getattr(ctx, "run_id", None) or tool)
+            steps = []
+            for candidate in (getattr(ctx, "current_plan_step", "") or "",
+                              getattr(ctx, "run_id", None) or "",
+                              tool):
+                text_step = str(candidate or "")
+                if text_step and text_step not in steps:
+                    steps.append(text_step)
             media_refs = tuple(ref for ref in media if ref is not None)
             artifact_refs = tuple(
                 item.as_ref() for item in artifacts
                 if item is not None and hasattr(item, "as_ref"))
             if media_refs or artifact_refs:
-                outputs = _action_runtime.TypedOutputs(
-                    step_id=step, media=media_refs, artifacts=artifact_refs)
-                _action_runtime.publish_outputs(ctx, step, outputs, tool=tool)
+                for step in steps:
+                    outputs = _action_runtime.TypedOutputs(
+                        step_id=step, media=media_refs,
+                        artifacts=artifact_refs)
+                    _action_runtime.publish_outputs(ctx, step, outputs,
+                                                    tool=tool)
             if receipt_message_id is not None:
                 chat_id = int(getattr(ctx, "chat_id", 0) or 0)
                 receipt = _action_runtime.DeliveryReceipt(

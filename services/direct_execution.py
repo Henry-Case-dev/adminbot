@@ -44,6 +44,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from config.settings import settings
+from services import action_runtime as _action_runtime
 from services import tool_result
 from services.search_aggregator import (
     PUBLISHED_LABEL as _SA_PUBLISHED_LABEL,
@@ -60,7 +61,10 @@ from services.tool_loop import (
     _contract_on,
     _envelope,
     _guard_on,
+    _emit_bind_provenance,
     _record,
+    _resolve_step_bind,
+    _step_input_deps,
     _topo_order,
     cost_limited_tool,
     normalize_tool_plan,
@@ -457,6 +461,224 @@ class _DerivationLimitations(list):
         self.unsupported: list[dict] = list(unsupported)
 
 
+_ARG_TYPE_CHECKS = {
+    "string": lambda v: isinstance(v, str),
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: (isinstance(v, (int, float))
+                         and not isinstance(v, bool)),
+    "boolean": lambda v: isinstance(v, bool),
+    "array": lambda v: isinstance(v, (list, tuple)),
+    "object": lambda v: isinstance(v, dict),
+}
+
+
+def _arg_value_valid(spec, value) -> bool:
+    if not isinstance(spec, dict):
+        return True
+    expected = str(spec.get("type") or "").strip().lower()
+    checker = _ARG_TYPE_CHECKS.get(expected)
+    if checker is not None and not checker(value):
+        return False
+    if "enum" in spec:
+        choices = spec.get("enum")
+        if isinstance(choices, (list, tuple)) and value not in choices:
+            return False
+    if expected in ("integer", "number")             and isinstance(value, (int, float)) \
+            and not isinstance(value, bool):
+        if isinstance(spec.get("minimum"), (int, float)):
+            if value < spec["minimum"]:
+                return False
+        if isinstance(spec.get("maximum"), (int, float)):
+            if value > spec["maximum"]:
+                return False
+    if expected == "array" and isinstance(value, (list, tuple)):
+        item_spec = spec.get("items")
+        if isinstance(item_spec, dict):
+            if not all(_arg_value_valid(item_spec, item) for item in value):
+                return False
+    if expected == "object" and isinstance(value, dict):
+        schema = {"type": "object", "properties": spec.get("properties") or {},
+                  "required": spec.get("required") or [],
+                  "additionalProperties": spec.get("additionalProperties")}
+        _clean, err = _validate_tool_arguments_schema(schema, value,
+                                                      tool="argument")
+        if err:
+            return False
+    return True
+
+
+def _validate_tool_arguments_schema(params: dict, arguments,
+                                    *, tool: str) -> tuple[dict, str]:
+    if not isinstance(params, dict):
+        return dict(arguments or {}), ""
+    if not isinstance(arguments, dict):
+        return {}, "invalid_arguments"
+    props = params.get("properties")
+    if not isinstance(props, dict):
+        props = {}
+    if params.get("additionalProperties") is False:
+        for key in arguments:
+            if str(key) not in props:
+                return {}, "invalid_arguments"
+    required = params.get("required") or ()
+    for key in required:
+        value = arguments.get(key)
+        if value is None:
+            return {}, "invalid_arguments"
+        if isinstance(value, str) and not value.strip():
+            return {}, "invalid_arguments"
+    for key, value in arguments.items():
+        spec = props.get(str(key))
+        if isinstance(spec, dict) and not _arg_value_valid(spec, value):
+            return {}, "invalid_arguments"
+    return dict(arguments), ""
+
+
+def _validate_tool_arguments(tool: str, arguments) -> tuple[dict, str]:
+    """Validate arguments against the canonical declared tool schema."""
+    try:
+        from services import capability_catalog as _catalog
+        decl = _catalog.declaration_for_tool(tool)
+    except Exception:
+        decl = None
+    if decl is None:
+        return (dict(arguments) if isinstance(arguments, dict) else {}), ""
+    params = (((decl.schema or {}).get("function") or {})
+              .get("parameters") or {})
+    return _validate_tool_arguments_schema(params, arguments, tool=tool)
+
+
+def _explicit_capability_arguments(plan, cap: str, tool: str
+                                   ) -> tuple[dict | None, str, bool]:
+    raw = getattr(plan, "capability_arguments", None)
+    if not isinstance(raw, dict):
+        return None, "", False
+    source = None
+    found = False
+    if cap in raw:
+        source = raw.get(cap)
+        found = True
+    elif tool in raw:
+        source = raw.get(tool)
+        found = True
+    if not found:
+        return None, "", False
+    if not isinstance(source, dict):
+        return None, "invalid_arguments", True
+    args, err = _validate_tool_arguments(tool, source)
+    return args, err, True
+
+
+def _declared_tools_for_capability(cap: str) -> tuple[str, ...]:
+    """Tools registered through the canonical capability catalog only.
+
+    Legacy direct_capabilities entries keep their pre-existing deterministic
+    derivation branches below; the generic catalog branch must not turn them
+    into ``needs_model_arguments``.
+    """
+    try:
+        from services import capability_catalog as _catalog
+        from services import direct_capabilities as _dc
+        tools = tuple(_dc.CAPABILITY_TOOLS.get(cap, ()) or ())
+        if _catalog.declaration_for(cap) is not None:
+            return tools
+        return tuple(tool for tool in tools
+                     if _catalog.declaration_for_tool(tool) is not None)
+    except Exception:
+        return ()
+
+
+def _fallback_capability_arguments(*, cap: str, tool: str, plan, q: str,
+                                   urls: list[str], ctx, steps: list[dict]
+                                   ) -> tuple[dict, str]:
+    """Deterministic fallback only where args are structurally in context.
+
+    Anything that genuinely requires model-chosen arguments returns
+    ``needs_model_arguments`` so the existing adaptive orchestrator (with full
+    JSON schemas) may form them; no phrase parser or guessed value is used.
+    """
+    if tool == "send_message":
+        free = getattr(plan, "free_task", None)
+        text = str(getattr(free, "text", "") or "") if free is not None else ""
+        if text.strip():
+            return {"text": text}, ""
+        return {}, "needs_model_arguments"
+    if tool == "fetch_media":
+        if urls:
+            return {"url": urls[0], "source": "link"}, ""
+        if (getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            return {"source": "reply"}, ""
+        return {}, "no_source"
+    if tool == "send_media":
+        for step in reversed(steps):
+            if str(step.get("tool") or "") == "fetch_media":
+                return {}, ""  # bind handled by caller
+        if urls:
+            return {"source": "link", "media": urls[0]}, ""
+        if (getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            return {"source": "reply"}, ""
+        return {}, "no_source"
+    if tool == "resolve_participants":
+        target_uid = getattr(plan, "target_user_id", None)
+        if target_uid is not None:
+            return {"user_id": int(target_uid)}, ""
+        return {}, "needs_model_arguments"
+    if tool in ("get_parameters", "get_chat_analytics"):
+        return {}, "needs_model_arguments"
+    if tool == "set_parameter":
+        return {}, "needs_model_arguments"
+    if tool == "get_behavior_modules":
+        return {}, "needs_model_arguments"
+    if tool == "set_behavior_module":
+        return {}, "needs_model_arguments"
+    if tool == "summarize_chat":
+        # The canonical structural period parser resolves relative windows
+        # ("за последние сутки", "за 12 часов") without a new phrase table;
+        # otherwise the adaptive orchestrator fills the declared hours field.
+        try:
+            from services.tool_router import (
+                extract_history_window, resolve_history_window_at,
+            )
+            spec = extract_history_window(q)
+            if spec is not None and spec.kind == "duration":
+                resolved = resolve_history_window_at(
+                    spec, as_of=int(time.time()), timezone="UTC")
+                seconds = int(resolved.get("to") or 0) - int(
+                    resolved.get("from") or 0)
+                if seconds >= 3600 and seconds % 3600 == 0:
+                    hours = seconds // 3600
+                    if hours >= 1:
+                        return {"hours": int(hours)}, ""
+        except Exception:
+            pass
+        return {}, "needs_model_arguments"
+    if tool == "shop_service_request":
+        service_id = str(getattr(plan, "service_id", "") or "").strip().lower()
+        params = getattr(plan, "service_params", None)
+        if not service_id and params is None:
+            return {}, "needs_model_arguments"
+        args: dict = {"service_id": service_id,
+                      "service_action": str(
+                          getattr(plan, "service_action", "start")
+                          or "start")}
+        if params is not None:
+            for key in ("description", "duration_seconds", "action",
+                        "target_username", "target_label", "target_ref",
+                        "indefinite", "schedule", "match_media",
+                        "effect_duration_seconds", "relation"):
+                value = getattr(params, key, None)
+                if value not in (None, "", [], {}):
+                    args[key] = value
+        if not service_id:
+            return {}, "invalid_arguments"
+        return args, ""
+    return {}, "needs_model_arguments"
+
+
 def _memory_step_years(query: str) -> tuple[int, ...]:
     """Годы периода запроса для шага `query_chat_memory` (0 LLM).
 
@@ -803,6 +1025,76 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                     "capability": cap, "tool": tool,
                     "reason": "tool_absent", "message": text})
                 continue
+            declared_tools = _declared_tools_for_capability(cap)
+            if declared_tools:
+                handled_declared = False
+                for tool in declared_tools:
+                    if tool not in active:
+                        text = (f"{cap}: инструмент {tool} не активен — "
+                                f"не исполнено")
+                        limitations.append(text)
+                        limitations.unsupported.append({
+                            "capability": cap, "tool": tool,
+                            "reason": "tool_absent", "message": text})
+                        handled_declared = True
+                        continue
+                    explicit, explicit_err, has_explicit = \
+                        _explicit_capability_arguments(plan, cap, tool)
+                    bind = None
+                    if has_explicit:
+                        if explicit_err:
+                            text = (f"{cap}: некорректные аргументы — "
+                                    f"не исполнено")
+                            limitations.append(text)
+                            limitations.unsupported.append({
+                                "capability": cap, "tool": tool,
+                                "reason": explicit_err, "message": text})
+                            handled_declared = True
+                            continue
+                        args = explicit
+                    else:
+                        args, fallback_err = _fallback_capability_arguments(
+                            cap=cap, tool=tool, plan=plan, q=q, urls=urls,
+                            ctx=ctx, steps=steps)
+                        if fallback_err:
+                            text = f"{cap}: {fallback_err} — не исполнено"
+                            limitations.append(text)
+                            limitations.unsupported.append({
+                                "capability": cap, "tool": tool,
+                                "reason": fallback_err, "message": text})
+                            handled_declared = True
+                            continue
+                        if tool == "send_media" and not args:
+                            for prior in reversed(steps):
+                                if str(prior.get("tool") or "") == \
+                                        "fetch_media":
+                                    bind = {"media": {
+                                        "from_step": str(
+                                            prior.get("step_id") or ""),
+                                        "output": "artifact"}}
+                                    args = {"source": "artifact"}
+                                    break
+                    checked, check_err = _validate_tool_arguments(tool, args)
+                    if check_err:
+                        text = (f"{cap}: аргументы не соответствуют схеме — "
+                                f"не исполнено")
+                        limitations.append(text)
+                        limitations.unsupported.append({
+                            "capability": cap, "tool": tool,
+                            "reason": check_err, "message": text})
+                        handled_declared = True
+                        continue
+                    index += 1
+                    step = {
+                        "step_id": f"{cap}_{index}", "tool": tool,
+                        "capability": cap, "arguments": checked,
+                        "depends_on": [], "failure_policy": "optional"}
+                    if bind:
+                        step["bind"] = bind
+                    steps.append(step)
+                    handled_declared = True
+                if handled_declared:
+                    continue
             mapping = _QUERY_CAPS.get(cap)
             if not mapping:
                 text = f"{cap}: нет дет. деривации — не исполнено"
@@ -944,6 +1236,7 @@ class ChainBudget:
         self.same_calls: dict[str, int] = {}
         self.last_by_fp: dict[str, str] = {}
         self.last_info_by_fp: dict[str, dict] = {}
+        self.partial: bool = False
 
     def limit_skip(self, *, metered: bool) -> str:
         """Причина мягкого пропуска ("" — ограничений нет).
@@ -990,13 +1283,17 @@ class ChainBudget:
 async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                          tool_results: list, tool_trace: list,
                          evidence_sources: list, limitations: list,
-                         chat_id, correlation_id, round_index: int = 0
-                         ) -> None:
+                         chat_id, correlation_id, round_index: int = 0,
+                         arguments_override: dict | None = None,
+                         outputs_by_step: dict | None = None
+                         ) -> str:
     """Один шаг цепочки: гварды → dispatch → envelope → evidence_source.
     Общий контракт с tool_loop (envelope/events/§17). Никогда не бросает
     (ошибка диспетча → структурный tool-error); CancelledError — проброс."""
     name = str(step.get("tool") or "")
-    arguments = dict(step.get("arguments") or {})
+    step_id = str(step.get("step_id") or name)
+    arguments = dict(arguments_override if arguments_override is not None
+                     else (step.get("arguments") or {}))
     metered = name in METERED_TOOLS
     # ER-08: «денежный» лимит применяется только к платным операциям
     # производства; read-only проверка фактов держится anti-loop гвардами.
@@ -1020,18 +1317,26 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                 correlation_id=correlation_id, args_fingerprint=fp,
                 attempt=budget.same_calls.get(fp, 0),
                 chain_limit_code=skip_code)
-            limitations.append(f"шаг {step.get('step_id', name)} не выполнен "
-                               f"({skip_code})")
+            limitations.append(f"шаг {step_id} не выполнен ({skip_code})")
             evidence_sources.append(EvidenceSource(
                 tool=name, status="denied", error_code=skip_code))
-            return
+            return "denied"
     from services.agentic_events import emit_agentic_event
     if not cached_reason:
         emit_agentic_event("TOOL_CALL_START", run_id=correlation_id,
                            chat_id=chat_id, tool=name, round=round_index)
         started = time.monotonic()
+        previous_plan_step = getattr(ctx, "current_plan_step", None)
+        try:
+            setattr(ctx, "current_plan_step", step_id)
+        except Exception:
+            previous_plan_step = None
         try:
             output = await router.dispatch(name, arguments, ctx)
+            if outputs_by_step is not None:
+                typed = _action_runtime.take_outputs(ctx, step_id)
+                if isinstance(typed, _action_runtime.TypedOutputs):
+                    outputs_by_step[step_id] = typed
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -1039,6 +1344,13 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                 "[direct-exec] step failed | tool=%s | error=%s", name,
                 f"{type(exc).__name__}: {exc}")
             output = f"ОШИБКА {name}: {type(exc).__name__}"
+        finally:
+            try:
+                setattr(ctx, "current_plan_step",
+                        previous_plan_step if previous_plan_step is not None
+                        else "")
+            except Exception:
+                pass
         duration_ms = int((time.monotonic() - started) * 1000)
         signal = tool_result.take_signal(ctx)
         budget.total_calls += 1
@@ -1076,6 +1388,9 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                                error_code=str(info.get("error_code")
                                               or "tool_error"))
         ok = status in (tool_result.STATUS_OK, tool_result.STATUS_EMPTY)
+        if info.get("partial"):
+            budget.partial = True
+            limitations.append(f"шаг {step_id} выполнен частично")
         tool_trace.append({"round": round_index, "tool": name, "ok": ok,
                            "out_chars": len(output or "")})
         evidence_sources.append(EvidenceSource(
@@ -1095,8 +1410,8 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
                     f"не выполнился ({err})")
             else:
                 limitations.append(
-                    f"шаг {step.get('step_id', name)} не выполнился ({err})")
-        return
+                    f"шаг {step_id} не выполнился ({err})")
+        return status
     # cached (dedup/side_effect): тот же контракт выдачи из кэша.
     output = budget.last_by_fp.get(fp, "")
     info = dict(budget.last_info_by_fp.get(fp) or {})
@@ -1122,6 +1437,7 @@ async def _dispatch_step(step: dict, *, router, ctx, budget: ChainBudget,
     logger.info(
         "[direct-exec] duplicate skipped | tool=%s | reason=%s", name,
         cached_reason)
+    return str(info.get("status") or "ok")
 
 
 #: Технический предел РЕАЛЬНОЙ параллельной нагрузки simple-цепочки: сколько
@@ -1224,13 +1540,69 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                 total_chars=len(str(item.get("message") or "")))
             for item in unsupported
         ]
+        valid_ids = {str(s.get("step_id") or "") for s in steps}
+        dependents: dict[str, list[str]] = {}
+        for step in steps:
+            sid = str(step.get("step_id") or "")
+            for dep in _step_input_deps(step, valid_ids):
+                if dep in valid_ids:
+                    dependents.setdefault(dep, []).append(sid)
+        blocked: dict[str, str] = {}
+        recorded_blocked: set[str] = set()
+
+        def _block_downstream(failed_id: str, reason: str) -> None:
+            stack = [failed_id]
+            while stack:
+                cur = stack.pop()
+                for nxt in dependents.get(cur, ()):
+                    if nxt in blocked:
+                        continue
+                    blocked[nxt] = reason
+                    stack.append(nxt)
+
+        def _record_skip(step: dict, reason: str) -> None:
+            name = str(step.get("tool") or "")
+            sid = str(step.get("step_id") or name)
+            fp = _args_fingerprint(name, step.get("arguments") or {})
+            info = {
+                "status": tool_result.STATUS_ERROR, "error_code": reason,
+                "error_type": reason, "data": None, "truncated": False,
+                "retryable": False, "partial": False, "usage": {},
+                "evidence_refs": [], "external_operation_id": None,
+            }
+            _record(ctx, tool_results, _envelope(
+                0, name, fp, info, metered=name in METERED_TOOLS,
+                duplicate=False, attempt=0, out_chars=0))
+            tool_trace.append({"round": 1, "tool": name, "ok": False,
+                               "out_chars": 0, "reason": reason})
+            evidence_sources.append(EvidenceSource(
+                tool=name, status=tool_result.STATUS_ERROR,
+                error_code=reason, content="", total_chars=0))
+            limitations.append(f"шаг {sid} не выполнен ({reason})")
+
+        outputs_by_step: dict[str, object] = {}
         done: set[str] = set()
         pending = list(_topo_order(steps) if steps else [])
         wave = 0
         try:
             while pending:
+                leftover: list = []
+                for step in pending:
+                    sid = str(step.get("step_id") or "")
+                    if sid in blocked:
+                        if sid not in recorded_blocked:
+                            reason = blocked[sid]
+                            _record_skip(step, reason)
+                            done.add(sid)
+                            recorded_blocked.add(sid)
+                        continue
+                    leftover.append(step)
+                pending = leftover
+                if not pending:
+                    break
                 ready = [s for s in pending
-                         if all(d in done for d in s.get("depends_on", []))]
+                         if all(d in done for d in
+                                _step_input_deps(s, valid_ids))]
                 if not ready:
                     limitations.append("chain_dependency_cycle")
                     break
@@ -1239,19 +1611,48 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                 # окном `_SIMPLE_WAVE_CONCURRENCY` (не квотой объёма).
                 for start in range(0, len(ready), _SIMPLE_WAVE_CONCURRENCY):
                     wave_steps = ready[start:start + _SIMPLE_WAVE_CONCURRENCY]
-                    await asyncio.gather(*[
-                        _dispatch_step(step, router=router, ctx=ctx,
-                                       budget=budget,
-                                       tool_results=tool_results,
-                                       tool_trace=tool_trace,
-                                       evidence_sources=evidence_sources,
-                                       limitations=limitations, chat_id=chat_id,
-                                       correlation_id=correlation_id,
-                                       round_index=1)
-                        for step in wave_steps])
+                    to_dispatch: list[tuple[dict, dict]] = []
                     for step in wave_steps:
-                        done.add(step["step_id"])
-                        pending.remove(step)
+                        sid = str(step.get("step_id") or "")
+                        reason, bound = _resolve_step_bind(
+                            step, outputs_by_step=outputs_by_step,
+                            step_ids=valid_ids, chat_id=chat_id)
+                        if reason:
+                            _record_skip(step, reason)
+                            blocked[sid] = reason
+                            done.add(sid)
+                            pending.remove(step)
+                            _block_downstream(sid, reason)
+                            continue
+                        if bound:
+                            _emit_bind_provenance(
+                                ctx=ctx, correlation_id=correlation_id,
+                                chat_id=chat_id, step=step,
+                                tool=str(step.get("tool") or ""),
+                                outputs_by_step=outputs_by_step,
+                                chat_id_scope=chat_id)
+                        to_dispatch.append((step, bound))
+                    statuses = await asyncio.gather(*[
+                        _dispatch_step(
+                            step, router=router, ctx=ctx, budget=budget,
+                            tool_results=tool_results,
+                            tool_trace=tool_trace,
+                            evidence_sources=evidence_sources,
+                            limitations=limitations, chat_id=chat_id,
+                            correlation_id=correlation_id, round_index=1,
+                            arguments_override=bound,
+                            outputs_by_step=outputs_by_step)
+                        for step, bound in to_dispatch])
+                    for (step, _bound), status in zip(to_dispatch, statuses):
+                        sid = str(step.get("step_id") or "")
+                        done.add(sid)
+                        if step in pending:
+                            pending.remove(step)
+                        if step.get("failure_policy") == "required" and \
+                                str(status or "") not in (
+                                    tool_result.STATUS_OK,
+                                    tool_result.STATUS_EMPTY):
+                            _block_downstream(sid, "required_dependency")
                     wave += 1
         except asyncio.CancelledError:
             logger.warning(
@@ -1266,6 +1667,7 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             "reason": "ok" if not limitations else "partial",
             "steps": len(evidence_sources),
             "ok": ok_count,
+            "partial": bool(budget.partial),
             "metered": budget.metered_calls,
             # ER-08: «денежный» счётчик отдельно — отказ chain_cost_limit
             # объясняется числами, а не догадкой (read-only его не тратит).
@@ -1285,8 +1687,9 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             "limitations=%d | metered=%d", chat_id,
             len(evidence_sources), ok_count, len(limitations),
             budget.metered_calls)
-        return ChainResult("", rounds_used=1, degraded=bool(limitations),
-                           reason=("ok" if not limitations else "partial"),
+        degraded = bool(limitations) or bool(budget.partial)
+        return ChainResult("", rounds_used=1, degraded=degraded,
+                           reason=("ok" if not degraded else "partial"),
                            tool_trace=tool_trace, tool_context=context,
                            tool_results=tool_results,
                            evidence_sources=evidence_sources,
@@ -1350,11 +1753,14 @@ def _orchestrator_messages(*, query: str, allowlist, evidence_sources,
                 fn = (schema or {}).get("function") or {}
                 name = str(fn.get("name") or "")
                 desc = str(fn.get("description") or "")
+                params = fn.get("parameters") or {}
             except Exception:
                 continue
             if name:
+                schema_json = json.dumps(params, ensure_ascii=False,
+                                         separators=(",", ":"))
                 tools_lines.append(
-                    f"- {name}: {desc[:ORCHESTRATOR_TOOL_DESC_CHARS]}")
+                    f"- {name}: {desc}\n  arguments_schema: {schema_json}")
         evidence_lines = []
         for src in (evidence_sources or [])[-6:]:
             # ER-08 (№31): планировщику нужен СТРУКТУРНЫЙ статус источника, а
@@ -1644,7 +2050,8 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
     ok_count = sum(1 for s in evidence_sources
                    if s.status in (tool_result.STATUS_OK,
                                    tool_result.STATUS_EMPTY))
-    degraded = bool(limitations) or stop_reason not in ("finish",)
+    degraded = (bool(limitations) or stop_reason not in ("finish",)
+                or bool(budget.partial))
     logger.info(
         "[direct-exec] adaptive chain done | chat=%s | reason=%s | "
         "steps=%d | ok=%d | metered=%d | tokens~%d | window=%d | "
@@ -1656,6 +2063,7 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
             "reason": stop_reason,
             "steps": len(evidence_sources),
             "ok": ok_count,
+            "partial": bool(budget.partial),
             "metered": budget.metered_calls,
             "cost_calls": budget.cost_calls,
             "tokens_spent": spent_tokens}
@@ -2470,6 +2878,9 @@ def _chain_source_insufficient(raw) -> bool:
                           tool_result.STATUS_CANCELLED):
                 return True
             if row.get("partial") or row.get("truncated"):
+                return True
+        for src in getattr(raw, "evidence_sources", ()) or ():
+            if str(getattr(src, "status", "") or "") == "unsupported":
                 return True
         return False
     except Exception:      # pragma: no cover - защитная ветка

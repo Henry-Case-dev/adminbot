@@ -89,3 +89,56 @@ async def send_media(bot, chat_id: int, path: Path,
             await bot.send_document(chat_id,
                                     FSInputFile(str(Path(path).absolute())))
     logger.info("[media_send] sent | chat=%s", chat_id)
+
+
+async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
+                           path: Path | None = None, mime: str = "",
+                           kind: str = "", filename: str = "",
+                           reply_to: int | None = None,
+                           caption: str | None = None):
+    """Отправить произвольный медиа-файл через канонический Bot API-контур.
+
+    Возвращает ответ транспорта (aiogram ``Message``/аналог). Тип выбирается
+    по фактическому mime/kind; видео идёт со streaming и фолбэком в документ.
+    Текст подписи проходит единый egress-санитайзер ``telegram_send``.
+    """
+    from aiogram.types import BufferedInputFile, FSInputFile
+    from services import telegram_send as _tg_send
+
+    if content is not None:
+        source = BufferedInputFile(bytes(content),
+                                   filename=filename or "file")
+    elif path is not None:
+        source = FSInputFile(str(Path(path)))
+    else:
+        raise ValueError("media content or path is required")
+    mime_l = str(mime or "").strip().lower()
+    kind_l = str(kind or "").strip().lower()
+    kwargs = {}
+    if reply_to:
+        kwargs["reply_to_message_id"] = int(reply_to)
+    if caption:
+        clean_caption = _tg_send.sanitize_outgoing_text(caption)
+        if clean_caption:
+            kwargs["caption"] = clean_caption
+    if kind_l == "photo" or mime_l.startswith("image/"):
+        return await bot.send_photo(chat_id, source, **kwargs)
+    if kind_l == "voice" or (mime_l == "audio/ogg" and kind_l == "voice"):
+        return await bot.send_voice(chat_id, source, **kwargs)
+    if kind_l in ("video", "video_note") or mime_l.startswith("video/"):
+        try:
+            return await bot.send_video(chat_id, source,
+                                        supports_streaming=True, **kwargs)
+        except TelegramBadRequest:
+            if content is not None:
+                source = BufferedInputFile(bytes(content),
+                                           filename=filename or "file")
+            elif path is not None:
+                source = FSInputFile(str(Path(path)))
+            return await bot.send_document(chat_id, source, **kwargs)
+    if kind_l == "animation" or mime_l == "image/gif":
+        return await bot.send_animation(chat_id, source, **kwargs)
+    if mime_l.startswith("audio/"):
+        audio_kwargs = dict(kwargs)
+        return await bot.send_audio(chat_id, source, **audio_kwargs)
+    return await bot.send_document(chat_id, source, **kwargs)

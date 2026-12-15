@@ -492,12 +492,13 @@ def _checkout_stage_purpose(stage: str, product) -> str:
 def _checkout_plan_service_id(product: str) -> str:
     """Natural service_id the L1 plan can name for this open product.
 
-    ``personality_vote`` has no natural-start id in the catalog, but its open
-    content-confirmation draft is continued by the same ``managed_service``
-    relation contract; the executor binds ``relation=continue|edit`` to the
-    actual open product.  A non-natural product without such a binding hint
-    (for example avatar, whose image answer is consumed by state pre-L1)
-    returns an empty hint instead of inventing an invalid id.
+    Products present in ``NATURAL_PRODUCTS`` keep their canonical id
+    (including ``personality_vote`` and ``avatar``).  The executor still binds
+    ``relation=continue|edit`` to the actual open product, so an older/alias
+    personality-way id (``personality``) keeps working through the same
+    ``managed_service`` relation contract.  A non-natural product without a
+    personality binding hint returns an empty hint instead of inventing an
+    invalid id.
     """
     value = str(product or "").strip()
     if value in NATURAL_PRODUCT_VALUES:
@@ -2519,7 +2520,8 @@ async def execute_service_request(plan, message) -> bool:
         product = _natural_product(
             str(getattr(plan, "service_id", "") or ""))
     params = getattr(plan, "service_params", None)
-    if (product in (ProductKey.TASK, ProductKey.PERSONALITY)
+    if (product in (ProductKey.TASK, ProductKey.PERSONALITY,
+                    ProductKey.AVATAR, ProductKey.PERSONALITY_VOTE)
             and _plan_carries_moderation_fields(params)):
         # A moderation action/target is not a task or personality parameter.
         # The canonical moderation resolver remains the authority over the
@@ -2596,6 +2598,15 @@ async def execute_service_request(plan, message) -> bool:
         return bool(await _handle_intake_edit_text(message, previous, text))
     continued = (_continuable_session(previous, product)
                  if relation_continues else None)
+    if (continued is not None and product is ProductKey.AVATAR
+            and continued.stage == "awaiting_image"):
+        if raw_seconds is not None:
+            continued.duration_seconds = raw_seconds
+        if description.strip() and not continued.description:
+            continued.description = description.strip()
+        sent = await _send_session_message(
+            message, continued, panel.prompt_view(continued), mention=False)
+        return await _report_execute_outcome(message, continued, sent)
     if continued is not None and product not in INTAKE_PRODUCTS \
             and continued.stage != "awaiting_image":
         # The same open draft continues: this L1-classified turn answers its
@@ -2629,6 +2640,12 @@ async def execute_service_request(plan, message) -> bool:
                 if product in (ProductKey.PERSONALITY, ProductKey.TASK) \
                         and not continued.description.strip():
                     continued.stage = "awaiting_description"
+                    sent = await _send_session_message(
+                        message, continued, panel.prompt_view(continued),
+                        mention=False)
+                elif product is ProductKey.AVATAR \
+                        and not continued.image_file_id:
+                    continued.stage = "awaiting_image"
                     sent = await _send_session_message(
                         message, continued, panel.prompt_view(continued),
                         mention=False)
@@ -2900,9 +2917,12 @@ async def execute_service_request(plan, message) -> bool:
         # The scoped offer set has one exact term even if the metadata helper
         # could not commit it; continue with the normal preview path.
         duration = int(raw_seconds)
-        stage = ("awaiting_description"
-                 if product in (ProductKey.PERSONALITY, ProductKey.TASK)
-                 and not description.strip() else "preview")
+        if product is ProductKey.AVATAR:
+            stage = "awaiting_image"
+        else:
+            stage = ("awaiting_description"
+                     if product in (ProductKey.PERSONALITY, ProductKey.TASK)
+                     and not description.strip() else "preview")
     elif nearest is not None:
         duration = int(nearest.duration_seconds or 0)
         stage = PANEL_TIER_WAIT_STAGE
@@ -2913,6 +2933,8 @@ async def execute_service_request(plan, message) -> bool:
     elif product in (ProductKey.PERSONALITY, ProductKey.TASK) \
             and not description.strip():
         stage = "awaiting_description"
+    elif product is ProductKey.AVATAR:
+        stage = "awaiting_image"
     else:
         stage = "preview"
     session = await _sessions.run_async("create",
@@ -5076,6 +5098,16 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
         await _answer(callback)
         return
     session.tariff_deadline_epoch = None
+    if session.product_key is ProductKey.AVATAR and not session.image_file_id:
+        session.stage = "awaiting_image"
+        if await _sessions.run_async("save", session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
+        await _edit_session_message(callback.bot, session,
+                                    panel.prompt_view(session))
+        await _answer(callback)
+        return
     session.stage = "preview"
     await _render_session_preview(callback, session, mention=False)
     await _answer(callback)
@@ -5185,6 +5217,12 @@ async def _continue_tier_wait(target, service, session: panel.PanelSession,
     if session.product_key in (ProductKey.PERSONALITY, ProductKey.TASK) \
             and not str(session.description or "").strip():
         session.stage = "awaiting_description"
+        if await _sessions.run_async("save", session) is None:
+            return False
+        return bool(await _edit_session_message(
+            target, session, panel.prompt_view(session)))
+    if session.product_key is ProductKey.AVATAR and not session.image_file_id:
+        session.stage = "awaiting_image"
         if await _sessions.run_async("save", session) is None:
             return False
         return bool(await _edit_session_message(

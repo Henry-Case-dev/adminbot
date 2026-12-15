@@ -592,7 +592,10 @@ async def test_personality_vote_group_plain_description_reaches_content_confirm(
         prompt = _prompt_text(llm)
         assert "Опишите предлагаемую личность" in prompt
         assert "personality_vote" in prompt
-        assert 'service_id="personality"' in prompt
+        # SHOP-UNIVERSAL-AGENCY-01 exposes personality_vote as a canonical
+        # natural start id, so the open vote draft keeps its own service_id
+        # instead of the former fallback to the personality id.
+        assert 'service_id="personality_vote"' in prompt
         cards = _recent_cards(stack)
         assert any(
             "Предлагаем эту личность?" in item["text"]

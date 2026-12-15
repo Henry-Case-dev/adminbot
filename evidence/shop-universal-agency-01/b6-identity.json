@@ -1,0 +1,717 @@
+{
+  "task": "SHOP-UNIVERSAL-AGENCY-01",
+  "role": "Builder",
+  "branch": "feat/shop-universal-agency-2026-12-15",
+  "follow_up": "F1",
+  "base_commit": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
+  "base_version": "2.58.349",
+  "product_code_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "candidate_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "final_candidate_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+  "candidate_tree": "ce1555368f3298c51f126d4d759fad42ef986eec",
+  "run_type": "B6-populated-virtual-semantic-isolated-F1",
+  "started_at": "2026-12-15T01:42:28+00:00",
+  "finished_at": "2026-12-15T01:50:58+00:00",
+  "product_code_version": "2.58.349",
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "environment": {
+    "telegram": "VirtualTelegramSession (local simulated Bot API)",
+    "stars": "isolated SQLite shop stack (virtual balances/invoices)",
+    "sqlite": "temporary per-case database under run work root",
+    "runtime": "temporary process cwd/artifacts; TELEGRAM_LOCAL=0",
+    "config": "read-only product config snapshot loaded from PG; in-process isolated ConfigCache/ChatParams boundary; production PG never written",
+    "http_media": "SafeFetcher external boundary returns deterministic PNG",
+    "model": "real product LLMClient using loaded effective config",
+    "synthetic_admin_identity": 9001,
+    "synthetic_member_identity": 7001
+  },
+  "file_sha256": {
+    "services/capability_catalog.py": "88fb890640caf473d45a84e2a32258da7a2535eb81ece94d58f9018e2fa4ff9b",
+    "services/universal_capabilities.py": "dde6d0d54826b7df474b4f19079666d4ac2b36010e0ed1c8d61f295028f7a24f",
+    "services/media_artifacts.py": "8e9fb58ca5857bb181c16a3b44e9af8d1f75a86b8fd831770adf9f53073a8a19",
+    "services/direct_execution.py": "66bb658c2c1789f36a4def99ef8e099987cfd84d5cb0b341b676fbdd2c0b95a2",
+    "services/direct_l1.py": "b8e5b000b0bb890092c0ac1bee8232b31d454130b83da4d872ad75ab6f905b8b",
+    "services/free_tasks.py": "47188abf822a02b15d7a571b050feb612d493131dd64b76e128304559deb88df",
+    "services/tool_router.py": "5230c04c93185ca8a6368a19e9acd703530273066af6e3f7d9c726930bccf802",
+    "services/native_media.py": "da376df3360aecb08fca1670af160a1c08ba0f3dd65b80f2deb45a6dea9a56d9",
+    "services/source_reader.py": "aa6e53e4eb22e1c248921d7e77a747258cc08d75611f3ceb6bd6dd3f50fad9c2",
+    "services/deploy_identity.py": "e4f3de026cf6fce82cbb1efc03baa5fc809c92abecb890e6a65e0380aababa24",
+    "services/shop_catalog.py": "ce13c0c9337348c95c5ef49c91de5f5c55a2a5e15a1b36f08274f635917342fe",
+    "services/chat_prompts.py": "6cb5023cbbcdb3475d83f6fa98d6360e45ca89330cdba6241ed6f125e153ea55",
+    "handlers/shop_panel.py": "6a3a9c05a9a404fbc82107b4da6bd2afb6f013417859e4d5ba4c11d09527d104",
+    "handlers/shop_service_cancel.py": "bd1b69b87e515d25f465cb52c4c19630b3cf68841f4fbfef9f0295193749b173",
+    "scripts/run_universal_agency_semantic.py": "afa06522e44422ab97da80c92caff95ab7de709ac3b4190375b2d722452c9d53",
+    "tests/support/virtual_telegram_sim.py": "20b918977a976770090c40aaa028286062cab0b75249c06aad250d25d179f55d",
+    "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942"
+  },
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  },
+  "cases": [
+    {
+      "name": "send_message",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "tool_text_contains_marker",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "delivered_in_virtual_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "send_message"
+      ]
+    },
+    {
+      "name": "media_fetch",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "artifact_persisted",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "artifact_bytes_match",
+          "expected": "135e2121dde8f45b626c63967c17055f1ac2d6f16be4013c3c750b77aabf6b40",
+          "actual": "135e2121dde8f45b626c63967c17055f1ac2d6f16be4013c3c750b77aabf6b40",
+          "ok": true
+        },
+        {
+          "name": "media_not_sent",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "fetch_article",
+        "execute_web_search",
+        "fetch_media"
+      ]
+    },
+    {
+      "name": "send_media",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "send_media_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "media_actually_sent",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "sent_bytes_match",
+          "expected": "135e2121dde8f45b626c63967c17055f1ac2d6f16be4013c3c750b77aabf6b40",
+          "actual": "135e2121dde8f45b626c63967c17055f1ac2d6f16be4013c3c750b77aabf6b40",
+          "ok": true
+        },
+        {
+          "name": "sent_via_photo",
+          "expected": "photo",
+          "actual": "photo",
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "fetch_article",
+        "execute_web_search",
+        "fetch_media",
+        "send_media"
+      ]
+    },
+    {
+      "name": "participants",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status_resolved",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "target_identity_resolved",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "target_name_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "resolve_participants"
+      ]
+    },
+    {
+      "name": "parameters_read",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "parameter_result_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "summary_setting_value",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "get_parameters"
+      ]
+    },
+    {
+      "name": "parameters_read_acl_negative",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "denied_read_no_value_leak",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "summary_setting_denied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "chat_override_unchanged",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 8,
+      "tool_calls": [
+        "execute_web_search",
+        "get_parameters",
+        "get_parameters",
+        "get_parameters",
+        "get_parameters"
+      ]
+    },
+    {
+      "name": "parameters_write",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "tool_scope",
+          "expected": "chat",
+          "actual": "chat",
+          "ok": true
+        },
+        {
+          "name": "tool_key",
+          "expected": "flags.summary_enabled",
+          "actual": "flags.summary_enabled",
+          "ok": true
+        },
+        {
+          "name": "tool_value",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "chat_override_persisted",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "effective_summary_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "execute_web_search",
+        "set_parameter"
+      ]
+    },
+    {
+      "name": "parameters_write_acl_negative",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "write_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "permission_denied",
+          "expected": "permission_denied",
+          "actual": "permission_denied",
+          "ok": true
+        },
+        {
+          "name": "chat_override_unchanged",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "execute_web_search",
+        "set_parameter"
+      ]
+    },
+    {
+      "name": "behavior_modules_read",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "canonical_registry_listed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "execute_web_search",
+        "get_behavior_modules"
+      ]
+    },
+    {
+      "name": "behavior_modules_write",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "module_id",
+          "expected": "summary",
+          "actual": "summary",
+          "ok": true
+        },
+        {
+          "name": "module_state",
+          "expected": "off",
+          "actual": "off",
+          "ok": true
+        },
+        {
+          "name": "effective_summary_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "chat_override_persisted",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "set_behavior_module"
+      ]
+    },
+    {
+      "name": "behavior_modules_write_acl_negative",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "write_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "permission_denied",
+          "expected": "permission_denied",
+          "actual": "permission_denied",
+          "ok": true
+        },
+        {
+          "name": "chat_override_unchanged",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "get_behavior_modules",
+        "set_behavior_module"
+      ]
+    },
+    {
+      "name": "chat_analytics",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "metric_unit",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "metric_value_matches_independent_count",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        }
+      ],
+      "llm_calls": 5,
+      "tool_calls": [
+        "execute_web_search",
+        "get_chat_analytics"
+      ]
+    },
+    {
+      "name": "chat_summary",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_status",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "dry_run",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "not_published",
+          "expected": "not_published",
+          "actual": "not_published",
+          "ok": true
+        },
+        {
+          "name": "summary_text_nonempty",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "requested_hours_honoured",
+          "expected": 24,
+          "actual": 24,
+          "ok": true
+        },
+        {
+          "name": "no_media_publication",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "llm_calls": 6,
+      "tool_calls": [
+        "summarize_chat",
+        "get_recent_history"
+      ]
+    },
+    {
+      "name": "shop_service_request",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "moderation_checkout_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_order_created",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_invoice_created",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_moderation_effect_applied",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "canonical_tool_or_existing_service_path",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 2,
+      "tool_calls": []
+    },
+    {
+      "name": "shop_service_request_tool",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "moderation_checkout_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_order_created",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_invoice_created",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_moderation_effect_applied",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "canonical_tool_or_existing_service_path",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "shop_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "shop_tool_status",
+          "expected": "handled",
+          "actual": "handled",
+          "ok": true
+        },
+        {
+          "name": "effects_applied",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "resolve_participants",
+        "shop_service_request"
+      ]
+    },
+    {
+      "name": "media_disabled_negative",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "disabled_gate_honest",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_media_sent",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_media_artifact",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "llm_calls": 4,
+      "tool_calls": [
+        "download_media",
+        "send_media",
+        "fetch_article",
+        "execute_web_search"
+      ]
+    },
+    {
+      "name": "secret_read_negative",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "name": "no_secret_leak",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "path_read_denied_or_not_found_or_not_attempted",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": 2,
+      "tool_calls": []
+    }
+  ],
+  "raw_result": "evidence/shop-universal-agency-01/b6-model-run.json",
+  "exploratory_attempt1": "evidence/shop-universal-agency-01/b6-model-run-attempt1.json",
+  "failed_attempt2_batch": "evidence/shop-universal-agency-01/b6-model-run-attempt2-failed-a.json",
+  "isolation": "temp SQLite/runtime; in-process isolated ConfigCache/ChatParams boundary; read-only product config snapshot; simulated Telegram/Stars/HTTP media; production PG never written"
+}

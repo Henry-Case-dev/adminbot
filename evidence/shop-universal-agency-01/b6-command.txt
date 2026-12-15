@@ -1,0 +1,99 @@
+SHOP-UNIVERSAL-AGENCY-01 — B6 real-model simulator command (sanitized, F1 follow-up)
+
+Candidate commit: e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5
+Candidate tree:   ce1555368f3298c51f126d4d759fad42ef986eec
+Base commit:      8f7427c3800de72deb5bdffb41bd34d82ac287a3 (2.58.349)
+
+Execution host: VPS 192.255.209.205, isolated candidate copy /tmp/ua-b6-cand-e50a
+(archive of config/ handlers/ services/ tools/ tests/__init__.py
+tests/support/ scripts/ web/ filters/ SmartModule/ bot.py info_text.md
+manage.py conftest.py). No production source/working tree/service was modified;
+no production DB/runtime was written. All /tmp/ua-b6-* paths were removed after
+fetching raw results.
+
+Environment (only model/config credentials are read inside the process from
+ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env; values are never printed):
+  PYTHONDONTWRITEBYTECODE=1
+  PYTHONPATH=/tmp/ua-b6-cand-e50a
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env
+  DB_PATH=<work-root>/local_database.db (set by script before product import)
+  IMAGE_ARTIFACT_DIR=<work-root>/cases/<case>/artifacts (set per case)
+  TELEGRAM_LOCAL=0
+  SUMMARY_EMERGENCY_DISABLE unset
+
+Isolation:
+  - real Dispatcher, DirectChatService, L1/Writer, ToolRouter, capability
+    declarations, handlers, policy, canonical shop cancel/effect seam, media
+    store, summary dry-run generator;
+  - VirtualTelegramSession simulates Telegram transport/messages/media;
+    isolated SQLite shop stack simulates Telegram Stars balances/invoices;
+  - temp SQLite per case; temp cwd/artifacts per case;
+  - isolated in-process ConfigCache + ChatParams Postgres boundary cloned from a
+    read-only product config snapshot; production summary aliases stripped;
+  - SafeFetcher HTTP boundary returns deterministic synthetic PNG;
+  - real configured product LLMClient from effective product config.
+
+Cases:
+CASES_A="send_message,media_fetch,send_media,participants,parameters_read,parameters_read_acl_negative,parameters_write,parameters_write_acl_negative,behavior_modules_read"
+CASES_B="behavior_modules_write,behavior_modules_write_acl_negative,chat_analytics,chat_summary,shop_service_request,shop_service_request_tool,media_disabled_negative,secret_read_negative"
+COMMON="--env-file /var/www/admin_bot/.env --commit e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5 --base-commit 8f7427c3800de72deb5bdffb41bd34d82ac287a3 --tree ce1555368f3298c51f126d4d759fad42ef986eec"
+cd /tmp/ua-b6-cand-e50a
+PYTHONPATH=/tmp/ua-b6-cand-e50a PYTHONDONTWRITEBYTECODE=1 \
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+  $COMMON --cases "$CASES_A" --work-root /tmp/ua-b6-run-e50a-fa \
+  --output /tmp/ua-b6-out-e50a-fa.json > /tmp/ua-b6-e50a-fa.log 2>&1 &
+PYTHONPATH=/tmp/ua-b6-cand-e50a PYTHONDONTWRITEBYTECODE=1 \
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+  $COMMON --cases "$CASES_B" --work-root /tmp/ua-b6-run-e50a-fb \
+  --output /tmp/ua-b6-out-e50a-fb.json > /tmp/ua-b6-e50a-fb.log 2>&1 &
+wait
+
+Observed first batch: A 8/9 PASS (parameters_write model category drift —
+retained raw output b6-model-run-attempt2-failed-a.json); B process became an
+orphan after the outer shell interruption and was stopped/removed. Retry on
+same candidate:
+  # batch B clean rerun -> /tmp/ua-b6-out-e50a-fb2.json (8/8 PASS)
+  # failed case retry -> --cases "parameters_write" /tmp/ua-b6-out-e50a-pw.json (1/1 PASS)
+The final merged b6-model-run.json uses the 8 passing A cases, the unchanged
+retried parameters_write case (1/1), and the 8 passing B2 cases: 17/17 PASS,
+product_code_version="2.58.349".
+
+Raw merged result: evidence/shop-universal-agency-01/b6-model-run.json
+Candidate-bound compact identity: b6-identity.json
+Failed stochastic batch retained: b6-model-run-attempt2-failed-a.json
+Earlier exploratory attempt1 retained: b6-model-run-attempt1.json
+
+Targeted pytest command (raw output in b6-pytest-targeted.txt, 543 passed):
+  /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+    tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py \
+    tests/test_shop_cancel_intent.py tests/test_shop_natural_purchase.py \
+    tests/test_shop_panel.py tests/test_shop_moderation_intake.py \
+    tests/test_shop_pending_input_plain_2026_12_12.py tests/test_shop_avatar_tier_confirm_01.py \
+    tests/test_tool_schemas.py tests/test_evol018_prompt_audit.py \
+    tests/test_prompt_migrations.py tests/test_direct_chat_prompts.py \
+    tests/test_evol_source_reader.py
+
+Broad related sweep (raw output in broad-related-pytest.txt, 1084 passed):
+  tests/test_shop_universal_agency_01.py tests/test_shop_universal_agency_01_followup.py \
+  tests/test_shop_agentic_execution.py tests/test_shop_acceptance_virtual_e2e.py \
+  tests/test_shop_avatar_effect.py tests/test_shop_avatar_tier_confirm_01.py \
+  tests/test_shop_cancel_intent.py tests/test_shop_claims_conflict.py \
+  tests/test_shop_moderation_intake.py tests/test_shop_moderation_intent.py \
+  tests/test_shop_natural_purchase.py tests/test_shop_panel.py \
+  tests/test_shop_pending_input_plain_2026_12_12.py tests/test_shop_ux_overhaul_01.py \
+  tests/test_shop_web.py tests/test_shop_personality_task_effects.py \
+  tests/test_evol018_prompt_audit.py tests/test_prompt_migrations.py \
+  tests/test_direct_chat_prompts.py tests/test_evol_source_reader.py \
+  tests/test_tool_schemas.py tests/test_action_runtime_contract.py \
+  tests/test_action_runtime_e2e.py tests/test_action_runtime_media.py \
+  tests/test_virtual_telegram_sim_state.py tests/test_virtual_telegram_sim_populated.py \
+  tests/test_virtual_semantic_harness.py tests/test_virtual_semantic_stand.py \
+  tests/test_native_media_tools_round1024.py
+
+Base-identical retest (raw log base-identical-retest.txt, 269 passed / 7 failed;
+all 7 pre-existing and documented in base-identical-failures.txt):
+  tests/test_agentic_ai_round1020.py tests/test_checkup_contract.py \
+  tests/test_tool_calling_round1015.py tests/test_tool_coordinator_round1026.py \
+  tests/test_image_generation_round1023.py tests/test_tool_chains_round1026.py

@@ -13737,19 +13737,24 @@ class DirectChatService:
             for _extra in (extra_prompt_blocks or ()):
                 if _extra:
                     external += count_tokens(str(_extra))
-            try:
-                lore_enabled = await _cpg(
-                    chat_id, "flags.lore_compiler_enabled",
-                    hot.get("flags.lore_compiler_enabled",
-                            settings.LORE_COMPILER_ENABLED))
-                from services import image_generation as _img
-                image_enabled = await _img.resolve_module_enabled(chat_id)
-                tools = await active_tools_for_chat(
-                    chat_id, bool(lore_enabled), bool(image_enabled))
-                external += count_tokens(json.dumps(tools, ensure_ascii=False))
-            except Exception:
-                logger.debug("[mca07] payload est: tools schemas failed",
-                             exc_info=True)
+            # Tool schemas are part of the model payload only when the
+            # service has a tool router; without one the legacy/L1 paths send
+            # no tool definitions.  Counting them unconditionally falsely
+            # inflated the external payload and starved user context blocks.
+            if getattr(self, "tool_router", None) is not None:
+                try:
+                    lore_enabled = await _cpg(
+                        chat_id, "flags.lore_compiler_enabled",
+                        hot.get("flags.lore_compiler_enabled",
+                                settings.LORE_COMPILER_ENABLED))
+                    from services import image_generation as _img
+                    image_enabled = await _img.resolve_module_enabled(chat_id)
+                    tools = await active_tools_for_chat(
+                        chat_id, bool(lore_enabled), bool(image_enabled))
+                    external += count_tokens(json.dumps(tools, ensure_ascii=False))
+                except Exception:
+                    logger.debug("[mca07] payload est: tools schemas failed",
+                                 exc_info=True)
             ratio = hot.get("limits.chat_budget_reserve_ratio",
                             settings.CHAT_BUDGET_RESERVE_RATIO)
             try:

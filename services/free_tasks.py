@@ -716,28 +716,46 @@ async def _active_tool_names_async(chat_id: int) -> tuple[str, ...]:
 
 def _safe_loop_tool_names(plan, goal: str, capabilities,
                           active_tools) -> tuple[str, ...]:
-    """Derive declared tools from the plan's structured capabilities.
+    """Derive declared tools from plan capabilities and the canonical registry.
 
-    This reuses the existing deterministic capability → step derivation (no
-    phrase matching, no hardcoded scenario table) and then subtracts every
-    non-free tool by the existing action-policy classification.
+    First reuses the deterministic capability → step derivation, then extends
+    with declared capability→tool mappings from ``direct_capabilities`` for
+    capabilities whose model-chosen arguments arrive in the tool loop.  Every
+    candidate must be actively announced and pass the existing action-policy
+    free-tool classification; unknown/inactive/forbidden tools fail closed.
     """
+    names: list[str] = []
+    active = {str(t or "").strip() for t in (active_tools or ())}
     try:
         from services import direct_execution
-        # ``required_caps`` already carries the task capabilities, so the same
-        # derivation works for an L1Plan and for a narrow test double without
-        # inventing a second capability mapping.
         steps, _ = direct_execution.derive_simple_steps(
             plan, query=str(goal or ""), announced=tuple(active_tools or ()),
             required_caps=tuple(capabilities or ()))
+        for step in steps:
+            tool = str(step.get("tool") or "").strip()
+            if tool and _md.is_free_loop_tool(tool) and tool not in names:
+                names.append(tool)
     except Exception:
         logger.debug("[free-task] step derivation failed", exc_info=True)
-        return ()
-    names: list[str] = []
-    for step in steps:
-        tool = str(step.get("tool") or "").strip()
-        if tool and _md.is_free_loop_tool(tool) and tool not in names:
-            names.append(tool)
+    try:
+        from services import direct_capabilities as _dc
+        for raw_cap in capabilities or ():
+            cap = str(raw_cap or "").strip().lower()
+            if not cap:
+                continue
+            for tool in _dc.CAPABILITY_TOOLS.get(cap, ()) or ():
+                name = str(tool or "").strip()
+                if not name or name in names:
+                    continue
+                if active and name not in active:
+                    continue
+                if not active:
+                    continue
+                if _md.is_free_loop_tool(name):
+                    names.append(name)
+    except Exception:
+        logger.debug("[free-task] capability registry lookup failed",
+                     exc_info=True)
     return tuple(names)
 
 

@@ -970,6 +970,17 @@ AUTH_MEMORY_READ = "memory_read"
 AUTH_EXTERNAL_READ = "external_read"
 AUTH_PAID_MEDIA = "paid_media"
 AUTH_ADMIN = "admin"
+#: Universal Action Router: a write to the trusted current chat (send
+#: message/media). Not a grant class; the dispatcher checks the trusted turn
+#: and the handler uses only ctx.chat_id.
+AUTH_CHAT_WRITE = "chat_write"
+#: Universal Action Router: an allowed configuration/behavior-module change.
+#: The handler re-checks the canonical ACL/matrix at execution time.
+AUTH_CONFIG_WRITE = "config_write"
+#: Universal Action Router: start/continue an existing shop/moderation service
+#: request (checkout/vote/panel).  The handler delegates to the canonical shop
+#: flow; pricing, payment, votes and ACL remain server-enforced there.
+AUTH_SERVICE_REQUEST = "service_request"
 #: EPIC-LIVING-PERSONALITY v0.6 §6: the server-side authority of a durable
 #: managed directive. It is deliberately not a model-callable tool; the
 #: directive runner consumes the grant before a step.
@@ -982,6 +993,7 @@ AUTH_PAID_DIRECTIVE = "paid_directive"
 MANAGED_BEHAVIOR_CAPABILITY = "managed_behavior"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
+    AUTH_CHAT_WRITE, AUTH_CONFIG_WRITE, AUTH_SERVICE_REQUEST,
     # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
     # (см. action_policy.GRANT_AUTH_CLASSES); capability-метаданные магазина
     # используют эти классы, поэтому набор остаётся закрытым и валидируемым.
@@ -1108,6 +1120,55 @@ def _with_metadata(state: CapabilityState) -> CapabilityState:
         return state
 
 
+async def _build_declared(decl, chat_id: int | None, now: float | None
+                          ) -> CapabilityState:
+    """State for a capability registered through the canonical catalog.
+
+    Runtime truth is still derived from the real announcement/gate sources:
+    the tool must be in the canonical schema snapshot and in the active tool
+    set for this scope; optional declaration gates are evaluated live.
+    """
+    canonical = _canonical_tool_names()
+    declared = decl.tool_name in canonical
+    base = CapabilityState(
+        capability_id=decl.capability_id, title=decl.title or decl.capability_id,
+        actions=tuple(decl.actions or (decl.tool_name,)),
+        executor=decl.executor, tool_name=decl.tool_name if declared else "",
+        scope="chat", inputs=decl.declared_inputs, gates=tuple(decl.gates),
+        declared=declared, checked_at=_now_iso(), source="runtime")
+    if not declared:
+        return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                                   reason_code="tool_absent",
+                                   detail="schema_absent")
+    try:
+        enabled = True
+        if decl.enabled is not None:
+            enabled = bool(decl.enabled())
+        if enabled and decl.enabled_for_chat is not None:
+            enabled = bool(await decl.enabled_for_chat(chat_id))
+    except Exception:
+        enabled = False
+    if not enabled:
+        return dataclasses.replace(
+            base, status=STATUS_DISABLED, reason_code="capability_disabled",
+            detail="declaration_gate")
+    if decl.tool_name not in _tool_names():
+        return dataclasses.replace(
+            base, status=STATUS_DISABLED,
+            reason_code="module_disabled", detail="tool_not_announced")
+    transient = _recent_transient_failure(decl.capability_id, chat_id, now)
+    if transient:
+        return dataclasses.replace(
+            base, status=STATUS_TEMPORARILY_UNAVAILABLE,
+            reason_code="provider_unavailable", source="outcome",
+            detail=transient)
+    last_result, last_code = _outcome(decl.capability_id, chat_id, now)
+    return dataclasses.replace(
+        base, status=STATUS_READY, tryable=True,
+        last_result=last_result, last_result_code=last_code,
+        detail="announced")
+
+
 #: Реестр билдеров: capability → как строится состояние (реальные источники).
 async def resolve(capability_id: str, chat_id: int | None = None, *,
                   use_cache: bool = True, now: float | None = None
@@ -1219,10 +1280,18 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
                 "services.tool_router", ("get_current_state",),
                 ("scope", "person", "user_id"), now=now)
         else:
-            state = CapabilityState(
-                capability_id=cap, status=STATUS_UNKNOWN,
-                reason_code="unknown_capability", detail="not_in_registry",
-                checked_at=_now_iso(), source="runtime")
+            try:
+                from services import capability_catalog as _catalog
+                _decl = _catalog.declaration_for(cap)
+            except Exception:
+                _decl = None
+            if _decl is not None:
+                state = await _build_declared(_decl, chat_id, now)
+            else:
+                state = CapabilityState(
+                    capability_id=cap, status=STATUS_UNKNOWN,
+                    reason_code="unknown_capability", detail="not_in_registry",
+                    checked_at=_now_iso(), source="runtime")
     except Exception:
         logger.warning("[capability] resolve failed | cap=%s | chat=%s",
                        cap, chat_id, exc_info=True)
@@ -1514,7 +1583,8 @@ __all__ = [
     "image_quota_state", "CAPABILITY_METADATA", "EFFECTS", "AUTH_CLASSES",
     "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
     "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
-    "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_PAID_DIRECTIVE",
+    "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_CHAT_WRITE", "AUTH_CONFIG_WRITE",
+    "AUTH_SERVICE_REQUEST", "AUTH_PAID_DIRECTIVE",
     "MANAGED_BEHAVIOR_CAPABILITY",
 ]
 
@@ -1573,3 +1643,12 @@ def grant_capability_for(capability_id) -> str:
     return CAPABILITY_GRANT_BINDINGS.get(cap, cap)
 
 
+
+
+# Ensure the legacy views/registries include canonical catalog declarations
+# regardless of import order (dynamic registrations sync themselves later).
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_loaded_views()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
