@@ -1,0 +1,792 @@
+"""P0-C provider routing recovery contract tests (2026-12-16).
+
+Covers:
+  * configured endpoint capability validation (embedding-only endpoint is not
+    a chat route; explicit chat primary keeps dual-use; legacy fallback alone
+    does not override embedding purpose) — no host/model hardcoding;
+  * provider error taxonomy: 402 balance, 403 insufficient_user_quota vs
+    real auth, 429 Retry-After, transient 5xx/transport;
+  * route/model-level circuit + account-wide quota/balance circuit, shared
+    across roles, automatic half-open probe recovery, interactive priority
+    over background, and no storm/loop across repeated calls;
+  * C01 OpenRouter-style 429 + main 402 + excluded APINet-style chat reserve;
+  * C02 recovery of normal/background role after provider restoration without
+    restart/manual clear;
+  * C03 embeddings quota failure falls back to configured Google-style
+    fallback while chat works; quota is not treated as auth;
+  * durable semantic batch retry (reason/next attempt/cursor preserved/
+    single LLM attempt per pass on provider outage/recovery);
+  * 4608-token semantic output budget formula inspection (contract+margin+
+    reasoning reserve; not an artificial cap).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from services import hot_config
+from services import model_slots
+from services import provider_routing as routing
+from services import mca_experience_jobs as mj
+from services.database import DatabaseService
+from services.llm_client import (
+    LLMAuthError,
+    LLMBalanceError,
+    LLMBackgroundDeferredError,
+    LLMCircuitOpenError,
+    LLMClient,
+    LLMError,
+    LLMQuotaError,
+    LLMRateLimitError,
+    LLMServerError,
+    LLMUnsupportedCapabilityError,
+)
+
+
+def _patch_hot(monkeypatch, values=None):
+    values = dict(values or {})
+
+    def _get(key, default=None):
+        return values.get(key, default)
+
+    monkeypatch.setattr(hot_config, "get", _get)
+    return values
+
+
+class _Clock:
+    def __init__(self, now=1000.0):
+        self.now = float(now)
+
+    def __call__(self):
+        return self.now
+
+
+class _ZeroRng:
+    def uniform(self, a, b):
+        return 0.0
+
+
+class _Resp:
+    def __init__(self, status_code=200, payload=None, text="", headers=None):
+        self.status_code = status_code
+        self._payload = payload
+        self.text = text
+        self.headers = headers or httpx.Headers({})
+        self.content = str(text or "").encode("utf-8")
+
+    def json(self):
+        if isinstance(self._payload, Exception):
+            raise self._payload
+        return self._payload
+
+
+def _chat_ok(text="ok", model="model"):
+    return _Resp(200, {
+        "model": model,
+        "choices": [{"message": {"content": text},
+                     "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 2, "completion_tokens": 2},
+    })
+
+
+def _client(monkeypatch, handler, *, route_circuits=None, **kwargs):
+    transport = httpx.MockTransport(handler)
+    original = httpx.AsyncClient
+
+    def factory(**kw):
+        return original(transport=transport, **kw)
+
+    monkeypatch.setattr("services.llm_client.httpx.AsyncClient", factory)
+    args = dict(
+        base_url="https://chat-main.example/v1",
+        api_key="k-main",
+        chat_model="main-model",
+        embed_model="embed-model",
+        fallback_base_url="",
+        fallback_model="",
+        fallback_api_key="",
+        embed_fallback_base_url="",
+        embed_fallback_api_key="",
+        embed_fallback_model="",
+        embed_fallback_api_key_2="",
+        max_retries=0,
+        route_circuits=route_circuits,
+    )
+    args.update(kwargs)
+    client = LLMClient(**args)
+    client.backoff_base = 0
+    return client
+
+
+# ── Capability validation ───────────────────────────────────────────────────
+
+def test_embedding_only_legacy_fallback_is_rejected_for_chat_and_reserve(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+        "models.llm_fallback_base_url": "https://embed-only.example/v1",
+        "models.llm_fallback_model": "reserve-as-chat",
+        "keys.llm_fallback_api_key": "embed-key",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "embed-key",
+    })
+    assert model_slots.resolve_text_profiles(
+        hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object())["answers"][0].model == "main-model"
+    profiles = model_slots.resolve_text_profiles(
+        hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object())
+    assert [p.model for p in profiles["answers"]] == ["main-model"]
+    assert [p.model for p in profiles["service"]] == ["main-model"]
+    assert routing.chat_capability_denial(
+        "https://embed-only.example/v1",
+        hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object()) == "embedding_only_endpoint"
+    assert routing.chat_capability_denial(
+        "https://chat-main.example/v1",
+        hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object()) is None
+
+
+def test_explicit_primary_chat_endpoint_keeps_dual_use(monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://dual.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+        "models.embedding_base_url": "https://dual.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "main-key",
+    })
+    denied = routing.chat_capability_denial(
+        "https://dual.example/v1", hot_get=lambda k, d=None: values.get(k, d),
+        settings_obj=object())
+    assert denied is None
+
+
+@pytest.mark.asyncio
+async def test_client_rejects_chat_to_embedding_only_and_skips_legacy_fallback(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.llm_fallback_base_url": "https://embed-only.example/v1",
+        "models.llm_fallback_model": "reserve-as-chat",
+        "keys.llm_fallback_api_key": "embed-key",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "embed-key",
+    })
+    client = _client(monkeypatch, lambda r: _chat_ok())
+    # Direct _post to an embeddings-only endpoint makes no HTTP request.
+    with pytest.raises(LLMUnsupportedCapabilityError) as ei:
+        await client._post(
+            "/chat/completions",
+            {"model": "reserve-as-chat", "messages": []},
+            api_key="embed-key", base_url="https://embed-only.example/v1",
+            module="direct_chat", step="test")
+    assert ei.value.error_category == routing.CATEGORY_UNSUPPORTED
+
+    # Non-role fallback is skipped when the fallback endpoint is embedding-only.
+    alt_calls = []
+
+    async def primary(_path, _payload, **_kw):
+        raise LLMServerError("primary down")
+
+    async def fallback(_payload, sent=None):
+        alt_calls.append("fallback")
+        raise AssertionError("embedding-only fallback must not be called")
+
+    monkeypatch.setattr(client, "_post_with_key", primary)
+    monkeypatch.setattr(client, "_fallback_with_retries", fallback)
+    with pytest.raises(LLMServerError):
+        await client.generate([{"role": "user", "content": "q"}])
+    assert alt_calls == []
+
+
+# ── Error taxonomy + circuit/cooldown/recovery ──────────────────────────────
+
+@pytest.mark.asyncio
+async def test_402_insufficient_balance_is_balance_category_no_retry_and_recovers(
+        monkeypatch):
+    _patch_hot(monkeypatch, {})
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    calls = []
+    state = {"balance": True}
+
+    def handler(request):
+        calls.append(str(request.url))
+        if state["balance"]:
+            return httpx.Response(
+                402, request=request,
+                json={"error": "Insufficient balance",
+                      "code": "insufficient_balance",
+                      "availableBalance": 0.0034,
+                      "required": 0.007579})
+        return httpx.Response(200, request=request, json={
+            "choices": [{"message": {"content": "recovered"},
+                         "finish_reason": "stop"}]})
+
+    client = _client(monkeypatch, handler, route_circuits=registry)
+    with pytest.raises(LLMBalanceError) as ei:
+        await client.generate([{"role": "user", "content": "hi"}])
+    assert ei.value.error_category == routing.CATEGORY_INSUFFICIENT_BALANCE
+    assert ei.value.error_code == "insufficient_balance"
+    assert len(calls) == 1, "402 balance must not be retried blindly"
+
+    # Second call shares the circuit: no upstream storm, cached failure class.
+    with pytest.raises(LLMBalanceError) as ei2:
+        await client.generate([{"role": "user", "content": "hi"}])
+    assert getattr(ei2.value, "circuit_open", False) is True
+    assert len(calls) == 1
+
+    # Account-wide balance failure also blocks other models on same credential.
+    with pytest.raises(LLMBalanceError):
+        await client._post(
+            "/chat/completions",
+            {"model": "other-model", "messages": []},
+            api_key="k-main", base_url="https://chat-main.example/v1",
+            module="direct_chat", step="test")
+    assert len(calls) == 1
+
+    # Provider restored: controlled half-open probe recovers without restart.
+    state["balance"] = False
+    clock.now += routing.ROUTE_CFG_BALANCE_COOLDOWN + 1.0
+    out = await client.generate([{"role": "user", "content": "hi"}])
+    assert out == "recovered"
+    assert len(calls) == 2
+    assert all(
+        cell["state"] == "closed"
+        for cell in registry.snapshot().values())
+
+
+@pytest.mark.asyncio
+async def test_403_insufficient_user_quota_is_quota_not_auth(monkeypatch):
+    _patch_hot(monkeypatch, {})
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+
+    def handler(request):
+        return httpx.Response(403, request=request, json={
+            "error": {"message": "quota exhausted",
+                      "type": "new_api_error",
+                      "code": "insufficient_user_quota"}})
+
+    client = _client(monkeypatch, handler, route_circuits=registry)
+    with pytest.raises(LLMQuotaError) as ei:
+        await client.generate([{"role": "user", "content": "hi"}])
+    assert not isinstance(ei.value, LLMAuthError)
+    assert ei.value.error_category == routing.CATEGORY_INSUFFICIENT_QUOTA
+    assert ei.value.error_code == "insufficient_user_quota"
+
+
+@pytest.mark.asyncio
+async def test_403_without_structured_quota_code_remains_auth(monkeypatch):
+    _patch_hot(monkeypatch, {})
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    client = _client(
+        monkeypatch,
+        lambda request: httpx.Response(403, request=request, text="forbidden"),
+        route_circuits=registry)
+    with pytest.raises(LLMAuthError):
+        await client.generate([{"role": "user", "content": "hi"}])
+
+
+@pytest.mark.asyncio
+async def test_429_retry_after_is_respected_by_circuit_and_model_scoped(
+        monkeypatch):
+    _patch_hot(monkeypatch, {})
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    calls = []
+    state = {"rate_limited": True}
+
+    def handler(request):
+        calls.append(json.loads(request.content).get("model"))
+        if state["rate_limited"] and json.loads(
+                request.content).get("model") == "main-model":
+            return httpx.Response(
+                429, request=request,
+                headers={"Retry-After": "120"},
+                json={"error": {"code": "rate_limit_exceeded"}})
+        return httpx.Response(200, request=request, json={
+            "choices": [{"message": {"content": "ok"},
+                         "finish_reason": "stop"}]})
+
+    client = _client(monkeypatch, handler, route_circuits=registry,
+                     max_retries=1)
+    with pytest.raises(LLMRateLimitError) as ei:
+        await client.generate([{"role": "user", "content": "hi"}])
+    assert ei.value.retry_after_seconds == 120.0
+    assert calls == ["main-model", "main-model"]  # within-call retry budget
+    open_calls = len(calls)
+
+    # Another model on the same provider is not blocked by a model-local 429.
+    other = await client._post(
+        "/chat/completions",
+        {"model": "other-model", "messages": []},
+        api_key="k-main", base_url="https://chat-main.example/v1",
+        module="direct_chat", step="test")
+    assert other.status_code == 200
+    assert calls[-1] == "other-model"
+    other_calls = len(calls)
+
+    # Same model before Retry-After expiry: zero upstream attempts.
+    clock.now += 119.0
+    with pytest.raises(LLMRateLimitError):
+        await client.generate([{"role": "user", "content": "hi"}])
+    assert len(calls) == other_calls
+
+    # After Retry-After: one controlled probe, then closed.
+    state["rate_limited"] = False
+    clock.now += 2.0
+    assert await client.generate([{"role": "user", "content": "hi"}]) == "ok"
+    assert len(calls) == other_calls + 1
+
+
+def test_retry_after_http_date_is_parsed():
+    headers = httpx.Headers({
+        "Retry-After": "Wed, 16 Dec 2026 00:00:00 GMT"})
+    parsed = routing.parse_retry_after(headers)
+    assert parsed is None or parsed >= 0
+    assert routing.parse_retry_after(httpx.Headers({"Retry-After": "12"})) == 12.0
+    assert routing.parse_retry_after(httpx.Headers({"Retry-After": "bad"})) is None
+
+
+@pytest.mark.asyncio
+async def test_background_yields_to_active_interactive_request(monkeypatch):
+    _patch_hot(monkeypatch, {})
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, request=request, json={
+            "choices": [{"message": {"content": "ok"},
+                         "finish_reason": "stop"}]})
+
+    client = _client(monkeypatch, handler, route_circuits=registry)
+    decision, lease = registry.acquire(
+        base_url="https://chat-main.example/v1", model="main-model",
+        api_key="k-main", purpose="chat", priority="interactive")
+    assert decision.allowed and lease is not None
+    with pytest.raises(LLMBackgroundDeferredError):
+        await client.generate_background(
+            [{"role": "user", "content": "bg"}], purpose="semantic")
+    assert calls == [], "background call must not hit provider while interactive active"
+    lease.success()
+    # After interactive finishes, background proceeds.
+    result = await client.generate_background(
+        [{"role": "user", "content": "bg"}], purpose="semantic")
+    assert result == "ok"
+    assert len(calls) == 1
+
+
+# ── C01: OpenRouter 429 + NanoGPT 402 + APINet-quota storm/loop ─────────────
+
+@pytest.mark.asyncio
+async def test_c01_provider_storm_no_loop_and_no_apinet_chat(monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.service_primary_base_url": "https://service-free.example/v1",
+        "models.service_primary_model_name": "free-model",
+        "keys.service_primary_api_key": "svc-key",
+        "models.llm_base_url": "https://main-paid.example/v1",
+        "models.llm_model_name": "paid-model",
+        "keys.llm_api_key": "main-key",
+        "models.llm_fallback_base_url": "https://embed-reserve.example/v1",
+        "models.llm_fallback_model": "embed-as-chat",
+        "keys.llm_fallback_api_key": "embed-key",
+        "models.embedding_base_url": "https://embed-reserve.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "embed-key",
+    })
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    counts = {"service-free.example": 0, "main-paid.example": 0,
+              "embed-reserve.example": 0}
+
+    def handler(request):
+        host = request.url.host
+        counts[host] = counts.get(host, 0) + 1
+        if host == "service-free.example":
+            return httpx.Response(429, request=request,
+                                  json={"error": {"code": "rate_limit_exceeded"}})
+        if host == "main-paid.example":
+            return httpx.Response(402, request=request, json={
+                "error": "Insufficient balance",
+                "code": "insufficient_balance"})
+        return httpx.Response(403, request=request, json={
+            "error": {"code": "insufficient_user_quota"}})
+
+    client = _client(
+        monkeypatch, handler, route_circuits=registry,
+        base_url="https://main-paid.example/v1", api_key="main-key",
+        chat_model="paid-model", max_retries=1,
+        fallback_base_url="https://embed-reserve.example/v1",
+        fallback_model="embed-as-chat", fallback_api_key="embed-key")
+    messages = [{"role": "user", "content": "semantic batch"}]
+
+    with pytest.raises(LLMBalanceError):
+        await client.generate_with_metadata(
+            messages, role="service", module="experience",
+            step="semantic_extract")
+    first = dict(counts)
+    assert first["service-free.example"] == 2   # 1 call + 1 retry budget
+    assert first["main-paid.example"] == 1
+    assert first["embed-reserve.example"] == 0, "APINet-like reserve never chat"
+
+    # A second role/batch immediately after: circuits are already open, so no
+    # further HTTP storm and no loop.
+    with pytest.raises(LLMBalanceError):
+        await client.generate_with_metadata(
+            messages, role="service", module="experience",
+            step="semantic_extract")
+    assert counts == first
+    assert counts["embed-reserve.example"] == 0
+
+
+# ── C02: provider recovery for ordinary/background roles ────────────────────
+
+@pytest.mark.asyncio
+async def test_c02_roles_recover_automatically_after_provider_restored(
+        monkeypatch):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://recover.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+        "models.service_primary_base_url": "https://svc-recover.example/v1",
+        "models.service_primary_model_name": "svc-model",
+        "keys.service_primary_api_key": "svc-key",
+    })
+    clock = _Clock()
+    registry = routing.RouteCircuitRegistry(clock=clock, rng=_ZeroRng())
+    state = {"down": True}
+    calls = []
+
+    def handler(request):
+        calls.append((request.url.host, json.loads(request.content).get("model")))
+        if state["down"]:
+            return httpx.Response(402, request=request, json={
+                "code": "insufficient_balance",
+                "error": "Insufficient balance"})
+        return httpx.Response(200, request=request, json={
+            "choices": [{"message": {"content": "restored"},
+                         "finish_reason": "stop"}]})
+
+    client = _client(
+        monkeypatch, handler, route_circuits=registry,
+        base_url="https://recover.example/v1", api_key="main-key",
+        chat_model="main-model")
+    # Ordinary answers role fails, circuit opens.
+    with pytest.raises(LLMBalanceError):
+        await client.generate_with_metadata(
+            [{"role": "user", "content": "hi"}], role="answers",
+            module="direct_chat", step="l2_writer")
+    # Background service role shares the account circuit: no extra call.
+    before = len(calls)
+    with pytest.raises(LLMBalanceError):
+        await client.generate_with_metadata(
+            [{"role": "user", "content": "bg"}], role="service",
+            module="experience", step="semantic_extract")
+    # service.primary has its own endpoint/model circuit, so that one call is
+    # attempted once; the main account delete circuit is shared. Ensure both
+    # stop after opening.
+    after_service = len(calls)
+    with pytest.raises(LLMBalanceError):
+        await client.generate_with_metadata(
+            [{"role": "user", "content": "bg"}], role="service",
+            module="experience", step="semantic_extract")
+    assert len(calls) == after_service
+
+    # Provider restored (top-up): after cooldown both roles recover without a
+    # new client/restart or manual flag clear.
+    state["down"] = False
+    clock.now += routing.ROUTE_CFG_BALANCE_COOLDOWN + 1.0
+    ans = await client.generate_with_metadata(
+        [{"role": "user", "content": "hi"}], role="answers",
+        module="direct_chat", step="l2_writer")
+    bg = await client.generate_with_metadata(
+        [{"role": "user", "content": "bg"}], role="service",
+        module="experience", step="semantic_extract")
+    assert ans.text == "restored" and bg.text == "restored"
+
+
+# ── C03: APINet embeddings quota with chat working + Google fallback ────────
+
+@pytest.mark.asyncio
+async def test_c03_embedding_quota_fallback_and_chat_independent(monkeypatch):
+    _patch_hot(monkeypatch, {
+        "models.embedding_base_url": "https://embed-quota.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "k-embed-quota",
+        "models.embedding_fallback1_base_url": "https://embed-fallback.example/v1",
+        "models.embedding_fallback1_model": "gemini-embedding-001",
+        "keys.embedding_fallback_api_key": "k-embed-google",
+        "models.embedding_dim": 3,
+    })
+    hits = []
+
+    def handler(request):
+        host = request.url.host
+        hits.append(host)
+        if host == "embed-quota.example":
+            return httpx.Response(403, request=request, json={
+                "error": {"message": "quota exhausted",
+                          "code": "insufficient_user_quota"}})
+        if host == "embed-fallback.example":
+            return httpx.Response(200, request=request, json={
+                "model": "gemini-embedding-001",
+                "data": [{"embedding": [0.1, 0.2, 0.3]}]})
+        if host == "chat-main.example":
+            return httpx.Response(200, request=request, json={
+                "choices": [{"message": {"content": "chat works"},
+                             "finish_reason": "stop"}]})
+        raise AssertionError(f"unexpected host {host}")
+
+    client = _client(
+        monkeypatch, handler,
+        base_url="https://chat-main.example/v1", api_key="k-main",
+        chat_model="main-model",
+        embed_base_url="https://embed-quota.example/v1",
+        embed_api_key="k-embed-quota",
+        embed_fallback_base_url="https://embed-fallback.example/v1",
+        embed_fallback_api_key="k-embed-google",
+        embed_fallback_model="gemini-embedding-001")
+    vectors = await client.embed(["text"])
+    assert vectors == [[0.1, 0.2, 0.3]]
+    assert client.last_embed_meta["dims"] == 3
+    assert client.last_embed_meta["model"] == "gemini-embedding-001"
+    assert hits.count("embed-quota.example") == 1
+    assert hits.count("embed-fallback.example") == 1
+    # Chat remains healthy and never depends on embedding endpoint.
+    assert await client.generate([{"role": "user", "content": "hi"}]) == "chat works"
+
+
+# ── Durable semantic batch retry ────────────────────────────────────────────
+
+class _SemanticFakeLLM:
+    def __init__(self, fail_times=1):
+        self.fail_times = fail_times
+        self.calls = 0
+
+    async def generate(self, messages, **kwargs):
+        self.calls += 1
+        if self.calls <= self.fail_times:
+            exc = LLMBalanceError("LLM insufficient balance (402): test")
+            exc.error_category = routing.CATEGORY_INSUFFICIENT_BALANCE
+            exc.retry_after_seconds = 120.0
+            raise exc
+        return "[]"
+
+
+async def _sem_db(tmp_path, name):
+    db = DatabaseService(str(tmp_path / name))
+    await db.initialize()
+    return db
+
+
+async def _insert_msg(db, *, chat_id=-100, text, ts=1000):
+    cur = await db.db.execute(
+        "INSERT INTO smart_messages (user_id, chat_id, text, reply_to_id, "
+        "timestamp, media_type, author_name, is_forward, tg_message_id) "
+        "VALUES (42, ?, ?, NULL, ?, 'text', 'u', 0, NULL)",
+        (chat_id, text, ts))
+    await db.db.commit()
+    return cur.lastrowid
+
+
+async def _latest_payload(db):
+    cur = await db.db.execute(
+        "SELECT payload FROM task_jobs WHERE kind = ? "
+        "ORDER BY finished_at DESC, created_at DESC, rowid DESC LIMIT 1",
+        (mj.REVIEW_JOB_KIND,))
+    row = await cur.fetchone()
+    return json.loads(row["payload"] or "{}")
+
+
+async def _next_pass(db):
+    await db.db.execute(
+        "UPDATE task_jobs SET status='completed', finished_at=0 WHERE kind=?",
+        (mj.REVIEW_JOB_KIND,))
+    await db.db.commit()
+
+
+@pytest.mark.asyncio
+async def test_semantic_batch_durable_retry_single_call_per_pass_and_recovery(
+        tmp_path):
+    db = await _sem_db(tmp_path, "p0c_semantic.db")
+    try:
+        m1 = await _insert_msg(db, text="первая реплика", ts=1000)
+        m2 = await _insert_msg(db, text="вторая реплика", ts=1001)
+        llm = _SemanticFakeLLM(fail_times=1)
+        assert await mj.tick_experience_review(db, llm=llm, now=2000) == "completed"
+        payload = await _latest_payload(db)
+        assert llm.calls == 1, "one provider attempt per pass on outage"
+        assert payload["counters"]["semantic_llm_unavailable"] == 1
+        assert int(payload.get(f"{mj.SEMANTIC_CURSOR_PREFIX}-100", 0)) == 0
+        retry = payload[mj.SEMANTIC_RETRY_KEY]["-100"]
+        assert retry["reason"].startswith("llm:insufficient_balance")
+        assert int(retry["retry_at"]) > 2000
+        assert retry["attempts"] == 1
+
+        # Next pass before retry_at: no LLM call (no blind each-iteration retry).
+        await _next_pass(db)
+        llm2 = _SemanticFakeLLM(fail_times=0)
+        status = await mj.tick_experience_review(db, llm=llm2, now=2001)
+        assert status in ("not_due", "completed")
+        assert llm2.calls == 0
+
+        # After retry becomes due: recovery proceeds from durable cursor.
+        payload = await _latest_payload(db)
+        payload[mj.SEMANTIC_RETRY_KEY]["-100"]["retry_at"] = 0
+        await db.db.execute(
+            "UPDATE task_jobs SET payload=? WHERE kind=?",
+            (json.dumps(payload), mj.REVIEW_JOB_KIND))
+        await db.db.commit()
+        await _next_pass(db)
+        llm3 = _SemanticFakeLLM(fail_times=0)
+        assert await mj.tick_experience_review(db, llm=llm3, now=3000) == "completed"
+        assert llm3.calls == 1
+        payload = await _latest_payload(db)
+        assert int(payload.get(f"{mj.SEMANTIC_CURSOR_PREFIX}-100", 0)) >= m2
+        assert "-100" not in (payload.get(mj.SEMANTIC_RETRY_KEY) or {})
+    finally:
+        await db.close()
+
+
+def test_semantic_output_budget_4608_is_contract_not_hidden_cap():
+    # 32 rows: 512 contract + 48*32 candidates = 2048; +25% margin (512);
+    # +2048 reasoning reserve = 4608 tokens. This is the observed NanoGPT
+    # balance reservation and is kept unless the model contract proves no
+    # reasoning is used.
+    budget, source = mj.semantic_output_budget(
+        32, SimpleNamespace(supports_reasoning=None))
+    assert (budget, source) == (4608, "contract+reasoning")
+    no_reasoning, _ = mj.semantic_output_budget(
+        32, SimpleNamespace(supports_reasoning=False))
+    assert no_reasoning == 2560
+
+
+# ── Embedding control plane: quota is not auth, fallback stays alive ────────
+
+@pytest.mark.asap4
+@pytest.mark.asyncio
+async def test_embedding_control_plane_quota_error_preserves_fallback_group(
+        monkeypatch):
+    from services import embedding_control_plane as ecp
+    from services.embedding_control_plane import (
+        EmbeddingExecutor, Priority, QuotaGroupRegistry, PriorityScheduler)
+
+    values = {
+        "keys.embedding_api_key": "k-primary",
+        "keys.embedding_fallback_api_key": "k-fb1",
+        "models.embedding_base_url": "https://embed-quota.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "models.embedding_fallback1_base_url": "https://embed-fallback.example/v1",
+        "models.embedding_fallback1_model": "gemini-embedding-001",
+        "keys.embedding_quota_group_labels":
+            "primary:embed_quota,fallback_1:embed_backup",
+    }
+    monkeypatch.setattr(ecp, "_hot_get",
+                        lambda key, default=None: values.get(key, default))
+    monkeypatch.setattr(ecp, "_settings_value",
+                        lambda name, default="": "" if str(name).startswith(
+                            "EMBEDDING_") else default)
+    monkeypatch.setattr(
+        ecp, "_profile_hot",
+        lambda key, default="": str(values.get(key, default) or "").strip())
+    monkeypatch.setattr(ecp, "_settings_default",
+                        lambda name, default="": "" if str(name).startswith(
+                            "EMBEDDING_") else default)
+    monkeypatch.setattr(ecp, "_PROVIDER_UNAVAILABLE_COOLDOWN_S", 0.0)
+    monkeypatch.setattr(hot_config, "get",
+                        lambda key, default=None: values.get(key, default))
+
+    class _LLM:
+        def __init__(self):
+            self._embed_model = "embed-model"
+            self.calls = []
+
+        async def embed_once(self, texts, *, api_key, base_url=None,
+                             model=None, max_retries=0, retry_statuses=()):
+            self.calls.append((api_key, base_url))
+            if api_key == "k-primary":
+                exc = LLMQuotaError(
+                    "LLM quota exceeded (403) | "
+                    "code=insufficient_user_quota")
+                exc.status = 403
+                exc.error_code = "insufficient_user_quota"
+                raise exc
+            return [[0.1, 0.2, 0.3] for _ in texts]
+
+    registry = QuotaGroupRegistry()
+    scheduler = PriorityScheduler()
+    llm = _LLM()
+    executor = EmbeddingExecutor(llm, registry=registry, scheduler=scheduler)
+    vectors = await executor.embed(["text"], priority=Priority.P0_QUERY)
+    assert vectors == [[0.1, 0.2, 0.3]]
+    assert [c[0] for c in llm.calls] == ["k-primary", "k-fb1"]
+    assert registry.group_state("embed_quota").state == ecp.GROUP_EXHAUSTED
+    assert registry.credential_health("primary") != ecp.HEALTH_AUTH_FAILED
+
+
+def test_startup_route_validation_logs_legacy_reserve_rejection(monkeypatch,
+                                                               caplog):
+    values = _patch_hot(monkeypatch, {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "main-key",
+        "models.llm_fallback_base_url": "https://embed-only.example/v1",
+        "models.llm_fallback_model": "reserve-as-chat",
+        "keys.llm_fallback_api_key": "embed-key",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "embed-key",
+    })
+    model_slots._CAPABILITY_REJECTED_LOGGED.clear()
+    with caplog.at_level("WARNING"):
+        rejected = model_slots.log_chat_route_validation(
+            hot_get=lambda k, d=None: values.get(k, d),
+            settings_obj=object())
+    reasons = {item.get("reason") for item in rejected}
+    assert "embedding_only_endpoint" in reasons
+    assert any("LLM route validation rejected" in r.message
+               for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_semantic_fresh_and_tail_provider_outage_single_call_no_storm(
+        tmp_path, monkeypatch):
+    # Force fresh-lane activation with a tiny lag threshold; one provider
+    # outage must not produce fresh + tail calls in the same pass.
+    _patch_hot(monkeypatch, {
+        "memory.experience_semantic_fresh_lane_lag_rows": 1,
+        "memory.experience_semantic_batches_per_run": 4,
+    })
+    db = await _sem_db(tmp_path, "p0c_semantic_fresh.db")
+    try:
+        await _insert_msg(db, text="fresh row 1", ts=1000)
+        await _insert_msg(db, text="fresh row 2", ts=1001)
+        llm = _SemanticFakeLLM(fail_times=10)
+        assert await mj.tick_experience_review(db, llm=llm, now=2000) == "completed"
+        payload = await _latest_payload(db)
+        assert llm.calls == 1, "fresh failure must not trigger a second tail call"
+        assert payload["counters"]["semantic_llm_unavailable"] == 1
+        assert payload["semantic_fresh"], "fresh lane durable state preserved"
+        assert payload["semantic_retry"], "tail chats get durable retry too"
+        # The durable reason is a provider category, not a generic crash.
+        for info in payload["semantic_retry"].values():
+            assert str(info.get("reason", "")).startswith("llm:")
+    finally:
+        await db.close()

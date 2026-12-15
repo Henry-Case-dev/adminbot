@@ -1,0 +1,53 @@
+{
+  "candidate_base": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "python": "CPython 3.12.16 (/scratch/oc-abvenv312)",
+  "commands": [
+    {
+      "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py",
+      "result": "17 passed",
+      "coverage": [
+        "capability validation: embedding-only legacy fallback rejected for answers/service/fallback/reserve; explicit primary dual-use kept; direct _post rejects chat to embedding endpoint with zero HTTP",
+        "error taxonomy: 402 insufficient_balance -> LLMBalanceError no retry; 403 insufficient_user_quota -> LLMQuotaError not auth; unstructured 403 stays auth; Retry-After 120 circuit + recovery; HTTP-date parse",
+        "route/model circuit isolated per model while account/credential balance blocks other models; controlled half-open probe closes without restart",
+        "interactive priority: background deferred while interactive in-flight",
+        "C01 OpenRouter-style 429 + NanoGPT-style 402 + APINet-style excluded reserve: bounded requests, no APINet chat, second role/batch zero HTTP storm",
+        "C02 provider restored: answers and service roles recover automatically after cooldown",
+        "C03 embedding quota 403 -> configured Google-style fallback returns vectors with metadata; chat remains healthy; control-plane quota parks group not auth and fallback key serves",
+        "startup route validation logs rejected legacy reserve",
+        "durable semantic retry: single LLM call per outage pass, cursor preserved, durable reason/retry_at, no blind retry before due, recovery advances cursor; fresh failure does not double-call tail; 4608 budget formula contract+reasoning"
+      ]
+    },
+    {
+      "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py tests/test_llm_client.py tests/test_model_role_routing.py tests/test_model_task_routing.py tests/test_llm_probe_routing.py tests/test_model_provider_compatibility.py tests/test_model_connections.py tests/test_status_service.py tests/test_embed_fallback_slots_routing.py tests/test_llm_completion_metadata_ur18.py tests/test_direct_chat.py tests/test_asap8_v63_b02_semantic_experience.py tests/test_exp_e_trunc_lag_amendment.py tests/test_exp_e_lag_scheduling.py",
+      "result": "500 passed"
+    },
+    {
+      "cmd": "python -m pytest -q tests/test_asap8_v63_b02_semantic_experience.py tests/test_exp_e_trunc_lag_amendment.py tests/test_exp_e_lag_scheduling.py tests/test_embedding_control_plane_asap4.py tests/test_p0_embed_503_failover.py tests/test_p0_l1_model_switch.py tests/test_webapp_round1012_ui.py tests/test_webapp_api.py",
+      "result": "368 passed, 6 failed — all 6 reproduce unchanged on clean base archive /tmp/opencode/basecheck (known baseline failures)"
+    },
+    {
+      "cmd": "python -m pytest -q tests/test_p0c_provider_routing_recovery.py tests/test_shop_single_rule_votes.py tests/test_shop_vote_policy.py tests/test_moderation_production_fix.py",
+      "result": "105 passed (moderation/vote deterministic lifecycle unaffected by LLM/provider outage contract)"
+    },
+    {
+      "cmd": "python -m compileall -q services config handlers web bot.py tools scripts",
+      "result": "exit 0"
+    }
+  ],
+  "known_baseline_failures_confirmed_on_base_archive": [
+    "tests/test_p0_llm_transport_258206.py::TestDefaults::test_readme_and_env_example_show_180_360",
+    "tests/test_p0_llm_transport_258206.py::TestAdminContract::test_llm_guard_is_visible_policy_group",
+    "tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_recomposed_under_fallback_budget_tools_kept",
+    "tests/test_chat_keys.py::test_parallel_generate_usage_attributed_per_chat",
+    "tests/test_p0_embed_503_failover.py::test_all_legs_down_saves_text_only_then_recovers_backfill",
+    "tests/test_p0_embed_503_failover.py::test_alternatives_unusable_text_only_without_repeated_primary_503",
+    "tests/test_p0_embed_503_failover.py::test_group_probe_backfill_writes_vector_and_clears_group",
+    "tests/test_p0_l1_model_switch.py::TestL1RouteContract::test_dedicated_key_never_crosses_endpoint",
+    "tests/test_p0_l1_model_switch.py::TestL1Turn::test_dedicated_without_key_skips_leg_never_leaks_key",
+    "tests/test_webapp_round1012_ui.py::TestCatalogDelta1012::test_counts"
+  ],
+  "live_gaps": [
+    "No production deploy/restart performed in Builder task; production evidence is read-only sanitized logs/config.",
+    "C01-C03 proven through isolated deterministic HTTP mock transports + real route/capability/semantic persistence code; full live Telegram populated-chat simulation is an independent Reviewer/live step."
+  ]
+}

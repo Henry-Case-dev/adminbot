@@ -555,6 +555,23 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         kind = "embeddings"
     else:
         kind = "chat"
+    if kind == "chat":
+        try:
+            from services import provider_routing as _routing
+            from services import model_slots as _slots
+            reason = _routing.chat_capability_denial(
+                base_url, hot_get=None,
+                extra_chat_urls=_slots._chat_extra_endpoint_urls(
+                    _slots._make_reader()))
+        except Exception:
+            reason = None
+        if reason:
+            return _result(
+                False, None,
+                f"эндпоинт настроен только для эмбеддингов ({reason}) — "
+                "chat-запрос не отправлен",
+                status="unsupported_capability",
+                capability_reason=reason)
     result = await probe_openai(base_url, api_key, model, kind=kind,
                                 timeout=_TIMEOUT_SECONDS)
     extra = {}

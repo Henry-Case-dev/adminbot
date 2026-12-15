@@ -1073,10 +1073,19 @@ def _reason_of(exc: BaseException) -> str:
     if _is_timeout_exc(exc):
         return "timeout"
     name = type(exc).__name__
+    category = str(getattr(exc, "error_category", "") or "")
+    if category == "insufficient_user_quota":
+        return "quota_exhausted"
+    if category == "insufficient_balance":
+        return "provider_unavailable"
     return {
         "LLMRateLimitError": "rate_limit",
         "LLMServerError": "provider_unavailable",
         "LLMAuthError": "auth_failed",
+        "LLMQuotaError": "quota_exhausted",
+        "LLMBalanceError": "provider_unavailable",
+        "LLMCircuitOpenError": "provider_unavailable",
+        "LLMUnsupportedCapabilityError": "provider_unavailable",
     }.get(name, "provider_unavailable")
 
 

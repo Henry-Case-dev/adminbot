@@ -608,6 +608,8 @@ def _embed_fail_reason(exc: BaseException) -> str | None:
         return "budget_exceeded"
     if name == "EmbeddingConcurrencyBusy":
         return "queue_busy"
+    if name in ("LLMQuotaError", "LLMBalanceError"):
+        return "quota_exhausted"
     if name == "LLMRateLimitError":
         return "rate_limit"
     if name == "LLMTimeoutError":

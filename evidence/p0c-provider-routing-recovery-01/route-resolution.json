@@ -1,0 +1,53 @@
+{
+  "candidate_base": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "production_effective_roles": {
+    "answers_chain": [
+      {
+        "name": "answers.primary",
+        "provider": "https://nano-gpt.com/api/v1",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      }
+    ],
+    "service_chain": [
+      {
+        "name": "service.primary",
+        "provider": "https://openrouter.ai/api/v1",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+      },
+      {
+        "name": "answers.primary",
+        "provider": "https://nano-gpt.com/api/v1",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      }
+    ]
+  },
+  "rejected_chat_legs": [
+    {
+      "name": "answers.reserve",
+      "provider": "https://apinet.cloud/v1",
+      "model": "deepseek-v4.1-flash",
+      "category": "unsupported_capability",
+      "reason": "embedding_only_endpoint"
+    }
+  ],
+  "configured_endpoint_purposes": {
+    "chat_explicit": [
+      "https://nano-gpt.com/api/v1",
+      "https://openrouter.ai/api/v1"
+    ],
+    "embedding": [
+      "https://api.nano-gpt.com/api/v1",
+      "https://apinet.cloud/v1",
+      "https://generativelanguage.googleapis.com/v1beta/openai"
+    ],
+    "legacy_fallback": [
+      "https://apinet.cloud/v1"
+    ]
+  },
+  "notes": [
+    "No provider host or model name is hardcoded in the capability rule; it is derived from configured endpoint purpose.",
+    "APINet is configured as an embeddings endpoint in env EMBEDDING_BASE_URL and appears in chat only via legacy models.llm_fallback_base_url; it is rejected as embedding_only_endpoint for every chat/fallback/reserve path.",
+    "Explicit primary/role/task/connection chat endpoints remain dual-use capable.",
+    "Embedding routes are not filtered or disabled; primary NanoGPT gemini-embedding-001 and Google fallback1/2 remain configured with dim=3072."
+  ]
+}

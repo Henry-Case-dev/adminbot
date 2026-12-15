@@ -1982,6 +1982,45 @@ class EmbeddingExecutor:
                 "pointless (deterministic code error, not transport/quota)",
                 name, exc, exc_info=True)
             return "code_defect"
+        # P0-C: 402 balance / 403 insufficient_user_quota are quota/billing
+        # refusals, not proof of an invalid key. Park the credential/group
+        # with the existing quota cooldown + bounded P2 probe recovery, while
+        # independent Google fallback groups continue to serve.
+        error_category = str(getattr(exc, "error_category", "") or "")
+        if error_category in (
+                "insufficient_balance", "insufficient_user_quota",
+                "quota_exhausted"):
+            alias_q, key_fp_q = self._health_key(credential, stats)
+            ra_hint = getattr(exc, "retry_after_seconds", None)
+            info_q = RateLimitInfo(
+                kind=RATE_SPEND,
+                retry_after_s=(float(ra_hint)
+                               if isinstance(ra_hint, (int, float))
+                               and ra_hint >= 0 else None),
+                quota_metric=str(error_category))
+            delay, parked, park_est = _quota_parking_seconds(info_q)
+            next_allowed = int(time.time() + delay)
+            self._registry.record_rate_limit(group_id)
+            if alias_q:
+                self._registry.mark_credential(
+                    alias_q, HEALTH_COOLDOWN, cooldown_s=delay,
+                    key_fp=key_fp_q)
+            if quota_group_cooldown_enabled():
+                note = (f"parked category={error_category} est={park_est}"
+                        if parked else
+                        f"category={error_category} ra={info_q.retry_after_s}")
+                await self._registry.set_group_state(
+                    group_id, GROUP_EXHAUSTED, next_allowed, note)
+            else:
+                self._registry._set_group_local(
+                    group_id, GROUP_HEALTHY, 0, "cooldown_disabled")
+            logger.warning(
+                "embed quota/balance unavailable | group=%s | alias=%s | "
+                "category=%s | error_code=%s | cooldown_s=%.1f | parked=%d",
+                group_id, alias_q or "-", error_category,
+                str(getattr(exc, "error_code", "") or "-")[:48],
+                delay, 1 if parked else 0)
+            return "defer"
         # 401/403 → auth_failed credential'а, БЕЗ ретраев как 429 (§11);
         # auth-fail одного credential не отключает другие группы.
         if "Auth" in name:
