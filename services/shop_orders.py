@@ -1046,8 +1046,14 @@ class OrderService:
 
     def mark_delivered(self, order_id: str, *, expected_version: int,
                        idempotency_key: str, execution_ref: str,
-                       now: datetime | None = None) -> Order:
-        order = self._get(order_id)
+                       now: datetime | None = None,
+                       known_order: Order | None = None) -> Order:
+        if known_order is not None:
+            if str(known_order.order_id) != str(order_id):
+                raise OrderNotFound(order_id)
+            order = known_order
+        else:
+            order = self._get(order_id)
         replayed = self._replayed(order, key=idempotency_key,
                                   target=OrderStatus.DELIVERED)
         if replayed is not None:

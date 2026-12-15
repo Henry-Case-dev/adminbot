@@ -11,6 +11,8 @@ inline-кнопки предпросмотра, нативные ответы о
 """
 from __future__ import annotations
 
+import asyncio
+import time
 import logging
 from typing import Any
 
@@ -344,10 +346,15 @@ async def shop_vote_answer(answer: types.PollAnswer) -> None:
     user = getattr(answer, "user", None)
     if user is None or getattr(user, "id", None) is None:
         return
-    lifecycle.record_ballot(
-        str(answer.poll_id), user_id=int(user.id),
-        option_ids=tuple(int(item) for item in (answer.option_ids or ())),
-        update_order=votes.now_ts())
+    poll_id = str(answer.poll_id)
+    user_id = int(user.id)
+    option_ids = tuple(int(item) for item in (answer.option_ids or ()))
+    # Offload the atomic SQLite ballot transaction off the event loop so a
+    # shop write/reconciliation cannot delay callback intake. Monotonic
+    # nanoseconds preserve arrival order for stale duplicate detection.
+    await asyncio.to_thread(
+        lifecycle.record_ballot, poll_id, user_id=user_id,
+        option_ids=option_ids, update_order=time.time_ns())
 
 
 @shop_votes_router.poll()
