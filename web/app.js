@@ -23463,6 +23463,10 @@
           this.toast('Сброшено на глобальное: ' + item.title, 'ok');
           await this._preserveScroll(this.loadConfig);
           await this.loadKeyStatus();
+          if (typeof this.isPromptConfigKey === 'function'
+              && this.isPromptConfigKey(item.key)) {
+            this.promptVersionReload = (this.promptVersionReload || 0) + 1;
+          }
         } catch (e) {
           if (e.status === 409) {
             this.toast('Конфликт версии (409) — перезагрузите конфигурацию', 'warn');
@@ -31356,6 +31360,35 @@
         this.promptVersionReload = (this.promptVersionReload || 0) + 1;
         if (typeof this.loadConfig !== 'function') return;
         var force = !!(opts && opts.force);
+        var preserveDraft = !!(opts && opts.preserveDraft);
+        // Конфликт/внешнее снятие override не должен перетирать несохранённый
+        // черновик: обновляем серверные данные и токен, затем возвращаем
+        // черновик в поле (configSnapshot остаётся серверным → dirty верен).
+        if (preserveDraft && this.workspacePromptDirty) {
+          var focus = this.workspacePromptFocus;
+          var draftKey = focus && focus.key;
+          var draftValue = focus ? focus.value : null;
+          var epoch = this.scopeEpoch;
+          var self = this;
+          var applyDraft = function () {
+            if (!draftKey || self.scopeEpoch !== epoch) return;
+            var current = self.workspacePromptFocus;
+            if (!current || current.key !== draftKey) return;
+            var items = self.configItems || [];
+            for (var i = 0; i < items.length; i++) {
+              if (items[i] && items[i].key === draftKey) {
+                items[i].value = draftValue;
+                break;
+              }
+            }
+          };
+          var reload = this.loadConfig();
+          if (reload && typeof reload.then === 'function') {
+            return reload.then(applyDraft);
+          }
+          applyDraft();
+          return reload;
+        }
         if (!force && this.workspacePromptDirty
             && typeof window !== 'undefined'
             && typeof window.confirm === 'function'
@@ -42410,6 +42443,20 @@
           revalidated: revalidated, state: state, operationId: operationId,
           syncPending: syncPending,
         };
+        // PROMPT-LIBRARY-INHERITANCE-CHECKUP-01 F-1: успешное сохранение
+        // промпта (локальная версия чата или global) меняет эффективное
+        // состояние и журнал версий. Двигаем существующий reload-token,
+        // чтобы смонтированная карточка сразу перечитала /versions, не
+        // ожидая переоткрытия редактора/перезагрузки страницы.
+        var promptSaved = saved.some(function (key) {
+          if (typeof self.isPromptConfigKey === 'function') {
+            return self.isPromptConfigKey(key);
+          }
+          return String(key || '').indexOf('prompts.') === 0;
+        });
+        if (promptSaved) {
+          self.promptVersionReload = (self.promptVersionReload || 0) + 1;
+        }
         // F0.4 (ревью): per-field карта провалов — подсветка у полей.
         this.stickyFailedKeys = failed.map(function (f) { return f.key; });
         if (!opts.silent && typeof this.notify === 'function') {
@@ -42512,6 +42559,10 @@
           });
           this.toast('Сохранено: ' + item.title, 'ok');
           await this._preserveScroll(this.loadConfig);
+          if (typeof this.isPromptConfigKey === 'function'
+              && this.isPromptConfigKey(item.key)) {
+            this.promptVersionReload = (this.promptVersionReload || 0) + 1;
+          }
           return true;
         } catch (e) {
           this.toast('Ошибка сохранения: ' + (e.message || e), 'err');
@@ -49078,6 +49129,7 @@
             + ')', 'ok');
           this.markSpeechSaved('core');
           await this.loadSpeechSection('core', true);
+          this.promptVersionReload = (this.promptVersionReload || 0) + 1;
         } catch (e) {
           this.speechSaveFail(e, 'core', function () { self.saveSpeechCore(); });
         } finally {
@@ -49166,6 +49218,7 @@
             this.speechFactoryPending = null;
             this.toast('Заводской вариант возвращён (новая ревизия, предыдущая — в истории)', 'ok');
             await this.reloadSpeech();
+            this.promptVersionReload = (this.promptVersionReload || 0) + 1;
           } catch (e) {
             this.speechSaveFail(e, sec, function () {
               self.speechFactoryPlan(blockId, sec);
@@ -49203,6 +49256,7 @@
           this.toast(res && res.ok ? 'Теперь наследуются глобальные настройки'
             : 'У этого чата переопределения не было', res && res.ok ? 'ok' : 'warn');
           await this.reloadSpeech();
+          this.promptVersionReload = (this.promptVersionReload || 0) + 1;
         } catch (e) {
           this.speechSaveFail(e, sec, function () {
             self.resetSpeechChat(blockId, sec);
@@ -50594,6 +50648,7 @@
           if (this.speechBlocks) {
             this.speechBlocks = await this.api('/api/speech/blocks');
           }
+          this.promptVersionReload = (this.promptVersionReload || 0) + 1;
         } catch (e) {
           this.speechSaveFail(e, 'all', function () { self.saveSpeechBlock(); });
         } finally {
@@ -58856,14 +58911,21 @@
             h.result = { ok: false,
               text: 'Переопределение уже отсутствует — чат наследует '
                 + 'глобальную версию.' };
-            this.$emit('refresh', { force: false, reason: 'inherit_absent' });
+            this.$emit('refresh', { force: false, preserveDraft: true,
+                                   reason: 'inherit_absent' });
+            return;
+          }
+          if (err && err.status === 409) {
+            h.result = { ok: false,
+              text: 'Конфликт: переопределение чата изменено в другом окне. '
+                + 'Данные обновлены; проверьте черновик и повторите — '
+                + 'переопределение чата не изменилось.' };
+            this.$emit('refresh', { force: false, preserveDraft: true,
+                                   reason: 'conflict' });
             return;
           }
           h.result = { ok: false,
             text: this.errText(err) + ' Переопределение чата не изменилось.' };
-          if (err && err.status === 409) {
-            this.$emit('refresh', { force: false, reason: 'conflict' });
-          }
         } finally {
           if (this._cacheKey() === cacheKey) h.busyRev = '';
         }

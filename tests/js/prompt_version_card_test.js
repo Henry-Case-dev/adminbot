@@ -611,6 +611,14 @@ async function inheritTest() {
     'человеческая подпись кнопки наследования');
   assert.ok(TPL.indexOf('v-if="chatOverrideActive"') >= 0,
     'кнопка наследования не привязана к локальному переопределению чата');
+  assert.ok(TPL.indexOf('data-pv-inline-result') >= 0
+    && TPL.indexOf('v-if="hist.result && !hist.open && !hist.result.ok"') >= 0,
+    'ошибка действия (409/404) должна быть видна в активной карточке вне '
+    + 'панели истории (F-2)');
+  assert.ok(TPL.indexOf('data-pv-inline-result-text') >= 0,
+    'у inline-ошибки есть отдельный текст');
+  assert.ok(CSS.indexOf('.pv-result--inline') >= 0,
+    'у inline-ошибки есть контрастный стиль');
   // В глобальной области кнопки наследования нет по условию.
   const globalScope = stateOf({
     chatId: null,
@@ -732,9 +740,14 @@ async function inheritTest() {
   assert.ok(c3.hist.result.text.indexOf('Конфликт') >= 0,
     '409 должен показывать конфликт: ' + c3.hist.result.text);
   assert.ok(c3.hist.result.text.indexOf('не изменилось') >= 0);
+  assert.ok(c3.hist.result.text.indexOf('повторите') >= 0
+    && c3.hist.result.text.indexOf('черновик') >= 0,
+    '409 должен давать действие и говорить о сохранении черновика: '
+    + c3.hist.result.text);
   assert.ok(emits3.some(function (e) {
-    return e.name === 'refresh' && e.payload && e.payload.force === false;
-  }), 'при конфликте родитель перечитывает данные, но без force-замены');
+    return e.name === 'refresh' && e.payload && e.payload.force === false
+      && e.payload.preserveDraft === true;
+  }), 'при конфликте родитель перечитывает данные, сохраняя черновик');
 
   // Смена чата во время запроса: поздний ответ не применяется к новому чату.
   let resolveDelete;

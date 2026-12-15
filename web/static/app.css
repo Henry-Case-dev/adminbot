@@ -10005,6 +10005,13 @@ body > .sticky-save[data-save-panel] {
 }
 .pv-result__dismiss:focus-visible { opacity: 1; }
 .pv-result [data-pv-result-text] { min-width: 0; }
+/* F-2: ошибка действия в основной карточке (панель истории закрыта). */
+.pv-result--inline {
+  margin: 4px 0 8px; padding: 6px 8px; align-items: center;
+  border: 1px solid rgba(252, 211, 77, .35); border-radius: 8px;
+  background: rgba(120, 53, 15, .18); color: #FCD34D;
+}
+.pv-result--inline [data-pv-inline-result-text] { min-width: 0; }
 .pv-warn { font-size: var(--ctl-font-sm); color: #FCD34D; overflow-wrap: anywhere; }
 .pv-panel__foot {
   display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
@@ -10050,6 +10057,7 @@ body > .sticky-save[data-save-panel] {
     padding-left: var(--space-2); padding-right: var(--space-3);
   }
   .pv-history-btn, .pv-more-btn, .pv-panel__search,
+  .pv-result--inline .pv-result__dismiss,
   .pv-foot .btn-accent, .pv-foot .btn-ghost,
   .pv-row__actions .btn-ghost, .pv-panel__back,
   .pv-panel__foot .btn-ghost, .pv-panel__foot--detail .btn-ghost,

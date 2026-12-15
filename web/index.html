@@ -23719,6 +23719,17 @@
         </button>
       </div>
 
+      <!-- F-2: ошибка действия в панели-полосе/каталоге (в card — рядом с
+           кнопками в футере, чтобы alert был виден после нажатия на мобильном). -->
+      <div v-if="variant !== 'card' && hist.result && !hist.open && !hist.result.ok"
+           class="pv-result pv-result--inline" data-pv-inline-result
+           role="alert" aria-live="assertive">
+        <span data-pv-inline-result-text>{{ hist.result.text }}</span>
+        <button type="button" class="btn-ghost text-xs pv-result__dismiss"
+                data-pv-inline-result-dismiss aria-label="Скрыть сообщение"
+                title="Скрыть сообщение" @click="dismissResult()">×</button>
+      </div>
+
       <div v-if="menu" class="pv-menu" role="menu" data-pv-more-menu
            @keydown.esc="menu = false">
         <button type="button" class="more-menu-item" role="menuitem"
@@ -23791,6 +23802,16 @@
         <div v-if="notice" class="pv-notice" data-pv-notice
              :class="noticeOk ? 'text-emerald-300' : 'text-amber-300'"
              role="status" aria-live="polite">{{ notice }}</div>
+        <!-- F-2: ошибка действия (включая 409/404 наследования) рядом с
+             кнопками редактора — видна сразу после нажатия и на мобильном. -->
+        <div v-if="hist.result && !hist.open && !hist.result.ok"
+             class="pv-result pv-result--inline" data-pv-inline-result
+             role="alert" aria-live="assertive">
+          <span data-pv-inline-result-text>{{ hist.result.text }}</span>
+          <button type="button" class="btn-ghost text-xs pv-result__dismiss"
+                  data-pv-inline-result-dismiss aria-label="Скрыть сообщение"
+                  title="Скрыть сообщение" @click="dismissResult()">×</button>
+        </div>
         <div class="pv-foot">
           <button v-if="chatOverrideActive" type="button"
                   class="btn-ghost text-xs" data-pv-inherit-global

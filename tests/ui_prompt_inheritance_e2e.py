@@ -9,6 +9,10 @@ Covers the actual checkout web/index.html + web/app.js:
     text/source/status to «Наследуется глобальная версия»;
   * the local version remains in history and can be restored from history,
     making the chat override active again without touching global;
+  * conflict 409 keeps draft/server state and surfaces an inline alert even
+    when the history panel is closed (F-2);
+  * creating/saving an own version from an inherited chat updates the card
+    status/text/button immediately without reload (F-1);
   * global scope has no inherit button;
   * desktop and mobile views have no horizontal overflow / console errors.
 
@@ -43,6 +47,7 @@ CHAT_A = E.CHAT_A
 LOCAL_REV = "rev-002"
 LOCAL_TEXT = "ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ"
 GLOBAL_TEXT = "ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ"
+OWN_TEXT = "НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА"
 
 
 def _send(route, payload, status=200):
@@ -77,10 +82,15 @@ def _base_versions(url, key):
 def _config_payload(url):
     payload = copy.deepcopy(E.M._stub_for(url))
     inherited = bool(E.STATE.get("inherited"))
+    own = E.STATE.get("own_text")
+    if inherited:
+        effective_text = GLOBAL_TEXT
+    else:
+        effective_text = own if own else LOCAL_TEXT
     for item in payload.get("items") or []:
         if item.get("key") == KEY:
-            item["value"] = GLOBAL_TEXT if inherited else LOCAL_TEXT
-            item["effective_value"] = item["value"]
+            item["value"] = effective_text
+            item["effective_value"] = effective_text
             item["global_value"] = GLOBAL_TEXT
             item["chat_source"] = "" if inherited else "chat"
             item["source"] = "global" if inherited else "chat"
@@ -100,6 +110,19 @@ def make_handler(log):
         path = url.split("?")[0]
         method = req.method
         if path.endswith("/api/config/chat/" + KEY) and method == "DELETE":
+            if E.STATE.get("conflict_once"):
+                E.STATE["conflict_once"] = False
+                E.STATE["updated_at"] = "2026-12-15T10:02:00+00:00"
+                log.append({"method": method, "path": path, "url": url,
+                            "chat": req.headers.get("x-chat-id"),
+                            "conflict": True})
+                return _send(route, {"detail": {
+                    "code": "conflict",
+                    "message": "переопределение чата изменено в другом "
+                               "окне — обновите данные",
+                    "current_updated_at": E.STATE["updated_at"],
+                    "conflicting": [{"key": KEY}],
+                    "applied": []}}, status=409)
             log.append({"method": method, "path": path, "url": url,
                         "chat": req.headers.get("x-chat-id")})
             E.STATE["inherited"] = True
@@ -123,6 +146,27 @@ def make_handler(log):
                 "prompt_snapshot": {"key": KEY, "revision_id": LOCAL_REV},
                 "journal": "chat_inherit_reset", "inherits_global": True,
                 "updated_at": "2026-12-15T10:05:00+00:00",
+            })
+        if path.endswith("/api/config") and method == "POST":
+            try:
+                body = json.loads(req.post_data or "{}")
+            except Exception:  # noqa: BLE001
+                body = {}
+            log.append({"method": method, "path": path, "chat":
+                        req.headers.get("x-chat-id"), "body": body})
+            own = None
+            for item in body.get("items") or []:
+                if item.get("key") == KEY:
+                    own = str(item.get("value") or "")
+            if own is not None:
+                E.STATE["inherited"] = False
+                E.STATE["own_text"] = own
+                E.STATE["updated_at"] = "2026-12-15T10:20:00+00:00"
+            return _send(route, {
+                "ok": True, "applied": [KEY], "skipped_same": [],
+                "rejected": [], "journal_recorded": True,
+                "prompt_snapshots": [{"key": KEY, "revision_id": "rev-own"}],
+                "updated_at": E.STATE["updated_at"],
             })
         if path.endswith("/api/prompts/" + KEY + "/activate") and method == "POST":
             try:
@@ -161,6 +205,8 @@ def run_view(browser, width, height, label, shots):
     log = []
     E.STATE["inherited"] = False
     E.STATE["inherit_event"] = None
+    E.STATE["own_text"] = None
+    E.STATE["conflict_once"] = False
     E.STATE["updated_at"] = "2026-12-15T10:00:00+00:00"
     E.STATE["revisions"] = E.build_revisions()
     E.STATE["activations"] = E.build_activations()
@@ -249,6 +295,80 @@ def run_view(browser, width, height, label, shots):
               "no horizontal overflow before inherit (%s): %s"
               % (label, local["hscroll"]))
         _snapshot(page, shots, "inherit_local_%s" % label)
+
+        # F-2: 409 conflict with a dirty draft must be visible inline in the
+        # active editor (history closed), keep the draft and never write.
+        page.evaluate(r"""
+            () => {
+              const ta = document.querySelector('[data-prompt-editor] textarea');
+              ta.value = ta.value + '\nМОЙ ЧЕРНОВИК';
+              ta.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+        """)
+        page.wait_for_timeout(250)
+        E.STATE["conflict_once"] = True
+        dialogs.clear()
+        page.click("[data-pv-inherit-global]")
+        page.wait_for_timeout(1400)
+        conflict_ui = page.evaluate(r"""
+            () => {
+              const ed = document.querySelector('[data-prompt-editor]');
+              const ta = ed.querySelector('textarea');
+              const inline = document.querySelector('[data-pv-inline-result]');
+              const ir = inline ? inline.getBoundingClientRect() : null;
+              return {
+                state: ((ed.querySelector('[data-pv-state]') || {})
+                  .textContent || '').trim(),
+                inheritBtn: !!ed.querySelector('[data-pv-inherit-global]'),
+                text: ta ? ta.value : '',
+                dirty: !!document.querySelector('[data-pv-dirty]'),
+                panelOpen: !!document.querySelector('[data-pv-panel]'),
+                inline: inline ? (inline.textContent || '')
+                  .replace(/\s+/g, ' ').trim() : '',
+                inlineRole: inline ? inline.getAttribute('role') : '',
+                inlineVisible: !!(ir && ir.width > 0 && ir.height > 0
+                  && ir.top >= 0 && ir.bottom <= window.innerHeight),
+              };
+            }
+        """)
+        conflict_del = [x for x in log
+                        if x.get("method") == "DELETE" and x.get("conflict")]
+        check(len(conflict_del) == 1,
+              "409 conflict request sent once: %r" % (conflict_del,))
+        check("Действует собственная версия чата" in conflict_ui["state"],
+              "409 keeps local server state: %r" % (conflict_ui["state"],))
+        check(conflict_ui["inheritBtn"],
+              "409 keeps inherit button visible")
+        check("МОЙ ЧЕРНОВИК" in (conflict_ui["text"] or ""),
+              "409 keeps unsaved draft in editor")
+        check(conflict_ui["dirty"], "409 keeps dirty indicator")
+        check(not conflict_ui["panelOpen"], "history panel stays closed")
+        check("Конфликт" in conflict_ui["inline"]
+              and "не изменилось" in conflict_ui["inline"]
+              and "повторите" in conflict_ui["inline"],
+              "409 error visible inline in active editor: %r"
+              % (conflict_ui["inline"][:240],))
+        check(conflict_ui["inlineRole"] == "alert",
+              "inline conflict surfaced as alert: %r"
+              % (conflict_ui["inlineRole"],))
+        check(conflict_ui["inlineVisible"],
+              "inline conflict alert visible in viewport: %r"
+              % (conflict_ui,))
+        check(len(dialogs) == 1 and "Наследовать глобальную версию?" in dialogs[0],
+              "409 does not trigger a draft-replacing dialog: %r" % (dialogs,))
+        _snapshot(page, shots, "inherit_conflict_%s" % label)
+        page.click("[data-pv-inline-result-dismiss]")
+        page.wait_for_timeout(200)
+        check(page.evaluate(
+            "() => !document.querySelector('[data-pv-inline-result]')"),
+            "inline conflict alert dismissible")
+        page.click("[data-pv-discard]")
+        page.wait_for_timeout(300)
+        check(page.evaluate(
+            "() => !document.querySelector('[data-pv-dirty]')"),
+            "discard after conflict clears draft guard")
+        E.STATE["conflict_once"] = False
+        log.clear()
 
         # Dirty draft: confirmation must warn that the unsaved text will be
         # replaced, and after confirmation the editor shows the global text.
@@ -399,6 +519,85 @@ def run_view(browser, width, height, label, shots):
               % ((restored["text"] or "")[:80],))
         check(restored["inheritBtn"], "inherit button visible again after restore")
         _snapshot(page, shots, "inherit_restored_%s" % label)
+
+        # F-1: from inherited state create/save own version through the existing
+        # editor; card status/button/text must update immediately (no reload).
+        page.click("[data-pv-panel-close]")
+        page.wait_for_timeout(250)
+        page.click("[data-pv-inherit-global]")
+        page.wait_for_function(
+            "() => ((document.querySelector('[data-pv-state]') || {})"
+            ".textContent || '').indexOf('Наследуется глобальная версия')"
+            " >= 0", timeout=15000)
+        page.wait_for_timeout(400)
+        page.evaluate(r"""
+            (text) => {
+              const ta = document.querySelector('[data-prompt-editor] textarea');
+              ta.value = text;
+              ta.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+        """, OWN_TEXT)
+        page.wait_for_timeout(300)
+        dirty_before_save = page.evaluate(
+            "() => !!document.querySelector('[data-pv-dirty]')")
+        check(dirty_before_save, "editing inherited prompt marks draft dirty")
+        log.clear()
+        page.click("[data-pv-save]")
+        try:
+            page.wait_for_function(
+                "() => ((document.querySelector('[data-pv-state]') || {})"
+                ".textContent || '').indexOf('Действует собственная версия чата')"
+                " >= 0", timeout=8000)
+        except Exception:  # noqa: BLE001
+            pass
+        page.wait_for_timeout(500)
+        own_save = page.evaluate(r"""
+            () => {
+              const ed = document.querySelector('[data-prompt-editor]');
+              const ta = ed.querySelector('textarea');
+              const btn = ed.querySelector('[data-pv-inherit-global]');
+              return {
+                state: ((ed.querySelector('[data-pv-state]') || {})
+                  .textContent || '').trim(),
+                inheritBtn: btn ? (btn.textContent || '')
+                  .replace(/\s+/g, ' ').trim() : '',
+                text: ta ? ta.value : '',
+                dirty: !!document.querySelector('[data-pv-dirty]'),
+                source: ((document.querySelector('[data-prompt-meta]') || {})
+                  .textContent || '').replace(/\s+/g, ' ').trim(),
+                hscroll: document.documentElement.scrollWidth - window.innerWidth,
+              };
+            }
+        """)
+        own_post = [x for x in log
+                    if x.get("method") == "POST"
+                    and str(x.get("path", "")).endswith("/api/config")]
+        check(len(own_post) == 1,
+              "own-version save POSTs /api/config once: %r" % (own_post,))
+        check(own_post and own_post[0].get("chat") == str(CHAT_A),
+              "own-version save scoped to selected chat: %r" % (own_post,))
+        check(own_post and any(
+            it.get("key") == KEY and it.get("value") == OWN_TEXT
+            for it in (((own_post[0].get("body") or {}).get("items")) or [])),
+            "own-version save sends new chat prompt text")
+        check("Действует собственная версия чата" in own_save["state"],
+              "immediate UI state after own-version save is chat override: %r"
+              % (own_save["state"],))
+        check("Наследовать глобальную версию" in own_save["inheritBtn"],
+              "inherit button visible immediately after own-version save: %r"
+              % (own_save["inheritBtn"],))
+        check(OWN_TEXT in (own_save["text"] or ""),
+              "saved own text remains in editor: %r"
+              % ((own_save["text"] or "")[:80],))
+        check(not own_save["dirty"],
+              "dirty indicator clears after successful own-version save")
+        check("Локальное переопределение" in own_save["source"],
+              "editor source label updates to local override after save: %r"
+              % (own_save["source"][:160],))
+        check(own_save["hscroll"] <= 1,
+              "no horizontal overflow after own-version save (%s): %s"
+              % (label, own_save["hscroll"]))
+        _snapshot(page, shots, "inherit_own_save_%s" % label)
 
         # Global scope: no inherit button on the same editor.
         page.evaluate("() => { const vm = window.__adminbotVm;"
