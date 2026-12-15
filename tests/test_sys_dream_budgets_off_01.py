@@ -36,8 +36,13 @@ from services import dream_worker as dw
 from services import hot_config as hot
 from services import mca_dream_evidence as mca_ev
 from services import mca_gates
+from services import memory_maintenance as mm
 from services import worker_budget as wb
 from services.database import DatabaseService
+from services.dream_prompts import (
+    parse_bridge_answer,
+    parse_distill_answer,
+)
 from services.dream_worker import DreamWorker
 
 CHAT_ID = -1001234567890
@@ -144,8 +149,9 @@ class _RoleLLM:
     """LLM с router-методом `generate_worker` (роль background/history)."""
 
     def __init__(self, *, belief=None, trajectory=None, history=None):
-        self._belief = belief or (
+        default_belief = (
             '{"beliefs":[{"text":"вывод сна","evidence":[1,2,3]}]}')
+        self._belief = belief if belief is not None else default_belief
         self._trajectory = trajectory or (
             '[{"text":"стал спокойнее","dimension":"temperament"}]')
         self._history = history or (
@@ -735,3 +741,364 @@ class TestMemoryEnrichAndLoad:
         for cid in chats:
             facts = await db.get_self_reply_facts(cid, int(time.time()))
             assert len(facts) == 1
+
+
+# ── 7. Follow-up: no hidden parser/evidence caps ────────────────────────────
+
+class TestNoHiddenCaps:
+    def test_parse_bridge_answer_keeps_all_valid_paradigms(self):
+        raw = json.dumps({"paradigms": [
+            {"text": f"парадигма номер {i}", "anchors": [1, 2]}
+            for i in range(12)]})
+        out = parse_bridge_answer(raw, anchor_count=2)
+        assert len(out) == 12
+        assert out[-1]["text"] == "парадигма номер 11"
+
+    def test_parse_distill_answer_keeps_all_valid_beliefs(self):
+        raw = json.dumps({"beliefs": [
+            {"text": f"убеждение номер {i}", "evidence": [1, 2]}
+            for i in range(6)]})
+        out = parse_distill_answer(raw, [10, 11, 12])
+        assert len(out) == 6
+        assert out[-1]["text"] == "убеждение номер 5"
+
+    @pytest.mark.asyncio
+    async def test_deep_budgets_off_writes_all_12_paradigms(self, db,
+                                                            monkeypatch):
+        now = int(time.time())
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: False,
+                "flags.deep_sleep_enabled": True,
+                "flags.persona_enabled": True,
+                "limits.deep_sleep_max_paradigms_per_run": 5,
+            })
+        monkeypatch.setattr(mca_gates, "dream_evidence_typing_enabled",
+                            lambda: False)
+        traits_state = {"traits": [], "statuses": []}
+
+        async def _append(traits, *, chat_id=None, source="deep_sleep"):
+            traits_state["traits"].extend(traits)
+            return len(traits)
+
+        async def _status(value):
+            traits_state["statuses"].append(value)
+
+        monkeypatch.setattr(bot_persona, "append_traits", _append)
+        monkeypatch.setattr(bot_persona, "record_trait_status", _status)
+        await db.insert_graph_fact(
+            CHAT_ID, "свежий факт чата", "chat_history", None, importance=5)
+        await db.insert_graph_fact(
+            CHAT_ID, "[Бот] заявил: стал спокойнее", "bot_self_reply", None,
+            status="tentative", weight=0.2, importance=2, kind="fact")
+        memory = _FakeMemory([
+            _old_anchor("толян пил каждую пятницу"),
+            _old_anchor("толян бросил пить"),
+        ])
+        paradigms_json = json.dumps({"paradigms": [
+            {"text": f"парадигма динамики {i}", "anchors": [1, 2]}
+            for i in range(12)]}, ensure_ascii=False)
+        llm = _RoleLLM(history=paradigms_json)
+        worker = DreamWorker(db, memory=memory, llm=llm)
+        out = await worker._run_deep_once(CHAT_ID, manual=True)
+        assert out["status"] == "ok"
+        assert out["paradigms"] == 12
+        assert out["traits"] >= 1
+        assert await db.count_paradigms(CHAT_ID) == 12
+
+    @pytest.mark.asyncio
+    async def test_deep_budgets_on_configurable_max_paradigms_still_applies(
+            self, db, monkeypatch):
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: True,
+                "flags.deep_sleep_enabled": True,
+                "flags.persona_enabled": False,
+                "limits.deep_sleep_max_paradigms_per_run": 2,
+            })
+        monkeypatch.setattr(mca_gates, "dream_evidence_typing_enabled",
+                            lambda: False)
+        await db.insert_graph_fact(
+            CHAT_ID, "свежий факт чата", "chat_history", None, importance=5)
+        memory = _FakeMemory([
+            _old_anchor("толян пил каждую пятницу"),
+            _old_anchor("толян бросил пить"),
+        ])
+        paradigms_json = json.dumps({"paradigms": [
+            {"text": f"парадигма динамики {i}", "anchors": [1, 2]}
+            for i in range(12)]}, ensure_ascii=False)
+        worker = DreamWorker(db, memory=memory,
+                             llm=_RoleLLM(history=paradigms_json))
+        out = await worker._run_deep_once(CHAT_ID, manual=True)
+        assert out["status"] == "ok"
+        assert out["paradigms"] == 2
+        assert await db.count_paradigms(CHAT_ID) == 2
+
+    @pytest.mark.asyncio
+    async def test_large_cluster_30_facts_budgets_off_preserves_all_sources(
+            self, db, monkeypatch):
+        monkeypatch.setattr(dw, "_local_hour", lambda ts, tz=None: 5)
+        _set_layers(monkeypatch, hot_values={
+            budget_gate.KEY_BUDGETS_ENABLED: False,
+            "memory.dream_enabled": True,
+        })
+        ids = []
+        for i in range(30):
+            ids.append(await db.insert_graph_fact(
+                CHAT_ID, f"вася платит в баре подряд номер {i} раз",
+                "chat_history", None, importance=4))
+        # evidence [1,30] должны ссылаться на первый и 30-й факты кластера
+        belief_answer = json.dumps({"beliefs": [{
+            "text": "вася регулярно платит в баре",
+            "evidence": [1, 30]}]}, ensure_ascii=False)
+        llm = _RoleLLM(belief=belief_answer)
+        worker = DreamWorker(db, memory=None, llm=llm)
+        res = await worker._run(manual=False, only_chat=CHAT_ID)
+        assert res["distilled"] == 1
+        cur = await db.db.execute(
+            "SELECT fact, source_ids FROM graph_facts "
+            "WHERE chat_id = ? AND kind = 'belief'", (CHAT_ID,))
+        belief = await cur.fetchone()
+        assert belief is not None
+        belief_sources = json.loads(belief["source_ids"])
+        assert ids[0] in belief_sources and ids[-1] in belief_sources
+        log_rows = await _dream_log_rows(db, CHAT_ID)
+        distilled = [r for r in log_rows if r["kind"] == "distilled"]
+        assert distilled and distilled[-1]["cluster_id"] == 1
+        cur2 = await db.db.execute(
+            "SELECT source_ids FROM memory_dream_log "
+            "WHERE chat_id = ? AND kind = 'distilled'", (CHAT_ID,))
+        log_sources = json.loads((await cur2.fetchone())["source_ids"])
+        assert log_sources == ids
+
+    @pytest.mark.asyncio
+    async def test_budgets_off_writes_all_distilled_beliefs_beyond_two(
+            self, db, monkeypatch):
+        monkeypatch.setattr(dw, "_local_hour", lambda ts, tz=None: 5)
+        _set_layers(monkeypatch, hot_values={
+            budget_gate.KEY_BUDGETS_ENABLED: False,
+            "memory.dream_enabled": True,
+        })
+        await _add_facts(db, CHAT_ID, ("вася", "платит", "бар"), n=3)
+        beliefs_json = json.dumps({"beliefs": [
+            {"text": f"наблюдение про бар номер {i}",
+             "evidence": [1, 2, 3]}
+            for i in range(4)]}, ensure_ascii=False)
+        worker = DreamWorker(db, memory=None,
+                             llm=_RoleLLM(belief=beliefs_json))
+        res = await worker._run(manual=False, only_chat=CHAT_ID)
+        assert res["distilled"] == 1
+        cur = await db.db.execute(
+            "SELECT COUNT(*) AS c FROM graph_facts "
+            "WHERE chat_id = ? AND kind = 'belief'", (CHAT_ID,))
+        assert (await cur.fetchone())["c"] == 4
+
+    @pytest.mark.asyncio
+    async def test_deep_packet_source_ids_not_truncated_at_50_budgets_off(
+            self, db, monkeypatch):
+        _set_layers(monkeypatch, hot_values={
+            budget_gate.KEY_BUDGETS_ENABLED: False})
+        now = int(time.time())
+        ids = []
+        for i in range(60):
+            ids.append(await db.insert_graph_fact(
+                CHAT_ID, f"свежий факт для пакета {i}", "chat_history",
+                None, importance=3))
+        worker = DreamWorker(db, memory=None, llm=_RoleLLM())
+        packet = await worker._build_deep_packet(CHAT_ID, now, None)
+        assert len(packet["source_ids"]) >= 60
+        for fid in ids:
+            assert fid in packet["source_ids"]
+
+    @pytest.mark.asyncio
+    async def test_cli_consolidate_per_chat_budget_off_vs_on(
+            self, db, monkeypatch):
+        from services.memory_maintenance import consolidate
+
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: True,
+                "limits.deep_sleep_max_paradigms_per_run": 2,
+                "limits.deep_sleep_top_k": 2,
+            },
+            by_chat={CHAT_ID: {"overrides": {
+                budget_gate.KEY_BUDGETS_ENABLED: False}}})
+        for cid in (CHAT_ID, CHAT_ON):
+            for i in range(5):
+                await db.insert_graph_fact(
+                    cid, f"убеждение чата {cid} номер {i}",
+                    "derived_belief", None, kind="belief",
+                    source_ids=json.dumps([i * 2 + 1, i * 2 + 2]),
+                    importance=5)
+        out = await consolidate(
+            db, chat_ids=[CHAT_ID, CHAT_ON], allow_no_backup=True)
+        # OFF-чат: без top_k/cap (5 прочитано и записано); ON-чат: read_cap=2
+        assert await db.count_paradigms(CHAT_ID) == 5
+        assert await db.count_paradigms(CHAT_ON) == 2
+        assert out["scanned"] == 7
+        assert out["written"] == 7
+        assert out["reasons"].get("cap_reached") is None
+
+    @pytest.mark.asyncio
+    async def test_cli_consolidate_on_chat_max_paradigms_cap_still_applies(
+            self, db, monkeypatch):
+        from services.memory_maintenance import consolidate
+
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: True,
+                "limits.deep_sleep_max_paradigms_per_run": 2,
+                "limits.deep_sleep_top_k": 100,
+            },
+            by_chat={CHAT_ID: {"overrides": {
+                budget_gate.KEY_BUDGETS_ENABLED: False}}})
+        for cid in (CHAT_ID, CHAT_ON):
+            for i in range(5):
+                await db.insert_graph_fact(
+                    cid, f"убеждение чата {cid} номер {i}",
+                    "derived_belief", None, kind="belief",
+                    source_ids=json.dumps([i * 2 + 1, i * 2 + 2]),
+                    importance=5)
+        out = await consolidate(
+            db, chat_ids=[CHAT_ID, CHAT_ON], allow_no_backup=True)
+        assert await db.count_paradigms(CHAT_ID) == 5
+        assert await db.count_paradigms(CHAT_ON) == 2
+        assert out["written"] == 7
+        assert out["reasons"].get("cap_reached") == 3
+
+
+class TestMultiChatGlobalOnChatOff:
+    @pytest.mark.asyncio
+    async def test_dream_daily_and_chat_cap_per_chat_off_vs_on(
+            self, db, monkeypatch):
+        monkeypatch.setattr(dw, "_local_hour", lambda ts, tz=None: 5)
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: True,
+                "memory.dream_enabled": True,
+                "memory.dream_max_chats_per_run": 1,
+                "memory.dream_max_clusters_per_run": 10,
+                "memory.dream_distillations_per_day": 100,
+                "memory.dream_tokens_per_day": 100000,
+            },
+            by_chat={CHAT_ID: {"overrides": {
+                budget_gate.KEY_BUDGETS_ENABLED: False}}})
+        # ON-чат имеет больше фактов → при старом global-only max_chats=1
+        # OFF-чат выпадал первым; теперь OFF-чат не ограничивается ON-cap'ом.
+        await _add_facts(db, CHAT_ON, ("петр", "ходит", "четвергам"), n=3)
+        await _add_facts(db, CHAT_ON, ("ольга", "вяжет", "свитер"), n=3)
+        await _add_facts(db, CHAT_ID, ("вася", "платит", "бар"), n=3)
+        llm = _RoleLLM()
+        worker = DreamWorker(db, memory=None, llm=llm)
+        res = await worker._run(manual=False, only_chat=None)
+        assert res["chats"] == 2
+        assert await db.get_dream_state(CHAT_ON) is not None
+        assert await db.get_dream_state(CHAT_ID) is not None
+
+    @pytest.mark.asyncio
+    async def test_deep_auto_single_success_cap_only_for_on_chats(
+            self, db, monkeypatch):
+        _set_layers(
+            monkeypatch,
+            hot_values={budget_gate.KEY_BUDGETS_ENABLED: True},
+            by_chat={CHAT_ID: {"overrides": {
+                budget_gate.KEY_BUDGETS_ENABLED: False}}})
+        called = []
+
+        async def _once(cid, *, since_ts=None, manual=False):
+            called.append(int(cid))
+            return {"status": "ok", "paradigms": 1, "tokens": 1, "traits": 0}
+
+        worker = DreamWorker(db, memory=None, llm=_RoleLLM())
+        monkeypatch.setattr(worker, "_run_deep_once", _once)
+        # ON → OFF: успех ON не блокирует OFF-чат
+        stats = await worker._run_deep_all([CHAT_ON, CHAT_ID], manual=False)
+        assert called == [CHAT_ON, CHAT_ID]
+        assert stats["ran"] == 2
+        # все ON: авто-кап 1 успешного сохраняется
+        called.clear()
+        stats_on = await worker._run_deep_all(
+            [CHAT_ON, -1001234567899], manual=False)
+        assert called == [CHAT_ON]
+        assert stats_on["ran"] == 1
+
+    @pytest.mark.asyncio
+    async def test_manual_deep_cascade_cap_only_for_on_chats(
+            self, db, monkeypatch):
+        _set_layers(
+            monkeypatch,
+            hot_values={
+                budget_gate.KEY_BUDGETS_ENABLED: True,
+                "flags.deep_sleep_enabled": True,
+                "memory.deep_sleep_trigger": "after_sleep",
+            },
+            by_chat={
+                CHAT_ID: {"overrides": {
+                    budget_gate.KEY_BUDGETS_ENABLED: False}},
+                CHAT_ON: {"overrides": {}},
+                -1001234567899: {"overrides": {}},
+            })
+        worker = DreamWorker(db, memory=None, llm=_RoleLLM())
+        worker._last_chat_ids = [CHAT_ON, -1001234567899, CHAT_ID]
+        worker._last_run_started = 123
+        seen = {}
+
+        async def _fake(ids, *, since_ts=None, manual=False):
+            seen["ids"] = list(ids)
+            seen["manual"] = manual
+            return {"chats": len(ids), "paradigms": 0, "ran": 0,
+                    "skipped": 0, "traits": 0}
+
+        monkeypatch.setattr(worker, "_run_deep_all", _fake)
+        await worker._maybe_deep_after_sleep(
+            {"distilled": 1, "chats": 1}, manual=True)
+        # первый ON проходит, второй ON отсечён cap'ом, OFF не ограничен
+        assert seen["ids"] == [CHAT_ON, CHAT_ID]
+
+
+class TestSelfFactsFallback:
+    @pytest.mark.asyncio
+    async def test_legacy_port_reads_confirmed_and_tentative_via_raw_db(
+            self, db):
+        now = int(time.time())
+        await db.insert_graph_fact(
+            CHAT_ID, "[Бот] tentative факт", "bot_self_reply", None,
+            status="tentative", weight=0.2, importance=2, kind="fact")
+
+        class _LegacyPort:
+            def __init__(self, real):
+                self.db = real.db
+
+            async def get_dream_candidates(self, chat_id, now_ts, *,
+                                           origins, since_id=0,
+                                           since_ts=None, limit=1000):
+                # старый порт видит только confirmed → пусто
+                return []
+
+        port = _LegacyPort(db)
+        facts = await dw.load_self_facts(port, CHAT_ID, now=now)
+        assert len(facts) == 1
+        assert facts[0]["fact"] == "[Бот] tentative факт"
+
+    @pytest.mark.asyncio
+    async def test_port_with_statuses_signature_gets_confirmed_and_tentative(
+            self, monkeypatch):
+        captured = {}
+
+        class _Port:
+            async def get_dream_candidates(self, chat_id, now_ts, *,
+                                           origins, since_id=0,
+                                           since_ts=None, limit=1000,
+                                           statuses=("confirmed",)):
+                captured["statuses"] = tuple(statuses)
+                return [{"fact": "t", "origin": "bot_self_reply"}]
+
+        facts = await dw.load_self_facts(_Port(), CHAT_ID,
+                                         now=int(time.time()))
+        assert captured["statuses"] == ("confirmed", "tentative")
+        assert len(facts) == 1

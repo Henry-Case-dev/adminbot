@@ -1895,6 +1895,9 @@ async def consolidate(db, *, chat_ids=None, dry_run: bool = False,
     `limits.deep_sleep_max_paradigms_per_run` (иначе
     `DEEP_SLEEP_MAX_PARADIGMS`) парадигм за прогон, а выборка ограничена
     `limits.deep_sleep_top_k` (`DEEP_SLEEP_TOP_K`) — как в Deep Sleep-пасе.
+    Effective `flags.budgets_enabled=false` резолвится ПО ЧАТУ: для OFF-чата
+    оба искусственных cap'а не применяются (используется явный `limit`),
+    для ON-чата сохраняются.
     Повторный прогон — 0 записей (идемпотентность). Вызывается
     ТОЛЬКО из CLI (F5), авто-крона нет; `dry_run` ничего не пишет.
 
@@ -1928,11 +1931,11 @@ async def consolidate(db, *, chat_ids=None, dry_run: bool = False,
         except (TypeError, ValueError):
             return max(1, int(default))
 
+    from services import budget_gate
     max_paradigms = _cap("limits.deep_sleep_max_paradigms_per_run",
                          settings.DEEP_SLEEP_MAX_PARADIGMS)
     read_cap = _cap("limits.deep_sleep_top_k", settings.DEEP_SLEEP_TOP_K)
     out["max_paradigms"] = max_paradigms
-    read_limit = min(max(1, int(limit)), read_cap)
     now = int(time.time()) if now is None else int(now)
     if chat_ids is None:
         try:
@@ -1946,9 +1949,18 @@ async def consolidate(db, *, chat_ids=None, dry_run: bool = False,
     candidates: list[dict] = []
     for chat_id in chat_ids:
         out["chats"] += 1
+        # Effective budgets резолвятся ПО ЧАТУ (chat override → global →
+        # default): при OFF искусственные deep-sleep caps этого прогона
+        # (max_paradigms/top_k read cap) не применяются; owner-enabled
+        # бюджеты ON сохраняют прежние ограничения.
+        chat_budgets_on = await budget_gate.budgets_enabled(int(chat_id))
+        chat_max_paradigms = max_paradigms if chat_budgets_on else 0
+        chat_read_limit = (
+            min(max(1, int(limit)), read_cap)
+            if chat_budgets_on else max(1, int(limit)))
         try:
             rows = await db.list_recent_beliefs(
-                chat_id=chat_id, limit=read_limit, status="confirmed",
+                chat_id=chat_id, limit=chat_read_limit, status="confirmed",
                 belief_type="belief")
         except Exception:
             logger.warning("[consolidate] belief read failed | chat=%s",
@@ -1966,8 +1978,7 @@ async def consolidate(db, *, chat_ids=None, dry_run: bool = False,
             reverse=True)
         per_chat = 0
         for row in ranked:
-            if per_chat >= max_paradigms:
-                # S10.21-1: не снимаем кап MAX_PARADIGMS за один прогон.
+            if chat_max_paradigms and per_chat >= chat_max_paradigms:
                 _reason("cap_reached")
                 out["skipped"] += 1
                 continue

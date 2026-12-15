@@ -11401,7 +11401,7 @@ class DatabaseService:
     async def get_dream_candidates(self, chat_id: int, now_ts: int, *,
                                    origins, since_id: int = 0,
                                    since_ts: int | None = None,
-                                   limit: int = 1000,
+                                   limit: int | None = 1000,
                                    statuses: tuple[str, ...] = ("confirmed",)
                                    ) -> list:
         """Кандидаты чата: kind='fact' живые в списке origins и ``statuses``
@@ -11431,8 +11431,10 @@ class DatabaseService:
         else:
             sql += "AND created_at >= ? "
             params.append(int(since_ts or 0))
-        sql += "ORDER BY id ASC LIMIT ?"
-        params.append(int(limit))
+        sql += "ORDER BY id ASC "
+        if limit is not None:
+            sql += "LIMIT ?"
+            params.append(int(limit))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
 
@@ -11958,7 +11960,7 @@ class DatabaseService:
     #    методы для web/api/memory_agi.py + мягкое удаление (D-7) ─────────
 
     async def list_recent_beliefs(self, chat_id: int | None = None,
-                                   limit: int = 50,
+                                   limit: int | None = 50,
                                    status: str | None = None,
                                    belief_type: str | None = None) -> list:
         """Последние beliefs (kind='belief', DESC по id) для TMA «Синтез
@@ -11990,8 +11992,10 @@ class DatabaseService:
                          "AND belief_meta NOT LIKE ?))")
             params.extend([marker, marker_spaced])
         sql = ("SELECT " + cols + " FROM graph_facts WHERE "
-               + " AND ".join(where) + " ORDER BY id DESC LIMIT ?")
-        params.append(int(limit))
+               + " AND ".join(where) + " ORDER BY id DESC ")
+        if limit is not None:
+            sql += "LIMIT ?"
+            params.append(int(limit))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
 
