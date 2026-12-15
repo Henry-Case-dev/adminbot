@@ -1,0 +1,10 @@
+Confirmed product findings (details and evidence: FINDINGS.md; factual observations, not approval):
+1. [High] Web/Mini App image_generation checkout asks/requires prompt while metadata says prompt not needed; contract is pack purchase without prompt (playwright+browseruse 1280/390/320).
+2. [High] Web/Mini App active tab has no cancel/stop controls at all (only Обновить); Telegram has bound stop buttons.
+3. [Medium] Web/Mini App purchases list labels active/stopped/replaced delivered orders as "Выполнено".
+4. [Medium] Web/Mini App open vote countdown shows role duration (~24h) instead of poll closes_at (10m).
+5. [Medium] Telegram active view omits chat scope/title; two same-detail personalities in different chats indistinguishable in lines/button labels (callback binding itself works).
+6. [Medium] Telegram purchases + status card show UTC without label/timezone while active view uses chat timezone (+5).
+7. [Low/Medium] Telegram purchases list omits content detail; similar purchases indistinguishable.
+Minor copy: "мут для Лёха" ungrammatical declension.
+Evidence packaging: Builder real-model JSON invalid (unquoted owner-redacted; attempts1-3 invalid), no bot card/keyboard text; Builder README names d5628f6b vs identity/real-model 9e0fd9e8; Builder web fixture uses synthetic payload (incl. impossible global personality scope).

@@ -1,0 +1,14 @@
+Builder evidence binding — SHOP-CHECKOUT-UX-LIFECYCLE-01
+sha256sum -c evidence/shop-checkout-ux-lifecycle-01/SHA256SUMS: OK (all 25 listed files)
+identity candidate=9e0fd9e82cefc6e3d744b0394c688c74d185c334 tree=2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60
+current HEAD=fbc7827079659d9d5cea684048b36fdc46b3b9ad tree=fb60a49ad2a917208da6da176101598250f5fe56
+product diff vs candidate (excluding evidence): ['README.md']
+real-model main candidate_commit=9e0fd9e82cefc6e3d744b0394c688c74d185c334 matches_identity=True
+real-model main verdict=PASS checks=42 failed=0
+real-model main valid_json_original=False tolerant_parse_ok=True
+real-model main has_bot_card_text=False
+real-model main participant_messages=['/shop@adminbot', '@adminbot коротко расскажи, что нового?', '@adminbot как сам вообще?', '/shop@adminbot', '/shop@adminbot', 'Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.', '/shop@adminbot', '/shop@adminbot', 'абракадабра', 'фывапролдж', 'щщщ-000-бвгд', '/shop@adminbot', 'Стань весёлым экскурсоводом по космосу.']
+real-model main button_data=['sp:per', 'sp:start:personality:0', 'sp:per', 'sp:start:personality:0', 'sp:per', 'sp:start:personality:0', 'sp:per', 'sp:start:personality:0', 'sp:per', 'sp:start:personality:0', 'sp:per', 'sp:start:personality:0', 'sp:x:1d3639e6']
+builder README Product candidate names: ['d5628f6b0ebc306094109199136f79ae434773ff'] (identity binds 9e0fd9e82cefc6e3d744b0394c688c74d185c334)
+attempts valid_json: real-model/attempts/attempt1.json=False, real-model/attempts/attempt2.json=False, real-model/attempts/attempt3.json=False, real-model/attempts/attempt4-prompt-hardened-focus.json=True, real-model/attempts/attempt5-clarify-fix-focus.json=True
+LIMITATION: Builder real-model report retains no bot message/card text or keyboards; actual Telegram cards/keyboards were independently captured on exact 9e0fd9e8 via virtual Telegram simulator in json/telegram_simulator_checks.json.

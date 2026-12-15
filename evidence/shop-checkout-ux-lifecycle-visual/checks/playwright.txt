@@ -1,0 +1,4 @@
+Playwright Chromium checks — SHOP-CHECKOUT-UX-LIFECYCLE-01
+candidate=9e0fd9e82cefc6e3d744b0394c688c74d185c334 tree=2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60
+total=572 passed=572 failed=0
+ALL_CHECKS_PASS

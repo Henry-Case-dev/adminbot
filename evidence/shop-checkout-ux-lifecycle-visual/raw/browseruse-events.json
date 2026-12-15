@@ -1,0 +1,2227 @@
+[
+  {
+    "kind": "bu.stand_candidate",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.stand_tree",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.products_six",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.intro",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.personality.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.task.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.moderation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.personality_vote.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.avatar.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.card.image_generation.price",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.moderation_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.balance_free_limit",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.no_clipped",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.tier_price_50",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.empty_cta_disabled",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.typed_cta_enabled",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.task.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.conditions_expand",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.moderation.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.personality_vote.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.all_chats",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.cta_photo_disabled",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.avatar.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.pack_size_5",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.price_40",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.modal.image_generation.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.task.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.conditions_expand",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.moderation.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.personality_vote.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.all_chats",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.cta_photo_disabled",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.avatar.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.opened",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.explainer",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.howto",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.examples",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.next_step",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.cancel_button",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.pack_size_5",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.price_40",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.modal.image_generation.cancel_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.moderation_preview_rendered",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.moderation_preview_conditions",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.moderation_preview_cost",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.moderation_preview_next",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.moderation_preview_no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.1280x900.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.390x844.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-web-admin.320x640.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.1280x900.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.390x844.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.count_matches",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.scope_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.single_date_per_row",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.status_labels",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.hidden_expired_stopped_replaced",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.no_offscreen",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.active.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.count",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Предложи нов",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_мут для Лёха",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Новый капита",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Доисторическ",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Космонавт-эк",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Отвечать Лёх",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Ночной город",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Василиса Пре",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Старый сторо",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.detail_Робот-учител",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.no_overflow",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu-miniapp.320x640.orders.no_page_errors",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.task_777",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.personality_tiers",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.avatar_tiers",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.vote_65",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.image_160",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.free_daily_4",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.mute_2_days",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.media_1_day",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.unban_456",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.moderation_tiers",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.old_task_100_gone",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.pack_modal_8",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.config.restored",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.empty.orders",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.empty.active",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.error.orders_human",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.error.orders_no_forbidden",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.a11y.tabs_roles",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.a11y.product_buttons",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.a11y.modal_semantics",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.a11y.contrast",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.a11y.esc_closes",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.purchase.invoice_created",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.purchase.order_created",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "kind": "bu.purchase.next_step_truthful",
+    "ok": true,
+    "detail": null
+  }
+]

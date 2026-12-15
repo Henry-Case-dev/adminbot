@@ -1,0 +1,71 @@
+{
+  "task": "SHOP-CHECKOUT-UX-LIFECYCLE-01",
+  "role": "non-author visual re-verification executor (evidence only; no product/test/workflow edits)",
+  "date": "2026-12-15",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-CHECKOUT-UX-LIFECYCLE-VISUAL",
+  "branch": "evidence/shop-checkout-ux-lifecycle-visual",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "base_commit_short": "a763df86",
+  "product_candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+  "product_candidate_tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+  "executed_head_commit": "fbc7827079659d9d5cea684048b36fdc46b3b9ad",
+  "executed_head_tree": "fb60a49ad2a917208da6da176101598250f5fe56",
+  "product_source_identical_to_candidate": true,
+  "non_evidence_diff_vs_candidate": [
+    "README.md"
+  ],
+  "non_evidence_diff_note": "fbc782707 (Builder evidence commit) also changed one README shop sentence ('по умолчанию ждёт ответа три минуты'); all web/, services/, handlers/, config/, tests/, scripts/, tools/ files executed by the stands are byte-identical to 9e0fd9e8. See raw/product-vs-candidate.txt and raw/product-vs-candidate-stat.txt.",
+  "evidence_only": true,
+  "no_product_tests_edited": true,
+  "no_workflow_edits": true,
+  "no_production_writes": true,
+  "no_deploy": true,
+  "visual_scope": [
+    "Telegram-магазин: главное меню, вложенные услуги, оформление/уточнения и активные услуги",
+    "Web и Mini App магазин: пояснения услуг, оформление и активные услуги"
+  ],
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-15-living-personality-completion-ux-backup.md §§4–6",
+    "evidence/shop-checkout-ux-lifecycle-01/ (Builder evidence, sha256 verified)"
+  ],
+  "tools": {
+    "stand": "local isolated real product code (FastAPI create_app, web/shop.html, index.html, app.js/app.css, real shop routers/ShopPaymentService/OrderService/SQLite/ShopModerationIntake/ShopVoteStore/ShopVoteLifecycle); external Telegram/Stars/intent-model/effect-liveness/bot_settings boundaries simulated",
+    "playwright": "Playwright Chromium (playwright Python 1.66.0, /usr/bin/chromium headless), viewports 1280x900, 390x844, 320x640, timezone Asia/Yekaterinburg",
+    "browser_use": "MCP browser_exec on server local Chromium (independent of Playwright), 1280x900, 390x844, 320x640, timezone override Asia/Yekaterinburg",
+    "telegram": "tests/support/virtual_telegram_sim.py real aiogram Dispatcher/handlers.shop_panel/ShopPaymentService/SQLite + tests/support/virtual_telegram_log.py + tools/virtual_sim_viewer/render.py (local simulation viewer, not official Telegram client)"
+  },
+  "results": {
+    "playwright": {
+      "checks_total": 572,
+      "checks_passed": 572,
+      "checks_failed": 0,
+      "png": 30,
+      "json": "json/playwright_checks.json",
+      "summary": "checks/playwright.txt"
+    },
+    "browseruse": {
+      "checks_total": 445,
+      "checks_passed": 445,
+      "checks_failed": 0,
+      "png": 25,
+      "json": "json/browseruse_checks.json",
+      "summary": "checks/browseruse.txt"
+    },
+    "telegram_simulator": {
+      "checks_total": 181,
+      "checks_passed": 181,
+      "checks_failed": 0,
+      "png": 10,
+      "json": "json/telegram_simulator_checks.json",
+      "summary": "checks/telegram.txt"
+    },
+    "totals": {
+      "checks_total": 1198,
+      "checks_passed": 1198,
+      "checks_failed": 0,
+      "png_files": 65
+    },
+    "builder_evidence_binding": "json/builder_evidence_binding.json; checks/builder-binding.txt; raw/builder-sha256.txt",
+    "findings": "FINDINGS.md (product findings are separate factual observations; green checks are not approval)"
+  }
+}

@@ -1,0 +1,1 @@
+fbc7827079659d9d5cea684048b36fdc46b3b9ad 2026-12-15 17:43:32 +0000 docs(shop): record checkout lifecycle and UX evidence

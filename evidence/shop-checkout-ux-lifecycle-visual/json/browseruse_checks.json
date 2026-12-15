@@ -1,0 +1,4193 @@
+{
+  "tool": "MCP Browser Use browser_exec (own local Chromium, not Playwright)",
+  "surface": "local isolated real FastAPI/Web/Mini App stand",
+  "not_official_client": true,
+  "candidate": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+  "candidate_tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+  "generated_at": "2026-12-15T18:49:06Z",
+  "viewports": [
+    "1280x900",
+    "390x844",
+    "320x640"
+  ],
+  "surfaces": [
+    "/web/#/shop (admin shell shop tab)",
+    "/web/shop (compact Mini App)"
+  ],
+  "checks_total": 445,
+  "checks_passed": 445,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "bu.stand_candidate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.stand_tree",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.products_six",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.personality.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.task.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.moderation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.personality_vote.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.avatar.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.card.image_generation.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.moderation_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.balance_free_limit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.tier_price_50",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.empty_cta_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.typed_cta_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.task.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.conditions_expand",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.moderation.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.personality_vote.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.all_chats",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.cta_photo_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.avatar.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.pack_size_5",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.price_40",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.modal.image_generation.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.task.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.conditions_expand",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.moderation.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.personality_vote.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.all_chats",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.cta_photo_disabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.avatar.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.explainer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.howto",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.examples",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.next_step",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.cancel_button",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.pack_size_5",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.price_40",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.modal.image_generation.cancel_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.moderation_preview_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.moderation_preview_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.moderation_preview_cost",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.moderation_preview_next",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.moderation_preview_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.1280x900.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.390x844.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-web-admin.320x640.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.1280x900.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.390x844.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.count_matches",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.scope_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.single_date_per_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.status_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.hidden_expired_stopped_replaced",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.no_offscreen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.active.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Предложи нов",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_мут для Лёха",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Новый капита",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Доисторическ",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Космонавт-эк",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Отвечать Лёх",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Ночной город",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Василиса Пре",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Старый сторо",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.detail_Робот-учител",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu-miniapp.320x640.orders.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.task_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.personality_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.avatar_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.vote_65",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.image_160",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.free_daily_4",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.mute_2_days",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.media_1_day",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.unban_456",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.moderation_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.old_task_100_gone",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.pack_modal_8",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.config.restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.empty.orders",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.empty.active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.error.orders_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.error.orders_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.a11y.tabs_roles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.a11y.product_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.a11y.modal_semantics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.a11y.contrast",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.a11y.esc_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.purchase.invoice_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.purchase.order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.purchase.next_step_truthful",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "captured": {
+    "stand_identity": {
+      "candidate": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+      "tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+      "seeded": {
+        "personality_chat_a": "9e18e6e2ad0142b68d0ac10c732e0f00",
+        "personality_chat_b": "434965f8dfda47389855e008021f5e23",
+        "task_active": "31f5d955f33e4ed8adfc93889b1a9dc6",
+        "moderation_active": "a5637d691833d7497015a6266394cb40",
+        "avatar_active": "13ab52d8750c4ba4a4b6739835dbaf58",
+        "vote_open": "72ea8b7e8c1a702c14f523dc0572ccd6",
+        "personality_expired": "cc510e2aa35848a4b9f2b01b3c627499",
+        "personality_stopped": "aa46818f840a41d4bc772ec0a0cea48c",
+        "personality_chat_c": "c432bbe006c24cdba5b083c2230bcfe5",
+        "personality_replaced_old": "fa9bb5dddf2b419aa86b20d73972ddf1",
+        "personality_replaced_new": "c432bbe006c24cdba5b083c2230bcfe5",
+        "image_pack": "f06325afea694611ac059f5c6414c331"
+      }
+    },
+    "bu-web-admin.1280x900.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-web-admin.1280x900.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★\n1 час\n1 ч.\n10 ★\nСутки\n1 дн.\n25 ★\n7 дней\n7 дн.\n50 ★\n",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★\n",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★\n",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★\n",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★\n1 час\n1 ч.\n5 ★\nСутки\n1 дн.\n15 ★\n",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★\n"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-web-admin.390x844.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-web-admin.390x844.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★\n1 час\n1 ч.\n10 ★\nСутки\n1 дн.\n25 ★\n7 дней\n7 дн.\n50 ★",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★\n1 час\n1 ч.\n5 ★\nСутки\n1 дн.\n15 ★",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-web-admin.320x640.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-web-admin.320x640.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★\n1 час\n1 ч.\n10 ★\nСутки\n1 дн.\n25 ★\n7 дней\n7 дн.\n50 ★",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★\n1 час\n1 ч.\n5 ★\nСутки\n1 дн.\n15 ★",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-miniapp.1280x900.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-miniapp.1280x900.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★\n",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★\n",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно\n",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★\n",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★\n",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★\n"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-miniapp.390x844.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-miniapp.390x844.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-miniapp.320x640.catalog_products": [
+      {
+        "key": "personality",
+        "title": "Переписать личность",
+        "explainer": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+        "storefront_price_label": "от 10 ★",
+        "how_to": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении."
+      },
+      {
+        "key": "task",
+        "title": "Дать поручение",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "storefront_price_label": "100 ★",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента."
+      },
+      {
+        "key": "moderation",
+        "title": "Модерация",
+        "explainer": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+        "storefront_price_label": "от 25 ★",
+        "how_to": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования."
+      },
+      {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "storefront_price_label": "25 ★",
+        "how_to": "Опиши предлагаемую личность обычным сообщением."
+      },
+      {
+        "key": "avatar",
+        "title": "Сменить аватар",
+        "explainer": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+        "storefront_price_label": "от 5 ★",
+        "how_to": "Выбери срок и пришли изображение или ответь на сообщение с картинкой."
+      },
+      {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "storefront_price_label": "40 ★",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера."
+      }
+    ],
+    "bu-miniapp.320x640.storefront": {
+      "intro": "Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.",
+      "cards": [
+        "\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 10 ★",
+        "\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n100 ★",
+        "\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 25 ★\nМут — Бесплатно до 1 дня, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 3 дней, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 321 ★\nКик — Бесплатно",
+        "\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n25 ★",
+        "\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 5 ★",
+        "\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n40 ★"
+      ],
+      "metrics": {
+        "overflow": 0,
+        "offscreen": [],
+        "clipped": [],
+        "errors": []
+      }
+    },
+    "bu-web-admin.1280x900.modal.personality": {
+      "title": "Переписать личность",
+      "sub": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+      "howto": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении.",
+      "examples": "Например: строгий экскурсовод; весёлый напарник для шуток; спокойный наставник. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 10 ★.",
+      "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "cta": "Оплатить 10 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Переписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nНапиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении.\nНапример: строгий экскурсовод; весёлый напарник для шуток; спокойный наставник. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\n1 час\n1 ч.\n10 ★\nСутки\n1 дн.\n25 ★\n7 дней\n7 дн.\n50 ★\nКАКИМ ДОЛЖЕН СТАТЬ БОТ\nПосле подтверждения характер изменится.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 10 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 10 ★",
+      "prompt_value": null,
+      "personality_value": ""
+    },
+    "bu-web-admin.1280x900.modal.task": {
+      "title": "Дать поручение",
+      "sub": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+      "howto": "Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+      "examples": "Например: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 100 ★.",
+      "summary": "Стоимость\n100 ★\nОбласть\nВ выбранном чате",
+      "cta": "Оплатить 100 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Дать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\nОпиши задачу обычными словами: что сделать, когда и до какого момента.\nНапример: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.\n×\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n100 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 100 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 100 ★",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.modal.moderation": {
+      "title": "Модерация",
+      "sub": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+      "howto": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.",
+      "examples": "Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Тариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Модерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНазови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nУсловия действий\nТариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.modal.moderation.expanded": {
+      "title": "Модерация",
+      "sub": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+      "howto": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.",
+      "examples": "Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Тариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Модерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНазови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nУсловия действий\nМут\nБесплатно до 1 дня, далее по тарифам\nБан\nПо тарифам\nЗапрет медиа\nБесплатно до 3 дней, далее по тарифам\nСнятие мута\nБесплатно\nРазбан\n321 ★\nКик\nБесплатно\nТариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.modal.personality_vote": {
+      "title": "Личность через голосование",
+      "sub": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+      "howto": "Опиши предлагаемую личность обычным сообщением.",
+      "examples": "Например: новый стиль общения; другая манера шутить; характер для всего чата. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Область\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Личность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\nОпиши предлагаемую личность обычным сообщением.\nНапример: новый стиль общения; другая манера шутить; характер для всего чата. Это лишь примеры — можно описать своими словами.\n×\nКАКУЮ ЛИЧНОСТЬ ПРЕДЛОЖИТЬ\nЛичность начнёт действовать только после победы на голосовании.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.modal.avatar": {
+      "title": "Сменить аватар",
+      "sub": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+      "howto": "Выбери срок и пришли изображение или ответь на сообщение с картинкой.",
+      "examples": "Например: фото на несколько часов; своя картинка на день; вернуть прежний аватар по окончании срока. Это лишь примеры — можно описать своими словами.",
+      "next_step": "",
+      "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+      "cta": "Пришлите фото в чат",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Сменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nВыбери срок и пришли изображение или ответь на сообщение с картинкой.\nНапример: фото на несколько часов; своя картинка на день; вернуть прежний аватар по окончании срока. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\n1 час\n1 ч.\n5 ★\nСутки\n1 дн.\n15 ★\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя.\nАватар меняется во всех чатах.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★\nОтмена\nПришлите фото в чат",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.modal.image_generation": {
+      "title": "Сгенерировать изображение",
+      "sub": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+      "howto": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+      "examples": "Например: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★.",
+      "summary": "Стоимость\n40 ★\nОбласть\nВ выбранном чате",
+      "cta": "Купить 5 генераций за 40 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Сгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\nПромпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.\nНапример: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.\n×\n5 генераций в пакете\nЧТО НАРИСОВАТЬ\nОпишите запрос для генерации изображения.\nСтоимость\n40 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nКупить 5 генераций за 40 ★",
+      "prompt_value": "",
+      "personality_value": null
+    },
+    "observations": {
+      "bu-web-admin_1280x900_image_generation_checkout": {
+        "howto": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+        "has_prompt_textarea": true,
+        "cta": "Купить 5 генераций за 40 ★",
+        "cta_disabled_empty": true,
+        "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★."
+      },
+      "bu-miniapp_320x640_image_generation_checkout": {
+        "howto": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+        "has_prompt_textarea": true,
+        "cta": "Купить 5 генераций за 40 ★",
+        "cta_disabled_empty": true,
+        "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★."
+      },
+      "bu-web-admin_1280x900_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-web-admin_1280x900_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      },
+      "bu-web-admin_390x844_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-web-admin_390x844_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      },
+      "bu-web-admin_320x640_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-web-admin_320x640_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      },
+      "bu-miniapp_1280x900_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-miniapp_1280x900_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      },
+      "bu-miniapp_390x844_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-miniapp_390x844_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      },
+      "bu-miniapp_320x640_active_buttons": {
+        "buttons": [
+          "Обновить"
+        ],
+        "has_obligation_cancel": false
+      },
+      "bu-miniapp_320x640_orders_status_labels": {
+        "rows": [
+          "Личность через голосование — Предложи новую личность: мудрый библиотекарь\n2026-12-15 18:47 · 1 дн.\nИдёт голосование\n25 ★\nСкопировать команду",
+          "Модерация — мут для Лёха\n2026-12-15 18:47 · День · 1 дн.\nВыполнено\nБесплатно\nСкопировать команду",
+          "Сгенерировать изображение\n2026-12-15 18:47\nВыполнено\n40 ★\nСкопировать команду",
+          "Переписать личность — Новый капитан\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Доисторический человек\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Космонавт-экскурсовод\n2026-12-15 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Дать поручение — Отвечать Лёхе на латинском\n2026-12-15 18:47 · 7 дн.\nВыполнено\n100 ★\nСкопировать команду",
+          "Сменить аватар — Ночной город\n2026-12-15 18:47 · Сутки · 1 дн.\nВыполнено\n15 ★\nСкопировать команду",
+          "Переписать личность — Василиса Премудрая\n2026-12-15 15:47 · 1 час · 1 ч.\nВыполнено\n10 ★\nСкопировать команду",
+          "Переписать личность — Старый сторож\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду",
+          "Переписать личность — Робот-учитель\n2026-12-14 18:47 · 7 дней · 7 дн.\nВыполнено\n50 ★\nСкопировать команду"
+        ],
+        "api": [
+          {
+            "product_key": "personality_vote",
+            "detail": "Предложи новую личность: мудрый библиотекарь",
+            "display_status": "vote_open",
+            "status_label": "Идёт голосование",
+            "active": true,
+            "active_state": "pending"
+          },
+          {
+            "product_key": "moderation",
+            "detail": "мут для Лёха",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "image_generation",
+            "detail": "",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Новый капитан",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Доисторический человек",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Космонавт-экскурсовод",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "task",
+            "detail": "Отвечать Лёхе на латинском",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "avatar",
+            "detail": "Ночной город",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": true,
+            "active_state": "active"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Василиса Премудрая",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Старый сторож",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          },
+          {
+            "product_key": "personality",
+            "detail": "Робот-учитель",
+            "display_status": "delivered",
+            "status_label": "Выполнено",
+            "active": false,
+            "active_state": "inactive"
+          }
+        ]
+      }
+    },
+    "bu-miniapp.320x640.modal.personality": {
+      "title": "Переписать личность",
+      "sub": "Можешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.",
+      "howto": "Напиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении.",
+      "examples": "Например: строгий экскурсовод; весёлый напарник для шуток; спокойный наставник. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 10 ★.",
+      "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате",
+      "cta": "Оплатить 10 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Переписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nНапиши обычным сообщением, каким я должен стать: характер, манера речи и что важно в поведении.\nНапример: строгий экскурсовод; весёлый напарник для шуток; спокойный наставник. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\n1 час\n1 ч.\n10 ★\nСутки\n1 дн.\n25 ★\n7 дней\n7 дн.\n50 ★\nКАКИМ ДОЛЖЕН СТАТЬ БОТ\nПосле подтверждения характер изменится.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n10 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 10 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 10 ★",
+      "prompt_value": null,
+      "personality_value": ""
+    },
+    "bu-miniapp.320x640.modal.task": {
+      "title": "Дать поручение",
+      "sub": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+      "howto": "Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+      "examples": "Например: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 100 ★.",
+      "summary": "Стоимость\n100 ★\nОбласть\nВ выбранном чате",
+      "cta": "Оплатить 100 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Дать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\nОпиши задачу обычными словами: что сделать, когда и до какого момента.\nНапример: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.\n×\nЧТО СДЕЛАТЬ\nОпишите действие, адресата и срок обычными словами.\nСтоимость\n100 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 100 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nОплатить 100 ★",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-miniapp.320x640.modal.moderation": {
+      "title": "Модерация",
+      "sub": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+      "howto": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.",
+      "examples": "Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Тариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Модерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНазови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nУсловия действий\nТариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-miniapp.320x640.modal.moderation.expanded": {
+      "title": "Модерация",
+      "sub": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+      "howto": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.",
+      "examples": "Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Тариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Модерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНазови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\nЧас\n1 ч.\n25 ★\nДень\n1 дн.\n100 ★\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nУсловия действий\nМут\nБесплатно до 1 дня, далее по тарифам\nБан\nПо тарифам\nЗапрет медиа\nБесплатно до 3 дней, далее по тарифам\nСнятие мута\nБесплатно\nРазбан\n321 ★\nКик\nБесплатно\nТариф\nЧас\nСрок\n1 ч.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-miniapp.320x640.modal.personality_vote": {
+      "title": "Личность через голосование",
+      "sub": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+      "howto": "Опиши предлагаемую личность обычным сообщением.",
+      "examples": "Например: новый стиль общения; другая манера шутить; характер для всего чата. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.",
+      "summary": "Область\nВ выбранном чате",
+      "cta": "Продолжить",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Личность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\nОпиши предлагаемую личность обычным сообщением.\nНапример: новый стиль общения; другая манера шутить; характер для всего чата. Это лишь примеры — можно описать своими словами.\n×\nКАКУЮ ЛИЧНОСТЬ ПРЕДЛОЖИТЬ\nЛичность начнёт действовать только после победы на голосовании.\nОбласть\nВ выбранном чате\nСледующее нажатие проверит описание и покажет условия с финальной стоимостью; заказ ещё не создаётся.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nПродолжить",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-miniapp.320x640.modal.avatar": {
+      "title": "Сменить аватар",
+      "sub": "Можешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.",
+      "howto": "Выбери срок и пришли изображение или ответь на сообщение с картинкой.",
+      "examples": "Например: фото на несколько часов; своя картинка на день; вернуть прежний аватар по окончании срока. Это лишь примеры — можно описать своими словами.",
+      "next_step": "",
+      "summary": "Тариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★",
+      "cta": "Пришлите фото в чат",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Сменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nВыбери срок и пришли изображение или ответь на сообщение с картинкой.\nНапример: фото на несколько часов; своя картинка на день; вернуть прежний аватар по окончании срока. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\n1 час\n1 ч.\n5 ★\nСутки\n1 дн.\n15 ★\nИЗОБРАЖЕНИЕ\nПришлите фотографию в чат или ответьте ею на сообщение с просьбой. Здесь файл выбрать нельзя.\nАватар меняется во всех чатах.\nТариф\n1 час\nСрок\n1 ч.\nСтоимость\n5 ★\nОтмена\nПришлите фото в чат",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-miniapp.320x640.modal.image_generation": {
+      "title": "Сгенерировать изображение",
+      "sub": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+      "howto": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+      "examples": "Например: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★.",
+      "summary": "Стоимость\n40 ★\nОбласть\nВ выбранном чате",
+      "cta": "Купить 5 генераций за 40 ★",
+      "cta_disabled": true,
+      "cancel": "Отмена",
+      "intake_preview": "",
+      "intake_error": "",
+      "whole": "Сгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\nПромпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.\nНапример: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.\n×\n5 генераций в пакете\nЧТО НАРИСОВАТЬ\nОпишите запрос для генерации изображения.\nСтоимость\n40 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 40 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nКупить 5 генераций за 40 ★",
+      "prompt_value": "",
+      "personality_value": null
+    },
+    "bu.moderation_preview": {
+      "title": "Модерация",
+      "sub": "Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.",
+      "howto": "Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.",
+      "examples": "Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.",
+      "next_step": "Следующее нажатие создаст заказ. Оплата не потребуется.",
+      "summary": "Тариф\nДень\nСрок\n1 дн.\nОбласть\nВ выбранном чате",
+      "cta": "Начать голосование",
+      "cta_disabled": false,
+      "cancel": "Отмена",
+      "intake_preview": "Замутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.\nПодтверждение создаёт заказ.",
+      "intake_error": "",
+      "whole": "Модерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНазови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n×\nТАРИФ\nЧас\n1 ч.\nБесплатно\nДень\n1 дн.\nБесплатно\nЧТО ПРЕДЛОЖИТЬ\nБот уточнит недостающего участника или срок.\nУсловия действий\nЗамутить @u5005 на 1 день?\n\nБесплатно. Решает голосование.\nПодтверждение создаёт заказ.\nТариф\nДень\nСрок\n1 дн.\nОбласть\nВ выбранном чате\nСледующее нажатие создаст заказ. Оплата не потребуется.\nРезультат и статус появятся после ответа сервера.\nОтмена\nНачать голосование",
+      "prompt_value": null,
+      "personality_value": null
+    },
+    "bu-web-admin.1280x900.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 59 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 59 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 59 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu-web-admin.390x844.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 59 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 59 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 59 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu-web-admin.320x640.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 58 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu-miniapp.1280x900.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 58 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu-miniapp.390x844.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 58 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu-miniapp.320x640.active": {
+      "rows": [
+        "Личность через голосование — Предложи новую личность: мудрый библиотекарь\nОсталось 23 ч 58 мин · Чат: Тестовая\nИдёт голосование",
+        "Модерация — мут для Лёха\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Чат: Тестовая\nДействует",
+        "Переписать личность — Новый капитан\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Рабочая группа\nДействует",
+        "Переписать личность — Доисторический человек\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Переписать личность — Космонавт-экскурсовод\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Семейный чат\nДействует",
+        "Дать поручение — Отвечать Лёхе на латинском\nДействует до 22.12, 23:47 · осталось 6 дн 23 ч · Чат: Тестовая\nДействует",
+        "Сменить аватар — Ночной город\nДействует до 16.12, 23:47 · осталось 23 ч 58 мин · Во всех чатах\nДействует"
+      ],
+      "api_active": [
+        {
+          "product_key": "personality_vote",
+          "detail": "Предложи новую личность: мудрый библиотекарь",
+          "active_state": "pending",
+          "active_until": "2026-12-16T18:47:37.932644+00:00",
+          "scope": "chat",
+          "status_label": "Идёт голосование"
+        },
+        {
+          "product_key": "moderation",
+          "detail": "мут для Лёха",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.917478+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Новый капитан",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Доисторический человек",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "personality",
+          "detail": "Космонавт-экскурсовод",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "task",
+          "detail": "Отвечать Лёхе на латинском",
+          "active_state": "active",
+          "active_until": "2026-12-22T18:47:37.890546+00:00",
+          "scope": "chat",
+          "status_label": "Выполнено"
+        },
+        {
+          "product_key": "avatar",
+          "detail": "Ночной город",
+          "active_state": "active",
+          "active_until": "2026-12-16T18:47:37.890546+00:00",
+          "scope": "global",
+          "status_label": "Выполнено"
+        }
+      ]
+    },
+    "bu.config_variation": {
+      "body_head": "\n\nСтатус\n\nСправка\nМагазин\nТ\nТестовая\nЧАТ\n▾\nID\nU\nU7001\nuser\nПоиск\nCtrl K\nМагазин\nВозможности бота за Telegram Stars\nОплата доступна\nОбновить\n\nБАЛАНС ГЕНЕРАЦИЙ\n0 генераций\nБесплатных сегодня: 4. Купленные генерации не сгорают.\nПополнить\nВитрина\nПокупки\n11\nАктивные\n7\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь: перед запуском я покажу условия и стоимость, а недостающие детали уточню.\n\nПереписать личность\nМожешь временно изменить мой характер, манеру общения и поведение. Опиши, каким я должен стать.\nот 111 ★\n30 минут\n30 мин.\n111 ★\n12 часов\n12 ч.\n222 ★\n3 дня\n3 дн.\n333 ★\n\n\nДать поручение\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\n777 ★\n\n\nМодерация\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nот 44 ★\nМут — Бесплатно до 2 дней, далее по тарифам\nБан — По тарифам\nЗапрет медиа — Бесплатно до 1 дня, далее по тарифам\nСнятие мута — Бесплатно\nРазбан — 456 ★\nКик — Бесплатно\nДва часа\n2 ч.\n44 ★\nТри дня\n3 дн.\n222 ★\n\n\nЛичность через голосование\nПредложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.\n65 ★\n\n\nСменить аватар\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nот 7 ★\n2 часа\n2 ч.\n7 ★\n2 дня\n2 дн.\n19 ★\n\n\nСгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\n160 ★\n",
+      "pack_modal": {
+        "title": "Сгенерировать изображение",
+        "sub": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "howto": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+        "examples": "Например: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.",
+        "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 160 ★.",
+        "summary": "Стоимость\n160 ★\nОбласть\nВ выбранном чате",
+        "cta": "Купить 8 генераций за 160 ★",
+        "cta_disabled": true,
+        "cancel": "Отмена",
+        "intake_preview": "",
+        "intake_error": "",
+        "whole": "Сгенерировать изображение\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\nПромпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.\nНапример: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.\n×\n8 генераций в пакете\nЧТО НАРИСОВАТЬ\nОпишите запрос для генерации изображения.\nСтоимость\n160 ★\nОбласть\nВ выбранном чате\nСледующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 160 ★.\nОплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой.\nОтмена\nКупить 8 генераций за 160 ★",
+        "prompt_value": "",
+        "personality_value": null
+      }
+    },
+    "bu.a11y.contrast": [
+      {
+        "selector": "[data-shop-intro]",
+        "text": "Здесь можно временно изменить мой характер, поручи",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Переписать личность",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Дать поручение",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Модерация",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Личность через голосование",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Сменить аватар",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__title",
+        "text": "Сгенерировать изображение",
+        "fontSize": 14.5,
+        "contrast": 18.07
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Можешь временно изменить мой характер, манеру обще",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Можешь попросить меня выполнить разовое действие, ",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Предложи действие в отношении участника: например,",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Предложи новую личность: участники чата проголосую",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Можешь на время сменить мне фотографию профиля. Он",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__desc",
+        "text": "Здесь можно пополнять баланс генераций изображений",
+        "fontSize": 12,
+        "contrast": 9.46
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "от 10 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "100 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "от 25 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "25 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "от 5 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-card__price",
+        "text": "40 ★",
+        "fontSize": 17,
+        "contrast": 12.14
+      },
+      {
+        "selector": ".shop-modal__sub",
+        "text": "Можешь временно изменить мой характер, манеру обще",
+        "fontSize": 12,
+        "contrast": 8.37
+      },
+      {
+        "selector": "[data-shop-howto]",
+        "text": "Напиши обычным сообщением, каким я должен стать: х",
+        "fontSize": 11,
+        "contrast": 7.82
+      },
+      {
+        "selector": "[data-shop-next-step]",
+        "text": "Следующее нажатие создаст счёт и откроет оплату в ",
+        "fontSize": 12,
+        "contrast": 7.22
+      },
+      {
+        "selector": "[data-shop-summary] strong",
+        "text": "1 час",
+        "fontSize": 12,
+        "contrast": 15.99
+      },
+      {
+        "selector": "[data-shop-summary] strong",
+        "text": "1 ч.",
+        "fontSize": 12,
+        "contrast": 15.99
+      },
+      {
+        "selector": "[data-shop-summary] strong",
+        "text": "10 ★",
+        "fontSize": 12,
+        "contrast": 15.99
+      },
+      {
+        "selector": "[data-shop-summary] strong",
+        "text": "В выбранном чате",
+        "fontSize": 12,
+        "contrast": 15.99
+      }
+    ],
+    "bu.purchase": {
+      "next_step": "Следующее нажатие создаст счёт и откроет оплату в Telegram Stars. Итоговая стоимость: 50 ★.",
+      "new_orders": [
+        {
+          "order_id": "3eaa502c4f1e48f5970dc696cd791d5a",
+          "product_key": "personality",
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-15T18:49:05.874903+00:00",
+          "failure_reason": null,
+          "live": null
+        }
+      ],
+      "invoices_before_after": [
+        10,
+        11
+      ]
+    }
+  },
+  "screenshots": [
+    "bu-bu-miniapp-active-1280x900.png",
+    "bu-bu-miniapp-active-320x640.png",
+    "bu-bu-miniapp-active-390x844.png",
+    "bu-bu-miniapp-empty-390x844.png",
+    "bu-bu-miniapp-modal-image_generation-320x640.png",
+    "bu-bu-miniapp-modal-moderation-320x640.png",
+    "bu-bu-miniapp-orders-1280x900.png",
+    "bu-bu-miniapp-orders-390x844.png",
+    "bu-bu-miniapp-orders-error-390x844.png",
+    "bu-bu-miniapp-storefront-1280x900.png",
+    "bu-bu-miniapp-storefront-320x640.png",
+    "bu-bu-miniapp-storefront-390x844.png",
+    "bu-bu-web-admin-active-1280x900.png",
+    "bu-bu-web-admin-active-320x640.png",
+    "bu-bu-web-admin-active-390x844.png",
+    "bu-bu-web-admin-after-purchase-1280x900.png",
+    "bu-bu-web-admin-config-variation-1280x900.png",
+    "bu-bu-web-admin-modal-image_generation-1280x900.png",
+    "bu-bu-web-admin-modal-moderation-1280x900.png",
+    "bu-bu-web-admin-modal-personality-1280x900.png",
+    "bu-bu-web-admin-moderation-preview-1280x900.png",
+    "bu-bu-web-admin-orders-1280x900.png",
+    "bu-bu-web-admin-storefront-1280x900.png",
+    "bu-bu-web-admin-storefront-320x640.png",
+    "bu-bu-web-admin-storefront-390x844.png"
+  ]
+}

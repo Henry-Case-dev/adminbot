@@ -1,0 +1,399 @@
+{
+  "files": {
+    "real-model/real-model-checkout-lifecycle.json": {
+      "path": "real-model/real-model-checkout-lifecycle.json",
+      "sha256": "3b13309258e6c48d88e0bf5b2aa1cac2493def881ee794b6ac31516ef64ea198",
+      "valid_json_original": false,
+      "tolerant_parse_ok": true,
+      "candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+      "timestamp_utc": "2026-12-15T17:30:51.300794+00:00",
+      "verdict": "PASS",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "scenarios": [
+        "expiry_abandon_restart",
+        "answer_before_expiry_restart",
+        "parallel_and_unusable",
+        "cancel_during_model_call"
+      ],
+      "checks_total": 42,
+      "checks_failed": 0,
+      "event_kinds": [
+        "button",
+        "participant_message"
+      ],
+      "participant_messages": [
+        "/shop@adminbot",
+        "@adminbot коротко расскажи, что нового?",
+        "@adminbot как сам вообще?",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "абракадабра",
+        "фывапролдж",
+        "щщщ-000-бвгд",
+        "/shop@adminbot",
+        "Стань весёлым экскурсоводом по космосу."
+      ],
+      "button_data": [
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:x:1d3639e6"
+      ],
+      "has_bot_card_text": false,
+      "has_actual_surface_text": false,
+      "invalid_json_cause_sample": [
+        {
+          "line": 119,
+          "text": "\"user_id\": owner-redacted,"
+        },
+        {
+          "line": 127,
+          "text": "\"user_id\": owner-redacted,"
+        },
+        {
+          "line": 133,
+          "text": "\"user_id\": owner-redacted,"
+        },
+        {
+          "line": 147,
+          "text": "\"user_id\": owner-redacted,"
+        },
+        {
+          "line": 155,
+          "text": "\"user_id\": owner-redacted,"
+        },
+        {
+          "line": 163,
+          "text": "\"user_id\": owner-redacted,"
+        }
+      ]
+    },
+    "real-model/attempts/attempt1.json": {
+      "path": "real-model/attempts/attempt1.json",
+      "sha256": "40723bfdad97b42dced88e6fdd0941de1353b65546fca78b34262a5c29149003",
+      "valid_json_original": false,
+      "tolerant_parse_ok": false,
+      "candidate_commit": null,
+      "timestamp_utc": null,
+      "verdict": null,
+      "model": null
+    },
+    "real-model/attempts/attempt2.json": {
+      "path": "real-model/attempts/attempt2.json",
+      "sha256": "de0e33d53942495fb66fad02e00f3a5c691f6336372228b740284f91933e9099",
+      "valid_json_original": false,
+      "tolerant_parse_ok": true,
+      "candidate_commit": "65cef59eca9abcb94bd4d23e761dc60583b59660",
+      "timestamp_utc": "2026-12-15T17:03:11.042184+00:00",
+      "verdict": "FAIL",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "scenarios": [
+        "expiry_abandon_restart",
+        "answer_before_expiry_restart",
+        "parallel_and_unusable",
+        "cancel_during_model_call"
+      ],
+      "checks_total": 32,
+      "checks_failed": 0,
+      "event_kinds": [
+        "button",
+        "participant_message"
+      ],
+      "participant_messages": [
+        "/shop@adminbot",
+        "@adminbot коротко расскажи, что нового?",
+        "@adminbot как сам вообще?",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "абракадабра",
+        "банан-космос-42",
+        "просто бессмысленный набор слов",
+        "/shop@adminbot",
+        "Стань весёлым экскурсоводом по космосу."
+      ],
+      "button_data": [
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0"
+      ],
+      "has_bot_card_text": false,
+      "has_actual_surface_text": false
+    },
+    "real-model/attempts/attempt3.json": {
+      "path": "real-model/attempts/attempt3.json",
+      "sha256": "ee31d8225b85095c962de0717d8cfb9642b7b96d2d5482ee532e70151a4a8e98",
+      "valid_json_original": false,
+      "tolerant_parse_ok": true,
+      "candidate_commit": "d5628f6b0ebc306094109199136f79ae434773ff",
+      "timestamp_utc": "2026-12-15T17:16:24.088819+00:00",
+      "verdict": "FAIL",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "scenarios": [
+        "expiry_abandon_restart",
+        "answer_before_expiry_restart",
+        "parallel_and_unusable",
+        "cancel_during_model_call"
+      ],
+      "checks_total": 38,
+      "checks_failed": 2,
+      "event_kinds": [
+        "button",
+        "participant_message"
+      ],
+      "participant_messages": [
+        "/shop@adminbot",
+        "@adminbot коротко расскажи, что нового?",
+        "@adminbot как сам вообще?",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "абракадабра",
+        "банан-космос-42",
+        "просто бессмысленный набор слов",
+        "/shop@adminbot",
+        "Стань весёлым экскурсоводом по космосу."
+      ],
+      "button_data": [
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:x:0e44d8e1"
+      ],
+      "has_bot_card_text": false,
+      "has_actual_surface_text": false
+    },
+    "real-model/attempts/attempt4-prompt-hardened-focus.json": {
+      "path": "real-model/attempts/attempt4-prompt-hardened-focus.json",
+      "sha256": "78ca4a532ca81f47b36a6eaedc38e027a506cef2da07434c85d4e2199924bcaf",
+      "valid_json_original": true,
+      "tolerant_parse_ok": false,
+      "candidate_commit": "8b89385d4deb23d7cc49aec2be402312442a0bbe",
+      "timestamp_utc": "2026-12-15T17:27:53.418971+00:00",
+      "verdict": "FAIL",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "scenarios": [
+        "parallel_and_unusable"
+      ],
+      "checks_total": 14,
+      "checks_failed": 3,
+      "event_kinds": [
+        "button",
+        "participant_message"
+      ],
+      "participant_messages": [
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "абракадабра",
+        "фывапролдж",
+        "щщщ-000-бвгд"
+      ],
+      "button_data": [
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0"
+      ],
+      "has_bot_card_text": false,
+      "has_actual_surface_text": false
+    },
+    "real-model/attempts/attempt5-clarify-fix-focus.json": {
+      "path": "real-model/attempts/attempt5-clarify-fix-focus.json",
+      "sha256": "bb14f6dcd1ba3968f5b5a36a68030113348863a36572eb1584f46005e20f607d",
+      "valid_json_original": true,
+      "tolerant_parse_ok": false,
+      "candidate_commit": "COMMIT",
+      "timestamp_utc": "2026-12-15T17:29:28.727539+00:00",
+      "verdict": "FAIL",
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "scenarios": [
+        "parallel_and_unusable"
+      ],
+      "checks_total": 14,
+      "checks_failed": 1,
+      "event_kinds": [
+        "button",
+        "participant_message"
+      ],
+      "participant_messages": [
+        "/shop@adminbot",
+        "/shop@adminbot",
+        "абракадабра",
+        "фывапролдж",
+        "щщщ-000-бвгд"
+      ],
+      "button_data": [
+        "sp:per",
+        "sp:start:personality:0",
+        "sp:per",
+        "sp:start:personality:0"
+      ],
+      "has_bot_card_text": false,
+      "has_actual_surface_text": false
+    }
+  },
+  "main": {
+    "path": "real-model/real-model-checkout-lifecycle.json",
+    "sha256": "3b13309258e6c48d88e0bf5b2aa1cac2493def881ee794b6ac31516ef64ea198",
+    "valid_json_original": false,
+    "tolerant_parse_ok": true,
+    "candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+    "timestamp_utc": "2026-12-15T17:30:51.300794+00:00",
+    "verdict": "PASS",
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "scenarios": [
+      "expiry_abandon_restart",
+      "answer_before_expiry_restart",
+      "parallel_and_unusable",
+      "cancel_during_model_call"
+    ],
+    "checks_total": 42,
+    "checks_failed": 0,
+    "event_kinds": [
+      "button",
+      "participant_message"
+    ],
+    "participant_messages": [
+      "/shop@adminbot",
+      "@adminbot коротко расскажи, что нового?",
+      "@adminbot как сам вообще?",
+      "/shop@adminbot",
+      "/shop@adminbot",
+      "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+      "/shop@adminbot",
+      "/shop@adminbot",
+      "абракадабра",
+      "фывапролдж",
+      "щщщ-000-бвгд",
+      "/shop@adminbot",
+      "Стань весёлым экскурсоводом по космосу."
+    ],
+    "button_data": [
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:per",
+      "sp:start:personality:0",
+      "sp:x:1d3639e6"
+    ],
+    "has_bot_card_text": false,
+    "has_actual_surface_text": false,
+    "invalid_json_cause_sample": [
+      {
+        "line": 119,
+        "text": "\"user_id\": owner-redacted,"
+      },
+      {
+        "line": 127,
+        "text": "\"user_id\": owner-redacted,"
+      },
+      {
+        "line": 133,
+        "text": "\"user_id\": owner-redacted,"
+      },
+      {
+        "line": 147,
+        "text": "\"user_id\": owner-redacted,"
+      },
+      {
+        "line": 155,
+        "text": "\"user_id\": owner-redacted,"
+      },
+      {
+        "line": 163,
+        "text": "\"user_id\": owner-redacted,"
+      }
+    ]
+  },
+  "builder_identity": {
+    "task": "SHOP-CHECKOUT-UX-LIFECYCLE-01",
+    "date": "2026-12-15",
+    "branch": "feat/shop-checkout-ux-lifecycle-2026-12-15",
+    "base_branch": "main",
+    "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+    "product_candidate_commit": "9e0fd9e82cefc6e3d744b0394c688c74d185c334",
+    "product_tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+    "version": "unchanged (2.58.350 line; no bump)",
+    "no_deploy": true,
+    "no_version_bump": true,
+    "no_production_writes": true,
+    "no_workflow_or_agents_edits": true,
+    "schema": "no new tables/columns; existing panel/intake lifecycle and existing scoped setting",
+    "evidence_notes": "candidate product+runner commit = HEAD; evidence commit is child of this commit",
+    "real_model_report": "real-model/real-model-checkout-lifecycle.json",
+    "real_model_verdict": "PASS (4/4 scenarios, 42 checks)",
+    "rendered_evidence": "rendered/rendered-checks.json + 5 PNGs (desktop 1280x900, mobile 390x844)"
+  },
+  "builder_readme_candidate_mentions": [],
+  "readme_mentions_identity_candidate": true,
+  "readme_mentions_other_candidate": [
+    "d5628f6b0ebc306094109199136f79ae434773ff"
+  ],
+  "real_model_candidate_matches_identity": true,
+  "current_head": "fbc7827079659d9d5cea684048b36fdc46b3b9ad",
+  "current_tree": "fb60a49ad2a917208da6da176101598250f5fe56",
+  "candidate_tree": "2bb67f35f4f7b8ab5f48b98412f7d61ab3af4e60",
+  "product_diff_vs_candidate": [
+    "README.md"
+  ],
+  "note": "Builder evidence SHA256SUMS verified OK. Builder real-model report is bound to 9e0fd9e8 candidate but the main JSON (and attempts 1-3) are invalid JSON because redaction left unquoted owner-redacted tokens; it retains scenario checks and participant/button events only, no bot card/message/keyboard text. Builder README narrative still names d5628f6b as Product candidate while identity.json and the final real-model run bind 9e0fd9e8. Independent Telegram simulator capture on exact 9e0fd9e8 is in json/telegram_simulator_checks.json."
+}
