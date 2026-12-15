@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -456,3 +458,104 @@ async def test_populated_simulator_shared_sqlite_load(tmp_path, monkeypatch,
             except Exception:
                 pass
         await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_bridge_failure_offloads_sync_gate_without_deadlock(
+        tmp_path, monkeypatch):
+    """Bridge-failure journaling must not block the event loop on the gate.
+
+    The shared SQLite gate is held by an asyncio task (same shape as
+    ``DatabaseService._single_writer`` / ``SmartCache``). The failing meme
+    cycle must offload the synchronous ledger writer, let the gate holder run
+    and release, then finish and persist the failure row under a deadline.
+    """
+    from services import meme_initiative as meme
+    from services.sqlite_write_gate import async_token, get_write_gate
+
+    path = str(tmp_path / "meme-bridge-failure.db")
+    ledger = SqliteQuotaLedger(path)
+    await asyncio.to_thread(ledger.apply_schema)
+    gate = get_write_gate(path)
+    held = asyncio.Event()
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("bridge failure")
+
+    monkeypatch.setattr(meme, "consider_chat", boom)
+
+    async def holder():
+        token = await async_token()
+        await gate.acquire_async(token)
+        held.set()
+        try:
+            await asyncio.sleep(0.15)
+        finally:
+            try:
+                if gate.owner() is token:
+                    gate.release(token)
+            except RuntimeError:
+                pass
+
+    holder_task = asyncio.create_task(holder())
+    await asyncio.wait_for(held.wait(), timeout=2.0)
+
+    # Regression guard: if the product blocks the event-loop thread in
+    # acquire_sync (the old bug), release from a thread so the test fails on
+    # the deadline instead of hanging pytest forever.
+    def _safety_release():
+        try:
+            if gate.owner() is holder_task:
+                gate.release(holder_task)
+        except RuntimeError:
+            pass
+
+    watchdog = threading.Timer(2.0, _safety_release)
+    watchdog.daemon = True
+    watchdog.start()
+
+    ticks = 0
+    stop = False
+
+    async def pulse():
+        nonlocal ticks
+        while not stop:
+            ticks += 1
+            await asyncio.sleep(0.005)
+
+    pulse_task = asyncio.create_task(pulse())
+    try:
+        ticks_before = ticks
+        started = time.monotonic()
+        results = await asyncio.wait_for(
+            meme.on_initiative_cycle(
+                None, [424242], ledger=ledger, now_ts=1700000000),
+            timeout=1.0)
+        elapsed = time.monotonic() - started
+    finally:
+        stop = True
+        watchdog.cancel()
+        await asyncio.gather(
+            holder_task, pulse_task, return_exceptions=True)
+
+    assert elapsed < 1.0
+    assert ticks - ticks_before >= 5
+    assert len(results) == 1
+    result = results[0]
+    assert result.outcome == "failed"
+    assert result.reason == meme.SKIP_CYCLE_EXCEPTION
+    assert result.detail == "RuntimeError"
+
+    rows = await asyncio.to_thread(ledger.attempts, 424242, limit=20)
+    terminal = [
+        row for row in rows
+        if str(row.get("stage")) == meme.STAGE_FAILED
+    ]
+    assert len(terminal) == 1
+    row = terminal[0]
+    assert row["outcome"] == "failed"
+    assert row["reason_code"] == meme.SKIP_CYCLE_EXCEPTION
+    assert "RuntimeError" in str(row.get("detail") or "")
+    assert not os.path.exists(ledger.pending_path())
+    assert meme.held_unpersisted(path) == []
+    assert not gate.is_locked()

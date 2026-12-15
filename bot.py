@@ -1363,7 +1363,8 @@ async def on_startup():
             from services.shop_avatar_effect import (
                 build_avatar_effect_handler as _build_avatar_effect,
             )
-            _avatar_store = _AvatarStore(settings.DB_PATH)
+            _avatar_store = await asyncio.to_thread(
+                _AvatarStore, settings.DB_PATH)
             try:
                 await asyncio.to_thread(_avatar_store.ensure_schema)
             except Exception:      # noqa: BLE001 — canonical path is migration v56

@@ -807,6 +807,10 @@ class PublicationCoordinator:
         except Exception:
             return False
 
+    async def available_async(self) -> bool:
+        """Тот же read-only probe, но вне event loop (SQLite reader)."""
+        return await asyncio.to_thread(self.available)
+
     def _degraded(self, reason: str, *, chat_id: int) -> None:
         if self._warned:
             return
@@ -864,7 +868,7 @@ class PublicationCoordinator:
             "manual_priority_until": None,
             "coordination": COORDINATION_OK, "checked_at": stamp,
         }
-        if not self.available():
+        if not await self.available_async():
             self._degraded("claim_table_absent", chat_id=chat_id)
             out["coordination"] = COORDINATION_DEGRADED
             return out
@@ -952,7 +956,7 @@ class PublicationCoordinator:
         """
         stamp = int(now if now is not None else self._now_fn())
         interval = await self._interval(chat_id, interval_seconds)
-        if not self.available():
+        if not await self.available_async():
             self._degraded("claim_table_absent", chat_id=chat_id)
             return ClaimDecision(
                 granted=True, interval_seconds=int(interval),
@@ -993,7 +997,7 @@ class PublicationCoordinator:
                             ttl: int = SENDING_TTL_SECONDS) -> ClaimDecision:
         """`claimed → sending` ровно перед вызовом sender."""
         stamp = int(now if now is not None else self._now_fn())
-        if not self.available() or not claim_id:
+        if not await self.available_async() or not claim_id:
             return ClaimDecision(granted=True, claim_id=str(claim_id or ""),
                                  state="sending",
                                  coordination=COORDINATION_DEGRADED)
@@ -1007,7 +1011,7 @@ class PublicationCoordinator:
                       holder_ref: str = "", now: int | None = None) -> bool:
         """Освобождение брони; ``published=True`` пишет watermark публикации."""
         stamp = int(now if now is not None else self._now_fn())
-        if not self.available() or not claim_id:
+        if not await self.available_async() or not claim_id:
             return False
         return await asyncio.to_thread(
             self._store.release,
@@ -1020,7 +1024,7 @@ class PublicationCoordinator:
                                     ttl: int = MANUAL_PRIORITY_SECONDS) -> int:
         """Маркер приоритета `/meme` ДО генерации (атомарно, один стейтмент)."""
         stamp = int(now if now is not None else self._now_fn())
-        if not self.available():
+        if not await self.available_async():
             self._degraded("claim_table_absent", chat_id=chat_id)
             return 0
         return await asyncio.to_thread(
@@ -1036,7 +1040,7 @@ class PublicationCoordinator:
         поставленное этим запуском.
         """
         stamp = int(now if now is not None else self._now_fn())
-        if not self.available() or not _as_int(until, 0):
+        if not await self.available_async() or not _as_int(until, 0):
             return False
         return await asyncio.to_thread(
             self._store.release_manual_priority,
@@ -1045,7 +1049,7 @@ class PublicationCoordinator:
     async def snapshot(self, chat_id: int, *, now: int | None = None) -> dict:
         """Диагностика брони чата (read-only, для payload/аналитики)."""
         stamp = int(now if now is not None else self._now_fn())
-        if not self.available():
+        if not await self.available_async():
             return {"available": False,
                     "coordination": COORDINATION_DEGRADED,
                     "state": "", "holder_kind": "", "last_publish_ts": None,

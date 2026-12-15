@@ -3446,7 +3446,7 @@ async def _consider_once(
     if not image.get("available"):
         return await skipped(str(image.get("reason") or SKIP_IMAGE_NOT_CONFIGURED))
 
-    if ledger is None or not ledger.table_present():
+    if ledger is None or not await asyncio.to_thread(ledger.table_present):
         return await skipped(SKIP_SCHEMA)
 
     events: list[dict] = []
@@ -3525,7 +3525,8 @@ async def _consider_once(
     # Таблица брони обязательна для мема (arch §3.6): без неё нет «ровно одной
     # публикации», а тихая отправка «на удачу» запрещена. Текстовая инициатива
     # в этом же состоянии деградирует и публикует — мем останавливается.
-    if coordinator.store() is not None and not coordinator.available():
+    if coordinator.store() is not None and not await asyncio.to_thread(
+            coordinator.available):
         return await skipped(SKIP_SCHEMA, detail="publish_claim_absent", jid=jid)
     precheck = await coordinator.precheck(
         int(chat_id), OUTPUT_KIND, now=ts, manual=bool(manual))
@@ -4526,7 +4527,11 @@ async def on_initiative_cycle(db, chat_ids, *, state: dict | None = None,
             logger.warning("[meme] chat attempt raised — initiative continues "
                            "| chat=%s | error=%s", chat_id,
                            type(exc).__name__, exc_info=True)
-            failure = _bridge_failure(int(chat_id), exc, **kwargs)
+            # Journaling is a synchronous SQLite writer (shared write gate).
+            # Running it in a worker keeps the event loop responsive while a
+            # concurrent async writer holds the same-file gate.
+            failure = await asyncio.to_thread(
+                _bridge_failure, int(chat_id), exc, **kwargs)
             results.append(failure)
             await _note_state(state, failure, kwargs)
     return results
