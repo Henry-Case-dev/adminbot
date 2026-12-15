@@ -1157,3 +1157,112 @@ def test_semantic_defer_preserves_truncated_row_limit():
     assert entry["reason"] == "llm:insufficient_balance"
     assert entry["attempts"] == 3
     assert entry["retry_at"] > 2000
+
+
+@pytest.mark.asyncio
+async def test_status_snapshot_and_probe_never_chat_embedding_only_fallback(
+        monkeypatch):
+    """Reviewer F1: /api/status snapshot/health probe path must not POST
+    /chat/completions to an embeddings-only legacy fallback (APINet pattern)."""
+    import types
+    from services import llm_probe, status_service
+    from services.status_service import StatusService
+
+    class _Cache:
+        def __init__(self, values):
+            self._settings = dict(values)
+            self.pg = None
+
+        def get(self, key, default=None):
+            return self._settings.get(key, default)
+
+    values = {
+        "models.llm_base_url": "https://chat-main.example/v1",
+        "models.llm_model_name": "main-model",
+        "keys.llm_api_key": "k-main",
+        "models.llm_fallback_base_url": "https://embed-only.example/v1",
+        "models.llm_fallback_model": "reserve-as-chat",
+        "keys.llm_fallback_api_key": "k-embed",
+        "models.embedding_base_url": "https://embed-only.example/v1",
+        "models.embedding_model_name": "embed-model",
+        "keys.embedding_api_key": "k-embed-embedding",
+    }
+    cache = _Cache(values)
+    hot_config.set_config_cache(cache)
+    calls = []
+
+    class _R:
+        def __init__(self, status, payload, text=""):
+            self.status_code = status
+            self._payload = payload
+            self.text = text
+            self.headers = httpx.Headers()
+
+        def json(self):
+            return self._payload
+
+    async def fake_post(client, url, headers, body):
+        calls.append(url)
+        if url.endswith("/chat/completions"):
+            if "embed-only.example" in url:
+                # Must never be reached for chat.
+                return _R(200, {"choices": [{
+                    "message": {"content": "SHOULD_NOT_HAPPEN"}}]})
+            return _R(200, {"choices": [{
+                "message": {"content": "pong"}}]})
+        if url.endswith("/embeddings"):
+            return _R(200, {"data": [{"embedding": [0.1, 0.2]}]})
+        return _R(404, {}, "not found")
+
+    monkeypatch.setattr(llm_probe, "_post_json", fake_post)
+    monkeypatch.setattr(
+        "services.status_service.StatusService._server_metrics",
+        staticmethod(lambda: {"cpu_percent": 1.0}))
+    monkeypatch.setattr(status_service.key_history, "maybe_save", lambda: None)
+    monkeypatch.setattr(status_service.key_history, "record",
+                        lambda **kw: None)
+    try:
+        svc = StatusService()
+        snapshot = await svc.build_snapshot(
+            cache, ctx=types.SimpleNamespace(is_global_admin=False))
+        cards = {c["module_id"]: c for c in snapshot["llm"]}
+        assert cards["llm_main"]["health"]["ok"] is True
+        fb = cards["llm_fallback"]
+        assert fb["health"]["ok"] is False
+        assert fb["health"]["status"] == "unsupported_capability"
+        assert fb["health"]["error_category"] == "unsupported_capability"
+        assert fb["health"]["error_code"] == "embedding_only_endpoint"
+        assert fb["capability_denied"] is True
+        assert fb["chat_capable"] is False
+        assert not any(
+            "embed-only.example" in u and u.endswith("/chat/completions")
+            for u in calls), calls
+        assert any(
+            "chat-main.example" in u and u.endswith("/chat/completions")
+            for u in calls), calls
+        # Direct probe_openai and _ping_provider also refuse with zero HTTP.
+        before = len(calls)
+        direct = await llm_probe.probe_openai(
+            "https://embed-only.example/v1", "k-embed", "reserve-as-chat",
+            kind="chat")
+        assert direct["ok"] is False
+        assert direct["status"] == "unsupported_capability"
+        assert direct["error_category"] == "unsupported_capability"
+        assert direct["error_code"] == "embedding_only_endpoint"
+        health = await StatusService._ping_provider(
+            "https://embed-only.example/v1", "k-embed", "reserve-as-chat",
+            "chat")
+        assert health["ok"] is False
+        assert health["status"] == "unsupported_capability"
+        assert health["error_category"] == "unsupported_capability"
+        assert health["error_code"] == "embedding_only_endpoint"
+        assert len(calls) == before
+        # Embeddings probe to the same endpoint is still allowed (it is its
+        # configured purpose), no chat completions were sent to it.
+        emb = await llm_probe.probe_openai(
+            "https://embed-only.example/v1", "k-embed-embedding", "embed-model",
+            kind="embeddings")
+        assert emb["ok"] is True
+        assert calls[-1].endswith("/embeddings")
+    finally:
+        hot_config.set_config_cache(None)

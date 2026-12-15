@@ -296,6 +296,23 @@ def _finish_reason(first_choice) -> str:
     return str(value or "").strip().lower()
 
 
+def _chat_capability_denial(base_url: str) -> str | None:
+    """Configured-purpose chat capability denial for any chat probe path.
+
+    Centralized for probe_openai/status/health so an embeddings-only endpoint
+    (legacy LLM fallback) never receives /chat/completions from diagnostics.
+    """
+    try:
+        from services import provider_routing as _routing
+        from services import model_slots as _slots
+        return _routing.chat_capability_denial(
+            base_url, hot_get=None,
+            extra_chat_urls=_slots._chat_extra_endpoint_urls(
+                _slots._make_reader()))
+    except Exception:
+        return None
+
+
 async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                        kind: str = "chat",
                        timeout: float = _TIMEOUT_SECONDS) -> dict:
@@ -337,6 +354,16 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         return _res(False, "not_configured", None, "ключ не задан")
     if not (model or "").strip():
         return _res(False, "not_configured", None, "модель не задана")
+    if kind == "chat":
+        deny_reason = _chat_capability_denial(base)
+        if deny_reason:
+            return _res(
+                False, "unsupported_capability", None,
+                f"эндпоинт настроен только для эмбеддингов ({deny_reason}) — "
+                "chat-запрос не отправлен",
+                error_category="unsupported_capability",
+                error_code=deny_reason,
+                capability_reason=deny_reason)
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -571,31 +598,12 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         kind = "embeddings"
     else:
         kind = "chat"
-    if kind == "chat":
-        try:
-            from services import provider_routing as _routing
-            from services import model_slots as _slots
-            reason = _routing.chat_capability_denial(
-                base_url, hot_get=None,
-                extra_chat_urls=_slots._chat_extra_endpoint_urls(
-                    _slots._make_reader()))
-        except Exception:
-            reason = None
-        if reason:
-            return _result(
-                False, None,
-                f"эндпоинт настроен только для эмбеддингов ({reason}) — "
-                "chat-запрос не отправлен",
-                status="unsupported_capability",
-                error_category="unsupported_capability",
-                error_code=reason,
-                capability_reason=reason)
     result = await probe_openai(base_url, api_key, model, kind=kind,
                                 timeout=_TIMEOUT_SECONDS)
     extra = {}
     for field in ("status", "requested_model", "returned_model", "dims",
                   "note", "error_category", "error_code",
-                  "retry_after_seconds"):
+                  "retry_after_seconds", "capability_reason"):
         if field in result:
             extra[field] = result[field]
     return _result(result["ok"], result["http_status"],

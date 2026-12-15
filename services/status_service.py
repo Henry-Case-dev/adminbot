@@ -260,7 +260,7 @@ class StatusService:
                    main_src),
         ]
         if fallback_base and fallback_model:
-            providers.append(_entry(
+            fallback_entry = _entry(
                 "llm_fallback", "Фолбэк", (g_llm_id, g_llm_title),
                 StatusService._display(
                     "models.llm_fallback_display_name",
@@ -268,7 +268,25 @@ class StatusService:
                 fallback_base, fallback_model,
                 hot.get("keys.llm_fallback_api_key",
                         settings.LLM_FALLBACK_API_KEY),
-                "deepseek", "chat"))
+                "deepseek", "chat")
+            # P0-C F1: a legacy fallback pointed at an embeddings-only
+            # endpoint is not a chat fallback. Mark it truthfully; health
+            # probe must return denied/unsupported with zero HTTP.
+            cap_reason = None
+            try:
+                from services import provider_routing as _routing
+                from services import model_slots as _slots
+                cap_reason = _routing.chat_capability_denial(
+                    fallback_base, hot_get=hot.get,
+                    extra_chat_urls=_slots._chat_extra_endpoint_urls(
+                        _slots._make_reader()))
+            except Exception:
+                cap_reason = None
+            fallback_entry["chat_capable"] = not bool(cap_reason)
+            if cap_reason:
+                fallback_entry["capability_denied"] = True
+                fallback_entry["capability_reason"] = str(cap_reason)
+            providers.append(fallback_entry)
         providers.append(_entry(
             "stt_groq", "Распознавание речи", (g_stt_id, g_stt_title),
             StatusService._display(
@@ -419,13 +437,19 @@ class StatusService:
             logger.warning("[status] probe_openai failed", exc_info=True)
             return {"ok": False, "status": "unreachable", "http_status": None,
                     "latency_ms": None, "checked_at": checked_at}
-        return {
+        out = {
             "ok": bool(res.get("ok")),
             "status": res.get("status") or "unreachable",
             "http_status": res.get("http_status"),
             "latency_ms": res.get("latency_ms"),
             "checked_at": checked_at,
         }
+        for field in ("error_category", "error_code",
+                      "retry_after_seconds", "capability_reason"):
+            value = res.get(field)
+            if value is not None and value != "":
+                out[field] = value
+        return out
 
     # ── «Источник случайности» (MCA-10a, ADR-1028-14 D9/T-4979) ────────────
 
@@ -1411,9 +1435,26 @@ class StatusService:
         ADR-109-3: health — POST probe, кэш по module_id. B1/OD8: module_id/
         module_title/model_source + запись сэмпла в leak-safe историю."""
         module_id = provider.get("module_id") or provider["provider"]
-        health = await self._check_health(
-            module_id, provider["base_url"], provider["key"] or "",
-            provider.get("model") or "", provider.get("kind", "chat"))
+        capability_denied = bool(provider.get("capability_denied"))
+        capability_reason = str(provider.get("capability_reason") or "")
+        if capability_denied:
+            # No network probe: embedding-only endpoint is not a chat
+            # fallback; report denied/unsupported truthfully.
+            health = {
+                "ok": False,
+                "status": "unsupported_capability",
+                "http_status": None,
+                "latency_ms": None,
+                "checked_at": datetime.datetime.now(
+                    datetime.timezone.utc).isoformat(),
+                "error_category": "unsupported_capability",
+                "error_code": capability_reason or "embedding_only_endpoint",
+                "capability_reason": capability_reason,
+            }
+        else:
+            health = await self._check_health(
+                module_id, provider["base_url"], provider["key"] or "",
+                provider.get("model") or "", provider.get("kind", "chat"))
         key_history.record(
             module_id=module_id,
             provider=provider["provider"],
@@ -1434,6 +1475,9 @@ class StatusService:
             "key": _mask_key_for_role(provider["key"], is_global_admin),
             "last_latency_ms": self._llm_latency.get(
                 provider.get("latency_key") or ""),
+            "chat_capable": not capability_denied,
+            "capability_denied": capability_denied,
+            "capability_reason": capability_reason,
             "health": health,
         }
 
