@@ -1,0 +1,21 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+    "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "active personality draft; unrelated same-buyer message is answered by ordinary Writer while priority draft remains; distinct shop card vs Writer bubble",
+  "run_id": "vtsim-20261215T000449Z-epic-lp-350-combined-group-unrelated-writer-aff824",
+  "scenario": "epic-lp-350-combined-group-unrelated-writer",
+  "seed": 350,
+  "started_at": "2026-12-15T00:04:49.622+00:00",
+  "version": {
+    "commit": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-350-VISUAL"
+  }
+}

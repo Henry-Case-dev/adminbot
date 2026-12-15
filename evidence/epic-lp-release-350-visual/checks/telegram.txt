@@ -1,0 +1,16 @@
+# Telegram simulator/visual renderer checks (local simulation, NOT official Telegram client)
+# Real aiogram Dispatcher/handlers/services/SQLite + tests/support/virtual_telegram_sim.py; rendered by tools/virtual_sim_viewer/render.py
+# Release candidate: 960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d / tree c885277d53b03e629f66026a45f2de7ae50046b2
+# Code candidate: 8046e01ad2fad570649790e4c6afbca259930318 / tree 4fb3ff7243f0623f17539c45dd32cf70ed1d3d28
+TELEGRAM_COMBINED_CHECKS total=230 passed=230 failed=0
+runs (combined populated group):
+  group-personality-owner=PASS (25 checks)
+  group-personality-member-reply=PASS (19 checks)
+  group-unrelated-writer=PASS (5 checks)
+  group-cancel=PASS (4 checks)
+  group-expiry=PASS (7 checks)
+  group-forum-isolation=PASS (7 checks)
+  moderation-media-subset-owner=PASS (29 checks)
+  moderation-media-subset-member=PASS (30 checks)
+TELEGRAM_SIM_CHECKS total=103 passed=103 failed=0
+runs (price/moderation panels): telegram-owner-main=PASS, telegram-member-main=PASS, telegram-grouped-personality=PASS

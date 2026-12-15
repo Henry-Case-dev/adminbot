@@ -1,0 +1,6174 @@
+{
+  "surface": "independent MCP Browser Use Chromium against local served Web/Mini App stand (real app code; external boundaries simulated); NOT Playwright, NOT official Telegram client",
+  "not_official_client": true,
+  "browser_use_exec": true,
+  "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "release_candidate_tree": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "product_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+  "product_candidate_tree": "4fb3ff7243f0623f17539c45dd32cf70ed1d3d28",
+  "head_commit": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "head_tree": "c885277d53b03e629f66026a45f2de7ae50046b2",
+  "base_url": "http://127.0.0.1:47962",
+  "generated_at": "2026-12-15T00:11:46.033765+00:00",
+  "browser_info": {
+    "url": "http://127.0.0.1:47962/web/#/shop",
+    "title": "AdminBot — Админка",
+    "w": 1280,
+    "h": 900,
+    "sx": 0,
+    "sy": 173,
+    "pw": 1265,
+    "ph": 1124
+  },
+  "checks_total": 643,
+  "checks_passed": 643,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "web-owner-1280.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.personality_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.moderation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.avatar_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.image_generation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-1280.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.personality_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.moderation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.avatar_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.image_generation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-390.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.personality_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.moderation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.avatar_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.image_generation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-owner-320.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.personality_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.moderation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.avatar_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.image_generation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-1280.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.personality_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.moderation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.avatar_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.image_generation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-390.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.personality_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.moderation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.avatar_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.image_generation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_modal_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.task_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_disabled_absent_Удаление",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_disabled_absent_Снятие з",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "web-member-320.mod_modal.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.task_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.task_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.mod_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.personality_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.moderation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.avatar_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.image_generation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.task_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.task_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.mod_priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.personality_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.moderation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.avatar_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.image_generation_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-owner-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.task_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.task_no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.mod_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.personality_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.moderation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.avatar_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.image_generation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.keys",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.vote_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.task_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.task_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.task_no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_tier_111",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_tier_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_tier_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_tier_333",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Мут",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Запрет",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Бан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Разбан",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Кик",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_cond_Снятие",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.disabled_absent_Удаление н",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.disabled_absent_Удаление о",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.disabled_absent_Снятие зап",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.mod_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.personality_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.avatar_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.image_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.personality_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.moderation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.avatar_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.image_generation_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.conditions",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "miniapp-member-390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.list_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.actual_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.admin_bypass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.owner.no_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.member.closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.member.order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.member.list_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.member.actual_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "task.member.invoice_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.preview_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.priv_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.summary_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.vote_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.list_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.actual_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.admin_bypass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.owner.no_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.preview_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.pay_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.list_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.actual_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modban.member.invoice_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.owner.390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.1280.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "mute.member.390.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.subset_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.paid_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.vote_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.owner.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.subset_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.paid_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.return_copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.pay_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.member.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.subset_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "modmedia.free.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.selected_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.terms_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.order",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.list_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.actual_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.personality.admin_bypass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.terms_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.no_owner_word",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.price_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.pay_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "member.personality.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.image.price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.image.priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.image.pack5",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.avatar.tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner.avatar.priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.initial_555",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.admin_change_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.no_order_before_reconfirm",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.refreshed_999",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.refreshed_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.explained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.reconfirm_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.new_list_999",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.new_actual_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "stale.new_no_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.old_orders",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.owner.ui_frozen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.owner.priv_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.owner.active_has_order",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.owner.api_frozen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.member.ui_frozen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.member.no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "history.member.api_frozen",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.disabled_vote",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.disabled_editor",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.disabled_editor_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.disabled_editor_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.image_source",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.image_resume_checkbox",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.image_pack_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.image_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.image_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.reopen_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.reopen_resume_checkbox",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.global.reload_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.inherit_source",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.inherit_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.inherit_value",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.inherit_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.save_closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.override_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.override_source",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.override_value",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.override_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.override_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.reload_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.global_unchanged_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.free_for_member",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.free_for_owner",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_no_resume_checkbox",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_resume_global_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_inherit_price",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_inherit_pack_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_inherit_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_save_closed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_save_notice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_save_no_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_table_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_overview_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_pack_free_intact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_global_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_value_0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_source",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_no_resume",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_pack_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_no_priv",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reopen_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reload_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.chat.image_reload_value_0_no_resume",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.disabled_vote",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.editor_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.global.editor_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.override_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.editor_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.editor_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.editor_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.image_no_resume",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.image_value_0_pack_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.image_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.image_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.390.chat.image_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.disabled_vote",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.editor_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.global.editor_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.override_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.editor_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.editor_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.editor_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.image_no_resume",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.image_value_0_pack_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.image_no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.image_no_clipped",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.320.chat.image_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.prepare_inherit_task",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.invalid.table_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.invalid.editor_unknown",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.invalid.save_blocked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.invalid.no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.missing.table_error",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.invalid.missing_distinct",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.missing.editor_unknown",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.missing.save_blocked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.input.invalid_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "admin.input.invalid_error",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "runs": {
+    "web-owner-1280": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★ ",
+            "price": "от 200 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно ",
+            "price": "500 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ",
+            "price": "от 111 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★ ",
+            "price": "от 150 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно ",
+            "price": "750 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "clippedButtons": [],
+        "bodyText": "  Статус  Справка  Модули  Аналитика Магазин Т Тестовая (isolated executor) ЧАТ ▾ ID U U5885953495 admin Поиск Ctrl K Магазин Возможности бота Доступно Обновить Управление  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★   Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно   Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★   Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★   Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно "
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Запустить поручение",
+        "price": "500 ★",
+        "privilege": "Для вас бесплатно",
+        "cta": "Запустить поручение",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Продолжить",
+        "price": "",
+        "privilege": "Для вас бесплатно",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "web-owner-390": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★",
+            "price": "от 200 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно",
+            "price": "500 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★",
+            "price": "от 111 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★",
+            "price": "от 150 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно",
+            "price": "750 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "clippedButtons": [],
+        "bodyText": "Магазин Тестовая (isolated executor) ЧАТ ▾ U admin Магазин Возможности бота Доступно Обновить Управление  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно"
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Запустить поручение",
+        "price": "500 ★",
+        "privilege": "Для вас бесплатно",
+        "cta": "Запустить поручение",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Продолжить",
+        "price": "",
+        "privilege": "Для вас бесплатно",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "web-owner-320": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★",
+            "price": "от 200 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно",
+            "price": "500 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★",
+            "price": "от 111 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★",
+            "price": "от 150 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно",
+            "price": "750 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "clippedButtons": [],
+        "bodyText": "Магазин Тестовая (isolated executor) ЧАТ U admin Магазин Возможности бота Доступно Обновить Управление  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно"
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Запустить поручение",
+        "price": "500 ★",
+        "privilege": "Для вас бесплатно",
+        "cta": "Запустить поручение",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Продолжить",
+        "price": "",
+        "privilege": "Для вас бесплатно",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "web-member-1280": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★ ",
+            "price": "от 200 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ ",
+            "price": "500 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ",
+            "price": "от 111 ★",
+            "privilege": "",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★ ",
+            "price": "от 150 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ ",
+            "price": "750 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "clippedButtons": [],
+        "bodyText": "  Статус  Справка Магазин Т Тестовая (isolated executor) ЧАТ ▾ ID U U7002 user Поиск Ctrl K Магазин Возможности бота за Telegram Stars Оплата доступна Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★   Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★   Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★   Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★   Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ "
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 500 ★",
+        "price": "500 ★",
+        "privilege": "",
+        "cta": "Оплатить 500 ★",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Продолжить",
+        "price": "",
+        "privilege": "",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 1280,
+        "innerWidth": 1280,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "web-member-390": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★",
+            "price": "от 200 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★",
+            "price": "500 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★",
+            "price": "от 111 ★",
+            "privilege": "",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★",
+            "price": "от 150 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★",
+            "price": "750 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "clippedButtons": [],
+        "bodyText": "Магазин Тестовая (isolated executor) ЧАТ ▾ U user Магазин Возможности бота за Telegram Stars Оплата доступна Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★"
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 500 ★",
+        "price": "500 ★",
+        "privilege": "",
+        "cta": "Оплатить 500 ★",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Продолжить",
+        "price": "",
+        "privilege": "",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 390,
+        "innerWidth": 390,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "web-member-320": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★",
+            "price": "от 200 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 200 ★",
+              "Сутки 1 дн. 500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★",
+            "price": "500 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★",
+            "price": "от 111 ★",
+            "privilege": "",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час 1 ч. 111 ★",
+              "День 1 дн. 555 ★",
+              "Неделя 7 дн. 777 ★",
+              "Бессрочно 3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★",
+            "price": "от 150 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час 1 ч. 150 ★",
+              "Сутки 1 дн. 350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★",
+            "price": "750 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 320,
+        "docScrollWidth": 320,
+        "clippedButtons": [],
+        "bodyText": "Магазин Тестовая (isolated executor) ЧАТ U user Магазин Возможности бота за Telegram Stars Оплата доступна Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ 1 час 1 ч. 150 ★ Сутки 1 дн. 350 ★  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★"
+      },
+      "task_modal": {
+        "open": true,
+        "text": "Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. × ЧТО СДЕЛАТЬ Опишите действие, адресата и срок обычными словами. Стоимость 500 ★ Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 500 ★",
+        "price": "500 ★",
+        "privilege": "",
+        "cta": "Оплатить 500 ★",
+        "tiers": [],
+        "conditionsOpen": false,
+        "conditions": [],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      },
+      "moderation_modal": {
+        "open": true,
+        "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Мут Бесплатно до 1 дня, далее по тарифам Бан По тарифам Запрет медиа Бесплатно до 3 дней, далее по тарифам Снятие мута Бесплатно Разбан 321 ★ Кик Бесплатно Тариф Час Срок 1 ч. Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Продолжить",
+        "price": "",
+        "privilege": "",
+        "cta": "Продолжить",
+        "tiers": [
+          "Час 1 ч. 111 ★",
+          "День 1 дн. 555 ★",
+          "Неделя 7 дн. 777 ★",
+          "Бессрочно 3333 ★"
+        ],
+        "conditionsOpen": true,
+        "conditions": [
+          "Мут Бесплатно до 1 дня, далее по тарифам",
+          "Бан По тарифам",
+          "Запрет медиа Бесплатно до 3 дней, далее по тарифам",
+          "Снятие мута Бесплатно",
+          "Разбан 321 ★",
+          "Кик Бесплатно"
+        ],
+        "previewText": "",
+        "intakeError": "",
+        "notice": "",
+        "docScrollWidth": 320,
+        "innerWidth": 320,
+        "panelOverflow": 0,
+        "clippedButtons": []
+      }
+    },
+    "miniapp-owner-1280": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно ",
+            "price": "от 200 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.200 ★",
+              "Сутки1 дн.500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно ",
+            "price": "500 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно ",
+            "price": "от 111 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час1 ч.111 ★",
+              "День1 дн.555 ★",
+              "Неделя7 дн.777 ★",
+              "Бессрочно3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно ",
+            "price": "от 150 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.150 ★",
+              "Сутки1 дн.350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно ",
+            "price": "750 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "clippedButtons": [],
+        "bodyText": "ЧАТ ДЛЯ ПОКУПОК Выберите чат Тестовая (isolated executor) Личные сообщения Магазин Возможности бота Доступно Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно   Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно   Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно   Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно   Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно "
+      }
+    },
+    "miniapp-owner-390": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно",
+            "price": "от 200 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.200 ★",
+              "Сутки1 дн.500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно",
+            "price": "500 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно",
+            "price": "от 111 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час1 ч.111 ★",
+              "День1 дн.555 ★",
+              "Неделя7 дн.777 ★",
+              "Бессрочно3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно",
+            "price": "от 150 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.150 ★",
+              "Сутки1 дн.350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно",
+            "price": "750 ★",
+            "privilege": "Для вас бесплатно",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "clippedButtons": [],
+        "bodyText": "ЧАТ ДЛЯ ПОКУПОК Выберите чат Тестовая (isolated executor) Личные сообщения Магазин Возможности бота Доступно Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ Для вас бесплатно  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ Для вас бесплатно  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Для вас бесплатно Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ Для вас бесплатно  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ Для вас бесплатно"
+      }
+    },
+    "miniapp-member-1280": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★ ",
+            "price": "от 200 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.200 ★",
+              "Сутки1 дн.500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ ",
+            "price": "500 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно ",
+            "price": "от 111 ★",
+            "privilege": "",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час1 ч.111 ★",
+              "День1 дн.555 ★",
+              "Неделя7 дн.777 ★",
+              "Бессрочно3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★ ",
+            "price": "от 150 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.150 ★",
+              "Сутки1 дн.350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ ",
+            "price": "750 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 1280,
+        "docScrollWidth": 1280,
+        "clippedButtons": [],
+        "bodyText": "ЧАТ ДЛЯ ПОКУПОК Выберите чат Тестовая (isolated executor) Личные сообщения Магазин Возможности бота за Telegram Stars Оплата доступна Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★   Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★   Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно   Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★   Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ "
+      }
+    },
+    "miniapp-member-390": {
+      "storefront": {
+        "cards": [
+          {
+            "key": "personality",
+            "text": " Переписать личность Временный характер бота — свой срок и тариф. от 200 ★",
+            "price": "от 200 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.200 ★",
+              "Сутки1 дн.500 ★"
+            ]
+          },
+          {
+            "key": "task",
+            "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★",
+            "price": "500 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          },
+          {
+            "key": "moderation",
+            "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно",
+            "price": "от 111 ★",
+            "privilege": "",
+            "conditions": [
+              "Мут — Бесплатно до 1 дня, далее по тарифам",
+              "Бан — По тарифам",
+              "Запрет медиа — Бесплатно до 3 дней, далее по тарифам",
+              "Снятие мута — Бесплатно",
+              "Разбан — 321 ★",
+              "Кик — Бесплатно"
+            ],
+            "tiers": [
+              "Час1 ч.111 ★",
+              "День1 дн.555 ★",
+              "Неделя7 дн.777 ★",
+              "Бессрочно3333 ★"
+            ]
+          },
+          {
+            "key": "avatar",
+            "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★",
+            "price": "от 150 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": [
+              "1 час1 ч.150 ★",
+              "Сутки1 дн.350 ★"
+            ]
+          },
+          {
+            "key": "image_generation",
+            "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★",
+            "price": "750 ★",
+            "privilege": "",
+            "conditions": [],
+            "tiers": []
+          }
+        ],
+        "keys": [
+          "personality",
+          "task",
+          "moderation",
+          "avatar",
+          "image_generation"
+        ],
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "clippedButtons": [],
+        "bodyText": "ЧАТ ДЛЯ ПОКУПОК Выберите чат Тестовая (isolated executor) Личные сообщения Магазин Возможности бота за Telegram Stars Оплата доступна Обновить  БАЛАНС ГЕНЕРАЦИЙ 0 генераций Бесплатных сегодня: 1. Купленные генерации не сгорают. Пополнить Витрина Покупки Активные  Переписать личность Временный характер бота — свой срок и тариф. от 200 ★  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★  Модерация Предложи действие в отношении участника. Решает голосование конфы. от 111 ★ Мут — Бесплатно до 1 дня, далее по тарифам Бан — По тарифам Запрет медиа — Бесплатно до 3 дней, далее по тарифам Снятие мута — Бесплатно Разбан — 321 ★ Кик — Бесплатно  Сменить аватар Смени фотографию профиля бота на выбранное время. от 150 ★  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★"
+      }
+    },
+    "task-owner-order": {
+      "order_id": "fe029fa0721f4dba8932182a9d7553d3",
+      "product_key": "task",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:fe029fa0721f4dba8932182a9d7553d3",
+      "created_at": "2026-12-15T00:09:27.872770+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 500,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    "task-member-order": {
+      "order_id": "d3f7ce5b2c4948aeb72ee5b42205f674",
+      "product_key": "task",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7002,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-15T00:09:31.887351+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 500,
+        "list_price_xtr": 500,
+        "authorization_source": "stars"
+      }
+    },
+    "modban-owner-preview": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Забанить @u5005 на 1 день? Стоимость: 555 ★. Для вас бесплатно · 0 ★. Решает голосование. Подтверждение создаёт заказ. Тариф День Срок 1 дн. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Начать голосование",
+      "price": "",
+      "privilege": "Для вас бесплатно",
+      "cta": "Начать голосование",
+      "tiers": [
+        "Час 1 ч. 111 ★",
+        "День 1 дн. 555 ★",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Забанить @u5005 на 1 день? Стоимость: 555 ★. Для вас бесплатно · 0 ★. Решает голосование. Подтверждение создаёт заказ.",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "modban-owner-order": {
+      "order_id": "ea93c2f9a063948a40d66bb425a7d4af",
+      "product_key": "moderation",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:ea93c2f9a063948a40d66bb425a7d4af",
+      "created_at": "2026-12-15T00:09:37.779579+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 555,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    "modban-member-preview": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. 111 ★ День 1 дн. 555 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Забанить @u5005 на 1 день? 555 ★. При отклонении голосования — возврат. Подтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars. Тариф День Срок 1 дн. Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 555 ★",
+      "price": "",
+      "privilege": "",
+      "cta": "Оплатить 555 ★",
+      "tiers": [
+        "Час 1 ч. 111 ★",
+        "День 1 дн. 555 ★",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Забанить @u5005 на 1 день? 555 ★. При отклонении голосования — возврат. Подтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "modban-member-order": {
+      "order_id": "a3e4336cb6a6e4337237ee75e90ff722",
+      "product_key": "moderation",
+      "status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "buyer_user_id": 7002,
+      "chat_id": -1005778012842,
+      "version": 3,
+      "execution_ref": null,
+      "created_at": "2026-12-15T00:09:42.830262+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 555,
+        "list_price_xtr": 555,
+        "authorization_source": "stars"
+      }
+    },
+    "modmedia-owner-preview": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. Бесплатно День 1 дн. Бесплатно Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Запретить @u5005 отправлять только фото и видео на 7 дней? Стоимость: 777 ★. Для вас бесплатно · 0 ★. Решает голосование. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут. Подтверждение создаёт заказ. Тариф Неделя Срок 7 дн. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Начать голосование",
+      "price": "",
+      "privilege": "Для вас бесплатно",
+      "cta": "Начать голосование",
+      "tiers": [
+        "Час 1 ч. Бесплатно",
+        "День 1 дн. Бесплатно",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Запретить @u5005 отправлять только фото и видео на 7 дней? Стоимость: 777 ★. Для вас бесплатно · 0 ★. Решает голосование. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут. Подтверждение создаёт заказ.",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "modmedia-member-preview": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. Бесплатно День 1 дн. Бесплатно Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Запретить @u5005 отправлять только фото и видео на 7 дней? 777 ★. При отклонении голосования — возврат. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут. Подтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars. Тариф Неделя Срок 7 дн. Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 777 ★",
+      "price": "",
+      "privilege": "",
+      "cta": "Оплатить 777 ★",
+      "tiers": [
+        "Час 1 ч. Бесплатно",
+        "День 1 дн. Бесплатно",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Запретить @u5005 отправлять только фото и видео на 7 дней? 777 ★. При отклонении голосования — возврат. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут. Подтверждение создаёт заказ. Счёт придёт в чат — оплатите его в Telegram Stars.",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "modmedia-free-preview": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × ТАРИФ Час 1 ч. Бесплатно День 1 дн. Бесплатно Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Запретить @u5005 отправлять только фото и видео на 1 день? Бесплатно. Решает голосование. Подтверждение создаёт заказ. Тариф День Срок 1 дн. Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Начать голосование",
+      "price": "",
+      "privilege": "",
+      "cta": "Начать голосование",
+      "tiers": [
+        "Час 1 ч. Бесплатно",
+        "День 1 дн. Бесплатно",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Запретить @u5005 отправлять только фото и видео на 1 день? Бесплатно. Решает голосование. Подтверждение создаёт заказ.",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "owner-personality-order": {
+      "order_id": "b0d3537374e54f11a2419554fe1c1018",
+      "product_key": "personality",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:b0d3537374e54f11a2419554fe1c1018",
+      "created_at": "2026-12-15T00:10:19.188481+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 500,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    "member-personality-preview": {
+      "open": true,
+      "text": "Переписать личность Временный характер бота — свой срок и тариф. × ТАРИФ 1 час 1 ч. 200 ★ Сутки 1 дн. 500 ★ КАКИМ ДОЛЖЕН СТАТЬ БОТ После подтверждения характер изменится. Тариф Сутки Срок 1 дн. Стоимость 500 ★ Область В выбранном чате Оплата проходит в Telegram Stars. Покупка подтверждается только после ответа сервера; закрытие окна оплаты не считается покупкой. Отмена Оплатить 500 ★",
+      "price": "500 ★",
+      "privilege": "",
+      "cta": "Оплатить 500 ★",
+      "tiers": [
+        "1 час 1 ч. 200 ★",
+        "Сутки 1 дн. 500 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [],
+      "previewText": "",
+      "intakeError": "",
+      "notice": "",
+      "docScrollWidth": 390,
+      "innerWidth": 390,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "stale-after": {
+      "open": true,
+      "text": "Модерация Предложи действие в отношении участника. Решает голосование конфы. × Цена изменилась. Обновите предпросмотр и подтвердите заново. Изменилось: публичная стоимость, базовая стоимость. ТАРИФ Час 1 ч. 111 ★ День 1 дн. 999 ★ Неделя 7 дн. 777 ★ Бессрочно 3333 ★ ЧТО ПРЕДЛОЖИТЬ Бот уточнит недостающего участника или срок. Условия действий Забанить @u5005 на 1 день? Стоимость: 999 ★. Для вас бесплатно · 0 ★. Решает голосование. Подтверждение создаёт заказ. Тариф День Срок 1 дн. Для вас бесплатно Область В выбранном чате Результат и статус появятся после ответа сервера. Отмена Начать голосование",
+      "price": "",
+      "privilege": "Для вас бесплатно",
+      "cta": "Начать голосование",
+      "tiers": [
+        "Час 1 ч. 111 ★",
+        "День 1 дн. 999 ★",
+        "Неделя 7 дн. 777 ★",
+        "Бессрочно 3333 ★"
+      ],
+      "conditionsOpen": false,
+      "conditions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "previewText": "Забанить @u5005 на 1 день? Стоимость: 999 ★. Для вас бесплатно · 0 ★. Решает голосование. Подтверждение создаёт заказ.",
+      "intakeError": "",
+      "notice": "Цена изменилась. Обновите предпросмотр и подтвердите заново. Изменилось: публичная стоимость, базовая стоимость.",
+      "docScrollWidth": 1280,
+      "innerWidth": 1280,
+      "panelOverflow": 0,
+      "clippedButtons": []
+    },
+    "stale-new-order": {
+      "order_id": "90724e4ee66f09d2e915f840fb1f1343",
+      "product_key": "moderation",
+      "status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "buyer_user_id": 5885953495,
+      "chat_id": -1005778012842,
+      "version": 4,
+      "execution_ref": "job:90724e4ee66f09d2e915f840fb1f1343",
+      "created_at": "2026-12-15T00:10:35.048232+00:00",
+      "payment": null,
+      "quote": {
+        "actual_price_xtr": 0,
+        "list_price_xtr": 999,
+        "authorization_source": "admin_bypass"
+      }
+    },
+    "history-owner": {
+      "ui": "Модерация 2026-12-15 00:09 · День · 1 дн. Запущено 555 ★ · Для вас бесплатно Скопировать команду",
+      "api": {
+        "order_id": "ea93c2f9a063948a40d66bb425a7d4af",
+        "product_key": "moderation",
+        "product_title": "Модерация",
+        "scope": "chat",
+        "chat_id": -1005778012842,
+        "status": "authorized_unpaid",
+        "financial_state": "admin_bypass",
+        "display_status": "authorized_unpaid",
+        "status_label": "Запущено",
+        "status_tone": "ok",
+        "amount_xtr": null,
+        "currency": null,
+        "price_display_label": "555 ⭐ · Для вас бесплатно",
+        "list_price_xtr": 555,
+        "payable_price_xtr": 0,
+        "privilege_label": "Для вас бесплатно",
+        "viewer_is_buyer": true,
+        "viewer_is_payer": false,
+        "can_view_amount": true,
+        "is_free_authorization": true,
+        "duration_seconds": 86400,
+        "tier_label": "День",
+        "created_at": "2026-12-15T00:09:37.779579+00:00",
+        "updated_at": "2026-12-15T00:09:37.781249+00:00",
+        "refund": {
+          "state": "none",
+          "amount_xtr": null
+        },
+        "support": {
+          "command": "/paysupport ea93c2f9a063948a40d66bb425a7d4af",
+          "text": "Заказ ea93c2f9a063948a40d66bb425a7d4af: Запущено. Это бесплатный запуск: Stars не списывались.",
+          "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+        }
+      },
+      "active": "Активные действия Обновить Модерация Действует до 16.12, 00:10 Запущено Переписать личность Действует до 16.12, 00:10 Запущено Модерация Действует до 16.12, 00:09 Запущено Дать поручение Состояние: Запущено Запущено"
+    },
+    "history-member": {
+      "ui": "Модерация 2026-12-15 00:09 · День · 1 дн. Ожидаю оплату 555 ★ Скопировать команду",
+      "api": {
+        "order_id": "a3e4336cb6a6e4337237ee75e90ff722",
+        "product_key": "moderation",
+        "product_title": "Модерация",
+        "scope": "chat",
+        "chat_id": -1005778012842,
+        "status": "awaiting_payment",
+        "financial_state": "awaiting_payment",
+        "display_status": "awaiting_payment",
+        "status_label": "Ожидаю оплату",
+        "status_tone": "warn",
+        "amount_xtr": 555,
+        "currency": "XTR",
+        "price_display_label": "555 ⭐",
+        "list_price_xtr": 555,
+        "payable_price_xtr": 555,
+        "privilege_label": "",
+        "viewer_is_buyer": true,
+        "viewer_is_payer": false,
+        "can_view_amount": true,
+        "is_free_authorization": false,
+        "duration_seconds": 86400,
+        "tier_label": "День",
+        "created_at": "2026-12-15T00:09:42.830262+00:00",
+        "updated_at": "2026-12-15T00:09:42.830262+00:00",
+        "refund": {
+          "state": "none",
+          "amount_xtr": null
+        },
+        "support": {
+          "command": "/paysupport a3e4336cb6a6e4337237ee75e90ff722",
+          "text": "Заказ a3e4336cb6a6e4337237ee75e90ff722: Ожидает оплаты. Оплата ещё не подтверждена; счёт можно оплатить по ссылке.",
+          "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+        }
+      },
+      "active": "Активные действия Обновить Активных действий пока нет. Купленные поручения и временные изменения появятся здесь."
+    },
+    "admin-global-table": {
+      "open": true,
+      "rows": [
+        {
+          "key": "personality",
+          "text": " Изменение сразу Временный характер бота — свой срок и тариф. 200–500 ★ · 2 тарифа глобальные настройки товара Включён 2 тарифа Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска",
+          "title": "Изменение сразу",
+          "price": "200–500 ★ · 2 тарифа",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Включён",
+            "2 тарифа",
+            "Исполнитель готов",
+            "Покупка недоступна"
+          ]
+        },
+        {
+          "key": "personality_vote",
+          "text": " Изменение через голосование Предложи новую личность бота, конфа проголосует. 150 ★ глобальные настройки товара Выключен Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска",
+          "title": "Изменение через голосование",
+          "price": "150 ★",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Выключен",
+            "Фиксированная цена",
+            "Исполнитель готов",
+            "Покупка недоступна"
+          ]
+        },
+        {
+          "key": "task",
+          "text": " Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ глобальные настройки товара Включён Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска",
+          "title": "Дать поручение",
+          "price": "500 ★",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Включён",
+            "Фиксированная цена",
+            "Исполнитель готов",
+            "Покупка недоступна"
+          ]
+        },
+        {
+          "key": "moderation",
+          "text": " Модерация Предложи действие в отношении участника. Решает голосование конфы. 111–3333 ★ · 4 тарифа глобальные настройки товара Включён 4 тарифа Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска",
+          "title": "Модерация",
+          "price": "111–3333 ★ · 4 тарифа",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Включён",
+            "4 тарифа",
+            "Исполнитель готов",
+            "Покупка недоступна"
+          ]
+        },
+        {
+          "key": "avatar",
+          "text": " Сменить аватар Смени фотографию профиля бота на выбранное время. 150–350 ★ · 2 тарифа глобальные настройки товара Включён 2 тарифа Исполнитель готов Можно купить Настроить Тестировать",
+          "title": "Сменить аватар",
+          "price": "150–350 ★ · 2 тарифа",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Включён",
+            "2 тарифа",
+            "Исполнитель готов",
+            "Можно купить"
+          ]
+        },
+        {
+          "key": "image_generation",
+          "text": " Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ глобальные настройки товара Включён Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска",
+          "title": "Сгенерировать изображение",
+          "price": "750 ★",
+          "source": "глобальные настройки товара",
+          "states": [
+            "Включён",
+            "Фиксированная цена",
+            "Исполнитель готов",
+            "Покупка недоступна"
+          ]
+        }
+      ],
+      "scope": "Весь бот",
+      "notice": "",
+      "error": "",
+      "overflow": -15,
+      "clippedButtons": [],
+      "text": "Управление магазином Каталог, заказы, исполнение и Telegram Stars Оплата доступна Весь бот Витрина Обновить ВЫРУЧКА 0 ★ Журнал приложения ПОКУПКИ 0 АКТИВНЫЕ 0 Действия и заказы ВОЗВРАТЫ 0 ★ Подтверждено Товары Голосования История решений Заказы Активные действия Финансы Настройки ТОВАР ЦЕНА ИСТОЧНИК СОСТОЯНИЕ ДЕЙСТВИЯ Личность  Изменение сразу Временный характер бота — свой срок и тариф. 200–500 ★ · 2 тарифа глобальные настройки товара Включён 2 тарифа Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска  Изменение через голосование Предложи новую личность бота, конфа проголосует. 150 ★ глобальные настройки товара Выключен Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска  Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. 500 ★ глобальные настройки товара Включён Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска  Модерация Предложи действие в отношении участника. Решает голосование конфы. 111–3333 ★ · 4 тарифа глобальные настройки товара Включён 4 тарифа Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска  Сменить аватар Смени фотографию профиля бота на выбранное время. 150–350 ★ · 2 тарифа глобальные настройки товара Включён 2 тарифа Исполнитель готов Можно купить Настроить Тестировать  Сгенерировать изображение Генерации изображений по запросу с бесплатной ежедневной квотой. 750 ★ глобальные настройки товара Включён Фиксированная цена Исполнитель готов Покупка недоступна Настроить Тестировать Выберите чат для запуска"
+    }
+  },
+  "observed_defects": [],
+  "verified_fixes": [
+    {
+      "id": "admin-chat-image-generation-save",
+      "status": "PASS",
+      "previous_round": "Prior B2 candidate b9e6360e chat-scope image_generation save returned 422; verified again on combined release candidate 960994a0f",
+      "verified_on_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+      "summary": "Chat-scope image_generation editor has no resume_pending checkbox, shows the global-only note, saves 0/free with 'Настройки сохранены.' and no 422, preserves inherited pack_size/free_daily and global overview/settings, and reopens/reloads with 0/free; global editor keeps resume_pending.",
+      "evidence": [
+        "png/browseruse-web-owner-1280-admin-chat-image-inherit.png",
+        "png/browseruse-web-owner-1280-admin-chat-image-free.png",
+        "png/browseruse-web-owner-1280-admin-chat-image-free-reopen.png",
+        "png/browseruse-web-owner-1280-admin-chat-image-free-reload.png"
+      ]
+    }
+  ],
+  "restore_errors": [],
+  "events_tail": [
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3325",
+        "timestamp": 348523.605281,
+        "dataLength": 95,
+        "encodedDataLength": 95
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3325",
+        "timestamp": 348523.604325,
+        "encodedDataLength": 237
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3564925.3330",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "documentURL": "http://127.0.0.1:47962/web/",
+        "request": {
+          "url": "http://127.0.0.1:47962/api/analytics/pipeline/runs/latest?include_prompt=true",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:47962/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 348523.605531,
+        "wallTime": 1797293500.885468,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 17137,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadPipelineInspector",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 18444,
+                "columnNumber": 36
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA",
+        "hasUserGesture": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "3564925.3330",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:47962",
+          "Referer": "http://127.0.0.1:47962/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 348523.605797
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3329",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "111",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn",
+          "x-executor-shim": "config-boot"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 111\r\ncontent-type: application/json\r\nx-executor-shim: config-boot\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3329",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.606738,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/config",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "x-executor-shim": "config-boot",
+            "content-length": "111",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39892,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 156,
+          "timing": {
+            "requestTime": 348523.602596,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 2.182,
+            "sendEnd": 2.192,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 3.873,
+            "receiveHeadersEnd": 3.91
+          },
+          "responseTime": 1797293500886.38,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3329",
+        "timestamp": 348523.606847,
+        "dataLength": 111,
+        "encodedDataLength": 111
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3329",
+        "timestamp": 348523.606652,
+        "encodedDataLength": 267
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "3564925.3331",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:47962",
+          "Referer": "http://127.0.0.1:47962/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 348523.607298
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "3564925.3332",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:47962",
+          "Referer": "http://127.0.0.1:47962/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 348523.607416
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3564925.3331",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "documentURL": "http://127.0.0.1:47962/web/",
+        "request": {
+          "url": "http://127.0.0.1:47962/api/memory/embedding-change",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:47962/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 348523.607079,
+        "wallTime": 1797293500.887014,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 17137,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadEmbeddingChange",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 33726,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "loadConfig",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 41192,
+                "columnNumber": 17
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA",
+        "hasUserGesture": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3564925.3332",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "documentURL": "http://127.0.0.1:47962/web/",
+        "request": {
+          "url": "http://127.0.0.1:47962/api/config/overrides-map",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:47962/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 348523.607226,
+        "wallTime": 1797293500.887158,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 17137,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadOverrideMap",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 24589,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "loadConfig",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 41208,
+                "columnNumber": 17
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA",
+        "hasUserGesture": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3326",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "4659",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 4659\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3327",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "324",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 324\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3326",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.608715,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/analytics/context-budgets",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "4659",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39878,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 127,
+          "timing": {
+            "requestTime": 348523.598226,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 6.456,
+            "sendEnd": 6.485,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 10.212,
+            "receiveHeadersEnd": 10.249
+          },
+          "responseTime": 1797293500888.349,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3326",
+        "timestamp": 348523.608863,
+        "dataLength": 4659,
+        "encodedDataLength": 4659
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3326",
+        "timestamp": 348523.608744,
+        "encodedDataLength": 4786
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3327",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.609055,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/shop/balance",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "324",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39885,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 126,
+          "timing": {
+            "requestTime": 348523.598831,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 5.9,
+            "sendEnd": 5.91,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 10,
+            "receiveHeadersEnd": 10.023
+          },
+          "responseTime": 1797293500888.742,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3328",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.609122,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/shop/orders",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "4931",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 37537,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 127,
+          "timing": {
+            "requestTime": 348523.598951,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 5.804,
+            "sendEnd": 5.813,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 9.979,
+            "receiveHeadersEnd": 9.994
+          },
+          "responseTime": 1797293500888.841,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3328",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "4931",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 4931\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3327",
+        "timestamp": 348523.609472,
+        "dataLength": 324,
+        "encodedDataLength": 0
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3327",
+        "timestamp": 348523.609592,
+        "dataLength": 0,
+        "encodedDataLength": 324
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3327",
+        "timestamp": 348523.60943,
+        "encodedDataLength": 450
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3330",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "38",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 38\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3331",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "95",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 503,
+        "headersText": "HTTP/1.1 503 Service Unavailable\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 95\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3328",
+        "timestamp": 348523.610309,
+        "dataLength": 4931,
+        "encodedDataLength": 0
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3328",
+        "timestamp": 348523.610446,
+        "dataLength": 0,
+        "encodedDataLength": 4931
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3328",
+        "timestamp": 348523.609579,
+        "encodedDataLength": 5058
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3332",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "49",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 503,
+        "headersText": "HTTP/1.1 503 Service Unavailable\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 49\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3330",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.610571,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/analytics/pipeline/runs/latest?include_prompt=true",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "38",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39312,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 125,
+          "timing": {
+            "requestTime": 348523.605797,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.108,
+            "sendEnd": 0.13,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 4.33,
+            "receiveHeadersEnd": 4.362
+          },
+          "responseTime": 1797293500890.038,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "3564925.3333",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:47962",
+          "Referer": "http://127.0.0.1:47962/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 348523.611778
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3564925.3333",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "documentURL": "http://127.0.0.1:47962/web/",
+        "request": {
+          "url": "http://127.0.0.1:47962/api/shop/admin/overview",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:47962/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 348523.611389,
+        "wallTime": 1797293500.891438,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 17137,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShopAdminOverview",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 39969,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "loadShop",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 39892,
+                "columnNumber": 60
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA",
+        "hasUserGesture": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3331",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.61236,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/memory/embedding-change",
+          "status": 503,
+          "statusText": "Service Unavailable",
+          "headers": {
+            "content-length": "95",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39892,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 142,
+          "timing": {
+            "requestTime": 348523.607298,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.196,
+            "sendEnd": 0.217,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 3.024,
+            "receiveHeadersEnd": 3.054
+          },
+          "responseTime": 1797293500890.233,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3332",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.612471,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/config/overrides-map",
+          "status": 503,
+          "statusText": "Service Unavailable",
+          "headers": {
+            "content-length": "49",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39305,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 142,
+          "timing": {
+            "requestTime": 348523.607416,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.141,
+            "sendEnd": 0.157,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 3.031,
+            "receiveHeadersEnd": 3.045
+          },
+          "responseTime": 1797293500890.358,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3330",
+        "timestamp": 348523.612546,
+        "dataLength": 38,
+        "encodedDataLength": 38
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3330",
+        "timestamp": 348523.610572,
+        "encodedDataLength": 163
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3331",
+        "timestamp": 348523.612808,
+        "dataLength": 95,
+        "encodedDataLength": 95
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3331",
+        "timestamp": 348523.610689,
+        "encodedDataLength": 237
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3332",
+        "timestamp": 348523.612983,
+        "dataLength": 49,
+        "encodedDataLength": 49
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3332",
+        "timestamp": 348523.610763,
+        "encodedDataLength": 191
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3333",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "60642",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:40 GMT\r\nserver: uvicorn\r\ncontent-length: 60642\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3333",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348523.617036,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/shop/admin/overview",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "60642",
+            "date": "Tue, 15 Dec 2026 00:11:40 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39305,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 128,
+          "timing": {
+            "requestTime": 348523.611778,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.148,
+            "sendEnd": 0.176,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 4.785,
+            "receiveHeadersEnd": 4.861
+          },
+          "responseTime": 1797293500896.474,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3333",
+        "timestamp": 348523.61723,
+        "dataLength": 60642,
+        "encodedDataLength": 60642
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3333",
+        "timestamp": 348523.616942,
+        "encodedDataLength": 60770
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSentExtraInfo",
+      "params": {
+        "requestId": "3564925.3334",
+        "associatedCookies": [],
+        "headers": {
+          "Accept": "*/*",
+          "Accept-Encoding": "gzip, deflate, br, zstd",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Connection": "keep-alive",
+          "Host": "127.0.0.1:47962",
+          "Referer": "http://127.0.0.1:47962/web/",
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+          "X-Telegram-Init-Data": "<redacted>",
+          "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\""
+        },
+        "connectTiming": {
+          "requestTime": 348524.685681
+        },
+        "clientSecurityState": {
+          "initiatorIsSecureContext": true,
+          "initiatorIPAddressSpace": "Loopback",
+          "localNetworkAccessRequestPolicy": "PermissionBlock"
+        },
+        "siteHasCookieInOtherPartition": false
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3564925.3334",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "documentURL": "http://127.0.0.1:47962/web/",
+        "request": {
+          "url": "http://127.0.0.1:47962/api/shop/admin/overview",
+          "method": "GET",
+          "headers": {
+            "sec-ch-ua-platform": "\"Linux\"",
+            "Referer": "http://127.0.0.1:47962/web/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"",
+            "sec-ch-ua-mobile": "?0",
+            "X-Telegram-Init-Data": "<redacted>"
+          },
+          "mixedContentType": "none",
+          "initialPriority": "High",
+          "referrerPolicy": "strict-origin-when-cross-origin",
+          "isSameSite": true
+        },
+        "timestamp": 348524.685209,
+        "wallTime": 1797293501.965171,
+        "initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "api",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 17137,
+                "columnNumber": 25
+              },
+              {
+                "functionName": "loadShopAdminOverview",
+                "scriptId": "21",
+                "url": "http://127.0.0.1:47962/web/app.js?v=2.58.350",
+                "lineNumber": 39969,
+                "columnNumber": 32
+              },
+              {
+                "functionName": "onClick",
+                "scriptId": "23",
+                "url": "",
+                "lineNumber": 28306,
+                "columnNumber": 88
+              },
+              {
+                "functionName": "tD",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:47962/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 21610
+              },
+              {
+                "functionName": "tV",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:47962/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 4,
+                "columnNumber": 21678
+              },
+              {
+                "functionName": "l",
+                "scriptId": "5",
+                "url": "http://127.0.0.1:47962/static/vendor/vue.global.prod.min.js",
+                "lineNumber": 6,
+                "columnNumber": 43833
+              }
+            ]
+          }
+        },
+        "redirectHasExtraInfo": false,
+        "type": "Fetch",
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA",
+        "hasUserGesture": true
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceivedExtraInfo",
+      "params": {
+        "requestId": "3564925.3334",
+        "blockedCookies": [],
+        "headers": {
+          "content-length": "60642",
+          "content-type": "application/json",
+          "date": "Tue, 15 Dec 2026 00:11:41 GMT",
+          "server": "uvicorn"
+        },
+        "resourceIPAddressSpace": "Loopback",
+        "statusCode": 200,
+        "headersText": "HTTP/1.1 200 OK\r\ndate: Tue, 15 Dec 2026 00:11:41 GMT\r\nserver: uvicorn\r\ncontent-length: 60642\r\ncontent-type: application/json\r\n\r\n",
+        "cookiePartitionKey": {
+          "topLevelSite": "http://127.0.0.1",
+          "hasCrossSiteAncestor": false
+        },
+        "cookiePartitionKeyOpaque": false,
+        "exemptedCookies": []
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.responseReceived",
+      "params": {
+        "requestId": "3564925.3334",
+        "loaderId": "ABC79D5B865E604F4DE5682E33CADB35",
+        "timestamp": 348524.740084,
+        "type": "Fetch",
+        "response": {
+          "url": "http://127.0.0.1:47962/api/shop/admin/overview",
+          "status": 200,
+          "statusText": "OK",
+          "headers": {
+            "content-length": "60642",
+            "date": "Tue, 15 Dec 2026 00:11:41 GMT",
+            "content-type": "application/json",
+            "server": "uvicorn"
+          },
+          "mimeType": "application/json",
+          "charset": "",
+          "connectionReused": true,
+          "connectionId": 39305,
+          "remoteIPAddress": "127.0.0.1",
+          "remotePort": 47962,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "fromPrefetchCache": false,
+          "encodedDataLength": 128,
+          "timing": {
+            "requestTime": 348524.685681,
+            "proxyStart": -1,
+            "proxyEnd": -1,
+            "dnsStart": -1,
+            "dnsEnd": -1,
+            "connectStart": -1,
+            "connectEnd": -1,
+            "sslStart": -1,
+            "sslEnd": -1,
+            "workerStart": -1,
+            "workerReady": -1,
+            "workerFetchStart": -1,
+            "workerRespondWithSettled": -1,
+            "sendStart": 0.198,
+            "sendEnd": 0.235,
+            "pushStart": 0,
+            "pushEnd": 0,
+            "receiveHeadersStart": 5.142,
+            "receiveHeadersEnd": 5.209
+          },
+          "responseTime": 1797293501970.734,
+          "protocol": "http/1.1",
+          "alternateProtocolUsage": "unspecifiedReason",
+          "securityState": "secure"
+        },
+        "hasExtraInfo": true,
+        "frameId": "5A68CBB31CDC4AB75BF025DED8409DAA"
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.dataReceived",
+      "params": {
+        "requestId": "3564925.3334",
+        "timestamp": 348524.740322,
+        "dataLength": 60642,
+        "encodedDataLength": 60642
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    },
+    {
+      "method": "Network.loadingFinished",
+      "params": {
+        "requestId": "3564925.3334",
+        "timestamp": 348524.691278,
+        "encodedDataLength": 60770
+      },
+      "session_id": "0B11AA0503ED37CC69BB8EC91F3273C9"
+    }
+  ],
+  "identity_ids": {
+    "chat_id": -1005778012842,
+    "owner_id": 5885953495,
+    "member_id": 7002,
+    "target_id": 5005
+  }
+}

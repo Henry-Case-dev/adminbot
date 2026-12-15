@@ -1,0 +1,10 @@
+{
+  "checks": 29,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T00:05:00.112+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T000500Z-epic-lp-350-combined-moderation-media-subset-own-960d7d",
+  "scenario": "epic-lp-350-combined-moderation-media-subset-owner",
+  "verdict": "PASS"
+}

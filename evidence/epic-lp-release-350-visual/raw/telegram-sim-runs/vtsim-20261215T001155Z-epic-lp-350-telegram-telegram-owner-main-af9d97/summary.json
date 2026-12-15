@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T00:11:55.703+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T001155Z-epic-lp-350-telegram-telegram-owner-main-af9d97",
+  "scenario": "epic-lp-350-telegram-telegram-owner-main",
+  "verdict": "PASS"
+}

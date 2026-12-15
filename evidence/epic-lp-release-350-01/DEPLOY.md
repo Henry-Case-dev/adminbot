@@ -9,7 +9,7 @@ runbook pattern.
 |---|---|
 | Target | `192.255.209.205` `/var/www/admin_bot`, systemd unit `admin_bot` |
 | Release branch | `release/2.58.350-lp-fixes` |
-| Code candidate | `8046e01ad2f570649790e4c6afbca259930318` (tree `4fb3ff72…`) |
+| Code candidate | `8046e01ad2fad570649790e4c6afbca259930318` (tree `4fb3ff72…`) |
 | Release candidate | branch HEAD after evidence commit (exact SHA in handoff / remote ref) |
 | Version | `2.58.350` (`.deploy/release.json`) |
 | Current deployed / rollback | `f7d736db28d86c7819b1df214b92addfd7b709f7` (2.58.349, tree `154e945c…`) |

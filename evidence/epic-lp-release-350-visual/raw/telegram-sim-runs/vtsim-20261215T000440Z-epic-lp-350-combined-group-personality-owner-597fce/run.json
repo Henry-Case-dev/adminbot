@@ -1,0 +1,21 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "8046e01ad2fad570649790e4c6afbca259930318",
+    "release_candidate": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "owner plain description in populated group continues the open personality checkout exactly once; content confirm; tariff/preview with real 500 and «Для вас бесплатно · 0 ⭐»; owner-free order result",
+  "run_id": "vtsim-20261215T000440Z-epic-lp-350-combined-group-personality-owner-597fce",
+  "scenario": "epic-lp-350-combined-group-personality-owner",
+  "seed": 350,
+  "started_at": "2026-12-15T00:04:40.880+00:00",
+  "version": {
+    "commit": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/EPIC-LP-RELEASE-350-VISUAL"
+  }
+}

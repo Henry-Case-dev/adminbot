@@ -1,0 +1,11 @@
+# Non-blocking evidence typo fix in evidence/epic-lp-release-350-01/**
+# Wrong (38 chars): 8046e01ad2f570649790e4c6afbca259930318
+# Right (40 chars): 8046e01ad2fad570649790e4c6afbca259930318 (git rev-parse verifies tree 4fb3ff7243f0623f17539c45dd32cf70ed1d3d28)
+files_changed:
+  evidence/epic-lp-release-350-01/DEPLOY.md
+  evidence/epic-lp-release-350-01/TESTS.md
+  evidence/epic-lp-release-350-01/IDENTITY.md
+  evidence/epic-lp-release-350-01/README.md
+manifests_updated: evidence/epic-lp-release-350-01/SHA256SUMS (4 hash lines only)
+factual_results_and_logs_unchanged: true
+verification: cd evidence/epic-lp-release-350-01 && sha256sum -c SHA256SUMS

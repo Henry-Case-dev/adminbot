@@ -1,0 +1,10 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T00:04:54.830+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T000454Z-epic-lp-350-combined-group-expiry-12acd9",
+  "scenario": "epic-lp-350-combined-group-expiry",
+  "verdict": "PASS"
+}
