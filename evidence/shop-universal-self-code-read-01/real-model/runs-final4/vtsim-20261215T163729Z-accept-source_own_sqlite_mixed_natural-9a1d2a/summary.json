@@ -1,0 +1,10 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T16:37:48.199+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T163729Z-accept-source_own_sqlite_mixed_natural-9a1d2a",
+  "scenario": "accept-source_own_sqlite_mixed_natural",
+  "verdict": "PASS"
+}

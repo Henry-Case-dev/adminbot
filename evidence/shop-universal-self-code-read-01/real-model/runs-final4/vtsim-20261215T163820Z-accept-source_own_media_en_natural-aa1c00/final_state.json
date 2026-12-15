@@ -1,0 +1,160 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Ирина, если по коду: вложения не сваливаются в кучу, а живут в отдельном каталоге media_artifacts под управляемым артефактным стором. У каждой штуки свой id вида med_<sha256 от чата, типа и содержимого>, рядом в сайдкаре лежит мета - имя, mime, размер, sha256, chat_id. Байты пишутся атомарно через временный файл и replace, чтобы не поймать обрезанный огрызок.\n\nХранится не только файл: для телеграмных вложений в мету кладут долгоживущий file_id и file_unique_id, но в промпты и логи их не суют. Если байты ещё не скачаны, сайдкар живёт как ссылка, а hydrate_telegram_reference потом вытягивает содержимое через стриминговый media_download и кладёт под тем же asset_id.\n\nОтправка идёт через media_send: send_media по пути и send_media_asset по байтам или пути, тип угадывается по mime, если не задан явно. А перед этим media_references резолвит, что именно слать - текущее вложение, реплай, событие или сохранённый артефакт, и при неоднозначности честно падает с ambiguous_media_reference, а не хватает случайный файл.\n\nЧистка тоже есть: prune_artifacts удаляет невостребованные хвосты, но защищает всё, на что висят активные ссылки - и файловые маркеры, и ar1-токены в живых строках БД со сверкой чата и срока"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797352700
+}

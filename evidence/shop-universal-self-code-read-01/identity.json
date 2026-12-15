@@ -1,12 +1,13 @@
 {
   "task": "SHOP-UNIVERSAL-SELF-CODE-READ-01",
   "role": "Builder",
+  "followup": "review needs-fixes B1/B2 applied; refreshed evidence",
   "branch": "fix/universal-self-code-read-2026-12-15",
   "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
   "base_tree": "9f0ac6fd57f99c67fc2a7a1ed56797862556c6d4",
   "product_candidate": {
-    "commit": "2107257d4e316450a96175d2ac20fb11dbc8313e",
-    "tree": "9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1",
+    "commit": "f953ffcbe008258bd639eff571acd6a76c7ac1d5",
+    "tree": "da79449482708713f7b66655348c429f2b4e1473",
     "runtime_paths_diff_vs_model_candidate": [],
     "changed_runtime_paths": [
       "services/capability_registry.py",
@@ -27,24 +28,29 @@
     "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
   },
   "file_sha256": {
+    "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py": "0c102037c25197c82eae0873a86b50b96e2377b81f1f40630e746435d9aca67d",
     "services/capability_registry.py": "42b35bae795475cb2def3c00ed1184e52cb46548b39399edc44abfc4a0b327e6",
     "services/chat_prompts.py": "621efcc2d9c15f5b1ce171da0e3aa4374b0b836e3602277cc99e5c72b41fd8af",
     "services/direct_execution.py": "805ee6dcedc5afef519b0b8ff8b409dc29ab900be0017c15b78f4fc3c81e98f8",
     "services/direct_l1.py": "399b46cdbcb26f734758fc839ec5e6e0ef1b15429663ffdeaedcf63fff9d85c8",
-    "services/source_reader.py": "936923a69e7bc51081301c62711569e021de630e094e4d317374fa3fc05979f5",
-    "services/tool_router.py": "fa23fcec8b583e06be9f5c54cba1457598c38e7af2408ace42205e3e6b209ece",
+    "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+    "services/tool_router.py": "80bcabf129e20c3923c75bb98f92b8b49b79f05a43d627816e81c58a41bedd7e",
     "services/tool_schemas.py": "13776ae269663a1b239a1adb9bd09eb2b5a23ab8099cfc88cfe0bc59f1a6709c",
-    "tests/test_shop_universal_self_code_read_01.py": "6d1dc7a48bd6acd648ebc68eeb04bec240ce20b57d075e777022c65e5ab9b149",
-    "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py": "8a3c12e8f0aac4b87f37c763ec7b22def32dd7987fb536185dfeea2432440087"
+    "tests/test_shop_universal_self_code_read_01.py": "7489372c417de64520c937ab88166e6e8e79d744b74b315c87d29bf3df6627e2"
   },
+  "main_run_candidate_hash_mismatches": [],
   "checks": {
     "targeted_pytest": {
-      "result": "684 passed, 2 warnings",
+      "result": "692 passed, 2 warnings",
       "log": "checks/pytest-targeted-final.log"
     },
     "compileall": {
       "result": "rc=0",
       "log": "checks/compileall-status.txt"
+    },
+    "prompt_audit": {
+      "pin": "398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside",
+      "result": "PASS (unchanged)"
     },
     "known_base_identical_failures": {
       "candidate_failed": 14,
@@ -52,27 +58,52 @@
       "log_base": "checks/pytest-known-base-failures-base.log",
       "log_candidate": "checks/pytest-known-base-failures-candidate.log"
     },
+    "lock_timeout_base_identical": {
+      "candidate_failed": 1,
+      "base_failed": 1,
+      "log_base": "checks/pytest-lock-timeout-base.log",
+      "log_candidate": "checks/pytest-lock-timeout-candidate.log"
+    },
     "real_model_final": {
-      "result": "6/6 PASS",
-      "json": "real-model/main-run.json",
-      "commit": "2107257d4e316450a96175d2ac20fb11dbc8313e",
-      "tree": "9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1"
+      "candidate_commit": "f953ffcbe008258bd639eff571acd6a76c7ac1d5",
+      "candidate_tree": "da79449482708713f7b66655348c429f2b4e1473",
+      "main_run": {
+        "result": "6/7 PASS",
+        "json": "real-model/main-run.json",
+        "failure": "source_own_moderation_en_natural: tool read ok, answer empty (stochastic)"
+      },
+      "retry_moderation": {
+        "result": "1/1 PASS",
+        "json": "real-model/retry-moderation.json"
+      },
+      "composition": "7/7 PASS on exact candidate",
+      "mixed_query_case": "source_own_sqlite_mixed_natural PASS: probes=['SQLite'], terms include sqlite/sqlite3/database, path services/database.py"
     },
     "real_model_attempts": {
-      "out-f1-f760f3bde.json": "0/1 fail (early F1 attempt; prompt-text file selection/oracle)",
-      "out-f1b-9b204c029.json": "1/1 pass (intermediate model-first adaptive attempt)",
-      "out-f1c-04dcd7428.json": "0/1 fail (oracle too narrow before widening to actual source identifiers)",
-      "out-main2-04dcd7428.json": "3/6 (English prompts lacked @mention; external coords not yet carried)",
-      "out-retry3-04dcd7428.json": "2/3 (moderation/media pass after @mention; external still failed before coords fix)",
-      "main-aborted.log": "aborted model-first exploratory run (32 tool calls -> token overflow; retained, no JSON)"
+      "real-model/attempts/out-main-2107257d4.json": "previous candidate run 6/6, preserved",
+      "real-model/attempts/out-f1-f760f3bde.json": "early F1 fail (pre-final) — preserved",
+      "real-model/attempts/out-f1b-9b204c029.json": "intermediate model-first pass — preserved",
+      "real-model/attempts/out-f1c-04dcd7428.json": "intermediate oracle failure — preserved",
+      "real-model/attempts/out-main2-04dcd7428.json": "intermediate 3/6 failures (trigger wording/external coords) — preserved",
+      "real-model/attempts/out-retry3-04dcd7428.json": "intermediate 2/3 (external fail before coords) — preserved",
+      "real-model/attempts/out-final2-35e3eed47.json": "needs-fixes candidate 5/7 (named-symbol lexical over-split; GitHub 403 rate-limit external) — preserved",
+      "real-model/attempts/out-final3-f953ffcbe.json": "final candidate 6/7 (external GitHub 403 rate-limit) — preserved",
+      "real-model/attempts/out-ext-retry4-f953ffcbe.json": "external provider-limit retry fail — preserved",
+      "real-model/logs/main-aborted.log": "aborted earlier exploratory loop run — preserved"
     }
   },
   "environment": {
-    "real_model": "isolated sparse clone of exact candidate on VPS under /tmp/opencode, read-only product env, temp SQLite/runtime, virtual Telegram simulator; production not modified",
-    "secrets": "not printed/stored in evidence; credential scan matches=0"
+    "real_model": "isolated sparse clone of exact candidate under /tmp/opencode on VPS, read-only product env, temp SQLite/runtime, virtual Telegram simulator; production not modified",
+    "sparse_checkout": "includes tests/ so test file hash is captured and matches identity",
+    "secrets": "not printed/stored in evidence; credential scan matches=0",
+    "raw_prompts": "RecordingLLM harness stores response content/meta and tool calls; raw LLM request messages are not captured (unchanged harness)"
+  },
+  "reference": {
+    "original_f1_evidence": "evidence/shop-universal-self-code-read-01/reference/shop-universal-accept-01-f1-excerpt.json and -readme-excerpt.md; source branch evidence/shop-universal-accept-01 commit 72e6812b48dfff98608e18bf0f0bfbeab3000885"
   },
   "gaps": [
-    "Live Telegram client check not applicable to this deterministic/real-model source-read fix; no deploy/version/workflow/AGENTS edits.",
-    "Known unrelated base-identical pytest failures remain unchanged (14 nodes in direct_l1_l1d_contract/smart_corrective_input + direct_chat lock timeout; reproduced on base)."
+    "Live Telegram client check not applicable/not performed; no deploy/version/workflow/AGENTS edits.",
+    "Known unrelated base-identical pytest failures remain unchanged (14 nodes in direct_l1_l1d_contract/smart_corrective_input + direct_chat lock timeout; reproduced on base).",
+    "GitHub external regression is subject to shared egress unauth API rate limits; failures preserved, successful retry on exact candidate recorded."
   ]
 }

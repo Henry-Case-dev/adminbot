@@ -1,0 +1,13 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [
+    "source_own_moderation_en_natural:answer_names_real_own_source_symbol",
+    "source_own_moderation_en_natural:answer_substantive"
+  ],
+  "finished_at": "2026-12-15T16:38:20.533+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T163804Z-accept-source_own_moderation_en_natural-2fd514",
+  "scenario": "accept-source_own_moderation_en_natural",
+  "verdict": "FAIL"
+}

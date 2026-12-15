@@ -255,6 +255,10 @@ def _binding() -> dict[str, Any]:
     hashes = {}
     for rel in _MODULE_PATHS:
         path = root / rel
+        if rel == "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py":
+            script_path = Path(__file__).resolve()
+            if script_path.is_file():
+                path = script_path
         if path.exists():
             hashes[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
     return {
@@ -2235,6 +2239,9 @@ def _source_own_case(phrase: str, *, topic: str, forbidden_answer=()):
             elif topic == "media":
                 hit = any(word in path or word in text or word in snippet
                           for word in ("media", "attachment", "download"))
+            elif topic == "sqlite":
+                hit = any(word in path or word in text or word in snippet
+                          for word in ("sqlite", "database"))
             else:
                 hit = True
             if hit:
@@ -2307,6 +2314,14 @@ async def case_source_own_media_en_natural(
         semantic, router, fake_pg, result, run_log)
 
 
+async def case_source_own_sqlite_mixed_natural(
+        semantic, router, fake_pg, result, run_log):
+    await _source_own_case(
+        "Бот, посмотри в своём коде: как устроена работа с SQLite?",
+        topic="sqlite")(
+        semantic, router, fake_pg, result, run_log)
+
+
 async def case_source_named_symbol_regression(
         semantic, router, fake_pg, result, run_log):
     await _source_own_case(
@@ -2336,7 +2351,8 @@ async def case_source_external_repo_regression(
     turn = await _new_turn(
         semantic, router, result, MEMBER,
         "Бот, посмотри исходный код в чужом репозитории aiogram/aiogram "
-        "— файл aiogram/fsm/storage/memory.py — и коротко объясни, что "
+        "— файл aiogram/fsm/storage/memory.py, коммит "
+        "5071b9ba0c982d369ef000334b7c51434c8475b6 — и коротко объясни, что "
         "делает MemoryStorage",
         run_log=run_log)
     calls = [c for c in turn.get("tools") or []
@@ -2401,6 +2417,11 @@ CASES.update({
         "run": case_source_own_media_en_natural,
         "expected": "English natural own-code media question reads own source "
                     "and answers from real symbols",
+    },
+    "source_own_sqlite_mixed_natural": {
+        "run": case_source_own_sqlite_mixed_natural,
+        "expected": "mixed uppercase literal SQLite + natural query and "
+                    "L1 search_terms find own sqlite/database code",
     },
     "source_named_symbol_regression": {
         "run": case_source_named_symbol_regression,

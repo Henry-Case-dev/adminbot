@@ -1,0 +1,358 @@
+{
+  "out-case6.json": {
+    "candidate": {
+      "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+      "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+      "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+      "product_code_version": "2.58.350",
+      "file_sha256": {
+        "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+        "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+        "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+        "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+        "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+        "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+        "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+        "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+        "services/shop_moderation_intake.py": "8fa66ca5ae5dee99013132d430b4c955cef48ca0ed3889cdf7df77281e912449",
+        "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+        "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+        "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+        "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+        "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+        "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+        "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+        "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+        "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+        "evidence/shop-universal-accept-01/scripts/run_model_acceptance.py": "7b921082815d9eedb107736a1984cb14798432c7247100bdd023778d3a5d48d8"
+      }
+    },
+    "cases": [
+      {
+        "name": "tools_analytics_summary_source",
+        "verdict": "FAIL",
+        "turns": [
+          {
+            "phrase": "Бот, посчитай, сколько сообщений в истории чата содержат слово «кот»",
+            "tools": [
+              {
+                "tool": "execute_web_search",
+                "arguments": {
+                  "query": "бот посчитай сколько сообщений истории чата содержат слово кот"
+                },
+                "status": null,
+                "reason": null,
+                "repo": null,
+                "path": null
+              },
+              {
+                "tool": "get_chat_analytics",
+                "arguments": {
+                  "phrase": "кот",
+                  "terms": [
+                    "кот"
+                  ],
+                  "metric": "messages",
+                  "match_mode": "token",
+                  "time_range": "all"
+                },
+                "status": "ok",
+                "reason": null,
+                "repo": null,
+                "path": null
+              }
+            ],
+            "bot_messages": [
+              "3 сообщения"
+            ]
+          },
+          {
+            "phrase": "Бот, подведи краткий итог сообщений чата за последние сутки, публиковать не нужно",
+            "tools": [
+              {
+                "tool": "summarize_chat",
+                "arguments": {
+                  "hours": 24
+                },
+                "status": "ok",
+                "reason": null,
+                "repo": null,
+                "path": null
+              }
+            ],
+            "bot_messages": [
+              "Вот краткий итог переписки за последние сутки (8 сообщений), без публикации:\n\n**Главное по делу**\n- Ирина напомнила про вчерашние разговоры о релизе и новых медиафайлах.\n- Олег объявил, что релиз назначен на пятницу.\n- Алексей проверил релиз и отчитался, что всё работает.\n- Ирина подвела черту: встречаемся после обеда. Олег предложил после релиза обсудить кота и планы.\n\n**Фон и настроение**\n- Лёха дважды вклинился с котами: один уснул на клавиатуре, второй пришёл на кухню. Коты мирно конкурировали с релизными сроками и явно задали тон разговору.\n\nИтог одной фразой: сроки озвучены, проверка пройдена, встреча назначена — а главной темой всё равно остался кот.\n\n*Сводка составлена в режиме предпросмотра и пока нигде не опубликована.*"
+            ]
+          },
+          {
+            "phrase": "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи",
+            "tools": [
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "read",
+                  "query": "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи"
+                },
+                "status": "not_found",
+                "reason": "no_content_match",
+                "repo": "Henry-Case-dev/adminbot",
+                "path": ""
+              }
+            ],
+            "bot_messages": [
+              "Код посмотрел, но он, сука, пустой по этой части - поиск по репо Henry-Case-dev/adminbot ничего не нашёл, ни одного файла с памятью. Так что расскажу как оно работает по факту, без исходников.\n\nПамять у меня двухслойная. Первый - короткая: текущее окно чата, где видно последние реплики, кто что сказал и к чему это было. Второй - долгая: заметки и конспекты, которые подтягиваются в контекст, когда тема всплывает снова. Есть ещё карта имён, чтобы не путать людей, если кто-то ник сменил.\n\nТолько вот честно: раз код не прочитался, детали конкретных функций и структур я тебе не назову. Это не архитектура из исходников, а общее описание того, как оно себя ведёт"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "out-case7.json": {
+    "candidate": {
+      "commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+      "base_commit": "41ba8bf45505bf72ac6a542a345acabc47e50c5d",
+      "tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+      "product_code_version": "2.58.350",
+      "file_sha256": {
+        "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+        "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+        "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+        "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+        "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+        "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+        "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+        "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+        "services/shop_moderation_intake.py": "8fa66ca5ae5dee99013132d430b4c955cef48ca0ed3889cdf7df77281e912449",
+        "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+        "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+        "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+        "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+        "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+        "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+        "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+        "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+        "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+        "evidence/shop-universal-accept-01/scripts/run_model_acceptance.py": "19e378ef0fdf07969df7b3ae18c16a7013c3a5f5fba076e8d6b83806ca5a4ffd"
+      }
+    },
+    "cases": [
+      {
+        "name": "tools_analytics_summary_source",
+        "verdict": "FAIL",
+        "turns": [
+          {
+            "phrase": "Бот, посчитай, сколько сообщений в истории чата содержат слово «кот»",
+            "tools": [
+              {
+                "tool": "execute_web_search",
+                "arguments": {
+                  "query": "бот посчитай сколько сообщений истории чата содержат слово кот"
+                },
+                "status": null,
+                "reason": null,
+                "repo": null,
+                "path": null
+              },
+              {
+                "tool": "get_chat_analytics",
+                "arguments": {
+                  "phrase": "кот",
+                  "terms": [
+                    "кот"
+                  ],
+                  "metric": "messages",
+                  "match_mode": "token",
+                  "time_range": "all",
+                  "sender": "any",
+                  "quote_forward": "include"
+                },
+                "status": "ok",
+                "reason": null,
+                "repo": null,
+                "path": null
+              }
+            ],
+            "bot_messages": [
+              "Три сообщения со словом кот, посчитано точным токеном по всему чату, полнота полная. От Лёхи два, от тебя одно - оба его кота и твоя фраза про главные темы дня"
+            ]
+          },
+          {
+            "phrase": "Бот, подведи краткий итог сообщений чата за последние сутки, публиковать не нужно",
+            "tools": [
+              {
+                "tool": "execute_web_search",
+                "arguments": {
+                  "query": "бот подведи краткий итог сообщений чата сутки публиковать нужно"
+                },
+                "status": null,
+                "reason": null,
+                "repo": null,
+                "path": null
+              },
+              {
+                "tool": "get_recent_history",
+                "arguments": {
+                  "query": "Бот, подведи краткий итог сообщений чата за последние сутки, публиковать не нужно"
+                },
+                "status": null,
+                "reason": null,
+                "repo": null,
+                "path": null
+              },
+              {
+                "tool": "summarize_chat",
+                "arguments": {
+                  "hours": 24
+                },
+                "status": "error",
+                "reason": "TEST_L2_INVALID",
+                "repo": null,
+                "path": null
+              }
+            ],
+            "bot_messages": [
+              "За сутки в чате 8 сообщений, и половина из них про котов: у Лёхи один уснул на клавиатуре, потом второй припёрся на кухню. Остальное - релиз: Олег назначил его на пятницу, Алексей проверил и сказал, что всё работает, Ирина подвела черту, что кот и релиз - главные темы дня, и договорились встретиться после обеда. Планы и кота Олег предложил обсудить уже после релиза"
+            ]
+          },
+          {
+            "phrase": "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи",
+            "tools": [
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "read",
+                  "query": "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи"
+                },
+                "status": "error",
+                "reason": "no_relevant_results",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "discover",
+                  "query": "Telegram bot memory storage module",
+                  "language": "python"
+                },
+                "status": "error",
+                "reason": "no_relevant_results",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "discover",
+                  "query": "memory management module bot handlers storage context",
+                  "language": "python"
+                },
+                "status": "error",
+                "reason": "no_relevant_results",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "discover",
+                  "query": "aiogram telegram bot",
+                  "language": "python"
+                },
+                "status": "ambiguous",
+                "reason": "ambiguous_identity",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "locate",
+                  "repo": "aiogram/aiogram",
+                  "query": "memory storage FSM context storage",
+                  "language": "python"
+                },
+                "status": "ok",
+                "reason": "rate_limit",
+                "repo": "aiogram/aiogram",
+                "path": "aiogram/client/bot.py"
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "locate",
+                  "repo": "aiogram/aiogram",
+                  "query": "MemoryStorage FSM storage",
+                  "language": "python"
+                },
+                "status": "error",
+                "reason": "rate_limit",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "read",
+                  "repo": "aiogram/aiogram",
+                  "path": "aiogram/fsm/storage/memory.py",
+                  "follow": true
+                },
+                "status": "error",
+                "reason": "rate_limit",
+                "repo": "",
+                "path": ""
+              },
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "read",
+                  "repo": "aiogram/aiogram",
+                  "ref": "5071b9ba0c982d369ef000334b7c51434c8475b6",
+                  "path": "aiogram/fsm/storage/memory.py",
+                  "follow": true
+                },
+                "status": "ok",
+                "reason": null,
+                "repo": "aiogram/aiogram",
+                "path": "aiogram/fsm/storage/memory.py"
+              }
+            ],
+            "bot_messages": [
+              "Посмотрел в aiogram, там всё до смешного просто. Память - это FSM-хранилище: словарь, где ключ собирается из чата, юзера и треда, а значение - запись с полем state и полем data. Состояние и данные лежат рядом, читаются и пишутся через get_state/set_state и get_data/set_data, а get_value просто копирует значение по ключу из словаря.\n\nПо умолчанию диспетчер подставляет MemoryStorage - обычный dict в оперативке. В докстринге прямым текстом: для прода не годится, при рестарте всё нахуй теряется. Хочешь живучее - есть Redis, Mongo, pymongo, подключаются как BaseStorage. Плюс SimpleEventIsolation с asyncio.Lock на ключ, чтобы события по одному юзеру не толкались лбами.\n\nНо это память про состояния диалога на уровне библиотеки, а не про то, как конкретно мой бот помнит историю чата - исходники самого бота я не нашёл, там поиск отвалился"
+            ]
+          },
+          {
+            "phrase": "Бот, посмотри в своём коде функцию save_smart_message и коротко объясни, что она делает",
+            "tools": [
+              {
+                "tool": "read_source_code",
+                "arguments": {
+                  "operation": "read",
+                  "query": "Бот, посмотри в своём коде функцию save_smart_message и коротко объясни, что она делает"
+                },
+                "status": "ok",
+                "reason": null,
+                "repo": "Henry-Case-dev/adminbot",
+                "path": "services/database.py"
+              }
+            ],
+            "bot_messages": [
+              "Функция вставляет сообщение чата в таблицу smart_messages: user_id, chat_id, текст, reply_to_id, timestamp, тип медиа, имя автора, флаги пересылки и кучу необязательных полей вроде origin-блока, thread_id, media_group_id и метаданных цитаты. Потом, если текст есть, дублирует его в FTS-индекс smart_messages_fts для полнотекстового поиска, дёргает touch_user_meta для обновления счётчика сообщений юзера (fail-open, сбой не роняет сохранение), коммитит и возвращает id новой строки. По сути это низкоуровневая запись сырья в базу, на ней потом висят поиск и контекст"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "source_branch": "evidence/shop-universal-accept-01",
+    "source_commit": "72e6812b48dfff98608e18bf0f0bfbeab3000885",
+    "source_paths": [
+      "evidence/shop-universal-accept-01/README.md",
+      "evidence/shop-universal-accept-01/real-model/attempts/out-case6.json",
+      "evidence/shop-universal-accept-01/real-model/attempts/out-case7.json"
+    ],
+    "note": "minimal F1 excerpts only; full originals remain on source branch"
+  }
+}

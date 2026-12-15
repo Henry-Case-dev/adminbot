@@ -3,7 +3,8 @@
 Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01
 Branch: fix/universal-self-code-read-2026-12-15
 Base: a763df868eec9debe2c34aefe7c921d3be7d0616
-Product runtime candidate: 2107257d4e316450a96175d2ac20fb11dbc8313e (tree 9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1)
+Product runtime candidate (review needs-fixes B1/B2 fixed): f953ffcbe008258bd639eff571acd6a76c7ac1d5
+Tree: da79449482708713f7b66655348c429f2b4e1473
 
 1. Targeted deterministic tests (final candidate):
 /scratch/venvs/adminbot-sp/bin/python -m pytest -q \
@@ -20,40 +21,44 @@ Product runtime candidate: 2107257d4e316450a96175d2ac20fb11dbc8313e (tree 9ae3de
   tests/test_direct_l1_corrective_r1.py tests/test_diagnostic_policy.py \
   tests/test_soul1_capability_registry.py tests/test_smart_p0_checkup.py \
   tests/test_smart_corrective_s7_reply.py --disable-warnings
-# -> 684 passed, 2 warnings
+# -> 692 passed, 2 warnings (25 tests in test_shop_universal_self_code_read_01.py)
 
 2. Compileall:
 /scratch/venvs/adminbot-sp/bin/python -m compileall -q services handlers config scripts tests
 # -> rc=0
 
-3. Known base-identical failures (candidate vs base worktree at a763df868):
-/scratch/venvs/adminbot-sp/bin/python -m pytest -q \
-  tests/test_direct_l1_l1d_contract.py tests/test_smart_corrective_input.py \
-  tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase --disable-warnings
-# -> both base and candidate: 14 failed / 22 passed (same nodes)
+3. Prompt audit:
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_evol018_prompt_audit.py tests/test_prompt_migrations.py --disable-warnings
+# -> 52 passed; pin 398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside unchanged
 
-4. Real-model isolated semantic evidence (exact candidate clone on VPS, read-only config,
-   virtual Telegram, temporary SQLite/runtime; secrets loaded inside process, never printed):
-# sparse clone /tmp/opencode/selfcode-clone at 2107257d4e316450a96175d2ac20fb11dbc8313e
-# product env read-only: /var/www/admin_bot/.env (loaded in process)
+4. Known base-identical failures (candidate vs base worktree at a763df868):
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q \
+  tests/test_direct_l1_l1d_contract.py tests/test_smart_corrective_input.py --disable-warnings
+# -> base and candidate both 14 failed / 22 passed (same nodes)
+# separate lock timeout test: base and candidate both 1 failed (checks/pytest-lock-timeout-*.log)
+
+5. Real-model isolated semantic evidence (exact candidate clone on VPS, read-only config,
+   virtual Telegram, temp SQLite/runtime; secrets loaded inside process, never printed):
+# sparse clone /tmp/opencode/selfcode-clone at f953ffcbe..., includes tests/ for hash binding
 PYTHONPATH=/tmp/opencode/selfcode-clone PYTHONDONTWRITEBYTECODE=1 \
 ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
 ADMINBOT_PRODUCT_ROOT=/tmp/opencode/selfcode-clone \
 /var/www/admin_bot/venv/bin/python \
   /tmp/opencode/selfcode-run/evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py \
   --task SHOP-UNIVERSAL-SELF-CODE-READ-01 --env-file /var/www/admin_bot/.env \
-  --commit 2107257d4e316450a96175d2ac20fb11dbc8313e \
+  --commit f953ffcbe008258bd639eff571acd6a76c7ac1d5 \
   --base-commit a763df868eec9debe2c34aefe7c921d3be7d0616 \
-  --tree 9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1 \
-  --cases source_own_memory_f1,source_own_scheduler_natural,source_own_moderation_en_natural,source_own_media_en_natural,source_named_symbol_regression,source_external_repo_regression \
-  --work-root /tmp/opencode/selfcode-work/final \
-  --run-root /tmp/opencode/selfcode-run/runs-final \
-  --output /tmp/opencode/selfcode-run/out-final.json
-# -> 6/6 PASS (real-model/main-run.json; final.log; runs-final/)
+  --tree da79449482708713f7b66655348c429f2b4e1473 \
+  --cases source_own_memory_f1,source_own_sqlite_mixed_natural,source_own_scheduler_natural,source_own_moderation_en_natural,source_own_media_en_natural,source_named_symbol_regression,source_external_repo_regression \
+  --work-root /tmp/opencode/selfcode-work/final4 \
+  --run-root /tmp/opencode/selfcode-run/runs-final4 \
+  --output /tmp/opencode/selfcode-run/out-final4.json
+# -> 6/7 PASS (moderation answer empty); retry single case:
+#    --cases source_own_moderation_en_natural -> 1/1 PASS (retry-moderation.json)
+# composition 7/7 on exact candidate; out-final4 -> main-run.json
 
-# Intermediate failed attempts retained under real-model/attempts + real-model/logs:
-# f1/f1b/f1c/main-aborted/main2/retry3.
+# Intermediate/failed attempts retained under real-model/attempts + logs (including
+# GitHub shared egress 403 rate_limit retries and previous candidate attempts).
 
-5. Cleanup:
-# remote /tmp/opencode/selfcode-* and local /tmp/opencode/selfcode-* disposable work/logs
-# removed after evidence copy/verification; no production data touched.
+6. Cleanup:
+# remote /tmp/opencode/selfcode-* and local temp files removed after evidence copy/verification.

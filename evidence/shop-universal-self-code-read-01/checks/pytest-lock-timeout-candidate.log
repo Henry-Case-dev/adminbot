@@ -6,9 +6,9 @@ F                                                                        [100%]
 =================================== FAILURES ===================================
 ____________ TestChatLock.test_lock_wait_timeout_sends_busy_phrase _____________
 
-self = <tests.test_direct_chat.TestChatLock object at 0x733a8a759a60>
+self = <tests.test_direct_chat.TestChatLock object at 0x7b4434d02060>
 fake_time = {'now': 1000.0}
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733a8a75a180>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b4434d02750>
 serial_pool = None
 
     @pytest.mark.asyncio
@@ -37,8 +37,8 @@ serial_pool = None
         await asyncio.sleep(0.2)
 >       assert bot2.send_message.await_count == 1
 E       AssertionError: assert 0 == 1
-E        +  where 0 = <AsyncMock name='mock.send_message' id='126695248165152'>.await_count
-E        +    where <AsyncMock name='mock.send_message' id='126695248165152'> = <AsyncMock id='126695248157616'>.send_message
+E        +  where 0 = <AsyncMock name='mock.send_message' id='135532856065680'>.await_count
+E        +    where <AsyncMock name='mock.send_message' id='135532856065680'> = <AsyncMock id='135532856058192'>.send_message
 
 tests/test_direct_chat.py:1689: AssertionError
 ------------------------------ Captured log call -------------------------------
@@ -184,4 +184,4 @@ Traceback (most recent call last):
 AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
 =========================== short test summary info ============================
 FAILED tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase
-1 failed, 1 warning in 1.91s
+1 failed, 1 warning in 2.03s

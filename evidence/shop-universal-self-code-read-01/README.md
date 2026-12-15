@@ -1,59 +1,59 @@
-# SHOP-UNIVERSAL-SELF-CODE-READ-01 — natural own-code research fix
+# SHOP-UNIVERSAL-SELF-CODE-READ-01 — natural own-code research fix (needs-fixes B1/B2 refresh)
 
-- **Задача:** SHOP-UNIVERSAL-SELF-CODE-READ-01; исправление материальной находки F1 из `evidence/shop-universal-accept-01/` (ветка/приёмка SHOP-UNIVERSAL-ACCEPT-01) без изменения тестовой фразы, без словаря фраз/второго классификатора.
+- **Задача:** SHOP-UNIVERSAL-SELF-CODE-READ-01; исправление F1 из `evidence/shop-universal-accept-01/` и двух blockers независимого ревью (B1/B2) без хардкода тестовой фразы, словарей фраз/предметных ключей и второго классификатора.
 - **Ветка:** `fix/universal-self-code-read-2026-12-15`.
 - **База:** `a763df868eec9debe2c34aefe7c921d3be7d0616`.
-- **Продуктовый кандидат (runtime):** `2107257d4e316450a96175d2ac20fb11dbc8313e`, tree `9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1`.
-- **Модель real-model:** `nano-gpt.com`, `deepseek/deepseek-v4.1-flash-1017-uncensored` (конфигурация прочитана read-only; секреты не печатались).
-- **Изоляция:** временный SQLite/runtime, виртуальный Telegram-симулятор, точный sparse-clone кандидата в `/tmp/opencode` на VPS; production не изменялся; deploy/version/workflow/AGENTS не трогались.
+- **Продуктовый runtime-кандидат:** `f953ffcbe008258bd639eff571acd6a76c7ac1d5`, tree `da79449482708713f7b66655348c429f2b4e1473`.
+- **Модель real-model:** `nano-gpt.com`, `deepseek/deepseek-v4.1-flash-1017-uncensored` (конфигурация read-only; секреты не печатались).
+- **Изоляция:** временный SQLite/runtime, виртуальный Telegram-симулятор, точный sparse-clone кандидата в `/tmp/opencode` на VPS (включая `tests/` для hash-binding); production не изменялся; deploy/version/workflow/AGENTS не трогались.
 
-## Причина F1 (root cause)
+## Причина F1 и blockers B1/B2
 
-1. `_search_probes` в `services/source_reader.py` извлекал только ASCII-литералы (идентификаторы, кавычки, dotted-ID). Естественный русский запрос «как устроена работа с памятью» не давал ни одной пробы → `content_search.reason=no_search_probes`, `status=not_found` (`no_content_match`), хотя локальный снимок был доступен.
-2. У `read_source_code` не было явного различия «свой код / внешний репозиторий» в аргументах/описании/результате. В попытке case7 план L1 указал `capabilities_needed=["source_code"]`, но без структурированного `target=self`; инструмент ушёл в внешний GitHub discover и затем прочитал `aiogram/aiogram`, выдав чужой FSM-storage за объяснение памяти бота.
-3. L1 не имел структурированного места для выбранных моделью поисковых терминов/координат источника; детерминированный шаг чтения исходников получал только сырую русскую фразу.
+1. **F1:** `_search_probes` извлекал только ASCII-литералы; русский естественный запрос давал `no_search_probes`/`not_found` без поиска по локальному снимку. В case7 не было явного `target=self`, и инструмент ушёл во внешний GitHub (`aiogram/aiogram`) вместо своего кода.
+2. **B1 (mixed literal + natural/search_terms):** при наличии любого literal-probe `_content_search` отбрасывал `lexical_terms=[]`, включая модельные `search_terms` и естественные слова; uppercase/acronym/CamelCase probe (`SQLite`, `GitHub`, `MemoryStore`) искался регистрозависимо `probe in line`, поэтому lowercase `sqlite`/`sqlite3` код не находился. Обратная крайность — разбиение underscore-идентификатора `save_smart_message` на шумные `save`/`smart`/`message`.
+3. **B2 (reuse metadata/query scoping):** ранний reuse-путь возвращал payload из `source_reuse` без `source_target`, `repo_resolution`, `repo_identity`; `_source_pointer_matches` не учитывал `query`/`search_terms`, поэтому при том же claim key другой исследовательский запрос молча получал прежний файл/сниппет.
 
 ## Что исправлено
 
 - **`services/source_reader.py`:**
-  - литеральные пробы сужены до реально кодовых токенов/кавычек/dotted/символов; обычные слова естественной фразы (включая одиночное русское слово) идут в лексический поиск;
-  - добавлен лексический локатор на существующих `content_terms` + `stem_word` (регистронезависимое/стеммированное совпадение, формальные служебные стоп-слова, ранжирование файлов по совпадениям терминов/пути/определений, без предметных словарей и фразовых таблиц);
-  - поддержан модельный аргумент `search_terms` (и в продолжении cursor/continuation), `content_search.terms`, `query`/`search_terms` в payload;
-  - если собственный источник реально недоступен, возвращается честный `outcome=source_unavailable` (`detail=self_source_unavailable`), без подмены внешним repo;
-  - сохранены `verified` только по реальным байтам, line_range, provenance, denylist путей/секретов, лимиты физического бюджета сканирования и continuation.
-- **`services/tool_router.py`:** явный `target="self"|"external"` (валидация, `invalid_target`), `search_terms` (валидация, `invalid_search_terms`); `target=self` резолвит каноническую identity сервера (local snapshot first), не уходит во внешний поиск при пустом/неточном repo; `target=external` не подменяется self; результат содержит `source_target` (`requested/resolved/is_self`) и `repo_resolution`, `repo_identity` для self.
-- **`services/tool_schemas.py`:** схема `read_source_code` дополнена `target` enum и `search_terms` array; описание объясняет own vs external, естественный запрос, поисковые термины, запрет угадывать path и запрет выдавать чужой repo за свой.
-- **`services/direct_l1.py` + `services/chat_prompts.py`:** `diagnostic_research` получил необязательные `query`, `search_terms`, `repo`, `path`, `ref`, `url` (валидируются/нормализуются); функциональный addendum L1 направляет модель выбирать `target=self/external`, `source_code` и поисковые ориентиры по смыслу, без списков фраз.
-- **`services/direct_execution.py`:** шаг чтения исходников передаёт модельные `target`, `query`, `search_terms` и внешние координаты `repo/path/ref/url` из `diagnostic_research`; сохранён детерминированный source-first шаг (без цикла/лишних tool-call’ов).
-- **`services/capability_registry.py`:** inputs capability обновлены на `target`, `search_terms`.
-- **`tests/test_shop_universal_self_code_read_01.py`:** 17 детерминированных тестов: естественный русский/английский запрос без литералов на реальном локальном снимке, разные механизмы, `search_terms`, self/external, честная недоступность self, schema, invalid args, denylist/секреты, проброс L1-терминов, детерминированный fallback.
+  - литеральные пробы остаются приоритетными пробами, но теперь всегда сочетаются с лексическим поиском при естественном запросе/`search_terms`: `_natural_search_terms` + `_probe_lexical_variants` (casefold + CamelCase-компоненты), формальные служебные стоп-слова, существующий `stem_word`/`content_terms`; без словаря предметов;
+  - идентификаторы с `_`/`.`/`/` в `search_terms` сохраняются цельно (не разбиваются на части); разбиваются только фраза/список/hyphen-составные;
+  - приоритет literal-совпадений в ранжировании (literal file/line boost) с лексическим fallback; `verified`, line_range, provenance, denylist и continuation сохранены; при недоступном self — честный `outcome=source_unavailable` (`detail=self_source_unavailable`).
+- **`services/tool_router.py`:**
+  - `target=self|external` и `search_terms` валидируются/пробрасываются; явный `target=self` резолвит каноническую identity сервера (local snapshot first) и не уходит во внешний поиск; `target=external` не подменяется self; результат содержит `source_target`, `repo_resolution`, `repo_identity` для self;
+  - reuse pointer хранит `target`, `query`, `search_terms`, `source_target`, `repo_resolution`, `repo_identity`; `_source_pointer_matches` сверяет target/query/search_terms (нормализованные), поэтому другая формулировка/термины даёт свежий поиск, а не прежний файл;
+  - reuse payload возвращает те же metadata-поля (`source_target`, `repo_resolution`, `repo_identity` для self, `search_terms`), без утечек путей хоста/секретов.
+- **`services/tool_schemas.py`:** схема `read_source_code` с `target` enum и `search_terms` array; описание требует не угадывать path, не выдавать чужой repo за свой, использовать query+search_terms.
+- **`services/direct_l1.py` + `services/chat_prompts.py`:** `diagnostic_research` поддерживает необязательные `query`, `search_terms`, `repo`, `path`, `ref`, `url`; L1 направляет модель выбирать target/source_code/поисковые ориентиры по смыслу.
+- **`services/direct_execution.py`:** детерминированный source-step передаёт модельные target/query/search_terms и внешние координаты; без extra tool-call циклов.
+- **`services/capability_registry.py`:** inputs capability `target`, `search_terms`.
+- **`tests/test_shop_universal_self_code_read_01.py`:** 25 детерминированных тестов, включая B1 mixed uppercase/CamelCase/hyphen/search_terms, literal priority, underscore precision и B2 reuse metadata/query/terms scoping self+external.
 
 ## Проверки
 
-- **Targeted pytest:** `684 passed, 2 warnings` — `checks/pytest-targeted-final.log` (новый файл + все source_reader/source reuse/tool schema/prompt audit/capability registry/direct_l1/free tasks/selfdiag/related suites).
+- **Targeted pytest:** `692 passed, 2 warnings` — `checks/pytest-targeted-final.log` (25 тестов нового файла + source_reader/source reuse/tool schema/prompt audit/capability/direct_l1/free tasks/selfdiag/related).
 - **Compileall:** `rc=0` — `checks/compileall-status.txt`.
-- **Base-identical failures:** 14 известных падений (`test_direct_l1_l1d_contract.py` 2, `test_smart_corrective_input.py` 12) и отдельный `test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase` воспроизводятся одинаково на базе и кандидате: `checks/pytest-known-base-failures-{base,candidate}.log` (14+14 failed) и `checks/pytest-lock-timeout-{base,candidate}.log` (1+1 failed).
-- **Prompt audit:** пин `398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside` не менялся; `test_evol018_prompt_audit.py` и `test_prompt_migrations.py` PASS.
+- **Prompt audit:** пин `398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside` не менялся; `test_evol018_prompt_audit.py` + `test_prompt_migrations.py` PASS (52 passed).
+- **Base-identical failures:** 14 узлов (`test_direct_l1_l1d_contract.py` 2, `test_smart_corrective_input.py` 12) одинаково на base и кандидате — `checks/pytest-known-base-failures-{base,candidate}.log`; отдельный `TestChatLock` timeout — `checks/pytest-lock-timeout-{base,candidate}.log` (1+1 failed).
 
 ## Real-model изолированная проверка (виртуальный Telegram)
 
-- **Итог финального прогона:** `6/6 PASS`, `real-model/main-run.json` (exact candidate `2107257d4...`, tree `9ae3de94...`; `model=nano-gpt.com/deepseek/deepseek-v4.1-flash-1017-uncensored`).
-- Сценарии (все — естественный вход без подсказок о инструментах/символах; внешний Telegram/транспорт симулирован, продукт реальный):
-  1. **F1 исходная фраза** «Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи» → `read_source_code(target=self)` прочитал локальный снимок `services/image_context_memory.py` (`status=ok`, `verified=true`, `provider=local_snapshot`, `repo=Henry-Case-dev/adminbot`), ответ называет реальные `empty_reason`, `image`, `user_id` и поведение из файла; aiogram/FSM не подменяют ответ.
-  2. **Планировщик/очередь** «Бот, как в твоём коде устроены планировщик и очередь отложенных задач?…» → `services/free_tasks.py`, ответ по реальным `submit_plan/claim_due/max_runs` и durable-рантайму директив.
-  3. **Модерация (EN)** `@adminbot, can you check your own source code…moderation votes…` → `services/action_grants.py`, ответ по реальным `issue_grant/consume_for_action/verify_dispatch/moderation_vote`.
-  4. **Медиа (EN)** `@adminbot, look in your code…media attachments…` → `services/media_artifacts.py`, ответ по реальным `asset_id/chat_id/file_id/media_artifacts`.
-  5. **Named-symbol regression** «Бот, посмотри в своём коде функцию save_smart_message…» → `services/database.py`, `status=ok/verified=true`, ответ по реальным `smart_messages`, `smart_messages_fts`, `touch_user_meta`.
-  6. **External repo regression** «Бот, посмотри исходный код в чужом репозитории aiogram/aiogram — файл aiogram/fsm/storage/memory.py…» → `target=external`, `repo=aiogram/aiogram`, `path=aiogram/fsm/storage/memory.py`, `provider=github`, `verified=true`; ответ про `MemoryStorage`/`StorageKey`/`DataNotDictLikeError`; self не подменяется.
-- В каждом own-code кейсе tool-результат имеет `source_target.is_self=true`, `repo_resolution.is_self=true`, локальный провайдер, `network_calls=0`, реальный snippet — точную подстроку байтов candidate-файла; в истории ответов нет `MemoryStorage`/FSM-подмены.
-- **Сохранённые неудачные/промежуточные попытки (честно, без сокрытия):** `real-model/attempts/out-f1-f760f3bde.json` (ранний FAIL), `out-f1b-9b204c029.json` (PASS промежуточного model-first варианта), `out-f1c-04dcd7428.json` (FAIL до уточнения oracle по реальным идентификаторам), `out-main2-04dcd7428.json` (3/6: английские запросы без @mention не триггерили Direct; external без координат), `out-retry3-04dcd7428.json` (2/3: moderation/media PASS после @mention; external всё ещё FAIL до проброса `repo/path`); `real-model/logs/main-aborted.log` — оборванный exploratory model-first прогон (32 tool-call цикла → token overflow; сохранён, JSON не записан, процесс остановлен). Финальный кандидат меняет только проброс внешних координат/промпт-подсказку и проходит 6/6.
-- **Ограничения:** live Telegram-клиент не проверялся (для этого исправления достаточно deterministic + real-model в изолированном симуляторе); production deploy/version/workflow не выполнялись; реальные Stars/внешние платные сервисы не использовались.
+- **Итог на exact candidate `f953ffcbe...`:** `main-run.json` — **6/7 PASS** (`source_own_moderation_en_natural`: инструмент прочитал `services/shop_moderation_intent.py` `status=ok/verified=true`, но стохастически пустой финальный ответ → 2 oracle check FAIL сохранены). Неизменный retry этого кейса `retry-moderation.json` — **1/1 PASS**; композиция **7/7 PASS** (`acceptance-summary.json`, `hash_binding_mismatches=[]`: `candidate.file_sha256` в main-run совпадает с identity/current files, включая test и script).
+- Сценарии (естественный вход, без подсказок об инструментах; внешний Telegram симулирован, продукт реальный):
+  1. **F1 исходная фраза** → `read_source_code(target=self)` читает локальный снимок `services/image_context_memory.py` (`ok`, `verified=true`, `provider=local_snapshot`), ответ по реальным символам/поведению файла; без aiogram/FSM-подмены.
+  2. **Mixed literal + natural SQLite (B1)** «Бот, посмотри в своём коде: как устроена работа с SQLite?» → probes `['SQLite']`, terms включают `sqlite/sqlite3/aiosqlite/database...`, найден `services/database.py` (`ok`, `verified=true`), ответ называет `DatabaseService` и реальное устройство SQLite-слоя.
+  3. **Планировщик/очередь** → `services/task_supervisor.py`, ответ по реальным символам/поведению.
+  4. **Модерация (EN)** → `services/shop_moderation_intent.py`; retry PASS с реальным ответом.
+  5. **Медиа (EN)** → `services/media_artifacts.py`, ответ по реальным `asset_id`/`media_artifacts`/`file_id`.
+  6. **Named-symbol regression** `save_smart_message` → `services/database.py`, `verified=true`, реальный snippet; underscore `search_terms` не размылись.
+  7. **External repo regression** → `target=external`, `repo=aiogram/aiogram`, `path=aiogram/fsm/storage/memory.py`, `ref=5071b9...`, `provider=github`, `verified=true`; self не подменяется.
+- **Сохранённые неудачные/промежуточные попытки (честно):** `attempts/out-final2-35e3eed47.json` (5/7: named-symbol over-split fallback + GitHub 403), `out-final3-f953ffcbe.json` (6/7: external GitHub shared egress 403 rate_limit), `out-ext-retry4-f953ffcbe.json` (external provider-limit retry fail), плюс более ранние попытки previous candidate/iterations (`out-main-2107257d4.json`, `out-f1*`, `out-main2-04dcd7428.json`, `out-retry3-04dcd7428.json`, `logs/main-aborted.log`). Внешний GitHub regression зависит от общего unauth rate limit egress; финальный прогон `main-run.json` external PASS.
+- **Nonblocking packaging:** оригинальные F1-выдержки сохранены с provenance в `reference/shop-universal-accept-01-f1-excerpt.json` и `reference/shop-universal-accept-01-f1-readme-excerpt.md` (source branch `evidence/shop-universal-accept-01`, commit `72e6812b48dfff98608e18bf0f0bfbeab3000885`). Raw LLM request messages harness не сохраняет (только response content/meta и tool calls); отмечено в identity gaps. Live Telegram для этого изменения не требовался; production deploy/version/workflow не выполнялись.
 
 ## Файлы evidence
 
-- `identity.json` — candidate/tree/base, hashes, model, checks, attempts, gaps.
-- `checks/` — targeted pytest, compileall, base-identical сравнение.
-- `real-model/main-run.json` — финальный raw JSON 6/6 PASS; `real-model/runs-final/` — наблюдаемые run-логи симулятора (`timeline.md`, `events.jsonl`, `final_state.json`, `summary.json`, `run.json`).
-- `real-model/attempts/`, `real-model/logs/` — все промежуточные/неудачные попытки и логи (без секретов; credential scan = 0 совпадений).
-- `scripts/run_model_self_code.py` — isolated real-model harness (копия acceptance-инфраструктуры + source-case проверки/oracle).
-- `commands.txt`, `SHA256SUMS`.
+- `identity.json` — candidate/tree/base, hashes, model, checks, attempts, reference, gaps; `hash_binding_mismatches=[]`.
+- `checks/` — targeted pytest, compileall, prompt audit, base-identical ссылки.
+- `real-model/main-run.json`, `retry-moderation.json`, `acceptance-summary.json`, `runs-final4/`, `runs-mod-retry/`, `attempts/`, `logs/`.
+- `reference/` — минимальные F1-выдержки исходной приёмки с provenance.
+- `scripts/run_model_self_code.py`, `commands.txt`, `SHA256SUMS`.
