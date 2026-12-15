@@ -1,0 +1,92 @@
+{
+  "task": "SHOP-UNIVERSAL-PARAMS-01",
+  "role": "non-author visual verification executor (not final approval)",
+  "branch": "evidence/shop-universal-params-visual",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL",
+  "executed_head_commit": "a3aacef0dd78bed80007029c198eef4e2f3b67be",
+  "executed_head_tree": "c08b5227d52baeee590763b39032015ab8133766",
+  "product_candidate_commit": "054a33e5308d0d0b47ade0c1067a3d769c404ab4",
+  "product_candidate_tree": "ef00a11e807fce1678d237de180f2c1029c7168f",
+  "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
+  "product_paths_diff_vs_candidate": [],
+  "product_code_identical_to_candidate": true,
+  "owner_sources": [
+    "plans/owner_inputs/2026-12-14-living-personality-priorities-plan.md §3–§6, §10–11",
+    "AGENTS.md (PROJECT ENGINEERING LAWS; Law 11 UX/UI quality)"
+  ],
+  "registered_visual_scope": [
+    "Админка и веб/Mini App: каталог параметров и активные поручения — человекочитаемые названия, условие завершения и статусы",
+    "Telegram: подтверждения временных изменений параметров, видимость активных поручений и отмена"
+  ],
+  "surfaces_verified": {
+    "web_task_scope_parameter_catalog": "local served real Web app isolated stand; title/description readable at 1280x900/390x844/320x640, no clipping/overflow, no raw key as primary UI",
+    "web_settings_permsoc": "real GET /api/config + rendered PERMsoc page; new parameter absent from rendered owner blocks and search, empty-search shells",
+    "web_shop_admin_active_actions": "real /api/shop/admin/overview + real temporary parameter obligations; empty/active/cancelled states; human target/condition labels missing in rendered UI while obligations_admin/current_state read model has them",
+    "web_miniapp_compact": "/web/shop 390 owner storefront; no admin catalog reachable, no overflow",
+    "telegram_text": "actual final-candidate real-model JSON messages (12 cases, 16 bot messages) extracted verbatim and rendered through existing tools.virtual_sim_viewer.render; local simulation only"
+  },
+  "stand_external_boundaries_simulated_only": [
+    "Telegram Bot API/membership/Stars",
+    "external chat_params store (in-memory through canonical services.chat_params seam)",
+    "external bot_settings store (IsolatedCache seeded from real param_catalog/Settings defaults)",
+    "L1-intent model, external task-planner, effect queue/grants, restriction state"
+  ],
+  "not_official_telegram": true,
+  "no_real_telegram_sends": true,
+  "no_production_writes": true,
+  "no_paid_api_calls": true,
+  "no_product_or_test_changes": true,
+  "no_workflow_db_edits": true,
+  "no_workflow_task_marked": true,
+  "tools": {
+    "playwright": "/scratch/oc-abvenv312/bin/python + playwright Chromium",
+    "browser_use": "MCP Browser Use browser_exec (own Chromium, not Playwright)",
+    "telegram_viewer": "tools/virtual_sim_viewer/render.py (render_item/_STYLE) via scripts/render_telegram_html.py"
+  },
+  "verification_counts": {
+    "playwright_checks_total": 60,
+    "playwright_checks_passed": 60,
+    "playwright_checks_failed": 0,
+    "playwright_screenshots": 24,
+    "playwright_page_errors": 0,
+    "playwright_console_error_entries_unrelated_boot_503": 25,
+    "browseruse_checks_total": 51,
+    "browseruse_checks_passed": 51,
+    "browseruse_checks_failed": 0,
+    "browseruse_screenshots": 18,
+    "telegram_text_checks_total": 75,
+    "telegram_text_checks_passed": 62,
+    "telegram_text_checks_failed": 13,
+    "telegram_cases": 12,
+    "telegram_bot_messages": 16,
+    "png_total": 42,
+    "distinct_findings": [
+      "settings_permsoc_missing_catalog_row",
+      "settings_permsoc_empty_search_shell",
+      "admin_actions_missing_human_target",
+      "admin_actions_missing_condition_labels",
+      "raw_internal_keys_leaked_in_9_confirmations",
+      "kostik_wrong_date_text",
+      "initiative_weekday_mismatch",
+      "cancel_confirmation_missing_restore_meaning"
+    ]
+  },
+  "evidence_files": {
+    "readme": "README.md",
+    "findings": "findings.md",
+    "playwright_json": "json/playwright_checks.json",
+    "browseruse_json": "json/browseruse_checks.json",
+    "telegram_json": "json/telegram_text_checks.json",
+    "checks": "checks/",
+    "raw": "raw/",
+    "png": "png/",
+    "checksums": "SHA256SUMS"
+  },
+  "honest_limits": [
+    "Local isolated stand only; official Telegram client, real Telegram/Stars, production and deployment were not touched or verified.",
+    "Telegram text surface was verified from extracted actual final-candidate real-model JSON and a local read-only simulation viewer render, not an official Telegram client screenshot or live send.",
+    "obligations_admin/current_state human labels have no dedicated rendered browser UI in this candidate; they were verified from actual real-product read-model/tool output and contrasted with the rendered web admin active-actions tab.",
+    "Browser Use checks verified DOM/layout/overflow/state but did not maintain a separate console/pageerror log; Playwright captured zero page_errors and 25 generic console errors from unrelated isolated admin boot endpoints returning 503.",
+    "Headless Chromium font fallback in the local Telegram viewer renders some emoji glyphs as squares (renderer documented limitation); exact raw text is preserved in raw/telegram-messages.json and json/telegram_text_checks.json."
+  ]
+}

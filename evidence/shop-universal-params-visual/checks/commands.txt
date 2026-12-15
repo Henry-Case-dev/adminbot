@@ -1,0 +1,42 @@
+# SHOP-UNIVERSAL-PARAMS-VISUAL commands (executed 2026-12-15 UTC)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL
+# Branch: evidence/shop-universal-params-visual at a3aacef0dd78bed80007029c198eef4e2f3b67be
+# Product candidate: 054a33e5308d0d0b47ade0c1067a3d769c404ab4 (tree ef00a11e807fce1678d237de180f2c1029c7168f)
+# Base: 696d182f13dce7a87554431ad029bcf3511f70ce
+# Python for Playwright/stand scripts: /scratch/oc-abvenv312/bin/python (Playwright chromium available)
+
+# 0) Verify product/test code identical to candidate (only README/evidence differ):
+git diff --name-only 054a33e5308d0d0b47ade0c1067a3d769c404ab4 HEAD -- services web handlers config scripts tests
+
+# 1) Extract actual final-candidate real-model Telegram messages, verify candidate/file hashes,
+#    run copy/truthfulness/leak checks, and render HTML via existing virtual_sim_viewer.render:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual/scripts/render_telegram_html.py \
+  --worktree . --out evidence/shop-universal-params-visual
+
+# 2) Launch isolated local Web/Mini App stand and capture Playwright Chromium checks at
+#    1280x900, 390x844, 320x640:
+#    (real web app/app.js/templates/routers/SQLite; only external Telegram/Stars/
+#     chat_params/bot_settings/L1 boundary simulated; stand-only /__visual__ endpoints
+#     call real product set_parameter/obligations/current_state read-write paths)
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual/scripts/run_playwright_checks.py \
+  --worktree . --out evidence/shop-universal-params-visual --port 47983 \
+  --stand-root /tmp/opencode/shop-params-pw-<ts>
+
+# 3) Independent MCP Browser Use (own Chromium via browser_exec, not Playwright),
+#    separate fresh stand on port 47984:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-params-visual/scripts/launch_stand.py \
+  --worktree . --root /tmp/opencode/shop-params-bu-<ts> --port 47984
+#   Copy raw/telegram-render-all.html to <stand-root>/telegram-render.html before/beside stand.
+#   browser_exec phase "empty" (settings PERMsoc, task-scope catalog, empty active actions,
+#   Mini App compact, rendered Telegram HTML at 1280/390) -> 35 checks, 14 PNG.
+#   Seed two real temporary parameter obligations through stand-only route calling real
+#   ToolRouter.dispatch("set_parameter"): timed duration_seconds=172800 and condition
+#   ends_when.user_id=55001.
+#   browser_exec phase "active" (active-actions cards at 1280/390/320, obligations labels,
+#   Telegram HTML) -> 48 checks, 17 PNG.
+#   browser_exec phase "cancel" (click rendered cancel buttons / confirm, verify empty and
+#   cancelled history/holders removal) -> 51 checks, 18 PNG.
+#   Script: evidence/shop-universal-params-visual/scripts/browseruse_checks.py
+
+# 4) Checksum evidence package:
+cd evidence/shop-universal-params-visual && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS

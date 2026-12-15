@@ -1,0 +1,20 @@
+== ACTIVE ==
+list_note: ''
+active_source: ok history_source: ok
+obligations_admin entries:
+  {'directive_id': 'md1_e395b3d0857c4525a398bb565a216c6e', 'obligation_id': 'ob1_ef1ee7432408aaceb102d66e364d2e00', 'target_label': 'настройка «Модуль саммари включён»', 'state_label': 'активно', 'recurrence_label': 'однократно', 'end_label': '17.12.2026 11:07 UTC', 'indefinite': False}
+  {'directive_id': 'md1_6d3bd7ffbe5b40d58ccb924a13c205b2', 'obligation_id': 'ob1_f991b2452dcdae0753544cfced060081', 'target_label': 'настройка «Модуль саммари включён»', 'state_label': 'активно', 'recurrence_label': 'по условию', 'end_label': 'до выполнения условия', 'indefinite': False}
+current_state active:
+  {'directive_id': 'md1_e395b3d0857c4525a398bb565a216c6e', 'target': 'настройка «Модуль саммари включён»', 'state': 'активно', 'recurrence': 'однократно', 'end_label': 'до 17.12 11:07 UTC', 'expires_at': 1797505652, 'indefinite': False}
+  {'directive_id': 'md1_6d3bd7ffbe5b40d58ccb924a13c205b2', 'target': 'настройка «Модуль саммари включён»', 'state': 'активно', 'recurrence': 'по условию', 'end_label': 'до выполнения условия', 'expires_at': None, 'indefinite': False}
+render_block: Действующие поручения: «Бот, отключи саммари в этом чате на два дня, пожалуйста» (цель: настройка «Модуль саммари включён») (однократно, следующее 17.12 11:07 UTC) — до 17.12 11:07 UTC (осталось 2 дн); «Бот, выключи саммари, пока Славик не напишет сообщение» (цель: настройка «Модуль саммари включён») (по условию) — до выполнения условия
+history: []
+
+== AFTER_CANCEL ==
+list_note: ''
+active_source: ok history_source: ok
+obligations_admin entries:
+current_state active:
+render_block: 
+history: [{'directive_id': 'md1_e395b3d0857c4525a398bb565a216c6e', 'label': 'Бесплатное поручение', 'description': 'Бот, отключи саммари в этом чате на два дня, пожалуйста', 'target': 'настройка «Модуль саммари включён»', 'state': 'отменено', 'created_ts': 1797332852, 'end_ts': 1797505652, 'indefinite': False}, {'directive_id': 'md1_6d3bd7ffbe5b40d58ccb924a13c205b2', 'label': 'Бесплатное поручение', 'description': 'Бот, выключи саммари, пока Славик не напишет сообщение', 'target': 'настройка «Модуль саммари включён»', 'state': 'отменено', 'created_ts': 1797332852, 'end_ts': None, 'indefinite': False}]
+

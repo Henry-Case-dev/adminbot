@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "now": 1797332897,
+  "list_note": "",
+  "entries": [],
+  "active_source": "ok",
+  "active": [],
+  "render_block": "",
+  "summary": {
+    "chat_id": -1005778012842,
+    "now": 1797332897,
+    "effects": [],
+    "votes": [],
+    "obligations": [],
+    "personality": null,
+    "personality_participant": null,
+    "services": [],
+    "pending_execution": [],
+    "sources": {
+      "effects": "ok",
+      "votes": "ok",
+      "obligations": "ok",
+      "services": "ok",
+      "pending_execution": "ok"
+    }
+  },
+  "history_source": "ok",
+  "history": [
+    {
+      "directive_id": "md1_e395b3d0857c4525a398bb565a216c6e",
+      "label": "Бесплатное поручение",
+      "description": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "target": "настройка «Модуль саммари включён»",
+      "state": "отменено",
+      "created_ts": 1797332852,
+      "end_ts": 1797505652,
+      "indefinite": false
+    },
+    {
+      "directive_id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+      "label": "Бесплатное поручение",
+      "description": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "target": "настройка «Модуль саммари включён»",
+      "state": "отменено",
+      "created_ts": 1797332852,
+      "end_ts": null,
+      "indefinite": false
+    }
+  ]
+}

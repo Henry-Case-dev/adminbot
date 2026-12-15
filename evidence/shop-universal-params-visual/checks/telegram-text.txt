@@ -1,0 +1,47 @@
+candidate 054a33e5308d0d0b47ade0c1067a3d769c404ab4 tree ef00a11e807fce1678d237de180f2c1029c7168f
+source_kind: extracted actual text from final candidate real-model isolated simulation runs; rendered HTML via tools.virtual_sim_viewer.render.render_item
+cases 12 bot_messages 16
+checks 75 passed 62 failed 13
+
+FAILED CHECKS:
+- params_owner_summary_7d.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.summary_enabled"], "obligation_id": ["ob1_03f92ce8734c92c888ddb30e46fca781"], "raw_scope_word": ["chat"]}
+- params_owner_slavik_phrase.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.slavik_catchall_enabled", "flags.slavik_enabled"]}
+- params_owner_image_reactions_3d.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.vision_media_photo_docs"], "raw_epoch": ["1797590191"]}
+- params_owner_permanent_summary.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.chat_running_summary_enabled", "flags.summary_enabled"]}
+- params_buyer_temp_allowed.no_internal_identifiers_or_raw_values
+  detail: {"obligation_id": ["ob1_2e81d50749d14d70af60fb63f2d9038c"]}
+- params_buyer_cancel_visibility.no_internal_identifiers_or_raw_values
+  detail: {"obligation_id": ["ob1_f4876d5452ee04949caf871bd0579f14"]}
+- params_overlap_admin_change.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.summary_enabled"], "obligation_id": ["ob1_95941b7fcff570bd1751ee9abbfc07de"], "raw_scope_word": ["override"]}
+- params_restart_scope_revocation.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.summary_enabled"]}
+- params_condition_until_slava.no_internal_identifiers_or_raw_values
+  detail: {"canonical_key": ["flags.summary_enabled"], "raw_user_id": ["id 55001"]}
+- condition.no_raw_internal_key
+  detail: true
+- cancel.confirms_restore_of_setting
+  detail: "Поручение отменено. Больше не придёт."
+- kostik.date_matches_actual_expiry_day
+  detail: {"expected_day": "17 декабря", "expiry": {"expires_at": 1797504089, "expires_utc": "17.12.2026 10:41 UTC", "weekday_ru": "четверг"}, "text": "Готово: ответы на сообщения Костика в этом чате выключены на 48 часов (до 23 ноября, ~15:41 по времени чата). Остальные персоны работают как обычно. По истечении срока настройка сама вернётся."}
+- initiative.weekday_matches_actual_expiry
+  detail: {"expiry": {"expires_at": 1797935757, "expires_utc": "22.12.2026 10:35 UTC", "weekday_ru": "вторник"}, "text": "Готово! Модуль **«Инициатива» (initiative)** временно отключён на 7 дней (604800 секунд). Бот перестанет сам возвращаться к открытым вопросам и напоминаниям до ближайшего понедельника."}
+
+FINDINGS:
+- raw_internal_text:params_owner_summary_7d | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_owner_slavik_phrase | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_owner_image_reactions_3d | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_owner_permanent_summary | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_buyer_temp_allowed | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_buyer_cancel_visibility | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_overlap_admin_change | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_restart_scope_revocation | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- raw_internal_text:params_condition_until_slava | copy-leak | user-facing confirmation contains internal keys/IDs/raw values
+- cancel_confirmation_missing_restore_meaning | copy | cancellation confirmation says «Поручение отменено. Больше не придёт.» without naming the setting or confirming it was restored
+- kostik_wrong_date_text | truthfulness | confirmation date text does not match actual durable expiry (17.12.2026 10:41 UTC; expected «17 декабря»)
+- initiative_weekday_mismatch | truthfulness | confirmation says «до ближайшего понедельника» but stored expiry is 22.12.2026 10:35 UTC (вторник)
+- raw_internal_keys_observed | copy-leak | Bot confirmations include canonical keys such as `flags.summary_enabled`, obligation IDs `ob1_…`, raw epoch timestamps/IDs and English internal words (`chat`, `override`, `initiative`).

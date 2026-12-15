@@ -1,0 +1,43 @@
+SHOP-UNIVERSAL-PARAMS-VISUAL candidate binding (generated 2026-12-15T11:09:09Z)
+worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-PARAMS-VISUAL
+branch: evidence/shop-universal-params-visual
+executed_head_commit: a3aacef0dd78bed80007029c198eef4e2f3b67be
+executed_head_tree: c08b5227d52baeee590763b39032015ab8133766
+candidate_commit: 054a33e5308d0d0b47ade0c1067a3d769c404ab4
+candidate_tree: ef00a11e807fce1678d237de180f2c1029c7168f
+candidate_commit_object: commit
+candidate_tree_object: tree
+base_commit: 696d182f13dce7a87554431ad029bcf3511f70ce
+product_paths_diff_vs_candidate (services web handlers config scripts tests):
+(empty above = product/test code identical to candidate 054a33e5)
+files changed 054a33e5..HEAD:
+README.md
+evidence/shop-universal-params-01/README.md
+evidence/shop-universal-params-01/SHA256SUMS
+evidence/shop-universal-params-01/changed-files.txt
+evidence/shop-universal-params-01/checks/base-identical-failures.txt
+evidence/shop-universal-params-01/checks/broad-related-pytest.txt
+evidence/shop-universal-params-01/checks/commands.txt
+evidence/shop-universal-params-01/checks/compileall.txt
+evidence/shop-universal-params-01/checks/params-suite.txt
+evidence/shop-universal-params-01/checks/red-green.txt
+evidence/shop-universal-params-01/checks/targeted-pytest.txt
+evidence/shop-universal-params-01/gaps.md
+evidence/shop-universal-params-01/identity.json
+evidence/shop-universal-params-01/real-model/attempts/final2-batch1.json
+evidence/shop-universal-params-01/real-model/attempts/final2-batch2.json
+evidence/shop-universal-params-01/real-model/attempts/pre-fix-batch1.json
+evidence/shop-universal-params-01/real-model/attempts/pre-fix-batch2.json
+evidence/shop-universal-params-01/real-model/combined-batch.json
+evidence/shop-universal-params-01/real-model/command.txt
+evidence/shop-universal-params-01/real-model/final-batch1.json
+evidence/shop-universal-params-01/real-model/final-batch2.json
+evidence/shop-universal-params-01/real-model/retry-permanent-summary.json
+evidence/shop-universal-params-01/real-model/retry-slavik.json
+evidence/shop-universal-params-01/real-model/summary.json
+evidence/shop-universal-params-01/visual/RENDERED.md
+evidence/shop-universal-params-01/visual/SCOPE.md
+
+verified candidate file_sha256 from final-batch JSON against worktree:
+evidence/shop-universal-params-01/real-model/final-batch1.json: commit=054a33e5308d0d0b47ade0c1067a3d769c404ab4 tree=ef00a11e807fce1678d237de180f2c1029c7168f hashes_ok=26 hashes_mismatch=0 summary={'total': 7, 'passed': 7, 'failed': 0, 'errors': 0, 'unavailable': 0}
+evidence/shop-universal-params-01/real-model/final-batch2.json: commit=054a33e5308d0d0b47ade0c1067a3d769c404ab4 tree=ef00a11e807fce1678d237de180f2c1029c7168f hashes_ok=26 hashes_mismatch=0 summary={'total': 5, 'passed': 5, 'failed': 0, 'errors': 0, 'unavailable': 0}

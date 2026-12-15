@@ -1,0 +1,548 @@
+# Executed inside MCP Browser Use ``browser_exec`` (own Chromium, not
+# Playwright).  Expects globals BASE, OUT, INIT_OWNER, CHAT_ID, PHASE injected
+# by the caller; uses browser_exec helpers (new_tab/goto_url/js/cdp/
+# capture_screenshot) and the local isolated stand on BASE.
+
+import json
+import os
+import time
+import urllib.request
+
+SIZES = [(1280, 900, False), (390, 844, True), (320, 640, True)]
+PNG_DIR = os.path.join(OUT, "png")
+RAW_DIR = os.path.join(OUT, "raw")
+JSON_DIR = os.path.join(OUT, "json")
+for _d in (PNG_DIR, RAW_DIR, JSON_DIR):
+    os.makedirs(_d, exist_ok=True)
+STATE_PATH = os.path.join(RAW_DIR, "browseruse-state.json")
+if os.path.exists(STATE_PATH):
+    _state = json.load(open(STATE_PATH, encoding="utf-8"))
+else:
+    _state = {"checks": [], "findings": [], "screenshots": [],
+              "observations": {}}
+
+
+def _save_state():
+    open(STATE_PATH, "w", encoding="utf-8").write(
+        json.dumps(_state, ensure_ascii=False, indent=2))
+
+
+def check(name, ok, detail=None):
+    ok = bool(ok)
+    _state["checks"].append({"check": name, "ok": ok,
+                             "detail": None if ok else detail})
+    if not ok:
+        print("CHECK-FALSE", name, str(detail)[:400])
+    return ok
+
+
+def finding(fid, severity, surface, summary, detail=None):
+    _state["findings"].append({
+        "id": fid, "severity": severity, "surface": surface,
+        "summary": summary, "detail": detail})
+    print("FINDING", fid, summary)
+
+
+def shot(name):
+    path = os.path.join(PNG_DIR, f"browseruse-{name}.png")
+    result = capture_screenshot(path)
+    _state["screenshots"].append(os.path.relpath(path, OUT))
+    return {"path": os.path.relpath(path, OUT), "result": str(result)[:300]}
+
+
+def wait_js(expr, timeout=25.0, interval=0.25):
+    end = time.time() + timeout
+    last = None
+    while time.time() < end:
+        try:
+            last = js(expr)
+            if last:
+                return True
+        except Exception:
+            pass
+        time.sleep(interval)
+    print("WAIT_TIMEOUT", expr[:120], str(last)[:200])
+    return False
+
+
+def goto(url, wait=2.5):
+    try:
+        goto_url(url)
+    except Exception:
+        js("location.href = " + json.dumps(url))
+        wait_for_load()
+    time.sleep(wait)
+
+
+def set_size(width, height, mobile):
+    cdp("Emulation.setDeviceMetricsOverride", width=width, height=height,
+        deviceScaleFactor=1, mobile=bool(mobile))
+    try:
+        cdp("Emulation.setTouchEmulationEnabled", enabled=bool(mobile))
+    except Exception:
+        pass
+    time.sleep(0.4)
+
+
+def setup_auth():
+    goto(BASE + "/web/", wait=2.0)
+    js("sessionStorage.setItem('adminbot.initData', "
+       + json.dumps(INIT_OWNER) + ");"
+       " localStorage.setItem('adminbot.active_chat_id', "
+       + json.dumps(str(CHAT_ID)) + "); true")
+    cdp("Page.reload", ignoreCache=True)
+    time.sleep(3.0)
+    wait_js("document.title.includes('AdminBot')", 10)
+    check("auth.boot_title",
+          "AdminBot" in str(js("document.title")), js("document.title"))
+
+
+def open_shop_admin():
+    goto(BASE + "/web/#/shop", wait=2.2)
+    wait_js("!!document.querySelector('[data-shop-page]')", 20)
+    if not js("!!document.querySelector('[data-shop-admin]')"):
+        js("(() => { const b=document.querySelector("
+           "'[data-shop-admin-open]'); if (b) b.click(); return !!b; })()")
+        wait_js("!!document.querySelector('[data-shop-admin-product]')", 20)
+    if not js("!!document.querySelector("
+              "'[data-shop-admin-product=\"task\"]')"):
+        js("(() => { const t=document.querySelector("
+           "'[data-shop-admin-tab=\"products\"]'); if (t) t.click();"
+           " return !!t; })()")
+        wait_js("!!document.querySelector("
+                "'[data-shop-admin-product=\"task\"]')", 15)
+    time.sleep(0.5)
+
+
+def close_editor():
+    if js("!!document.querySelector('[data-shop-admin-editor]')"):
+        js("(() => { const b=document.querySelector("
+           "'[data-shop-admin-editor] [data-shop-admin-cancel]');"
+           " if (b) b.click(); return !!b; })()")
+        wait_js("!document.querySelector('[data-shop-admin-editor]')", 15)
+
+
+def open_task_scope_params():
+    js("(() => { const box=document.querySelector("
+       "'[data-shop-admin-product=\"task\"]'); if (!box) return false;"
+       " const b=[...box.querySelectorAll('button')].find("
+       "x => (x.innerText||'').includes('Настроить'));"
+       " if (b) b.click(); return !!b; })()")
+    wait_js("(() => { const r=document.querySelector("
+            "'[data-shop-task-scope]'); return !!r && "
+            "!r.querySelector('[data-shop-task-scope-loading]') && "
+            "(!!r.querySelector('[data-shop-task-scope-tools]') || "
+            "!!r.querySelector('[data-shop-task-scope-error]')); })()", 25)
+    js("(() => { const b=document.querySelector("
+       "'[data-shop-task-scope-tab=\"params\"]'); if (b) b.click();"
+       " return !!b; })()")
+    time.sleep(0.4)
+    js("(() => { const el=document.querySelector("
+       "'[data-shop-task-scope-search]'); if (!el) return false;"
+       " const set=Object.getOwnPropertyDescriptor("
+       "window.HTMLInputElement.prototype,'value').set;"
+       " set.call(el,'пошёл'); el.dispatchEvent(new Event('input',"
+       "{bubbles:true})); el.dispatchEvent(new Event('change',"
+       "{bubbles:true})); return true; })()")
+    time.sleep(0.8)
+
+
+JS_TASK_ROW = """(() => {
+  const root=document.querySelector('[data-shop-task-scope]');
+  if (!root) return {present:false};
+  const row=root.querySelector(
+    '[data-shop-task-scope-param="flags.slavik_catchall_enabled"]');
+  const val=el=>((el&&el.innerText)||'').replace(/\\s+/g,' ').trim();
+  if (!row) return {present:true, row:{present:false}};
+  const r=row.getBoundingClientRect();
+  const name=row.querySelector('.shop-task-scope-name');
+  const subs=[...row.querySelectorAll('.shop-task-scope-sub')].map(val);
+  const selects=[...row.querySelectorAll('select')].map(s=>{
+    const b=s.getBoundingClientRect();
+    return {left:Math.round(b.left), right:Math.round(b.right)};
+  });
+  return {present:true,
+    row:{present:true,
+      text:val(row),
+      titleText:name?String(name.childNodes[0]&&name.childNodes[0].textContent||'').trim():'',
+      subs:subs,
+      left:Math.round(r.left), right:Math.round(r.right),
+      rowOverflow:row.scrollWidth-row.clientWidth,
+      nameOverflow:name?name.scrollWidth-name.clientWidth:0,
+      clippedSelects:selects.filter(s=>s.left < -1 || s.right > window.innerWidth+1)
+    },
+    docOverflow:document.documentElement.scrollWidth-window.innerWidth,
+    scopeOverflow:root.scrollWidth-root.clientWidth};
+})()"""
+
+
+def check_task_scope(width, height, mobile):
+    label = f"{width}x{height}"
+    set_size(width, height, mobile)
+    open_shop_admin()
+    open_task_scope_params()
+    data = js(JS_TASK_ROW)
+    _state["observations"][f"task_scope.{label}"] = data
+    row = data.get("row") or {}
+    check(f"task_scope.{label}.row_present",
+          data.get("present") and row.get("present"), data)
+    check(f"task_scope.{label}.title_visible",
+          "Славик: ответ «пошёл нахуй»" in row.get("titleText", ""), row)
+    check(f"task_scope.{label}.description_visible",
+          any("Отправлять «пошёл нахуй»" in s
+              for s in row.get("subs") or []), row)
+    check(f"task_scope.{label}.no_raw_key_as_primary",
+          "flags.slavik_catchall_enabled" not in row.get("text", "")
+          and "flags.slavik_catchall_enabled"
+          not in row.get("titleText", ""), row)
+    check(f"task_scope.{label}.no_clipping_or_overflow",
+          row.get("rowOverflow", 99) <= 1
+          and row.get("nameOverflow", 99) <= 1
+          and row.get("right", 99999) <= width + 1
+          and data.get("docOverflow", 99) <= 2
+          and data.get("scopeOverflow", 99) <= 1
+          and not row.get("clippedSelects"), data)
+    js("(() => { const row=document.querySelector("
+       "'[data-shop-task-scope-param=\"flags.slavik_catchall_enabled\"]');"
+       " if (row) row.scrollIntoView({block:'center'}); return !!row; })()")
+    time.sleep(0.3)
+    shot(f"{width}-task-scope-param")
+    close_editor()
+
+
+JS_SETTINGS = """(() => {
+  const body=(document.body.innerText||'').replace(/\\s+/g,' ').trim();
+  const inp=document.querySelector('[data-config-search] input');
+  return {
+    hasSearch: !!inp,
+    searchValue: inp?inp.value:'',
+    titlePresent: body.includes('Славик: ответ «пошёл нахуй»'),
+    descriptionPresent: body.includes('Отправлять «пошёл нахуй»'),
+    rawKeyPresent: body.includes('flags.slavik_catchall_enabled'),
+    emptySearchText: body.includes('Ничего не найдено'),
+    groups:[...document.querySelectorAll('[data-config-group]')].map(g=>({
+      id:g.getAttribute('data-config-group'),
+      cards:g.querySelectorAll('.card.p-4').length})),
+    docOverflow: document.documentElement.scrollWidth-window.innerWidth,
+    tail: body.slice(-700)
+  };
+})()"""
+
+
+def check_settings_permsoc(width, height, mobile):
+    label = f"{width}x{height}"
+    goto(BASE + "/web/#/permsoc", wait=3.0)
+    wait_js("!!document.querySelector('[data-config-search] input')", 25)
+    time.sleep(0.5)
+    before = js(JS_SETTINGS)
+    js("(() => { const el=document.querySelector("
+       "'[data-config-search] input'); if (!el) return false;"
+       " const set=Object.getOwnPropertyDescriptor("
+       "window.HTMLInputElement.prototype,'value').set;"
+       " set.call(el,'пошёл'); el.dispatchEvent(new Event('input',"
+       "{bubbles:true})); el.dispatchEvent(new Event('change',"
+       "{bubbles:true})); return true; })()")
+    time.sleep(0.9)
+    after = js(JS_SETTINGS)
+    _state["observations"][f"settings_permsoc.{label}"] = {
+        "before": before, "after": after}
+    check(f"settings_permsoc.{label}.loaded",
+          after.get("hasSearch") and after.get("searchValue") == "пошёл",
+          after)
+    check(f"settings_permsoc.{label}.no_overflow",
+          after.get("docOverflow", 99) <= 2, after.get("docOverflow"))
+    if not after.get("titlePresent"):
+        finding(f"settings_permsoc_missing_catalog_row@{label}",
+                "surface-gap", "web settings PERMsoc",
+                "New canonical parameter flags.slavik_catchall_enabled is "
+                "not rendered on the settings PERMsoc page (GET /api/config "
+                "contains it); search «пошёл» shows empty owner-block shells.",
+                after)
+    if not after.get("titlePresent") and not after.get("emptySearchText"):
+        finding(f"settings_permsoc_empty_search_shell@{label}",
+                "copy-ux", "web settings PERMsoc",
+                "Search «пошёл» leaves empty owner-block shells without "
+                "«Ничего не найдено».",
+                after.get("groups"))
+    js("(() => { const el=document.querySelector("
+       "'[data-config-search]'); if (el) el.scrollIntoView("
+       "{block:'start'}); return !!el; })()")
+    time.sleep(0.3)
+    shot(f"{width}-settings-permsoc-search")
+
+
+JS_ACTIVE = """(() => {
+  const root=document.querySelector('[data-shop-admin]');
+  if (!root) return {open:false};
+  const cards=[...root.querySelectorAll('[data-shop-action]')].map(c=>({
+    id:c.getAttribute('data-shop-action'),
+    text:(c.innerText||'').replace(/\\s+/g,' ').trim()}));
+  const empty=root.querySelector('.shop-empty');
+  const buttons=[...root.querySelectorAll('button')].filter(b=>{
+    const r=b.getBoundingClientRect(); return r.width>0 && r.height>0;
+  }).map(b=>{const r=b.getBoundingClientRect(); return {
+    text:(b.innerText||'').trim(), left:Math.round(r.left),
+    right:Math.round(r.right)};});
+  return {open:true, cards:cards,
+    emptyText: empty?(empty.innerText||'').replace(/\\s+/g,' ').trim():'',
+    docOverflow: document.documentElement.scrollWidth-window.innerWidth,
+    clippedButtons: buttons.filter(b=>b.left < -1 || b.right > window.innerWidth+1)};
+})()"""
+
+
+def open_admin_actions():
+    close_editor()
+    js("(() => { const b=document.querySelector("
+       "'[data-shop-admin-tab=\"actions\"]'); if (b) b.click();"
+       " return !!b; })()")
+    time.sleep(0.8)
+
+
+def check_actions_empty(width, height, mobile):
+    label = f"{width}x{height}"
+    set_size(width, height, mobile)
+    open_shop_admin()
+    open_admin_actions()
+    data = js(JS_ACTIVE)
+    _state["observations"][f"active_empty.{label}"] = data
+    check(f"active_empty.{label}.state",
+          data.get("open") and not data.get("cards")
+          and "Активных управляемых действий нет"
+          in data.get("emptyText", "") and not data.get("clippedButtons"),
+          data)
+    check(f"active_empty.{label}.no_overflow",
+          data.get("docOverflow", 99) <= 2, data)
+    js("(() => { const el=document.querySelector('[data-shop-admin]');"
+       " if (el) el.scrollIntoView({block:'start'}); return !!el; })()")
+    time.sleep(0.2)
+    shot(f"{width}-active-actions-empty")
+
+
+def check_actions_active(width, height, mobile):
+    label = f"{width}x{height}"
+    set_size(width, height, mobile)
+    open_shop_admin()
+    open_admin_actions()
+    data = js(JS_ACTIVE)
+    _state["observations"][f"active.{label}"] = data
+    cards = data.get("cards") or []
+    text = " | ".join(c.get("text", "") for c in cards)
+    check(f"active.{label}.two_cards", len(cards) == 2, text)
+    check(f"active.{label}.no_overflow_or_clipping",
+          data.get("docOverflow", 99) <= 2
+          and not data.get("clippedButtons"), data)
+    check(f"active.{label}.no_raw_kind",
+          "parameter_override" not in text, text)
+    if "настройка «Модуль саммари включён»" not in text:
+        finding(f"admin_actions_missing_human_target@{label}",
+                "surface-gap", "web shop admin active actions",
+                "Active temporary parameter obligation renders generic "
+                "«Действие» + source text; human target label is absent.",
+                [c.get("text") for c in cards])
+    if ("по условию" not in text
+            and "до выполнения условия" not in text):
+        finding(f"admin_actions_missing_condition_labels@{label}",
+                "surface-gap", "web shop admin active actions",
+                "Condition-bound temporary parameter obligation shows no "
+                "«по условию» / «до выполнения условия» label.",
+                [c.get("text") for c in cards])
+    js("(() => { const a=document.querySelector('[data-shop-action]');"
+       " if (a) a.scrollIntoView({block:'center'}); return !!a; })()")
+    time.sleep(0.3)
+    shot(f"{width}-active-actions")
+
+
+def http_json(path, data=None, headers=None):
+    url = BASE + path
+    req = urllib.request.Request(url, method="POST" if data is not None else "GET")
+    req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    body = json.dumps(data).encode("utf-8") if data is not None else None
+    with urllib.request.urlopen(req, data=body, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def check_obligations_labels(phase_name):
+    data = http_json("/__visual__/obligations")
+    _state["observations"][f"obligations.{phase_name}"] = data
+    entries = data.get("entries") or []
+    block = data.get("render_block") or ""
+    if phase_name == "before_seed":
+        check("obligations.before_seed.empty",
+              not entries and not (data.get("history") or [])
+              and "parameter_override" not in block,
+              {"entries": len(entries), "history": len(
+                  data.get("history") or []), "block": block})
+    elif phase_name == "active":
+        check("obligations.active.human_labels",
+              len(entries) == 2
+              and all("настройка «Модуль саммари включён»"
+                      in e.get("target_label", "") for e in entries)
+              and any(e.get("recurrence_label") == "по условию"
+                      and e.get("end_label") == "до выполнения условия"
+                      for e in entries)
+              and all("parameter_override" not in e.get("target_label", "")
+                      for e in entries),
+              [{k: e.get(k) for k in ("target_label", "recurrence_label",
+                                      "end_label")} for e in entries])
+        check("obligations.active.render_block",
+              "до выполнения условия" in block
+              and "настройка «Модуль саммари включён»" in block
+              and "parameter_override" not in block, block)
+    else:
+        hist = data.get("history") or []
+        check("obligations.cancelled.history_human",
+              not entries and len(hist) == 2
+              and all(h.get("state") == "отменено" for h in hist)
+              and all("настройка «Модуль саммари включён»"
+                      in h.get("target", "") for h in hist),
+              hist)
+
+
+def check_telegram_html(width, height, mobile):
+    set_size(width, height, mobile)
+    goto(BASE + "/__visual__/telegram.html", wait=1.0)
+    info = js("""(() => {
+      const body=(document.body.innerText||'');
+      return {sections: document.querySelectorAll('section[data-case]').length,
+        simBanner: body.includes('СИМУЛЯЦИЯ'),
+        condition: body.includes('как только Славик'),
+        cancel: body.includes('Поручение отменено. Больше не придёт.'),
+        kostikWrongDate: body.includes('23 ноября'),
+        overflow: document.documentElement.scrollWidth-window.innerWidth,
+        sample: body.slice(0, 600)};
+    })()""")
+    _state["observations"][f"telegram.{width}"] = info
+    check(f"telegram.{width}.rendered",
+          info.get("sections") == 12 and info.get("simBanner")
+          and info.get("condition") and info.get("cancel")
+          and info.get("kostikWrongDate"), info)
+    check(f"telegram.{width}.no_overflow",
+          info.get("overflow", 99) <= 2, info.get("overflow"))
+    js("window.scrollTo(0, 0); true")
+    time.sleep(0.2)
+    shot(f"{width}-telegram-render")
+    # Also capture the condition/cancel case section as its own image.
+    js("(() => { const el=document.querySelector("
+       "'[data-case=\"params_condition_until_slava\"]');"
+       " if (el) el.scrollIntoView({block:'start'}); return !!el; })()")
+    time.sleep(0.2)
+    shot(f"{width}-telegram-condition")
+
+
+def check_miniapp():
+    set_size(390, 844, True)
+    goto(BASE + "/web/shop", wait=2.2)
+    wait_js("!!document.querySelector('[data-shop-page]')", 20)
+    info = js("""(() => ({
+      text:(document.body.innerText||'').replace(/\\s+/g,' ').trim().slice(0,800),
+      admin: !!document.querySelector('[data-shop-admin]'),
+      search: !!document.querySelector('[data-config-search]'),
+      overflow: document.documentElement.scrollWidth-window.innerWidth}))()""")
+    _state["observations"]["miniapp.390"] = info
+    check("miniapp.compact_no_admin_catalog",
+          info.get("admin") is False and info.get("search") is False, info)
+    check("miniapp.no_overflow", info.get("overflow", 99) <= 2, info)
+    shot("390-miniapp-storefront")
+
+
+def cancel_and_check():
+    set_size(1280, 900, False)
+    open_shop_admin()
+    open_admin_actions()
+    js("window.confirm = () => true; true")
+    for _ in range(4):
+        clicked = js("(() => { const b=document.querySelector("
+                     "'[data-shop-action] [data-shop-admin-cancel]');"
+                     " if (!b) return false; b.click(); return true; })()")
+        if not clicked:
+            break
+        time.sleep(1.2)
+    data = js(JS_ACTIVE)
+    _state["observations"]["active_after_cancel"] = data
+    check("cancel.empty_after_ui_cancel",
+          not data.get("cards")
+          and "Активных управляемых действий нет"
+          in data.get("emptyText", ""), data)
+    shot("1280-active-actions-after-cancel")
+    check_obligations_labels("cancelled")
+    state = http_json("/__visual__/state")
+    doc = (state.get("chat_overrides") or {}).get(str(CHAT_ID)) or {}
+    holders = ((doc.get("overrides") or {}).get(
+        "shop.parameter_overrides") or {}).get("holders") or []
+    check("cancel.holders_removed_base_intact",
+          holders == [] and (doc.get("overrides") or {}).get(
+              "flags.summary_enabled") is True,
+          {"holders": holders, "base": (doc.get("overrides") or {}).get(
+              "flags.summary_enabled")})
+
+
+def phase_empty():
+    setup_auth()
+    for width, height, mobile in SIZES:
+        check_task_scope(width, height, mobile)
+        check_settings_permsoc(width, height, mobile)
+        check_actions_empty(width, height, mobile)
+    check_obligations_labels("before_seed")
+    check_telegram_html(1280, 900, False)
+    check_telegram_html(390, 844, True)
+    check_miniapp()
+
+
+def phase_active():
+    for width, height, mobile in SIZES:
+        check_actions_active(width, height, mobile)
+    check_obligations_labels("active")
+    check_telegram_html(1280, 900, False)
+
+
+def phase_cancel():
+    cancel_and_check()
+
+
+def write_result():
+    _save_state()
+    console_errors = []
+    try:
+        # no Playwright console hook; record page-level errors via CDP log
+        pass
+    except Exception:
+        pass
+    result = {
+        "driver": "MCP Browser Use browser_exec (own Chromium; not Playwright)",
+        "surface": ("local isolated served Web/Mini App stand + local "
+                    "simulation-viewer HTML for real-model Telegram text"),
+        "not_official_client": True,
+        "checks_total": len(_state["checks"]),
+        "checks_passed": sum(1 for c in _state["checks"] if c["ok"]),
+        "checks_failed": sum(1 for c in _state["checks"] if not c["ok"]),
+        "checks": _state["checks"],
+        "findings": _state["findings"],
+        "screenshots": sorted(set(_state["screenshots"])),
+        "screenshots_count": len(set(_state["screenshots"])),
+        "observations": _state["observations"],
+    }
+    open(os.path.join(JSON_DIR, "browseruse_checks.json"), "w",
+         encoding="utf-8").write(
+        json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps({
+        "total": result["checks_total"],
+        "passed": result["checks_passed"],
+        "failed": result["checks_failed"],
+        "findings": [f["id"] for f in result["findings"]],
+        "screenshots": result["screenshots_count"],
+    }, ensure_ascii=False))
+
+
+if PHASE == "empty":
+    phase_empty()
+    write_result()
+elif PHASE == "active":
+    phase_active()
+    write_result()
+elif PHASE == "cancel":
+    phase_cancel()
+    write_result()
+else:
+    print("unknown phase", PHASE)

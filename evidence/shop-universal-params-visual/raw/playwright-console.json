@@ -1,0 +1,490 @@
+{
+  "console": [
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "390x844",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "size": "390x844",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "size": "390x844",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "size": "390x844",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "size": "390x844",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "390x844",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "size": "390x844",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "390x844",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "390x844",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "390x844",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "320x640",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "size": "320x640",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "size": "320x640",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "size": "320x640",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "size": "320x640",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "size": "320x640",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "320x640",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "size": "320x640",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "320x640",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "320x640",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "320x640",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "size": "1280x900",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "1280x900",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "size": "390x844",
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    }
+  ],
+  "page_errors": []
+}

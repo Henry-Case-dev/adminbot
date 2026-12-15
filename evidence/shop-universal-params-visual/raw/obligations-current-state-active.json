@@ -1,0 +1,422 @@
+{
+  "ok": true,
+  "now": 1797332852,
+  "list_note": "",
+  "entries": [
+    {
+      "directive_id": "md1_e395b3d0857c4525a398bb565a216c6e",
+      "id": "md1_e395b3d0857c4525a398bb565a216c6e",
+      "obligation_id": "ob1_ef1ee7432408aaceb102d66e364d2e00",
+      "source_kind": "free",
+      "kind": "obligation",
+      "kind_label": "Бесплатное поручение",
+      "title": "Бесплатное поручение",
+      "owner_user_id": 7001,
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "scope_key": "chat:-1005778012842",
+      "scope_label": "чат -1005778012842",
+      "state": "active",
+      "state_label": "активно",
+      "live": true,
+      "attention": false,
+      "generation": 2,
+      "revision": 1,
+      "terms_version": 0,
+      "plan_hash": "",
+      "target_label": "настройка «Модуль саммари включён»",
+      "description": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "summary": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "source_text": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "original_request": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "created_ts": 1797332852,
+      "created_at": 1797332852,
+      "created_label": "15.12.2026 11:07 UTC",
+      "updated_ts": 1797332852,
+      "updated_label": "15.12.2026 11:07 UTC",
+      "end_ts": 1797505652,
+      "end_label": "17.12.2026 11:07 UTC",
+      "indefinite": false,
+      "next_run_ts": 1797505652,
+      "next_run_at": 1797505652,
+      "next_run_label": "17.12.2026 11:07 UTC",
+      "recurrence_label": "однократно",
+      "run_count": 1,
+      "can_cancel": true,
+      "cancellable": true,
+      "cancel_kind": "directive",
+      "can_pause": true,
+      "can_resume": false,
+      "actions": [
+        {
+          "key": "cancel",
+          "label": "Отменить",
+          "enabled": true
+        },
+        {
+          "key": "pause",
+          "label": "Пауза",
+          "enabled": true
+        },
+        {
+          "key": "resume",
+          "label": "Продолжить",
+          "enabled": false
+        }
+      ],
+      "schedule": {
+        "trigger": {
+          "at": 1797332852,
+          "kind": "at"
+        },
+        "recurrence_label": "однократно",
+        "next_run_ts": 1797505652,
+        "next_run_label": "17.12.2026 11:07 UTC",
+        "starts_at": null
+      },
+      "plan": [
+        {
+          "action": "parameter",
+          "domain": "override",
+          "key": "flags.summary_enabled",
+          "parameter_scope": "chat",
+          "value": false
+        }
+      ],
+      "steps": [
+        {
+          "action": "parameter",
+          "domain": "override",
+          "key": "flags.summary_enabled",
+          "parameter_scope": "chat",
+          "value": false
+        }
+      ],
+      "conditions": {},
+      "limits": {},
+      "targets": {
+        "kind": "parameter_override",
+        "module_id": "",
+        "parameter_domain": "override",
+        "parameter_key": "flags.summary_enabled",
+        "parameter_scope": "chat"
+      },
+      "order_id": "",
+      "session_id": "",
+      "intent_id": "",
+      "grant_id": "",
+      "last_error": "",
+      "effect_state": "none",
+      "reconcile_state": "none",
+      "last_reconciled_ts": null,
+      "last_reconciled_label": "",
+      "executions": [],
+      "events": [],
+      "interventions": [],
+      "payment": {},
+      "refund": {},
+      "vote": null,
+      "checked_at": 1797332852,
+      "checked_label": "15.12.2026 11:07 UTC",
+      "technical": {
+        "directive_id": "md1_e395b3d0857c4525a398bb565a216c6e",
+        "obligation_id": "ob1_ef1ee7432408aaceb102d66e364d2e00",
+        "generation": 2,
+        "revision": 1,
+        "terms_version": 0,
+        "plan_hash": "",
+        "order_id": "",
+        "session_id": "",
+        "intent_id": "",
+        "grant_id": "",
+        "scope_key": "chat:-1005778012842",
+        "trigger": {
+          "at": 1797332852,
+          "kind": "at"
+        },
+        "steps": [
+          {
+            "action": "parameter",
+            "domain": "override",
+            "key": "flags.summary_enabled",
+            "parameter_scope": "chat",
+            "value": false
+          }
+        ],
+        "limits": {},
+        "targets": {
+          "kind": "parameter_override",
+          "module_id": "",
+          "parameter_domain": "override",
+          "parameter_key": "flags.summary_enabled",
+          "parameter_scope": "chat"
+        },
+        "effect_state": "none",
+        "reconcile_state": "none",
+        "last_reconciled_at": null
+      }
+    },
+    {
+      "directive_id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+      "id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+      "obligation_id": "ob1_f991b2452dcdae0753544cfced060081",
+      "source_kind": "free",
+      "kind": "obligation",
+      "kind_label": "Бесплатное поручение",
+      "title": "Бесплатное поручение",
+      "owner_user_id": 7001,
+      "buyer_user_id": 7001,
+      "chat_id": -1005778012842,
+      "scope_key": "chat:-1005778012842",
+      "scope_label": "чат -1005778012842",
+      "state": "active",
+      "state_label": "активно",
+      "live": true,
+      "attention": false,
+      "generation": 2,
+      "revision": 1,
+      "terms_version": 0,
+      "plan_hash": "",
+      "target_label": "настройка «Модуль саммари включён»",
+      "description": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "summary": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "source_text": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "original_request": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "created_ts": 1797332852,
+      "created_at": 1797332852,
+      "created_label": "15.12.2026 11:07 UTC",
+      "updated_ts": 1797332852,
+      "updated_label": "15.12.2026 11:07 UTC",
+      "end_ts": null,
+      "end_label": "до выполнения условия",
+      "indefinite": false,
+      "next_run_ts": null,
+      "next_run_at": null,
+      "next_run_label": "",
+      "recurrence_label": "по условию",
+      "run_count": 1,
+      "can_cancel": true,
+      "cancellable": true,
+      "cancel_kind": "directive",
+      "can_pause": true,
+      "can_resume": false,
+      "actions": [
+        {
+          "key": "cancel",
+          "label": "Отменить",
+          "enabled": true
+        },
+        {
+          "key": "pause",
+          "label": "Пауза",
+          "enabled": true
+        },
+        {
+          "key": "resume",
+          "label": "Продолжить",
+          "enabled": false
+        }
+      ],
+      "schedule": {
+        "trigger": {
+          "at": 1797332852,
+          "condition": {
+            "event": "message",
+            "kind": "event",
+            "user_id": 55001
+          },
+          "kind": "at"
+        },
+        "recurrence_label": "по условию",
+        "next_run_ts": null,
+        "next_run_label": "",
+        "starts_at": null
+      },
+      "plan": [
+        {
+          "action": "parameter",
+          "domain": "override",
+          "key": "flags.summary_enabled",
+          "parameter_scope": "chat",
+          "value": false
+        }
+      ],
+      "steps": [
+        {
+          "action": "parameter",
+          "domain": "override",
+          "key": "flags.summary_enabled",
+          "parameter_scope": "chat",
+          "value": false
+        }
+      ],
+      "conditions": {},
+      "limits": {},
+      "targets": {
+        "condition": {
+          "event": "message",
+          "kind": "event",
+          "user_id": 55001
+        },
+        "kind": "parameter_override",
+        "module_id": "",
+        "parameter_domain": "override",
+        "parameter_key": "flags.summary_enabled",
+        "parameter_scope": "chat"
+      },
+      "order_id": "",
+      "session_id": "",
+      "intent_id": "",
+      "grant_id": "",
+      "last_error": "",
+      "effect_state": "none",
+      "reconcile_state": "none",
+      "last_reconciled_ts": null,
+      "last_reconciled_label": "",
+      "executions": [],
+      "events": [],
+      "interventions": [],
+      "payment": {},
+      "refund": {},
+      "vote": null,
+      "checked_at": 1797332852,
+      "checked_label": "15.12.2026 11:07 UTC",
+      "technical": {
+        "directive_id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+        "obligation_id": "ob1_f991b2452dcdae0753544cfced060081",
+        "generation": 2,
+        "revision": 1,
+        "terms_version": 0,
+        "plan_hash": "",
+        "order_id": "",
+        "session_id": "",
+        "intent_id": "",
+        "grant_id": "",
+        "scope_key": "chat:-1005778012842",
+        "trigger": {
+          "at": 1797332852,
+          "condition": {
+            "event": "message",
+            "kind": "event",
+            "user_id": 55001
+          },
+          "kind": "at"
+        },
+        "steps": [
+          {
+            "action": "parameter",
+            "domain": "override",
+            "key": "flags.summary_enabled",
+            "parameter_scope": "chat",
+            "value": false
+          }
+        ],
+        "limits": {},
+        "targets": {
+          "condition": {
+            "event": "message",
+            "kind": "event",
+            "user_id": 55001
+          },
+          "kind": "parameter_override",
+          "module_id": "",
+          "parameter_domain": "override",
+          "parameter_key": "flags.summary_enabled",
+          "parameter_scope": "chat"
+        },
+        "effect_state": "none",
+        "reconcile_state": "none",
+        "last_reconciled_at": null
+      }
+    }
+  ],
+  "active_source": "ok",
+  "active": [
+    {
+      "directive_id": "md1_e395b3d0857c4525a398bb565a216c6e",
+      "label": "Бесплатное поручение",
+      "description": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+      "target": "настройка «Модуль саммари включён»",
+      "state": "активно",
+      "recurrence": "однократно",
+      "next_run_ts": 1797505652,
+      "next_run_clock": "17.12 11:07 UTC",
+      "indefinite": false,
+      "expires_at": 1797505652,
+      "remaining_seconds": 172800,
+      "remaining_label": "2 дн",
+      "end_label": "до 17.12 11:07 UTC",
+      "end_clock": "17.12 11:07 UTC"
+    },
+    {
+      "directive_id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+      "label": "Бесплатное поручение",
+      "description": "Бот, выключи саммари, пока Славик не напишет сообщение",
+      "target": "настройка «Модуль саммари включён»",
+      "state": "активно",
+      "recurrence": "по условию",
+      "next_run_ts": null,
+      "next_run_clock": "",
+      "indefinite": false,
+      "expires_at": null,
+      "remaining_seconds": null,
+      "remaining_label": "",
+      "end_label": "до выполнения условия",
+      "end_clock": ""
+    }
+  ],
+  "render_block": "Действующие поручения: «Бот, отключи саммари в этом чате на два дня, пожалуйста» (цель: настройка «Модуль саммари включён») (однократно, следующее 17.12 11:07 UTC) — до 17.12 11:07 UTC (осталось 2 дн); «Бот, выключи саммари, пока Славик не напишет сообщение» (цель: настройка «Модуль саммари включён») (по условию) — до выполнения условия",
+  "summary": {
+    "chat_id": -1005778012842,
+    "now": 1797332852,
+    "effects": [],
+    "votes": [],
+    "obligations": [
+      {
+        "directive_id": "md1_e395b3d0857c4525a398bb565a216c6e",
+        "label": "Бесплатное поручение",
+        "description": "Бот, отключи саммари в этом чате на два дня, пожалуйста",
+        "target": "настройка «Модуль саммари включён»",
+        "state": "активно",
+        "recurrence": "однократно",
+        "next_run_ts": 1797505652,
+        "next_run_clock": "17.12 11:07 UTC",
+        "indefinite": false,
+        "expires_at": 1797505652,
+        "remaining_seconds": 172800,
+        "remaining_label": "2 дн",
+        "end_label": "до 17.12 11:07 UTC",
+        "end_clock": "17.12 11:07 UTC"
+      },
+      {
+        "directive_id": "md1_6d3bd7ffbe5b40d58ccb924a13c205b2",
+        "label": "Бесплатное поручение",
+        "description": "Бот, выключи саммари, пока Славик не напишет сообщение",
+        "target": "настройка «Модуль саммари включён»",
+        "state": "активно",
+        "recurrence": "по условию",
+        "next_run_ts": null,
+        "next_run_clock": "",
+        "indefinite": false,
+        "expires_at": null,
+        "remaining_seconds": null,
+        "remaining_label": "",
+        "end_label": "до выполнения условия",
+        "end_clock": ""
+      }
+    ],
+    "personality": null,
+    "personality_participant": null,
+    "services": [],
+    "pending_execution": [],
+    "sources": {
+      "effects": "ok",
+      "votes": "ok",
+      "obligations": "ok",
+      "services": "ok",
+      "pending_execution": "ok"
+    }
+  },
+  "history_source": "ok",
+  "history": []
+}

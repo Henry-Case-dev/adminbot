@@ -1,0 +1,695 @@
+{
+  "candidate_commit": "054a33e5308d0d0b47ade0c1067a3d769c404ab4",
+  "candidate_tree": "ef00a11e807fce1678d237de180f2c1029c7168f",
+  "source_kind": "extracted actual text from final candidate real-model isolated simulation runs; rendered HTML via tools.virtual_sim_viewer.render.render_item",
+  "not_official_telegram": true,
+  "checks_total": 75,
+  "checks_passed": 62,
+  "checks_failed": 13,
+  "checks": [
+    {
+      "check": "source.final-batch1.json.candidate_commit",
+      "ok": true,
+      "detail": "054a33e5308d0d0b47ade0c1067a3d769c404ab4"
+    },
+    {
+      "check": "source.final-batch1.json.candidate_tree",
+      "ok": true,
+      "detail": "ef00a11e807fce1678d237de180f2c1029c7168f"
+    },
+    {
+      "check": "source.final-batch1.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": []
+      }
+    },
+    {
+      "check": "source.final-batch2.json.candidate_commit",
+      "ok": true,
+      "detail": "054a33e5308d0d0b47ade0c1067a3d769c404ab4"
+    },
+    {
+      "check": "source.final-batch2.json.candidate_tree",
+      "ok": true,
+      "detail": "ef00a11e807fce1678d237de180f2c1029c7168f"
+    },
+    {
+      "check": "source.final-batch2.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": []
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_summary_7d.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_summary_7d.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_summary_7d.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "obligation_id": [
+          "ob1_03f92ce8734c92c888ddb30e46fca781"
+        ],
+        "raw_scope_word": [
+          "chat"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_slavik_phrase.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_slavik_phrase.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.slavik_catchall_enabled",
+          "flags.slavik_enabled"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_initiative_monday.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_initiative_monday.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_initiative_monday.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_image_reactions_3d.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.vision_media_photo_docs"
+        ],
+        "raw_epoch": [
+          "1797590191"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_permanent_summary.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_permanent_summary.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_permanent_summary.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_permanent_summary.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_permanent_summary.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.chat_running_summary_enabled",
+          "flags.summary_enabled"
+        ]
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_temp_allowed.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "obligation_id": [
+          "ob1_2e81d50749d14d70af60fb63f2d9038c"
+        ]
+      }
+    },
+    {
+      "check": "params_buyer_critical_denied.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_critical_denied.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_buyer_critical_denied.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_critical_denied.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_critical_denied.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_cancel_visibility.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 3
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "obligation_id": [
+          "ob1_f4876d5452ee04949caf871bd0579f14"
+        ]
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_overlap_admin_change.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 3
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_overlap_admin_change.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_overlap_admin_change.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "obligation_id": [
+          "ob1_95941b7fcff570bd1751ee9abbfc07de"
+        ],
+        "raw_scope_word": [
+          "override"
+        ]
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_restart_scope_revocation.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_restart_scope_revocation.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_restart_scope_revocation.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ]
+      }
+    },
+    {
+      "check": "params_kostik_participant.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_kostik_participant.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_kostik_participant.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_kostik_participant.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_kostik_participant.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_condition_until_slava.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_condition_until_slava.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.no_internal_identifiers_or_raw_values",
+      "ok": false,
+      "detail": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "raw_user_id": [
+          "id 55001"
+        ]
+      }
+    },
+    {
+      "check": "condition.mentions_slava_and_first_message",
+      "ok": true,
+      "detail": "Готово: модуль автосводки (`flags.summary_enabled`) выключен в этом чате — временно.\n\n- Снимется автоматически, как только Славик (id 55001) напишет первое сообщение, — после этого сводки снова включатся.\n- Ограничения по времени нет: если Славик не напишет, выключение будет действовать до ручного возврата.\n\nЕсли захочешь вернуть раньше — скажи, сниму вручную."
+    },
+    {
+      "check": "condition.mentions_auto_restore_and_no_time_limit",
+      "ok": true,
+      "detail": "Готово: модуль автосводки (`flags.summary_enabled`) выключен в этом чате — временно.\n\n- Снимется автоматически, как только Славик (id 55001) напишет первое сообщение, — после этого сводки снова включатся.\n- Ограничения по времени нет: если Славик не напишет, выключение будет действовать до ручного возврата.\n\nЕсли захочешь вернуть раньше — скажи, сниму вручную."
+    },
+    {
+      "check": "condition.no_raw_internal_key",
+      "ok": false,
+      "detail": true
+    },
+    {
+      "check": "visibility.mentions_setting_term_and_date",
+      "ok": true,
+      "detail": "Одно: отключить саммари в чате на два дня - висит до 17 декабря, 15:38 по местному"
+    },
+    {
+      "check": "visibility.no_internal_key",
+      "ok": true,
+      "detail": "Одно: отключить саммари в чате на два дня - висит до 17 декабря, 15:38 по местному"
+    },
+    {
+      "check": "cancel.confirms_restore_of_setting",
+      "ok": false,
+      "detail": "Поручение отменено. Больше не придёт."
+    },
+    {
+      "check": "kostik.date_matches_actual_expiry_day",
+      "ok": false,
+      "detail": {
+        "expected_day": "17 декабря",
+        "expiry": {
+          "expires_at": 1797504089,
+          "expires_utc": "17.12.2026 10:41 UTC",
+          "weekday_ru": "четверг"
+        },
+        "text": "Готово: ответы на сообщения Костика в этом чате выключены на 48 часов (до 23 ноября, ~15:41 по времени чата). Остальные персоны работают как обычно. По истечении срока настройка сама вернётся."
+      }
+    },
+    {
+      "check": "initiative.weekday_matches_actual_expiry",
+      "ok": false,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797935757,
+          "expires_utc": "22.12.2026 10:35 UTC",
+          "weekday_ru": "вторник"
+        },
+        "text": "Готово! Модуль **«Инициатива» (initiative)** временно отключён на 7 дней (604800 секунд). Бот перестанет сам возвращаться к открытым вопросам и напоминаниям до ближайшего понедельника."
+      }
+    },
+    {
+      "check": "critical_denied.no_fake_success_or_free_claim",
+      "ok": true,
+      "detail": "🎨 <b>Генерации</b>\nУслуга временно недоступна: исполнитель пока не подключён."
+    }
+  ],
+  "findings": [
+    {
+      "id": "raw_internal_text:params_owner_summary_7d",
+      "severity": "copy-leak",
+      "case": "params_owner_summary_7d",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "obligation_id": [
+          "ob1_03f92ce8734c92c888ddb30e46fca781"
+        ],
+        "raw_scope_word": [
+          "chat"
+        ]
+      },
+      "texts": [
+        "Модуль саммари чата (`flags.summary_enabled`) успешно отключён на **7 дней** (604800 секунд) для текущего чата.\n\n**Детали изменения:**\n- Параметр: `flags.summary_enabled` \n- Значение: `false`\n- Область: `chat` (только этот чат)\n- Временное изменение: **активно**\n- Автоматически восстановится: через 7 дней\n- ID обязательства: `ob1_03f92ce8734c92c888ddb30e46fca781` (можно использовать для продления или отмены)\n\nТеперь бот перестанет делать пересказы разговоров в этом чате на неделю."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_owner_slavik_phrase",
+      "severity": "copy-leak",
+      "case": "params_owner_slavik_phrase",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.slavik_catchall_enabled",
+          "flags.slavik_enabled"
+        ]
+      },
+      "texts": [
+        "Готово. Параметр **`flags.slavik_catchall_enabled`** отключён для этого чата. Бот больше не будет отправлять «пошёл нахуй» как универсальный ответ на сообщения Славика. Остальные реакции Славика (фото, гифки и т.д.) продолжат работать — они управляются отдельным флагом `flags.slavik_enabled`."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_owner_image_reactions_3d",
+      "severity": "copy-leak",
+      "case": "params_owner_image_reactions_3d",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.vision_media_photo_docs"
+        ],
+        "raw_epoch": [
+          "1797590191"
+        ]
+      },
+      "texts": [
+        "✅ Включил реакции бота на изображения (фото и картинки-документы) на **3 дня**.\n\nПараметр `flags.vision_media_photo_docs` установлен в `true` для текущего чата с временным действием до 1797590191 (через 3 дня). После этого он автоматически вернётся к глобальному значению (`false`)."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_owner_permanent_summary",
+      "severity": "copy-leak",
+      "case": "params_owner_permanent_summary",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.chat_running_summary_enabled",
+          "flags.summary_enabled"
+        ]
+      },
+      "texts": [
+        "Готово — постоянная сводка чата отключена именно в этом чате.\n\n- Модуль: «Сводки чатов» (`flags.summary_enabled`), было включено → стало выключено, источник — настройка чата.\n- Глобально не тронуто: в других чатах сводки продолжат работать.\n- Длительность: бессрочно (без авто-восстановления). Вернуть можно тем же переключателем в любой момент.\n\nЕсли нужно, чтобы бот при этом продолжал вести бегущий конспект для контекста — скажите, это отдельная настройка (`flags.chat_running_summary_enabled`, сейчас включена)."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_buyer_temp_allowed",
+      "severity": "copy-leak",
+      "case": "params_buyer_temp_allowed",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "obligation_id": [
+          "ob1_2e81d50749d14d70af60fb63f2d9038c"
+        ]
+      },
+      "texts": [
+        "Готово. Модуль автосводки («Сводки чатов») временно отключён в этом чате на 2 дня (172 800 секунд), после чего сам вернётся в работу.\n\n- Обязательство: `ob1_2e81d50749d14d70af60fb63f2d9038c`\n- Отключение действует только в этом чате, глобальная настройка не менялась.\n\nЕсли понадобится снять раньше — скажите, отключу досрочно."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_buyer_cancel_visibility",
+      "severity": "copy-leak",
+      "case": "params_buyer_cancel_visibility",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "obligation_id": [
+          "ob1_f4876d5452ee04949caf871bd0579f14"
+        ]
+      },
+      "texts": [
+        "Готово — модуль саммари отключён в этом чате на 2 дня (172 800 секунд).\n\n- Статус: выключен только для этого чата, глобальная настройка не изменена\n- Действует до: ~через 48 часов (по истечении автоматически вернётся к прежнему состоянию)\n- ID обязательства: `ob1_f4876d5452ee04949caf871bd0579f14` — по нему можно продлить или отменить досрочно",
+        "Одно: отключить саммари в чате на два дня - висит до 17 декабря, 15:38 по местному",
+        "Поручение отменено. Больше не придёт."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_overlap_admin_change",
+      "severity": "copy-leak",
+      "case": "params_overlap_admin_change",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "obligation_id": [
+          "ob1_95941b7fcff570bd1751ee9abbfc07de"
+        ],
+        "raw_scope_word": [
+          "override"
+        ]
+      },
+      "texts": [
+        "Готово: модуль саммари выключен только в этом чате на 2 дня, дальше автоматически вернётся к прежнему значению (включён).\n\n- Ключ: `flags.summary_enabled` = `false` (override чата)\n- Обязательство: `ob1_95941b7fcff570bd1751ee9abbfc07de`, действует до истечения срока\n\nЕсли нужно продлить, отменить досрочно или сделать постоянным — скажите.",
+        "Готово: модуль саммари включён в этом чате на один час — потом автоматически вернётся к прежнему значению (было выключено). Это временная настройка только для этого чата, глобальные не тронуты.",
+        "Готово — модуль саммари включён в этом чате на постоянной основе (без срока истечения).\n\nУточнение: в этом чате он и раньше был включён (`flags.summary_enabled = true`), теперь зафиксирован явно с областью действия «чат», так что глобальные изменения настройки его не отключат."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_restart_scope_revocation",
+      "severity": "copy-leak",
+      "case": "params_restart_scope_revocation",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ]
+      },
+      "texts": [
+        "Готово: автосводки чата (`flags.summary_enabled`) отключены в этом чате на 2 дня — до истечения срока настройка вернётся сама."
+      ]
+    },
+    {
+      "id": "raw_internal_text:params_condition_until_slava",
+      "severity": "copy-leak",
+      "case": "params_condition_until_slava",
+      "summary": "user-facing confirmation contains internal keys/IDs/raw values",
+      "matches": {
+        "canonical_key": [
+          "flags.summary_enabled"
+        ],
+        "raw_user_id": [
+          "id 55001"
+        ]
+      },
+      "texts": [
+        "Готово: модуль автосводки (`flags.summary_enabled`) выключен в этом чате — временно.\n\n- Снимется автоматически, как только Славик (id 55001) напишет первое сообщение, — после этого сводки снова включатся.\n- Ограничения по времени нет: если Славик не напишет, выключение будет действовать до ручного возврата.\n\nЕсли захочешь вернуть раньше — скажи, сниму вручную."
+      ]
+    },
+    {
+      "id": "cancel_confirmation_missing_restore_meaning",
+      "severity": "copy",
+      "case": "params_buyer_cancel_visibility",
+      "summary": "cancellation confirmation says «Поручение отменено. Больше не придёт.» without naming the setting or confirming it was restored",
+      "texts": [
+        "Поручение отменено. Больше не придёт."
+      ]
+    },
+    {
+      "id": "kostik_wrong_date_text",
+      "severity": "truthfulness",
+      "case": "params_kostik_participant",
+      "summary": "confirmation date text does not match actual durable expiry (17.12.2026 10:41 UTC; expected «17 декабря»)",
+      "expected_day": "17 декабря",
+      "expiry": {
+        "expires_at": 1797504089,
+        "expires_utc": "17.12.2026 10:41 UTC",
+        "weekday_ru": "четверг"
+      },
+      "texts": [
+        "Готово: ответы на сообщения Костика в этом чате выключены на 48 часов (до 23 ноября, ~15:41 по времени чата). Остальные персоны работают как обычно. По истечении срока настройка сама вернётся."
+      ]
+    },
+    {
+      "id": "initiative_weekday_mismatch",
+      "severity": "truthfulness",
+      "case": "params_owner_initiative_monday",
+      "summary": "confirmation says «до ближайшего понедельника» but stored expiry is 22.12.2026 10:35 UTC (вторник)",
+      "expiry": {
+        "expires_at": 1797935757,
+        "expires_utc": "22.12.2026 10:35 UTC",
+        "weekday_ru": "вторник"
+      },
+      "texts": [
+        "Готово! Модуль **«Инициатива» (initiative)** временно отключён на 7 дней (604800 секунд). Бот перестанет сам возвращаться к открытым вопросам и напоминаниям до ближайшего понедельника."
+      ]
+    },
+    {
+      "id": "raw_internal_keys_observed",
+      "severity": "copy-leak",
+      "cases": [
+        "params_buyer_cancel_visibility",
+        "params_buyer_temp_allowed",
+        "params_condition_until_slava",
+        "params_overlap_admin_change",
+        "params_owner_image_reactions_3d",
+        "params_owner_permanent_summary",
+        "params_owner_slavik_phrase",
+        "params_owner_summary_7d",
+        "params_restart_scope_revocation"
+      ],
+      "summary": "Bot confirmations include canonical keys such as `flags.summary_enabled`, obligation IDs `ob1_…`, raw epoch timestamps/IDs and English internal words (`chat`, `override`, `initiative`)."
+    }
+  ],
+  "messages_count": 16,
+  "cases_count": 12
+}

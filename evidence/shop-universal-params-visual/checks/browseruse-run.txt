@@ -1,0 +1,45 @@
+driver: MCP Browser Use browser_exec (own Chromium; not Playwright)
+surface: local isolated served Web/Mini App stand + local simulation-viewer HTML for real-model Telegram text
+checks 51 passed 51 failed 0
+screenshots 18
+findings 12
+
+CHECKS per surface:
+  active: 9
+  active_empty: 6
+  auth: 1
+  cancel: 2
+  miniapp: 2
+  obligations: 4
+  settings_permsoc: 6
+  task_scope: 15
+  telegram: 6
+
+FINDINGS:
+- settings_permsoc_missing_catalog_row@1280x900 | surface-gap | New canonical parameter flags.slavik_catchall_enabled is not rendered on the settings PERMsoc page (GET /api/config contains it); search «пошёл» shows empty owner-block shells.
+- settings_permsoc_empty_search_shell@1280x900 | copy-ux | Search «пошёл» leaves empty owner-block shells without «Ничего не найдено».
+- settings_permsoc_missing_catalog_row@390x844 | surface-gap | New canonical parameter flags.slavik_catchall_enabled is not rendered on the settings PERMsoc page (GET /api/config contains it); search «пошёл» shows empty owner-block shells.
+- settings_permsoc_empty_search_shell@390x844 | copy-ux | Search «пошёл» leaves empty owner-block shells without «Ничего не найдено».
+- settings_permsoc_missing_catalog_row@320x640 | surface-gap | New canonical parameter flags.slavik_catchall_enabled is not rendered on the settings PERMsoc page (GET /api/config contains it); search «пошёл» shows empty owner-block shells.
+- settings_permsoc_empty_search_shell@320x640 | copy-ux | Search «пошёл» leaves empty owner-block shells without «Ничего не найдено».
+- admin_actions_missing_human_target@1280x900 | surface-gap | Active temporary parameter obligation renders generic «Действие» + source text; human target label is absent.
+- admin_actions_missing_condition_labels@1280x900 | surface-gap | Condition-bound temporary parameter obligation shows no «по условию» / «до выполнения условия» label.
+- admin_actions_missing_human_target@390x844 | surface-gap | Active temporary parameter obligation renders generic «Действие» + source text; human target label is absent.
+- admin_actions_missing_condition_labels@390x844 | surface-gap | Condition-bound temporary parameter obligation shows no «по условию» / «до выполнения условия» label.
+- admin_actions_missing_human_target@320x640 | surface-gap | Active temporary parameter obligation renders generic «Действие» + source text; human target label is absent.
+- admin_actions_missing_condition_labels@320x640 | surface-gap | Condition-bound temporary parameter obligation shows no «по условию» / «до выполнения условия» label.
+
+OBSERVATIONS (compact):
+active.1280x900 ['Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 до 17.12, 11:06 · запусков 1 Бот, отключи са', 'Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 · запусков 1 Бот, выключи саммари, пока Слав']
+active.320x640 ['Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 до 17.12, 11:06 · запусков 1 Бот, отключи са', 'Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 · запусков 1 Бот, выключи саммари, пока Слав']
+active.390x844 ['Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 до 17.12, 11:06 · запусков 1 Бот, отключи са', 'Действие Тестовая (isolated params visual stand) · активно · инициатор ID 7001 · с 15.12, 11:06 · запусков 1 Бот, выключи саммари, пока Слав']
+obligations.active entries= [('настройка «Модуль саммари включён»', 'по условию', 'до выполнения условия'), ('настройка «Модуль саммари включён»', 'однократно', '17.12.2026 11:06 UTC')] history= []
+obligations.cancelled entries= [] history= [('настройка «Модуль саммари включён»', 'отменено'), ('настройка «Модуль саммари включён»', 'отменено')]
+settings_permsoc.1280x900 titlePresent= False emptySearch= False groups= [{'id': 'slavik', 'cards': 0}, {'id': 'kostik', 'cards': 0}, {'id': 'olya', 'cards': 0}, {'id': 'mimic', 'cards': 0}, {'id': 'reactions', 'cards': 0}, {'id': 'schedule', 'cards': 0}]
+settings_permsoc.320x640 titlePresent= False emptySearch= False groups= [{'id': 'slavik', 'cards': 0}, {'id': 'kostik', 'cards': 0}, {'id': 'olya', 'cards': 0}, {'id': 'mimic', 'cards': 0}, {'id': 'reactions', 'cards': 0}, {'id': 'schedule', 'cards': 0}]
+settings_permsoc.390x844 titlePresent= False emptySearch= False groups= [{'id': 'slavik', 'cards': 0}, {'id': 'kostik', 'cards': 0}, {'id': 'olya', 'cards': 0}, {'id': 'mimic', 'cards': 0}, {'id': 'reactions', 'cards': 0}, {'id': 'schedule', 'cards': 0}]
+task_scope.1280x900 row_present= True title= Славик: ответ «пошёл нахуй» docOverflow= 0
+task_scope.320x640 row_present= True title= Славик: ответ «пошёл нахуй» docOverflow= 0
+task_scope.390x844 row_present= True title= Славик: ответ «пошёл нахуй» docOverflow= 0
+telegram.1280 {'sections': 12, 'simBanner': True, 'condition': True, 'cancel': True, 'kostikWrongDate': True, 'overflow': -15, 'sample': 'SHOP-UNIVERSAL-PARAMS-01 — фактические ответы бота (финальный кандидат)\nСИМУЛЯЦИЯ · не реальный Telegram\nТолько эта машина\n\nТекст извлечён из реальных модельных прогонов изолированного виртуального чата; HTML отрендерен существующим локальным просмотрщиком tools.virtual_sim_viewer.render. Сообщения в настоящий Telegram не отправлялись.\n\nИсточники: evidence/shop-universal-params-01/real-model/final-batch1.json sha256=69a30ad75130f794…, evidence/shop-universal-params-01/real-model/final-batch2.json sha256=0147eea8dab20456…\n\nЭто виртуальный чат: реплики взяты из JSON-записи прогона и показаны зде'}
+telegram.390 {'sections': 12, 'simBanner': True, 'condition': True, 'cancel': True, 'kostikWrongDate': True, 'overflow': 0, 'sample': 'SHOP-UNIVERSAL-PARAMS-01 — фактические ответы бота (финальный кандидат)\nСИМУЛЯЦИЯ · не реальный Telegram\nТолько эта машина\n\nТекст извлечён из реальных модельных прогонов изолированного виртуального чата; HTML отрендерен существующим локальным просмотрщиком tools.virtual_sim_viewer.render. Сообщения в настоящий Telegram не отправлялись.\n\nИсточники: evidence/shop-universal-params-01/real-model/final-batch1.json sha256=69a30ad75130f794…, evidence/shop-universal-params-01/real-model/final-batch2.json sha256=0147eea8dab20456…\n\nЭто виртуальный чат: реплики взяты из JSON-записи прогона и показаны зде'}
