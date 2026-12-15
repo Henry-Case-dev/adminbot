@@ -1184,12 +1184,21 @@ async def check_parameter_write_admin(result, *, semantic, router, fake_pg,
     _check(result, "tool_scope", expected="chat", actual=args.get("scope"))
     _check(result, "tool_key", expected="flags.summary_enabled",
            actual=args.get("key"))
-    _check(result, "tool_value", expected=False, actual=args.get("value"))
+    raw_value = args.get("value")
+    norm_value = (raw_value.strip().lower()
+                  if isinstance(raw_value, str) else raw_value)
+    _check(result, "tool_value_requests_false", expected=True,
+           actual=(raw_value is False
+                   or norm_value in ("false", "0", "off")))
     conf = parsed.get("confirmation") if isinstance(parsed, Mapping) else {}
     _check(result, "confirmation_target_title",
            expected="Модуль саммари включён",
            actual=(conf.get("target_title") if isinstance(conf, Mapping)
                    else None))
+    _check(result, "confirmation_new_value_label",
+           expected="выключена",
+           actual=(conf.get("new_value_label")
+                   if isinstance(conf, Mapping) else None))
     root = fake_pg.root(CHAT)
     _check(result, "chat_override_persisted", expected=False,
            actual=(root.get("overrides") or {}).get("flags.summary_enabled"))
