@@ -1,0 +1,42 @@
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x009f3457a765be46271c64c822d0faa0c2775f63992c569203238966399360f9ea
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Оля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1003 | phrase_digest=b010025980370a65
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797371600 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=4119fb8c2d194d9aaa3e68e5f227f70e | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1003, "phrase_digest": "b010025980370a65", "phrase_chars": 55}
+INFO:aiogram.event:Update id=1 is handled. Duration 5460 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x0099bfc00a1acbc19bc0eced3374f98ca3a32b64d25850e555c2c184c24f8bae04
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Лиля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1004 | phrase_digest=f6e5974e97a7fa1f
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797371600 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=79529b35478348c49580f4f1c9665e8b | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1004, "phrase_digest": "f6e5974e97a7fa1f", "phrase_chars": 51}
+INFO:aiogram.event:Update id=2 is handled. Duration 25 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claim hit | key=direct_update\x0099bfc00a1acbc19bc0eced3374f98ca3a32b64d25850e555c2c184c24f8bae04
+INFO:services.mca_events:mca_event=DIRECT_UPDATE_DEDUP_HIT | ts=1797371600 | event_name=DIRECT_UPDATE_DEDUP_HIT | outcome=skipped | level=INFO | component=response_freshness | reason_code=direct_update_dedup_hit | chat_id=-1005778012842 | message_id=5102
+INFO:aiogram.event:Update id=3 is handled. Duration 25 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x0063c480bfe4d0ecb0d512126b8a0e0402162ea6b00a9e9197b7da3044394a8d98
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.direct_chat_service:[direct] reply sent | chat=-1005778012842 user=Оля
+INFO:aiogram.event:Update id=4 is handled. Duration 44 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x0075fff26aff54d9cdeb7d00d34232f32535acf088bae96cef72a9241bf353b9a9
+INFO:services.smart_cache:smart cache: claim hit | key=direct_update\x0075fff26aff54d9cdeb7d00d34232f32535acf088bae96cef72a9241bf353b9a9
+INFO:services.mca_events:mca_event=DIRECT_UPDATE_DEDUP_HIT | ts=1797371601 | event_name=DIRECT_UPDATE_DEDUP_HIT | outcome=skipped | level=INFO | component=response_freshness | reason_code=direct_update_dedup_hit | chat_id=-1005778012842 | message_id=5201
+INFO:aiogram.event:Update id=1 is handled. Duration 11 ms by bot id=42
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.direct_chat_service:[direct] reply sent | chat=-1005778012842 user=Оля
+INFO:aiogram.event:Update id=2 is handled. Duration 34 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x00ab3ecdd505f36082254f8d0ab799d57f06edec39b0284609b272997dc4b37c31
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+ERROR:services.direct_chat_service:[direct] unexpected | chat=-1005778012842
+    raise RuntimeError("post-send persistence failure")
+RuntimeError: post-send persistence failure
+INFO:aiogram.event:Update id=3 is handled. Duration 29 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Федя
+INFO:services.smart_cache:smart cache: claimed | key=direct_update\x00c828f2a7eb761a71b9e18121475b520ccd32e17facff636196aa1a905af899b6
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Федя | error=post-send llm error injection
+INFO:aiogram.event:Update id=4 is handled. Duration 25 ms by bot id=42

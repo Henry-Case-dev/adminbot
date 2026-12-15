@@ -1,0 +1,12 @@
+Rendered viewer checks (existing tools.virtual_sim_viewer.render; simulation banner present)
+Playwright Chromium (/usr/bin/chromium):
+  main desktop-1280x900: overflow=False scroll=1280/1280 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=11 bot=4 incoming=4 checks=34 bad=0 keyboards=1 page_errors=[]
+  main mobile-390x844: overflow=False scroll=390/390 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=11 bot=4 incoming=4 checks=34 bad=0 keyboards=1 page_errors=[]
+  main narrow-320x640: overflow=False scroll=320/320 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=11 bot=4 incoming=4 checks=34 bad=0 keyboards=1 page_errors=[]
+  technical desktop-1280x900: overflow=False scroll=1280/1280 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=6 bot=3 incoming=3 checks=10 bad=0 keyboards=0 page_errors=[]
+  technical mobile-390x844: overflow=False scroll=390/390 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=6 bot=3 incoming=3 checks=10 bad=0 keyboards=0 page_errors=[]
+  technical narrow-320x640: overflow=False scroll=320/320 badge='СИМУЛЯЦИЯ · не реальный Telegram' items=6 bot=3 incoming=3 checks=10 bad=0 keyboards=0 page_errors=[]
+Browser Use own Chromium:
+  main_desktop: viewport={'w': 1440, 'h': 813} overflow=False scroll=1425/1425 badge='СИМУЛЯЦИЯ · не реальный Telegram' checks=34 bad=0 bot=4 incoming=4 keyboards=1 screenshot=png/bu-main-desktop-1440x813.png
+  main_mobile: viewport={'w': 390, 'h': 844} overflow=False scroll=390/390 badge='СИМУЛЯЦИЯ · не реальный Telegram' checks=34 bad=0 bot=4 incoming=4 keyboards=1 screenshot=png/bu-main-mobile-390x844.png
+  technical_desktop: viewport={'w': 1440, 'h': 813} overflow=False scroll=1425/1425 badge='СИМУЛЯЦИЯ · не реальный Telegram' checks=10 bad=0 bot=3 incoming=3 keyboards=0 screenshot=png/bu-technical-desktop-1440x813.png

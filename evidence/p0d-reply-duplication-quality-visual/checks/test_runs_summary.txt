@@ -1,0 +1,45 @@
+P0D-REPLY-DUPLICATION-QUALITY-01 independent test runs (read-only execution)
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/P0D-REPLY-DUPLICATION-QUALITY-VISUAL
+Branch: evidence/p0d-reply-duplication-quality-visual @ 408da6c1a439b100b97cd347361ec304671195ad
+Code candidate: 1e22471bcded10ef789fd0f56f1729c352c66732
+Base: 4e3eee74f12f699126854d752602b107262f3a1d
+Interpreter: /scratch/oc-abvenv312/bin/python -m pytest (pytest 9.2.0)
+No product/test files edited.
+
+1) P0D dedicated suite
+Command:
+  ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly tests/test_p0d_reply_duplication_quality.py
+Result: 4 passed, 1 warning in 8.90s
+Log: checks/pytest_p0d_single.txt
+
+2) Scoped related direct-chat/smart-cache/RLR/outage proof set
+Command:
+  ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly tests/test_direct_chat.py tests/test_rlr_no_second_author.py tests/test_smart_cache.py tests/test_evol031_smart_cache_retirement.py tests/test_p0d_reply_duplication_quality.py tests/test_p0_meme_image_only.py tests/test_rlr_observability.py tests/test_direct_chat_prompts.py tests/test_p0_trigger_force_l1.py tests/test_p0t_reply_target.py tests/test_virtual_semantic_stand.py
+Result: 313 passed, 1 warning in 46.54s
+Log: checks/pytest_p0d_scoped.txt
+
+3) Additional related direct-chat/fallback/RLR tests (clean subset)
+Command:
+  ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly tests/test_direct_chat_concurrency.py tests/test_smartmodule_phrases.py tests/test_rlr_proof_restart.py tests/test_ur_11_writer_fallback.py tests/test_direct_chat_semantic_p0.py tests/test_direct_chat_semantic_stand.py
+Result: 178 passed, 1 warning in 9.61s
+Log: checks/pytest_related_extra_clean.txt
+
+4) Additional related file with pre-existing unrelated baseline failures
+Command:
+  ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -q -p no:cacheprovider -p no:randomly tests/test_direct_chat_concurrency.py tests/test_direct_fallback_recompose_asap32.py tests/test_smartmodule_phrases.py tests/test_rlr_proof_restart.py tests/test_ur_11_writer_fallback.py tests/test_direct_chat_semantic_p0.py tests/test_direct_chat_semantic_stand.py
+Result: 5 failed, 181 passed, 1 warning in 11.95s
+Log: checks/pytest_direct_fallback_recompose_unrelated_failures.txt
+All 5 failures are in tests/test_direct_fallback_recompose_asap32.py:
+  TestGenerateChatRecompose::test_chat_recomposed_under_fallback_budget_tools_kept
+  TestGenerateChatRecompose::test_chat_no_adapter_primary_sized_payload_fallback
+  TestGenerateChatRecompose::test_chat_adapter_failure_loud_oversized_diagnostic
+  TestGenerateStrengthenedDiagnostics::test_generate_adapter_error_loud_and_payload_intact
+  TestGenerateStrengthenedDiagnostics::test_generate_adapter_invalid_shape_loud
+Cause: test doubles define async fb_retries(payload) while services/llm_client.py calls _fallback_with_retries(payload, sent=sent) -> TypeError unexpected keyword argument 'sent'. This is outside P0D scope.
+Base-identical proof:
+  git diff --name-only 4e3eee74f12f699126854d752602b107262f3a1d..1e22471bcded10ef789fd0f56f1729c352c66732 -- services/llm_client.py tests/test_direct_fallback_recompose_asap32.py  => empty
+  sha256 current == base for both:
+    services/llm_client.py d193b23881033a51aa29f14c5d7d60cc3c9d64ea01f5a8dc517faea625dabd6d
+    tests/test_direct_fallback_recompose_asap32.py 18a1e24f2b81d29499e58b6d24ad39633c49c9c23c8ef37865e920aeae568f84
+
+Overall P0D suite result: PASS (4/4 dedicated, 313/313 scoped, 178/178 related clean subset); only pre-existing untouched-file failures observed.
