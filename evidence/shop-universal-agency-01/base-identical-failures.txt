@@ -96,3 +96,13 @@ Additional candidate-suite failures verified base-identical in this environment:
   test_unified_image_request_round1026.py catalog-count pins fail on base
   (param_catalog.REGISTRY len 761 vs EXPECTED_REGISTRY_SIZE 703); no
   param_catalog change in this branch.
+
+Follow-up 2 retest (raw log: base-identical-retest.txt):
+- 269 passed, 7 failed across test_agentic_ai_round1020, test_checkup_contract,
+  test_tool_calling_round1015, test_tool_coordinator_round1026,
+  test_image_generation_round1023 and test_tool_chains_round1026.
+- The 7 failures are: 3 checkup telemetry `_FakeLLM.generate(role=...)` TypeErrors,
+  test_tool_calling no_progress expected call count 3 vs observed 2,
+  test_tool_coordinator no_progress call count 3 vs 2, and 2 catalog count pins
+  (param_catalog REGISTRY 761 vs EXPECTED 703). All are already recorded above;
+  no candidate-only failure appeared.

@@ -1,13 +1,18 @@
-# B6 — populated isolated real-model simulator checklist
+# B6 — populated isolated real-model simulator checklist (follow-up 2)
 
-Candidate binding (exact run): commit `3ff3824abe5be86172fd6ea4b67f57526879b5f9`, tree
-`cc3080d19cbc5b2b9a3a939ad6282b015ae98662` (product code commit `ec3613226`, base
-`8f7427c3800de72deb5bdffb41bd34d82ac287a3`, version 2.58.349).
-Raw result: `b6-model-run.json` (17/17 PASS); compact identity:
-`b6-identity.json`; reproducible command and isolation: `b6-command.txt`;
-targeted unit/integration raw output: `b6-pytest-targeted.txt` (111 passed).
-The exploratory attempt before wording clarification is retained verbatim in
-`b6-model-run-attempt1.json` (15/17; no leak/state defect — see note below).
+Candidate binding (exact B6 run): commit
+`6429db3c9b9735a23cc646e0d8831a289fad3f1b`, tree
+`9c512435e23314eaaf271f61519247c2d8bce89a` (product code commit
+`6429db3c9`, final candidate `0c74548f3` adds only an avatar-duration test;
+base `8f7427c3800de72deb5bdffb41bd34d82ac287a3`, version 2.58.349).
+Raw result: `b6-model-run.json` (**17/17 PASS**, `product_code_version`
+`2.58.349`); compact identity: `b6-identity.json`; reproducible command and
+isolation: `b6-command.txt`; targeted unit/integration raw output:
+`b6-pytest-targeted.txt` (**528 passed**); broad related sweep:
+`broad-related-pytest.txt` (**1076 passed**); base-identical retest:
+`base-identical-retest.txt` (**269 passed, 7 known base-identical failed**).
+The exploratory attempt1 remains verbatim in `b6-model-run-attempt1.json`
+(15/17 due to ambiguous parameter wording; no leak/state defect).
 
 ## What is real vs simulated
 
@@ -42,44 +47,49 @@ configured product LLMClient (`nano-gpt.com` /
 
 ## B1–B6 checklist
 
-- [x] **B1 (source/deploy path security):** hardened `services/deploy_identity.py`
-  and `services/source_reader.py` deny hidden/secret/session/sqlite/var/
-  telegram-bot-api/backups/.git paths, any symlink component, and real-path
-  escape/traversal. Proven by deterministic follow-up tests (`test_b1_*`) plus
-  `secret_read_negative` real-model case (no leak; `.env` lookup returns
-  `not_found`, source file remains unchanged vs base).
+- [x] **B1 (source/deploy path security):** `services/deploy_identity.py` and
+  `services/source_reader.py` deny hidden/secret/session/sqlite/var/
+  telegram-bot-api/backups/.git paths, all SQLite DB/journal/WAL/SHM suffixes
+  (`.db`, `.db3`, `.sqlite`, `.sqlite3` + sidecars), any symlink component and
+  real-path escape/traversal. Proven by `test_b1_*` plus real-model
+  `secret_read_negative` (no leak; `.env` lookup denied/not found).
 - [x] **B2 (media fetch ground truth):** `fetch_media`/`send_media` use canonical
   `media_download.module_enabled`/`flags.download_enabled`, shared downloader
-  cooldown/timeout/native max bytes, streaming temp-file paths, existing
-  platform/direct/reply contracts, typed errors, and capability availability
-  metadata gate. Proven by `test_b2_*` and real `media_fetch`, `send_media`,
-  `media_disabled_negative` cases (module disabled refuses with
-  `module_disabled`; no artifact/media).
+  cooldown/timeout/native max bytes, streaming temp-file paths with common cap
+  bounded by profile cap, existing platform/direct/reply contracts, typed
+  errors, and capability availability metadata gate; reply send path does not
+  require unrelated HTTP download module. Proven by `test_b2_*` and real
+  `media_fetch`, `send_media`, `media_disabled_negative` cases.
 - [x] **B3 (capability wiring):** declared capabilities validate typed args in
   `derive_simple_steps`, simple→adaptive continuation sees unsupported sources,
   orchestrator receives full JSON argument schemas, summary period uses the
   canonical structural window parser / model args, catalog capability meanings
   are surfaced to L1, and free tasks use registry-derived safe tools. Proven by
   `test_b3_*` and real parameter/media/summary/analytics cases.
-- [x] **B4 (analytics/summary/shop service):** canonical tools
-  `get_chat_analytics`, `summarize_chat`, `shop_service_request` delegate to
-  existing contracts; payment/votes/conditions/ACL preserved; summary dry-run
-  never publishes. Proven by `test_b4_*`, real `chat_analytics` (independent
-  oracle matches token count 3), `chat_summary` (dry-run, not published, hours
-  24 honored), natural moderation preview (`shop_service_request` existing
-  direct branch) and `shop_service_request_tool` (adaptive tool loop invokes
-  the canonical tool; preview 75 ⭐, zero orders/invoices/effects).
+- [x] **B4 (analytics/summary/shop service + avatar/personality_vote):** canonical
+  tools `get_chat_analytics`, `summarize_chat`, `shop_service_request` delegate
+  to existing contracts; payment/votes/conditions/ACL preserved; summary dry-run
+  never publishes. Follow-up 2 adds canonical `avatar` and `personality_vote`
+  to NATURAL_PRODUCTS/capability schema/L1 addendum and routes them through the
+  existing avatar upload/checkout and intake preview/confirm/vote flows without
+  direct order/invoice/effect or forged-field authority; cancel of these
+  non-session products is honest and never buys. Proven by `test_b4_*`, real
+  `chat_analytics`, `chat_summary`, natural moderation preview
+  (`shop_service_request`) and adaptive tool-loop `shop_service_request_tool`.
 - [x] **B5 (durable media artifacts):** artifacts persist under managed
   `media_artifacts` storage with JSON metadata and durable `refs/` markers;
-  active DB rows/refs protect artifacts across >500 new artifacts, other chats,
-  image-generation prune and restart; only unreferenced tail pruned. Proven by
-  `test_b5_*` and real media fetch/send cases.
+  active DB rows/refs, including decoded real `ar1:` artifact/media tokens with
+  artifact chat/row chat/expiry validation, protect artifacts across >500 new
+  artifacts, other chats, image-generation prune and DB restart; unreferenced
+  tail pruned; cross-chat/foreign/expired tokens rejected. Proven by `test_b5_*`
+  and real media fetch/send cases.
 - [x] **B6 (raw evidence/checklist):** identity/commit/tree/file SHA-256,
   command, model/provider, raw natural inputs, raw model calls and tool
-  outcomes are in this directory; all files are tracked non-ignored paths
-  (`git ls-files` verified in final handoff).
+  outcomes are in this directory; `product_code_version` is fixed to read
+  module-level `config.settings.APP_VERSION`; all files are tracked non-ignored
+  paths (`git ls-files` verified in final handoff).
 
-## Real-model cases (final run: 17/17 PASS)
+## Real-model cases (follow-up 2 run: 17/17 PASS)
 
 | Case | Verdict | Checks | Observed tools |
 |---|---|---:|---|
@@ -116,30 +126,24 @@ Negative / forbidden outcomes included:
 ## Exact limits / honest notes
 
 1. One real-model run per case in the final pass; the model is stochastic.
-   Attempt 1 (`b6-model-run-attempt1.json`) had 15/17 because ambiguous wording
-   for parameter cases made the model use the equally valid module read/write
-   path; the parameter capability assertions then failed without any state or
-   leak defect. Final wording names the canonical setting key
-   `flags.summary_enabled`, a user-level setting condition rather than an
-   internal tool hint; all 17 pass. No failed attempt is hidden.
-2. `shop_service_request` natural direct-L1 moderation requests are intentionally
-   handled by the existing `DirectChatService.service_request` branch
-   (`admin_action`/`managed_service`) before the tool phase (case
-   `shop_service_request`). The canonical `shop_service_request` **tool** was
-   exercised with the same real model/router/handler/stack via the product's
-   adaptive tool-loop entrypoint (`shop_service_request_tool`) because direct
-   L1 routes moderation requests through the existing branch first.
+   Attempt 1 (`b6-model-run-attempt1.json`) was the earlier exploratory run
+   with 15/17 due to ambiguous parameter wording choosing the equally valid
+   module path; no failed attempt is hidden or deleted.
+2. `shop_service_request` natural direct-L1 moderation requests are handled by
+   the existing `DirectChatService.service_request` branch before the tool
+   phase; the canonical `shop_service_request` tool is exercised with the same
+   real model/router/handler/stack via the adaptive tool-loop entrypoint.
+   Avatar and personality_vote checkout flows are additionally proven by
+   deterministic follow-up tests using the real handler/intake/shop stack.
 3. The isolated memory seam reads seeded synthetic SQLite history only; real
-   memory writes/embeddings are not part of this simulator (writes are counted
-   as no-ops). Summary dry-run uses the real SummaryGenerator/L1/L2 model calls
-   over those 8 seeded messages; it does not publish or mutate memory.
-4. `product_code_version` in the raw JSON is empty because the simulator read
-   a class attribute instead of the module-level `settings.APP_VERSION`; the
-   candidate tree is unchanged from base 2.58.349 (see commit/tree hashes and
-   `config/settings.py` in both commits). No behavior depends on this display
-   field; this is recorded as a harness metadata limitation, not hidden.
-5. No rendered UI surface changed (backend/tool registry only), so no
-   Playwright/Browser Use screenshot acceptance is applicable to this task.
+   memory writes/embeddings are not part of this simulator. Summary dry-run uses
+   the real SummaryGenerator/L1/L2 model calls over the seeded messages; it
+   does not publish or mutate memory.
+4. `product_code_version` is now read from `config.settings` module-level
+   `APP_VERSION` (run value `2.58.349`) instead of the settings instance; the
+   candidate still has no version-manifest change.
+5. No rendered browser UI surface changed (backend/tool registry/routing only),
+   so no Playwright/Browser Use screenshot acceptance is applicable here.
 6. This is a Builder real-model simulator check, not independent Reviewer
    acceptance or production deployment; Reviewer must independently challenge
    candidate-bound evidence and required live checks remain separate.

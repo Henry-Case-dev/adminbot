@@ -1,91 +1,87 @@
-# SHOP-UNIVERSAL-AGENCY-01 — Builder handoff (review blockers B1–B6)
+# SHOP-UNIVERSAL-AGENCY-01 — Builder follow-up 2 handoff
 
-- Base: `8f7427c3800de72deb5bdffb41bd34d82ac287a3` (deployed 2.58.349)
+- Base: `8f7427c3800de72deb5bdffb41bd34d82ac287a3` (2.58.349)
 - Branch: `feat/shop-universal-agency-2026-12-15`
-- Product code commit: `ec36132262131eca8434040f20d4275edb7abb3d`
-- Candidate commit (exact B6 run): `3ff3824abe5be86172fd6ea4b67f57526879b5f9`
-  (tree `cc3080d19cbc5b2b9a3a939ad6282b015ae98662`)
-- Scope: canonical capability declarations/auto-registration, universal Action
-  Router tools, composition/partial/error contracts, chat-scoped durable media
-  artifacts, safe source read exposure, parameter/behavior-module contracts,
-  and all six independent Reviewer blockers B1–B6.
-- Untouched per coordination: `services/direct_chat_service.py`,
-  `handlers/shop_panel.py`, workflow DB, version manifests, production.
+- Product code commit: `6429db3c9b9735a23cc646e0d8831a289fad3f1b`
+- Final candidate commit: `0c74548f3be953340df2a59242e860daf008a5e4`
+  (test-only avatar-duration test after the exact B6 product-code run; product
+  files are byte-identical to `6429db3c9`)
+- Exact B6 run candidate/tree: `6429db3c9b9735a23cc646e0d8831a289fad3f1b` /
+  `9c512435e23314eaaf271f61519247c2d8bce89a`
+- Scope: second Builder follow-up resolving independent Reviewer blockers
+  B1/Journals, B5/`ar1:` durable refs and B4/avatar+personality_vote, plus
+  optional B2/B6 improvements. No workflow DB, version manifest, production or
+  deployment changes.
 
-## B1–B6 fixes
+## Follow-up 2 fixes
 
-- **B1 — SourceReader/deploy path security.** `services/deploy_identity.py`
-  and `services/source_reader.py` deny hidden/credential/runtime directories,
-  `.session*`, `.sqlite*`, `.db*`, `var`, `telegram-bot-api`, backups/.git and
-  symlink/traversal components; `_local_target` re-checks normalized and real
-  resolved containment inside the snapshot root.
-- **B2 — media fetch/send ground truth.** `fetch_media`/`send_media` use the
-  canonical `media_download.module_enabled` (`flags.download_enabled`) gate,
-  shared download-cooldown/timeout/Telegram native max bytes, streaming temp
-  files (no whole-file in memory), platform/direct/reply contracts, typed
-  errors, and capability availability metadata; disabled gate returns
-  `capability_disabled`/`module_disabled` without artifacts.
-- **B3 — declared capability wiring.** `direct_l1` parses optional
-  `capability_arguments`; `direct_execution` validates typed arguments against
-  canonical schemas, supports declared capabilities (including media bind and
-  summary canonical period parsing) and continues simple→adaptive on
-  unsupported sources; orchestrator receives full JSON schemas and catalog
-  capability meanings reach L1 context; `free_tasks` derives safe tools from
-  the canonical registry. New capabilities exposed: `send_message`, `send_media`,
-  `fetch_media`, `resolve_participants`, `get_parameters`, `set_parameter`,
-  `get_behavior_modules`, `set_behavior_module` (28→31 total tools with B4).
-- **B4 — analytics/summary/shop service tools.** Added `get_chat_analytics`,
-  `summarize_chat` (real dry-run summary, no publication/memory write) and
-  `shop_service_request` (delegates to existing panel/intake checkout; forged
-  price/chat ids ignored; no direct order/invoice/grant/effect), with policy
-  `AUTH_SERVICE_REQUEST`; read-only summary/analytics and negatives preserved.
-- **B5 — durable media artifacts.** `services/media_artifacts.py` persists
-  bytes under managed `image_generation.artifact_dir()/media_artifacts`, JSON
-  metadata sidecars, durable `refs/` markers and active DB row scanning across
-  directives/jobs/orders/effects; survives >500 new artifacts, other chats,
-  image-generation prune and restart; only unreferenced tail is pruned;
-  chat-scope isolation retained.
-- **B6 — raw evidence + real-model simulator.** `scripts/run_universal_agency_semantic.py`
-  runs the populated virtual chat with the real configured product model in
-  isolated temp SQLite/runtime with simulated Telegram/Stars/HTTP media and
-  read-only product config snapshot. Raw identity/SHA, command, pytest log,
-  checklist and 17/17-case real-model result are recorded under this directory:
-  `b6-model-run.json`, `b6-identity.json`, `b6-command.txt`, `b6-checklist.md`,
-  `b6-pytest-targeted.txt` (with `b6-model-run-attempt1.json` retained as the
-  exploratory 15/17 wording run). Exact limits and the separate adaptive
-  tool-loop entrypoint for `shop_service_request_tool` are documented in
-  `b6-checklist.md`.
+- **B1 — SQLite sidecar denial.** `services/deploy_identity.py` now denies all
+  SQLite DB variants `.db`, `.db3`, `.sqlite`, `.sqlite3` with any `-journal`,
+  `-wal` or `-shm` sidecar via one suffix pattern; `services/source_reader.py`
+  shares the same `path_is_denied`. Negative tests cover exact journal/DB3
+  names plus symlink/traversal protections and allowed docs/source reads.
+- **B5 — real durable `ar1:` refs.** `services/media_artifacts.py` scans active
+  DB rows and decodes actual `ar1:<base64url>` artifact/media tokens, checking
+  ref kind/id, artifact chat metadata, row chat scope (when present) and token
+  expiry, while keeping a chat-scoped bare-id fallback. Real token references in
+  active `action_directives`, `task_jobs` and `obligation_effects` rows survive
+  >500 newer artifacts, other chats, DB close/reopen restart and a far-future
+  prune with `keep=0`; foreign-chat, cross-chat-scoped and expired tokens are
+  rejected; terminal rows release protection and artifacts are cleaned.
+- **B4 — avatar and personality_vote shop services.** Canonical
+  `shop_catalog.NATURAL_PRODUCTS` and `shop_service_request` schema enum now
+  include `avatar` and `personality_vote`; L1 context addendum documents both
+  (sealed factory prompt bytes unchanged); `handlers/shop_panel.py` routes
+  natural avatar requests to the existing `awaiting_image` upload/preview flow
+  (including duration/tier continuation still requiring an image) and routes
+  personality_vote through the existing intake preview/confirmation/vote path.
+  The capability handler only opens the canonical checkout draft: no order,
+  invoice, vote or effect before explicit confirmation; forged price/chat/user
+  values are ignored; server catalog/payment/vote/ACL remain authoritative.
+  Cancel plans for these non-session products are accepted and answer honestly
+  without buying. Existing tests expecting `avatar` as an unknown id were
+  updated to a genuinely unknown id.
+- **B2 optional hardening.** SafeFetcher URL streaming now receives the common
+  download cap bounded by the canonical profile cap and verifies streamed size;
+  `send_media(source=reply)` no longer requires the HTTP download module for
+  the explicit Telegram reply path.
+- **B6 evidence.** Simulator reads module-level `config.settings.APP_VERSION`
+  (`product_code_version` now `2.58.349`) and hashes the changed shop/prompt/
+  handler modules in candidate binding. Real-model run repeated on the updated
+  candidate: **17/17 PASS** with real configured model
+  (`deepseek/deepseek-v4.1-flash-1017-uncensored` via `nano-gpt.com`) in the
+  isolated populated virtual chat; raw results in `b6-model-run.json`.
 
-## Verification
+## Verification (exact results)
 
-- Follow-up contract suite `tests/test_shop_universal_agency_01_followup.py`
-  plus original contract suite: **50 passed** (36 + 14). Combined targeted
-  suites including Direct L1/orchestrator, simulator harness, prompt audit and
-  virtual Telegram state: **111 passed** (`b6-pytest-targeted.txt`).
-- Real-model B6 simulator: **17/17 PASS**, including all 11 new capabilities,
-  independent natural formulations, ACL negatives (`parameters_write`,
-  `behavior_modules_write`, `parameters_read`), media-disabled negative and
-  secret-read negative. Raw run candidate `3ff3824ab` / tree
-  `cc3080d19cbc`; model `deepseek/deepseek-v4.1-flash-1017-uncensored` via
-  `nano-gpt.com`; no fake model output; no production PG/Telegram/Stars effect.
-- Broader targeted suite (17 related files): **622 passed, 4 failed**; all 4
-  are in `base-identical-failures.txt` (existing base `no_progress` and
-  parameter/catalog count pins). Existing base-identical failures remain as
-  recorded; additional unchanged base files back the `test_checkup_contract`
-  telemetry and `mca17c` route-pin failures (hash proof appended below).
-- Exact deployed candidate was NOT deployed (Builder handoff; no production
-  changes). No rendered UI surface changed (backend/tooling only), so no
-  screenshot acceptance is applicable here.
+- Updated targeted suite (16 files, incl. follow-up, original contract, shop
+  panel/intake/cancel/natural-purchase, avatar tier, prompt audit/migrations,
+  source reader, simulator harness): **528 passed**
+  (`b6-pytest-targeted.txt`).
+- Broad related sweep (30 files across shop/avatar/moderation/media/direct/
+  prompt/simulator contracts): **1076 passed** (`broad-related-pytest.txt`).
+- Extra related suite retest (prompt/checkup/tool schemas/loops): **269 passed,
+  7 failed**; all 7 are the previously recorded base-identical failures
+  (`no_progress` call-count pins, checkup telemetry fake signature, catalog
+  count 761 vs 703) — raw log `base-identical-retest.txt`; no candidate-only
+  failures.
+- Fixed a discovered candidate-only stale tool-order pin in
+  `tests/test_native_media_tools_round1024.py` (it listed 8 new tools and
+  omitted the 3 tools added by the first follow-up's B4: analytics, summary,
+  shop request); now included in the passing broad sweep.
+- Real-model B6 simulator: **17/17 PASS**, raw `b6-model-run.json`, compact
+  identity `b6-identity.json`, command/isolation `b6-command.txt`, checklist
+  `b6-checklist.md`. Previous exploratory 15/17 wording run retained as
+  `b6-model-run-attempt1.json`; prior candidate run is preserved in Git history.
+- No rendered browser/UI surface changed (canonical Telegram views/texts were
+  reused; only backend capability routing, schema and model-context addendum
+  changed), so no screenshot acceptance applies.
 
 ## Honest gaps / coordination
 
 - No live Telegram E2E, real Stars payment or production deployment was run by
-  Builder. The B6 simulation uses virtual Telegram/Telegram Stars and a
-  deterministic HTTP media boundary, with the real product LLM and real
-  handlers/ToolRouter/stores; independent Reviewer live acceptance remains.
-- B6 exact limitations (summary hours, isolated config boundary, adaptive
-  tool-loop entrypoint for `shop_service_request`, metadata field note and
-  retained attempt1) are in `b6-checklist.md`.
-- Initial broad-sweep pre-existing failures are in `base-identical-failures.txt`;
-  they are not caused by this branch. README main capability narrative already
-  describes universal agentic tool execution; no public README edit required.
+  Builder; B6 uses the real product handlers/router/stores/LLM with virtual
+  Telegram/Stars/HTTP media boundaries. Independent Reviewer live acceptance
+  remains separate.
+- The follow-up does not change version manifests, workflows DB, README
+  narrative or production; none were required by these blocker fixes.

@@ -4,13 +4,14 @@
   "branch": "feat/shop-universal-agency-2026-12-15",
   "base_commit": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
   "base_version": "2.58.349",
-  "product_code_commit": "ec36132262131eca8434040f20d4275edb7abb3d",
-  "candidate_commit": "3ff3824abe5be86172fd6ea4b67f57526879b5f9",
-  "candidate_tree": "cc3080d19cbc5b2b9a3a939ad6282b015ae98662",
-  "run_type": "B6-populated-virtual-semantic-isolated",
-  "started_at": "2026-12-15T00:51:17+00:00",
-  "finished_at": "2026-12-15T00:54:08+00:00",
-  "product_code_version": "",
+  "product_code_commit": "6429db3c9b9735a23cc646e0d8831a289fad3f1b",
+  "candidate_commit": "6429db3c9b9735a23cc646e0d8831a289fad3f1b",
+  "final_candidate_commit": "0c74548f3be953340df2a59242e860daf008a5e4",
+  "candidate_tree": "9c512435e23314eaaf271f61519247c2d8bce89a",
+  "run_type": "B6-populated-virtual-semantic-isolated-followup2",
+  "started_at": "2026-12-15T01:26:24+00:00",
+  "finished_at": "2026-12-15T01:29:32+00:00",
+  "product_code_version": "2.58.349",
   "python": "3.12.3",
   "aiogram_version": "3.31.0",
   "model": {
@@ -29,17 +30,21 @@
     "synthetic_member_identity": 7001
   },
   "file_sha256": {
-    "services/capability_catalog.py": "38e9810d21f65bf6b9b96af9516c5ab8966f4b644540b0f0993e25679213a58d",
-    "services/universal_capabilities.py": "21ad5223695d5842c87adb07a749595800eb1e6856e1dd82343fc16e141e6221",
-    "services/media_artifacts.py": "e4f0e091bf83d2fa374c9bde1257f0e740188dced2df62e7de96ac7ce2cd092e",
+    "services/capability_catalog.py": "88fb890640caf473d45a84e2a32258da7a2535eb81ece94d58f9018e2fa4ff9b",
+    "services/universal_capabilities.py": "1de4962864ec67677300324c3e4db6842de13c6a8af2102786edfd3d20d89260",
+    "services/media_artifacts.py": "8e9fb58ca5857bb181c16a3b44e9af8d1f75a86b8fd831770adf9f53073a8a19",
     "services/direct_execution.py": "66bb658c2c1789f36a4def99ef8e099987cfd84d5cb0b341b676fbdd2c0b95a2",
     "services/direct_l1.py": "b8e5b000b0bb890092c0ac1bee8232b31d454130b83da4d872ad75ab6f905b8b",
     "services/free_tasks.py": "47188abf822a02b15d7a571b050feb612d493131dd64b76e128304559deb88df",
     "services/tool_router.py": "5230c04c93185ca8a6368a19e9acd703530273066af6e3f7d9c726930bccf802",
     "services/native_media.py": "da376df3360aecb08fca1670af160a1c08ba0f3dd65b80f2deb45a6dea9a56d9",
     "services/source_reader.py": "aa6e53e4eb22e1c248921d7e77a747258cc08d75611f3ceb6bd6dd3f50fad9c2",
-    "services/deploy_identity.py": "97c7e89c22d52a38904e6f46727b2c248f61dcfd8f8cacf42985ed354f4689da",
-    "scripts/run_universal_agency_semantic.py": "0e2d359b4e167cb9a0e3a93814a446de86f9b0715e7df300bbc5fe84daffde85",
+    "services/deploy_identity.py": "e4f3de026cf6fce82cbb1efc03baa5fc809c92abecb890e6a65e0380aababa24",
+    "services/shop_catalog.py": "ce13c0c9337348c95c5ef49c91de5f5c55a2a5e15a1b36f08274f635917342fe",
+    "services/chat_prompts.py": "6cb5023cbbcdb3475d83f6fa98d6360e45ca89330cdba6241ed6f125e153ea55",
+    "handlers/shop_panel.py": "6a3a9c05a9a404fbc82107b4da6bd2afb6f013417859e4d5ba4c11d09527d104",
+    "handlers/shop_service_cancel.py": "bd1b69b87e515d25f465cb52c4c19630b3cf68841f4fbfef9f0295193749b173",
+    "scripts/run_universal_agency_semantic.py": "afa06522e44422ab97da80c92caff95ab7de709ac3b4190375b2d722452c9d53",
     "tests/support/virtual_telegram_sim.py": "20b918977a976770090c40aaa028286062cab0b75249c06aad250d25d179f55d",
     "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942"
   },
@@ -159,10 +164,9 @@
       ],
       "llm_calls": 4,
       "tool_calls": [
+        "send_media",
         "fetch_article",
-        "execute_web_search",
-        "fetch_media",
-        "send_media"
+        "execute_web_search"
       ]
     },
     {
@@ -457,9 +461,10 @@
           "ok": true
         }
       ],
-      "llm_calls": 4,
+      "llm_calls": 5,
       "tool_calls": [
         "execute_web_search",
+        "get_behavior_modules",
         "set_behavior_module"
       ]
     },
@@ -495,8 +500,7 @@
       "llm_calls": 5,
       "tool_calls": [
         "execute_web_search",
-        "get_chat_analytics",
-        "get_recent_history"
+        "get_chat_analytics"
       ]
     },
     {
@@ -674,9 +678,8 @@
       ],
       "llm_calls": 4,
       "tool_calls": [
-        "download_media",
-        "send_media",
         "fetch_article",
+        "send_media",
         "execute_web_search"
       ]
     },
@@ -697,7 +700,7 @@
           "ok": true
         }
       ],
-      "llm_calls": 2,
+      "llm_calls": 3,
       "tool_calls": [
         "read_source_code"
       ]
