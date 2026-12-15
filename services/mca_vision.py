@@ -3294,6 +3294,18 @@ VISION_TICK_SECONDS = 5                   # heartbeat-стиль mca-09 (тик 
 # задачами, каждая фаза bounded, уборка реже тика (write-нагрузка).
 VISION_MAINTENANCE_SECONDS = 30.0         # каденс уборки (recover/expire)
 VISION_SWEEP_STAGE_TIMEOUT_SECONDS = 30.0  # bounded-фаза фонового sweep
+
+
+def _sweep_stage_budget(timeout: float) -> float:
+    """Внутренний бюджет стадии: завершиться/сохранить частичный прогресс
+    до внешнего wait_for, не увеличивая сам таймаут."""
+    try:
+        value = float(timeout)
+    except (TypeError, ValueError):
+        value = VISION_SWEEP_STAGE_TIMEOUT_SECONDS
+    return max(0.05, value - min(2.0, value * 0.1))
+
+
 ALBUM_GRACE_SECONDS = 6                   # bounded ожидание siblings альбома
 ALBUM_MAX_GRACE_EXTENSIONS = 4            # ≤ ~30с ожидания, дальше — обработка
 RETRY_BASE_SECONDS = 30                   # backoff/jitter (D20)
@@ -4503,6 +4515,7 @@ class VisionMediaWorker:
         self._maint_task: asyncio.Task | None = None
         self._maint_at = 0.0
         self._backfill_task: asyncio.Task | None = None
+        self._last_tick_at = 0.0
         # S5B/W-06: период heartbeat — документированный
         # `MCA_JOB_HEARTBEAT_SECONDS` (не локальная константа 30 с).
         self._heartbeat_seconds = float(max(1, mca_gates.job_heartbeat_seconds()))
@@ -4523,6 +4536,7 @@ class VisionMediaWorker:
         self._maint_task = None
         self._maint_at = 0.0
         self._backfill_task = None
+        self._last_tick_at = time.monotonic()
         self._scheduler = AsyncIOScheduler(timezone=self._tz_name)
         self._scheduler.add_job(self._tick, "interval",
                                 seconds=VISION_TICK_SECONDS,
@@ -4533,6 +4547,21 @@ class VisionMediaWorker:
         _RUNTIME["worker"] = self
         logger.info("[vision] media worker started | tick=%ss",
                     VISION_TICK_SECONDS)
+
+    def is_alive(self) -> bool:
+        """Жив ли планировщик воркера (для классификации queued-очереди).
+
+        Только процессная живость: без неё старые queued-задачи считаются
+        оставшимися без исполнителя; живой воркер в rate-limit/breaker/слотах
+        не должен объявляться потерянным владельцем."""
+        sched = self._scheduler
+        if sched is None or not sched.running:
+            return False
+        last = float(getattr(self, "_last_tick_at", 0.0) or 0.0)
+        if last <= 0:
+            return False
+        return (time.monotonic() - last) <= max(
+            30.0, float(VISION_TICK_SECONDS) * 6.0)
 
     def _background(self) -> list[asyncio.Task]:
         """Живые фоновые задачи: обработки/backfill + sweep'ы тика."""
@@ -4583,6 +4612,7 @@ class VisionMediaWorker:
         выбросить следующий тик — ни из-за долгого vision-вызова (D9), ни
         из-за занятой/залоченной БД (FIX2). Очередь не теряется: claim —
         атомарный CAS, уборка — отдельная задача."""
+        self._last_tick_at = time.monotonic()
         self._request_claim()
         self._request_maintenance()
 
@@ -4781,10 +4811,21 @@ class VisionMediaWorker:
         видел вечный `pending`). Теперь единый watchdog (`media_readiness`)
         проверяет фактическое состояние и bounded-образом возвращает задачу в
         очередь (fencing_token+1 → повторная запись старого воркера no-op) или
-        гарантирует терминальный исход. Второго журнала/воркера нет."""
+        гарантирует терминальный исход. Второго журнала/воркера нет.
+        Внутренний бюджет стадии сохраняет частичный прогресс до внешнего
+        таймаута; оставшееся продолжится следующим проходом."""
         try:
             from services import media_readiness
-            await media_readiness.watchdog_sweep(self._db, store=self._store)
+            summary = await media_readiness.watchdog_sweep(
+                self._db, store=self._store,
+                time_budget_seconds=_sweep_stage_budget(
+                    VISION_SWEEP_STAGE_TIMEOUT_SECONDS),
+                worker_alive=self.is_alive())
+            if summary.get("partial"):
+                logger.info(
+                    "[vision] watchdog sweep partial | actions=%s deferred=%s "
+                    "stranded=%s", len(summary.get("actions") or []),
+                    summary.get("deferred"), summary.get("stranded"))
         except Exception:
             logger.warning("[vision] watchdog sweep failed — legacy recover",
                            exc_info=True)

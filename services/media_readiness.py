@@ -29,6 +29,9 @@ import time
 from services import mca_gates
 from services import mca_vision
 from services import hot_config as hot
+from services.task_supervisor import (
+    DELIVERY_UNKNOWN_REASON, JOB_INTERRUPTED, JOB_QUEUED, JOB_RUNNING,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1757,35 +1760,43 @@ async def _terminalize_stuck_analyses(db, asset_id: str, reason: str) -> int:
 
 
 async def _bump_fence_and_requeue(db, store, job_id: str, *, reason: str,
-                                  delay: float) -> bool:
-    """Снять lease устаревшего владельца и вернуть задачу в очередь.
+                                  delay: float,
+                                  expected_fencing_token: int | None = None
+                                  ) -> bool:
+    """Атомарно снять lease устаревшего владельца и вернуть задачу в очередь.
 
-    `fencing_token + 1` делает запись старого владельца no-op (B-MCA01-3),
-    затем `requeue` + `next_retry_at` (управляемый backoff)."""
-    if db is None or store is None or not job_id:
+    Один short-write (`write_transaction`): `fencing_token + 1` делает запись
+    старого владельца no-op (B-MCA01-3), `attempt + 1` учитывает попытку
+    (F-nb), `status=queued` + `next_retry_at` (управляемый backoff). CAS по
+    `fencing_token` не даёт двум пересекающимся sweep'ам дважды восстановить
+    одну задачу; `delivery_unknown` guard сохраняется."""
+    if db is None or not job_id:
         return False
     now = int(time.time())
+    next_retry = now + int(max(1.0, delay))
+    reason_code = str(reason or "worker_lost")
+
+    async def _body(conn):
+        sql = ("UPDATE task_jobs SET status=?, reason_code=?, error_code=NULL, "
+               "finished_at=NULL, fencing_token=fencing_token+1, "
+               "attempt=attempt+1, next_retry_at=?, updated_at=? "
+               "WHERE job_id=? AND status IN (?, ?, ?) "
+               "AND COALESCE(reason_code, '') != ? "
+               "AND COALESCE(error_code, '') != ?")
+        params: list = [
+            JOB_QUEUED, reason_code, next_retry, now, str(job_id),
+            JOB_RUNNING, JOB_INTERRUPTED, JOB_QUEUED,
+            DELIVERY_UNKNOWN_REASON, DELIVERY_UNKNOWN_REASON,
+        ]
+        if expected_fencing_token is not None:
+            sql += " AND fencing_token = ?"
+            params.append(int(expected_fencing_token))
+        cur = await conn.execute(sql, tuple(params))
+        return cur.rowcount or 0
+
     try:
-        async def _body(conn):
-            # attempt++ — «задачу так и не взяли в работу» тоже расходует
-            # попытку (review F-nb: queued-задача без исполнителя не могла
-            # дойти до терминала, т.к. attempt рос только в mark_running).
-            cur = await conn.execute(
-                "UPDATE task_jobs SET fencing_token=fencing_token+1, "
-                "attempt=attempt+1, updated_at=? WHERE job_id=?",
-                (now, str(job_id)))
-            return cur.rowcount or 0
-        await db.write_transaction(_body, op_name="watchdog_fence")
-    except Exception:
-        logger.warning("[watchdog] fence bump failed | job=%s", job_id,
-                       exc_info=True)
-        return False
-    try:
-        ok = await store.requeue(job_id, reason_code=str(reason or "worker_lost"))
-        if ok:
-            await store.set_next_retry(job_id, now + int(max(1.0, delay)),
-                                       reason_code=str(reason or "worker_lost"))
-        return bool(ok)
+        return bool(await db.write_transaction(
+            _body, op_name="watchdog_requeue"))
     except Exception:
         logger.warning("[watchdog] requeue failed | job=%s", job_id,
                        exc_info=True)
@@ -1793,23 +1804,47 @@ async def _bump_fence_and_requeue(db, store, job_id: str, *, reason: str,
 
 
 async def _finish_terminal(db, store, job_id: str, *, reason: str,
-                           status: str = "failed") -> bool:
-    if db is None or store is None or not job_id:
+                           status: str = "failed",
+                           expected_fencing_token: int | None = None,
+                           close_analyses_asset_id: str = "",
+                           close_analyses_reason: str = "") -> bool:
+    """Атомарно зафиксировать терминальный исход и закрыть analysis-строки.
+
+    Один `write_transaction` (fencing+статус+analysis) не оставляет
+    полу-применённое состояние при отмене/таймауте и не перезаписывает уже
+    терминальную строку (CAS по статусу/`fencing_token`)."""
+    if db is None or not job_id:
         return False
     now = int(time.time())
+
+    async def _body(conn):
+        sql = ("UPDATE task_jobs SET status=?, reason_code=?, result_ref=NULL, "
+               "error_code=NULL, fencing_token=fencing_token+1, updated_at=?, "
+               "finished_at=? WHERE job_id=? AND status IN (?, ?, ?) "
+               "AND COALESCE(reason_code, '') != ? "
+               "AND COALESCE(error_code, '') != ?")
+        params: list = [
+            str(status or "failed"), str(reason or "failed"), now, now,
+            str(job_id), JOB_QUEUED, JOB_RUNNING, JOB_INTERRUPTED,
+            DELIVERY_UNKNOWN_REASON, DELIVERY_UNKNOWN_REASON,
+        ]
+        if expected_fencing_token is not None:
+            sql += " AND fencing_token = ?"
+            params.append(int(expected_fencing_token))
+        cur = await conn.execute(sql, tuple(params))
+        changed = int(cur.rowcount or 0)
+        if changed and close_analyses_asset_id:
+            await conn.execute(
+                "UPDATE mca_media_analyses SET status='failed', "
+                "error_reason=?, completed_at=?, updated_at=? "
+                "WHERE asset_id=? AND status IN ('running','pending')",
+                (str(close_analyses_reason or reason or "worker_lost")[:120],
+                 now, now, str(close_analyses_asset_id)))
+        return changed
+
     try:
-        async def _body(conn):
-            cur = await conn.execute(
-                "UPDATE task_jobs SET fencing_token=fencing_token+1, "
-                "updated_at=? WHERE job_id=?", (now, str(job_id)))
-            return cur.rowcount or 0
-        await db.write_transaction(_body, op_name="watchdog_terminal_fence")
-    except Exception:
-        logger.debug("[watchdog] terminal fence failed", exc_info=True)
-    try:
-        return bool(await store.finish(job_id, status=status,
-                                       reason_code=str(reason or "failed"),
-                                       recovery=True))
+        return bool(await db.write_transaction(
+            _body, op_name="watchdog_terminal"))
     except Exception:
         logger.warning("[watchdog] terminal finish failed | job=%s", job_id,
                        exc_info=True)
@@ -1823,8 +1858,9 @@ async def recover_job(db, store, job: dict | str, *, reason: str,
 
     Порядок: (1) результат уже готов → задача закрывается `completed` без
     повторного вызова; (2) причина невосстановима → терминал; (3) попытки
-    исчерпаны → терминал с конкретной причиной; (4) иначе — fencing, requeue
-    и управляемый backoff."""
+    исчерпаны → терминал с конкретной причиной; (4) иначе — атомарные
+    fencing+requeue и управляемый backoff. CAS по сохранённой строке
+    исключает двойное восстановление."""
     ts = int(now if now is not None else time.time())
     if isinstance(job, str):
         job = await store.get(job) or {}
@@ -1848,11 +1884,32 @@ async def recover_job(db, store, job: dict | str, *, reason: str,
         stored = None
     if stored is not None:
         job = dict(stored)
+    attempt = int(job.get("attempt") or 0)
+    result["attempt"] = attempt
+    result["stage"] = _job_stage(job, ts)
     if (str(job.get("reason_code") or "") == "delivery_unknown"
             or str(job.get("error_code") or "") == "delivery_unknown"):
         result.update(action="none", reason="delivery_unknown",
                       status="reconcile_required")
         return result
+    status_now = str(job.get("status") or "")
+    if status_now not in (JOB_RUNNING, JOB_INTERRUPTED, JOB_QUEUED):
+        # Уже получен устойчивый итог (или задачу забрал другой путь):
+        # не воскрешаем и не считаем восстановленной.
+        result.update(action="none", reason="state_changed",
+                      status=status_now or "terminal")
+        return result
+    if status_now == JOB_QUEUED:
+        try:
+            next_retry = int(job.get("next_retry_at") or 0)
+        except (TypeError, ValueError):
+            next_retry = 0
+        if next_retry > ts:
+            # Уже запланированный retry (в т.ч. только что возвращённый
+            # параллельным sweep'ом): не повторяем recovery до срока.
+            result.update(action="none", reason="retrying", status="queued")
+            return result
+    expected_fence = int(job.get("fencing_token") or 0)
     asset = await _asset_row(db, asset_id, chat_id or None)
     if asset is not None:
         scope = mca_vision.access_scope_for(chat_id or int(asset.get("chat_id")
@@ -1864,27 +1921,36 @@ async def recover_job(db, store, job: dict | str, *, reason: str,
         if ready is not None:
             result.update(action="already_ready")
             if not dry_run:
-                await _finish_terminal(db, store, job_id, reason="already_ready",
-                                       status="completed")
+                await _finish_terminal(
+                    db, store, job_id, reason="already_ready",
+                    status="completed", expected_fencing_token=expected_fence)
             return result
     if str(reason) in NON_RECOVERABLE_REASONS:
         result.update(action="terminal")
         if not dry_run:
-            await _finish_terminal(db, store, job_id, reason=reason)
-            await _terminalize_stuck_analyses(db, asset_id, reason)
+            await _finish_terminal(
+                db, store, job_id, reason=reason,
+                expected_fencing_token=expected_fence,
+                close_analyses_asset_id=asset_id,
+                close_analyses_reason=reason)
         return result
     limit = max(1, max_recoveries())
     if attempt >= limit:
         result.update(action="terminal_exhausted")
         if not dry_run:
-            await _finish_terminal(db, store, job_id, reason=reason)
-            await _terminalize_stuck_analyses(db, asset_id, reason)
+            await _finish_terminal(
+                db, store, job_id, reason=reason,
+                expected_fencing_token=expected_fence,
+                close_analyses_asset_id=asset_id,
+                close_analyses_reason=reason)
         return result
-    result.update(action="requeued", delay=backoff_seconds(attempt + 1))
+    delay = backoff_seconds(attempt + 1)
+    result.update(action="requeued", delay=delay)
     if dry_run:
         return result
-    ok = await _bump_fence_and_requeue(db, store, job_id, reason=reason,
-                                       delay=backoff_seconds(attempt + 1))
+    ok = await _bump_fence_and_requeue(
+        db, store, job_id, reason=reason, delay=delay,
+        expected_fencing_token=expected_fence)
     if not ok:
         result.update(action="requeue_failed")
         return result
@@ -1893,19 +1959,62 @@ async def recover_job(db, store, job: dict | str, *, reason: str,
     return result
 
 
+#: In-process single-flight активных watchdog-sweep (по объекту БД): два
+#: пересекающихся запуска (тик/диагностика/тест) не сканируют и не пишут
+#: одну очередь одновременно. Захват неблокирующий: второй вызов честно
+#: возвращает `skipped="sweep_in_progress"`, а не ждёт и не дублирует работу.
+_ACTIVE_WATCHDOG_SWEEPS: set[int] = set()
+
+
+def _new_watchdog_summary() -> dict:
+    return {"checked": 0, "alive": 0, "requeued": 0, "terminal": 0,
+            "already_ready": 0, "worker_lost": 0, "actions": [],
+            "stalled": 0, "stranded": 0, "partial": False,
+            "deferred": 0, "skipped": None}
+
+
+def _default_watchdog_budget() -> float:
+    try:
+        stage_timeout = float(
+            getattr(mca_vision, "VISION_SWEEP_STAGE_TIMEOUT_SECONDS", 30.0))
+    except Exception:
+        stage_timeout = 30.0
+    # Оставляем запас на сборку summary/лог до внешнего wait_for стадии.
+    return max(0.05, stage_timeout - min(2.0, stage_timeout * 0.1))
+
+
+def _count_watchdog_action(summary: dict, action: dict) -> None:
+    summary["actions"].append(action)
+    name = str(action.get("action") or "")
+    if name == "requeued":
+        summary["requeued"] += 1
+    elif name.startswith("terminal"):
+        summary["terminal"] += 1
+    elif name == "already_ready":
+        summary["already_ready"] += 1
+
+
 async def watchdog_sweep(db, *, now: int | None = None, store=None,
-                         dry_run: bool = False, kind: str | None = None
-                         ) -> dict:
+                         dry_run: bool = False, kind: str | None = None,
+                         time_budget_seconds: float | None = None,
+                         worker_alive: bool = False) -> dict:
     """Один проход watchdog по СУЩЕСТВУЮЩИМ durable-задачам (§watchdog).
 
     Классифицирует queued/retrying/running, находит действительно зависшие
     (истёк lease без heartbeat, истёк queue-wait, истёк срок жизни операции),
     восстанавливает их bounded-образом и гарантирует терминальный исход.
-    Долгий, но ЖИВОЙ внешний вызов зависанием не считается."""
+    Долгий, но ЖИВОЙ внешний вызов зависанием не считается.
+
+    Прогресс сохраняется в самих строках `task_jobs`: `recover_stale` сразу
+    фиксирует `interrupted`, а проход восстанавливает и уже осиротевшие
+    `interrupted`/`worker_lost`/`deadline_exceeded` (возобновление после
+    отмены/таймаута стадии). Бюджет времени (`time_budget_seconds`) ограничивает
+    работу прохода: при исчерпании возвращается `partial=True`/`deferred`,
+    оставшиеся строки подхватываются следующим проходом. Когда vision-воркер
+    жив (`worker_alive=True`), старые `queued` не объявляются потерей воркера
+    и не сжигают попытки в rate-limit/breaker-паузе."""
     ts = int(now if now is not None else time.time())
-    summary = {"checked": 0, "alive": 0, "requeued": 0, "terminal": 0,
-               "already_ready": 0, "worker_lost": 0, "actions": [],
-               "stalled": 0}
+    summary = _new_watchdog_summary()
     if db is None:
         return summary
     if store is None:
@@ -1914,93 +2023,216 @@ async def watchdog_sweep(db, *, now: int | None = None, store=None,
             store = TaskJobStore(db)
         except Exception:
             return summary
-    job_kind = kind or mca_vision.VISION_JOB_KIND
-    # 1) Потерянные владельцы: running без свежего heartbeat → interrupted
-    #    (существующий механизм; fencing_token увеличивается внутри).
-    #    S5B/W-04: снятие lease ОГРАНИЧЕНО своими kind'ами — vision-watchdog
-    #    не прерывает чужие running-задачи (memory/graphrag/qdrant/…):
-    #    раньше глобальный recover_stale молча терминализировал их без
-    #    события, инцидента и восстановления.
-    lost: list[str] = []
-    if not dry_run:
-        try:
-            lost = await store.recover_stale(
-                stale_after_seconds=max(1, lease_seconds()),
-                kinds=(job_kind,)) or []
-        except Exception:
-            logger.warning("[watchdog] recover_stale failed", exc_info=True)
-            lost = []
-    summary["worker_lost"] = len(lost)
-    for job_id in lost:
-        job = await store.get(job_id)
-        if job is None or str(job.get("kind") or "") != job_kind:
-            continue
-        action = await recover_job(db, store, job, reason="worker_lost",
-                                   now=ts, dry_run=dry_run)
-        summary["actions"].append(action)
-        if action.get("action") == "requeued":
-            summary["requeued"] += 1
-        elif str(action.get("action") or "").startswith("terminal"):
-            summary["terminal"] += 1
-        elif action.get("action") == "already_ready":
-            summary["already_ready"] += 1
-    # 2) Активные задачи: queue-wait / срок жизни операции / долгий-но-живой.
+    guard_key = id(db)
+    if guard_key in _ACTIVE_WATCHDOG_SWEEPS:
+        summary["skipped"] = "sweep_in_progress"
+        return summary
+    _ACTIVE_WATCHDOG_SWEEPS.add(guard_key)
     try:
-        jobs = [j for j in await store.active()
-                if str(j.get("kind") or "") == job_kind]
-    except Exception:
-        logger.warning("[watchdog] active read failed", exc_info=True)
-        jobs = []
-    for job in jobs:
-        summary["checked"] += 1
-        job_id = str(job.get("job_id") or "")
-        stage = _job_stage(job, ts)
-        payload = _job_payload(job)
-        asset_id = str(payload.get("asset_id") or "")
-        chat_id = int(payload.get("chat_id") or 0)
-        deadline = int(job.get("deadline_at") or 0)
-        if deadline and ts > deadline:
-            summary["stalled"] += 1
-            _emit_watchdog_event("stalled", job_id=job_id, asset_id=asset_id,
-                                 chat_id=chat_id, reason="deadline_exceeded",
-                                 attempt=int(job.get("attempt") or 0),
-                                 job_stage=stage)
-            action = await recover_job(db, store, job,
-                                       reason="deadline_exceeded", now=ts,
-                                       dry_run=dry_run)
-            summary["actions"].append(action)
-            if action.get("action") == "requeued":
-                summary["requeued"] += 1
-            elif str(action.get("action") or "").startswith("terminal"):
-                summary["terminal"] += 1
-            continue
-        if stage == "retrying":
-            summary["alive"] += 1        # запланированный bounded-retry
-            continue
-        if stage == "queued":
-            created = int(job.get("updated_at") or job.get("created_at") or 0)
-            if created and ts - created > queue_wait_seconds():
-                # Исполнителя нет (воркер не поднят/рестарт процесса).
-                summary["stalled"] += 1
-                _emit_watchdog_event("stalled", job_id=job_id,
-                                     asset_id=asset_id, chat_id=chat_id,
-                                     reason="worker_lost",
-                                     attempt=int(job.get("attempt") or 0),
-                                     job_stage=stage)
-                action = await recover_job(db, store, job, reason="worker_lost",
-                                           now=ts, dry_run=dry_run)
-                summary["actions"].append(action)
-                if action.get("action") == "requeued":
-                    summary["requeued"] += 1
-                elif str(action.get("action") or "").startswith("terminal"):
-                    summary["terminal"] += 1
+        if time_budget_seconds is None:
+            budget = _default_watchdog_budget()
+        else:
+            try:
+                budget = max(0.0, float(time_budget_seconds))
+            except (TypeError, ValueError):
+                budget = _default_watchdog_budget()
+        deadline = time.monotonic() + budget
+
+        def _remaining() -> float:
+            return deadline - time.monotonic()
+
+        job_kind = kind or mca_vision.VISION_JOB_KIND
+
+        async def _timed(coro):
+            remaining = _remaining()
+            if remaining <= 0:
+                close = getattr(coro, "close", None)
+                if callable(close):
+                    close()
+                raise asyncio.TimeoutError
+            return await asyncio.wait_for(coro, timeout=remaining)
+
+        # 1) Потерянные владельцы: running без свежего heartbeat → interrupted
+        #    (существующий механизм; fencing_token увеличивается внутри).
+        #    S5B/W-04: снятие lease ОГРАНИЧЕНО своими kind'ами — vision-watchdog
+        #    не прерывает чужие running-задачи (memory/graphrag/qdrant/…):
+        #    раньше глобальный recover_stale молча терминализировал их без
+        #    события, инцидента и восстановления.
+        lost: list[str] = []
+        if not dry_run:
+            if _remaining() <= 0:
+                summary["partial"] = True
+            else:
+                try:
+                    lost = await _timed(store.recover_stale(
+                        stale_after_seconds=max(1, lease_seconds()),
+                        kinds=(job_kind,))) or []
+                except asyncio.TimeoutError:
+                    summary["partial"] = True
+                    logger.debug("[watchdog] recover_stale budget exhausted")
+                    lost = []
+                except Exception:
+                    logger.warning("[watchdog] recover_stale failed",
+                                   exc_info=True)
+                    lost = []
+        lost_ids = [str(job_id) for job_id in lost if job_id]
+        summary["worker_lost"] = len(lost_ids)
+        lost_set = set(lost_ids)
+
+        # 1a) Возобновление потерянных задач, оставшихся `interrupted` после
+        #     отмены/таймаута предыдущего прохода (или после lease-revocation
+        #     другим путём). Это durable-прогресс: уже обработанные строки
+        #     больше не совпадают с выборкой, необработанные продолжаются.
+        stranded_rows: list[dict] = []
+        if _remaining() > 0:
+            async def _fetch_stranded():
+                cur = await db.db.execute(
+                    "SELECT job_id, reason_code FROM task_jobs "
+                    "WHERE kind=? AND status=? AND reason_code IN (?, ?) "
+                    "AND COALESCE(error_code, '') != ? "
+                    "ORDER BY updated_at, job_id",
+                    (job_kind, JOB_INTERRUPTED, "worker_lost",
+                     "deadline_exceeded", DELIVERY_UNKNOWN_REASON))
+                return [dict(r) for r in await cur.fetchall()]
+            try:
+                stranded_rows = await _timed(_fetch_stranded())
+            except asyncio.TimeoutError:
+                summary["partial"] = True
+            except Exception:
+                logger.debug("[watchdog] stranded read failed", exc_info=True)
+        else:
+            summary["partial"] = True
+        stranded = [(str(r.get("job_id") or ""),
+                     str(r.get("reason_code") or "worker_lost"))
+                    for r in stranded_rows
+                    if str(r.get("job_id") or "") not in lost_set]
+        stranded = [(jid, rsn) for jid, rsn in stranded if jid]
+        summary["stranded"] = len(stranded)
+        candidates = [(jid, "worker_lost") for jid in lost_ids] + stranded
+
+        for index, (job_id, candidate_reason) in enumerate(candidates):
+            if _remaining() <= 0:
+                summary["partial"] = True
+                summary["deferred"] += len(candidates) - index
+                break
+            try:
+                job = await _timed(store.get(job_id))
+            except asyncio.TimeoutError:
+                summary["partial"] = True
+                summary["deferred"] += len(candidates) - index
+                break
+            except Exception:
+                logger.debug("[watchdog] job read failed | job=%s", job_id,
+                             exc_info=True)
                 continue
+            if job is None or str(job.get("kind") or "") != job_kind:
+                continue
+            if str(job.get("status") or "") not in (
+                    JOB_INTERRUPTED, JOB_RUNNING):
+                continue
+            if candidate_reason not in ("worker_lost", "deadline_exceeded"):
+                candidate_reason = "worker_lost"
+            try:
+                action = await _timed(recover_job(
+                    db, store, job, reason=candidate_reason, now=ts,
+                    dry_run=dry_run))
+            except asyncio.TimeoutError:
+                summary["partial"] = True
+                summary["deferred"] += len(candidates) - index
+                break
+            except Exception:
+                logger.debug("[watchdog] recover job failed | job=%s",
+                             job_id, exc_info=True)
+                continue
+            _count_watchdog_action(summary, action)
+
+        # 2) Активные задачи: queue-wait / срок жизни операции / долгий-но-живой.
+        jobs: list[dict] = []
+        if _remaining() <= 0:
+            summary["partial"] = True
+        else:
+            try:
+                active_rows = await _timed(store.active())
+                jobs = [j for j in active_rows
+                        if str(j.get("kind") or "") == job_kind]
+            except asyncio.TimeoutError:
+                summary["partial"] = True
+            except Exception:
+                logger.warning("[watchdog] active read failed", exc_info=True)
+        for index, job in enumerate(jobs):
+            if _remaining() <= 0:
+                summary["partial"] = True
+                summary["deferred"] += len(jobs) - index
+                break
+            summary["checked"] += 1
+            job_id = str(job.get("job_id") or "")
+            stage = _job_stage(job, ts)
+            payload = _job_payload(job)
+            asset_id = str(payload.get("asset_id") or "")
+            chat_id = int(payload.get("chat_id") or 0)
+            deadline_at = int(job.get("deadline_at") or 0)
+            if stage == "retrying":
+                summary["alive"] += 1    # запланированный bounded-retry
+                continue
+            if deadline_at and ts > deadline_at:
+                summary["stalled"] += 1
+                _emit_watchdog_event(
+                    "stalled", job_id=job_id, asset_id=asset_id,
+                    chat_id=chat_id, reason="deadline_exceeded",
+                    attempt=int(job.get("attempt") or 0), job_stage=stage)
+                try:
+                    action = await _timed(recover_job(
+                        db, store, job, reason="deadline_exceeded", now=ts,
+                        dry_run=dry_run))
+                except asyncio.TimeoutError:
+                    summary["partial"] = True
+                    summary["deferred"] += len(jobs) - index
+                    break
+                except Exception:
+                    logger.debug("[watchdog] deadline recover failed | job=%s",
+                                 job_id, exc_info=True)
+                    continue
+                _count_watchdog_action(summary, action)
+                continue
+            if stage == "queued":
+                if worker_alive:
+                    # Воркер жив и сам обслуживает очередь (breaker/rate-limit/
+                    # слоты): это не потеря владельца. Не сжигаем attempt и не
+                    # шлём повторный stalled на каждом проходе.
+                    summary["alive"] += 1
+                    continue
+                created = int(job.get("updated_at")
+                              or job.get("created_at") or 0)
+                if created and ts - created > queue_wait_seconds():
+                    # Исполнителя нет (воркер не поднят/рестарт процесса).
+                    summary["stalled"] += 1
+                    _emit_watchdog_event(
+                        "stalled", job_id=job_id, asset_id=asset_id,
+                        chat_id=chat_id, reason="worker_lost",
+                        attempt=int(job.get("attempt") or 0),
+                        job_stage=stage)
+                    try:
+                        action = await _timed(recover_job(
+                            db, store, job, reason="worker_lost", now=ts,
+                            dry_run=dry_run))
+                    except asyncio.TimeoutError:
+                        summary["partial"] = True
+                        summary["deferred"] += len(jobs) - index
+                        break
+                    except Exception:
+                        logger.debug("[watchdog] queued recover failed | "
+                                     "job=%s", job_id, exc_info=True)
+                        continue
+                    _count_watchdog_action(summary, action)
+                    continue
+                summary["alive"] += 1
+                continue
+            # running: живой heartbeat/свежий прогресс = долгий, но живой вызов
+            # (внешний API Vision) — НЕ зависание.
             summary["alive"] += 1
-            continue
-        # running: живой heartbeat/свежий прогресс = долгий, но живой вызов
-        # (внешний API Vision) — НЕ зависание.
-        summary["alive"] += 1
-    return summary
+        return summary
+    finally:
+        _ACTIVE_WATCHDOG_SWEEPS.discard(guard_key)
 
 
 def _emit_watchdog_event(stage: str, *, job_id: str, asset_id: str,
