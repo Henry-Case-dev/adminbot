@@ -76,8 +76,8 @@ Candidate changes:
   after, SQL statement counts, lock wait/busy retries, ballot lock retries/spool counters,
   recovery progress; logged and exposed as `last_tick_metrics` / `_last_reconcile_metrics` /
   `_last_recovery_metrics`.
-- Candidate same fixture: tick median **6.5 ms**, max **7.2 ms**, **60 SQL statements/tick**,
-  max loop gap **5.8 ms**, P99 loop gap **5.7 ms**; concurrent vote callback/intake test
+- Candidate same fixture: tick median **5.8 ms**, max **8.2 ms**, **60 SQL statements/tick**,
+  max loop gap **5.9 ms**, P99 loop gap **5.7 ms**; concurrent vote callback/intake test
   stays below 1 s (measured in test).
 
 Raw comparable metrics: `metrics_before_4e3eee74f.json`, `metrics_after.json`
@@ -109,7 +109,7 @@ were created. Own test files:
 | F01 | `test_f01_redeploy_with_active_vote_preserves_accepted_state`, `test_f01_additive_schema_upgrade_preserves_active_vote_and_ids` (isolated stand only; production deploy not performed) |
 | P0A lock | `test_p0a_poll_answer_survives_sqlite_lock_without_drop_or_inflate`, `test_p0a_spooled_poll_answer_recovers_after_restart_before_tally` |
 
-Targeted run result: **317 passed** in 94.90s, command and output in
+Targeted run result: **317 passed** in 87.32s, command and output in
 `tests-targeted.txt`:
 ```
 /scratch/oc-abvenv312/bin/python -m pytest tests/test_p0ab_durable_moderation_recovery.py tests/test_p0ab_reconcile_performance.py tests/test_shop_vote_lifecycle.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py tests/test_shop_vote_pin_gate.py tests/test_shop_vote_effects.py tests/test_shop_vote_periodic_obligation.py tests/test_shop_vote_write_contention.py tests/test_shop_vote_store.py tests/test_shop_single_rule_votes.py tests/test_vote_simulation_acceptance.py tests/test_shop_durable.py tests/test_moderation_production_fix.py tests/test_moderation_reservation_ownership.py -q
