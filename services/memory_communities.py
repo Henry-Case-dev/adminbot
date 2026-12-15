@@ -792,10 +792,21 @@ def map_community_ids(new_sets: Sequence[frozenset[int]],
     mapping. Сопоставление жадно и детерминировано: больший overlap, затем
     меньший предыдущий id, затем меньший индекс.
     """
+    # Один проход по узлам вместо O(new_sets * prev_sets * membership):
+    # для каждого нового состава считаем пересечения с затронутыми prev_id.
+    node_to_prev: dict[int, list[str]] = {}
+    for prev_id in sorted(prev_members):
+        for node in prev_members[prev_id]:
+            node_to_prev.setdefault(int(node), []).append(prev_id)
+    common_maps: list[dict[str, int]] = []
     overlaps: list[tuple[int, str, int]] = []
     for index, members in enumerate(new_sets):
-        for prev_id in sorted(prev_members):
-            common = len(members & prev_members[prev_id])
+        counts: dict[str, int] = {}
+        for node in members:
+            for prev_id in node_to_prev.get(int(node), ()):
+                counts[prev_id] = counts.get(prev_id, 0) + 1
+        common_maps.append(counts)
+        for prev_id, common in counts.items():
             if common:
                 overlaps.append((index, prev_id, common))
     overlaps.sort(key=lambda item: (-item[2], item[1], item[0]))
@@ -825,9 +836,10 @@ def map_community_ids(new_sets: Sequence[frozenset[int]],
 
     parts: dict[str, list[str]] = {}
     for index, members in enumerate(new_sets):
-        for prev_id in sorted(prev_members):
-            common = len(members & prev_members[prev_id])
-            if not common or not members:
+        if not members:
+            continue
+        for prev_id, common in common_maps[index].items():
+            if not common:
                 continue
             if common / len(members) >= COMMUNITY_REUSE_OVERLAP:
                 parts.setdefault(prev_id, []).append(ids[index])
@@ -839,9 +851,11 @@ def map_community_ids(new_sets: Sequence[frozenset[int]],
 
     merged: list[dict[str, Any]] = []
     for index, members in enumerate(new_sets):
+        if not members:
+            continue
         sources = sorted(
-            prev_id for prev_id in prev_members
-            if members and len(members & prev_members[prev_id]) / len(members)
+            prev_id for prev_id, common in common_maps[index].items()
+            if common and common / len(members)
             >= COMMUNITY_REUSE_OVERLAP)
         if len(sources) > 1:
             merged.append({"community_id": ids[index],
@@ -1106,14 +1120,27 @@ async def _publish_build(db, *, build_id: str, chat_id: int,
     summary_json = json.dumps(dict(change_summary), ensure_ascii=False,
                               sort_keys=True)
 
+    insert_sql = (
+        f"INSERT INTO {COMMUNITY_MEMBERS_TABLE} (chat_id, build_id, "
+        "community_id, node_id, member_weight, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)")
+    member_rows = [
+        (int(chat_id), str(build_id), str(community_id), int(node_id),
+         float(weight), int(finished_at))
+        for community_id, node_id, weight in member_weights
+    ]
+
     async def _body(conn):
-        for community_id, node_id, weight in member_weights:
-            await conn.execute(
-                f"INSERT INTO {COMMUNITY_MEMBERS_TABLE} (chat_id, build_id, "
-                "community_id, node_id, member_weight, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (int(chat_id), str(build_id), str(community_id), int(node_id),
-                 float(weight), int(finished_at)))
+        # Batch INSERT inside the ONE publication transaction: thousands of
+        # individual awaits previously kept the single-writer lock for many
+        # seconds (up to minutes on a large chat), locking out every other
+        # SQLite writer (shop votes etc.).
+        if member_rows:
+            if hasattr(conn, "executemany"):
+                await conn.executemany(insert_sql, member_rows)
+            else:      # pragma: no cover - minimal test doubles
+                for row in member_rows:
+                    await conn.execute(insert_sql, row)
         await _assert_publication_complete(
             conn, chat_id=int(chat_id), build_id=str(build_id),
             expected_members=expected)
@@ -1179,12 +1206,26 @@ def _build_communities(*, node_ids: Sequence[int], links: Sequence[EvidenceLink]
     adjacency = _adjacency(node_ids, links)
     groups = [members for members in detect_communities(node_ids, adjacency)
               if len(members) >= COMMUNITY_MIN_SIZE]
+    # Индекс узла -> сообщество: внутренние связи раскладываются одним
+    # проходом (O(links)), а не фильтрацией всех links для каждого сообщества
+    # (на большом графе это были минуты CPU на event loop).
+    node_group: dict[int, int] = {}
+    for group_index, members in enumerate(groups):
+        for node_id in members:
+            node_group[int(node_id)] = group_index
+    internal_by_group: list[list[EvidenceLink]] = [
+        [] for _ in groups
+    ]
+    for link in links:
+        group_a = node_group.get(int(link.node_a))
+        if group_a is None or group_a != node_group.get(int(link.node_b)):
+            continue
+        internal_by_group[group_a].append(link)
     communities: list[BuiltCommunity] = []
-    for index, members in enumerate(groups, start=1):
+    for group_index, members in enumerate(groups):
+        index = group_index + 1
         member_ids = tuple(sorted(int(m) for m in members))
-        member_set = set(member_ids)
-        internal = [link for link in links
-                    if link.node_a in member_set and link.node_b in member_set]
+        internal = internal_by_group[group_index]
         weights: dict[int, float] = {}
         for link in internal:
             weights[link.node_a] = round(
@@ -1260,12 +1301,13 @@ async def build_chat_communities(db, chat_id: int, *, now: int | None = None,
             db, int(chat_id), nodes=nodes, canonical=canonical, facts=facts,
             associations=associations)
         edge_count = len(links)
-        communities = _build_communities(node_ids=node_ids, links=links,
-                                         names=names)
+        communities = await asyncio.to_thread(
+            _build_communities, node_ids=node_ids, links=links, names=names)
         prev_members = (await _read_build_members(db, int(chat_id),
                                                   prev_build_id)
                         if prev_build_id is not None else {})
-        ids, change_summary = map_community_ids(
+        ids, change_summary = await asyncio.to_thread(
+            map_community_ids,
             [frozenset(c.members) for c in communities], prev_members)
         communities = _reassign_community_ids(communities, ids)
         # §14.2/§14.3: PROVEN/WEAK считается по настоящим метрикам сборки и

@@ -233,9 +233,10 @@ async def release_manual_priority(chat_id: int, until, *,
         # Сбой записи не отменяет снятие и не меняет исход запуска.
         try:
             from services import meme_initiative as meme
-            ledger = meme.open_ledger(_db)
+            ledger = await asyncio.to_thread(meme.open_ledger, _db)
             if ledger is not None:
-                ledger.merge_terminal_facts(
+                await asyncio.to_thread(
+                    ledger.merge_terminal_facts,
                     int(chat_id), str(job_id),
                     {"manual_priority_release": {"released": True,
                                                  "until": mark}})
@@ -281,7 +282,8 @@ async def run_manual_pipeline(chat_id: int, bot, *, request_ref: str = "",
         "manual": True,
         "llm": _llm,
         "sender": _sender(bot),
-        "ledger": meme.open_ledger(_db) if _db is not None else None,
+        "ledger": (await asyncio.to_thread(meme.open_ledger, _db)
+                   if _db is not None else None),
         "request_ref": str(request_ref or ""),
         "permission_check": permission_check,
         "manual_priority": manual_priority,

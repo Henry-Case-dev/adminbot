@@ -1868,7 +1868,8 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         # A checkout is the user's single interactive surface: the main menu
         # card this callback was clicked on is replaced, not kept alongside it.
         old_surface = getattr(callback.message, "message_id", None)
-        _forget_main_window(chat_id, user_id, thread_id)
+        await asyncio.to_thread(
+            _forget_main_window, chat_id, user_id, thread_id)
         if stage == "preview":
             outcome = await _render_session_preview_outcome(
                 callback, session, mention=False)
@@ -1934,6 +1935,29 @@ async def shop_panel_pending_input(message: types.Message) -> None:
         raise SkipHandler
 
 
+async def _save_session_with_same_draft_retry(session, mutate):
+    """Save a pending-input mutation; keep a concurrent same-draft update.
+
+    A first prompt send and a user answer may race on the same live draft.
+    The sender's post-send revision bump must not drop the user's answer: if
+    the CAS detects the same active token (not superseded), reload it and
+    reapply this handler's mutation before saving again.
+    """
+    candidate = session
+    mutate(candidate)
+    while True:
+        if await _sessions.run_async("save", candidate) is not None:
+            return candidate
+        fresh = _sessions.by_token_any(session.token)
+        active = _sessions.get(session.chat_id, session.user_id)
+        if (fresh is None or fresh.superseded or active is None
+                or active.token != session.token):
+            return None
+        mutate(fresh)
+        candidate = fresh
+        await asyncio.sleep(0)
+
+
 async def _shop_panel_pending_input(message: types.Message) -> bool:
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
@@ -1965,39 +1989,53 @@ async def _shop_panel_pending_input(message: types.Message) -> bool:
         if not text:
             return False
         if session.content_required:
-            session.description = text
-            session.stage = "awaiting_content_confirm"
-            session.content_confirmed = False
-            session.duration_seconds = 0
-            session.tier_id = None
-            session.tariff_deadline_epoch = None
-            if await _sessions.run_async("save", session) is None:
+            def _apply_content_confirm(target):
+                target.description = text
+                target.stage = "awaiting_content_confirm"
+                target.content_confirmed = False
+                target.duration_seconds = 0
+                target.tier_id = None
+                target.tariff_deadline_epoch = None
+
+            saved = await _save_session_with_same_draft_retry(
+                session, _apply_content_confirm)
+            if saved is None:
                 logger.info("[shop-panel] stale content save ignored | "
                             "token=%s", session.token)
                 return False
             return bool(await _edit_session_message(
-                message, session, panel.content_confirm_view(session)))
+                message, saved, panel.content_confirm_view(saved)))
         if session.product_key in INTAKE_PRODUCTS:
             return bool(await _handle_intake_describe(message, session, text))
-        session.description = text
-        session.stage = "preview"
-        if await _sessions.run_async("save", session) is None:
+
+        def _apply_description(target):
+            target.description = text
+            target.stage = "preview"
+
+        saved = await _save_session_with_same_draft_retry(
+            session, _apply_description)
+        if saved is None:
             logger.info("[shop-panel] stale description save ignored | "
                         "token=%s", session.token)
             return False
-        return await _render_session_preview(message, session, mention=False)
+        return await _render_session_preview(message, saved, mention=False)
     if session.stage == "awaiting_image":
         file_id = _extract_image_file_id(message)
         if not file_id:
             return await _edit_session_message(
                 message, session, panel.prompt_view(session))
-        session.image_file_id = file_id
-        session.stage = "preview"
-        if await _sessions.run_async("save", session) is None:
+
+        def _apply_image(target):
+            target.image_file_id = file_id
+            target.stage = "preview"
+
+        saved = await _save_session_with_same_draft_retry(
+            session, _apply_image)
+        if saved is None:
             logger.info("[shop-panel] stale image save ignored | token=%s",
                         session.token)
             return False
-        return await _render_session_preview(message, session, mention=False)
+        return await _render_session_preview(message, saved, mention=False)
     return False
 
 
@@ -2777,7 +2815,8 @@ async def execute_service_request(plan, message) -> bool:
             # A named term in the next L1 turn is the manual pick inside the
             # nearest-term warning; the same CAS decides against timeout/cancel.
             try:
-                resolved = _sessions.resolve_tier_wait(
+                resolved = await _sessions_call(
+                    "resolve_tier_wait",
                     continued.token, _store_now(), tier_id="",
                     duration_seconds=int(raw_seconds))
             except Exception as exc:      # noqa: BLE001 — keep the open order
@@ -2828,7 +2867,8 @@ async def execute_service_request(plan, message) -> bool:
             and continued.stage == PANEL_TIER_WAIT_STAGE \
             and raw_seconds is not None:
         try:
-            resolved = _sessions.resolve_tier_wait(
+            resolved = await _sessions_call(
+                "resolve_tier_wait",
                 continued.token, _store_now(), tier_id="",
                 duration_seconds=int(raw_seconds))
         except Exception as exc:      # noqa: BLE001 — keep the open order
@@ -4183,7 +4223,8 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         # real tier; the CAS below still gives manual/timeout/cancel exactly
         # one winner.
         try:
-            resolved = _sessions.resolve_tier_wait(
+            resolved = await _sessions_call(
+                "resolve_tier_wait",
                 session.token, _store_now(), tier_id=str(tier_id or ""),
                 duration_seconds=duration_seconds)
         except Exception as exc:      # noqa: BLE001 - keep the open order
@@ -5352,7 +5393,8 @@ async def _handle_tier_wait(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Этот тариф больше недоступен. "
                                 "Откройте карточку заново.", alert=True)
         return
-    resolved = _sessions.resolve_tier_wait(
+    resolved = await _sessions_call(
+        "resolve_tier_wait",
         session.token, _store_now(),
         tier_id=(str(getattr(getattr(chosen, "tier", None), "tier_id", "") or "")),
         duration_seconds=int(chosen.duration_seconds or 0))
@@ -5990,7 +6032,8 @@ async def _handle_stop_active_session(callback, service, order, user_id: int,
         if latest is not None:
             current = latest
         if not panel.is_cancelled_session(current):
-            service.orders.cancel_active_session(
+            await asyncio.to_thread(
+                service.orders.cancel_active_session,
                 current.order_id, expected_version=current.version,
                 idempotency_key=(
                     f"panel-stop:{current.order_id}:{current.version}"),
@@ -6050,7 +6093,8 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
                                     "Попробуйте позже.", alert=True)
             return
     try:
-        service.orders.cancel(
+        await asyncio.to_thread(
+            service.orders.cancel,
             order.order_id, expected_version=order.version,
             idempotency_key=f"panel-cancel:{order.order_id}:{order.version}",
             reason="buyer_cancelled_from_panel")
@@ -6107,7 +6151,8 @@ async def _handle_close(callback) -> None:
                        and int(session.session_message_id) == int(message_id))
         bot = _bot_of(callback)
         if is_main:
-            _forget_main_window(chat_id, user_id, thread_id)
+            await asyncio.to_thread(
+                _forget_main_window, chat_id, user_id, thread_id)
             await _retire_message(bot, chat_id, message_id)
             # Closing the UI also removes this user's temporary checkout
             # surface; the durable draft stays resumable from /shop and no
@@ -6191,6 +6236,20 @@ _TERMINAL_DRAFT_STAGES = frozenset({"done", "cancelled"})
 
 def _supports_windows(store) -> bool:
     return callable(getattr(store, "register_window", None))
+
+
+async def _sessions_call(op: str, /, *args, **kwargs):
+    """Run a panel-store operation off the event loop when the store blocks.
+
+    SQLitePanelDraftStore shares the DB single-writer gate with the rest of
+    the process. A sync gate wait on the event-loop thread would prevent the
+    task holding the gate from releasing it; handlers therefore offload
+    panel-store calls through the existing ``run_async`` seam.
+    """
+    runner = getattr(_sessions, "run_async", None)
+    if callable(runner):
+        return await runner(op, *args, **kwargs)
+    return await asyncio.to_thread(getattr(_sessions, op), *args, **kwargs)
 
 
 def _target_chat_label(source) -> str | None:
@@ -6595,8 +6654,8 @@ async def _send_main_panel(source, bot, chat_id: int, user_id: int,
     thread_id = _thread_id_of(source)
     async with _OWNER_GATE.hold(chat_id, user_id, thread_id):
         message_id = await _send_message_view(source, bot, chat_id, view)
-        previous = _register_main_window(
-            chat_id, user_id, message_id, thread_id)
+        previous = await asyncio.to_thread(
+            _register_main_window, chat_id, user_id, message_id, thread_id)
         previous_id = (getattr(previous, "message_id", None)
                        if previous is not None else None)
         if (message_id is not None and previous_id is not None
@@ -6627,12 +6686,15 @@ async def _render_main_window(source, bot, chat_id: int, user_id: int,
             kwargs["reply_markup"] = _keyboard(view)
             try:
                 await bot.edit_message_text(**kwargs)
-                _touch_main_window(chat_id, user_id, message_id, thread_id)
+                await asyncio.to_thread(
+                    _touch_main_window, chat_id, user_id, message_id,
+                    thread_id)
                 return int(message_id)
             except Exception as exc:      # noqa: BLE001
                 if "message is not modified" in str(exc).lower():
-                    _touch_main_window(chat_id, user_id, message_id,
-                                       thread_id)
+                    await asyncio.to_thread(
+                        _touch_main_window, chat_id, user_id, message_id,
+                        thread_id)
                     return int(message_id)
                 logger.info("[shop-panel] window edit failed; replacing | "
                             "message=%s", message_id, exc_info=True)
@@ -6665,8 +6727,10 @@ async def _show_main_panel(callback, chat_id: int, user_id: int,
                 and _window_at_bottom(chat_id, user_id, thread_id, message_id):
             new_id = await _edit_message(message, view, allow_resend=False)
             if new_id is not None:
-                _register_main_window(chat_id, user_id, new_id, thread_id)
-                _touch_main_window(chat_id, user_id, new_id, thread_id)
+                await asyncio.to_thread(
+                    _register_main_window, chat_id, user_id, new_id, thread_id)
+                await asyncio.to_thread(
+                    _touch_main_window, chat_id, user_id, new_id, thread_id)
         if new_id is None:
             # Messages appeared after the card (or it could not be edited):
             # send the same view at the true bottom and drop the old interface.
@@ -7175,8 +7239,8 @@ def _showcase_url() -> str | None:
     return None
 
 
-def _defer_window_attempt(defer, session, moment: datetime,
-                          retry_after: float | None) -> bool:
+async def _defer_window_attempt(defer, session, moment: datetime,
+                                retry_after: float | None) -> bool:
     """Persist a real retry gap for one window without losing its id.
 
     A retryable failure without ``retry_after`` (network/timeout/unknown) uses
@@ -7189,22 +7253,22 @@ def _defer_window_attempt(defer, session, moment: datetime,
              else SWEEP_RETRY_FALLBACK_SECONDS)
     until = moment + timedelta(seconds=max(0.0, delay))
     try:
-        return bool(defer(session.token, session.session_message_id, until,
-                          moment))
+        return bool(await asyncio.to_thread(
+            defer, session.token, session.session_message_id, until, moment))
     except Exception:      # noqa: BLE001 — a defer write never kills the pass
         logger.info("[shop-panel] window defer failed | token=%s",
                     getattr(session, "token", "?"), exc_info=True)
         return False
 
 
-def _defer_remaining_windows(defer, sessions, start: int, moment: datetime,
-                             retry_delay: float,
-                             result: dict[str, int]) -> None:
+async def _defer_remaining_windows(defer, sessions, start: int,
+                                   moment: datetime, retry_delay: float,
+                                   result: dict[str, int]) -> None:
     """Postpone the rest of a stopped pass; ids are kept and retried."""
     if not callable(defer):
         return
     for pending in sessions[start:]:
-        if _defer_window_attempt(defer, pending, moment, retry_delay):
+        if await _defer_window_attempt(defer, pending, moment, retry_delay):
             result["deferred"] += 1
 
 
@@ -7291,7 +7355,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             logger.info("[shop-panel] tier wait read failed", exc_info=True)
             due_waits = ()
         for waiting in due_waits:
-            resolved = tier_resolver(waiting.token, moment)
+            resolved = await asyncio.to_thread(
+                tier_resolver, waiting.token, moment)
             if resolved is None:
                 continue
             _cancel_tier_wait_wake(resolved.token)
@@ -7325,7 +7390,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             tariff_due = ()
         for session in tariff_due:
             old_id = session.session_message_id
-            expired = expire_tariff(session.token, moment)
+            expired = await asyncio.to_thread(
+                expire_tariff, session.token, moment)
             if expired is None:
                 continue
             if expired.intake_session_id:
@@ -7353,7 +7419,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             panels = ()
         for session in panels:
             message_id = session.panel_message_id
-            if not claim_panel(session.token, message_id, moment):
+            if not await asyncio.to_thread(
+                    claim_panel, session.token, message_id, moment):
                 continue
             # Only a provably bot-owned anchor may be deleted.  A row created
             # before the anchor-provenance rule (empty marker) may have a user
@@ -7382,9 +7449,10 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             else:
                 # Re-check expiry/message id atomically; a button press that
                 # just touched the window wins and is left alone.
-                claimed = claim_window(window.chat_id, window.user_id,
-                                       window.message_id, moment,
-                                       thread_id=window.thread_id)
+                claimed = await asyncio.to_thread(
+                    claim_window, window.chat_id, window.user_id,
+                    window.message_id, moment,
+                    thread_id=window.thread_id)
             if claimed is None:
                 continue
             outcome, retry_after = await _retire_message_outcome(
@@ -7397,13 +7465,15 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                          else SWEEP_RETRY_FALLBACK_SECONDS)
                 not_before = moment + timedelta(seconds=max(0.0, delay))
                 if callable(defer_window):
-                    defer_window(claimed.chat_id, claimed.user_id,
-                                 claimed.message_id, not_before,
-                                 thread_id=claimed.thread_id)
+                    await asyncio.to_thread(
+                        defer_window, claimed.chat_id, claimed.user_id,
+                        claimed.message_id, not_before,
+                        thread_id=claimed.thread_id)
                     for pending in windows[index + 1:]:
-                        defer_window(pending.chat_id, pending.user_id,
-                                     pending.message_id, not_before,
-                                     thread_id=pending.thread_id)
+                        await asyncio.to_thread(
+                            defer_window, pending.chat_id, pending.user_id,
+                            pending.message_id, not_before,
+                            thread_id=pending.thread_id)
                 result["deferred"] += 1
                 logger.info(
                     "[shop-panel] window sweep stopped | retry_after=%s "
@@ -7411,12 +7481,13 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                     len(windows) - index - 1)
                 break
             if callable(finish_window):
-                finish_window(claimed.chat_id, claimed.user_id,
-                              claimed.message_id, thread_id=claimed.thread_id)
+                await asyncio.to_thread(
+                    finish_window, claimed.chat_id, claimed.user_id,
+                    claimed.message_id, thread_id=claimed.thread_id)
             elif callable(getattr(_sessions, "close_window", None)):
-                _sessions.close_window(claimed.chat_id, claimed.user_id,
-                                       kind="main",
-                                       thread_id=claimed.thread_id)
+                await asyncio.to_thread(
+                    _sessions.close_window, claimed.chat_id, claimed.user_id,
+                    kind="main", thread_id=claimed.thread_id)
             result["windows"] += 1
             if outcome == _RETIRE_OK:
                 result["retired"] += 1
@@ -7434,13 +7505,15 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
         for index, session in enumerate(drafts):
             message_id = session.session_message_id
             if callable(claim_draft):
-                if not claim_draft(session.token, message_id, moment):
+                if not await asyncio.to_thread(
+                        claim_draft, session.token, message_id, moment):
                     continue
             else:
                 try:
-                    clearer(session.token, message_id)
+                    await asyncio.to_thread(
+                        clearer, session.token, message_id)
                 except TypeError:
-                    clearer(session.token)
+                    await asyncio.to_thread(clearer, session.token)
             outcome, retry_after = await _retire_message_outcome(
                 bot, session.chat_id, message_id, deactivate_first=True)
             if outcome == _RETIRE_RETRY:
@@ -7448,12 +7521,14 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                          else SWEEP_RETRY_FALLBACK_SECONDS)
                 not_before = moment + timedelta(seconds=max(0.0, delay))
                 if callable(defer_draft):
-                    defer_draft(session.token, message_id, not_before, moment)
+                    await asyncio.to_thread(
+                        defer_draft, session.token, message_id, not_before,
+                        moment)
                     for pending in drafts[index + 1:]:
                         if pending.session_message_id is not None:
-                            defer_draft(pending.token,
-                                        pending.session_message_id,
-                                        not_before, moment)
+                            await asyncio.to_thread(
+                                defer_draft, pending.token,
+                                pending.session_message_id, not_before, moment)
                 result["deferred"] += 1
                 logger.info(
                     "[shop-panel] draft sweep stopped | retry_after=%s "
@@ -7461,9 +7536,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                     len(drafts) - index - 1)
                 break
             if callable(finish_draft):
-                finish_draft(session.token, message_id)
+                await asyncio.to_thread(finish_draft, session.token, message_id)
             elif callable(clearer):
-                clearer(session.token, message_id)
+                await asyncio.to_thread(clearer, session.token, message_id)
             result["drafts"] += 1
             if outcome == _RETIRE_OK:
                 result["retired"] += 1
@@ -7488,19 +7563,20 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             stale = ()
         for index, session in enumerate(stale):
             message_id = session.session_message_id
-            if not claim_stale(session.token, message_id, moment):
+            if not await asyncio.to_thread(
+                    claim_stale, session.token, message_id, moment):
                 continue
             if getattr(session, "sweep_not_before", None) is not None:
                 result["retried"] += 1
             outcome, retry_after = await _retire_message_outcome(
                 bot, session.chat_id, message_id, deactivate_first=True)
             if outcome == _RETIRE_RETRY:
-                if _defer_window_attempt(
+                if await _defer_window_attempt(
                         defer_stale, session, moment, retry_after):
                     result["deferred"] += 1
                 delay = (retry_after if retry_after is not None
                          else SWEEP_RETRY_FALLBACK_SECONDS)
-                _defer_remaining_windows(
+                await _defer_remaining_windows(
                     defer_stale, stale, index + 1, moment, delay, result)
                 logger.info(
                     "[shop-panel] stale sweep stopped | retry_after=%s "
@@ -7511,9 +7587,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                 # real delay instead of issuing one hanging call per card.
                 return result
             if callable(finish_stale):
-                finish_stale(session.token, message_id)
+                await asyncio.to_thread(finish_stale, session.token, message_id)
             elif callable(clearer):
-                clearer(session.token, message_id)
+                await asyncio.to_thread(clearer, session.token, message_id)
             result["stale"] += 1
             if outcome == _RETIRE_OK:
                 result["retired"] += 1
@@ -7533,19 +7609,20 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             done = ()
         for index, session in enumerate(done):
             message_id = session.session_message_id
-            if not claim_done(session.token, message_id, moment):
+            if not await asyncio.to_thread(
+                    claim_done, session.token, message_id, moment):
                 continue
             if getattr(session, "sweep_not_before", None) is not None:
                 result["retried"] += 1
             outcome, retry_after = await _disable_keyboard(
                 bot, session.chat_id, message_id)
             if outcome == _RETIRE_RETRY:
-                if _defer_window_attempt(
+                if await _defer_window_attempt(
                         defer_done, session, moment, retry_after):
                     result["deferred"] += 1
                 delay = (retry_after if retry_after is not None
                          else SWEEP_RETRY_FALLBACK_SECONDS)
-                _defer_remaining_windows(
+                await _defer_remaining_windows(
                     defer_done, done, index + 1, moment, delay, result)
                 logger.info(
                     "[shop-panel] done sweep stopped | retry_after=%s "
@@ -7555,9 +7632,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                 # keep their ids and are retried after the delay.
                 break
             if callable(finish_done):
-                finish_done(session.token, message_id)
+                await asyncio.to_thread(finish_done, session.token, message_id)
             elif callable(clearer):
-                clearer(session.token, message_id)
+                await asyncio.to_thread(clearer, session.token, message_id)
             result["done"] += 1
     return result
 

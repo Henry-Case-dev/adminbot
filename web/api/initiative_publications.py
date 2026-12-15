@@ -42,6 +42,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -456,19 +457,20 @@ async def _meme_attempt_rows(db, chat_id: int) -> tuple[list[dict], str]:
     """Строки журнала мема (этапы) — существующим ledger'ом, без SQL здесь."""
     try:
         from services import meme_initiative as mi
-        ledger = mi.open_ledger(db)
+        ledger = await asyncio.to_thread(mi.open_ledger, db)
     except Exception:
         logger.warning("[ini-pub] meme ledger open failed", exc_info=True)
         return [], "ledger_open_failed"
     if ledger is None:
         return [], "ledger_absent"
     try:
-        if not ledger.table_present():
+        if not await asyncio.to_thread(ledger.table_present):
             return [], "schema_absent"
     except Exception:
         return [], "schema_unreadable"
     try:
-        rows = ledger.attempts(int(chat_id), limit=MAX_ATTEMPT_ROWS)
+        rows = await asyncio.to_thread(
+            ledger.attempts, int(chat_id), limit=MAX_ATTEMPT_ROWS)
     except Exception:
         logger.warning("[ini-pub] meme attempts read failed", exc_info=True)
         return [], "read_failed"

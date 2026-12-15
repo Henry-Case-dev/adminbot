@@ -22,6 +22,7 @@ Deliberate boundaries:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -253,7 +254,8 @@ async def _finalize_shop_order_cancel(directive, *, owner: int, now: int
             return
         if getattr(order, "has_payment_fact", False):
             return
-        service.orders.cancel(
+        await asyncio.to_thread(
+            service.orders.cancel,
             order.order_id, expected_version=order.version,
             idempotency_key=f"chat-cancel:{order.order_id}:{order.version}",
             reason="buyer_cancelled_from_chat")

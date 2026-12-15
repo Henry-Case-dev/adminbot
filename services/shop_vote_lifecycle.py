@@ -368,6 +368,24 @@ class ShopVoteLifecycle:
         """Durable vote store (read-only access for admin diagnostics)."""
         return self._store
 
+    async def _store_write(self, op: str, /, *args, **kwargs):
+        """Write/read-sensitive store op вне event loop через worker-thread.
+
+        ``ShopVoteStore`` — sync SQLite-store; вызов с event loop блокировал
+        бы его на single-writer gate/commit основного соединения и мог
+        держать write-lock до истечения busy_timeout. Штатный путь —
+        ``run_async`` (``asyncio.to_thread``); тест-двойники без него
+        вызываются напрямую.
+        """
+        runner = getattr(self._store, "run_async", None)
+        if callable(runner):
+            return await runner(op, *args, **kwargs)
+        return getattr(self._store, op)(*args, **kwargs)
+
+    async def run_async(self, op: str, /, *args, **kwargs):
+        """Выполнить sync-метод lifecycle в worker-thread (не на event loop)."""
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
+
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
                                  intent: moderation.IntentDraft,
@@ -732,7 +750,7 @@ class ShopVoteLifecycle:
             closes_at=0,
             created_at=moment, updated_at=moment,
             **policy_columns)
-        if not self._store.create(row):
+        if not await self._store_write("create", row):
             again = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
             if again is None:
@@ -751,7 +769,8 @@ class ShopVoteLifecycle:
         # protected claim is held with no expiry until the *actual* terminal
         # vote transition (result applied/rejected/cancelled/failed), so a
         # paid competitor cannot slip in between poll close and processing.
-        claim_status = self.acquire_vote_claim(
+        claim_status = await asyncio.to_thread(
+            self.acquire_vote_claim,
             vote=row, order=order, intent=stored_intent, now=int(moment),
             active_until=0)
         if claim_status in ("held", "failed"):
@@ -764,17 +783,17 @@ class ShopVoteLifecycle:
             # order through the existing refund path (no lost paid commit).
             reason = ("slot_occupied" if claim_status == "held"
                       else "protection_unconfirmed")
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason=reason)
             return PublishResult(False, vote_id=vote_id, reason=reason)
 
         if before_send is not None:
             if not await before_send(f"{vote_id}"):
-                self._store.transition(
+                await self._store_write("transition",
                     vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                     failure_reason="checkpoint_unwritable")
-                self.release_vote_claim(row, "publish_failed")
+                await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
                 return PublishResult(False, vote_id=vote_id,
                                      reason="checkpoint_unwritable")
 
@@ -792,27 +811,27 @@ class ShopVoteLifecycle:
         except Exception as exc:      # noqa: BLE001 — честный исход
             logger.warning("[shop-vote] send_poll failed | order=%s | "
                            "error=%s", order.order_id, exc.__class__.__name__)
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason="publish_failed")
-            self._store.record_event(vote_id, "publish_failed",
+            await self._store_write("record_event", vote_id, "publish_failed",
                                      actor="system",
                                      detail=exc.__class__.__name__)
-            self.release_vote_claim(row, "publish_failed")
+            await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="publish_failed")
 
         poll_id = str(getattr(getattr(message, "poll", None), "id", "") or "")
         message_id = int(getattr(message, "message_id", 0) or 0)
         if not poll_id or not message_id:
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason="delivery_unknown")
-            self.release_vote_claim(row, "publish_failed")
+            await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="delivery_unknown")
         closes_at = int(moment) + int(policy.poll_seconds)
-        published = self._store.mark_published(
+        published = await self._store_write("mark_published",
             vote_id, poll_id=poll_id, message_id=message_id,
             closes_at=closes_at, opens_at=int(moment),
             valid_until=policy_columns.get("valid_until"))
@@ -822,7 +841,7 @@ class ShopVoteLifecycle:
             await self._delete_message(chat_id, message_id)
             winner = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
-            self.release_vote_claim(row, "duplicate_poll")
+            await asyncio.to_thread(self.release_vote_claim, row, "duplicate_poll")
             return PublishResult(
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
@@ -834,11 +853,11 @@ class ShopVoteLifecycle:
         pin_ok = await self._pin_poll(chat_id, message_id)
         if pin_ok:
             try:
-                self._store.mark_pinned(
+                await self._store_write("mark_pinned",
                     vote_id, pinned_message_id=int(message_id))
             except Exception:      # noqa: BLE001 — marker is best effort
                 pass
-        self._store.record_event(
+        await self._store_write("record_event",
             vote_id, "poll_pinned" if pin_ok else "poll_pin_failed",
             actor="system", detail=f"message={message_id}")
 
@@ -856,8 +875,8 @@ class ShopVoteLifecycle:
             eligible_voters=None,
             free=free)
         if control_id is not None:
-            self._store.set_control_message(vote_id, control_id)
-        self._store.record_event(
+            await self._store_write("set_control_message", vote_id, control_id)
+        await self._store_write("record_event",
             vote_id, "published", actor="system",
             detail=f"poll={poll_id} message={message_id}")
         # The poll is now really published.  This is the single user-facing
@@ -1114,7 +1133,7 @@ class ShopVoteLifecycle:
             if vote.state == VOTE_OPEN:
                 closes_at = int(vote.closes_at or 0)
                 if closes_at <= 0 or self._now() < closes_at:
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         vote_id, "finalize_early_denied", actor="system",
                         detail=f"now={self._now()} closes_at={closes_at}")
                     return False
@@ -1145,10 +1164,10 @@ class ShopVoteLifecycle:
         return False, "revote_or_electorate_not_closed"
 
     async def _finalize(self, vote: VoteRecord) -> bool:
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_OPEN,), state=VOTE_FINALIZING):
             return False
-        self._store.record_event(vote.vote_id, "finalizing",
+        await self._store_write("record_event", vote.vote_id, "finalizing",
                                  actor="system")
         return await self._finish_finalizing(vote)
 
@@ -1212,7 +1231,7 @@ class ShopVoteLifecycle:
                 # fail honestly with refund/attention.
                 grace = _self_close_grace_seconds()
                 if closes_at > 0 and int(self._now()) < closes_at + grace:
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         fresh.vote_id, "awaiting_closed_total", actor="system",
                         detail=f"until={closes_at + grace}")
                     return False
@@ -1258,11 +1277,11 @@ class ShopVoteLifecycle:
         if not tally.get("approved"):
             await self._reject(fresh, reason="vote_not_passed", result=result)
             return True
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 fresh.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_APPROVED, result=result):
             return True
-        self._store.record_event(fresh.vote_id, "approved", actor="system")
+        await self._store_write("record_event", fresh.vote_id, "approved", actor="system")
         await self._execute_approved(fresh, result)
         return True
 
@@ -1492,12 +1511,12 @@ class ShopVoteLifecycle:
         missing fixation record is a system failure and must not be announced
         as a lost vote.  Refund follows ``SYSTEM_DELIVERY_FAILURE``.
         """
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_FAILED, result=self._pending_result(result),
                 failure_reason=reason):
             return
-        self._store.record_event(vote.vote_id, "failed", actor="system",
+        await self._store_write("record_event", vote.vote_id, "failed", actor="system",
                                  detail=reason)
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
@@ -1505,11 +1524,11 @@ class ShopVoteLifecycle:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if vote.kind == KIND_MODERATION and callable(release):
-                release(order.order_id)
+                await asyncio.to_thread(release, order.order_id)
             # T14.13/§4.3: an undecidable outcome is a system failure, not a
             # lost vote.  It goes to the refund-attention lane (no automatic
             # double refund); the admin/reconciliation path owns the money.
-            self._refund(
+            await asyncio.to_thread(self._refund,
                 order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                 reason=reason, attention=True)
             order = _order_of(self._orders, vote.order_id) or order
@@ -1520,18 +1539,18 @@ class ShopVoteLifecycle:
 
     async def _reject(self, vote: VoteRecord, *, reason: str,
                       result: Mapping[str, Any]) -> None:
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_REJECTED, result=self._pending_result(result),
                 failure_reason=reason):
             return
-        self._store.record_event(vote.vote_id, "rejected", actor="system",
+        await self._store_write("record_event", vote.vote_id, "rejected", actor="system",
                                  detail=reason)
         order = _order_of(self._orders, vote.order_id)
         release = getattr(self._orders.store,
                           "release_moderation_reservation", None)
         if order is not None and callable(release):
-            release(order.order_id)
+            await asyncio.to_thread(release, order.order_id)
         await self._cleanup_poll(vote)
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
@@ -1561,7 +1580,7 @@ class ShopVoteLifecycle:
             if undecidable:
                 # The service was not delivered and the outcome is not
                 # proven: system refund + attention, not "vote lost".
-                self._refund(
+                await asyncio.to_thread(self._refund,
                     order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                     reason=f"vote_{reason}", attention=False)
                 order = _order_of(self._orders, vote.order_id) or order
@@ -1572,7 +1591,7 @@ class ShopVoteLifecycle:
             if vote.kind == KIND_MODERATION:
                 # Для бесплатного заказа _refund безопасно отменяет его без
                 # обещания возврата Stars.
-                self._refund(order, scenario=RefundScenario.
+                await asyncio.to_thread(self._refund, order, scenario=RefundScenario.
                              MODERATION_VOTE_NOT_PASSED,
                              reason="moderation_vote_not_passed")
                 order = _order_of(self._orders, vote.order_id) or order
@@ -1598,7 +1617,7 @@ class ShopVoteLifecycle:
                 # личности сам по себе не возвращается.
                 decision = decide_refund(
                     RefundScenario.COLLECTIVE_VOTE_LOST, order)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "no_refund", actor="system",
                     detail=decision.reason.value)
                 if owner_mode:
@@ -1667,11 +1686,11 @@ class ShopVoteLifecycle:
             return False
         # Durable marker BEFORE the external effect: после рестарта
         # незавершённое исполнение не повторяется вслепую (attention).
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_APPROVED,),
                 state=VOTE_EXECUTING, result=dict(result)):
             return False
-        self._store.record_event(vote.vote_id, "executing", actor="system")
+        await self._store_write("record_event", vote.vote_id, "executing", actor="system")
         now = self._now()
         if vote.kind == KIND_PERSONALITY:
             return await self._apply_personality(vote, result, now)
@@ -1683,7 +1702,7 @@ class ShopVoteLifecycle:
         if current is not None and current.state == VOTE_EXECUTED:
             # Heal a delivery record that failed after the durable executed
             # transition, but a repeated execution is never a new effect.
-            self._complete_delivery(current, current.execution_ref)
+            await asyncio.to_thread(self._complete_delivery, current, current.execution_ref)
             # The durable executed transition is proof that this exact
             # operation finished.  A crash before the executor's ``finally``
             # must not leave its resource reservation armed forever; only this
@@ -1811,11 +1830,11 @@ class ShopVoteLifecycle:
                 # Another proven operation still owns this target. Defer
                 # durably; recovery resumes this order instead of treating
                 # a never-started attempt as an unknown external outcome.
-                self._store.transition(
+                await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_EXECUTING,),
                     state=VOTE_EXECUTING,
                     result={**dict(result), "execution_deferred": True})
-                self._store.record_event(vote.vote_id, "execution_deferred",
+                await self._store_write("record_event", vote.vote_id, "execution_deferred",
                                          actor="system", detail="resource_busy")
                 return False
             try:
@@ -1943,11 +1962,11 @@ class ShopVoteLifecycle:
         if not facts.ok:
             # Цель/права изменились после голосования: санкция не исполняется,
             # модерация возвращает оплату (§7.6/§7.4).
-            self._store.transition(
+            await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,), state=VOTE_FAILED,
                 result=self._pending_result(result),
                 failure_reason=f"target:{facts.reason}")
-            self._store.record_event(vote.vote_id, "execution_failed",
+            await self._store_write("record_event", vote.vote_id, "execution_failed",
                                      actor="system",
                                      detail=f"target:{facts.reason}")
             await self._cleanup_poll(vote)
@@ -1956,8 +1975,8 @@ class ShopVoteLifecycle:
                 release = getattr(self._orders.store,
                                   "release_moderation_reservation", None)
                 if vote.kind == KIND_MODERATION and callable(release):
-                    release(order.order_id)
-                self._refund(
+                    await asyncio.to_thread(release, order.order_id)
+                await asyncio.to_thread(self._refund,
                     order,
                     scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
                     reason="moderation_target_unavailable")
@@ -2131,7 +2150,7 @@ class ShopVoteLifecycle:
                 activated_at=int(send_now),
                 expires_at=int(until_ts or send_now),
                 match_media=str(getattr(intent, "match_media", "") or ""))
-            if not self._store.create_rule(rule):
+            if not await self._store_write("create_rule", rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
                 return False
             rule_id = rule.rule_id
@@ -2188,7 +2207,7 @@ class ShopVoteLifecycle:
             result, exec_intent, until_ts, send_now,
             effect_state="pending", effect_ref="", periodic=True)
         prepared["effect_prepared_at"] = int(send_now)
-        return bool(self._store.transition(
+        return bool(await self._store_write("transition",
             vote.vote_id, expected=(VOTE_EXECUTING,),
             state=VOTE_EXECUTING, result=prepared))
 
@@ -2224,7 +2243,7 @@ class ShopVoteLifecycle:
             # CURRENT public-result marker inside the store transaction.  A
             # stale caller snapshot must never overwrite a marker already
             # claimed or completed by a publisher.
-            resolution = self._store.resolve_pending_periodic(
+            resolution = await self._store_write("resolve_pending_periodic",
                 vote.vote_id, result=final_result,
                 execution_ref=effect_ref)
             status = str(resolution.get("status") or "")
@@ -2232,18 +2251,18 @@ class ShopVoteLifecycle:
                           votes.PERIODIC_RESOLVE_ALREADY,
                           votes.PERIODIC_RESOLVE_MISSING):
                 return False
-        elif not self._store.transition(
+        elif not await self._store_write("transition",
                 vote.vote_id, expected=(expected_state,),
                 state=VOTE_EXECUTED, result=final_result,
                 execution_ref=effect_ref):
             return False
-        self._store.record_event(
+        await self._store_write("record_event",
             vote.vote_id,
             ("periodic_scheduled" if directive_id
              else "periodic_schedule_failed"),
             actor="system", detail=effect_ref)
         if not directive_id and order is not None:
-            self._record_attention(order, "periodic_schedule_failed")
+            await asyncio.to_thread(self._record_attention, order, "periodic_schedule_failed")
         if expected_state == VOTE_EXECUTED:
             status = str(resolution.get("status") or "")
             if status == votes.PERIODIC_RESOLVE_SENT_EDIT:
@@ -2253,7 +2272,7 @@ class ShopVoteLifecycle:
             elif status == votes.PERIODIC_RESOLVE_SENT_MISSING_ID:
                 # A sent marker without a message id cannot be edited and must
                 # not be silently re-sent.  Keep the durable fact for repair.
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "periodic_result_edit_skipped",
                     actor="system", detail="message_id_missing")
                 logger.warning(
@@ -2283,13 +2302,13 @@ class ShopVoteLifecycle:
         execution_result = self._execution_payload(
             result, exec_intent, until_ts, send_now,
             effect_state="applied", effect_ref=str(outcome.ref or ""))
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED,
                 result=self._pending_result(execution_result),
                 execution_ref=outcome.ref):
             return False
-        self._store.record_event(vote.vote_id, "executed", actor="system",
+        await self._store_write("record_event", vote.vote_id, "executed", actor="system",
                                  detail=outcome.ref)
         # Settle the already-paid moderation contribution against the existing
         # claim registry only after the proven external effect. This is the
@@ -2298,18 +2317,19 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             try:
-                self._settle_moderation_commerce(vote, order)
+                await asyncio.to_thread(self._settle_moderation_commerce, vote, order)
             except Exception:      # noqa: BLE001 — effect already applied
                 logger.warning("[shop-vote] moderation settlement failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "settlement_deferred", actor="system",
                     detail="claim_store_unavailable")
-                self._mark_settlement_pending(vote.vote_id)
+                await asyncio.to_thread(
+                    self._mark_settlement_pending, vote.vote_id)
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery is the actual action, not the poll publication.
-        self._complete_delivery(vote, outcome.ref)
+        await asyncio.to_thread(self._complete_delivery, vote, outcome.ref)
         # A logical term longer than one Telegram sub-interval continues in
         # the existing durable directive runner.  Scheduling happens only
         # after the durable executed transition above; a short term never
@@ -2350,11 +2370,11 @@ class ShopVoteLifecycle:
         return ""
 
     async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
-        self._store.record_event(vote.vote_id, "execution_attention",
+        await self._store_write("record_event", vote.vote_id, "execution_attention",
                                  actor="system", detail="outcome_unknown")
         order = _order_of(self._orders, vote.order_id)
         if order is not None and order.payment is not None:
-            self._record_attention(order, "moderation_outcome_unknown")
+            await asyncio.to_thread(self._record_attention, order, "moderation_outcome_unknown")
 
     async def _schedule_moderation_renewal(
             self, vote: VoteRecord, execution_intent: Mapping[str, Any],
@@ -2389,8 +2409,9 @@ class ShopVoteLifecycle:
             return
         builder = getattr(self._grants, "moderation_authority", None)
         if not callable(builder):
-            self._renewal_event(vote, "renewal_schedule_failed",
-                                "authority_unavailable")
+            await asyncio.to_thread(
+                self._renewal_event, vote, "renewal_schedule_failed",
+                "authority_unavailable")
             return
         try:
             order = _order_of(self._orders, vote.order_id)
@@ -2400,8 +2421,9 @@ class ShopVoteLifecycle:
         except Exception:      # noqa: BLE001 — полномочие не собрано
             authority = None
         if authority is None:
-            self._renewal_event(vote, "renewal_schedule_failed",
-                                "authority_unavailable")
+            await asyncio.to_thread(
+                self._renewal_event, vote, "renewal_schedule_failed",
+                "authority_unavailable")
             return
         try:
             scheduled, reason = await moderation.schedule_renewal_directive(
@@ -2413,8 +2435,8 @@ class ShopVoteLifecycle:
             scheduled, reason = False, "renewal_store_unavailable"
         detail = (f"sub=1;plan={str(plan.plan_hash)[:16]};"
                   f"scheduled={int(bool(scheduled))};reason={reason or '-'}")
-        self._renewal_event(
-            vote,
+        await asyncio.to_thread(
+            self._renewal_event, vote,
             "renewal_scheduled" if scheduled else "renewal_schedule_failed",
             detail)
 
@@ -2458,7 +2480,7 @@ class ShopVoteLifecycle:
         # не теряет точку восстановления.
         baseline = {"overrides": current, "updated_at": updated_at,
                     "applied_token": None}
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTING, baseline=baseline):
             return False
@@ -2478,7 +2500,7 @@ class ShopVoteLifecycle:
         # persona write, not when the execution attempt began.  A slow write
         # must not silently shorten the purchased term.
         apply_now = self._now()
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED, result=self._pending_result(result),
                 execution_ref=f"persona:{vote.chat_id}",
@@ -2486,10 +2508,10 @@ class ShopVoteLifecycle:
                 role_until=(int(apply_now) + duration
                             if duration > 0 else None)):
             return False
-        self._store.record_event(vote.vote_id, "role_activated",
+        await self._store_write("record_event", vote.vote_id, "role_activated",
                                  actor="system",
                                  detail=f"until={int(apply_now) + duration}")
-        self._complete_delivery(vote, f"persona:{vote.chat_id}")
+        await asyncio.to_thread(self._complete_delivery, vote, f"persona:{vote.chat_id}")
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._announce(
                 vote, "Владелец группы подтвердил новую личность. Она "
@@ -2525,7 +2547,7 @@ class ShopVoteLifecycle:
 
     async def _expire_proposal(self, vote: VoteRecord) -> bool:
         """Proposal validity elapsed before a decision: honest terminal."""
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id,
                 expected=(VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED),
                 state=VOTE_FAILED,
@@ -2534,7 +2556,7 @@ class ShopVoteLifecycle:
                      "valid_until": vote.valid_until}),
                 failure_reason="proposal_expired"):
             return False
-        self._store.record_event(vote.vote_id, "proposal_expired",
+        await self._store_write("record_event", vote.vote_id, "proposal_expired",
                                  actor="system",
                                  detail=f"valid_until={vote.valid_until}")
         await self._cleanup_poll(vote)
@@ -2543,8 +2565,8 @@ class ShopVoteLifecycle:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if vote.kind == KIND_MODERATION and callable(release):
-                release(order.order_id)
-            self._refund(
+                await asyncio.to_thread(release, order.order_id)
+            await asyncio.to_thread(self._refund,
                 order, scenario=RefundScenario.PROPOSAL_EXPIRED,
                 reason="proposal_expired",
                 reason_override=RefundReason.PROPOSAL_EXPIRED)
@@ -2560,12 +2582,12 @@ class ShopVoteLifecycle:
                               refund_scenario: RefundScenario | None = None,
                               refund_reason_override: RefundReason | None = None
                               ) -> None:
-        self._store.transition(
+        await self._store_write("transition",
             vote.vote_id, expected=(VOTE_APPROVED, VOTE_EXECUTING),
             state=VOTE_FAILED,
             result=self._pending_result(result),
             failure_reason=str(reason)[:200])
-        self._store.record_event(vote.vote_id, "execution_failed",
+        await self._store_write("record_event", vote.vote_id, "execution_failed",
                                  actor="system", detail=str(reason)[:200])
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
@@ -2581,8 +2603,8 @@ class ShopVoteLifecycle:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if callable(release):
-                release(order.order_id)
-            self._refund(order, scenario=scenario,
+                await asyncio.to_thread(release, order.order_id)
+            await asyncio.to_thread(self._refund, order, scenario=scenario,
                          reason=f"execution_{reason}", attention=attention,
                          reason_override=refund_reason_override)
             order = _order_of(self._orders, vote.order_id) or order
@@ -2598,7 +2620,7 @@ class ShopVoteLifecycle:
         else:
             # Публикация состоялась, роль не применена по технической причине:
             # это недоставка — возврат (§8.1).
-            self._refund(order, scenario=scenario,
+            await asyncio.to_thread(self._refund, order, scenario=scenario,
                          reason=f"activation_{reason}", attention=attention,
                          reason_override=refund_reason_override)
             order = _order_of(self._orders, vote.order_id) or order
@@ -2629,12 +2651,12 @@ class ShopVoteLifecycle:
                 closes_at = int(vote.closes_at or 0)
                 if closes_at <= 0 or int(self._now()) >= closes_at:
                     return CancelResult(False, "not_cancellable")
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_PUBLISHING, VOTE_OPEN,
                                         VOTE_FINALIZING, VOTE_APPROVED),
                 state=VOTE_CANCELLED, failure_reason=str(reason)[:200]):
             return CancelResult(False, "not_cancellable")
-        self._store.record_event(
+        await self._store_write("record_event",
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
         await self._grants.revoke_grant(vote.grant_id, "vote_cancelled")
@@ -2646,14 +2668,14 @@ class ShopVoteLifecycle:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if callable(release):
-                release(order.order_id)
+                await asyncio.to_thread(release, order.order_id)
         if admin:
             # Emergency stop: неизвестный исход → ручная сверка, не
             # автоматический refund за возможно оказанную услугу.
-            self._refund(order, scenario=RefundScenario.ADMIN_EMERGENCY_STOP,
+            await asyncio.to_thread(self._refund, order, scenario=RefundScenario.ADMIN_EMERGENCY_STOP,
                          reason="admin_emergency_stop", attention=True)
         else:
-            self._refund(order, scenario=RefundScenario.
+            await asyncio.to_thread(self._refund, order, scenario=RefundScenario.
                          BUYER_CANCELLED_BEFORE_EXECUTION,
                          reason="buyer_cancelled_before_execution")
         return CancelResult(True, refunded=order.payment is not None)
@@ -2691,7 +2713,7 @@ class ShopVoteLifecycle:
             return DecisionResult(False, "not_pending")
         moment = self._now()
         if int(vote.closes_at or 0) > 0 and moment > int(vote.closes_at):
-            if self._store.transition(
+            if await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_OPEN,),
                     state=VOTE_FINALIZING):
                 await self._reject(
@@ -2712,21 +2734,21 @@ class ShopVoteLifecycle:
                 "rejected_by": int(owner_id),
                 "rejected_at": int(moment),
             }
-            if not self._store.transition(
+            if not await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_OPEN,),
                     state=VOTE_FINALIZING, result=rejected):
                 return DecisionResult(False, "not_pending")
-            self._store.record_event(vote.vote_id, "owner_rejected",
+            await self._store_write("record_event", vote.vote_id, "owner_rejected",
                                      actor="owner",
                                      detail=f"owner={int(owner_id)}")
             await self._reject(vote, reason="owner_rejected",
                                result=rejected)
             return DecisionResult(True, "rejected")
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_OPEN,),
                 state=VOTE_APPROVED, result=result):
             return DecisionResult(False, "not_pending")
-        self._store.record_event(vote.vote_id, "owner_approved",
+        await self._store_write("record_event", vote.vote_id, "owner_approved",
                                  actor="owner",
                                  detail=f"owner={int(owner_id)}")
         fresh = self._store.get(vote.vote_id) or vote
@@ -2855,8 +2877,10 @@ class ShopVoteLifecycle:
             except Exception:      # noqa: BLE001 - остальные строки прогрессируют
                 logger.warning("[shop-vote] periodic recovery failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
-        settled = self.reconcile_orders(limit=limit)
-        guards = self._reconcile_acquisition_guards(limit=limit)
+        settled = await asyncio.to_thread(
+            self.reconcile_orders, limit=limit)
+        guards = await asyncio.to_thread(
+            self._reconcile_acquisition_guards, limit=limit)
         # Expiry/purge are writes: run them off the event loop and give each
         # tick the same bounded batch as the rest of recovery.  A long backlog
         # drains over subsequent ticks instead of holding one write lock.
@@ -3002,7 +3026,7 @@ class ShopVoteLifecycle:
                 # expire_roles не сможет безопасно вернуть прежнюю личность.
                 baseline = dict(vote.baseline or {})
                 baseline["applied_token"] = applied_token
-                if self._store.transition(
+                if await self._store_write("transition",
                         vote.vote_id, expected=(VOTE_EXECUTING,),
                         state=VOTE_EXECUTED,
                         result=self._pending_result(vote.result or {}),
@@ -3010,10 +3034,10 @@ class ShopVoteLifecycle:
                         baseline=baseline,
                         role_until=(int(self._now()) + duration
                                     if duration > 0 else None)):
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         vote.vote_id, "execution_recovered", actor="system")
-                    self._complete_delivery(vote, f"persona:{vote.chat_id}")
-                    self.release_vote_claim(vote, "execution_recovered")
+                    await asyncio.to_thread(self._complete_delivery, vote, f"persona:{vote.chat_id}")
+                    await asyncio.to_thread(self.release_vote_claim, vote, "execution_recovered")
                 return
         await self._fail_execution(
             vote, "outcome_unknown", dict(vote.result or {}),
@@ -3127,31 +3151,31 @@ class ShopVoteLifecycle:
                           if exc.__class__.__name__ == "PersonaConflict"
                           else "restore_failed")
                 # Не перезаписываем чужую более новую правку; фиксируем факт.
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "role_restore_skipped", actor="system",
                     detail=reason)
                 if reason == "persona_conflict":
-                    self._store.transition(
+                    await self._store_write("transition",
                         vote.vote_id, expected=(VOTE_EXECUTED,),
                         state=VOTE_EXPIRED,
                         failure_reason="role_restore_conflict")
-                    self.release_vote_claim(vote, "role_expired")
+                    await asyncio.to_thread(self.release_vote_claim, vote, "role_expired")
                     expired.append(vote.vote_id)
                 continue
-            if self._store.transition(
+            if await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_EXECUTED,),
                     state=VOTE_EXPIRED):
-                self._store.record_event(vote.vote_id, "role_expired",
+                await self._store_write("record_event", vote.vote_id, "role_expired",
                                          actor="system")
-                self.release_vote_claim(vote, "role_expired")
+                await asyncio.to_thread(self.release_vote_claim, vote, "role_expired")
                 expired.append(vote.vote_id)
         return expired
 
     async def expire_rules(self, *, limit: int = 10) -> list[str]:
         finished: list[str] = []
         for rule in self._store.rules_due(self._now(), limit=limit):
-            if self._store.finish_rule(rule.rule_id, state=RULE_COMPLETED):
-                self._store.record_event(
+            if await self._store_write("finish_rule", rule.rule_id, state=RULE_COMPLETED):
+                await self._store_write("record_event",
                     rule.vote_id, "rule_completed", actor="system",
                     detail=f"seen={rule.seen_count} "
                            f"matched={rule.matched_count}")
@@ -3200,11 +3224,11 @@ class ShopVoteLifecycle:
             if vote.kind != KIND_MODERATION:
                 continue
             for rule in self._store.active_rules_for_vote(vote.vote_id):
-                if self._store.finish_rule(
+                if await self._store_write("finish_rule",
                         rule.rule_id, state=RULE_CANCELLED,
                         failure_reason=str(reason)[:200]):
                     stopped = True
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         rule.vote_id, "rule_stopped", actor=str(actor_source),
                         detail=str(reason)[:120])
             if stopped and vote.vote_id not in vote_ids:
@@ -3270,9 +3294,9 @@ class ShopVoteLifecycle:
             # periodic worker: a message arriving after expires_at must never
             # be deleted by a stale rule.
             if int(rule.expires_at) <= now:
-                if self._store.finish_rule(
+                if await self._store_write("finish_rule",
                         rule.rule_id, state=RULE_COMPLETED):
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         rule.vote_id, "rule_expired", actor="system",
                         detail=f"expires_at={int(rule.expires_at)}")
                 continue
@@ -3286,7 +3310,7 @@ class ShopVoteLifecycle:
                 continue
             seen = int(rule.seen_count) + 1
             matched = (seen % max(1, int(rule.cadence))) == 0
-            self._store.bump_rule(rule.rule_id, matched=matched,
+            await self._store_write("bump_rule", rule.rule_id, matched=matched,
                                   last_message_id=int(message_id))
             if not matched:
                 continue
@@ -3294,15 +3318,15 @@ class ShopVoteLifecycle:
                 await self._bot.delete_message(chat_id=int(chat_id),
                                                message_id=int(message_id))
             except Exception as exc:      # noqa: BLE001 — честный лог
-                self._store.finish_rule(
+                await self._store_write("finish_rule",
                     rule.rule_id, state="failed",
                     failure_reason=exc.__class__.__name__)
-                self._store.record_event(
+                await self._store_write("record_event",
                     rule.vote_id, "rule_delete_failed", actor="system",
                     detail=exc.__class__.__name__)
                 continue
             deleted = True
-            self._store.record_event(
+            await self._store_write("record_event",
                 rule.vote_id, "rule_deleted", actor="system",
                 detail=f"message={int(message_id)}")
         return deleted
@@ -3353,7 +3377,7 @@ class ShopVoteLifecycle:
             and str(fresh.kind) == KIND_MODERATION
             and (fresh.result or {}).get("settlement_pending"))
         if not pending_settlement:
-            self.release_vote_claim(
+            await asyncio.to_thread(self.release_vote_claim,
                 fresh, str(getattr(fresh.state, "value", fresh.state))
                 or "vote_closed")
         if vote.message_id and not conditions.is_v60(vote):
@@ -3361,7 +3385,7 @@ class ShopVoteLifecycle:
                 await self._bot.delete_message(
                     chat_id=int(vote.chat_id), message_id=int(vote.message_id))
             except Exception as exc:      # noqa: BLE001 — итог уже записан
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "poll_cleanup_failed", actor="system",
                     detail=exc.__class__.__name__)
         if vote.control_message_id:
@@ -3388,11 +3412,11 @@ class ShopVoteLifecycle:
         try:
             await unpinner(chat_id=int(vote.chat_id), message_id=message_id)
         except Exception as exc:      # noqa: BLE001 — cleanup is best effort
-            self._store.record_event(
+            await self._store_write("record_event",
                 vote.vote_id, "poll_unpin_failed", actor="system",
                 detail=exc.__class__.__name__)
             return
-        self._store.record_event(
+        await self._store_write("record_event",
             vote.vote_id, "poll_unpinned", actor="system",
             detail=f"message={message_id}")
 
@@ -3433,15 +3457,15 @@ class ShopVoteLifecycle:
         ok = await self._pin_poll(int(fresh.chat_id), message_id)
         if ok:
             try:
-                self._store.mark_pinned(
+                await self._store_write("mark_pinned",
                     fresh.vote_id, pinned_message_id=message_id)
             except Exception:      # noqa: BLE001 — event still records proof
                 pass
-            self._store.record_event(
+            await self._store_write("record_event",
                 fresh.vote_id, "poll_pinned", actor="system",
                 detail=f"message={message_id};recovered=true")
             return True
-        self._store.record_event(
+        await self._store_write("record_event",
             fresh.vote_id, "poll_pin_failed", actor="system",
             detail=f"message={message_id};execution_blocked=true")
         return False
@@ -4216,7 +4240,7 @@ class ShopVoteLifecycle:
                 # the result must still be truthful, but the link is lost.
                 kwargs.pop("reply_to_message_id", None)
                 message = await self._bot.send_message(**kwargs)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "public_result_reply_lost", actor="system",
                     detail=f"message={reply_to}")
             if index == 0:
@@ -4264,7 +4288,7 @@ class ShopVoteLifecycle:
         try:
             await editor(chat_id=int(fresh.chat_id), message_id=int(message_id),
                          text=parts[0], parse_mode=parse_mode)
-            self._store.record_event(
+            await self._store_write("record_event",
                 fresh.vote_id, "public_result_edited", actor="system",
                 detail=f"source={source};message={message_id}")
             return True
@@ -4283,12 +4307,12 @@ class ShopVoteLifecycle:
         """
         fresh = self._store.get(vote.vote_id) or vote
         token = uuid.uuid4().hex
-        claim = self._store.claim_public_result(
+        claim = await self._store_write("claim_public_result",
             fresh.vote_id, token=token, now=self._now())
         if claim is None:
             return False
         if await self._result_already_delivered(fresh):
-            self._store.complete_public_result(
+            await self._store_write("complete_public_result",
                 fresh.vote_id, token=token, message_id=None, now=self._now())
             return True
         facts = await self._result_facts(fresh)
@@ -4297,20 +4321,20 @@ class ShopVoteLifecycle:
         try:
             message = await self._send_result_message(fresh, text)
         except Exception as exc:      # noqa: BLE001 — durable retry later
-            self._store.fail_public_result(
+            await self._store_write("fail_public_result",
                 fresh.vote_id, token=token,
                 reason=exc.__class__.__name__, now=self._now())
-            self._store.record_event(
+            await self._store_write("record_event",
                 fresh.vote_id, "public_result_failed", actor="system",
                 detail=exc.__class__.__name__)
             logger.warning("[shop-vote] result send failed | vote=%s",
                            fresh.vote_id, exc_info=True)
             return False
         message_id = _int_or_none(getattr(message, "message_id", None))
-        self._store.complete_public_result(
+        await self._store_write("complete_public_result",
             fresh.vote_id, token=token, message_id=message_id,
             now=self._now())
-        self._store.record_event(
+        await self._store_write("record_event",
             fresh.vote_id, "public_result_sent", actor="system",
             detail=f"source={source};message={message_id or 0}")
         await self._record_result_ledger(fresh, text, message_id)
@@ -4482,21 +4506,21 @@ class ShopVoteLifecycle:
         resolved: list[str] = []
         for vote in self._store.publishing_stale(
                 moment - PUBLISHING_STALE_SECONDS, limit=limit):
-            if not self._store.transition(
+            if not await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_PUBLISHING,),
                     state=VOTE_FAILED,
                     failure_reason="publish_unconfirmed"):
                 continue
-            self._store.record_event(vote.vote_id, "publish_unconfirmed",
+            await self._store_write("record_event", vote.vote_id, "publish_unconfirmed",
                                      actor="system")
-            self.release_vote_claim(vote, "publish_unconfirmed")
+            await asyncio.to_thread(self.release_vote_claim, vote, "publish_unconfirmed")
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
                 release = getattr(self._orders.store,
                                   "release_moderation_reservation", None)
                 if vote.kind == KIND_MODERATION and callable(release):
-                    release(order.order_id)
-                self._refund(order,
+                    await asyncio.to_thread(release, order.order_id)
+                await asyncio.to_thread(self._refund, order,
                              scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                              reason="publish_unconfirmed", attention=True)
             resolved.append(vote.vote_id)

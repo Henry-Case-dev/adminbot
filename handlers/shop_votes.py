@@ -344,10 +344,18 @@ async def shop_vote_answer(answer: types.PollAnswer) -> None:
     user = getattr(answer, "user", None)
     if user is None or getattr(user, "id", None) is None:
         return
-    lifecycle.record_ballot(
-        str(answer.poll_id), user_id=int(user.id),
-        option_ids=tuple(int(item) for item in (answer.option_ids or ())),
-        update_order=votes.now_ts())
+    runner = getattr(lifecycle, "run_async", None)
+    if callable(runner):
+        await runner(
+            "record_ballot",
+            str(answer.poll_id), user_id=int(user.id),
+            option_ids=tuple(int(item) for item in (answer.option_ids or ())),
+            update_order=votes.now_ts())
+    else:
+        lifecycle.record_ballot(
+            str(answer.poll_id), user_id=int(user.id),
+            option_ids=tuple(int(item) for item in (answer.option_ids or ())),
+            update_order=votes.now_ts())
 
 
 @shop_votes_router.poll()
@@ -356,9 +364,16 @@ async def shop_vote_closed(poll: types.Poll) -> None:
     lifecycle = _lifecycle
     if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
         return
-    lifecycle.record_poll_closed(
-        str(getattr(poll, "id", "") or ""),
-        native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+    runner = getattr(lifecycle, "run_async", None)
+    if callable(runner):
+        await runner(
+            "record_poll_closed",
+            str(getattr(poll, "id", "") or ""),
+            native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+    else:
+        lifecycle.record_poll_closed(
+            str(getattr(poll, "id", "") or ""),
+            native_total=int(getattr(poll, "total_voter_count", 0) or 0))
 
 
 @shop_votes_router.message()

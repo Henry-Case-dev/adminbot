@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
 from services import hot_config as hot
+from services import sqlite_write_gate as _write_gate
 
 logger = logging.getLogger(__name__)
 
@@ -1235,8 +1236,9 @@ class ShopVoteStore:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
-        ensure_schema(self._conn)
-        self._conn.commit()
+        with _write_gate.sync_write_guard(self._path):
+            ensure_schema(self._conn)
+            self._conn.commit()
         # Dedicated WAL read connection: readers never share the write RLock,
         # so a routing/peek read on the event loop does not wait for a blocked
         # ``BEGIN IMMEDIATE`` held by an off-loop write.  An in-memory DB has
@@ -1305,44 +1307,50 @@ class ShopVoteStore:
 
     @contextlib.contextmanager
     def atomic(self):
-        with self._lock:
-            if self._tx_depth:
-                self._tx_depth += 1
+        # SQLITE-LOCK-CONTENTION-01: запись сериализуется общим single-writer
+        # gate процесса (тот же, что DatabaseService.write_transaction), а не
+        # конкурирует с основным соединением через SQLite busy_timeout.
+        with _write_gate.sync_write_guard(self._path):
+            with self._lock:
+                if self._tx_depth:
+                    self._tx_depth += 1
+                    try:
+                        yield self
+                    finally:
+                        self._tx_depth -= 1
+                    return
+                attempt = 0
+                while True:
+                    attempt += 1
+                    try:
+                        self._conn.execute("BEGIN IMMEDIATE")
+                        break
+                    except sqlite3.OperationalError as exc:
+                        if not _write_gate.is_locked_error(exc):
+                            raise
+                        if attempt >= BEGIN_LOCK_ATTEMPTS:
+                            _write_gate.note_lock_exhausted(
+                                "shop_votes", "begin_immediate", attempt,
+                                exc, log=logger)
+                            raise
+                        # A competing EXTERNAL process (CLI) or an open
+                        # transaction held the lock past SQLite's busy
+                        # timeout. Bounded backoff only; the final failure
+                        # stays visible through the canonical counter/log.
+                        _write_gate.note_lock_retry()
+                        time.sleep(BEGIN_LOCK_BACKOFF_SECONDS[
+                            min(attempt - 1,
+                                len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)])
+                self._tx_depth = 1
                 try:
                     yield self
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+                else:
+                    self._conn.commit()
                 finally:
-                    self._tx_depth -= 1
-                return
-            attempt = 0
-            while True:
-                attempt += 1
-                try:
-                    self._conn.execute("BEGIN IMMEDIATE")
-                    break
-                except sqlite3.OperationalError as exc:
-                    locked = "locked" in str(exc).lower()
-                    if not locked or attempt >= BEGIN_LOCK_ATTEMPTS:
-                        logger.warning(
-                            "[shop-vote-store] begin immediate failed | "
-                            "attempt=%d | busy_timeout_ms=%d | error=%s",
-                            attempt, BUSY_TIMEOUT_MS, exc)
-                        raise
-                    # A competing writer (the main DB / web read path) held
-                    # the lock past SQLite's busy timeout.  Bounded backoff
-                    # only; the final failure above stays visible.
-                    time.sleep(BEGIN_LOCK_BACKOFF_SECONDS[
-                        min(attempt - 1,
-                            len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)])
-            self._tx_depth = 1
-            try:
-                yield self
-            except BaseException:
-                self._conn.rollback()
-                raise
-            else:
-                self._conn.commit()
-            finally:
-                self._tx_depth = 0
+                    self._tx_depth = 0
 
     # ── votes ──────────────────────────────────────────────────────────
     def create(self, vote: VoteRecord) -> bool:

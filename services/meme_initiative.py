@@ -74,6 +74,8 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 from zoneinfo import ZoneInfo
 
+from services import sqlite_write_gate as _write_gate
+
 logger = logging.getLogger(__name__)
 
 # EVOL-REPLY-CONTEXT-INTEGRITY-01 v5 (§4.1 P7/§4.2 п.2): речевая проекция
@@ -386,11 +388,12 @@ def _attempt_journal_writer(db):
     прежний файловый путь `record_attempt`.
     """
     try:
+        write_tx = getattr(db, "write_transaction", None)
         serialized = getattr(db, "serialized", None)
         conn = getattr(db, "db", None)
     except Exception:                     # «сломанный» источник (диагностика)
         return None
-    if not callable(serialized) or conn is None:
+    if conn is None or not (callable(write_tx) or callable(serialized)):
         return None
 
     async def _write(sql: str, params: tuple) -> None:
@@ -399,6 +402,14 @@ def _attempt_journal_writer(db):
         # Откат здесь тоже НЕ наш: она принадлежит вызывающему.
         if getattr(db, "_write_owner", None) is asyncio.current_task():
             await conn.execute(sql, params)
+            return
+        if callable(write_tx):
+            # REUSE канонического single-writer механизма: idempotent
+            # INSERT OR IGNORE получает единый retry/known-state/счётчики.
+            async def _body(target_conn):
+                await target_conn.execute(sql, params)
+
+            await write_tx(_body, op_name="meme_attempt_insert")
             return
         async with serialized():
             try:
@@ -1240,19 +1251,20 @@ class SqliteQuotaLedger:
         пайплайна готова» для тестов и миграций, поэтому применяет оба набора.
         Горячий путь таблицу сам не создаёт.
         """
-        conn = _connect(self.path)
-        try:
-            for statement in SCHEMA_DDL_SQLITE:
-                conn.execute(statement)
+        with _write_gate.sync_write_guard(self.path):
+            conn = _connect(self.path)
             try:
-                from services import publication_coordination as pubmod
-                for statement in pubmod.CLAIM_DDL_SQLITE:
+                for statement in SCHEMA_DDL_SQLITE:
                     conn.execute(statement)
-            except Exception:
-                logger.warning("[meme] claim schema not applied",
-                               exc_info=True)
-        finally:
-            conn.close()
+                try:
+                    from services import publication_coordination as pubmod
+                    for statement in pubmod.CLAIM_DDL_SQLITE:
+                        conn.execute(statement)
+                except Exception:
+                    logger.warning("[meme] claim schema not applied",
+                                   exc_info=True)
+            finally:
+                conn.close()
 
     def table_present(self) -> bool:
         conn = _connect(self.path)
@@ -1267,75 +1279,95 @@ class SqliteQuotaLedger:
     def reserve(self, *, chat_id: int, day_bucket: str, job_id: str,
                 limit: int, tz_name: str, tz_source: str,
                 now_ts: int) -> ReserveResult:
-        conn = _connect(self.path)
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            prev = conn.execute(
-                f"SELECT status FROM {RESERVATION_TABLE} WHERE job_id=?",
-                (job_id,)).fetchone()
-            if prev is not None:
-                status = str(prev["status"])
-                spent = _spent(conn, chat_id, day_bucket)
-                conn.execute("COMMIT")
-                return ReserveResult(
-                    ok=status in COUNTED_STATUSES,
-                    reason="already",
-                    status=status,
-                    already=True,
-                    spent=spent,
-                    limit=int(limit))
-            spent = _spent(conn, chat_id, day_bucket)
-            if int(limit) <= 0 or spent >= int(limit):
-                conn.execute(
-                    f"INSERT INTO {RESERVATION_TABLE} "
-                    "(job_id, chat_id, day_bucket, timezone_name, "
-                    "timezone_source, status, error_code, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, 'denied', ?, ?)",
-                    (job_id, int(chat_id), day_bucket, tz_name, tz_source,
-                     SKIP_QUOTA, int(now_ts)))
-                conn.execute("COMMIT")
-                return ReserveResult(ok=False, reason=SKIP_QUOTA,
-                                     status="denied", spent=spent,
-                                     limit=int(limit))
-            conn.execute(
-                f"INSERT INTO {RESERVATION_TABLE} "
-                "(job_id, chat_id, day_bucket, timezone_name, "
-                "timezone_source, status, error_code, created_at) "
-                "VALUES (?, ?, ?, ?, ?, 'reserved', '', ?)",
-                (job_id, int(chat_id), day_bucket, tz_name, tz_source,
-                 int(now_ts)))
-            conn.execute("COMMIT")
-            return ReserveResult(ok=True, reason="ok", status="reserved",
-                                 spent=spent + 1, limit=int(limit))
-        except Exception:
+        def _attempt() -> ReserveResult:
+            conn = _connect(self.path)
             try:
-                conn.execute("ROLLBACK")
-            except Exception:
-                pass
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    prev = conn.execute(
+                        f"SELECT status FROM {RESERVATION_TABLE} "
+                        "WHERE job_id=?", (job_id,)).fetchone()
+                    if prev is not None:
+                        status = str(prev["status"])
+                        spent = _spent(conn, chat_id, day_bucket)
+                        conn.execute("COMMIT")
+                        return ReserveResult(
+                            ok=status in COUNTED_STATUSES,
+                            reason="already",
+                            status=status,
+                            already=True,
+                            spent=spent,
+                            limit=int(limit))
+                    spent = _spent(conn, chat_id, day_bucket)
+                    if int(limit) <= 0 or spent >= int(limit):
+                        conn.execute(
+                            f"INSERT INTO {RESERVATION_TABLE} "
+                            "(job_id, chat_id, day_bucket, timezone_name, "
+                            "timezone_source, status, error_code, created_at) "
+                            "VALUES (?, ?, ?, ?, ?, 'denied', ?, ?)",
+                            (job_id, int(chat_id), day_bucket, tz_name,
+                             tz_source, SKIP_QUOTA, int(now_ts)))
+                        conn.execute("COMMIT")
+                        return ReserveResult(ok=False, reason=SKIP_QUOTA,
+                                             status="denied", spent=spent,
+                                             limit=int(limit))
+                    conn.execute(
+                        f"INSERT INTO {RESERVATION_TABLE} "
+                        "(job_id, chat_id, day_bucket, timezone_name, "
+                        "timezone_source, status, error_code, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, 'reserved', '', ?)",
+                        (job_id, int(chat_id), day_bucket, tz_name, tz_source,
+                         int(now_ts)))
+                    conn.execute("COMMIT")
+                    return ReserveResult(ok=True, reason="ok", status="reserved",
+                                         spent=spent + 1, limit=int(limit))
+                except BaseException:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+            finally:
+                conn.close()
+
+        try:
+            return _write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="meme_initiative",
+                op_name="quota_reserve", attempts=1, log=logger)
+        except Exception:
             logger.warning("[meme] quota reserve failed", exc_info=True)
             return ReserveResult(ok=False, reason="quota_store_error",
                                  status="", limit=int(limit))
-        finally:
-            conn.close()
 
     def mark(self, job_id: str, status: str, error_code: str = "") -> None:
         if status not in ("provider_called", "provider_failed", "released"):
             return
-        conn = _connect(self.path)
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            conn.execute(
-                f"UPDATE {RESERVATION_TABLE} SET status=?, error_code=? "
-                "WHERE job_id=? AND status='reserved'",
-                (status, error_code, job_id))
-            conn.execute("COMMIT")
-        except Exception:
+
+        def _attempt() -> None:
+            conn = _connect(self.path)
             try:
-                conn.execute("ROLLBACK")
-            except Exception:
-                pass
-        finally:
-            conn.close()
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    conn.execute(
+                        f"UPDATE {RESERVATION_TABLE} SET status=?, error_code=? "
+                        "WHERE job_id=? AND status='reserved'",
+                        (status, error_code, job_id))
+                    conn.execute("COMMIT")
+                except BaseException:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+            finally:
+                conn.close()
+
+        try:
+            _write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="meme_initiative",
+                op_name="quota_mark", attempts=1, log=logger)
+        except Exception:
+            logger.warning("[meme] quota mark failed", exc_info=True)
 
     def spent(self, chat_id: int, day_bucket: str) -> int:
         conn = _connect(self.path)
@@ -1471,7 +1503,13 @@ class SqliteQuotaLedger:
             except Exception as exc:          # noqa: BLE001 - журнал файловый
                 last_error = exc
                 if attempt < len(ATTEMPT_WRITE_DELAYS):
+                    if _write_gate.is_locked_error(exc):
+                        _write_gate.note_lock_retry()
                     time.sleep(ATTEMPT_WRITE_DELAYS[attempt])
+        if last_error is not None and _write_gate.is_locked_error(last_error):
+            _write_gate.note_lock_exhausted(
+                "meme_initiative", "attempt_insert", ATTEMPT_WRITE_ATTEMPTS,
+                last_error, log=logger)
         elapsed_ms = int((time.monotonic() - started) * 1000)
         if self._spool_attempt(row):
             self._log_journal_fallback(row, last_error, elapsed_ms,
@@ -1493,10 +1531,10 @@ class SqliteQuotaLedger:
         Писателя нет (тесты/файл без сервиса) или он отказал → прежний
         файловый путь `record_attempt` (retry → durable-спул → удержание).
         """
-        self._flush_pending_attempts()
-        self._retry_unpersisted()
+        await asyncio.to_thread(self._flush_pending_attempts)
+        await asyncio.to_thread(self._retry_unpersisted)
         if self._journal_writer is None:
-            self.record_attempt(row)
+            await asyncio.to_thread(self.record_attempt, row)
             return
         started = time.monotonic()
         try:
@@ -1652,47 +1690,60 @@ class SqliteQuotaLedger:
         key = str(job_id or "").strip()
         if not key or not isinstance(facts, dict) or not facts:
             return False
-        conn = _connect(self.path)
-        try:
-            rows = conn.execute(
-                f"SELECT attempt_id, stage, detail FROM {ATTEMPT_TABLE} "
-                "WHERE chat_id=? AND job_id=?",
-                (int(chat_id), key)).fetchall()
-            if not rows:
-                return False
-            order = {name: idx for idx, name in enumerate(STAGES)}
-            terminal = max(rows, key=lambda row: order.get(
-                str(row["stage"]), len(order)))
-            merged = parse_attempt_facts(terminal["detail"])
-            updated = dict(merged)
-            updated.update(facts)
-            if updated == merged:
-                return True
-            conn.execute("BEGIN IMMEDIATE")
-            conn.execute(
-                f"UPDATE {ATTEMPT_TABLE} SET detail=? WHERE attempt_id=?",
-                (compact_facts(updated), terminal["attempt_id"]))
-            conn.execute("COMMIT")
-            return True
-        except Exception:
+
+        def _attempt() -> bool:
+            conn = _connect(self.path)
             try:
-                conn.execute("ROLLBACK")
-            except Exception:
-                pass
+                rows = conn.execute(
+                    f"SELECT attempt_id, stage, detail FROM {ATTEMPT_TABLE} "
+                    "WHERE chat_id=? AND job_id=?",
+                    (int(chat_id), key)).fetchall()
+                if not rows:
+                    return False
+                order = {name: idx for idx, name in enumerate(STAGES)}
+                terminal = max(rows, key=lambda row: order.get(
+                    str(row["stage"]), len(order)))
+                merged = parse_attempt_facts(terminal["detail"])
+                updated = dict(merged)
+                updated.update(facts)
+                if updated == merged:
+                    return True
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    conn.execute(
+                        f"UPDATE {ATTEMPT_TABLE} SET detail=? "
+                        "WHERE attempt_id=?",
+                        (compact_facts(updated), terminal["attempt_id"]))
+                    conn.execute("COMMIT")
+                except BaseException:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+                return True
+            finally:
+                conn.close()
+
+        try:
+            return _write_gate.sync_retry_write(
+                self.path, _attempt, subsystem="meme_initiative",
+                op_name="terminal_facts_merge", attempts=1, log=logger)
+        except Exception:
             logger.warning("[meme] terminal facts merge failed", exc_info=True)
             return False
-        finally:
-            conn.close()
 
     def _insert_attempt(self, row: dict) -> None:
         # Запись под коротким busy_timeout: ожидание чужого писателя не должно
         # замораживать петлю событий (строка всё равно durable-спулится).
-        conn = _connect(self.path,
-                        busy_timeout_ms=ATTEMPT_JOURNAL_BUSY_TIMEOUT_MS)
-        try:
-            conn.execute(_ATTEMPT_INSERT_SQL, _attempt_params(row))
-        finally:
-            conn.close()
+        # In-process конкуренция сериализуется общим gate.
+        with _write_gate.sync_write_guard(self.path):
+            conn = _connect(self.path,
+                            busy_timeout_ms=ATTEMPT_JOURNAL_BUSY_TIMEOUT_MS)
+            try:
+                conn.execute(_ATTEMPT_INSERT_SQL, _attempt_params(row))
+            finally:
+                conn.close()
 
     # ── durable-спул непринятых строк (файл рядом с журналом) ──────────────
 
@@ -2309,7 +2360,7 @@ async def _finish_async(result: AttemptResult, *, ledger, now_ts: int,
             if callable(writer):
                 await writer(row)
             else:                            # чужой ledger (тесты/стабы)
-                ledger.record_attempt(row)
+                await asyncio.to_thread(ledger.record_attempt, row)
         except Exception:
             logger.warning("[meme] attempt journal failed", exc_info=True)
     result.window_messages = settings.window_messages
@@ -3249,7 +3300,7 @@ async def consider_chat(db, chat_id: int, *,
     try:
         return await _consider_once(db, chat_id, trace=run, **kwargs)
     except asyncio.CancelledError:
-        record_run_interrupted(run)
+        await asyncio.to_thread(record_run_interrupted, run)
         raise
 
 
@@ -3395,7 +3446,7 @@ async def _consider_once(
     if not image.get("available"):
         return await skipped(str(image.get("reason") or SKIP_IMAGE_NOT_CONFIGURED))
 
-    if ledger is None or not ledger.table_present():
+    if ledger is None or not await asyncio.to_thread(ledger.table_present):
         return await skipped(SKIP_SCHEMA)
 
     events: list[dict] = []
@@ -3444,13 +3495,15 @@ async def _consider_once(
                                       settings=cfg)
 
     if not manual:
-        view = quota_view(ledger, chat_id=int(chat_id), day=day,
-                          limit=cfg.daily_limit)
+        view = await asyncio.to_thread(
+            quota_view, ledger, chat_id=int(chat_id), day=day,
+            limit=cfg.daily_limit)
         if int(cfg.daily_limit) <= 0 or int(view.get("spent") or 0) >= int(
                 cfg.daily_limit):
             return await skipped(SKIP_QUOTA)
 
-        last_ts = ledger.last_provider_ts(int(chat_id))
+        last_ts = await asyncio.to_thread(
+            ledger.last_provider_ts, int(chat_id))
         if cfg.cooldown_seconds and last_ts and \
                 ts - last_ts < cfg.cooldown_seconds:
             return await skipped(SKIP_COOLDOWN)
@@ -3472,7 +3525,8 @@ async def _consider_once(
     # Таблица брони обязательна для мема (arch §3.6): без неё нет «ровно одной
     # публикации», а тихая отправка «на удачу» запрещена. Текстовая инициатива
     # в этом же состоянии деградирует и публикует — мем останавливается.
-    if coordinator.store() is not None and not coordinator.available():
+    if coordinator.store() is not None and not await asyncio.to_thread(
+            coordinator.available):
         return await skipped(SKIP_SCHEMA, detail="publish_claim_absent", jid=jid)
     precheck = await coordinator.precheck(
         int(chat_id), OUTPUT_KIND, now=ts, manual=bool(manual))
@@ -3542,7 +3596,8 @@ async def _consider_once(
 
     # Guard «генерация уже идёт» — ДО платной выжимки: иначе чужая свежая
     # бронь съедала бы LLM-вызов впустую (порядок проверок — до дорогих).
-    if not manual and ledger.fresh_inflight(int(chat_id), ts) and not job_id:
+    if not manual and await asyncio.to_thread(
+            ledger.fresh_inflight, int(chat_id), ts) and not job_id:
         return await skipped(SKIP_IN_FLIGHT, limit=budget, jid=jid)
 
     summary_prompt = await effective_meme_prompt(
@@ -3676,7 +3731,8 @@ async def _consider_once(
         # Ручной запуск не тратит квоту: брони нет вовсе, строка попытки есть.
         reserved = ReserveResult(ok=True, reason="manual", status="manual")
     else:
-        reserved = ledger.reserve(
+        reserved = await asyncio.to_thread(
+            ledger.reserve,
             chat_id=int(chat_id), day_bucket=day.bucket, job_id=jid,
             limit=cfg.daily_limit, tz_name=day.timezone_name,
             tz_source=day.timezone_source, now_ts=ts)
@@ -3741,12 +3797,15 @@ async def _consider_once(
     }
     if not called:
         if not manual:
-            ledger.mark(jid, "released", reason or "not_called")
+            await asyncio.to_thread(
+                ledger.mark, jid, "released", reason or "not_called")
         return await skipped(SKIP_IMAGE_FAILED, stage=STAGE_FAILED,
                        detail=reason or "not_called", limit=budget, jid=jid)
     if not ok:
         if not manual:
-            ledger.mark(jid, "provider_failed", reason or SKIP_IMAGE_FAILED)
+            await asyncio.to_thread(
+                ledger.mark, jid, "provider_failed",
+                reason or SKIP_IMAGE_FAILED)
         counters[STAGE_IMAGE] = 1
         result = AttemptResult(
             chat_id=int(chat_id), stage=STAGE_FAILED, outcome="failed",
@@ -3757,7 +3816,7 @@ async def _consider_once(
         return await _finish_async(result, ledger=ledger, now_ts=ts,
                                       settings=cfg)
     if not manual:
-        ledger.mark(jid, "provider_called", "")
+        await asyncio.to_thread(ledger.mark, jid, "provider_called", "")
     counters[STAGE_IMAGE] = 1
     if run_trace is not None:
         run_trace.stage = STAGE_PUBLISH
@@ -4468,7 +4527,11 @@ async def on_initiative_cycle(db, chat_ids, *, state: dict | None = None,
             logger.warning("[meme] chat attempt raised — initiative continues "
                            "| chat=%s | error=%s", chat_id,
                            type(exc).__name__, exc_info=True)
-            failure = _bridge_failure(int(chat_id), exc, **kwargs)
+            # Journaling is a synchronous SQLite writer (shared write gate).
+            # Running it in a worker keeps the event loop responsive while a
+            # concurrent async writer holds the same-file gate.
+            failure = await asyncio.to_thread(
+                _bridge_failure, int(chat_id), exc, **kwargs)
             results.append(failure)
             await _note_state(state, failure, kwargs)
     return results
@@ -4500,7 +4563,8 @@ async def _note_state(state: dict | None, result: AttemptResult,
     last_provider_ts = 0
     try:
         if ledger is not None:
-            last_provider_ts = int(ledger.last_provider_ts(int(result.chat_id)))
+            last_provider_ts = int(await asyncio.to_thread(
+                ledger.last_provider_ts, int(result.chat_id)))
     except Exception:
         last_provider_ts = 0
     cooldown = int(cfg.cooldown_seconds) if cfg is not None else 0
@@ -4695,7 +4759,8 @@ async def availability(chat_id: int | None, *,
         except Exception:
             initiative_on = False
     image = await image_dependency(chat_id, health=image_health)
-    schema_ok = ledger is not None and ledger.table_present()
+    schema_ok = ledger is not None and await asyncio.to_thread(
+        ledger.table_present)
     reason = "ok"
     if not initiative_on:
         reason = SKIP_INITIATIVE_DISABLED
@@ -4707,7 +4772,8 @@ async def availability(chat_id: int | None, *,
         reason = SKIP_SCHEMA
     stamp = int(now if now is not None else datetime.now(timezone.utc)
                 .timestamp())
-    diagnostics = _availability_diagnostics(
+    diagnostics = await asyncio.to_thread(
+        _availability_diagnostics,
         cfg, ledger=ledger, chat_id=chat_id, reason=reason, now=stamp,
         publication=publication)
     return {

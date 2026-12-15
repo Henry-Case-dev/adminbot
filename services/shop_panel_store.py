@@ -24,14 +24,19 @@ from __future__ import annotations
 import contextlib
 import asyncio
 import json
+import logging
 import secrets
 import sqlite3
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from services import shop_checkout_claim
+from services import sqlite_write_gate as _write_gate
 from services.shop_catalog import ProductKey
+
+logger = logging.getLogger(__name__)
 
 #: Durable drafts stay recoverable for a day.  Expiry never deletes the row or
 #: the typed text; it only turns the message into a recoverable refresh state.
@@ -1419,9 +1424,10 @@ class SQLitePanelDraftStore(SessionStore):
         self._window_ttl = window_ttl
         self._window_ttl_fn = window_ttl_fn
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._path = str(db_path)
         self._lock = threading.RLock()
         self._tx_depth = 0
-        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._conn = sqlite3.connect(self._path, timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
@@ -1430,12 +1436,13 @@ class SQLitePanelDraftStore(SessionStore):
         # Dedicated read connection: WAL readers do not contend with the write
         # connection or its RLock, so a message routing/peek never waits for a
         # blocked ``BEGIN IMMEDIATE`` on the write path.
-        self._read_conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._read_conn = sqlite3.connect(self._path, timeout=timeout,
                                           check_same_thread=False)
         self._read_conn.row_factory = sqlite3.Row
         self._read_conn.execute("PRAGMA busy_timeout=5000")
-        self.ensure_schema(self._conn)
-        self._conn.commit()
+        with _write_gate.sync_write_guard(self._path):
+            self.ensure_schema(self._conn)
+            self._conn.commit()
 
     @staticmethod
     def ensure_schema(conn: sqlite3.Connection) -> None:
@@ -1453,25 +1460,32 @@ class SQLitePanelDraftStore(SessionStore):
 
     @contextlib.contextmanager
     def atomic(self):
-        with self._lock:
-            if self._tx_depth:
-                self._tx_depth += 1
+        with _write_gate.sync_write_guard(self._path):
+            with self._lock:
+                if self._tx_depth:
+                    self._tx_depth += 1
+                    try:
+                        yield self
+                    finally:
+                        self._tx_depth -= 1
+                    return
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as exc:
+                    if _write_gate.is_locked_error(exc):
+                        _write_gate.note_lock_exhausted(
+                            "shop_panel", "begin_immediate", 1, exc, log=logger)
+                    raise
+                self._tx_depth = 1
                 try:
                     yield self
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+                else:
+                    self._conn.commit()
                 finally:
-                    self._tx_depth -= 1
-                return
-            self._conn.execute("BEGIN IMMEDIATE")
-            self._tx_depth = 1
-            try:
-                yield self
-            except BaseException:
-                self._conn.rollback()
-                raise
-            else:
-                self._conn.commit()
-            finally:
-                self._tx_depth = 0
+                    self._tx_depth = 0
 
     # ── row mapping ────────────────────────────────────────────────────
     @staticmethod
@@ -1742,7 +1756,10 @@ class SQLitePanelDraftStore(SessionStore):
         """
         if session.superseded:
             return None
-        with self._lock:
+        # SQLITE-LOCK-CONTENTION-01: save is a writer on the shared DB file;
+        # it must take the canonical single-writer gate like every other
+        # panel-store transaction instead of competing on busy_timeout.
+        with self.atomic():
             expected = int(session.revision or 0)
             moment = self._now()
             cursor = self._conn.execute(
