@@ -165,7 +165,15 @@ def test_grep_audit_counts_are_stable():
     # SHOP-UNIVERSAL-PARAMS-01 adds services/param_overrides.py (temporary
     # parameter override layer, no prompt constants): combined integration
     # 398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside.
-    assert files == 398, (
+    # LP-COMBINED-INTEGRATION-01 merges the approved fixes onto that base:
+    # SYSOPS backup single-copy adds services/backup_storage.py, SQLite lock
+    # contention adds services/sqlite_write_gate.py and P0C adds
+    # services/provider_routing.py (none declares a prompt constant); the
+    # residual limits cycle and prompt-library inheritance work change
+    # existing functional prompt editions without adding an unregistered
+    # constant. Measured on the combined candidate: 401 files / 96 candidates
+    # / 94 closed / 2 allowlist / 0 outside.
+    assert files == 401, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

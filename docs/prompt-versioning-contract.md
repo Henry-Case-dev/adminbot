@@ -338,6 +338,12 @@ LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026) убрал в активном функ
 L1-каноне формулировку искусственного лимита цели (одна дополнительная
 пересборка `DIRECT_L1_PLANNER_SYSTEM_PROMPT`, файлов не добавлено) — 398
 файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+LP-COMBINED-INTEGRATION-01 (15.12.2026) объединил утверждённые ветки на
+базе 398 файлов: backup single-copy добавил `services/backup_storage.py`,
+SQLite lock contention — `services/sqlite_write_gate.py`, P0C — `services/provider_routing.py`
+(prompt-констант нет); библиотека промптов и чекап изменили существующие
+редакции без новой незарегистрированной константы — 401 файл / 96 кандидатов /
+94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

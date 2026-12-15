@@ -777,7 +777,9 @@ _AUDIT_SKIP_FILES = frozenset({"prompt_migrations.py"})
 # (байт-эталоны); приватные имена с ``_`` — полноценные инструкции
 # (``_TEMPORAL_FALLBACK_SYSTEM`` и т.п.) и аудируются наравне с публичными.
 _AUDIT_EXCLUDE_PREFIXES = ("PREV_", "LEGACY_")
-_AUDIT_TREE_MAX_FILES = 400
+# Technical traversal ceiling only: the test pins the real tree count and
+# fails if the ceiling would cut the scan (combined candidate is 401 files).
+_AUDIT_TREE_MAX_FILES = 512
 
 
 def audit_unregistered_prompt_constants(root, *, blocks=None,
