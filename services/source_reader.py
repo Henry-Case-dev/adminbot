@@ -5601,12 +5601,20 @@ def _natural_search_terms(query: str, context_query: str,
             terms.append(word)
 
     for raw in explicit_raw:
-        # Модель может дать идентификатор/короткую фразу: сохраняем и саму
-        # форму (точное вхождение), и отдельные слова/части через "_".
-        if " " not in raw and not any(ch.isspace() for ch in raw):
+        # Идентификатор с "_"/"."/"/" сохраняется как цельная точная форма;
+        # разбиваются только фраза/список и hyphen-составные части, иначе
+        # save_smart_message превращался бы в шумные save/smart/message.
+        if not any(ch.isspace() for ch in raw):
             add(raw, is_explicit=True)
-        for piece in re.split(r"[\s_/.,;:()\[\]{}\"'`\-]+", raw):
-            if piece:
+        pieces = re.split(r"[\s,;]+", raw)
+        if any("-" in piece for piece in pieces):
+            expanded: list[str] = []
+            for piece in pieces:
+                expanded.extend(re.split(r"-+", piece))
+            pieces = expanded
+        for piece in pieces:
+            piece = piece.strip()
+            if piece and piece != raw:
                 add(piece, is_explicit=True)
 
     query_text = " ".join(

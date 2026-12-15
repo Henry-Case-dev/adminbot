@@ -616,6 +616,29 @@ class TestMixedLiteralAndNaturalSearch:
         assert "SQLite" in payload["snippet"]
 
     @pytest.mark.asyncio
+    async def test_underscore_identifier_search_terms_stay_precise(
+            self, tmp_path):
+        files = {
+            "services/a_smartmodule_utils.py": (
+                "def smart_message():\n    return 1\n"),
+            "services/z_database.py": (
+                "async def save_smart_message(self, rec):\n"
+                "    return rec\n"),
+        }
+        router = _router(_reader(tmp_path, files=files, replace_files=True))
+        payload = await _call(router, _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "Бот, посмотри в своём коде функцию save_smart_message "
+                     "и коротко объясни",
+            "search_terms": ["save_smart_message"], "follow": False,
+        })
+        assert payload["status"] == sr.STATUS_OK, payload
+        assert payload["path"] == "services/z_database.py"
+        terms = payload["content_search"]["terms"]
+        assert "save_smart_message" in terms
+        assert not ({"save", "smart", "message"} & set(terms))
+
+    @pytest.mark.asyncio
     async def test_camelcase_acronym_hyphen_tokens_keep_lexical_terms(
             self, tmp_path):
         files = {
