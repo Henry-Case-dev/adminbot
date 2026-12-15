@@ -3133,7 +3133,6 @@ class ExperienceReviewRunner:
         output_field = str(getattr(
             capability, "output_token_field", "") or "max_tokens")
         try:
-            import asyncio as _asyncio
             from services.model_slots import task_call_kwargs
             call_kwargs = dict(
                 temperature=0.1, module="experience",
@@ -3145,16 +3144,18 @@ class ExperienceReviewRunner:
             # Prefer the metadata facade so a service -> reserve -> answers
             # switch is reported, not silent. Test doubles/older fakes that
             # only expose `generate` keep working through the legacy call.
+            # SYS-MODEL-LATENCY-OBSERVABILITY-01: timeout/retry/fallback
+            # принадлежат транспортной политике LLMClient (LLM_TIMEOUT/
+            # retries/profile chain); локальный wait_for(90) обрывал длинную
+            # ногу/fallback посреди генерации и запускал повторный проход.
             metadata_query = getattr(
                 self._llm, "generate_with_metadata", None)
             if callable(metadata_query):
-                completion = await _asyncio.wait_for(
-                    metadata_query(messages, **call_kwargs), timeout=90)
+                completion = await metadata_query(messages, **call_kwargs)
                 raw = getattr(completion, "text", completion)
                 self._note_semantic_model_switch(completion)
             else:
-                raw = await _asyncio.wait_for(
-                    self._llm.generate(messages, **call_kwargs), timeout=90)
+                raw = await self._llm.generate(messages, **call_kwargs)
             return {"state": "ok", "raw": raw, "budget": int(budget),
                     "budget_source": source, "attempt": int(attempt)}
         except Exception as exc:
