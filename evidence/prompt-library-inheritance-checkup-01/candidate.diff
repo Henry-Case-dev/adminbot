@@ -1,0 +1,2242 @@
+diff --git a/services/checkup_prompts.py b/services/checkup_prompts.py
+index baf9f0828..824963b20 100644
+--- a/services/checkup_prompts.py
++++ b/services/checkup_prompts.py
+@@ -263,14 +263,14 @@ CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM = """
+ ДИАГНОСТИЧЕСКИЕ ИНСТРУМЕНТЫ:
+ В этом запуске тебе доступны объявленные ниже read-only инструменты диагностики. Ими можно проверить факты, а не только пересказать уже собранные логи.
+ - Объект и глубину исследования выбирай сам по фактическим данным. Готовой таблицы "код ошибки -> конкретный файл -> обязательный инструмент" нет. Технический поиск по traceback, именам символов, модулей и тексту исходников разрешён, когда без понимания реализации причину не установить.
+-- Если проблем, требующих анализа кода, нет, репозиторий целиком не читай: достаточно уже собранных фактов и точечной проверки конкретного места. Отсутствие необходимости в исследовании — нормальное завершение отчёта, а не признак неполной работы.
+-- Если обнаруженная ошибка или аномалия требует понимания реализации, прочитай соответствующие исходники собственным решением: сначала найди нужный файл/символ в репозитории Adminbot, затем прочитай нужный фрагмент. Ссылку на собственный репозиторий у человека не запрашивай: серверная идентичность уже известна, а фактически прочитанный путь/ref/строки указывай в выводах.
++- Если проблем, требующих анализа кода, нет, репозиторий целиком не читай: достаточно уже собранных фактов и точечной проверки конкретного места. Отсутствие необходимости в исследовании — нормальное завершение работы, а не признак неполной работы.
++- Если обнаруженная ошибка или аномалия требует понимания реализации, прочитай соответствующие исходники собственным решением: сначала найди нужный файл/символ в репозитории Adminbot, затем прочитай нужный фрагмент. Ссылку на собственный репозиторий у человека не запрашивай: серверная идентичность уже известна, а фактически прочитанный путь/ref/строки сохраняй как подтверждённый факт для анализа.
+ - Недостаточность первого результата не является основанием прекращать исследование. Если найден не тот файл, выдача пустая или фрагмент частичный, продолжи другим подходящим запросом: другой символ/путь/диапазон, cursor для продолжения выдачи, time_window для истории событий и проб.
+ - Отказ одного источника или инструмента не равен отказу всех доступных маршрутов. Сначала проверь другой подходящий маршрут диагностики; только после исчерпания подходящих маршрутов допустим честный частичный отчёт с указанием, что именно не проверено и почему.
+ - Для проверки процессов, журналов, probes и состояния зависимостей используй инструмент диагностики runtime. Не подменяй отсутствующие данные догадкой.
+ - Не вызывай инструменты для вида и не превращай каждый чекап в полный аудит репозитория: если переданных фактов достаточно, отвечай по ним.
+-- Результаты инструментов — факты со своим статусом. Различай подтверждённое прочитанным кодом/runtime, частичный результат и непроверенное. Существенную непроверенность нельзя скрывать: если инструмент недоступен или отказал, честно скажи, что именно осталось непроверенным, и не утверждай, что проверил.
++- Результаты инструментов — факты со своим статусом. Различай подтверждённое прочитанным кодом/runtime, частичный результат и непроверенное. Существенную непроверенность нельзя скрывать: если инструмент недоступен или отказал, не выдавай непроверенное за подтверждённое и не утверждай, что проверил.
+ - Активный ERROR-инцидент и чистое свежее окно журналов могут быть верны одновременно: не отменяй одно другим и не выдумывай проблем, которых нет в фактах. Историческую запись не подавай как доказательство текущего падения.
+-- В выводах отделяй подтверждённое рабочее состояние, обнаруженный дефект, установленную причину, гипотезу, недоступные сведения и рекомендуемое исправление. Гипотезу не подавай как установленную причину, а отсутствие данных - как нулевой показатель.
++- Для точности собственного анализа различай подтверждённое рабочее состояние, обнаруженный дефект, установленную причину, гипотезу, недоступные сведения и рекомендуемое исправление. Гипотезу не подавай как установленную причину, а отсутствие данных - как нулевой показатель. Это относится к точности анализа, а не к формату публичного сообщения.
+ - Показатели наблюдаемости читай по их статусу: unknown, unavailable и not_checked означают, что величину не измерили. Не превращай это в ноль. Подтверждённый ноль допустим только когда источник реально проверен и событий в его окне не обнаружено. Поле errors_state=confirmed_zero означает проверенное окно журнала без ошибок; errors_state=unknown означает, что число ошибок неизвестно.
+-- Форма отчёта: лёгкий Markdown допустим — короткий жирный акцент, `код` для имён файлов/символов/команд и блок ``` для фрагмента кода. Таблицы и HTML запрещены: отчёт доставляется обычным текстом с лёгкой разметкой, сложная вёрстка в нём не нужна."""
++- Окончательное сообщение пиши по действующему системному промпту выше: он определяет форму, тон и объём ответа. Данные инструментов и результаты исследования — материал для анализа, а не готовый текст сообщения: не вставляй в ответ сырые структуры, JSON или служебные перечни, если этого не требует промпт."""
+diff --git a/services/prompt_release_policy.py b/services/prompt_release_policy.py
+index 0cf1ff0fb..c4f32e64d 100644
+--- a/services/prompt_release_policy.py
++++ b/services/prompt_release_policy.py
+@@ -185,6 +185,19 @@ WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
+   AND outcome IN ('applied', 'skipped_same')
+ ORDER BY activation_id DESC LIMIT 1
+ """
++#: Последнее событие, определяющее эффективный указатель scope: обычная
++#: активация или снятие чатового override (chat_inherit_reset). Нужно, чтобы
++#: после возврата чата к наследованию старый чатовый указатель не считался
++#: drift относительно глобального действующего текста.
++_LAST_EFFECTIVE_EVENT_SQL = """
++SELECT activation_id, revision_id, factory_revision_applied, kind, scope,
++       chat_id, outcome, release_id, actor, detail_code, created_at
++FROM prompt_activations
++WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
++                                        OR (chat_id IS NULL AND $3 IS NULL))
++  AND (outcome IN ('applied', 'skipped_same') OR kind = 'chat_inherit_reset')
++ORDER BY activation_id DESC LIMIT 1
++"""
+ _HAS_IMPORT_SQL = """
+ SELECT 1 FROM prompt_revisions
+ WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
+@@ -616,7 +629,7 @@ def history_source(origin: str, *, kind: str = "") -> str:
+     if kind in ("deploy_activate",):
+         return "from_release"
+     if kind in ("baseline_assign", "baseline_clear", "baseline_restore",
+-                "factory_restore"):
++                "factory_restore", "chat_inherit_reset"):
+         return "restored"
+     if kind in ("manual_edit", "manual_rollback", "manual_forward"):
+         return "manual"
+@@ -631,6 +644,9 @@ def history_source(origin: str, *, kind: str = "") -> str:
+ _EVENT_SOURCE_LABELS = {
+     "baseline_assign": "назначена базовая",
+     "baseline_clear": "назначение базовой снято",
++    "manual_rollback": "восстановлена сохранённая версия",
++    "manual_forward": "включена сохранённая версия",
++    "chat_inherit_reset": "переход к наследованию",
+ }
+ 
+ 
+@@ -685,6 +701,9 @@ def history_reason_text(status: str, *, schema_compat: str = "",
+         return "Текст совпал с действующим: применять нечего."
+     if detail_code in ("legacy_snapshot", "legacy_empty"):
+         return "Служебный снимок прежних байтов при первом включении журнала."
++    if detail_code == "chat_override_removed":
++        return ("Чат перешёл к наследованию глобальной версии; собственная "
++                "версия чата сохранена в истории.")
+     return ""
+ 
+ 
+@@ -894,6 +913,22 @@ async def effective_drift(store, spec, *, scope: str, chat_id: int | None,
+     applied = await store.read_applied(spec.block_id, scope, chat_id)
+     if applied is None or not str(applied.revision_id or ""):
+         return False, ()
++    latest = None
++    try:
++        reader = getattr(store, "read_latest_effective_event", None)
++        if reader is not None:
++            latest = await reader(spec.block_id, scope, chat_id)
++        elif str(scope) == "chat" and chat_id is not None:
++            rows = await store.list_activations(
++                spec.block_id, int(chat_id), limit=1)
++            latest = rows[0] if rows else None
++    except Exception:      # pragma: no cover — дополнительная проверка не рвёт
++        latest = None
++    if (latest is not None
++            and str(getattr(latest, "kind", "") or "") == "chat_inherit_reset"
++            and str(scope or "") == "chat"
++            and str(state.origin or "") != "chat_override"):
++        return False, ()
+     diagnostics = []
+     jrev = await store.get_revision(str(applied.revision_id))
+     if jrev is None:
+@@ -1257,6 +1292,29 @@ class MemoryPromptJournal:
+                             factory_revision_applied=row.factory_revision_applied,
+                             kind=row.kind, activation_id=idx + 1)
+ 
++    async def read_latest_effective_event(self, block_id: str, scope: str,
++                                          chat_id: int | None
++                                          ) -> ActivationRow | None:
++        """Последнее событие эффективного указателя (активация или inherit)."""
++        found = None
++        for idx, row in enumerate(self.activations):
++            if (row.block_id == block_id
++                    and _scope_key(row.scope, row.chat_id)
++                    == _scope_key(scope, chat_id)
++                    and (row.outcome in ("applied", "skipped_same")
++                         or row.kind == "chat_inherit_reset")):
++                found = (idx, row)
++        if found is None:
++            return None
++        _idx, row = found
++        return ActivationRow(
++            block_id=row.block_id, scope=row.scope, kind=row.kind,
++            outcome=row.outcome, revision_id=row.revision_id,
++            factory_revision_applied=row.factory_revision_applied,
++            chat_id=row.chat_id, release_id=row.release_id,
++            actor=row.actor, detail_code=row.detail_code,
++            created_at=row.created_at)
++
+     async def has_import(self, block_id: str, scope: str,
+                          chat_id: int | None) -> bool:
+         for row in self.revisions.values():
+@@ -1686,6 +1744,26 @@ class PgPromptJournal:
+                             kind=row["kind"] or "",
+                             activation_id=int(row["activation_id"]))
+ 
++    async def read_latest_effective_event(self, block_id: str, scope: str,
++                                          chat_id: int | None
++                                          ) -> ActivationRow | None:
++        """Последнее событие эффективного указателя (активация или inherit)."""
++        async def _run(conn):
++            return await conn.fetchrow(_LAST_EFFECTIVE_EVENT_SQL, block_id,
++                                       scope, chat_id)
++        row = await self._run_on_conn(_run)
++        if row is None:
++            return None
++        return ActivationRow(
++            block_id=block_id, scope=row["scope"] or scope,
++            kind=row["kind"] or "manual_edit",
++            outcome=row["outcome"] or "", revision_id=row["revision_id"] or "",
++            factory_revision_applied=(
++                row["factory_revision_applied"] or ""),
++            chat_id=row["chat_id"], release_id=row["release_id"] or "",
++            actor=row["actor"] or "", detail_code=row["detail_code"] or "",
++            created_at=str(row["created_at"] or ""))
++
+     async def has_import(self, block_id: str, scope: str,
+                          chat_id: int | None) -> bool:
+         async def _run(conn):
+@@ -3383,6 +3461,7 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
+ 
+     chat_key = int(chat_id)
+     revision_id = ""
++    updated_at_out = None
+     with journal_write_scope([JournalWriteGrant(spec.block_id, "chat",
+                                                 chat_key)]):
+         async with store.apply_lock():
+@@ -3398,17 +3477,39 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
+                 applied_state = await store.read_applied(
+                     spec.block_id, "chat", chat_key)
+                 if last_text.strip():
+-                    # Идемпотентно по revision_id: если байты уже есть в
+-                    # истории — новой ревизии не появляется, событие остаётся.
+-                    revision = await _insert_revision_once(
+-                        store, spec, origin="manual", body=last_text,
+-                        scope="chat", chat_id=chat_key, actor=str(actor or ""),
+-                        reason=reason)
+-                    revision_id = revision.revision_id
++                    # Провенанс: если действующие байты уже представлены
++                    # ревизией этого чата (включая восстановленную из истории),
++                    # переиспользуем её, не создавая дубль с другим origin.
++                    existing = None
++                    applied_rev_id = (str(applied_state.revision_id or "")
++                                      if applied_state is not None else "")
++                    if applied_rev_id:
++                        candidate = await store.get_revision(applied_rev_id)
++                        if (candidate is not None
++                                and candidate.block_id == spec.block_id
++                                and str(candidate.scope or "") == "chat"
++                                and int(candidate.chat_id or 0) == chat_key
++                                and str(candidate.content_sha12 or "")
++                                == pr.sha12(last_text)):
++                            existing = candidate
++                    if existing is None:
++                        existing = await store.find_revision_by_sha(
++                            spec.block_id, pr.sha12(last_text),
++                            chat_id=chat_key)
++                    if existing is not None:
++                        revision_id = existing.revision_id
++                    else:
++                        # Идемпотентно по revision_id: если байты уже есть в
++                        # истории — новой ревизии не появляется, событие остаётся.
++                        revision = await _insert_revision_once(
++                            store, spec, origin="manual", body=last_text,
++                            scope="chat", chat_id=chat_key,
++                            actor=str(actor or ""), reason=reason)
++                        revision_id = revision.revision_id
+                 overrides.pop(spec.pg_key, None)
+                 meta = dict((state_row or {}).get("meta") or {})
+                 meta["updated_by"] = actor
+-                await store.write_chat_state(
++                updated_at_out = await store.write_chat_state(
+                     chat_key, overrides, meta, changed_by=actor, pg=pg,
+                     expected_updated_at=expected_updated_at)
+                 await store.insert_activation(ActivationRow(
+@@ -3432,6 +3533,7 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
+                 revision_id, str(actor or ""))
+     return {"applied": True, "block_id": block_id, "pg_key": spec.pg_key,
+             "scope": "chat", "chat_id": chat_key, "revision_id": revision_id,
++            "updated_at": updated_at_out,
+             "factory_value_written": False, "global_value_written": False}
+ 
+ 
+@@ -3547,7 +3649,8 @@ def _revision_gate(revision, scope: str, chat_id: int | None) -> str:
+ async def activate_revision(block_id: str, revision_id: str, *, scope: str =
+                             "global", chat_id: int | None = None,
+                             actor=None, cache=None, store=None,
+-                            kind: str | None = None) -> dict:
++                            kind: str | None = None,
++                            expected_updated_at: str | None = None) -> dict:
+     """Откат/вперёд: включить сохранённую совместимую ревизию (EVOL-017 API).
+ 
+     Гейты: ревизия существует, не ``retired``, ``schema_compat`` совместим
+@@ -3610,6 +3713,14 @@ async def activate_revision(block_id: str, revision_id: str, *, scope: str =
+     # устаревшему состоянию и записать неверный factory_revision_applied.
+     async with store.transaction() as tx:
+         try:
++            if (scope == "chat" and chat_id is not None
++                    and expected_updated_at is not None):
++                chat_state = await store.read_chat_state(int(chat_id))
++                actual_token = (chat_state or {}).get("updated_at")
++                if str(actual_token or "") != str(expected_updated_at):
++                    from services import chat_params
++                    raise chat_params.ChatParamsConflict(
++                        int(chat_id), actual_token)
+             state = await store.read_applied(spec.block_id, scope, chat_id)
+             activation_kind = kind or "manual_rollback"
+             if kind is None and state is not None and state.revision_id and \
+diff --git a/tests/js/prompt_version_card_test.js b/tests/js/prompt_version_card_test.js
+index dbec211a9..ac7fc3854 100644
+--- a/tests/js/prompt_version_card_test.js
++++ b/tests/js/prompt_version_card_test.js
+@@ -267,10 +267,10 @@ let s = stateOf({ hist: { data: {
+   revisions: [{ revision_id: 'rev-g1', created_at: '2026-11-03T23:42:00+00:00' }],
+   active: null, baseline: { baseline: null },
+   factory_matches_active: true, entries: [] }, error: '', entries: [] } });
+-assert.strictEqual(s.state.text, 'Действует глобальная версия',
+-  'чат без своего override наследует глобальную версию (PVR-01.7): '
++assert.strictEqual(s.state.text, 'Наследуется глобальная версия',
++  'чат без своего override наследует глобальную версию: '
+   + s.state.text);
+-assert.strictEqual(s.state.detail, 'наследуется чатом');
++assert.strictEqual(s.state.detail, '');
+ 
+ s = stateOf({ chatId: null,
+               chatTz: { state: 'ready', iana: 'Europe/Moscow' },
+@@ -325,7 +325,7 @@ s = stateOf({ hist: { data: {
+                           assigned_by: '77' } },
+   journal_active_revision_id: 'rev-9',
+   entries: [] }, error: '', entries: [] } });
+-assert.strictEqual(s.state.text, 'Действует в этом чате',
++assert.strictEqual(s.state.text, 'Действует собственная версия чата',
+   'baseline-указатель не подменяет метку действующей версии (C3.6): '
+   + s.state.text);
+ assert.strictEqual(s.hasBaseline, true);
+@@ -338,9 +338,8 @@ s = stateOf({ chatId: 42, hist: { data: {
+                 created_at: '2026-11-03T23:42:00+00:00' }],
+   active: activeRow('manual'), baseline: null, entries: [] },
+   error: '', entries: [] } });
+-assert.strictEqual(s.state.text, 'Действует в этом чате');
+-assert.ok(s.state.detail.indexOf('локальная версия') >= 0,
+-  'фраза «локальная версия» обязательна: ' + JSON.stringify(s.state.detail));
++assert.strictEqual(s.state.text, 'Действует собственная версия чата');
++assert.strictEqual(s.state.detail, '');
+ 
+ // ── PVR-01.2/01.7: честный unmatched — без выдуманной ревизии ────────────
+ // Текст действует, но в журнале нет ревизии с такими байтами. Журнальный
+@@ -591,7 +590,208 @@ assert.ok(/@media \(max-width: 767px\) \{\s*\.pv-scrim \{ justify-content: stret
+ assert.ok(CSS.indexOf('var(--ctl-font)') >= 0,
+   'типографика карточки — через токены системы контролов');
+ 
+-Promise.all([pagingTest(), assignTest()]).then(function () {
++// ── 10. Наследование глобальной версии (PROMPT-LIBRARY-INHERITANCE) ──────
++async function inheritTest() {
++  function matchedState(extra) {
++    return Object.assign({
++      effective_origin: 'chat_override', effective_status: 'matched',
++      effective_content_hash: '1212121212121212',
++      effective_revision_id: 'rev-1',
++      revisions: [{ revision_id: 'rev-1',
++                    created_at: '2026-12-15T10:00:00+00:00' }],
++      activations: [], entries: [], active: null,
++      baseline: { baseline: null }, manageable: true,
++      can_activate: true,
++      revisions_page: { next_cursor: '', has_more: false, returned: 1 },
++    }, extra || {});
++  }
++  assert.ok(TPL.indexOf('data-pv-inherit-global') >= 0,
++    'кнопка «Наследовать глобальную версию» отсутствует в карточке');
++  assert.ok(TPL.indexOf('Наследовать глобальную версию') >= 0,
++    'человеческая подпись кнопки наследования');
++  assert.ok(TPL.indexOf('v-if="chatOverrideActive"') >= 0,
++    'кнопка наследования не привязана к локальному переопределению чата');
++  // В глобальной области кнопки наследования нет по условию.
++  const globalScope = stateOf({
++    chatId: null,
++    hist: { data: matchedState(), error: '', entries: [], events: [] },
++  });
++  assert.strictEqual(globalScope.chatOverrideActive, false,
++    'в глобальной области наследование неприменимо');
++  const chatScope = stateOf({
++    chatId: 42,
++    hist: { data: matchedState(), error: '', entries: [], events: [] },
++  });
++  assert.strictEqual(chatScope.chatOverrideActive, true,
++    'у чата с локальным override кнопка наследования доступна');
++
++  const calls = [];
++  const emits = [];
++  let currentData = matchedState();
++  const root = {
++    configChatUpdatedAt: '2026-12-15T10:00:00+00:00',
++    async api(url, opts) {
++      calls.push({ url: url, opts: opts });
++      if (String(url).indexOf('/api/config/chat/') === 0) {
++        return { reset: 'prompts.meme_joke', chat_id: 42,
++                 inherits_global: true,
++                 prompt_snapshot: { key: 'prompts.meme_joke',
++                                    revision_id: 'rev-1' },
++                 updated_at: '2026-12-15T10:05:00+00:00' };
++      }
++      if (String(url).indexOf('/versions') > 0) {
++        currentData = matchedState({ effective_origin: 'global',
++          effective_content_hash: 'abababababababab',
++          effective_revision_id: 'rev-g1' });
++        return currentData;
++      }
++      return {};
++    },
++  };
++  const c = ctx({
++    chatId: 42,
++    dirty: false,
++    canEdit: true,
++    modelValue: 'старый текст',
++    effectiveText: 'старый текст',
++    hist: { data: currentData, error: '', entries: [], events: [],
++            busyRev: '', result: null },
++    root: root,
++    $emit: function (name, payload) { emits.push({ name: name, payload: payload }); },
++  });
++  let confirmMsg = '';
++  global.window.confirm = function (m) { confirmMsg = m; return true; };
++  await CARD.methods.inheritGlobal.call(c);
++  assert.ok(confirmMsg.indexOf('Наследовать глобальную версию') >= 0,
++    'подтверждение наследования не объясняет действие: ' + confirmMsg);
++  assert.ok(confirmMsg.indexOf('сохранится в истории') >= 0,
++    'подтверждение должно говорить о сохранении версии в истории');
++  const del = calls.filter(function (x) {
++    return String(x.url).indexOf('/api/config/chat/') === 0;
++  });
++  assert.strictEqual(del.length, 1, 'DELETE наследования не отправлен');
++  assert.strictEqual(del[0].opts.method, 'DELETE');
++  assert.strictEqual(del[0].opts.chatId, 42,
++    'запрос наследования обязан явно адресовать выбранный чат');
++  assert.strictEqual(del[0].opts.global, false);
++  assert.ok(String(del[0].url).indexOf(
++    'expected_updated_at=2026-12-15T10%3A00%3A00%2B00%3A00') > 0,
++    'optimistic-токен чата передаётся для конфликта: ' + del[0].url);
++  assert.ok(c.hist.result && c.hist.result.ok === true &&
++    c.hist.result.text.indexOf('наследует глобальную версию') >= 0,
++    'нет подтверждения сервера: ' + JSON.stringify(c.hist.result));
++  assert.strictEqual(c.hist.data.effective_origin, 'global',
++    'после наследования карточка показывает глобальный origin');
++  assert.strictEqual(c.chatOverrideActive, false);
++  assert.strictEqual(c.state.text, 'Наследуется глобальная версия');
++  assert.ok(emits.some(function (e) {
++    return e.name === 'refresh' && e.payload && e.payload.force === true;
++  }), 'после наследования родитель должен перечитать конфиг без двойного '
++    + 'подтверждения');
++  assert.strictEqual(root.configChatUpdatedAt,
++    '2026-12-15T10:05:00+00:00');
++
++  // Отказ в подтверждении ничего не отправляет и не меняет состояние.
++  const calls2 = [];
++  const c2 = ctx({
++    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
++                        events: [], busyRev: '', result: null },
++    root: { async api(url, opts) { calls2.push({url:url, opts:opts}); return {}; } },
++  });
++  global.window.confirm = function () { return false; };
++  await CARD.methods.inheritGlobal.call(c2);
++  assert.strictEqual(calls2.length, 0, 'отмена не должна бить в сервер');
++  assert.ok(c2.hist.result && c2.hist.result.ok === false);
++
++  // Несохранённый черновик: предупреждение о замене в подтверждении.
++  let msgDirty = '';
++  const cDirty = ctx({
++    chatId: 42, dirty: true, hist: { data: matchedState(), error: '',
++      entries: [], events: [], busyRev: '', result: null },
++    root: { async api() { return {}; } },
++  });
++  global.window.confirm = function (m) { msgDirty = m; return false; };
++  await CARD.methods.inheritGlobal.call(cDirty);
++  assert.ok(msgDirty.indexOf('Несохранённые изменения') >= 0,
++    'guard несохранённых изменений должен быть в подтверждении: ' + msgDirty);
++
++  // Конкурентный конфликт 409: честное сообщение, без подделки успеха.
++  const posts3 = [], emits3 = [];
++  const c3 = ctx({
++    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
++                        events: [], busyRev: '', result: null },
++    root: { configChatUpdatedAt: 'old-token',
++      async api(url) { posts3.push(url); throw {
++        status: 409, message: { code: 'conflict',
++          message: 'переопределение чата изменено в другом окне' } }; } },
++    $emit: function (name, payload) { emits3.push({ name: name, payload: payload }); },
++  });
++  global.window.confirm = function () { return true; };
++  await CARD.methods.inheritGlobal.call(c3);
++  assert.ok(c3.hist.result && c3.hist.result.ok === false);
++  assert.ok(c3.hist.result.text.indexOf('Конфликт') >= 0,
++    '409 должен показывать конфликт: ' + c3.hist.result.text);
++  assert.ok(c3.hist.result.text.indexOf('не изменилось') >= 0);
++  assert.ok(emits3.some(function (e) {
++    return e.name === 'refresh' && e.payload && e.payload.force === false;
++  }), 'при конфликте родитель перечитывает данные, но без force-замены');
++
++  // Смена чата во время запроса: поздний ответ не применяется к новому чату.
++  let resolveDelete;
++  const emitted4 = [];
++  const c4 = ctx({
++    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
++                        events: [], busyRev: '', result: null },
++    root: { configChatUpdatedAt: 'tok',
++      api: function (url) {
++        if (String(url).indexOf('/api/config/chat/') === 0) {
++          return new Promise(function (res) { resolveDelete = res; });
++        }
++        return Promise.resolve(matchedState({ effective_origin: 'global' }));
++      } },
++    $emit: function (name, payload) { emitted4.push({ name: name, payload: payload }); },
++  });
++  global.window.confirm = function () { return true; };
++  const pending = CARD.methods.inheritGlobal.call(c4);
++  // Пользователь переключился на другой чат (watcher сбрасывает панель).
++  c4.chatId = 43;
++  CARD.methods.resetPanel.call(c4);
++  c4.hist.busyRev = '';
++  resolveDelete({ reset: 'prompts.meme_joke', chat_id: 42,
++                  updated_at: '2026-12-15T10:05:00+00:00' });
++  await pending;
++  assert.deepStrictEqual(emitted4, [],
++    'поздний ответ старого чата не должен обновлять новый чат');
++  assert.strictEqual(c4.hist.result, null,
++    'поздний ответ старого чата не должен оставлять сообщение в новом чате');
++
++  // «Применить» в чате тоже передаёт optimistic-токен.
++  const posts5 = [];
++  const c5 = ctx({
++    chatId: 42, hist: { data: matchedState(), error: '', entries: [],
++                        events: [], busyRev: '', result: null },
++    root: { configChatUpdatedAt: 'chat-token',
++      async api(url, opts) {
++        posts5.push({ url: url, opts: opts });
++        if (String(url).indexOf('/activate') > 0) return { applied: true };
++        return matchedState({ effective_origin: 'chat_override',
++                              effective_revision_id: 'rev-2' });
++      } },
++  });
++  global.window.confirm = function () { return true; };
++  await CARD.methods.activate.call(c5,
++    { revision_id: 'rev-2', actionable: true, status: 'inactive' });
++  const act = posts5.filter(function (p) {
++    return String(p.url).indexOf('/activate') > 0;
++  })[0];
++  assert.ok(act, 'POST /activate не отправлен');
++  const actBody = JSON.parse(act.opts.body);
++  assert.strictEqual(actBody.revision_id, 'rev-2');
++  assert.strictEqual(actBody.expected_updated_at, 'chat-token',
++    'активация в чате обязана передавать optimistic-токен');
++}
++
++Promise.all([pagingTest(), assignTest(), inheritTest()]).then(function () {
+   console.log('PVR-S4-CARD-OK');
+ }).catch(function (e) {
+   console.error(e && e.stack ? e.stack : e);
+diff --git a/tests/js/pvr_ui_state_test.js b/tests/js/pvr_ui_state_test.js
+index c7aced631..a37a79041 100644
+--- a/tests/js/pvr_ui_state_test.js
++++ b/tests/js/pvr_ui_state_test.js
+@@ -4,8 +4,9 @@
+  *
+  * Проверяется ПОВЕДЕНЧЕСКИЙ контракт UI-состояний:
+  *   1. «Действует» — из effective-контракта резолвера (PVR-01.7):
+- *      chat_override → «Действует в этом чате», global → «Действует
+- *      глобальная версия», code → «Исходный из кода».
++ *      chat_override → «Действует собственная версия чата», global в чате →
++ *      «Наследуется глобальная версия», global в глобальной области →
++ *      «Действует глобальная версия», code → «Исходный из кода».
+  *   2. Несопоставленный текст честно «Не сопоставлено с историей», ревизия
+  *      не выдумывается (МУТАЦИЯ «журнальный указатель выдан за matched»
+  *      обязана сделать тест красным).
+@@ -140,13 +141,17 @@ function matchedState(patch) {
+ {
+   const s = stateOf({ hist: { error: '', entries: [], events: [],
+     data: matchedState() } });
+-  assert.strictEqual(s.state.text, 'Действует в этом чате',
+-    'chat_override → «Действует в этом чате»: ' + s.state.text);
+-  const g = stateOf({ hist: { error: '', entries: [], events: [],
++  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
++    'chat_override → «Действует собственная версия чата»: ' + s.state.text);
++  const g = stateOf({ chatId: 42, hist: { error: '', entries: [], events: [],
+     data: matchedState({ effective_origin: 'global' }) } });
+-  assert.strictEqual(g.state.text, 'Действует глобальная версия',
+-    'global → каноничная фраза PVR-01.7: ' + g.state.text);
+-  assert.strictEqual(g.state.detail, 'наследуется чатом');
++  assert.strictEqual(g.state.text, 'Наследуется глобальная версия',
++    'global в чате → «Наследуется глобальная версия»: ' + g.state.text);
++  assert.strictEqual(g.state.detail, '');
++  const gg = stateOf({ chatId: null, hist: { error: '', entries: [], events: [],
++    data: matchedState({ effective_origin: 'global' }) } });
++  assert.strictEqual(gg.state.text, 'Действует глобальная версия',
++    'global в глобальной области: ' + gg.state.text);
+   const c = stateOf({ hist: { error: '', entries: [], events: [],
+     data: matchedState({ effective_origin: 'code' }) } });
+   assert.strictEqual(c.state.text, 'Исходный из кода');
+@@ -224,7 +229,7 @@ function matchedState(patch) {
+     events: [], data: matchedState({ draft_dirty: true }) } });
+   assert.strictEqual(s.dirty, false,
+     'server draft_dirty не становится dirty-состоянием редактора');
+-  assert.strictEqual(s.state.text, 'Действует в этом чате',
++  assert.strictEqual(s.state.text, 'Действует собственная версия чата',
+     'draft_dirty не влияет на метку действующей версии');
+   const s2 = stateOf({ dirty: true, hist: { error: '', entries: [],
+     events: [], data: matchedState() } });
+@@ -235,7 +240,7 @@ function matchedState(patch) {
+   assert.strictEqual(
+     stateOf({ modelValue: 'несохранённый черновик', hist: { error: '',
+       entries: [], events: [], data: matchedState() } }).state.text,
+-    'Действует в этом чате',
++    'Действует собственная версия чата',
+     'несохранённый текст поля не выдаётся за действующий');
+ }
+ 
+diff --git a/tests/test_prompt_library_inheritance_01.py b/tests/test_prompt_library_inheritance_01.py
+new file mode 100644
+index 000000000..7cf2fcf38
+--- /dev/null
++++ b/tests/test_prompt_library_inheritance_01.py
+@@ -0,0 +1,802 @@
++"""PROMPT-LIBRARY-INHERITANCE-CHECKUP-01 — наследование версий промптов.
++
++Поведенческий контракт библиотеки промптов:
++
++* у чата с локальным переопределением действует собственная версия, а
++  «Наследовать глобальную версию» сохраняет её в существующей истории,
++  снимает override журнальным путём (chat_inherit_reset) и переключает чат
++  на настоящее наследование global (не копию текста);
++* история хранит собственную версию, факт перехода к наследованию и
++  восстановление версии; восстановленная локальная версия становится
++  действующим override чата и не меняет global;
++* последующие изменения global автоматически видны наследующему чату;
++  разные чаты независимы; состояние сохраняется после переоткрытия/рестарта;
++* конкурентное редактирование даёт 409 без частичной записи;
++* механизм общий для всех поддерживаемых чатовых промптов, не только чекапа.
++
++TEST-LIFECYCLE: CONTRACT owner=2026-12-15-prompt-library-inheritance-checkup
++"""
++from __future__ import annotations
++
++import asyncio
++import copy
++import hashlib
++import json
++from types import SimpleNamespace
++
++import pytest
++from fastapi.testclient import TestClient
++
++from services import chat_params
++from services import hot_config
++from services import param_catalog as pc
++from services import prompt_factory as pf
++from services import prompt_readback
++from services import prompt_registry as pr
++from services import prompt_release_policy as prp
++from services.config_cache import ConfigCache
++from tests.test_evol016_prompt_activation import FactoryEdition
++from tests.test_webapp_api import ADMIN_ID, _FakeConn, _FakePg, _hdr
++from web.api import routes as routes_mod
++from web.app import create_app
++
++BLOCK = "summary.base.narrator"
++KEY = "prompts.summary_narrator_system_prompt"
++CHAT_A = -1009101
++CHAT_B = -1009102
++
++FACTORY_A = "ЗАВОДСКАЯ A: рассказчик саммари (наследование).\n"
++GLOBAL_1 = "ГЛОБАЛЬНАЯ 1: рассказчик для всех чатов.\n"
++GLOBAL_2 = "ГЛОБАЛЬНАЯ 2: обновлённая глобальная версия.\n"
++LOCAL_A = "ЛОКАЛЬНАЯ A: собственная версия чата A.\n"
++LOCAL_A_2 = "ЛОКАЛЬНАЯ A2: вторая версия чата A.\n"
++LOCAL_B = "ЛОКАЛЬНАЯ B: собственная версия чата B.\n"
++
++
++class _ChatPgConn(_FakeConn):
++    """PG-двойник с профилями нескольких чатов и живым optimistic-токеном."""
++
++    def __init__(self, **kw):
++        super().__init__(**kw)
++        self.profiles: dict[int, dict] = {}
++        self._ts = 0
++        self._settings = {}
++        for row in list(self._settings_rows):
++            self._settings[row["key"]] = dict(row)
++
++    def ensure_profile(self, chat_id: int) -> dict:
++        if int(chat_id) not in self.profiles:
++            self.profiles[int(chat_id)] = {
++                "overrides": {}, "meta": {}, "gates": {}, "keys": {},
++                "perm_overrides": {}, "v": 1,
++                "updated_at": "2026-12-15T00:00:00+00:00",
++            }
++        return self.profiles[int(chat_id)]
++
++    def _bump(self, profile: dict) -> str:
++        self._ts += 1
++        profile["updated_at"] = f"2026-12-15T00:00:{self._ts:02d}+00:00"
++        return profile["updated_at"]
++
++    def _profile_row(self, chat_id: int):
++        profile = self.profiles.get(int(chat_id))
++        if profile is None:
++            return None
++        chat_params_json = {k: v for k, v in profile.items()
++                            if k != "updated_at"}
++        return {"chat_id": int(chat_id), "updated_at": profile["updated_at"],
++                "chat_params": json.dumps(chat_params_json),
++                "gates_opt_in": False}
++
++    async def execute(self, sql, *args):
++        self.queries.append((sql, tuple(args)))
++        low = " ".join(sql.lower().split())
++        if "insert into bot_settings" in low:
++            key, value, category = args[0], json.loads(args[1]), args[2]
++            row = self._settings.get(key)
++            if row is None:
++                row = {"key": key, "value": value, "category": category,
++                       "updated_at": "2026-12-15T00:00:00+00:00"}
++                self._settings[key] = row
++                self._settings_rows.append(row)
++            else:
++                row["value"] = value
++                row["category"] = category
++            return "INSERT 0 1"
++        return await super().execute(sql, *args)
++
++    async def fetchrow(self, sql, *args):
++        self.queries.append((sql, tuple(args)))
++        low = " ".join(sql.lower().split())
++        if "from chat_profiles" in low and low.startswith("select"):
++            row = self._profile_row(int(args[0]))
++            if row is None:
++                return None
++            if "for update" in low:
++                row = dict(row)
++            return row
++        if low.startswith("update chat_profiles") and "chat_params" in low:
++            chat_id = int(args[0])
++            profile = self.ensure_profile(chat_id)
++            if "updated_at = $" in low:
++                expected = str(args[2])
++                if str(profile["updated_at"]) != expected:
++                    return None
++                patch = json.loads(args[1])
++            else:
++                patch = json.loads(args[1])
++            for key, value in patch.items():
++                if key == "updated_at":
++                    continue
++                if key in ("overrides", "gates", "keys", "perm_overrides",
++                           "meta"):
++                    profile[key] = dict(value or {})
++            profile["v"] = patch.get("v", 1)
++            self.conn._bump(profile)
++            return self._profile_row(chat_id)
++        return await super().fetchrow(sql, *args)
++
++    async def fetch(self, sql, *args):
++        low = " ".join(sql.lower().split())
++        if "from bot_settings" in low:
++            return list(self._settings.values())
++        return await super().fetch(sql, *args)
++
++
++class _PgChatJournal(prp.MemoryPromptJournal):
++    """Журнал с тем же пер-чатовым слоем, что читает API/резолверы (PG fake)."""
++
++    def __init__(self, conn: _ChatPgConn, cache):
++        super().__init__()
++        self.conn = conn
++        self.cache = cache
++
++    async def read_chat_state(self, chat_id: int, *, pg=None):
++        row = self.conn._profile_row(int(chat_id))
++        if row is None:
++            return None
++        root = json.loads(row["chat_params"])
++        return {"overrides": dict(root.get("overrides") or {}),
++                "meta": dict(root.get("meta") or {}),
++                "updated_at": row["updated_at"]}
++
++    async def write_chat_state(self, chat_id: int, overrides: dict, meta: dict,
++                               *, expected_updated_at=None, changed_by=None,
++                               pg=None):
++        profile = self.conn.ensure_profile(int(chat_id))
++        if (expected_updated_at is not None
++                and str(profile["updated_at"]) != str(expected_updated_at)):
++            raise chat_params.ChatParamsConflict(
++                int(chat_id), profile["updated_at"])
++        profile["overrides"] = dict(overrides)
++        profile["meta"] = dict(meta or {})
++        return self.conn._bump(profile)
++
++    async def iter_chat_overrides(self, pg_key: str):
++        out = []
++        for chat_id, profile in sorted(self.conn.profiles.items()):
++            if pg_key in (profile.get("overrides") or {}):
++                out.append((int(chat_id), str(profile["overrides"][pg_key])))
++        return out
++
++    async def remove_chat_override(self, chat_id: int, pg_key: str) -> bool:
++        profile = self.conn.ensure_profile(int(chat_id))
++        overrides = profile.setdefault("overrides", {})
++        if pg_key not in overrides:
++            return False
++        overrides.pop(pg_key, None)
++        self.conn._bump(profile)
++        return True
++
++    async def set_chat_override(self, chat_id: int, pg_key: str,
++                                value) -> bool:
++        profile = self.conn.ensure_profile(int(chat_id))
++        profile.setdefault("overrides", {})[pg_key] = value
++        self.conn._bump(profile)
++        return True
++
++    async def notify_chat(self, chat_id: int) -> None:
++        return None
++
++
++@pytest.fixture()
++def edition(monkeypatch):
++    patch = FactoryEdition(monkeypatch)
++    patch.set_edition(BLOCK, "narrator-a", FACTORY_A)
++    yield patch
++    pr.set_release_policy_active(False)
++    pr.set_retired_blocks(())
++    pf._HISTORY_FROZEN = False
++    pr.reset_cache()
++
++
++@pytest.fixture()
++def env(monkeypatch, edition):
++    monkeypatch.setattr(
++        "web.api.deps.settings",
++        SimpleNamespace(API_TOKEN="123456:TEST_TOKEN_FOR_API_TESTS"))
++    monkeypatch.setattr(routes_mod, "get_cache", routes_mod.get_cache)
++    conn = _ChatPgConn(
++        role_rows=[
++            {"role_name": "admin", "permissions": {"wildcard": True},
++             "is_custom": False},
++            {"role_name": "user", "permissions": {},
++             "is_custom": False},
++        ],
++        admin_rows=[
++            {"telegram_id": ADMIN_ID, "role_name": "admin",
++             "added_by": None, "created_at": "2026-12-15T00:00:00+00:00"},
++        ],
++    )
++    conn.ensure_profile(CHAT_A)
++    conn.ensure_profile(CHAT_B)
++    cache = ConfigCache(pg=_FakePg(conn), retry_attempts=1, retry_delay=0)
++    journal = _PgChatJournal(conn, cache)
++    monkeypatch.setattr(routes_mod, "_prompt_journal", lambda cache_: journal)
++    monkeypatch.setattr(prp, "default_journal", lambda cache_: journal)
++    chat_cache = chat_params.ChatParamsCache(cache.pg)
++    chat_params.set_chat_params_cache(chat_cache)
++    hot_config.set_config_cache(cache)
++    with TestClient(create_app(cache)) as client:
++        asyncio.run(prp.apply_release(
++            cache, release_id="evol-016-cutover", store=journal,
++            blocks=[BLOCK]))
++        yield SimpleNamespace(
++            client=client, conn=conn, cache=cache, journal=journal,
++            chat_cache=chat_cache)
++    chat_params.set_chat_params_cache(None)
++    hot_config.set_config_cache(None)
++    pr.set_release_policy_active(False)
++    pr.set_retired_blocks(())
++    pf._HISTORY_FROZEN = False
++    pr.reset_cache()
++    routes_mod._PROMPT_OP_RESULTS.clear()
++
++
++def _hdr_chat(chat_id: int, user_id: int = ADMIN_ID):
++    return {**_hdr(user_id), "X-Chat-Id": str(chat_id)}
++
++
++def _save_global(env, key: str, text: str):
++    resp = env.client.post("/api/config",
++                           json={"items": [{"key": key, "value": text}]},
++                           headers=_hdr(ADMIN_ID))
++    assert resp.status_code == 200, resp.text
++    return resp
++
++
++def _save_chat(env, key: str, text: str, chat_id: int):
++    resp = env.client.post(
++        "/api/config",
++        json={"items": [{"key": key, "value": text}],
++              "updated_at": env.conn.profiles[int(chat_id)]["updated_at"]},
++        headers=_hdr_chat(chat_id))
++    assert resp.status_code == 200, resp.text
++    return resp
++
++
++def _versions(env, key: str, chat_id: int | None = None):
++    headers = _hdr_chat(chat_id) if chat_id is not None else _hdr(ADMIN_ID)
++    resp = env.client.get(f"/api/prompts/{key}/versions", headers=headers)
++    assert resp.status_code == 200, resp.text
++    return resp.json()
++
++
++def _token(env, chat_id: int):
++    return env.conn.profiles[int(chat_id)]["updated_at"]
++
++
++def _override(env, chat_id: int, key: str = KEY):
++    return (env.conn.profiles[int(chat_id)].get("overrides") or {}).get(key)
++
++
++def _chat_events(env, block_id: str, chat_id: int):
++    return [a for a in env.journal.activations
++            if a.block_id == block_id and a.scope == "chat"
++            and a.chat_id == chat_id]
++
++
++# ═══ 1. Наследование: история + снятие override + истинное наследование ═════
++
++def test_inherit_saves_history_removes_override_and_follows_global(env):
++    _save_global(env, KEY, GLOBAL_1)
++    _save_chat(env, KEY, LOCAL_A, CHAT_A)
++    assert _override(env, CHAT_A) == LOCAL_A
++    view = _versions(env, KEY, CHAT_A)
++    assert view["effective_origin"] == "chat_override"
++    assert view["effective_status"] == "matched"
++    assert view["effective_content_hash"] == pr.sha12(LOCAL_A)
++    local_rev = view["effective_revision_id"]
++
++    resp = env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert resp.status_code == 200, resp.text
++    body = resp.json()
++    assert body["reset"] == KEY
++    assert body["journal"] == "chat_inherit_reset"
++    assert body["inherits_global"] is True
++    assert body["prompt_snapshot"]["revision_id"] == local_rev
++
++    # Override снят; global не скопирован и не изменён.
++    assert _override(env, CHAT_A) is None
++    assert env.cache.get(KEY) == GLOBAL_1
++    # Собственная версия осталась в истории; событие перехода читаемо.
++    assert local_rev in env.journal.revisions
++    assert env.journal.revisions[local_rev].body == LOCAL_A
++    event = _chat_events(env, BLOCK, CHAT_A)[-1]
++    assert (event.kind, event.outcome) == ("chat_inherit_reset", "recorded")
++    assert event.revision_id == local_rev
++
++    inherited = _versions(env, KEY, CHAT_A)
++    assert inherited["effective_origin"] == "global"
++    assert inherited["effective_status"] == "matched"
++    assert inherited["effective_content_hash"] == pr.sha12(GLOBAL_1)
++    assert inherited["effective_revision_id"] != local_rev
++    assert local_rev in {r["revision_id"]
++                         for r in inherited["revisions"]}
++    event_row = next(
++        e for e in inherited["activations"]
++        if e["kind"] == "chat_inherit_reset")
++    assert event_row["source_label"] == "переход к наследованию"
++    assert "наследованию глобальной версии" in event_row["reason_text"]
++
++    # Последующее изменение global автоматически применяется чату.
++    _save_global(env, KEY, GLOBAL_2)
++    after = _versions(env, KEY, CHAT_A)
++    assert after["effective_origin"] == "global"
++    assert after["effective_content_hash"] == pr.sha12(GLOBAL_2)
++    assert _override(env, CHAT_A) is None
++    artifact = asyncio.run(prompt_readback.load_artifact(
++        BLOCK, CHAT_A, cache=env.cache))
++    assert artifact is not None
++    assert artifact.text == GLOBAL_2
++    assert artifact.source == prompt_readback.SOURCE_GLOBAL_INHERITED
++
++
++# ═══ 2. Восстановление локальной версии из истории ═════════════════════════
++
++def test_restore_local_version_from_history_is_local_override_only(env):
++    _save_global(env, KEY, GLOBAL_1)
++    _save_chat(env, KEY, LOCAL_A, CHAT_A)
++    local_rev = _versions(env, KEY, CHAT_A)["effective_revision_id"]
++    assert env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++
++    # Restore is activated through the existing history endpoint; global
++    # bytes are not touched.
++    resp = env.client.post(
++        f"/api/prompts/{KEY}/activate",
++        json={"revision_id": local_rev,
++              "expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert resp.status_code == 200, resp.text
++    assert resp.json()["applied"] is True
++    assert _override(env, CHAT_A) == LOCAL_A
++    assert env.cache.get(KEY) == GLOBAL_1
++    view = _versions(env, KEY, CHAT_A)
++    assert view["effective_origin"] == "chat_override"
++    assert view["effective_status"] == "matched"
++    assert view["effective_content_hash"] == pr.sha12(LOCAL_A)
++    restored_event = next(
++        e for e in view["activations"]
++        if e["kind"] == "manual_rollback"
++        and e["revision_id"] == local_rev)
++    assert restored_event["source_label"] == "восстановлена сохранённая версия"
++    artifact = asyncio.run(prompt_readback.load_artifact(
++        BLOCK, CHAT_A, cache=env.cache))
++    assert artifact is not None and artifact.text == LOCAL_A
++    assert artifact.source == prompt_readback.SOURCE_CHAT_OVERRIDE
++
++    # Later global change does not overwrite the restored local override.
++    _save_global(env, KEY, GLOBAL_2)
++    assert _override(env, CHAT_A) == LOCAL_A
++    assert _versions(env, KEY, CHAT_A)["effective_content_hash"] == \
++        pr.sha12(LOCAL_A)
++
++    # Inherit again: the already-known local revision is reused (provenance
++    # preserved), no duplicate revision is created.
++    revisions_before = set(env.journal.revisions)
++    again = env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert again.status_code == 200, again.text
++    assert again.json()["prompt_snapshot"]["revision_id"] == local_rev
++    assert set(env.journal.revisions) == revisions_before
++    # User can create a new own chat version again via the existing editor.
++    _save_chat(env, KEY, LOCAL_A_2, CHAT_A)
++    assert _override(env, CHAT_A) == LOCAL_A_2
++    created = _versions(env, KEY, CHAT_A)
++    assert created["effective_origin"] == "chat_override"
++    assert created["effective_content_hash"] == pr.sha12(LOCAL_A_2)
++    assert env.cache.get(KEY) == GLOBAL_2
++
++
++# ═══ 3. Независимость чатов ═══════════════════════════════════════════════
++
++def test_chat_isolation_inherit_restore_and_global_unchanged(env):
++    _save_global(env, KEY, GLOBAL_1)
++    _save_chat(env, KEY, LOCAL_A, CHAT_A)
++    _save_chat(env, KEY, LOCAL_B, CHAT_B)
++    local_a = _versions(env, KEY, CHAT_A)["effective_revision_id"]
++    local_b = _versions(env, KEY, CHAT_B)["effective_revision_id"]
++
++    # A inherits; B keeps its own version.
++    assert env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++    assert _override(env, CHAT_A) is None
++    assert _override(env, CHAT_B) == LOCAL_B
++    assert _versions(env, KEY, CHAT_A)["effective_origin"] == "global"
++    assert _versions(env, KEY, CHAT_B)["effective_origin"] == "chat_override"
++    assert local_b not in {r["revision_id"]
++                           for r in _versions(env, KEY, CHAT_A)["revisions"]}
++    assert local_a not in {r["revision_id"]
++                           for r in _versions(env, KEY, CHAT_B)["revisions"]}
++
++    # Restoring A's local version still does not touch B/global.
++    assert env.client.post(
++        f"/api/prompts/{KEY}/activate",
++        json={"revision_id": local_a},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++    assert _override(env, CHAT_A) == LOCAL_A
++    assert _override(env, CHAT_B) == LOCAL_B
++    assert env.cache.get(KEY) == GLOBAL_1
++
++
++# ═══ 4. Конкурентное редактирование (409 без частичной записи) ════════════
++
++def test_concurrent_edit_conflicts_on_inherit_and_restore(env):
++    _save_global(env, KEY, GLOBAL_1)
++    _save_chat(env, KEY, LOCAL_A, CHAT_A)
++    local_rev = _versions(env, KEY, CHAT_A)["effective_revision_id"]
++    stale = _token(env, CHAT_A)
++    # Another editor updates the chat override after our page loaded.
++    _save_chat(env, KEY, LOCAL_A_2, CHAT_A)
++    before_events = len(_chat_events(env, BLOCK, CHAT_A))
++
++    conflict = env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": stale},
++        headers=_hdr_chat(CHAT_A))
++    assert conflict.status_code == 409, conflict.text
++    assert _override(env, CHAT_A) == LOCAL_A_2
++    assert len(_chat_events(env, BLOCK, CHAT_A)) == before_events
++
++    # Fresh token succeeds; then stale token cannot restore over a newer edit.
++    assert env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++    assert _override(env, CHAT_A) is None
++    conflict_restore = env.client.post(
++        f"/api/prompts/{KEY}/activate",
++        json={"revision_id": local_rev,
++              "expected_updated_at": stale},
++        headers=_hdr_chat(CHAT_A))
++    assert conflict_restore.status_code == 409, conflict_restore.text
++    assert _override(env, CHAT_A) is None
++    assert env.cache.get(KEY) == GLOBAL_1
++    ok = env.client.post(
++        f"/api/prompts/{KEY}/activate",
++        json={"revision_id": local_rev,
++              "expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert ok.status_code == 200, ok.text
++    assert _override(env, CHAT_A) == LOCAL_A
++
++
++# ═══ 5. Все поддерживаемые чатовые промпты ═════════════════════════════════
++
++def _visible_chat_prompt_keys():
++    keys = []
++    for key in sorted(k for k in pc.REGISTRY if k.startswith("prompts.")):
++        spec = pc.REGISTRY[key]
++        if not spec.per_chat or spec.hidden:
++            continue
++        block = pr.by_pg_key(key)
++        if block is None or not block.pg_key:
++            continue
++        keys.append(key)
++    return keys
++
++
++def test_all_supported_chat_prompt_keys_share_inherit_mechanism(env):
++    keys = _visible_chat_prompt_keys()
++    assert len(keys) >= 20, f"ожидался общий набор промпт-ключей: {len(keys)}"
++    # Значения различаются по типу ключа (select-режим — валидная опция).
++    global_values, local_values = {}, {}
++    for key in keys:
++        spec = pc.REGISTRY[key]
++        if spec.widget == "select":
++            opts = list(spec.select_options or ())
++            assert len(opts) >= 2, key
++            global_values[key], local_values[key] = opts[0], opts[1]
++        else:
++            global_values[key] = f"ГЛОБАЛЬНО {key}."
++            local_values[key] = f"ЧАТ A {key}."
++    resp = env.client.post(
++        "/api/config",
++        json={"items": [{"key": key, "value": global_values[key]}
++                        for key in keys]},
++        headers=_hdr(ADMIN_ID))
++    assert resp.status_code == 200, resp.text
++    resp = env.client.post(
++        "/api/config",
++        json={"items": [{"key": key, "value": local_values[key]}
++                        for key in keys],
++              "updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert resp.status_code == 200, resp.text
++    profile = env.conn.profiles[CHAT_A]["overrides"]
++    assert all(profile[key] == local_values[key] for key in keys)
++
++    for key in keys:
++        view = _versions(env, key, CHAT_A)
++        assert view["effective_origin"] == "chat_override", key
++        assert view["effective_status"] == "matched", key
++        done = env.client.delete(
++            f"/api/config/chat/{key}",
++            params={"expected_updated_at": _token(env, CHAT_A)},
++            headers=_hdr_chat(CHAT_A))
++        assert done.status_code == 200, (key, done.text)
++        assert _override(env, CHAT_A, key) is None, key
++        assert env.cache.get(key) == global_values[key], key
++        inherited = _versions(env, key, CHAT_A)
++        assert inherited["effective_origin"] == "global", key
++        assert inherited["effective_status"] == "matched", key
++        assert inherited["effective_content_hash"] == \
++            pr.sha12(str(global_values[key])), key
++    assert all(_override(env, CHAT_A, key) is None for key in keys)
++
++
++# ═══ 6. Переоткрытие и рестарт: состояние и история не теряются ════════════
++
++def test_reopen_and_restart_persist_inheritance_and_history(env, monkeypatch):
++    _save_global(env, KEY, GLOBAL_1)
++    _save_chat(env, KEY, LOCAL_A, CHAT_A)
++    local_rev = _versions(env, KEY, CHAT_A)["effective_revision_id"]
++    assert env.client.delete(
++        f"/api/config/chat/{KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++    _save_global(env, KEY, GLOBAL_2)
++
++    # Reopen/restart: fresh app, config cache and chat cache over the same
++    # durable stores (journal object represents the PostgreSQL journal).
++    cache2 = ConfigCache(pg=_FakePg(env.conn), retry_attempts=1, retry_delay=0)
++    journal2 = env.journal
++    monkeypatch.setattr(routes_mod, "_prompt_journal", lambda cache_: journal2)
++    monkeypatch.setattr(prp, "default_journal", lambda cache_: journal2)
++    chat_cache2 = chat_params.ChatParamsCache(cache2.pg)
++    chat_params.set_chat_params_cache(chat_cache2)
++    hot_config.set_config_cache(cache2)
++    with TestClient(create_app(cache2)) as client2:
++        open_view = client2.get(f"/api/prompts/{KEY}/versions",
++                                headers=_hdr_chat(CHAT_A))
++        assert open_view.status_code == 200, open_view.text
++        view = open_view.json()
++        assert view["effective_origin"] == "global"
++        assert view["effective_status"] == "matched"
++        assert view["effective_content_hash"] == pr.sha12(GLOBAL_2)
++        assert local_rev in {r["revision_id"] for r in view["revisions"]}
++        # Restart release check must not recreate an override or drop history.
++        events_before = len(_chat_events(env, BLOCK, CHAT_A))
++        asyncio.run(prp.apply_release(
++            cache2, release_id="restart-check", store=journal2,
++            blocks=[BLOCK]))
++        assert _override(env, CHAT_A) is None
++        assert local_rev in journal2.revisions
++        assert len(_chat_events(env, BLOCK, CHAT_A)) == events_before
++        # History still offers restoring the previous local version.
++        restored = client2.post(
++            f"/api/prompts/{KEY}/activate",
++            json={"revision_id": local_rev,
++                  "expected_updated_at": _token(env, CHAT_A)},
++            headers=_hdr_chat(CHAT_A))
++        assert restored.status_code == 200, restored.text
++        assert _override(env, CHAT_A) == LOCAL_A
++        assert cache2.get(KEY) == GLOBAL_2
++
++
++# ═══ 7. Чекап: сохранённый промпт → разрешение → контекст → ответ ══════════
++
++CHECKUP_BLOCK = "checkup.base.system"
++CHECKUP_KEY = "prompts.checkup_system_prompt"
++CHECKUP_GLOBAL = (
++    "ТЕСТОВЫЙ ГЛОБАЛЬНЫЙ ПРОМПТ ЧЕКАПА:\n"
++    "Опиши состояние своими словами в выбранном стиле.\n\n"
++    "ОБЪЁМ: не больше {max_symbols} символов.")
++CHECKUP_GLOBAL_2 = (
++    "ТЕСТОВЫЙ ГЛОБАЛЬНЫЙ ПРОМПТ ЧЕКАПА 2:\n"
++    "Новая редакция после наследования.\n\n"
++    "ОБЪЁМ: не больше {max_symbols} символов.")
++CHECKUP_CHAT = (
++    "ТЕСТОВЫЙ ЧАТОВЫЙ ПРОМПТ ЧЕКАПА:\n"
++    "Пиши по-своему для этого чата.\n\n"
++    "ОБЪЁМ: не больше {max_symbols} символов.")
++
++
++class _CheckupLLM:
++    def __init__(self, answer="Ответ по сохранённому промпту."):
++        self.answer = answer
++        self.messages = []
++        self.tool_schemas = None
++
++    async def generate(self, messages, **kwargs):
++        self.messages.append(copy.deepcopy(messages))
++        return self.answer
++
++
++class _ToolLoopLLM:
++    """Провайдер-двойник: один tool-вызов, затем авторский финальный текст."""
++
++    def __init__(self, answers):
++        self._answers = list(answers)
++        self.messages = []
++        self.tool_schemas = []
++
++    async def generate_chat(self, messages, *, tools=None, **kwargs):
++        self.messages = copy.deepcopy(messages)
++        self.tool_schemas.append(copy.deepcopy(tools))
++        return self._answers.pop(0)
++
++    async def generate(self, messages, **kwargs):
++        self.messages = copy.deepcopy(messages)
++        return self._answers.pop(0)
++
++
++class _RecordingRouter:
++    def __init__(self, output="{\"status\": \"ok\", \"diagnostic\": \"facts\"}"):
++        self.output = output
++        self.calls = []
++
++    async def dispatch(self, name, arguments, ctx):
++        self.calls.append((name, dict(arguments or {})))
++        return self.output
++
++
++def _checkup_llm_messages(env, monkeypatch, chat_id, *, llm=None,
++                          tool_runtime=None):
++    from services import checkup_service as svc_mod
++
++    async def _owner_block(_chat_id):
++        return ""
++
++    async def _passthrough(text, chat_id):
++        return text
++
++    monkeypatch.setattr(svc_mod, "speech_owner_block", _owner_block)
++    monkeypatch.setattr(svc_mod.CheckupService, "_apply_outbound_style",
++                        staticmethod(_passthrough))
++    llm = llm or _CheckupLLM()
++    telemetry: dict = {}
++    service = svc_mod.CheckupService(llm, db=None, memory=None,
++                                     metrics_enabled=False)
++    result = asyncio.run(service.checkup(
++        "логи для проверки", False, chat_id=chat_id, telemetry=telemetry,
++        tool_runtime=tool_runtime))
++    first = llm.messages[0]
++    system = first[0]["content"] if isinstance(first, list) else first["content"]
++    return system, result, telemetry
++
++
++def test_checkup_saved_prompt_resolution_inherit_and_cache_invalidation(
++        env, monkeypatch):
++    _save_global(env, CHECKUP_KEY, CHECKUP_GLOBAL)
++    _save_chat(env, CHECKUP_KEY, CHECKUP_CHAT, CHAT_A)
++
++    max_symbols = str(hot_config.get("limits.checkup_max_symbols", 3000))
++    # Chat A: exact saved chat prompt, no default substitution/coercion.
++    system_a, answer_a, telemetry_a = _checkup_llm_messages(
++        env, monkeypatch, CHAT_A)
++    assert system_a.startswith(CHECKUP_CHAT.replace("{max_symbols}",
++                                                    max_symbols))
++    assert "ТЕСТОВЫЙ ГЛОБАЛЬНЫЙ" not in system_a
++    assert telemetry_a["prompt_source"] == "chat"
++    assert telemetry_a["prompt_layer"] == "chat"
++    assert telemetry_a["prompt_base_hash"] == hashlib.sha256(
++        CHECKUP_CHAT.encode('utf-8')).hexdigest()[:16]
++    assert answer_a == "Ответ по сохранённому промпту."
++    # Chat B inherits global.
++    system_b, _, telemetry_b = _checkup_llm_messages(env, monkeypatch, CHAT_B)
++    assert system_b.startswith(CHECKUP_GLOBAL.replace("{max_symbols}",
++                                                     max_symbols))
++    assert telemetry_b["prompt_source"] == "global"
++    assert telemetry_b["prompt_layer"] == "global"
++
++    local_rev = _versions(env, CHECKUP_KEY, CHAT_A)["effective_revision_id"]
++    assert env.client.delete(
++        f"/api/config/chat/{CHECKUP_KEY}",
++        params={"expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A)).status_code == 200
++    # Same chat now truly inherits global; no stale cached chat override.
++    system_inherited, _, telemetry_inherited = _checkup_llm_messages(
++        env, monkeypatch, CHAT_A)
++    assert system_inherited.startswith(CHECKUP_GLOBAL.replace(
++        "{max_symbols}", max_symbols))
++    assert "ТЕСТОВЫЙ ЧАТОВЫЙ" not in system_inherited
++    assert telemetry_inherited["prompt_source"] == "global"
++    # Global edit reaches the inheriting chat without refresh/restart.
++    _save_global(env, CHECKUP_KEY, CHECKUP_GLOBAL_2)
++    system_after_global, _, telemetry_after_global = _checkup_llm_messages(
++        env, monkeypatch, CHAT_A)
++    assert system_after_global.startswith(CHECKUP_GLOBAL_2.replace(
++        "{max_symbols}", max_symbols))
++    assert telemetry_after_global["prompt_base_hash"] == hashlib.sha256(
++            CHECKUP_GLOBAL_2.encode('utf-8')).hexdigest()[:16]
++    # Restore the saved local version from history: chat override returns,
++    # global stays at the new revision.
++    restored = env.client.post(
++        f"/api/prompts/{CHECKUP_KEY}/activate",
++        json={"revision_id": local_rev,
++              "expected_updated_at": _token(env, CHAT_A)},
++        headers=_hdr_chat(CHAT_A))
++    assert restored.status_code == 200, restored.text
++    system_restored, _, telemetry_restored = _checkup_llm_messages(
++        env, monkeypatch, CHAT_A)
++    assert system_restored.startswith(CHECKUP_CHAT.replace(
++        "{max_symbols}", max_symbols))
++    assert telemetry_restored["prompt_source"] == "chat"
++    assert env.cache.get(CHECKUP_KEY) == CHECKUP_GLOBAL_2
++    # Saved owner prompt bytes are untouched in both layers.
++    assert (env.conn.profiles[CHAT_A]["overrides"][CHECKUP_KEY]
++            == CHECKUP_CHAT)
++    assert env.cache.get(CHECKUP_KEY) == CHECKUP_GLOBAL_2
++
++
++def test_checkup_tool_path_keeps_tools_and_authorial_final_text(
++        env, monkeypatch):
++    _save_global(env, CHECKUP_KEY, CHECKUP_GLOBAL)
++    from services.checkup_prompts import CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
++    from services.llm_client import LLMChatResult, LLMToolCall
++    max_symbols = str(hot_config.get("limits.checkup_max_symbols", 3000))
++
++    router = _RecordingRouter('{"status":"ok","raw_field":"DO_NOT_DUMP"}')
++    schemas = [
++        {"type": "function", "function": {"name": "inspect_runtime"}},
++        {"type": "function", "function": {"name": "read_source_code"}},
++    ]
++    runtime = {
++        "router": router,
++        "ctx": SimpleNamespace(chat_id=CHAT_A, user_id=ADMIN_ID),
++        "schemas": schemas,
++        "correlation_id": "checkup:test",
++    }
++    tool_call = LLMToolCall(
++        id="c1", name="inspect_runtime",
++        arguments=json.dumps({"probe": "logs.window"}))
++    final_text = "Коротко по-своему: Timezone drift виден, причина названа."
++    llm = _ToolLoopLLM([
++        LLMChatResult(content=None, tool_calls=[tool_call],
++                      finish_reason="tool_calls"),
++        LLMChatResult(content=final_text, tool_calls=None,
++                      finish_reason="stop"),
++    ])
++    system, result, telemetry = _checkup_llm_messages(
++        env, monkeypatch, CHAT_A, llm=llm, tool_runtime=runtime)
++    # Saved prompt is applied verbatim at the top of system.
++    assert system.startswith(CHECKUP_GLOBAL.replace("{max_symbols}",
++                                                    max_symbols))
++    # Diagnostics addendum is present but does NOT impose a report format;
++    # it defers final form to the active user prompt and keeps tools alive.
++    assert CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM in system
++    assert "Окончательное сообщение пиши по действующему системному промпту" \
++        in system
++    assert "Форма отчёта:" not in system
++    assert "Таблицы и HTML запрещены" not in system
++    # Model could call existing diagnostic tool and saw schemas.
++    assert router.calls == [("inspect_runtime", {"probe": "logs.window"})]
++    assert llm.tool_schemas and len(llm.tool_schemas[0]) == 2
++    # Final answer is the model's text: structured tool payload not dumped,
++    # no term dictionary/forbidden-anglicism replacement, no hardcoded joke.
++    assert result == final_text
++    assert "DO_NOT_DUMP" not in result
++    assert "raw_field" not in result
++    assert telemetry["research_calls"] == 1
++    assert telemetry["research_status"] == "complete"
+diff --git a/tests/test_smart_p0_checkup.py b/tests/test_smart_p0_checkup.py
+index 46ddbc410..a162b52fb 100644
+--- a/tests/test_smart_p0_checkup.py
++++ b/tests/test_smart_p0_checkup.py
+@@ -675,10 +675,16 @@ class TestRichMarkdownDelivery:
+         assert 'parse_mode="MarkdownV2"' not in source
+         assert "parse_mode='MarkdownV2'" not in source
+ 
+-    def test_addendum_allows_light_markdown_only(self):
++    def test_addendum_defers_final_form_to_active_prompt(self):
++        """Скрытая приписка не навязывает формат технического отчёта:
++        форму итогового сообщения задаёт действующий пользовательский
++        промпт, а данные инструментов остаются материалом анализа."""
+         text = CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+-        assert "лёгкий Markdown допустим" in text
+-        assert "Таблицы и HTML запрещены" in text
++        assert "Окончательное сообщение пиши по действующему системному промпту" in text
++        assert "материал для анализа, а не готовый текст сообщения" in text
++        for forced in ("Форма отчёта:", "лёгкий Markdown допустим",
++                       "Таблицы и HTML запрещены"):
++            assert forced not in text
+ 
+ 
+ # ── A/F: сквозной handler — rich delivery + событие по второй оси ─────────
+diff --git a/tests/ui_prompt_inheritance_e2e.py b/tests/ui_prompt_inheritance_e2e.py
+new file mode 100644
+index 000000000..ca44fed2f
+--- /dev/null
++++ b/tests/ui_prompt_inheritance_e2e.py
+@@ -0,0 +1,469 @@
++# -*- coding: utf-8 -*-
++"""Rendered UI check for prompt-library inheritance (playwright, local stub API).
++
++Covers the actual checkout web/index.html + web/app.js:
++  * checkup prompt editor in chat scope shows «Действует собственная версия
++    чата» and the «Наследовать глобальную версию» button;
++  * clicking the button sends the canonical DELETE /api/config/chat/{key}
++    with expected_updated_at, removes the local override, updates the editor
++    text/source/status to «Наследуется глобальная версия»;
++  * the local version remains in history and can be restored from history,
++    making the chat override active again without touching global;
++  * global scope has no inherit button;
++  * desktop and mobile views have no horizontal overflow / console errors.
++
++Run:
++  /scratch/oc-abvenv312/bin/python tests/ui_prompt_inheritance_e2e.py \
++      --shots evidence/prompt-library-inheritance-checkup-01/rendered \
++      --json evidence/prompt-library-inheritance-checkup-01/rendered/render-ui.json \
++      --candidate <sha>
++"""
++from __future__ import annotations
++
++import argparse
++import copy
++import json
++import os
++import socket
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++REPO = os.path.dirname(HERE)
++sys.path.insert(0, REPO)
++sys.path.insert(0, os.path.join(REPO, "tests"))
++os.chdir(REPO)
++
++import ui_prompt_version_card_e2e as E  # noqa: E402
++from services.module_registry import registry_for_frontend  # noqa: E402
++
++MODULES_DTO = registry_for_frontend({})
++
++KEY = "prompts.checkup_system_prompt"
++CHAT_A = E.CHAT_A
++LOCAL_REV = "rev-002"
++LOCAL_TEXT = "ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ"
++GLOBAL_TEXT = "ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ"
++
++
++def _send(route, payload, status=200):
++    route.fulfill(status=status, content_type="application/json",
++                  body=json.dumps(payload, ensure_ascii=False))
++
++
++def _base_versions(url, key):
++    data = E._versions_payload(url, key)
++    if E.STATE.get("inherited"):
++        data = copy.deepcopy(data)
++        data.update({
++            "effective_origin": "global",
++            "effective_origin_label": "глобальная версия",
++            "effective_content_hash": "globalhash0000",
++            "effective_revision_id": "rev-global",
++            "effective_status": "matched",
++            "effective_status_label":
++                "Действующий текст совпадает с сохранённой версией",
++            "active": None,
++        })
++        for row in data.get("revisions") or []:
++            if row.get("status") == "active":
++                row["status"] = "inactive"
++                row["status_label"] = "неактивная"
++        if E.STATE.get("inherit_event"):
++            ev = copy.deepcopy(E.STATE["inherit_event"])
++            data["activations"] = [ev] + list(data.get("activations") or [])
++    return data
++
++
++def _config_payload(url):
++    payload = copy.deepcopy(E.M._stub_for(url))
++    inherited = bool(E.STATE.get("inherited"))
++    for item in payload.get("items") or []:
++        if item.get("key") == KEY:
++            item["value"] = GLOBAL_TEXT if inherited else LOCAL_TEXT
++            item["effective_value"] = item["value"]
++            item["global_value"] = GLOBAL_TEXT
++            item["chat_source"] = "" if inherited else "chat"
++            item["source"] = "global" if inherited else "chat"
++    payload["updated_at"] = E.STATE.get("updated_at",
++                                        "2026-12-15T10:00:00+00:00")
++    payload["chat_id"] = CHAT_A
++    payload["modules"] = copy.deepcopy(MODULES_DTO)
++    return payload
++
++
++def make_handler(log):
++    base = E.make_api_handler()
++
++    def handler(route):
++        req = route.request
++        url = req.url
++        path = url.split("?")[0]
++        method = req.method
++        if path.endswith("/api/config/chat/" + KEY) and method == "DELETE":
++            log.append({"method": method, "path": path, "url": url,
++                        "chat": req.headers.get("x-chat-id")})
++            E.STATE["inherited"] = True
++            E.STATE["updated_at"] = "2026-12-15T10:05:00+00:00"
++            E.STATE["inherit_event"] = {
++                "activation_id": 500, "kind": "chat_inherit_reset",
++                "outcome": "recorded", "revision_id": LOCAL_REV,
++                "scope": "chat", "chat_id": CHAT_A, "release_id": "",
++                "actor": "77", "detail_code": "chat_override_removed",
++                "created_at": "2026-12-15T10:05:00+00:00",
++                "source": "restored",
++                "source_label": "переход к наследованию",
++                "status": "event", "status_label": "событие",
++                "actionable": True,
++                "reason_text": "Чат перешёл к наследованию глобальной версии; "
++                               "собственная версия чата сохранена в истории.",
++                "body_available": True,
++            }
++            return _send(route, {
++                "reset": KEY, "chat_id": CHAT_A,
++                "prompt_snapshot": {"key": KEY, "revision_id": LOCAL_REV},
++                "journal": "chat_inherit_reset", "inherits_global": True,
++                "updated_at": "2026-12-15T10:05:00+00:00",
++            })
++        if path.endswith("/api/prompts/" + KEY + "/activate") and method == "POST":
++            try:
++                body = json.loads(req.post_data or "{}")
++            except Exception:  # noqa: BLE001
++                body = {}
++            log.append({"method": method, "path": path, "body": body})
++            E.STATE["inherited"] = False
++            E.STATE["updated_at"] = "2026-12-15T10:10:00+00:00"
++            return _send(route, {
++                "applied": True, "revision_id": body.get("revision_id"),
++                "outcome": "applied", "reason_text": "",
++                "activation_kind": "manual_rollback",
++            })
++        if path.endswith("/versions"):
++            key = path.split("/api/prompts/", 1)[1][: -len("/versions")]
++            return _send(route, _base_versions(url, key))
++        if path.endswith("/api/config") and method == "GET":
++            return _send(route, _config_payload(url))
++        return base(route)
++    return handler
++
++
++def _snapshot(page, shots, name):
++    if not shots:
++        return
++    os.makedirs(shots, exist_ok=True)
++    page.screenshot(path=os.path.join(shots, name + ".png"),
++                    full_page=True)
++
++
++def run_view(browser, width, height, label, shots):
++    checks = []
++    errors = []
++    dialogs = []
++    log = []
++    E.STATE["inherited"] = False
++    E.STATE["inherit_event"] = None
++    E.STATE["updated_at"] = "2026-12-15T10:00:00+00:00"
++    E.STATE["revisions"] = E.build_revisions()
++    E.STATE["activations"] = E.build_activations()
++    E.STATE["active"] = LOCAL_REV
++
++    ctx = browser.new_context(viewport={"width": width, "height": height},
++                              is_mobile=width <= 430, has_touch=width <= 430)
++    ctx.route("**/api/**", make_handler(log))
++    ctx.route("**/static/vendor/telegram-web-app.js",
++              lambda route: route.fulfill(
++                  status=200, content_type="application/javascript",
++                  body=E.sdk_stub(height)))
++    ctx.add_init_script(
++        "try { localStorage.setItem('adminbot.active_chat_id', '%d'); }"
++        " catch (e) {}" % CHAT_A)
++    page = ctx.new_page()
++    page.set_default_timeout(20000)
++    page.on("dialog", lambda d: (dialogs.append(d.message or ""), d.accept()))
++    page.on("console", lambda m: errors.append(m.text)
++            if m.type == "error" and "favicon" not in m.text.lower()
++            and "Failed to load resource" not in m.text else None)
++    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
++
++    def check(cond, msg):
++        checks.append({"ok": bool(cond), "msg": msg})
++        if not cond:
++            errors.append(msg)
++
++    try:
++        page.goto(E.BASE + "/#/", wait_until="load")
++        page.wait_for_selector("header.header-sticky", state="visible")
++        page.wait_for_timeout(700)
++        target = page.evaluate(r"""
++            () => {
++              const vm = window.__adminbotVm;
++              const mods = vm.modules || [];
++              const m = mods.find((x) => x.id === 'mod_checkup');
++              if (!m) return {err: 'no module', mods: mods.slice(0,10).map(x=>x.id)};
++              const items = vm.workspacePromptItems(m);
++              const it = items.find((x) => x.key === 'prompts.checkup_system_prompt')
++                || items[0];
++              if (!it) return {err: 'no prompt', items: items.length, cfg: vm.configItems.length};
++              const slug = vm.routeSlugOf(m);
++              const route = '#/ai/prompts/' + slug
++                + (it.stage ? '/' + it.stage : '')
++                + '/' + encodeURIComponent(it.key);
++              vm.navigateTo(route);
++              return {key: it.key, route: route, slug: slug};
++            }
++        """)
++        check(target and target.get("key") == KEY,
++              "checkup prompt editor route opened: %r" % (target,))
++        page.wait_for_selector("[data-prompt-editor]", state="visible")
++        page.wait_for_function(
++            "() => ((document.querySelector('[data-pv-state]') || {})"
++            ".textContent || '').indexOf('Действует собственная версия чата')"
++            " >= 0", timeout=15000)
++        local = page.evaluate(r"""
++            () => {
++              const ed = document.querySelector('[data-prompt-editor]');
++              const btn = ed.querySelector('[data-pv-inherit-global]');
++              const ta = ed.querySelector('textarea');
++              return {
++                state: ((ed.querySelector('[data-pv-state]') || {})
++                  .textContent || '').trim(),
++                inherit: btn ? (btn.textContent || '').replace(/\s+/g,' ').trim() : '',
++                enabled: !!(btn && !btn.disabled),
++                btnH: btn ? Math.round(btn.getBoundingClientRect().height) : 0,
++                text: ta ? ta.value : '',
++                hscroll: document.documentElement.scrollWidth - window.innerWidth,
++              };
++            }
++        """)
++        check("Действует собственная версия чата" in local["state"],
++              "chat override status shown: %r" % (local["state"],))
++        check("Наследовать глобальную версию" in local["inherit"],
++              "inherit button label shown: %r" % (local["inherit"],))
++        check(local["enabled"], "inherit button is enabled for local override")
++        check(LOCAL_TEXT in (local["text"] or ""),
++              "local version text shown in editor: %r" % (local["text"][:80],))
++        if label == "mobile":
++            check(local["btnH"] >= 43,
++                  "inherit button touch target >=44px on mobile: %s"
++                  % local["btnH"])
++        check(local["hscroll"] <= 1,
++              "no horizontal overflow before inherit (%s): %s"
++              % (label, local["hscroll"]))
++        _snapshot(page, shots, "inherit_local_%s" % label)
++
++        # Dirty draft: confirmation must warn that the unsaved text will be
++        # replaced, and after confirmation the editor shows the global text.
++        page.evaluate(r"""
++            () => {
++              const ta = document.querySelector('[data-prompt-editor] textarea');
++              ta.value = ta.value + '\nНЕСОХРАНЁННЫЙ ЧЕРНОВИК';
++              ta.dispatchEvent(new Event('input', {bubbles: true}));
++            }
++        """)
++        page.wait_for_timeout(300)
++        dialogs.clear()
++        page.click("[data-pv-inherit-global]")
++        page.wait_for_function(
++            "() => ((document.querySelector('[data-pv-state]') || {})"
++            ".textContent || '').indexOf('Наследуется глобальная версия')"
++            " >= 0", timeout=15000)
++        page.wait_for_timeout(500)
++        inherited = page.evaluate(r"""
++            () => {
++              const ed = document.querySelector('[data-prompt-editor]');
++              const ta = ed.querySelector('textarea');
++              return {
++                state: ((ed.querySelector('[data-pv-state]') || {})
++                  .textContent || '').trim(),
++                inheritBtn: !!ed.querySelector('[data-pv-inherit-global]'),
++                text: ta ? ta.value : '',
++                hscroll: document.documentElement.scrollWidth - window.innerWidth,
++              };
++            }
++        """)
++        dels = [x for x in log if x.get("method") == "DELETE"]
++        check(len(dels) == 1, "one canonical DELETE inherit request: %r" % (dels,))
++        check(dels and dels[0].get("chat") == str(CHAT_A),
++              "DELETE explicitly scoped to selected chat: %r" % (dels,))
++        check(dels and "expected_updated_at=" in (dels[0].get("url") or ""),
++              "DELETE carries optimistic token: %r" % (dels,))
++        check("Наследуется глобальная версия" in inherited["state"],
++              "inherited status shown: %r" % (inherited["state"],))
++        check(not inherited["inheritBtn"], "inherit button hidden after inherit")
++        check(GLOBAL_TEXT in (inherited["text"] or ""),
++              "editor text switched to global prompt: %r"
++              % ((inherited["text"] or "")[:80],))
++        check(inherited["hscroll"] <= 1,
++              "no horizontal overflow (%s): %s" % (label, inherited["hscroll"]))
++        check(any("Несохранённые изменения" in d for d in dialogs),
++              "dirty draft warning shown before inherit: %r" % (dialogs,))
++        check("НЕСОХРАНЁННЫЙ ЧЕРНОВИК" not in (inherited["text"] or ""),
++              "unsaved draft replaced by inherited global text")
++        _snapshot(page, shots, "inherit_inherited_%s" % label)
++
++        # Reopen the same editor via its route: inherited state persists
++        # from the API, not from local component state.
++        page.goto(E.BASE + "/" + target["route"], wait_until="load")
++        page.wait_for_selector("header.header-sticky", state="visible")
++        page.wait_for_selector("[data-prompt-editor]", state="visible")
++        page.wait_for_function(
++            "() => ((document.querySelector('[data-pv-state]') || {})"
++            ".textContent || '').indexOf('Наследуется глобальная версия')"
++            " >= 0", timeout=15000)
++        page.wait_for_timeout(400)
++        reloaded = page.evaluate(r"""
++            () => {
++              const ed = document.querySelector('[data-prompt-editor]');
++              const ta = ed ? ed.querySelector('textarea') : null;
++              return {
++                state: ((ed && ed.querySelector('[data-pv-state]') || {})
++                  .textContent || '').trim(),
++                inheritBtn: !!(ed && ed.querySelector('[data-pv-inherit-global]')),
++                text: ta ? ta.value : '',
++              };
++            }
++        """)
++        check("Наследуется глобальная версия" in reloaded["state"],
++              "inherited status persists after editor reload: %r"
++              % (reloaded,))
++        check(not reloaded["inheritBtn"],
++              "inherit button hidden after editor reload")
++        check(GLOBAL_TEXT in (reloaded["text"] or ""),
++              "global text persists after editor reload: %r"
++              % ((reloaded["text"] or "")[:80],))
++
++        # History: local version remains, inheritance event is visible.
++        page.click("[data-prompt-history-toggle]")
++        page.wait_for_selector("[data-pv-panel]", state="visible")
++        page.wait_for_timeout(500)
++        hist = page.evaluate(r"""
++            () => {
++              const p = document.querySelector('[data-pv-panel]');
++              const rows = Array.from(p.querySelectorAll('[data-pv-row]'));
++              const local = p.querySelector(
++                '[data-prompt-history-revision="rev-002"]');
++              const toggle = p.querySelector('[data-pv-events-toggle]');
++              return {
++                rows: rows.length,
++                hasLocal: !!local,
++                localText: local ? (local.textContent || '').replace(/\s+/g,' ').trim() : '',
++                hasEventToggle: !!toggle,
++              };
++            }
++        """)
++        check(hist["hasLocal"], "local version retained in history: %r" % (hist,))
++        check(hist["hasEventToggle"], "history actions toggle shown")
++        if hist["hasEventToggle"]:
++            page.click("[data-pv-events-toggle]")
++            page.wait_for_selector("[data-pv-events]", state="visible")
++            page.wait_for_timeout(300)
++            evtxt = page.evaluate(
++                "() => ((document.querySelector('[data-pv-events]') || {})"
++                ".textContent || '').replace(/\\s+/g, ' ').trim()")
++            check("переход к наследованию" in evtxt,
++                  "inherit event visible in history actions: %r"
++                  % (evtxt[:200],))
++        _snapshot(page, shots, "inherit_history_%s" % label)
++
++        # Restore previous local version from history.
++        page.click('[data-prompt-history-revision="rev-002"]')
++        page.wait_for_selector("[data-pv-detail]", state="visible")
++        page.wait_for_selector("[data-pv-row-activate]", state="visible")
++        page.click("[data-pv-row-activate]")
++        page.wait_for_function(
++            "() => ((document.querySelector('[data-pv-state]') || {})"
++            ".textContent || '').indexOf('Действует собственная версия чата')"
++            " >= 0", timeout=15000)
++        page.wait_for_timeout(500)
++        restored = page.evaluate(r"""
++            () => {
++              const ed = document.querySelector('[data-prompt-editor]');
++              const ta = ed.querySelector('textarea');
++              const btn = ed.querySelector('[data-pv-inherit-global]');
++              return {
++                state: ((ed.querySelector('[data-pv-state]') || {})
++                  .textContent || '').trim(),
++                text: ta ? ta.value : '',
++                inheritBtn: !!btn,
++              };
++            }
++        """)
++        act = [x for x in log
++               if str(x.get("path", "")).endswith("/activate")]
++        check(len(act) == 1, "restore activation sent once: %r" % (act,))
++        check(act and (act[0].get("body") or {}).get("revision_id") == LOCAL_REV,
++              "restore activation targets local revision: %r" % (act,))
++        check("Действует собственная версия чата" in restored["state"],
++              "restored status shows local override: %r" % (restored["state"],))
++        check(LOCAL_TEXT in (restored["text"] or ""),
++              "restored local text in editor: %r"
++              % ((restored["text"] or "")[:80],))
++        check(restored["inheritBtn"], "inherit button visible again after restore")
++        _snapshot(page, shots, "inherit_restored_%s" % label)
++
++        # Global scope: no inherit button on the same editor.
++        page.evaluate("() => { const vm = window.__adminbotVm;"
++                      " if (vm && vm.setActiveChat) vm.setActiveChat(null); }")
++        page.wait_for_timeout(1000)
++        page.goto(E.BASE + "/#/ai/prompts", wait_until="load")
++        page.wait_for_timeout(700)
++        global_btn = page.evaluate(
++            "() => document.querySelectorAll('[data-pv-inherit-global]').length")
++        check(global_btn == 0,
++              "global scope/hub has no inherit button: %d" % global_btn)
++        check(hscroll(page) <= 1, "no horizontal overflow at end")
++        check(not errors, "no console/page errors: %r" % (errors[:5],))
++    finally:
++        ctx.close()
++    return {"label": label, "checks": checks, "errors": errors,
++            "dialogs": dialogs, "requests": log}
++
++
++def hscroll(page):
++    return page.evaluate(
++        "() => document.documentElement.scrollWidth - window.innerWidth")
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--shots", default="")
++    ap.add_argument("--json", default="")
++    ap.add_argument("--candidate", default="")
++    args = ap.parse_args()
++
++    sock = socket.socket()
++    sock.bind(("127.0.0.1", 0))
++    port = sock.getsockname()[1]
++    sock.close()
++    E.PORT = port
++    E.BASE = "http://127.0.0.1:%d" % port
++    httpd = E.serve_static(port, os.path.join(REPO, "web"))
++
++    from playwright.sync_api import sync_playwright
++
++    results = []
++    with sync_playwright() as p:
++        browser = p.chromium.launch()
++        for width, height, label in ((1440, 900, "desktop"),
++                                     (390, 844, "mobile")):
++            results.append(run_view(browser, width, height, label, args.shots))
++        browser.close()
++    httpd.shutdown()
++
++    failures = [c["msg"] for r in results for c in r["checks"] if not c["ok"]]
++    out = {"candidate": args.candidate, "viewport_results": results,
++           "checks": sum(len(r["checks"]) for r in results),
++           "failures": failures}
++    if args.json:
++        os.makedirs(os.path.dirname(args.json) or ".", exist_ok=True)
++        with open(args.json, "w", encoding="utf-8") as fh:
++            json.dump(out, fh, ensure_ascii=False, indent=2)
++    print("CHECKS=%d FAILURES=%d" % (out["checks"], len(failures)))
++    for f in failures:
++        print("FAIL:", f)
++    if failures:
++        sys.exit(1)
++    print("UI-PROMPT-INHERITANCE-OK")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/ui_prompt_version_card_e2e.py b/tests/ui_prompt_version_card_e2e.py
+index 336db6357..fa7b1bd42 100644
+--- a/tests/ui_prompt_version_card_e2e.py
++++ b/tests/ui_prompt_version_card_e2e.py
+@@ -72,6 +72,9 @@ except Exception:  # noqa: BLE001
+     pass
+ 
+ import ui_round1025_matrix as M  # noqa: E402  (существующий /api-стаб)
++from services.module_registry import registry_for_frontend  # noqa: E402
++
++_MODULES_DTO = registry_for_frontend({})
+ 
+ PORT = 8875
+ BASE = "http://127.0.0.1:%d" % PORT
+@@ -572,7 +575,10 @@ def make_api_handler():
+                 {"path": path, "chat": req.headers.get("x-chat-id")})
+             return send(_time_state())
+         if path.endswith("/api/config"):
+-            payload = M._stub_for(url)
++            payload = dict(M._stub_for(url))
++            # DTO реестра модулей — существующий контракт GET /api/config;
++            # без него app.js не строит карточки модулей/библиотеки промптов.
++            payload["modules"] = _MODULES_DTO
+             if req.method == "POST":
+                 STATE["posts"].append({"method": "POST", "path": path,
+                                        "body": body})
+@@ -1094,7 +1100,7 @@ def run_editor(label, page, shots, width):
+     """)
+     check(card and card["cards"] == 1, label,
+           "карточка версий не одна в редакторе: %r" % (card,))
+-    check("Действует в этом чате" in (card["state"] or ""), label,
++    check("Действует собственная версия чата" in (card["state"] or ""), label,
+           "состояние не человеческое: %r" % (card["state"],))
+     check(card["hasRaw"] is False, label,
+           "в карточке остались сырые act:/fac:/sha")
+diff --git a/web/api/routes.py b/web/api/routes.py
+index 77bef3872..a0246ba08 100644
+--- a/web/api/routes.py
++++ b/web/api/routes.py
+@@ -3416,6 +3416,7 @@ async def delete_chat_param(
+     request: Request,
+     user: Annotated[WebAppUser, Depends(get_tma_user)],
+     x_chat_id: Annotated[str | None, Header()] = None,
++    expected_updated_at: Annotated[str | None, Query()] = None,
+ ):
+     """Раунд 10 (F-7 §6): сброс override чата на глобальный
+     (jsonb_remove('overrides', key)); 404 — override отсутствует;
+@@ -3449,10 +3450,13 @@ async def delete_chat_param(
+             status_code=422,
+             detail=f"{key}: значение задаётся в соответствующем разделе "
+                    "Mini App, а не вручную")
++    spec_block = _prompt_block_for_key(key)
++    if spec_block is not None:
++        # Ресурс текста промпта — тот же edit-гейт, что у активации/записи.
++        await _prompt_require_edit(request, user, spec_block, chat_id)
+     if key not in overrides:
+         raise HTTPException(status_code=404,
+                             detail=f"нет override: {key}")
+-    spec_block = _prompt_block_for_key(key)
+     if spec_block is not None:
+         # §3.4: снятие чатового override промпта = журнальная операция
+         # (снимок последнего текста + событие chat_inherit_reset + удаление
+@@ -3460,7 +3464,16 @@ async def delete_chat_param(
+         try:
+             result = await _remove_prompt_override(
+                 cache, spec_block, chat_id=chat_id, actor=user.id,
+-                pg=cache.pg)
++                pg=cache.pg, expected_updated_at=expected_updated_at)
++        except chat_params.ChatParamsConflict as exc:
++            raise HTTPException(
++                status_code=409,
++                detail={"code": "conflict",
++                        "message": "переопределение чата изменено в другом "
++                                   "окне — обновите данные",
++                        "current_updated_at": exc.current_updated_at,
++                        "conflicting": [{"key": key}],
++                        "applied": []})
+         except prompt_policy.JournalUnavailable as exc:
+             logger.warning("[api] журнал промптов недоступен — override не "
+                            "снят | key=%s | reason=%s", key, exc)
+@@ -3477,7 +3490,9 @@ async def delete_chat_param(
+                 "prompt_snapshot": {
+                     "key": key,
+                     "revision_id": result.get("revision_id", "")},
+-                "journal": "chat_inherit_reset"}
++                "journal": "chat_inherit_reset",
++                "inherits_global": True,
++                "updated_at": result.get("updated_at")}
+     overrides.pop(key, None)
+     # D-3 (ревью Батча C): merge `meta`, НЕ затираем чужой meta (например,
+     # `chat_settings_seed_version`) — иначе сид переприменит политику на рестарте.
+@@ -6800,6 +6815,7 @@ prompt_policy.set_permission_checker(_prompt_perm_hook)
+ class PromptActivateRequest(BaseModel):
+     """Тело POST /api/prompts/{key}/activate: выбор СОХРАНЁННОЙ версии."""
+     revision_id: str
++    expected_updated_at: str | None = None
+ 
+ 
+ class PromptBaselineRequest(BaseModel):
+@@ -7066,12 +7082,14 @@ async def _write_prompt_items(cache: ConfigCache, items, *, scope: str,
+ 
+ async def _remove_prompt_override(cache: ConfigCache, spec_block, *,
+                                   chat_id: int, actor, pg=None,
+-                                  reason: str = "chat_override_removed"
++                                  reason: str = "chat_override_removed",
++                                  expected_updated_at: str | None = None
+                                   ) -> dict:
+     """Снять чатовый override промпта журнальным путём (§3.6)."""
+     return await prompt_policy.remove_prompt_override(
+         spec_block.block_id, chat_id=chat_id, actor=actor, cache=cache,
+-        store=_prompt_journal(cache), pg=pg, reason=reason)
++        store=_prompt_journal(cache), pg=pg, reason=reason,
++        expected_updated_at=expected_updated_at)
+ 
+ 
+ async def _prompt_require_revision_view(request: Request, user: WebAppUser,
+@@ -7357,7 +7375,18 @@ async def post_prompt_activate(
+         result = await prompt_policy.activate_revision(
+             spec.block_id, payload.revision_id,
+             scope=_prompt_scope_of(chat_id), chat_id=chat_id,
+-            actor=str(user.id), cache=cache, store=store)
++            actor=str(user.id), cache=cache, store=store,
++            expected_updated_at=(payload.expected_updated_at
++                                 if chat_id is not None else None))
++    except chat_params.ChatParamsConflict as exc:
++        raise HTTPException(
++            status_code=409,
++            detail={"code": "conflict",
++                    "message": "переопределение чата изменено в другом "
++                               "окне — обновите данные",
++                    "current_updated_at": exc.current_updated_at,
++                    "conflicting": [{"key": spec.pg_key}],
++                    "applied": []})
+     except prompt_policy.PromptPermissionError:
+         raise HTTPException(status_code=403, detail="permission denied")
+     except prompt_policy.PromptJournalError:
+diff --git a/web/app.js b/web/app.js
+index c60060f41..94648a105 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -31352,10 +31352,11 @@
+       },
+       // После Применить/Назначить/Восстановить карточка обязана показать
+       // ФАКТИЧЕСКОЕ состояние сервера: перечитываем конфигурацию.
+-      afterPromptVersionChange: function () {
++      afterPromptVersionChange: function (opts) {
+         this.promptVersionReload = (this.promptVersionReload || 0) + 1;
+         if (typeof this.loadConfig !== 'function') return;
+-        if (this.workspacePromptDirty
++        var force = !!(opts && opts.force);
++        if (!force && this.workspacePromptDirty
+             && typeof window !== 'undefined'
+             && typeof window.confirm === 'function'
+             && !window.confirm('Действующий текст промпта изменён на сервере. '
+@@ -57653,6 +57654,13 @@
+         return b.baseline;
+       },
+       hasBaseline: function () { return !!this.baseline; },
++      // Кнопка «Наследовать глобальную версию» — только у чата с действующим
++      // локальным переопределением; в глобальной области её нет.
++      chatOverrideActive: function () {
++        if (!this.isChatScope || !this.data) return false;
++        if (this.data.manageable === false) return false;
++        return String(this.data.effective_origin || '') === 'chat_override';
++      },
+       // Одна человеческая фраза о состоянии (§2.1 ТЗ / PVR-FC-CORRECTIVE-01
+       // PVR-01.x). Источник — ТОЛЬКО плоский контракт effective_* того же
+       // резолвера, что собирает LLM-payload (handoff PVR-01.7): журнал
+@@ -57686,12 +57694,15 @@
+         }
+         var origin = String(this.data.effective_origin || 'unknown');
+         if (origin === 'chat_override') {
+-          return { kind: 'chat', text: 'Действует в этом чате',
+-                   detail: 'локальная версия' };
++          return { kind: 'chat', text: 'Действует собственная версия чата',
++                   detail: '' };
+         }
+         if (origin === 'global') {
+-          return { kind: 'global', text: 'Действует глобальная версия',
+-                   detail: this.isChatScope ? 'наследуется чатом' : '' };
++          return { kind: 'global',
++                   text: this.isChatScope
++                     ? 'Наследуется глобальная версия'
++                     : 'Действует глобальная версия',
++                   detail: '' };
+         }
+         if (origin === 'code') {
+           return { kind: 'factory', text: 'Исходный из кода', detail: '' };
+@@ -57899,9 +57910,12 @@
+       },
+     },
+     watch: {
+-      promptKey: function () { this.resetPanel(); this.primeState(); },
++      promptKey: function () {
++        this.resetPanel(); this.hist.busyRev = ''; this.primeState();
++      },
+       chatIdNum: function () {
+         this.resetPanel();
++        this.hist.busyRev = '';        // действие прежней области не блокирует
+         this.primeState();
+         this.ensureChatTz(true);       // новая область — другой пояс чата
+       },
+@@ -58590,9 +58604,14 @@
+         h.busyRev = entry.revision_id;
+         h.result = null;
+         try {
++          var activateBody = { revision_id: entry.revision_id };
++          if (this.isChatScope && this.root
++              && this.root.configChatUpdatedAt) {
++            activateBody.expected_updated_at = this.root.configChatUpdatedAt;
++          }
+           var data = await this._post(
+             '/api/prompts/' + encodeURIComponent(this.promptKey) + '/activate',
+-            { revision_id: entry.revision_id });
++            activateBody);
+           if (!data || (data.applied !== true && data.outcome !== 'skipped_same')) {
+             var why = (data && (data.reason_text || data.reason)) || 'отказ сервера';
+             h.result = { ok: false, text: String(why) + ' Активная версия не изменилась.' };
+@@ -58776,6 +58795,79 @@
+           h.busyRev = '';
+         }
+       },
++      inheritGlobal: async function () {
++        var h = this.hist;
++        if (!this.chatOverrideActive || !this.canEdit
++            || h.busyRev || this.busy) return;
++        var promptKey = this.promptKey;
++        var chatId = this.chatIdNum;
++        var cacheKey = this._cacheKey();
++        var msg = 'Наследовать глобальную версию? Собственная версия чата '
++          + 'сохранится в истории, локальное переопределение чата будет '
++          + 'снято. Глобальный промпт не изменится.';
++        if (this.dirty) {
++          msg += ' Несохранённые изменения в поле будут заменены действующим '
++            + 'глобальным текстом.';
++        }
++        if (typeof window !== 'undefined'
++            && typeof window.confirm === 'function'
++            && !window.confirm(msg)) {
++          h.result = { ok: false, text: 'Наследование отменено. '
++            + 'Переопределение чата не изменилось.' };
++          return;
++        }
++        var root = this.root || {};
++        if (typeof root.api !== 'function') return;
++        var url = '/api/config/chat/' + encodeURIComponent(promptKey);
++        var token = root.configChatUpdatedAt;
++        if (token) {
++          url += '?expected_updated_at=' + encodeURIComponent(token);
++        }
++        h.busyRev = 'inherit';
++        h.result = null;
++        try {
++          var data = await root.api(url, {
++            method: 'DELETE',
++            global: false,
++            chatId: chatId,
++            silent403: true,
++          });
++          if (this._cacheKey() !== cacheKey) return;
++          if (!data || data.reset !== promptKey) {
++            h.result = { ok: false,
++              text: 'Сервер не подтвердил переход к наследованию. '
++                + 'Переопределение чата не изменилось.' };
++            return;
++          }
++          if (data.updated_at && root) {
++            root.configChatUpdatedAt = data.updated_at;
++          }
++          await this.loadHistory(true);
++          if (this._cacheKey() !== cacheKey) return;
++          h.result = { ok: true,
++            text: 'Сервер подтвердил: чат наследует глобальную версию. '
++              + 'Собственная версия сохранена в истории.' };
++          this.$emit('refresh', { force: true, reason: 'inherit' });
++        } catch (err) {
++          if (this._cacheKey() !== cacheKey) return;
++          if (err && err.status === 404) {
++            await this.loadHistory(true);
++            if (this._cacheKey() !== cacheKey) return;
++            h.result = { ok: false,
++              text: 'Переопределение уже отсутствует — чат наследует '
++                + 'глобальную версию.' };
++            this.$emit('refresh', { force: false, reason: 'inherit_absent' });
++            return;
++          }
++          h.result = { ok: false,
++            text: this.errText(err) + ' Переопределение чата не изменилось.' };
++          if (err && err.status === 409) {
++            this.$emit('refresh', { force: false, reason: 'conflict' });
++          }
++        } finally {
++          if (this._cacheKey() === cacheKey) h.busyRev = '';
++        }
++      },
+       draftChanged: function (event) {
+         this.$emit('update:modelValue', event.target.value);
+       },
+diff --git a/web/index.html b/web/index.html
+index 3a5059df7..5957db881 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -3568,7 +3568,7 @@
+                           data-meme-prompt-joke
+                           @save="saveMemeSettings()"
+                           @discard="memePromptRevertDraft('prompt_joke')"
+-                          @refresh="afterPromptVersionChange()"></prompt-version-card>
++                          @refresh="afterPromptVersionChange"></prompt-version-card>
+                         <div v-if="memeFieldError('prompt_joke')" class="meme-field-error"
+                              data-meme-prompt-error-joke>{{ memeFieldError('prompt_joke') }}</div>
+                         <div class="flex items-center gap-2 flex-wrap">
+@@ -3603,7 +3603,7 @@
+                           data-meme-prompt-image
+                           @save="saveMemeSettings()"
+                           @discard="memePromptRevertDraft('prompt_image')"
+-                          @refresh="afterPromptVersionChange()"></prompt-version-card>
++                          @refresh="afterPromptVersionChange"></prompt-version-card>
+                         <div class="text-[10px] text-gray-600" data-meme-template-state
+                              :data-meme-joke-mode="memeJokeModeKey">
+                           {{ memeJokeModeSummary }}
+@@ -5842,7 +5842,7 @@
+                     @update:model-value="workspacePromptFocus.value = $event"
+                     @save="saveConfigItem(workspacePromptFocus)"
+                     @discard="discardPromptDraft()"
+-                    @refresh="afterPromptVersionChange()"></prompt-version-card>
++                    @refresh="afterPromptVersionChange"></prompt-version-card>
+                   <!-- Технические данные объекта правки: свёрнуто по
+                        умолчанию — в основной карточке их нет. -->
+                   <details class="prompt-editor-meta" data-prompt-editor-meta
+@@ -7035,7 +7035,7 @@
+                                 :chat-title="activeChatTitleLabel"
+                                 :can-edit="canEditConfig(item.key)"
+                                 :reload-token="promptVersionReload"
+-                                @refresh="afterPromptVersionChange()"></prompt-version-card>
++                                @refresh="afterPromptVersionChange"></prompt-version-card>
+                               <!-- F4 (ASAP 8 §4.3, C7): server-compiled
+                                    preview «Стиль обложки» — тот же POST
+                                    /api/cover/preview-compile (mode
+@@ -7175,7 +7175,7 @@
+                                   :chat-title="activeChatTitleLabel"
+                                   :can-edit="canEditConfig(item.key)"
+                                   :reload-token="promptVersionReload"
+-                                  @refresh="afterPromptVersionChange()"></prompt-version-card>
++                                  @refresh="afterPromptVersionChange"></prompt-version-card>
+                               </div>
+                             </div>
+                           </details>
+@@ -14718,7 +14718,7 @@
+                   :chat-title="activeChatTitle || 'этот чат'"
+                   :can-edit="!!speechCore.can_edit"
+                   :reload-token="promptVersionReload"
+-                  @refresh="afterSpeechPromptVersionChange()"></prompt-version-card>
++                  @refresh="afterSpeechPromptVersionChange"></prompt-version-card>
+               </div>
+             </div>
+             <div v-else-if="speechSectionLoading" class="card speech-pad"
+@@ -16593,7 +16593,7 @@
+                         :notice-ok="speechBlockNoticeOk"
+                         @save="saveSpeechBlock()"
+                         @discard="speechBlockRevertDraft()"
+-                        @refresh="afterPromptVersionChange()"></prompt-version-card>
++                        @refresh="afterPromptVersionChange"></prompt-version-card>
+                     </div>
+                     <div class="speech-actions">
+                       <button type="button" class="btn-ghost text-sm" @click="speechBlockDiff = !speechBlockDiff">
+@@ -23792,6 +23792,16 @@
+              :class="noticeOk ? 'text-emerald-300' : 'text-amber-300'"
+              role="status" aria-live="polite">{{ notice }}</div>
+         <div class="pv-foot">
++          <button v-if="chatOverrideActive" type="button"
++                  class="btn-ghost text-xs" data-pv-inherit-global
++                  :disabled="busy || hist.busyRev !== '' || !canEdit"
++                  :title="canEdit
++                    ? 'Снять локальное переопределение чата; собственная версия сохранится в истории'
++                    : 'Нет права изменить промпт чата'"
++                  @click="inheritGlobal()">
++            {{ hist.busyRev === 'inherit'
++               ? 'Наследование…' : 'Наследовать глобальную версию' }}
++          </button>
+           <button type="button" class="btn-ghost text-xs" data-pv-discard
+                   :disabled="busy || !dirty"
+                   @click="emitDiscard()">Отменить несохранённое</button>
