@@ -1,0 +1,22 @@
+{
+  "active_l1_prompt_sha12": "5c9dee8a084a",
+  "previous_active_snapshot": "PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01",
+  "previous_active_snapshot_sha12": "36cac3d82b6c",
+  "active_label": "l1-planner-residual-limits-01",
+  "active_seal": [
+    "l1-planner-residual-limits-01",
+    "5c9dee8a084a"
+  ],
+  "factory_set_sha12": "1ade908a92cc",
+  "observer_prompt_sha12": "3e4cb0c53d09",
+  "observer_label": "initiative-observer-goal-no-cap",
+  "active_cap_wording_counts": {
+    "максимум 200": 0,
+    "короткая цель": 0,
+    "одной короткой фразой": 0,
+    "короткими понятиями": 0,
+    "observer до 200 символов": 0
+  },
+  "frozen_history_note": "Frozen PREV_* snapshots (including lines 789/855 in chat_prompts.py) and historical fixture tests/fixtures/soul1/direct-runtime-assembly-asap2.txt remain byte-identical for migration/rollback; runtime active prompt is transformed at the end of chat_prompts.py; P4 golden test patches historical snapshot with active canon and passes.",
+  "prompt_audit_counts": "398 files / 96 candidates / 94 code_source / 2 allowlist / 0 outside"
+}
