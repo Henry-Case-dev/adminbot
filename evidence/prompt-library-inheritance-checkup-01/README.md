@@ -1,106 +1,116 @@
 # PROMPT-LIBRARY-INHERITANCE-CHECKUP-01 — Builder handoff
 
-Candidate: `539dca5aba913ccdf72159dd764bb9cc96d2ea99`
+Candidate: `23bfdfccfc0fed478d4ca7fde7fb059ec2981d68` (follow-up F-1/F-2)
+Initial candidate: `539dca5aba913ccdf72159dd764bb9cc96d2ea99` (evidence `6674162e5`)
 Base: `a763df868eec9debe2c34aefe7c921d3be7d0616`
 Branch: `feat/prompt-inheritance-checkup-2026-12-15`
 
-## Outcome
+## Follow-up fixes (non-author visual recheck F-1 / F-2)
 
-Prompt library per-chat inheritance is implemented on the existing library,
-existing version journal and existing canonical endpoints:
+- **F-1 (blocking) — stale version card after saving own version.** Root
+  cause: `persistItems`/`saveConfigItem` reloaded `/api/config`, but no path
+  bumped the existing `promptVersionReload` token, and `prompt-version-card`
+  only re-reads `/api/prompts/{key}/versions` on `promptKey`, `chatIdNum` or
+  `reloadToken` change. Fixed centrally in `persistItems` after successful
+  saves containing a prompt key (covers library editor, module cards and
+  creating own version from inherited chat), plus legacy `saveConfigItem`,
+  generic `resetChatOverride`, and speech save/factory-reset/chat-reset
+  paths that update `character.core`/speech prompts. After own-version save,
+  status, source label, displayed text, dirty indicator, history reload and
+  inherit button update immediately without page reload/reopen.
+- **F-2 (non-blocking) — conflict error only in closed history panel.**
+  Root cause: action feedback lived only in `hist.result`, rendered inside the
+  teleported history panel. Added visible inline alert (`role="alert"`) in the
+  active card/editor when the history panel is closed; for card variant it is
+  placed next to the footer actions so it is in viewport on mobile. 409 text
+  is explicit and actionable: «Конфликт: переопределение чата изменено в
+  другом окне. Данные обновлены; проверьте черновик и повторите —
+  переопределение чата не изменилось.».
+- Conflict/404 refresh now uses `afterPromptVersionChange({preserveDraft:true})`:
+  reloads server config/token and version history without a draft-replacing
+  confirm dialog, restores the unsaved workspace prompt draft after reload,
+  keeps `configSnapshot` server-based so dirty remains true, and guards
+  against applying a stale draft after chat/scope switch (`scopeEpoch`).
+  No partial write; server override preserved; dismiss/discard work.
 
-- Chat with a local override shows «Действует собственная версия чата» and
+## Initial outcome (preserved)
+
+- Chat with local override shows «Действует собственная версия чата» and
   «Наследовать глобальную версию»; inheriting chat shows «Наследуется
   глобальная версия». Global scope never shows the inherit button.
-- The button saves the current local version as/reuses an existing
-  chat-scope revision, records `chat_inherit_reset` in the same journal, and
-  removes the local override through `DELETE /api/config/chat/{key}`.
-  The global value is not copied into chat config; the chat senses global
-  changes afterwards through normal resolution (including cache invalidation).
-- Local history is preserved. History labels distinguish «переход к
-  наследованию», «восстановлена сохранённая версия» and save/apply events.
-  Restoring a historical local version activates it as a chat override only
-  and never writes global.
-- The inherit action respects a dirty draft (explicit warning in the
-  confirmation), uses the existing `updated_at` optimistic token, returns a
-  conflict without a partial write, ignores a late response after switching
-  chats, and refreshes editor text/source/status after success.
-- Same mechanism applies to every supported chat prompt key (verified on all
-  visible `prompts.*` per-chat registry entries, including select-valued keys).
-- Checkup contour (`saved prompt → chat/global resolution → context → tool
-  investigation → final message`) keeps existing diagnostic tools, depth,
-  server permission/sensitive-data filtering and model-authored final text.
-  Only the hidden diagnostic addendum was aligned: the forced technical-report
-  format line was removed and final form/tone/length now defer to the active
-  prompt; tool data is explicitly analysis material, not outgoing text. The
-  default checkup prompt, previous prompt editions and migrations were not
-  modified, and no linguistic postprocessing, anglicism dictionary, term
-  substitution, artificial research limit or joke table was added.
+- Inherit saves/reuses local chat revision through the existing journal,
+  records `chat_inherit_reset`, removes the override through canonical
+  `DELETE /api/config/chat/{key}` with optimistic token/ACL/409 handling,
+  preserves local history, and switches to true global inheritance (later
+  global edits reach inheriting chats; no text copying).
+- Restoring a historical local version activates it as a chat override only;
+  global bytes remain unchanged. History labels distinguish «переход к
+  наследованию», «восстановлена сохранённая версия», saves/applies.
+- Mechanism covers all supported chat prompt keys. Checkup contour retains
+  saved prompt resolution → chat/global precedence → context → tool
+  investigation → model-authored final answer; only the hidden addendum was
+  aligned to defer final form to the active prompt. Owner prompt bytes,
+  defaults and migrations unchanged; no linguistic postprocessor/anglicism
+  dictionary/term substitution/joke table/artificial research limit added.
 
-## Actual checks (all on candidate 539dca5ab)
+## Actual checks (all on candidate 23bfdfccf)
 
-- `tests-focused-green.log`: **605 passed, 1 skipped** (2 warnings,
-  63.01s). Includes new `tests/test_prompt_library_inheritance_01.py` (8
-  behavioral tests), prompt versioning/history/ACL/audit/migration suites,
-  checkup service/prompts/handlers/tool-loop suites, diagnostic policy and
-  source-reader egress suites, plus the JS unit wrapper.
-- `js-tests.log`: `PVR-S4-CARD-OK`, `PVR-UI-STATE-OK` (card/inherit,
-  dirty/cancel/confirm, token/CAS, 409, stale-chat race, status strings).
+- `tests-focused-green.log`: **620 passed, 1 skipped** (2 warnings, 54.89s)
+  including new `tests/test_prompt_library_inheritance_01.py`, prompt
+  versioning/history/ACL/audit/migration suites, checkup service/prompts/
+  handlers/tool-loop suites, diagnostic policy/source egress and JS unit
+  wrapper.
+- `js-tests.log`: `node --check web/app.js`, `compileall` OK; JS tests
+  `PVR-S4-CARD-OK`, `PVR-UI-STATE-OK`, `SPEECH-CORE-SCOPE-CTX-OK`,
+  `MEME-UI-FIELDS-OK`, `EVOL-W4-UI-OK`, `INITIATIVE-UI-OK`. New
+  `promptReloadTest` covers token bump on successful prompt save only (not
+  non-prompt/failed), preserveDraft reload without confirm and draft retention.
 - `rendered/render-ui.log` + `rendered/render-ui.json`: rendered Playwright
-  check of the real `web/index.html` + `web/app.js` with local stub API,
-  desktop 1440×900 and mobile 390×844: **59 checks, 0 failures**
-  (`UI-PROMPT-INHERITANCE-OK`). Covers local status/button, unsaved-draft
-  warning, canonical DELETE scoped to chat with token, inherited
-  status/text/button removal, reopen via route, history preservation and
-  restore, global scope without inherit button, no horizontal overflow and
-  no console/page errors. Mobile inherit button touch height ≥43.5px passed.
+  check of real `web/index.html` + `web/app.js` with local stub API, desktop
+  1440×900 and mobile 390×844: **103 checks, 0 failures**
+  (`UI-PROMPT-INHERITANCE-OK`). Includes F-1 own-version save immediate
+  status/button/text/source/dirty update (no reload), F-2 409 with dirty
+  draft/history closed inline alert visible in viewport, server state/draft
+  preserved, no draft-replacing dialog, dismiss/discard; plus prior
+  inherit/history/restore/global/overflow/console checks.
 - `rendered/pvr-e2e.log` + `rendered/pvr-e2e.json`: existing version-card
   rendered matrix across 7 widths: **1220 checks, 0 failures** (`PVR-S4-OK`).
-- `rendered/*.png`: desktop/mobile screenshots of local override, inherited
-  state, history panel and restored local version.
-- `checkup-contour.md`: code contour and claims covered by programmatic
-  tests.
+- `rendered/*.png`: 12 desktop/mobile screenshots including
+  `inherit_conflict_*` and `inherit_own_save_*`.
+- `checkup-contour.md`: code contour and programmatic coverage.
 
 ## Scope / visual quality
 
-Affected user-facing surfaces: prompt library prompt editor card in chat
-scope and its history panel (desktop and mobile). `unslop-ui` and
-`visual-quality` were loaded; no decorative chrome, redesign, extra badges or
-background changes were added. Exact owner status/button copy is used.
-Existing glass tokens/layout are preserved; the extra footer button uses the
-existing `btn-ghost` control, wraps on mobile and follows the existing 44px
-mobile touch target rule. Checked rendered desktop/mobile screenshots:
-clean, no overlap or horizontal scroll.
+Affected surfaces: prompt library editor card, history panel, module prompt
+bars, meme/speech prompt cards on desktop/mobile. `unslop-ui` and
+`visual-quality` loaded; exact owner status/button copy used. Inline error is
+a compact warning callout using existing palette/border, placed near actions
+so visible on mobile without redesign; new dismiss button meets mobile 44px
+touch target. Rendered screenshots checked: no overlap, clipping or
+horizontal scroll; no console/page errors.
 
 ## Gaps
 
-- No product LLM provider credential/config is present in this container or
-  worktree (`relevant_env_present_boolean: {}`; `.env` absent), so a live
-  real-model checkup run was not possible here. Programmatic checkup tests
-  assert the real saved-prompt resolution, tool schemas/router execution and
-  verbatim model-authored final text with a deterministic provider boundary
-  (`checkup-contour.md`). A live model quality check remains for an
-  environment with configured provider credentials; subjective style quality
-  stays with the owner during normal use per directive.
-- Unrelated baseline failures confirmed on unchanged base
-  `a763df868eec9debe2c34aefe7c921d3be7d0616` are recorded in
-  `baseline-unrelated-failures.log`; they are not in changed paths and were
-  not expanded into this scope.
-- No production deployment, fresh workflow task registration or DONE mark
-  was made (out of this Builder assignment). No live Telegram or paid effect
-  was attempted.
+- No product LLM provider credential/config in this container/worktree
+  (`relevant_env_present_boolean: {}`; `.env` absent), so live real-model
+  checkup generation was not run; deterministic provider-boundary tests cover
+  prompt resolution/tools/verbatim final text (`checkup-contour.md`). Real
+  provider/style quality remains for configured environment/owner use.
+- Baseline unrelated failures reproduced on unchanged base
+  `a763df868eec9debe2c34aefe7c921d3be7d0616` are in
+  `baseline-unrelated-failures.log`; additionally 4
+  `tests/test_webapp_round1014_ui.py` failures (catalog size 762 vs 703 and
+  ribbon markup) reproduce on base sibling and are untouched by this diff.
+- No production deployment, live Telegram/paid effect, fresh workflow task
+  registration or DONE mark; no self-approval.
 
 ## Merge notes
 
-- Shared-lane files touched are localized: `web/app.js`/`web/index.html`
-  (only the prompt-version-card component and its existing `@refresh`
-  handlers), plus prompt library/policy/routes and the checkup addendum.
-  Shop/card unrelated code was not refactored.
-- `tests/ui_prompt_version_card_e2e.py` now includes the existing
-  `/api/config.modules` registry DTO in its stub payload (the current app
-  requires it to build module prompt cards); this is a test-only fix that
-  also unblocked the existing 1220-check suite at this base.
-- Integrate with other active lanes by re-running the two JS tests,
-  `tests/test_prompt_library_inheritance_01.py`, the affected checkup
-  prompt/service tests and the two rendered scripts after any merge touches
-  the shared files. `candidate.diff` is the base..candidate source/test diff.
+Shared-lane files are localized: `web/app.js`, `web/index.html`,
+`web/static/app.css` around the prompt-version-card component/refresh
+helpers; prompt policy/routes and checkup addendum as before. Shop/unrelated
+code was not refactored. `tests/ui_prompt_version_card_e2e.py` stub includes
+existing `/api/config.modules` DTO required by current app. Re-run JS tests,
+`tests/test_prompt_library_inheritance_01.py`, affected checkup tests and both
+rendered scripts after merge touches shared files. `candidate.diff` is
+base..follow-up-candidate source/test diff.
