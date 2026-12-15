@@ -145,7 +145,28 @@ READ_SCOPES: tuple[str, ...] = (
 )
 
 #: Значения аргумента ``scope`` инструмента (закрытый набор, ТЗ §10).
-REQUEST_SCOPES: tuple[str, ...] = ("current_chat", "host", "instance")
+#: Единый набор для схемы инструмента, каталога и валидатора collector:
+#: включает ``repo``, потому что repo-scoped probes (deploy.identity/
+#: deploy.traceback) публикуют его как read_scope; иначе модель, передавшая
+#: read_scope из каталога в scope, получала бы invalid_scope.
+REQUEST_SCOPES: tuple[str, ...] = (
+    "current_chat", "host", "instance", READ_SCOPE_REPO,
+)
+
+
+def allowed_request_scopes(spec: "ProbeSpec") -> tuple[str, ...]:
+    """Допустимые значения аргумента ``scope`` для конкретного probe.
+
+    Chat-scoped данные никогда не пересекают границу чата: такой probe
+    принимает только ``current_chat``. Публичные технические probes
+    (instance/host/repo) принимают любой публичный scope и дефолтный
+    ``current_chat``; фактическую границу чтения всё равно несёт
+    ``read_scope`` probe, а не запрошенный label. Это один авторитетный
+    источник для схемы, каталога и collector'а — без расхождений между ними.
+    """
+    if spec.read_scope == READ_SCOPE_CURRENT_CHAT:
+        return (READ_SCOPE_CURRENT_CHAT,)
+    return REQUEST_SCOPES
 
 #: Ключи, которые не принимает НИ ОДИН probe даже если какой-то модуль
 #: попытается объявить их в схеме: LLM не меняет unit/scope/пути/SQL.
@@ -353,6 +374,7 @@ def probe_catalog(*, deps: ProbeDeps | None = None,
             "title": spec.title,
             "description": spec.description,
             "read_scope": spec.read_scope,
+            "request_scopes": list(allowed_request_scopes(spec)),
             "declared": True,
             "configured": not missing,
             "arguments": {
@@ -372,6 +394,7 @@ def probe_catalog(*, deps: ProbeDeps | None = None,
     return {
         "schema": "self-diag-01/d3-catalog-v1",
         "areas": list(AREAS),
+        "scope_values": list(REQUEST_SCOPES),
         "probes": entries,
         "status": bundle.STATUS_OK if entries else bundle.STATUS_NOT_CHECKED,
     }

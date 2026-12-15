@@ -377,13 +377,13 @@ class DiagnosticCollector:
         scope = str(request.scope or "")
         if scope not in probes.REQUEST_SCOPES:
             return "invalid_scope"
-        if spec.read_scope == probes.READ_SCOPE_CURRENT_CHAT \
-                and scope != "current_chat":
-            return "scope_mismatch"
-        if spec.read_scope == probes.READ_SCOPE_INSTANCE \
-                and scope == "host":
-            # host-scope запрос не расширяет instance-probe до чужих данных,
-            # но и не притворяется host-wide: отказ честнее.
+        # Единый авторитетный набор допустимых scope для probe (схема,
+        # каталог и collector используют один helper). Chat-scoped данные
+        # по-прежнему принимают только current_chat; публичные probes
+        # согласованы со своим read_scope и не отвергают эквивалентный
+        # публичный label (host/instance/repo), который каталог показывает
+        # как read_scope.
+        if scope not in probes.allowed_request_scopes(spec):
             return "scope_mismatch"
         return ""
 
@@ -719,24 +719,52 @@ class DiagnosticCollector:
         # latency_ms — длительность сбора, не время генерации ответа.
         final_bundle = dataclasses.replace(
             result_bundle, latency_ms=self._elapsed(started))
-        page, next_offset = bundle.render_page(
-            final_bundle, max_chars=int(self.limits.max_output_chars),
-            offset=page_offset)
-        page["schema"] = bundle.BUNDLE_SCHEMA
-        page["from_cache"] = bool(from_cache)
-        page["probe"] = spec.probe_id
-        if next_offset < len(final_bundle.sources):
-            page["next_cursor"] = encode_cursor({
-                "v": 1, "p": spec.probe_id, "k": "page", "o": next_offset,
-                "c": request.chat_id, "exp": int(time.time() + _cursor_ttl()),
-            })
+        # The page budget includes the continuation cursors that are added
+        # below; otherwise a page rendered exactly at max_output_chars grows
+        # past the limit after `next_cursor` is attached. Iterate with a
+        # reduced render window until the complete envelope (sources + page
+        # metadata + cursors) fits, preserving a usable partial page and its
+        # continuation instead of dropping everything.
+        try:
+            budget = int(self.limits.max_output_chars or 0)
+        except (TypeError, ValueError):
+            budget = 0
+        effective = budget
         probe_next = result.get("probe_next_offset")
-        if probe_next is not None:
-            page["probe_next_cursor"] = encode_cursor({
-                "v": 1, "p": spec.probe_id, "k": "offset",
-                "o": int(probe_next), "c": request.chat_id,
-                "exp": int(time.time() + _cursor_ttl()),
-            })
+        page: dict = {}
+        next_offset = page_offset
+        for _attempt in range(8):
+            page, next_offset = bundle.render_page(
+                final_bundle, max_chars=effective, offset=page_offset)
+            page["schema"] = bundle.BUNDLE_SCHEMA
+            page["from_cache"] = bool(from_cache)
+            page["probe"] = spec.probe_id
+            if next_offset < len(final_bundle.sources):
+                page["next_cursor"] = encode_cursor({
+                    "v": 1, "p": spec.probe_id, "k": "page",
+                    "o": next_offset, "c": request.chat_id,
+                    "exp": int(time.time() + _cursor_ttl()),
+                })
+            if probe_next is not None:
+                page["probe_next_cursor"] = encode_cursor({
+                    "v": 1, "p": spec.probe_id, "k": "offset",
+                    "o": int(probe_next), "c": request.chat_id,
+                    "exp": int(time.time() + _cursor_ttl()),
+                })
+            if not budget:
+                break
+            size = len(json.dumps(page, ensure_ascii=False))
+            if size <= budget:
+                break
+            over = size - budget
+            # Shrink enough to drop/compact content next iteration; keep the
+            # loop bounded and effectively monotonic.
+            new_effective = max(1, effective - over - 64)
+            if new_effective >= effective:
+                new_effective = max(1, effective - 1)
+            if effective <= 1:
+                break
+            effective = new_effective
         return final_bundle, page
 
     # ── ошибки запроса ────────────────────────────────────────────────────

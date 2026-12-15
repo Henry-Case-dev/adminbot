@@ -7837,21 +7837,30 @@ class ToolRouter:
             catalog["hint"] = (
                 "call inspect_runtime again with area+probe; "
                 "probe='investigate_incident' is the incident scenario")
-            limit = collector.limits.max_output_chars
-            while (len(json.dumps(catalog, ensure_ascii=False)) > limit
-                   and catalog["probes"]):
-                catalog["probes"].pop()
-                catalog["truncated"] = True
-            if catalog["probes"] or len(
-                    json.dumps(catalog, ensure_ascii=False)) <= limit:
-                return json.dumps(catalog, ensure_ascii=False)
-            return json.dumps({
-                "schema": "self-diag-01/d3-catalog-v1",
-                "areas": list(probes.AREAS),
-                "probes": [],
-                "truncated": True,
-                "reason_code": "output_budget_exceeded",
-            }, ensure_ascii=False)
+            offset = 0
+            if cursor:
+                payload, cursor_error = dc.decode_cursor(cursor)
+                if cursor_error:
+                    return self._inspect_cursor_error(cursor_error, ctx, probes)
+                if (str(payload.get("p") or "") != "catalog"
+                        or str(payload.get("k") or "") != "page"
+                        or (area and str(payload.get("a") or "") != area)):
+                    return self._inspect_cursor_error(
+                        "unknown_cursor", ctx, probes)
+                try:
+                    offset = max(0, int(payload.get("o") or 0))
+                except (TypeError, ValueError):
+                    offset = 0
+            page = self._inspect_catalog_page(
+                catalog, offset=offset, area=area,
+                chat_id=getattr(ctx, "chat_id", None),
+                probes=probes, dc=dc,
+                limit=int(collector.limits.max_output_chars or 0))
+            partial = bool(page.get("next_cursor") or page.get("truncated"))
+            ctx.tool_result_signal = {"partial": partial}
+            if page.get("next_cursor"):
+                ctx.tool_result_signal["reason"] = "output_budget"
+            return json.dumps(page, ensure_ascii=False)
         request = dc.CollectionRequest(
             probe=probe, area=area, scope=scope,
             time_window=time_window, cursor=cursor,
@@ -7866,10 +7875,22 @@ class ToolRouter:
             logger.warning("[tools] inspect_runtime failed | probe=%s | "
                            "error=%s", probe, type(exc).__name__)
             return f"ОШИБКА inspect_runtime: {type(exc).__name__}"
+        limit = int(collector.limits.max_output_chars or 0)
         text = json.dumps(page, ensure_ascii=False)
+        if limit and len(text) > limit:
+            # Collector already pages by an explicit budget; this is a final
+            # safety net for a custom/stub collector returning an oversized
+            # page. Never replace a usable partial page + continuation with an
+            # empty skeleton: keep sources/next_cursor/page metadata and only
+            # shed optional bulk in a bounded way.
+            page = self._fit_inspect_page(page, limit)
+            text = json.dumps(page, ensure_ascii=False)
         status = str(page.get("status") or "")
         reason = str(page.get("reason_code") or "")[:120]
-        partial = status not in ("", "ok")
+        truncated = bool(page.get("truncated")
+                         or page.get("next_cursor")
+                         or page.get("probe_next_cursor"))
+        partial = status not in ("", "ok") or truncated
         signal: dict = {"partial": partial}
         if status == "unavailable":
             signal["status"] = "error"
@@ -7885,17 +7906,156 @@ class ToolRouter:
             signal["evidence_refs"] = refs
         ctx.tool_result_signal = signal
         self._emit_inspect_event(ctx, page)
-        if len(text) > collector.limits.max_output_chars:
-            return json.dumps({
-                "schema": "self-diag-01/d3-bundle-v1",
-                "status": "degraded",
-                "reason_code": "output_budget_exceeded",
-                "probe": page.get("probe"),
-                "truncated": True,
-                "sources": [],
-                "not_checked": ["output_budget_exceeded"],
-            }, ensure_ascii=False)
         return text
+
+    @staticmethod
+    def _inspect_cursor_error(reason: str, ctx: ToolContext,
+                              probes) -> str:
+        """Структурный отказ продолжения каталога (без выполнения probes)."""
+        status = "stale" if reason == "stale_cursor" else "unsupported"
+        ctx.tool_result_signal = {
+            "status": "error",
+            "error_code": str(reason or "unknown_cursor")[:64],
+            "reason": str(reason or "unknown_cursor")[:120],
+            "partial": True,
+        }
+        payload = {
+            "schema": "self-diag-01/d3-catalog-v1",
+            "areas": list(probes.AREAS),
+            "scope_values": list(probes.REQUEST_SCOPES),
+            "status": status,
+            "reason_code": str(reason or "unknown_cursor"),
+            "probes": [],
+            "truncated": True,
+            "not_checked": [str(reason or "unknown_cursor")],
+        }
+        return json.dumps(payload, ensure_ascii=False)
+
+    @staticmethod
+    def _inspect_catalog_page(catalog: dict, *, offset: int, area: str,
+                              chat_id, probes, dc, limit: int) -> dict:
+        """Страница каталога с continuation cursor (существующий механизм
+        подписанных cursor'ов collector'а). Ни один probe не теряется: при
+        переполнении бюджета возвращается часть каталога + next_cursor."""
+        all_probes = list(catalog.get("probes") or ())
+        total = len(all_probes)
+        offset = max(0, min(int(offset or 0), total))
+        base = {key: value for key, value in catalog.items()
+                if key != "probes"}
+        base["scope_values"] = list(probes.REQUEST_SCOPES)
+        ttl = 360.0
+        try:
+            ttl = float(dc._cursor_ttl())
+        except Exception:      # pragma: no cover - defensive
+            ttl = 360.0
+
+        def _build(selected: list, next_offset: int) -> dict:
+            page = dict(base)
+            page["probes"] = list(selected)
+            page["page"] = {"offset": offset, "next_offset": int(next_offset),
+                            "total_probes": total}
+            if next_offset < total:
+                page["truncated"] = True
+                page["next_cursor"] = dc.encode_cursor({
+                    "v": 1, "p": "catalog", "k": "page",
+                    "o": int(next_offset), "a": str(area or ""),
+                    "c": chat_id,
+                    "exp": int(time.time() + ttl),
+                })
+            else:
+                page["truncated"] = bool(selected and offset > 0)
+            return page
+
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        remaining = all_probes[offset:]
+        if not remaining:
+            return _build([], total)
+        chosen: list = []
+        for entry in remaining:
+            candidate = chosen + [entry]
+            page = _build(candidate, offset + len(candidate))
+            if not limit or _size(page) <= limit:
+                chosen = candidate
+                continue
+            if chosen:
+                break
+            # Even one full catalog entry exceeds a tight budget: keep its
+            # actionable metadata and advance the continuation cursor by one.
+            variants = [
+                {k: entry.get(k) for k in (
+                    "probe", "area", "title", "read_scope",
+                    "request_scopes", "declared", "configured",
+                    "reason_code", "arguments", "expensive", "scenario",
+                    "requires", "health_criterion", "children") if k in entry},
+                {k: entry.get(k) for k in (
+                    "probe", "area", "title", "read_scope",
+                    "request_scopes", "declared", "configured",
+                    "arguments") if k in entry},
+                {k: entry.get(k) for k in (
+                    "probe", "area", "read_scope", "request_scopes",
+                    "declared", "configured") if k in entry},
+                {"probe": entry.get("probe"), "area": entry.get("area")},
+            ]
+            picked = None
+            for variant in variants:
+                page = _build([variant], offset + 1)
+                if not limit or _size(page) <= limit:
+                    picked = variant
+                    break
+            if picked is None:
+                picked = variants[-1]
+            chosen = [picked]
+            break
+        next_offset = offset + len(chosen)
+        return _build(chosen, next_offset)
+
+    @staticmethod
+    def _fit_inspect_page(page: dict, limit: int) -> dict:
+        """Bounded fit of an already-paged diagnostic envelope.
+
+        Preserves status/probe/page/next_cursor/probe_next_cursor and at least
+        one compact source whenever it fits; never returns an empty envelope
+        when continuation or source data exists."""
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        if not limit or _size(page) <= limit:
+            return page
+        out = dict(page)
+        sources = []
+        for src in out.get("sources") or ():
+            if isinstance(src, dict):
+                compact = dict(src)
+                compact.pop("facts", None)
+                compact["facts_omitted"] = True
+                sources.append(compact)
+            else:
+                sources.append(src)
+        out["sources"] = sources
+        out["claims"] = []
+        out["claims_truncated"] = True
+        if _size(out) > limit:
+            keep = ("schema", "status", "reason_code", "observed_at",
+                    "probe", "scope", "chat_scope", "page", "next_cursor",
+                    "probe_next_cursor", "truncated", "coverage",
+                    "not_checked", "request_id")
+            reduced = {key: out.get(key) for key in keep if key in out}
+            reduced["sources"] = sources[:1]
+            reduced["claims"] = []
+            reduced["truncated"] = True
+            reduced.setdefault("reason_code", "output_budget_exceeded")
+            reduced.setdefault("not_checked", ["output_budget_exceeded"])
+            out = reduced
+        if _size(out) > limit:
+            out["sources"] = []
+        if _size(out) > limit:
+            keep = ("schema", "status", "reason_code", "probe", "page",
+                    "next_cursor", "probe_next_cursor", "truncated",
+                    "scope", "chat_scope")
+            out = {key: out.get(key) for key in keep if key in out}
+        return out
 
     @staticmethod
     def _inspect_error(reason: str, ctx: ToolContext) -> str:

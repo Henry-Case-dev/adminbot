@@ -668,41 +668,107 @@ def render_page(bundle: DiagnosticEvidenceBundle, *, max_chars: int = 0,
         page["truncated"] = True
         page["page"]["omitted_source_ids"] = omitted
     cov = dict(page.get("coverage") or {})
-    cov["output"] = {"state": (COVERAGE_COMPLETE if not omitted
-                               else COVERAGE_PARTIAL),
-                     "shown_sources": len(page["sources"]),
-                     "total_sources": total,
-                     "why": ("" if not omitted else "output_budget")}
-    page["coverage"] = cov
-    if limit and len(json.dumps(page, ensure_ascii=False)) > limit \
-            and page["sources"]:
-        # Бюджет съела не выборка, а bookkeeping (omitted ids/coverage):
-        # сохраняем показанный источник без facts, затем — continuation по
-        # next_offset без списка id. Только если и конверт не влезает,
-        # отдаём минимальный валидный JSON.
-        compact = dict(page["sources"][0])
+
+    def _size(obj) -> int:
+        return len(json.dumps(obj, ensure_ascii=False))
+
+    def _output_cov(shown: int) -> dict:
+        return {"state": (COVERAGE_COMPLETE if end >= total
+                          else COVERAGE_PARTIAL),
+                "shown_sources": shown,
+                "total_sources": total,
+                "why": ("" if end >= total else "output_budget")}
+
+    def _compact_source(source: dict) -> dict:
+        compact = dict(source)
         compact.pop("facts", None)
         compact["facts_omitted"] = True
-        page["sources"] = [compact]
-    if limit and len(json.dumps(page, ensure_ascii=False)) > limit \
-            and page["page"].pop("omitted_source_ids", None) is not None:
-        page["truncated"] = True
-    if limit and len(json.dumps(page, ensure_ascii=False)) > limit:
-        page = {
-            "schema": page.get("schema"),
-            "status": page.get("status"),
-            "reason_code": "output_budget_exceeded",
-            "observed_at": page.get("observed_at"),
-            "probe": page.get("probe"),
-            "sources": [],
-            "claims": [],
-            "not_checked": ["output_budget_exceeded"],
-            "truncated": True,
-            "page": {"offset": start, "next_offset": end,
-                     "total_sources": total,
-                     "omitted_source_ids": omitted},
-            "coverage": cov,
-        }
+        return compact
+
+    cov["output"] = _output_cov(len(page["sources"]))
+    page["coverage"] = cov
+    # Финальная гарантия ЯВНОГО бюджета. Приоритет: валидный JSON в пределах
+    # лимита + usable partial (хотя бы компактный источник, если он влезает)
+    # + continuation (page.next_offset). Список omitted_source_ids — только
+    # навигационная подсказка и первым уходит из бюджета, а не источник.
+    if limit and _size(page) > limit:
+        # Bookkeeping first: omitted_source_ids can itself be larger than the
+        # page budget. The continuation is carried by page.next_offset, so
+        # drop the verbose id list before trimming real sources.
+        if page["page"].pop("omitted_source_ids", None) is not None:
+            page["truncated"] = True
+        if claims:
+            page["claims"] = []
+            page["claims_truncated"] = True
+        if _size(page) > limit and page["sources"]:
+            while len(page["sources"]) > 1 and _size(page) > limit:
+                page["sources"].pop()
+                end -= 1
+            page["page"]["next_offset"] = end
+            page["truncated"] = bool(end < total)
+            cov["output"] = _output_cov(len(page["sources"]))
+            page["coverage"] = cov
+        if _size(page) > limit and page["sources"]:
+            page["sources"] = [_compact_source(page["sources"][0])]
+            end = start + 1
+            page["page"]["next_offset"] = end
+            if end < total:
+                page["truncated"] = True
+            cov["output"] = _output_cov(1)
+            page["coverage"] = cov
+        if _size(page) > limit:
+            for key in ("request", "runtime", "redaction", "access",
+                        "source_verified", "git_head_sha", "runtime_sha",
+                        "commits_since_deploy", "git_metadata_attempted",
+                        "code_lookup_attempted"):
+                if _size(page) <= limit:
+                    break
+                page.pop(key, None)
+        if _size(page) > limit:
+            # Coverage.parts can repeat one entry per source; the output
+            # summary is the bounded, actionable part.
+            lean_cov = {
+                "state": (COVERAGE_PARTIAL if end < total
+                          else cov.get("state")),
+                "truncated": True,
+                "why": "output_budget",
+                "output": cov.get("output"),
+            }
+            page["coverage"] = lean_cov
+        if _size(page) > limit:
+            sources_one = list(page.get("sources") or [])[:1]
+            if sources_one:
+                ultra = {key: sources_one[0].get(key) for key in (
+                    "kind", "status", "source_id", "owner", "scope",
+                    "reason_code", "declared", "configured",
+                    "probe_succeeded", "healthy", "facts_omitted")
+                    if key in sources_one[0]}
+                sources_one = [ultra]
+            minimal = {
+                "schema": page.get("schema"),
+                "status": page.get("status"),
+                "reason_code": "output_budget_exceeded",
+                "observed_at": page.get("observed_at"),
+                "probe": page.get("probe"),
+                "scope": page.get("scope"),
+                "chat_scope": page.get("chat_scope"),
+                "sources": sources_one,
+                "claims": [],
+                "not_checked": ["output_budget_exceeded"],
+                "truncated": True,
+                "page": dict(page.get("page") or {
+                    "offset": start, "next_offset": end,
+                    "total_sources": total}),
+                "coverage": page.get("coverage"),
+            }
+            for drop in ("coverage", "observed_at", "scope",
+                         "chat_scope"):
+                if _size(minimal) <= limit:
+                    break
+                minimal.pop(drop, None)
+            if _size(minimal) > limit:
+                minimal["sources"] = []
+            page = minimal
     return page, end
 
 

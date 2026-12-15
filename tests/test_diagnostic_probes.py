@@ -246,7 +246,8 @@ class TestToolSchema:
                       "arguments"):
             assert field in props, field
         assert tuple(props["area"]["enum"]) == rp.AREAS
-        assert props["scope"]["enum"] == ["current_chat", "host", "instance"]
+        assert props["scope"]["enum"] == list(rp.REQUEST_SCOPES)
+        assert "repo" in props["scope"]["enum"]
         assert props["time_window"]["additionalProperties"] is False
 
     @pytest.mark.asyncio

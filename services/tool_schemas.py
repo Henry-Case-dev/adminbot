@@ -84,6 +84,7 @@ CURRENT-STATE-AWARENESS-01 (owner source 2026-12-09 §§5-11/§14): канон R
 изменение).
 """
 from config.settings import settings
+from services import runtime_probes as _runtime_probes
 from tools.video_downloader import QUALITY_ENUM
 
 TOOL_EXECUTE_WEB_SEARCH = {
@@ -1226,13 +1227,50 @@ TOOL_READ_SOURCE_CODE = {
 # `inspect_runtime` в КОНЕЦ («новое — в хвост», ADR-1020-4), первые 16 —
 # байт-в-байт. Один расширяемый read-only инструмент: не по одному LLM-tool
 # на Linux-команду. Области/операции реестра живут в `services/runtime_probes`,
-# поэтому новый probe не меняет эту схему; список `area` — закрытый, как в
-# реестре (тест сверяет равенство).
-_INSPECT_RUNTIME_AREAS: tuple[str, ...] = (
-    "process", "resources", "disks", "fds_sockets", "logs", "service",
-    "scheduler", "telegram", "media", "llm", "memory", "db", "config",
-    "deploy", "dependencies", "network", "incidents",
-)
+# поэтому область и scope берутся из того же реестра, что валидирует
+# collector/executor, а не из отдельной копии.
+_INSPECT_RUNTIME_AREAS: tuple[str, ...] = tuple(_runtime_probes.AREAS)
+
+
+def _inspect_runtime_flat_properties() -> dict:
+    """Плоские аргументы probe, которые исполнитель принимает на верхнем
+    уровне (совместимость с L1/adaptive вызовами). Набор выводится из
+    зарегистрированных probe-схем: schema и executor не расходятся; каждое
+    значение всё равно валидируется типизированной схемой конкретного probe.
+    Управляющие поля и запрещённые для модели ключи (path/sql/chat_id/...)
+    сюда не попадают."""
+    control = {"area", "probe", "scope", "time_window", "cursor", "arguments"}
+    props: dict = {}
+    for spec in _runtime_probes.list_probes():
+        for name, spec_dict in (spec.args or {}).items():
+            name = str(name)
+            if name in control or name in props:
+                continue
+            source = dict(spec_dict or {})
+            item = {key: source[key] for key in
+                    ("type", "enum", "minimum", "maximum", "items")
+                    if key in source}
+            if "enum" in item:
+                item["enum"] = list(item["enum"])
+            item["description"] = (
+                f"Concrete probe argument `{name}` (same as arguments.{name}).")
+            props[name] = item
+    return props
+
+
+_INSPECT_RUNTIME_TIME_PROPERTIES = {
+    "since": {"type": "string", "description": "ISO-8601 start (UTC)."},
+    "until": {"type": "string", "description": "ISO-8601 end (UTC)."},
+    "last_seconds": {
+        "type": "integer", "minimum": 1,
+        "description": "Alternative to since/until: the last N seconds.",
+    },
+}
+_INSPECT_RUNTIME_FLAT_PROPERTIES = {
+    **_inspect_runtime_flat_properties(),
+    **{key: dict(value) for key, value in
+       _INSPECT_RUNTIME_TIME_PROPERTIES.items()},
+}
 TOOL_INSPECT_RUNTIME = {
     "type": "function",
     "function": {
@@ -1288,25 +1326,20 @@ TOOL_INSPECT_RUNTIME = {
                 },
                 "scope": {
                     "type": "string",
-                    "enum": ["current_chat", "host", "instance"],
-                    "description": ("Data boundary. current_chat = only this "
-                                    "chat's scoped data; host/instance = "
-                                    "public technical host/instance data. "
-                                    "Chat-scoped probes refuse other "
-                                    "scopes."),
+                    "enum": list(_runtime_probes.REQUEST_SCOPES),
+                    "description": ("Data boundary from the probe catalog "
+                                    "(`request_scopes`/`read_scope`). "
+                                    "current_chat = only this chat's scoped "
+                                    "data; host/instance/repo = public "
+                                    "technical data. Chat-scoped probes "
+                                    "refuse other scopes; public probes "
+                                    "accept public scopes."),
                 },
                 "time_window": {
                     "type": "object",
                     "properties": {
-                        "since": {"type": "string",
-                                  "description": "ISO-8601 start (UTC)."},
-                        "until": {"type": "string",
-                                  "description": "ISO-8601 end (UTC)."},
-                        "last_seconds": {
-                            "type": "integer", "minimum": 1,
-                            "description": ("Alternative to since/until: "
-                                            "the last N seconds."),
-                        },
+                        key: dict(value) for key, value in
+                        _INSPECT_RUNTIME_TIME_PROPERTIES.items()
                     },
                     "additionalProperties": False,
                     "description": ("Bounded observation window; too wide or "
@@ -1327,6 +1360,9 @@ TOOL_INSPECT_RUNTIME = {
                                     "Unknown arguments are rejected; path/"
                                     "unit/sql/chat_id are never accepted."),
                 },
+                # Flattened aliases accepted by the executor; the catalog's
+                # per-probe `arguments` remains the typed source of truth.
+                **_INSPECT_RUNTIME_FLAT_PROPERTIES,
             },
             "additionalProperties": False,
         },
