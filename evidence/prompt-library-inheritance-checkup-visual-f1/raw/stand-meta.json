@@ -1,0 +1,16 @@
+{
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL-F1",
+  "head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "tree": "f7909025a65d5cdb20ce56765fbce4b456e1535f",
+  "dirty": "?? evidence/prompt-library-inheritance-checkup-visual-f1/",
+  "owner_id": 700000001,
+  "chats": {
+    "-100500101": "Тестовая (локальный стенд, чат A)",
+    "-100500202": "Тестовая (локальный стенд, чат B)",
+    "-100500303": "Тестовая (локальный стенд, чат без переопределения)"
+  },
+  "token_isolated": true,
+  "config_store": "in-memory StandConn (isolated external PG boundary)",
+  "journal": "product MemoryPromptJournal bound to StandConn",
+  "telegram_directory": "labelled chat_display_info shim"
+}

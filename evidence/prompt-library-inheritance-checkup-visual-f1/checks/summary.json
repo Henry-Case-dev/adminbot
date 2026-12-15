@@ -1,0 +1,67 @@
+{
+  "candidate_source_commit": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "candidate_source_tree": "9131e4e9184fcda99e9382b7261107f772d5395a",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "evidence_branch": "evidence/prompt-library-inheritance-checkup-visual-f1",
+  "evidence_branch_head_tested": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "playwright_visible": {
+    "checks": 1216,
+    "failed": 0,
+    "views": {
+      "1440x900": {
+        "checks": 328,
+        "failed": 0
+      },
+      "1280x900": {
+        "checks": 260,
+        "failed": 0
+      },
+      "390x844": {
+        "checks": 350,
+        "failed": 0
+      },
+      "320x640": {
+        "checks": 278,
+        "failed": 0
+      }
+    }
+  },
+  "browser_use_desktop": {
+    "checks": 38,
+    "failed": 0
+  },
+  "browser_use_mobile": {
+    "checks": 37,
+    "failed": 0
+  },
+  "browser_use_checkup_viewer": {
+    "checks": 15,
+    "failed": 0
+  },
+  "backend_all_keys": {
+    "keys": 27,
+    "checks": 270,
+    "failed": 0
+  },
+  "checkup_contour": {
+    "checks": 33,
+    "failed": 0
+  },
+  "checkup_viewer_render": {
+    "checks": 18,
+    "failed": 0
+  },
+  "static_scope": {
+    "checks": 12,
+    "failed": 0
+  },
+  "total_checks": 1639,
+  "total_failed": 0,
+  "png_count": 75,
+  "findings": {
+    "F-1": "closed",
+    "F-2": "closed",
+    "F-3": "pre-existing base observation (non-blocking)",
+    "candidate_findings": 0
+  }
+}

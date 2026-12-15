@@ -1,0 +1,177 @@
+{
+  "viewer": "/scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL-F1/evidence/prompt-library-inheritance-checkup-visual-f1/raw/checkup_message_viewer.html",
+  "views": [
+    {
+      "label": "1440x900",
+      "metrics": {
+        "len": 228,
+        "hscroll": 0,
+        "rect": {
+          "left": 360,
+          "right": 1080,
+          "width": 720,
+          "height": 146.3
+        },
+        "fontSize": "15px",
+        "lineHeight": "23.25px",
+        "whiteSpace": "pre-wrap",
+        "overflowWrap": "anywhere",
+        "clipped": false
+      }
+    },
+    {
+      "label": "390x844",
+      "metrics": {
+        "len": 228,
+        "hscroll": 0,
+        "rect": {
+          "left": 10,
+          "right": 380,
+          "width": 370,
+          "height": 194
+        },
+        "fontSize": "14px",
+        "lineHeight": "21px",
+        "whiteSpace": "pre-wrap",
+        "overflowWrap": "anywhere",
+        "clipped": false
+      }
+    },
+    {
+      "label": "320x640",
+      "metrics": {
+        "len": 228,
+        "hscroll": 0,
+        "rect": {
+          "left": 10,
+          "right": 310,
+          "width": 300,
+          "height": 215
+        },
+        "fontSize": "14px",
+        "lineHeight": "21px",
+        "whiteSpace": "pre-wrap",
+        "overflowWrap": "anywhere",
+        "clipped": false
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "1440x900: no horizontal overflow",
+      "ok": true,
+      "details": 0
+    },
+    {
+      "name": "1440x900: bubble inside viewport",
+      "ok": true,
+      "details": {
+        "left": 360,
+        "right": 1080,
+        "width": 720,
+        "height": 146.3
+      }
+    },
+    {
+      "name": "1440x900: message not clipped",
+      "ok": true,
+      "details": false
+    },
+    {
+      "name": "1440x900: readable text style",
+      "ok": true,
+      "details": {
+        "fontSize": "15px",
+        "lineHeight": "23.25px"
+      }
+    },
+    {
+      "name": "1440x900: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean"
+    },
+    {
+      "name": "1440x900: no console/page errors",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "390x844: no horizontal overflow",
+      "ok": true,
+      "details": 0
+    },
+    {
+      "name": "390x844: bubble inside viewport",
+      "ok": true,
+      "details": {
+        "left": 10,
+        "right": 380,
+        "width": 370,
+        "height": 194
+      }
+    },
+    {
+      "name": "390x844: message not clipped",
+      "ok": true,
+      "details": false
+    },
+    {
+      "name": "390x844: readable text style",
+      "ok": true,
+      "details": {
+        "fontSize": "14px",
+        "lineHeight": "21px"
+      }
+    },
+    {
+      "name": "390x844: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean"
+    },
+    {
+      "name": "390x844: no console/page errors",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "320x640: no horizontal overflow",
+      "ok": true,
+      "details": 0
+    },
+    {
+      "name": "320x640: bubble inside viewport",
+      "ok": true,
+      "details": {
+        "left": 10,
+        "right": 310,
+        "width": 300,
+        "height": 215
+      }
+    },
+    {
+      "name": "320x640: message not clipped",
+      "ok": true,
+      "details": false
+    },
+    {
+      "name": "320x640: readable text style",
+      "ok": true,
+      "details": {
+        "fontSize": "14px",
+        "lineHeight": "21px"
+      }
+    },
+    {
+      "name": "320x640: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean"
+    },
+    {
+      "name": "320x640: no console/page errors",
+      "ok": true,
+      "details": []
+    }
+  ],
+  "total_checks": 18,
+  "failed_checks": 0
+}
