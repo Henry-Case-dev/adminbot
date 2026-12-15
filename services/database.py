@@ -602,6 +602,7 @@ _MCA_INCIDENTS_DDL = (
     "acknowledged_by    INTEGER, "
     "resolved_at        INTEGER, "
     "resolution_evidence TEXT, "
+    "job_evidence_json  TEXT, "
     "created_at         INTEGER NOT NULL, "
     "updated_at         INTEGER NOT NULL)"
 )
@@ -1982,6 +1983,14 @@ _SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
 #: step adds the column to existing and fresh databases alike. Old rows keep
 #: ``{}`` and old code never reads the column (cold revert safe).
 _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT = 64
+
+#: SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 — additive incident job-evidence
+#: (``mca_incidents.job_evidence_json``). Retention prunes terminal task_jobs
+#: rows, but incident reconciliation/audit still needs the minimal final
+#: outcome of linked jobs. The guarded/idempotent step adds the nullable
+#: column to existing v64 databases; old rows keep NULL and old code never
+#: reads the column (cold revert safe).
+_SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE = 65
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -3549,6 +3558,14 @@ class DatabaseService:
                 _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT,
                 "directive_event_content_v64",
                 lambda svc: svc._migrate_directive_event_content_v64()),
+            # SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 - additive job-outcome
+            # evidence on durable incidents so retention can prune terminal
+            # task_jobs rows without losing reconciliation/audit proof.
+            # Guarded/idempotent; no row is rewritten.
+            MigrationStep(
+                _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE,
+                "incident_job_evidence_v65",
+                lambda svc: svc._migrate_incident_job_evidence_v65()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4601,6 +4618,34 @@ class DatabaseService:
         await self.db.commit()
         logger.info(
             "[database] migration v64: directive event content ready")
+
+    async def _migrate_incident_job_evidence_v65(self) -> None:
+        """v65: preserve minimal linked-job outcomes on incident rows.
+
+        Additive only: ``mca_incidents.job_evidence_json``. Guarded by
+        ``PRAGMA table_info`` and idempotent on fresh/already-v64 databases;
+        existing incident rows are not rewritten.
+        """
+        cursor = await self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name='mca_incidents'")
+        if await cursor.fetchone() is not None:
+            cols = await self._table_columns("mca_incidents")
+            if "job_evidence_json" not in cols:
+                await self.db.execute(
+                    "ALTER TABLE mca_incidents "
+                    "ADD COLUMN job_evidence_json TEXT")
+                logger.info(
+                    "[database] migration v65: +mca_incidents.job_evidence_json")
+        await self.db.commit()
+        cursor = await self.db.execute("PRAGMA user_version")
+        current = int((await cursor.fetchone())[0])
+        if current < _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE:
+            await self.db.execute(
+                f"PRAGMA user_version = {_SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE}")
+        await self.db.commit()
+        logger.info(
+            "[database] migration v65: incident job evidence ready")
 
     async def _migrate_shop_claims_v59(self) -> None:
         """v59 (SHOP-CONFLICT-MODEL-01 A): claim/conflict primitives.
