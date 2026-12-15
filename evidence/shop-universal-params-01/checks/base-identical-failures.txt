@@ -6,9 +6,9 @@ FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_t
 FAILED tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
 FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
 FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_app_version_bump
-7 failed, 33 passed, 1 warning in 3.36s
+7 failed, 33 passed, 1 warning in 3.69s
 
-=== CANDIDATE 39191a6
+=== CANDIDATE 6a361b5
 FAILED tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
 FAILED tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
 FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
@@ -16,4 +16,4 @@ FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_t
 FAILED tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
 FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
 FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_app_version_bump
-7 failed, 33 passed, 1 warning in 2.30s
+7 failed, 33 passed, 1 warning in 2.65s

@@ -9,4 +9,4 @@ tests/test_param_catalog.py::TestCompleteness::test_every_settings_field_covered
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-55 passed, 1 warning in 2.20s
+55 passed, 1 warning in 2.53s
