@@ -33,7 +33,7 @@
 
 ## Restore-тест (изолированная копия)
 
-Подробный лог: [`restore-verification.log`](restore-verification.log). Кратко: backup скопирован в отдельный временный каталог `/tmp/p0a-restore-verify-55r6pn9t/local_database.db` (25.7 с), SHA-256 копии совпал с backup, копия открыта read-only без sidecar-файлов источника, подтверждены `user_version=64`, 170 таблиц, `schema_migrations (53,64)`, активный vote/order/бюллетени; временный каталог удалён. Production БД не восстанавливалась и не перезаписывалась. На пике temp-копии свободно было 8,444,821,504 B, после удаления — 21,308,547,072 B.
+Подробный лог: [`restore-verification.md`](restore-verification.md). Кратко: backup скопирован в отдельный временный каталог `/tmp/p0a-restore-verify-55r6pn9t/local_database.db` (25.7 с), SHA-256 копии совпал с backup, копия открыта read-only без sidecar-файлов источника, подтверждены `user_version=64`, 170 таблиц, `schema_migrations (53,64)`, активный vote/order/бюллетени; временный каталог удалён. Production БД не восстанавливалась и не перезаписывалась. На пике temp-копии свободно было 8,444,821,504 B, после удаления — 21,308,547,072 B.
 
 ## Что не делалось
 

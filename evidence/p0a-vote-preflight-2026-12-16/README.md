@@ -18,7 +18,7 @@
 - [`production-snapshot.md`](production-snapshot.md) — развёрнутое описание состояния production.
 - [`backup.md`](backup.md) — backup path, checksum, размер, диск до/после, проверки, retention.
 - [`backup-checksum.txt`](backup-checksum.txt) — checksum/метаданные backup.
-- [`restore-verification.log`](restore-verification.log) — лог restore-теста в изолированной копии.
+- [`restore-verification.md`](restore-verification.md) — лог restore-теста в изолированной копии.
 - [`deployment-gate.md`](deployment-gate.md) — ограничения, риски, rollback/forward-fix совместимость, условия rollout.
 
 ## Границы и честные ограничения

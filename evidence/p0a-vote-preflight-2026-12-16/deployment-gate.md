@@ -4,7 +4,7 @@
 
 - **Production сейчас:** `2.58.350` @ `960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d` (`release/2.58.350-lp-fixes`), health 200, `user_version=64`, shop schema code revision `55`, 170 таблиц.
 - **Активное голосование:** vote `235506abaff844579b648dc51417decb` / order `ad403a76eb6b7b47a2e2425df4504098`, chat `-1002661910336`, target `479167456`, `ban` бессрочный, `state=open`, абсолютный deadline **`2026-12-16T06:07:17Z`**, poll/message/pinned `5262750125029070022` / `1283731` / `1283731`.
-- **Backup/страховка:** `/var/www/admin_bot/backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db`, SHA-256 `e810230f…4a31a980`, `integrity_check=ok`, restore-тест в изолированной копии PASS (см. `backup.md`, `restore-verification.log`). Backup — страховка, не основание для отката пользовательских данных.
+- **Backup/страховка:** `/var/www/admin_bot/backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db`, SHA-256 `e810230f…4a31a980`, `integrity_check=ok`, restore-тест в изолированной копии PASS (см. `backup.md`, `restore-verification.md`). Backup — страховка, не основание для отката пользовательских данных.
 
 ## Обязательные ограничения P0 (не нарушать)
 
