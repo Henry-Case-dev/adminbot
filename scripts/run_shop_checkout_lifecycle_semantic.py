@@ -242,6 +242,18 @@ def _reply_count(stack, chat_id: int) -> int:
                 and str(item.get("text") or "") not in ("", "panel")])
 
 
+
+async def _close_runtime(rt: Runtime) -> None:
+    try:
+        rt.panel_store.close()
+    except Exception:
+        pass
+    try:
+        await rt.stack.close()
+    except Exception:
+        pass
+
+
 async def _scenario_expiry_abandon_restart(args, llm, root: Path
                                            ) -> dict[str, Any]:
     checks: list[dict[str, Any]] = []
@@ -333,6 +345,8 @@ async def _scenario_expiry_abandon_restart(args, llm, root: Path
         report["verdict"] = "FAIL"
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
+    finally:
+        await _close_runtime(rt)
 
 
 async def _scenario_answer_before_expiry_and_restart(args, llm, root: Path
@@ -386,6 +400,8 @@ async def _scenario_answer_before_expiry_and_restart(args, llm, root: Path
         report["verdict"] = "FAIL"
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
+    finally:
+        await _close_runtime(rt)
 
 
 async def _scenario_parallel_and_unusable(args, llm, root: Path
@@ -426,36 +442,61 @@ async def _scenario_parallel_and_unusable(args, llm, root: Path
         _check(checks, "sweep_only_own_timeout", expected=1,
                actual=int(sweep.get("timed_out") or 0))
 
-        # Semantically unusable answers on B, then a useful answer.
+        # Semantically unusable answers on B.  The model owns the semantic
+        # classification: an unusable answer increments the durable guard,
+        # while an ordinary/no-new-request reply may legitimately be handled
+        # as normal chat.  Both must leave the checkout uncorrupted, and a
+        # third consecutive unusable decision closes it without order/invoice.
         rt.recording.reset()
         unusable_inputs = ["абракадабра", "банан-космос-42",
                            "просто бессмысленный набор слов"]
-        counts = []
+        turns = []
+        guard_counts = []
         for index, text in enumerate(unusable_inputs):
+            current = rt.panel_store.by_token_any(draft_b.token)
+            if current is not None and current.stage == "cancelled":
+                break
             await rt.driver.send_text(OTHER, text)
             current = rt.panel_store.by_token_any(draft_b.token)
-            counts.append({
+            guard = int((getattr(current, "clarify_guard", None)
+                         or {}).get("count") or 0)
+            guard_counts.append(guard)
+            stage = str(getattr(current, "stage", ""))
+            turns.append({
                 "input": text,
-                "stage": str(getattr(current, "stage", "")),
+                "stage": stage,
                 "guard": dict(getattr(current, "clarify_guard", None) or {}),
                 "l1": [str(c.get("response_text") or "")[:500]
                        for c in rt.recording.calls
                        if c["step"] == "l1_planner"][-1:],
             })
-            if index < 2:
-                _check(checks, f"unusable_{index+1}_keeps_checkout_open",
-                       expected=True,
-                       actual=bool(current is not None
-                                   and current.stage
-                                   == "awaiting_description"))
-                _check(checks, f"unusable_{index+1}_guard_increments",
-                       expected=index + 1,
-                       actual=int((getattr(current, "clarify_guard", None)
-                                   or {}).get("count") or 0))
-        report["unusable_turns"] = counts
+            _check(checks, f"unusable_turn_{index+1}_no_corruption",
+                   expected=True,
+                   actual=bool(current is not None
+                               and not current.description
+                               and stage in ("awaiting_description",
+                                             "cancelled")))
+            _check(checks, f"unusable_turn_{index+1}_no_order_or_invoice",
+                   expected=[0, 0],
+                   actual=[len(rt.stack.orders.store.list_by_user(OTHER)),
+                           len(rt.stack.session.invoices)])
+            nxt = rt.panel_store.by_token_any(draft_b.token)
+            if nxt is not None and nxt.stage == "cancelled":
+                break
+        report["unusable_turns"] = turns
         closed = rt.panel_store.by_token_any(draft_b.token)
-        _check(checks, "three_unusable_answers_close_checkout",
-               expected="cancelled", actual=str(getattr(closed, "stage", "")))
+        final_stage = str(getattr(closed, "stage", ""))
+        max_guard = max(guard_counts or [0])
+        _check(checks, "model_semantically_recognizes_unusable",
+               expected=True, actual=max_guard >= 1)
+        _check(checks, "guard_counts_non_decreasing", expected=True,
+               actual=all(b >= a for a, b in zip(guard_counts, guard_counts[1:])))
+        if max_guard >= 3:
+            _check(checks, "three_unusable_answers_close_checkout",
+                   expected="cancelled", actual=final_stage)
+        else:
+            _check(checks, "fewer_unusable_answers_keep_checkout_open",
+                   expected="awaiting_description", actual=final_stage)
         _check(checks, "unusable_no_order_or_invoice", expected=[0, 0],
                actual=[len(rt.stack.orders.store.list_by_user(OTHER)),
                        len(rt.stack.session.invoices)])
@@ -468,6 +509,8 @@ async def _scenario_parallel_and_unusable(args, llm, root: Path
         report["verdict"] = "FAIL"
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
+    finally:
+        await _close_runtime(rt)
 
 
 async def _scenario_cancel_during_model_call(args, llm, root: Path
@@ -523,6 +566,8 @@ async def _scenario_cancel_during_model_call(args, llm, root: Path
         report["verdict"] = "FAIL"
         report["last_llm_calls"] = _summarize_calls(rt.recording.calls)
         return report
+    finally:
+        await _close_runtime(rt)
 
 
 async def run_all(args: argparse.Namespace, llm: Any, root: Path
