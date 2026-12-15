@@ -84,3 +84,21 @@ Multiple causes in the existing pipeline produced an empty envelope:
   signature includes token so successive pages continue while exact repeats do
   not spin. Deterministic test drives real `chat_with_tools` + `ToolRouter` +
   `DiagnosticCollector` across all pages to `research_state=complete`.
+
+
+## Follow-up after Reviewer NEEDS_FIXES
+
+- Catalog final page: `_inspect_catalog_page._build` previously set
+  `truncated = bool(selected and offset > 0)`, so the last page of a multi-page
+  catalog (no `next_cursor`, `next_offset == total_probes`) was falsely
+  truncated/partial. Fixed to `truncated: false` when no next page exists;
+  earlier pages keep `next_cursor`/`truncated: true`. Router signal is
+  `partial: true` only while `next_cursor` exists; final page yields
+  `partial: false`, no `_research_gaps` incomplete entry, and CheckupService
+  completes with no partial note.
+- Edge budget `SELF_DIAG_PROBE_MAX_OUTPUT_CHARS=800`: added
+  `_fit_catalog_page` fallback (drops optional `hint`/`areas`, compacts probe
+  entries, preserves probe identity/page/next_cursor) applied after catalog
+  page build and in the router branch; catalog pages remain bounded and never
+  return an empty skeleton while all probes are still delivered across cursor
+  pages.

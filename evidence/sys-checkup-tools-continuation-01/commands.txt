@@ -5,3 +5,7 @@
 # Base archive reproduction for unrelated failures:
 git archive HEAD | tar -x -C /tmp/opencode/sys_checkup_base_check
 # pytest on the four base-unrelated nodes (see checks/pytest-base-unrelated-failures.log)
+
+# Follow-up Reviewer NEEDS_FIXES checks (candidate b48bd8e59):
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_tool_loop.py tests/test_selfdiag_corrective_research.py
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_tool_loop.py tests/test_selfdiag_corrective_research.py --deselect tests/test_selfdiag_corrective_research.py::TestContinuationContext::test_continuation_plan_uses_real_ledger_report_and_reads_code --deselect tests/test_selfdiag_corrective_research.py::TestL1OutageDegradation::test_preserved_decision_does_not_dispatch_tool_by_itself --deselect tests/test_selfdiag_corrective_research.py::test_direct_l1_addendum_and_outage_keeps_previous_decision --deselect tests/test_tool_loop.py::TestChatWithTools::test_crushed_arguments_wrapped_by_loop

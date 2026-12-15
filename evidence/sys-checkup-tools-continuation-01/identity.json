@@ -5,9 +5,9 @@
   "branch": "fix/sys-checkup-tools-2026-12-15",
   "base_commit": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
   "base_tree": "b0aa1568d3321cb1c02122c26e7f97c64865dcd3",
-  "candidate_commit": "3387682fe7c055c5526851ea94005fa5753013ab",
-  "candidate_tree": "65b0027359ce1a1304e73df040c40904037a88cc",
-  "evidence_head": "commit adding evidence/sys-checkup-tools-continuation-01 on the same branch",
+  "candidate_commit": "b48bd8e596d4d5d354fc31b06888fad432a52cc2",
+  "candidate_tree": "483dc0a5601290be8ecd132ce15ba6f70d4d76d8",
+  "evidence_head": "commit adding/updating evidence/sys-checkup-tools-continuation-01 on the same branch",
   "python": "3.12.16 (/scratch/oc-abvenv312/bin/python)",
   "created_utc": "2026-12-15T18:59:25Z",
   "scope": "owner §6 only: diagnostic tool scope/schema/catalog alignment, budget-overflow usable partial pages with existing cursor/paging continuation, investigation continuation; no deploy/version/workflow/AGENTS/prompt edits; branch published",
@@ -26,10 +26,10 @@
     "services/evidence_bundle.py": "f4c02a769486e60e18bcac0c026ee7e99911695e1e85766b8585af54d064dca4",
     "services/runtime_probes.py": "0eb0de5b468a671fa2e2de2206d9b4b4adf2ff7283f933eccd929a225e29e3fa",
     "services/tool_loop.py": "69b7066d6f51ee182f46540c46b994cc867c861ae53d76549db3e0fb3b81f152",
-    "services/tool_router.py": "bafdf7631c33d151755024c397459cf010dad4a134aa5caaf3d54694cd2cc9dd",
+    "services/tool_router.py": "63dcdd2522aaf7d707faa3a7161ec1f60644b2cc691be355afde554d6ed2e1aa",
     "services/tool_schemas.py": "92020781bd78c59db3c234fe22724854d8cdc70f5d1bbff21c9d20d99860ef5f",
     "tests/test_diagnostic_probes.py": "53278df43299b4878c8190c38e875fdb9df0dc3b5337f8b9a6d8843ca5c4dcb6",
-    "tests/test_sys_checkup_tools_continuation_01.py": "28ab4c443f99f20554a14bd57ab4213cd8d9bd5f2522d05308ccc67a5e9148bc"
+    "tests/test_sys_checkup_tools_continuation_01.py": "121e8c267badf099cd221b10c095ea0ab294ff2104304f9d4c9e1711ca2d23c9"
   },
   "prompts_unchanged": {
     "CHECKUP_SYSTEM_PROMPT_sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052",
@@ -39,12 +39,20 @@
   },
   "checks": {
     "pytest_new": {
-      "result": "14 passed, 1 warning",
+      "result": "16 passed, 1 warning",
       "log": "checks/pytest-new.log"
     },
     "pytest_targeted": {
-      "result": "556 passed, 2 warnings",
+      "result": "558 passed, 2 warnings",
       "log": "checks/pytest-targeted.log"
+    },
+    "pytest_loop_selfdiag_remaining": {
+      "result": "46 passed, 4 deselected (known base-unrelated nodes)",
+      "log": "checks/pytest-loop-selfdiag-remaining.log"
+    },
+    "pytest_loop_selfdiag_full": {
+      "result": "46 passed, 4 failed (same 4 base-unrelated nodes)",
+      "log": "checks/pytest-loop-selfdiag-full.log"
     },
     "compileall": {
       "result": "rc=0",
@@ -65,6 +73,10 @@
   "gaps": [
     "Production journal/SQLite logs were not read: SSH access from the isolated container returned permission denied (no secret values printed, no retry loop). Root causes are confirmed from active code and deterministic reproduction/tests; no production changes/deploy.",
     "No live Telegram/models check is required for this internal diagnostic tool contract; end-to-end path exercised deterministically through real ToolRouter, DiagnosticCollector, ToolLoop and CheckupService-adjacent schemas; no deploy/version/workflow mutations.",
-    "Two pre-existing prompt/checkup test failures (FakeLLM.generate role kwarg / preserve kwarg in unchanged direct_chat_service) were observed in broader suites and are not introduced by this candidate."
-  ]
+    "Two pre-existing prompt/checkup test failures (FakeLLM.generate role kwarg / preserve kwarg in unchanged direct_chat_service) were observed in broader suites and are not introduced by this candidate.",
+    "Catalog edge budget SELF_DIAG_PROBE_MAX_OUTPUT_CHARS=800 is covered by deterministic pagination + CheckupService completion tests; no production live run performed."
+  ],
+  "previous_candidate_commit": "3387682fe7c055c5526851ea94005fa5753013ab",
+  "updated_utc": "2026-12-15T19:09:49Z",
+  "followup": "Reviewer NEEDS_FIXES follow-up: final catalog page marked non-truncated/no partial signal/gap; tight 800-char catalog fit fallback; full candidate runs of remaining tool_loop/selfdiag nodes"
 }
