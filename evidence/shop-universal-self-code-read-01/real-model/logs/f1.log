@@ -1,0 +1,61 @@
+[case] source_own_memory_f1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+model_capacity: unknown model 'deepseek/deepseek-v4.1-flash-1017-uncensored' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.1s | reason=status=429
+[direct-exec] orchestrator tool not allowed | chat=-1005778012842 | tool=read_source_code
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797349535 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=1709fcd2cb544ff093a001d7fb069cc0 | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 3, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {"extent": "compact", "status": "pass", "words": 211, "reason": ""}, "repetition": [], "payload": true, "payload_status": "ok", "elapsed_ms": 1.777, "repair_used": 0, "text_chars": 1379, "text_sha12": "77b0a9d60bae", "notes": [], "rules": [{"rule_id": "quotation_marks.hard.no_graphic", "kind": "quotation_marks", "status": "repaired", "reason": "quotes_removed", "source": "preset"}]}
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.8s | reason=status=429
+  -> FAIL (llm=3, tools=1)
+{"total": 1, "passed": 0, "failed": 1, "errors": 0, "unavailable": 0}
