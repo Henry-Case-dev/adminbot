@@ -1,0 +1,25 @@
+# Candidate c18f0dfeba44068a6288f669b4a5ebe53aefbffe (tree e4d1e2477099a955b5e4cecfdac10672d714744f)
+# Evidence base HEAD 8e8a2e0d83cd3cdae47b8c2a8b944232496878cd
+# Worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL
+# Python environment /scratch/oc-abvenv312/bin/python (Playwright + httpx + repo deps)
+
+# 1) Playwright Chromium rendered checks (starts/terminates its own isolated stand)
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-visual/scripts/run_playwright_checks.py \
+  --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL \
+  --out evidence/shop-universal-scope-visual --port 47991
+
+# 2) Independent Browser Use (MCP browser_exec; own Chromium process, NOT Playwright)
+# Stand started on port 48621 with its own root:
+/scratch/oc-abvenv312/bin/python evidence/shop-universal-scope-visual/scripts/launch_stand.py \
+  --worktree /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL \
+  --root /tmp/opencode/shop-universal-scope-visual/stand-bu --port 48621
+# Then in MCP browser_exec:
+#   import os
+#   os.environ['BU_META']='/tmp/opencode/shop-universal-scope-visual/stand-bu/meta.json'
+#   os.environ['BU_OUT']='/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL/evidence/shop-universal-scope-visual'
+#   exec(open('.../evidence/shop-universal-scope-visual/scripts/browseruse_checks.py').read())
+
+# 3) Identity binding verification
+git rev-parse c18f0dfeba44068a6288f669b4a5ebe53aefbffe^{tree}
+git diff --name-only c18f0dfeba44068a6288f669b4a5ebe53aefbffe..8e8a2e0d83cd3cdae47b8c2a8b944232496878cd
+sha256sum -c SHA256SUMS

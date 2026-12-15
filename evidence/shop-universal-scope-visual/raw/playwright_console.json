@@ -1,0 +1,3201 @@
+[
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 390,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 320,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "owner",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_ready "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "log",
+    "text": "[Telegram.WebView] > postEvent web_app_expand "
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "warning",
+    "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+  },
+  {
+    "driver": "playwright",
+    "who": "member",
+    "width": 1280,
+    "type": "error",
+    "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  }
+]

@@ -1,0 +1,44 @@
+2026-12-15T03:44:36.094001+00:00 BROWSER_USE_START candidate=c18f0dfeba44068a6288f669b4a5ebe53aefbffe tree=e4d1e2477099a955b5e4cecfdac10672d714744f base=http://127.0.0.1:48621
+2026-12-15T03:44:37.718890+00:00 browser_info={'url': 'http://127.0.0.1:48621/web/#/', 'title': 'AdminBot — Админка', 'w': 1440, 'h': 813, 'sx': 0, 'sy': 0, 'pw': 1440, 'ph': 813}
+2026-12-15T03:45:06.778469+00:00 screenshot browseruse-owner-1280-task-scope-global-tools.png
+2026-12-15T03:45:09.881520+00:00 screenshot browseruse-owner-1280-task-scope-params-critical.png
+2026-12-15T03:45:11.019107+00:00 screenshot browseruse-owner-1280-task-scope-params-empty-search.png
+2026-12-15T03:45:11.019165+00:00 FINDING empty-search-no-explanation: Filtering Параметры with a query that matches nothing renders an empty list with no «ничего не найдено» message (paramsListText='').
+2026-12-15T03:45:12.983253+00:00 screenshot browseruse-owner-1280-task-scope-modules-critical.png
+2026-12-15T03:45:19.222107+00:00 screenshot browseruse-owner-1280-task-scope-saved-notice.png
+2026-12-15T03:45:45.411025+00:00 screenshot browseruse-owner-1280-task-scope-reopen.png
+2026-12-15T03:46:14.477932+00:00 screenshot browseruse-owner-1280-task-scope-reload.png
+2026-12-15T03:46:43.687676+00:00 screenshot browseruse-owner-1280-task-scope-chat-inherit.png
+2026-12-15T03:46:45.115857+00:00 screenshot browseruse-owner-1280-task-scope-chat-global-only-disabled.png
+2026-12-15T03:46:45.115910+00:00 FINDING chat-global-only-write-disabled-no-reason: Chat scope disables the «Изменение» select for non-critical global-only parameters (models.llm_model_name/random.*) with no visible reason; row text: Модель основной нейросети Основная модель · models.llm_model_name Наследуется Разрешить Запретить Наследуется Разрешить Запретить
+2026-12-15T03:47:17.650368+00:00 screenshot browseruse-owner-1280-task-scope-chat-override.png
+2026-12-15T03:48:14.240328+00:00 screenshot browseruse-owner-1280-task-scope-chat-reset.png
+2026-12-15T03:48:44.304216+00:00 screenshot browseruse-owner-390-task-scope-global-tools.png
+2026-12-15T03:48:45.429578+00:00 screenshot browseruse-owner-390-task-scope-params-visible.png
+2026-12-15T03:48:46.276555+00:00 screenshot browseruse-owner-390-task-scope-modules.png
+2026-12-15T03:49:15.442491+00:00 screenshot browseruse-owner-320-task-scope-global-tools.png
+2026-12-15T03:49:17.534451+00:00 screenshot browseruse-owner-320-task-scope-params-visible.png
+2026-12-15T03:49:18.373334+00:00 screenshot browseruse-owner-320-task-scope-modules.png
+2026-12-15T03:49:47.577794+00:00 screenshot browseruse-owner-390-task-scope-chat-inherit.png
+2026-12-15T03:50:21.923655+00:00 screenshot browseruse-member-1280-storefront.png
+2026-12-15T03:50:24.795053+00:00 screenshot browseruse-member-390-storefront.png
+2026-12-15T03:50:26.788193+00:00 screenshot browseruse-member-320-storefront.png
+2026-12-15T03:50:28.953575+00:00 screenshot browseruse-miniapp-owner-1280-storefront.png
+2026-12-15T03:50:30.630540+00:00 screenshot browseruse-miniapp-owner-390-storefront.png
+2026-12-15T03:50:32.246163+00:00 screenshot browseruse-miniapp-owner-320-storefront.png
+2026-12-15T03:50:34.368077+00:00 screenshot browseruse-miniapp-member-1280-storefront.png
+2026-12-15T03:50:36.041619+00:00 screenshot browseruse-miniapp-member-390-storefront.png
+2026-12-15T03:50:37.660631+00:00 screenshot browseruse-miniapp-member-320-storefront.png
+2026-12-15T03:51:05.871464+00:00 screenshot browseruse-owner-1280-task-scope-invalid-error.png
+2026-12-15T03:51:35.076554+00:00 screenshot browseruse-owner-390-task-scope-invalid-error.png
+2026-12-15T03:52:05.198619+00:00 screenshot browseruse-owner-1280-task-scope-save-422-error.png
+2026-12-15T03:52:55.383792+00:00 screenshot browseruse-owner-1280-task-scope-save-403-error.png
+2026-12-15T03:53:18.608881+00:00 FAIL bu-unavailable-owner-1280.owner_explanation_truthful: {'owner_card': {'key': 'task', 'price': 'Недоступно', 'privilege': 'Для вас бесплатно', 'text': '\ue745 Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. Недоступно Для вас бесплатно \ue409'}, 'impact': 'owner sees «Недоступно» + «Для вас бесплатно» with no price error reason; checkout primary action disabled without reason'}
+2026-12-15T03:53:19.780978+00:00 screenshot browseruse-unavailable-owner-1280-task-checkout.png
+2026-12-15T03:53:22.046227+00:00 FAIL bu-unavailable-owner-390.owner_explanation_truthful: {'owner_card': {'key': 'task', 'price': 'Недоступно', 'privilege': 'Для вас бесплатно', 'text': '\ue745 Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. Недоступно Для вас бесплатно'}, 'impact': 'owner sees «Недоступно» + «Для вас бесплатно» with no price error reason; checkout primary action disabled without reason'}
+2026-12-15T03:53:26.065974+00:00 screenshot browseruse-unavailable-miniapp-owner-390-task-checkout.png
+2026-12-15T03:53:27.951483+00:00 FAIL bu-unavailable-owner-320.owner_explanation_truthful: {'owner_card': {'key': 'task', 'price': 'Недоступно', 'privilege': 'Для вас бесплатно', 'text': '\ue745 Дать поручение Поручи боту разовое, отложенное или продолжительное действие словами. Недоступно Для вас бесплатно'}, 'impact': 'owner sees «Недоступно» + «Для вас бесплатно» with no price error reason; checkout primary action disabled without reason'}
+2026-12-15T03:53:32.633448+00:00 screenshot browseruse-unavailable-member-1280-task-checkout.png
+2026-12-15T03:53:35.732059+00:00 screenshot browseruse-unavailable-member-390-task-checkout.png
+2026-12-15T03:53:41.218596+00:00 screenshot browseruse-unavailable-member-320-task-checkout.png
+2026-12-15T03:53:41.862667+00:00 FINDING owner-unavailable-task-contradictory-no-reason: Owner privilege task storefront/checkout when task fixed price is missing shows «Недоступно» + «Для вас бесплатно» and a disabled «Запустить поручение» with no visible reason (member sees «Цена настроена некорректно» and «Покупка недоступна»). Confirmed independently by Browser Use at 1280/390/320 a

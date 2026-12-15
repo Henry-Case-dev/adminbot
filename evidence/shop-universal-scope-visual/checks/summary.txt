@@ -1,0 +1,4 @@
+Playwright Chromium: 322 checks, 319 passed, 3 failed (owner unavailable-price explanation truthfulness at 1280/390/320), 3 findings; 46 PNG.
+Independent MCP Browser Use: 214 checks, 211 passed, 3 failed (owner unavailable-price explanation truthfulness at 1280/390/320), 3 findings; 36 PNG.
+Page errors: 0 in Playwright. Console error entries: unrelated isolated admin-boot 503s only (21 entries), no task-scope/shop scope page errors.
+Stand surface: local isolated FastAPI/Web/Mini App stand on exact product candidate; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at boundary. NOT official Telegram client.

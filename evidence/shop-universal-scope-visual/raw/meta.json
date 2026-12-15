@@ -1,0 +1,59 @@
+{
+  "surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary); NOT official Telegram client",
+  "not_official_client": true,
+  "evidence_base_head": "8e8a2e0d83cd3cdae47b8c2a8b944232496878cd",
+  "evidence_base_tree": "16b756ff04ba331c9327855aab935466d7e5287b",
+  "product_candidate": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "product_candidate_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "ui_file_blobs_at_candidate": {
+    "web/index.html": "2b12b63a1612156c9ce0ecd14db0eb57261a1b46",
+    "web/app.js": "a9a3721fe10412e890a0cf4ba6ac1c2f2ce79c39",
+    "web/static/app.css": "c65b611d31c3f5e6092f72edbbb74fd46aa2f331",
+    "web/shop.html": "d1344a388483a1d51354a01b838f1c10f188704b",
+    "web/api/shop.py": "34211736fefdd7ef98eb83aa133799c282f7ce6d",
+    "services/task_scope.py": "622c41b1bafa486a6877026d907768c72486a25b"
+  },
+  "worktree_head": "8e8a2e0d83cd3cdae47b8c2a8b944232496878cd",
+  "worktree_head_tree": "16b756ff04ba331c9327855aab935466d7e5287b",
+  "head_commit": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "head_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL",
+  "port": 47991,
+  "chat_id": -1005778012842,
+  "owner_id": 5885953495,
+  "member_id": 7002,
+  "target_id": 5005,
+  "init_data_owner": "<redacted>",
+  "init_data_member": "<redacted>",
+  "catalog": {
+    "shop.products.personality.enabled": true,
+    "shop.products.personality.pricing_mode": "fixed",
+    "shop.products.personality.price_xtr": 200,
+    "shop.products.task.enabled": true,
+    "shop.products.task.pricing_mode": "fixed",
+    "shop.products.task.price_xtr": 500,
+    "shop.products.moderation.enabled": true,
+    "shop.products.moderation.tiers": [
+      {
+        "tier_id": "s1",
+        "name": "Час",
+        "duration_seconds": 3600,
+        "price_xtr": 111
+      }
+    ],
+    "shop.products.personality_vote.enabled": false,
+    "shop.products.personality_vote.pricing_mode": "fixed",
+    "shop.products.personality_vote.price_xtr": 150,
+    "shop.products.avatar.enabled": true,
+    "shop.products.avatar.pricing_mode": "fixed",
+    "shop.products.avatar.price_xtr": 150,
+    "shop.products.image_generation.enabled": true,
+    "shop.products.image_generation.pricing_mode": "fixed",
+    "shop.products.image_generation.price_xtr": 750,
+    "billing.image_stars_enabled": true,
+    "billing.image_paid_pack_size": 5,
+    "billing.image_pack_price_xtr": 750,
+    "shop.votes.poll_seconds": 600
+  },
+  "started_at": "2026-12-15T03:31:27.900739+00:00"
+}

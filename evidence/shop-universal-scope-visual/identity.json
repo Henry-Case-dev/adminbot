@@ -1,0 +1,112 @@
+{
+  "task": "SHOP-UNIVERSAL-SCOPE-01",
+  "role": "non-authoring visual evidence executor",
+  "scope": [
+    "Админка магазина: настройка области видимости и делегирования поручений (общая и для чата)",
+    "Mini App/веб-поверхности: ошибки/состояния недоступных возможностей поручения"
+  ],
+  "evidence_branch": "evidence/shop-universal-scope-visual",
+  "evidence_base_head": "8e8a2e0d83cd3cdae47b8c2a8b944232496878cd",
+  "evidence_base_tree": "16b756ff04ba331c9327855aab935466d7e5287b",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SCOPE-VISUAL",
+  "product_candidate": "c18f0dfeba44068a6288f669b4a5ebe53aefbffe",
+  "product_candidate_tree": "e4d1e2477099a955b5e4cecfdac10672d714744f",
+  "candidate_is_ancestor_of_evidence_base": true,
+  "diff_candidate_to_evidence_base_files": [
+    "evidence/shop-universal-scope-01/README.md",
+    "evidence/shop-universal-scope-01/SHA256SUMS",
+    "evidence/shop-universal-scope-01/changed-files.txt",
+    "evidence/shop-universal-scope-01/checks/commands.txt",
+    "evidence/shop-universal-scope-01/checks/compileall.txt",
+    "evidence/shop-universal-scope-01/checks/js-syntax.txt",
+    "evidence/shop-universal-scope-01/checks/js-tests.txt",
+    "evidence/shop-universal-scope-01/checks/scope-new-pytest.txt",
+    "evidence/shop-universal-scope-01/checks/targeted-pytest.txt",
+    "evidence/shop-universal-scope-01/checks/visual-run.txt",
+    "evidence/shop-universal-scope-01/gaps.md",
+    "evidence/shop-universal-scope-01/identity.json",
+    "evidence/shop-universal-scope-01/json/playwright_scope_checks.json",
+    "evidence/shop-universal-scope-01/png/miniapp-member-390-storefront.png",
+    "evidence/shop-universal-scope-01/png/miniapp-owner-390-storefront.png",
+    "evidence/shop-universal-scope-01/png/web-member-1280-storefront.png",
+    "evidence/shop-universal-scope-01/png/web-member-320-storefront.png",
+    "evidence/shop-universal-scope-01/png/web-member-390-storefront.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-chat-edit.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-chat-override.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-modules.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-params-groups.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-params-search.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-reload.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-reopen.png",
+    "evidence/shop-universal-scope-01/png/web-owner-1280-task-scope-tools.png",
+    "evidence/shop-universal-scope-01/png/web-owner-320-task-scope-modules.png",
+    "evidence/shop-universal-scope-01/png/web-owner-320-task-scope-params-visible.png",
+    "evidence/shop-universal-scope-01/png/web-owner-320-task-scope-params.png",
+    "evidence/shop-universal-scope-01/png/web-owner-320-task-scope-tools-visible.png",
+    "evidence/shop-universal-scope-01/png/web-owner-320-task-scope-tools.png",
+    "evidence/shop-universal-scope-01/png/web-owner-390-task-scope-modules.png",
+    "evidence/shop-universal-scope-01/png/web-owner-390-task-scope-params-visible.png",
+    "evidence/shop-universal-scope-01/png/web-owner-390-task-scope-params.png",
+    "evidence/shop-universal-scope-01/png/web-owner-390-task-scope-tools-visible.png",
+    "evidence/shop-universal-scope-01/png/web-owner-390-task-scope-tools.png",
+    "evidence/shop-universal-scope-01/raw/meta.json",
+    "evidence/shop-universal-scope-01/raw/playwright_console.json",
+    "evidence/shop-universal-scope-01/raw/playwright_network.jsonl"
+  ],
+  "candidate_to_evidence_base_only_prior_evidence": true,
+  "ui_file_blobs_at_candidate": {
+    "web/index.html": "2b12b63a1612156c9ce0ecd14db0eb57261a1b46",
+    "web/app.js": "a9a3721fe10412e890a0cf4ba6ac1c2f2ce79c39",
+    "web/static/app.css": "c65b611d31c3f5e6092f72edbbb74fd46aa2f331",
+    "web/shop.html": "d1344a388483a1d51354a01b838f1c10f188704b",
+    "web/api/shop.py": "34211736fefdd7ef98eb83aa133799c282f7ce6d",
+    "services/task_scope.py": "622c41b1bafa486a6877026d907768c72486a25b"
+  },
+  "working_tree_ui_matches_candidate": true,
+  "stand_surface": "local served Web/Mini App stand (real app code; external Telegram/Stars/chat_params/L1-intent/bot_settings simulated at the boundary); NOT official Telegram client",
+  "not_official_client": true,
+  "external_boundaries_simulated": [
+    "Telegram Bot API / membership / WebApp initData verification token",
+    "Telegram Stars payment result",
+    "external chat_params storage (in-memory via canonical set_chat_params seam)",
+    "external L1 intent model (deterministic stand stub)",
+    "global bot_settings storage (IsolatedCache via hot_config/ConfigCache seam)",
+    "moderation restriction state port (fresh zero restriction)"
+  ],
+  "product_paths_real": [
+    "FastAPI app + shop/API routers",
+    "web/index.html, web/shop.html, web/app.js, web/static/app.css",
+    "ShopPaymentService, OrderService, SQLite shop/order/vote stores",
+    "services/task_scope.py, capability_catalog, param_catalog, module_registry",
+    "handleTaskScope UI/API save path /api/shop/admin/catalog/task and /api/shop/admin/task-scope"
+  ],
+  "drivers": {
+    "playwright": "Playwright Chromium (headless; non-authoring executor)",
+    "browser_use": "independent MCP Browser Use Chromium (browser_exec; own Chromium, not Playwright)"
+  },
+  "viewports": [
+    "1280x900",
+    "390x844",
+    "320x640"
+  ],
+  "roles": [
+    "owner",
+    "ordinary member"
+  ],
+  "scripts_sha256": {
+    "evidence/shop-universal-scope-visual/scripts/browseruse_checks.py": "5466291092b89d0377611b520db5fd211d6dcb5e156b4333fd853aa1b2530257",
+    "evidence/shop-universal-scope-visual/scripts/launch_stand.py": "8eb2191510f8683178753c9d24ddbd38091d977390ad5eb3c557cf609aeb72f4",
+    "evidence/shop-universal-scope-visual/scripts/run_playwright_checks.py": "9673845e620475893228c830d42092091e6c4d102cebaf95f9770b6e331851d3"
+  },
+  "checks": {
+    "playwright_total": 322,
+    "playwright_passed": 319,
+    "playwright_failed": 3,
+    "browseruse_total": 214,
+    "browseruse_passed": 211,
+    "browseruse_failed": 3,
+    "png_total": 82,
+    "findings": 3
+  },
+  "generated_at": "2026-12-15T03:31:27.900739+00:00"
+}
