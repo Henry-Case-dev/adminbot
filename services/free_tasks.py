@@ -743,8 +743,17 @@ def _safe_loop_tool_names(plan, goal: str, capabilities,
             cap = str(raw_cap or "").strip().lower()
             if not cap:
                 continue
+            candidates: list[str] = []
             for tool in _dc.CAPABILITY_TOOLS.get(cap, ()) or ():
                 name = str(tool or "").strip()
+                if not name:
+                    continue
+                candidates.append(name)
+                companion = getattr(
+                    _dc, "DISCOVERY_COMPANIONS", {}).get(name)
+                if companion:
+                    candidates.append(str(companion))
+            for name in candidates:
                 if not name or name in names:
                     continue
                 if active and name not in active:

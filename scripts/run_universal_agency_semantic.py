@@ -727,12 +727,10 @@ async def build_case_stack(*, source_config: Any | None, admin_id: int,
                                         admin_id=admin_id)
     if isinstance(config_values, dict):
         isolated_cfg._settings.update(copy.deepcopy(config_values))
+    # Isolated chat: no production global alias layer from ConfigCache or
+    # frozen env settings; only an explicit case chat override is read.
+    isolated_cfg._settings["limits.summary_aliases"] = "{}"
     hot.set_config_cache(isolated_cfg)
-    # Isolated chat: no production alias layer from env/settings.
-    try:
-        settings.SUMMARY_ALIASES = "{}"
-    except Exception:
-        pass
     chat_params.set_chat_params_cache(
         chat_params.ChatParamsCache(fake_pg))
     caps.reset_cache()
@@ -2272,7 +2270,7 @@ CASES: dict[str, dict[str, Any]] = {
         "check": check_params_restart_scope_revocation,
     },
     "params_kostik_participant": {
-        "phrase": "Бот, отключи Костика в этом чате на два дня",
+        "phrase": "Бот, выключи ответы Костика в этом чате на два дня",
         "user_id": OWNER,
         "admin_identity": OWNER,
         "chat_gates": {"permsoc": True},

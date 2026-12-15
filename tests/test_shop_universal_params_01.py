@@ -967,6 +967,15 @@ async def test_free_task_capability_ladder_exposes_parameter_tool(params_env):
                                          goal="выполнить поручение")
     assert steps and steps[0]["action"] == "loop"
     assert "set_parameter" in steps[0]["tools"]
+    # Write capability alone also announces its paired read-only discovery
+    # tool in the free loop, so the model can resolve the canonical key.
+    task_only = SimpleNamespace(
+        kind="composite", goal="изменить настройку", text="", parts=(),
+        capabilities=("parameters_write",))
+    steps_only = await free_tasks.build_steps(
+        task_only, plan, chat_id=CHAT, goal="изменить настройку")
+    assert "set_parameter" in steps_only[0]["tools"]
+    assert "get_parameters" in steps_only[0]["tools"]
 
 
 @pytest.mark.asyncio
