@@ -4042,11 +4042,21 @@ class ExperienceReviewRunner:
             hint = 0.0
         if hint > 0:
             delay = max(1, min(delay, int(round(hint))))
-        retry[key] = {
+        entry = {
             "attempts": min(attempts, int(SEMANTIC_RETRY_MAX_ATTEMPTS)),
             "retry_at": int(now) + delay,
             "reason": str(reason)[:40],
         }
+        # Preserve an existing truncation window limit: a provider outage
+        # must not discard the durable reduced row_limit before the truncated
+        # chat retries.
+        try:
+            prev_limit = int(info.get("row_limit") or 0)
+        except (TypeError, ValueError):
+            prev_limit = 0
+        if prev_limit > 0:
+            entry["row_limit"] = int(prev_limit)
+        retry[key] = entry
 
     def _clear_semantic_retry(self, payload: dict, chat_id) -> None:
         retry = payload.setdefault(SEMANTIC_RETRY_KEY, {})

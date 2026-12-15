@@ -452,8 +452,24 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         if returned_model:
             out["returned_model"] = returned_model
         return out
+    extra = {}
+    try:
+        from services import provider_routing as _routing
+        info = _routing.classify_provider_error(
+            int(resp.status_code), body=getattr(resp, "text", "") or "")
+        extra["error_category"] = info.category
+        if info.error_code:
+            extra["error_code"] = info.error_code
+        if int(resp.status_code) == 429 or 500 <= int(resp.status_code) < 600:
+            _ra = _routing.parse_retry_after(
+                getattr(resp, "headers", None),
+                max_seconds=_routing.ROUTE_CFG_RETRY_AFTER_MAX)
+            if _ra is not None:
+                extra["retry_after_seconds"] = _ra
+    except Exception:
+        pass
     return _res(False, "error", resp.status_code,
-                sanitize_error(resp.text, api_key))
+                sanitize_error(getattr(resp, "text", ""), api_key), **extra)
 
 
 async def probe_block(block: str, base_url: str = "", model: str = "",
@@ -571,12 +587,15 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
                 f"эндпоинт настроен только для эмбеддингов ({reason}) — "
                 "chat-запрос не отправлен",
                 status="unsupported_capability",
+                error_category="unsupported_capability",
+                error_code=reason,
                 capability_reason=reason)
     result = await probe_openai(base_url, api_key, model, kind=kind,
                                 timeout=_TIMEOUT_SECONDS)
     extra = {}
     for field in ("status", "requested_model", "returned_model", "dims",
-                  "note"):
+                  "note", "error_category", "error_code",
+                  "retry_after_seconds"):
         if field in result:
             extra[field] = result[field]
     return _result(result["ok"], result["http_status"],

@@ -506,6 +506,7 @@ class RouteLease:
         if self.closed:
             return
         self.closed = True
+        self.registry._on_release(self)
         self.registry._finish_lease(self)
 
 
@@ -640,6 +641,30 @@ class RouteCircuitRegistry:
             claimed_keys=claimed, interactive=not background)
         return RouteDecision(allowed=True, route_key=route_key,
                              account_key=account_key), lease
+
+    def _on_release(self, lease: RouteLease) -> None:
+        """Cancelled/abandoned lease must clear half-open probe claims.
+
+        A probe claimed from an expired OPEN circuit enters HALF_OPEN. If the
+        caller is cancelled (watchdog/cancellation) or exits via a non-provider
+        exception, leaving probe_in_flight=True wedged the circuit forever.
+        Returning the cell to OPEN with an already-expired next_retry_at lets
+        the next single request claim a fresh probe (automatic recovery), while
+        no second concurrent probe existed because HALF_OPEN blocked others.
+        """
+        now = self._now()
+        for key in lease.claimed_keys:
+            cell = self._cells.get(key)
+            if cell is None or cell.state != STATE_HALF_OPEN:
+                continue
+            cell.probe_in_flight = False
+            cell.state = STATE_OPEN
+            if cell.next_retry_at > now:
+                cell.next_retry_at = now
+            logger.info(
+                "LLM route circuit probe released | key_scope=%s | "
+                "recovery=next_request_probe",
+                "route" if key == lease.route_key else "account")
 
     def _finish_lease(self, lease: RouteLease) -> None:
         if lease.interactive and self._interactive_inflight > 0:
