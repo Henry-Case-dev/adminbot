@@ -7,8 +7,10 @@
   "merge_scope_commit": "c58b861841a043ba1c30472c71765fe8d62ee012",
   "merge_media_commit": "df8676755acfc9a36cfed94bf4eb2b2053d956ca",
   "integration_fix_commit": "cf98afce94b1db0c493f26a0f7a4b476925f2a67",
-  "product_tree": "21d5082f3c044a9e01ef0dc9e81d68fb1e682a56",
+  "product_tree": "7a56ef98204d4f6958a5f2a64a9806e7a5bae7c1",
   "version": "2.58.350",
   "schema_user_version": 64,
-  "shop_schema": 55
+  "shop_schema": 55,
+  "followup_fix_commit": "4f0679add62a978cbe3b58c8c5dfcfad9260214e",
+  "product_candidate_commit": "4f0679add62a978cbe3b58c8c5dfcfad9260214e"
 }

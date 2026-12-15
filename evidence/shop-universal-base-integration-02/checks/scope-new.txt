@@ -13,4 +13,4 @@ tests/test_shop_universal_scope_01.py::test_admin_task_scope_api_catalog_and_sav
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-16 passed, 2 warnings in 3.75s
+16 passed, 2 warnings in 3.63s

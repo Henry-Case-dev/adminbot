@@ -14,4 +14,4 @@ tests/test_shop_universal_agency_01_followup.py::test_b4_shop_moderation_capabil
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-75 passed, 2 warnings in 13.55s
+75 passed, 2 warnings in 13.70s
