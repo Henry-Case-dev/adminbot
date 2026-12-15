@@ -2,16 +2,18 @@
 
 - Date (UTC): 2026-12-15
 - Base: `03cfcb3cd0fccd06d196f52e3150c2ed5e264f48`
-- Candidate commit (product + tests): `126dddd5b2bade421e29818e5f78a1594034885c`
+- Previous candidate: `126dddd5b2bade421e29818e5f78a1594034885c` (evidence `267cb490c7840fbb6074012ccad3244ae1c60506`)
+- Follow-up product+tests candidate: `9c8c3b0cef549394ef7dd810a56a2fd282f51055`
 - Branch: `fix/sys-dream-budget-2026-12-15`
 - Worktree: `/scratch/worktrees/b09e23f3a1543f6e/SYS-DREAM-BUDGETS-OFF-01`
-- Scope: `services/dream_worker.py`, `services/worker_budget.py`,
-  `services/budget_gate.py` (read-only contract verification),
-  `services/database.py`, `services/mca_gates.py`,
+- Scope: `services/dream_worker.py`, `services/dream_prompts.py`,
+  `services/worker_budget.py`, `services/budget_gate.py` (read-only contract
+  verification), `services/database.py`, `services/mca_gates.py`,
   `services/mca_dream_history.py`, `services/mca_dream_evidence.py`,
   `services/memory_diagnostics.py`, `services/memory_maintenance.py`,
   `services/lore_worker.py`, `services/nostalgia_worker.py`,
   `services/initiative_observer.py`, `web/api/routes.py`, `web/app.js`,
+  `tests/js/asap8_v6_p1_d09_panels_test.js`,
   `tests/test_sys_dream_budgets_off_01.py`.
 - No deploy, version bump, workflow DB mutation, AGENTS edit or owner setting
   change was performed.

@@ -1,5 +1,35 @@
 # Root causes, fixes and preserved contracts
 
+## Follow-up (Reviewer NEEDS_FIXES) — candidate `9c8c3b0cef549394ef7dd810a56a2fd282f51055`
+
+- `parse_bridge_answer` and `parse_distill_answer` no longer drop valid items
+  with hidden `[:8]` / `[:4]` caps: `max_items` defaults to `None` (all valid
+  items), and worker write caps apply only when effective budgets ON via
+  `limits.deep_sleep_max_paradigms_per_run` / `_DREAM_MAX_BELIEFS=2`.
+- Cluster source_ids/audit no longer truncate at `_DREAM_MAX_USER_FACTS=25`;
+  prompt excerpt remains compact only when budgets ON, while OFF renders all
+  cluster facts and maps evidence to full chronological ids. `_cluster_source_ids`
+  is full chronological set for exactly-once/audit. Deep packet `source_ids` no
+  longer sliced at 50; under budgets OFF fact/belief queries have no artificial
+  limit.
+- `_cap_candidate_chats_by_budget` applies `max_chats_per_run` only to chats
+  with effective budgets ON in ordinary dream and deep candidates; deep
+  auto-single-success cap and manual cascade cap likewise apply only to ON
+  chats (OFF chats continue; ON chats still capped). Existing scope for lore,
+  nostalgia, dream-history enrichment, initiative memory and CLI consolidate is
+  per chat.
+- CLI `consolidate()` resolves effective chat budget: OFF chat ignores
+  `max_paradigms`/`deep_sleep_top_k` read cap (uses explicit `limit`); ON chat
+  preserves both configurable caps.
+- `load_self_facts()` legacy fallback tries `get_dream_candidates(statuses=...)`,
+  then direct read-only query over `db.db` for confirmed+tentative
+  `bot_self_reply` facts, then old confirmed-only call.
+- Removed hidden `measurements[:20]` cap in persona observation hook.
+- Tests expanded for >8 (12) paradigms, >4 beliefs, 30-fact cluster with
+  evidence [1,30], >50 deep-packet source_ids, CLI consolidate per-chat ON/OFF,
+  ordinary/deep/manual multi-chat global ON + chat OFF, and legacy fallback
+  confirmed+tentative.
+
 ## Confirmed causes on production code/data
 
 1. **914+ “budget skips” were mislabeled feature-gate skips, not budget
