@@ -635,16 +635,35 @@ async def fetch_media(router, arguments: dict, ctx) -> str:
         url = str(getattr(ctx, "resolved_url", "") or "").strip()
     temp_path: Path | None = None
     try:
-        if source == "reply" or (not url and (
-                getattr(ctx, "native_media", None) is not None
-                or getattr(ctx, "reply_source_message_id", None)
-                or getattr(ctx, "media_target_message_id", None))):
-            media = await _load_reply_media_to_path(router, ctx)
-            source_kind = "reply"
-        elif url:
+        media = None
+        source_kind = ""
+        if url:
             media = await _download_link_to_path(router, ctx, url)
             source_kind = "link"
-        else:
+        elif source == "reply" or (
+                getattr(ctx, "native_media", None) is not None
+                or getattr(ctx, "reply_source_message_id", None)
+                or getattr(ctx, "media_target_message_id", None)):
+            try:
+                media = await _load_reply_media_to_path(router, ctx)
+                source_kind = "reply"
+            except _MediaFetchError as exc:
+                if str(exc.reason or "") != "no_source":
+                    raise
+                media = None
+        if media is None:
+            # Durable saved/context references (current/reply/event candidates
+            # already in tool context or previously stored chat artifacts).
+            from services import media_references as _media_refs
+            try:
+                media = await _media_refs.resolve_tool_media_path(
+                    ctx, bot=getattr(ctx, "bot", None),
+                    db=getattr(getattr(router, "deps", None), "db", None))
+            except _media_refs.MediaReferenceError as exc:
+                raise _MediaFetchError(exc.reason, exc.message) from exc
+            if media is not None:
+                source_kind = "context"
+        if media is None:
             return _error("no_source",
                           "Не указана ссылка или сообщение с медиа")
         temp_path = Path(media["path"])

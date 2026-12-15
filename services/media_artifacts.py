@@ -106,6 +106,15 @@ _ACTIVE_DB_QUERIES = (
      "e.content_json FROM action_directive_events e "
      "JOIN action_directives d ON d.directive_id = e.directive_id "
      "WHERE e.state = 'pending' AND d.state IN ('active','paused','stopped')"),
+    # Active shop panel drafts keep their attached task media refs durable
+    # until the draft is terminal/cancelled/expired; the query takes one
+    # parameter (current epoch seconds) supplied by _db_active_asset_ids.
+    ("shop_panel_drafts",
+     "SELECT chat_id AS row_chat, token, product_key, stage, description, "
+     "image_file_id, reply_target_json, preview_text FROM shop_panel_drafts "
+     "WHERE superseded = 0 "
+     "AND stage NOT IN ('done', 'cancelled', 'expired') "
+     "AND expires_at > ?"),
 )
 
 #: Opaque ``action_runtime.encode_ref_token`` tokens embedded in durable rows.
@@ -588,9 +597,13 @@ async def _db_active_asset_ids(db, candidates: set[str],
         return found
     blob_cache: list[str] = list(candidates)
     chat_map = _candidate_chat_ids(candidates)
+    moment = float(now if now is not None else time.time())
     for _name, sql in _ACTIVE_DB_QUERIES:
         try:
-            cursor = await conn.execute(sql)
+            if "?" in sql:
+                cursor = await conn.execute(sql, (int(moment),))
+            else:
+                cursor = await conn.execute(sql)
             rows = await cursor.fetchall()
         except Exception:
             continue

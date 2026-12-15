@@ -435,6 +435,8 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
     def _virtual_SendMedia(self, bot, method):
         name = type(method).__name__
         kind = name[len("Send"):].lower()
+        if kind == "videonote":
+            kind = "video_note"
         if self.send_media_raises.get(name) or self.send_media_raises.get(
                 kind):
             raise RuntimeError(f"simulated {name} failure")
@@ -476,6 +478,12 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         return self._virtual_SendMedia(bot, method)
 
     async def _virtual_SendAnimation(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendSticker(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVideoNote(self, bot, method):
         return self._virtual_SendMedia(bot, method)
 
     async def _virtual_GetFile(self, bot, method):

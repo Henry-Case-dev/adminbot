@@ -19,6 +19,10 @@ Scenario:
   the actual retrieved photo bytes in reply to Славика's message;
 * a message from another participant does not trigger the obligation.
 
+The record carries a ``required_later_acceptance`` checklist for the
+extended SHOP-UNIVERSAL-ACCEPT-01 real-model run (media clarification by bare
+photo/reply, explicit reference forms/negatives, kind-first send routing,
+panel draft retention, captionless semantic media and fetch_media context).
 Secrets are never printed. If the container/VPS has no product LLM
 configuration this script writes an explicit UNVERIFIED_PLATFORM_GAP record
 and exits non-zero; no model output is fabricated.
@@ -151,7 +155,6 @@ def _binding() -> dict[str, Any]:
         if path.exists():
             hashes[rel] = _sha256_file(path)
     return {
-        "root": str(root),
         "commit": ARGS.commit,
         "base_commit": ARGS.base_commit,
         "tree": ARGS.tree,
@@ -188,6 +191,24 @@ async def _run() -> int:
         },
         "checks": [],
         "events": [],
+        "required_later_acceptance": [
+            "SHOP-UNIVERSAL-ACCEPT-01 real configured product model: natural "
+            "task request with attached media, planner media validation, "
+            "clarification asked and answered by a bare photo and by a "
+            "photo reply with/without caption (exact-once recompile/preview)",
+            "durable media reference survives restart and pruning; deliver "
+            "explicit asset_id/media/ref_id/ref/token forms resolve the exact "
+            "chat-scoped artifact and reject wrong-chat/expired/forged refs",
+            "event/conditional trigger (media kind, semantic captionless "
+            "photo, weekdays/time window/tz, roster author, duplicate dedupe, "
+            "self-trigger suppression) sends actual media after restart",
+            "kind-first delivery for document image, animation/GIF, sticker, "
+            "video_note, voice, audio, video and honest unsupported error",
+            "active panel draft media refs survive cleanup/restart; terminal/"
+            "cancelled/expired draft releases them; fetch_media resolves "
+            "durable saved/context refs; normalized payload keeps public "
+            "media_refs",
+        ],
     }
     source_config = None
     prod_pg = None

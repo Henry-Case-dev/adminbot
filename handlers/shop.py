@@ -223,7 +223,7 @@ async def shop_command(message: types.Message) -> None:
         opened = await open_task_clarification(
             message, text=text,
             duration_seconds=(hours * 3600 if hours else 0),
-            question=exc.question)
+            question=exc.question, parameter=exc.parameter)
         if not opened:
             await _reply(
                 message, exc.question or

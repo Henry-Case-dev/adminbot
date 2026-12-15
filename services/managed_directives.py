@@ -1165,11 +1165,33 @@ def _validate_step_refs(steps: list[dict],
 
 _MEDIA_SOURCES = frozenset({"auto", "event", "previous", "saved",
                             "context", "current", "reply", "artifact"})
+_MEDIA_REFERENCE_KEYS = ("asset_id", "media", "ref_id", "ref", "token")
+
+
+def _valid_media_reference_value(value) -> bool:
+    """True for a concrete asset id, typed token or explicit source keyword."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    text = value.strip()
+    if text.lower() in _MEDIA_SOURCES:
+        return True
+    if re.fullmatch(r"med_[0-9a-f]{32}", text):
+        return True
+    if text.startswith("ar1:"):
+        ref = _ar.decode_ref_token(text)
+        return isinstance(ref, _ar.TypedRef) and ref.kind in (
+            _ar.KIND_ARTIFACT, _ar.KIND_MEDIA)
+    return False
 
 
 def _validate_media_spec(raw, *, allow_ref: bool = True
                          ) -> tuple[Any, bool]:
-    """Validate a deliver-step media reference (string/mapping/``$ref``)."""
+    """Validate a deliver-step media reference (string/mapping/``$ref``).
+
+    Every accepted explicit form (asset_id/media/ref_id/ref/token) is checked
+    identically here; unsupported forms are rejected at validation instead of
+    silently falling back to auto-selection at execution.
+    """
     if raw is None:
         return None, True
     if _ref_source(raw) is not None:
@@ -1178,12 +1200,9 @@ def _validate_media_spec(raw, *, allow_ref: bool = True
         return dict(raw) if isinstance(raw, Mapping) else raw, True
     if isinstance(raw, str):
         text = raw.strip()
-        if not text:
+        if not _valid_media_reference_value(text):
             return None, False
-        if (text.startswith("med_") or text.startswith("ar1:")
-                or text.lower() in _MEDIA_SOURCES):
-            return text, True
-        return None, False
+        return text, True
     if isinstance(raw, Mapping):
         allowed_keys = frozenset({
             "asset_id", "media", "ref_id", "source", "kind", "message_id",
@@ -1191,13 +1210,15 @@ def _validate_media_spec(raw, *, allow_ref: bool = True
         if any(key not in allowed_keys for key in raw):
             return None, False
         cleaned: dict = {}
+        reference_values: list[str] = []
         for key, value in raw.items():
-            if key in ("asset_id", "media", "ref_id", "ref", "token"):
+            if key in _MEDIA_REFERENCE_KEYS:
                 if value is None:
                     continue
-                if not isinstance(value, str) or not value.strip():
+                if not _valid_media_reference_value(value):
                     return None, False
                 cleaned[key] = value.strip()
+                reference_values.append(value.strip())
             elif key == "source":
                 if not isinstance(value, str) or \
                         value.strip().lower() not in _MEDIA_SOURCES:
@@ -1213,7 +1234,10 @@ def _validate_media_spec(raw, *, allow_ref: bool = True
                     return None, False
                 cleaned[key] = number
         if not any(key in cleaned for key in (
-                "asset_id", "media", "ref_id", "ref", "token", "source")):
+                * _MEDIA_REFERENCE_KEYS, "source")):
+            return None, False
+        if len(set(reference_values)) > 1:
+            # Contradictory explicit forms must not choose one arbitrarily.
             return None, False
         return cleaned, True
     return None, False
@@ -4156,13 +4180,26 @@ _SEMANTIC_EVENT_SYSTEM_PROMPT = (
 )
 
 
+def _event_has_media(event: Mapping) -> bool:
+    if not isinstance(event, Mapping):
+        return False
+    if bool(event.get("has_media")):
+        return True
+    if _clean(event.get("media_kind"), 32):
+        return True
+    return isinstance(event.get("media"), Mapping)
+
+
 def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
     """Structured fields for the transient semantic check.
 
     The matched occurrence's content is persisted on its event row only after
     the match succeeds; unmatched messages are never stored by the event path.
-    Media provenance (kind/marker, caption text) lets a semantic content
-    condition judge a captioned/attached message without exposing raw file ids.
+    Media provenance (kind/marker, caption text, public durable media facts)
+    lets a semantic content condition judge a captioned/attached message
+    without exposing raw file ids. This text-only background check does not
+    embed raw pixels; a criterion requiring visual details is judged from the
+    available structured facts and caption, never by a hardcoded false gate.
     """
     media_kind = _clean(event.get("media_kind"), 32)
     payload = {
@@ -4170,8 +4207,9 @@ def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
         "message": str(event.get("text") or ""),
         "kind": str(event.get("kind") or "message"),
     }
-    if media_kind:
-        payload["media_kind"] = media_kind
+    if _event_has_media(event):
+        if media_kind:
+            payload["media_kind"] = media_kind
         payload["has_media"] = True
         try:
             from services import media_references as _media_refs
@@ -4223,7 +4261,11 @@ async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
     """
     criterion = str(trigger.get("semantic") or "").strip()
     text = str(event.get("text") or "").strip()
-    if not criterion or not text or llm is None:
+    # A captionless media occurrence still carries structured media facts
+    # (kind/mime/durable reference). Delegate the meaning decision to the
+    # real model instead of dropping it before the call; a truly empty
+    # message without media still cannot match anything.
+    if not criterion or llm is None or (not text and not _event_has_media(event)):
         return False
     messages = [
         {"role": "system", "content": _SEMANTIC_EVENT_SYSTEM_PROMPT},

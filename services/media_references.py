@@ -793,6 +793,34 @@ def resolve_candidates(candidates: Iterable[Mapping], *,
     return matches[0]
 
 
+_EXPLICIT_REFERENCE_KEYS = ("asset_id", "media", "ref_id", "ref", "token")
+
+
+def explicit_reference_value(spec) -> str:
+    """One explicit media reference from all accepted mapping key aliases.
+
+    ``asset_id``, ``media``, ``ref_id``, ``ref`` and ``token`` are equivalent
+    explicit forms. Conflicting values are rejected rather than choosing one;
+    an absent/empty mapping returns "".
+    """
+    if not isinstance(spec, Mapping):
+        return ""
+    values: list[str] = []
+    for key in _EXPLICIT_REFERENCE_KEYS:
+        if key not in spec:
+            continue
+        value = spec.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            raise MediaReferenceError(REASON_INVALID)
+        values.append(value.strip())
+    distinct = list(dict.fromkeys(values))
+    if len(distinct) > 1:
+        raise MediaReferenceError(REASON_INVALID)
+    return distinct[0] if distinct else ""
+
+
 async def ensure_artifact_for_reference(reference, ctx, *, chat_id: int,
                                         bot=None, db=None):
     """Resolve a tool/step media reference to a stored durable artifact."""
@@ -802,14 +830,15 @@ async def ensure_artifact_for_reference(reference, ctx, *, chat_id: int,
     explicit_kind = ""
     explicit_message = None
     if isinstance(reference, Mapping):
-        raw = reference.get("asset_id") or reference.get("media") or ""
-        if isinstance(raw, str) and raw.startswith("ar1:"):
+        raw = explicit_reference_value(reference)
+        if raw.startswith("ar1:"):
             explicit_token = raw
-        elif isinstance(raw, str):
+        elif raw.lower() in SOURCE_KEYWORDS:
+            explicit_source = raw.lower()
+        elif raw:
             explicit_asset = raw
-        explicit_token = explicit_token or str(
-            reference.get("ref") or reference.get("token") or "")
-        explicit_source = str(reference.get("source") or "").strip().lower()
+        explicit_source = explicit_source or str(
+            reference.get("source") or "").strip().lower()
         explicit_kind = str(reference.get("kind") or "").strip().lower()
         explicit_message = _int_attr(reference.get("message_id"))
     elif isinstance(reference, str):
@@ -939,13 +968,14 @@ async def resolve_deliver_media(spec, ctx, *, chat_id: int, bot=None,
     explicit_message = None
     reference: Any = spec
     if isinstance(spec, Mapping):
-        raw = spec.get("asset_id") or spec.get("media") or spec.get("ref") \
-            or ""
-        if isinstance(raw, str) and raw:
-            reference = raw
-        else:
+        raw = explicit_reference_value(spec)
+        if raw.lower() in SOURCE_KEYWORDS:
+            explicit_source = raw.lower()
             reference = None
-        explicit_source = str(spec.get("source") or "").strip().lower()
+        else:
+            reference = raw or None
+        explicit_source = explicit_source or str(
+            spec.get("source") or "").strip().lower()
         explicit_kind = str(spec.get("kind") or "").strip().lower()
         explicit_message = _int_attr(spec.get("message_id"))
     elif isinstance(spec, str):
@@ -1177,7 +1207,8 @@ __all__ = [
     "persist_message_media_async", "register_message_media_registry",
     "ensure_candidate_reference",
     "hydrate_candidate", "resolve_candidates",
-    "ensure_artifact_for_reference", "resolve_deliver_media",
+    "explicit_reference_value", "ensure_artifact_for_reference",
+    "resolve_deliver_media",
     "native_media_for_descriptor", "native_media_for_event",
     "resolve_tool_media_path", "prepare_event_content",
     "source_kind_for",
