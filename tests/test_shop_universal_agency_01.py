@@ -199,7 +199,7 @@ async def test_builtin_universal_capabilities_declared_and_exposed(monkeypatch):
     assert tool_result.is_idempotent("send_media") is False
     assert tool_result.is_idempotent("fetch_media") is True
     assert catalog.declaration_for("parameters_read").declared_inputs == (
-        "keys", "category", "group")
+        "keys", "category", "group", "query")
     assert managed_directives.is_safe_loop_tool("send_message") is True
     assert managed_directives.is_safe_loop_tool("read_source_code") is True
     assert managed_directives.is_safe_loop_tool("prompt_readback") is False

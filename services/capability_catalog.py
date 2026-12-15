@@ -369,10 +369,10 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="чтение настроек",
         schema=_tool_schema(
             "get_parameters",
-            "Read allowed bot parameters through the canonical parameter "
-            "catalog (metadata, scope and effective values). Provide canonical "
-            "PG keys or filter by category/group; without filters returns "
-            "the catalog categories/groups. Secret/protected values are "
+            "Read canonical bot parameters (settings/features/participant "
+            "rules incl. PermSOC) via keys/category/group/query. Find keys "
+            "here instead of asking internal names; setting changes are "
+            "ordinary Action Router actions, not task checkout. Secrets "
             "never returned.",
             {
                 "keys": {
@@ -388,6 +388,13 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                 "group": {
                     "type": "string",
                     "description": "Canonical catalog group id.",
+                },
+                "query": {
+                    "type": "string",
+                    "description": ("Optional text search over canonical "
+                                    "parameter keys, titles, descriptions and "
+                                    "groups (for example a feature or "
+                                    "participant name)."),
                 },
             },
             []),
@@ -406,13 +413,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="изменение настроек",
         schema=_tool_schema(
             "set_parameter",
-            "Change one allowed bot parameter through the canonical "
-            "configuration contract. The server checks the canonical "
-            "parameter catalog, current access rights, scope and value type. "
-            "Prices, permissions, owner rights, credentials/provider keys, "
-            "prompts and hidden/critical settings are refused. If the exact "
-            "canonical key is unknown, call get_parameters first (by key, "
-            "category or group) instead of guessing names.",
+            "Change allowed bot parameter/rule incl. PermSOC; find key via "
+            "get_parameters. Temporary: add expires_at or duration_seconds "
+            "(optional starts_at) -> auto-restoring durable change; "
+            "obligation_id extends/updates. Default permanent; ordinary "
+            "Action Router action, not checkout. For a participant/persona "
+            "automatic-reply/phrase-rule change use the catalog's "
+            "participant/persona switch (PermSOC flag) with the requested "
+            "value and temporary term even if it covers the whole persona; do "
+            "not refuse solely because no separate phrase-level key exists. "
+            "Server checks catalog/"
+            "type/access/scope; prices, rights, keys, prompts, hidden/critical "
+            "are refused.",
             {
                 "key": {
                     "type": "string",
@@ -428,6 +440,30 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "enum": ["chat", "global"],
                     "description": ("Scope to change: current chat override or "
                                     "global default."),
+                },
+                "starts_at": {
+                    "description": ("For a temporary change: optional start "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "omit for immediate start."),
+                },
+                "expires_at": {
+                    "description": ("For a temporary change: end time "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "required unless duration_seconds is "
+                                    "given. Omit for permanent."),
+                },
+                "duration_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": ("For a temporary change: duration in "
+                                    "seconds (7 days = 604800), alternative "
+                                    "to expires_at. Omit for permanent."),
+                },
+                "obligation_id": {
+                    "type": "string",
+                    "description": ("To extend/update an existing temporary "
+                                    "parameter obligation: its obligation_id "
+                                    "from active obligations."),
                 },
             },
             ["key", "value"]),
@@ -448,7 +484,9 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
             "get_behavior_modules",
             "List or inspect canonical product/behavior modules and their "
             "effective state in the current chat through the existing module "
-            "registry and feature gates.",
+            "registry and feature gates. PermSOC participant/persona rules "
+            "and other individual settings are parameters, not modules: use "
+            "get_parameters when no suitable module is listed.",
             {
                 "action": {"type": "string",
                            "enum": ["list", "get"],
@@ -474,12 +512,10 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         label="управление модулями поведения",
         schema=_tool_schema(
             "set_behavior_module",
-            "Change an allowed behavior module in the current chat through "
-            "its canonical gate/parameter contract. The server checks access "
-            "rights and uses the existing feature gate or parameter storage; "
-            "unsupported/critical modules are refused. If the canonical "
-            "module id is unknown, call get_behavior_modules first instead "
-            "of guessing ids.",
+            "Change behavior module/setting (get_behavior_modules; else "
+            "get_parameters+set_parameter). Temporary: add expires_at or "
+            "duration_seconds; obligation_id extends. Default permanent; "
+            "supported/critical checks and rights/scope enforced.",
             {
                 "module_id": {
                     "type": "string",
@@ -490,6 +526,28 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
                     "type": "string",
                     "enum": ["on", "off", "inherit"],
                     "description": "Requested chat state.",
+                },
+                "starts_at": {
+                    "description": ("For a temporary change: optional start "
+                                    "ISO-8601 with timezone or Unix seconds."),
+                },
+                "expires_at": {
+                    "description": ("For a temporary change: end time "
+                                    "ISO-8601 with timezone or Unix seconds; "
+                                    "required unless duration_seconds is "
+                                    "given. Omit for permanent."),
+                },
+                "duration_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": ("For a temporary change: duration in "
+                                    "seconds, alternative to expires_at."),
+                },
+                "obligation_id": {
+                    "type": "string",
+                    "description": ("To extend/update an existing temporary "
+                                    "obligation: its obligation_id from active "
+                                    "obligations."),
                 },
             },
             ["module_id", "state"]),

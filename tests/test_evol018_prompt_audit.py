@@ -156,7 +156,12 @@ def test_grep_audit_counts_are_stable():
     # services/universal_capabilities.py and services/media_artifacts.py
     # (capability declarations/handlers/media store, no prompt constants):
     # 395 files / 95 candidates / 93 closed / 2 allowlist / 0 outside.
-    assert files == 395, (
+    # SHOP-UNIVERSAL-SCOPE-01 adds services/task_scope.py (dynamic delegation
+    # scope, no prompt constants) -> 396 files on the integrated base.
+    # SHOP-UNIVERSAL-PARAMS-01 adds services/param_overrides.py (temporary
+    # parameter override layer, no prompt constants): 397 files / 95
+    # candidates / 93 closed / 2 allowlist / 0 outside.
+    assert files == 397, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

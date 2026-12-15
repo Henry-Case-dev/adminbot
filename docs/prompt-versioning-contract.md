@@ -322,6 +322,12 @@ SHOP-UNIVERSAL-AGENCY-01 (15.12.2026) добавил
 capability и хранилище медиа, prompt-констант нет) — на интегрированной
 базе 395 файлов / 95 кандидатов / 93 закрыто code_source / 2 allowlist /
 0 вне реестра.
+SHOP-UNIVERSAL-SCOPE-01 (15.12.2026) добавил `services/task_scope.py`
+(динамическая область видимости поручений, prompt-констант нет) — 396
+файлов; SHOP-UNIVERSAL-PARAMS-01 (15.12.2026) добавил
+`services/param_overrides.py` (слой временных переопределений параметров,
+prompt-констант нет) — 397 файлов / 95 кандидатов / 93 закрыто
+code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

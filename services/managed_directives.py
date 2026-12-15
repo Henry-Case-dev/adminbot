@@ -788,6 +788,20 @@ async def get_directive(db, directive_id) -> ManagedDirective | None:
     return await _load_directive(conn, directive_id)
 
 
+async def get_directive_by_obligation_id(db, obligation_id
+                                         ) -> ManagedDirective | None:
+    """Resolve a directive by its durable ``ob1_...`` / external reference."""
+    conn = _conn_of(db)
+    ref = _clean(obligation_id)
+    if conn is None or not ref:
+        return None
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE obligation_id=? OR directive_id=? "
+        "ORDER BY created_at DESC LIMIT 1" % ACTION_DIRECTIVES_TABLE,
+        (ref, ref))
+    return _directive_from_row(await cursor.fetchone())
+
+
 def _row_to_directive(directive) -> ManagedDirective | None:
     return directive if isinstance(directive, ManagedDirective) else None
 
@@ -796,6 +810,7 @@ def _row_to_directive(directive) -> ManagedDirective | None:
 _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
     "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
+    "key", "value", "domain", "module_id", "parameter_scope",
 })
 #: Telegram rejects a text message above this many characters.  It is a
 #: physical platform limit, not a task/presentation bound: an over-long part is
@@ -807,6 +822,7 @@ TELEGRAM_MESSAGE_LIMIT = 4096
 _DELIVERY_PROGRESS_KEY = "delivery"
 _STEP_ACTIONS = frozenset({
     "tool", "deliver", "noop", "behavior", "loop", "moderation",
+    "parameter",
 })
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
@@ -1228,6 +1244,30 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step.pop("target_user_id", None)
             if target_user_id is not None:
                 step["target_user_id"] = target_user_id
+        elif action == "parameter":
+            domain = str(step.get("domain") or "override").strip()
+            if domain not in ("override", "gate"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            key = str(step.get("key") or "").strip()
+            if not key:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            parameter_scope = str(
+                step.get("parameter_scope") or "chat").strip().lower()
+            if parameter_scope not in ("chat", "global"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            if "value" not in step:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            module_id = str(step.get("module_id") or "").strip()
+            clean_param = {
+                "action": "parameter",
+                "domain": domain,
+                "key": key[:256],
+                "value": step.get("value"),
+                "parameter_scope": parameter_scope,
+            }
+            if module_id:
+                clean_param["module_id"] = module_id[:128]
+            step = clean_param
         elif action == "loop":
             goal = step.get("goal")
             if not isinstance(goal, str) or not goal.strip():
@@ -1275,7 +1315,7 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
         if not isinstance(raw, Mapping):
             return None, REASON_DIRECTIVE_STEP_INVALID
         action = str(raw.get("action") or "tool").strip()
-        if action not in ("deliver", "noop", "loop"):
+        if action not in ("deliver", "noop", "loop", "parameter"):
             return None, REASON_DIRECTIVE_FREE_ACTION_INVALID
         if action == "loop":
             tools = raw.get("tools")
@@ -1290,6 +1330,10 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
     # ``_validate_steps`` uses ``is_safe_loop_tool``; re-check the stronger
     # free boundary on the normalized plan (defence in depth).
     for step in clean:
+        if str(step.get("action") or "") == "parameter":
+            if str(step.get("parameter_scope") or "chat") != "chat":
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            continue
         if str(step.get("action") or "") != "loop":
             continue
         for name in step.get("tools") or ():
@@ -1337,6 +1381,25 @@ def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
         if step.get("expires_at") is None and directive_expires_at is None:
             return False
     return True
+
+
+def _parameter_has_bound(steps, directive_expires_at: int | None) -> bool:
+    """A temporary parameter override step must carry a real finite end."""
+    for step in steps or ():
+        if str(step.get("action") or "") != "parameter":
+            continue
+        if directive_expires_at is None:
+            return False
+    return True
+
+
+def _parameter_hold_until(directive) -> int | None:
+    """Expiry instant a directive with a parameter step must stay live for."""
+    steps = getattr(directive, "steps", ()) or ()
+    if not any(str(step.get("action") or "") == "parameter"
+               for step in steps if isinstance(step, Mapping)):
+        return None
+    return _int_or_none(getattr(directive, "expires_at", None))
 
 
 def _validate_trigger(trigger) -> tuple[dict | None, str]:
@@ -1820,6 +1883,14 @@ def _next_due_after_run(directive: ManagedDirective, *, now: int,
         return STATE_COMPLETED, None
     trigger = directive.trigger
     kind = trigger.get("kind")
+    hold_until = _parameter_hold_until(directive)
+    if hold_until is not None and kind == TRIGGER_AT:
+        # A temporary parameter override stays a live, visible obligation
+        # until its expiry instant; the scheduler then expires it (read-time
+        # restore already happened at expires_at).
+        if int(hold_until) > int(now):
+            return STATE_ACTIVE, int(hold_until)
+        return STATE_COMPLETED, None
     if kind == TRIGGER_EVENT:
         return STATE_ACTIVE, None
     if kind == TRIGGER_AT:
@@ -2027,6 +2098,10 @@ async def create_directive(
         # A behavior overlay mutates the chat's live personality; it must have
         # a real end even when the trigger itself is one-shot.
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if not _parameter_has_bound(clean_steps, expires):
+        # A temporary parameter override mutates live configuration; it is
+        # always finite and must have a real end.
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     targets = targets or {}
     if not isinstance(targets, dict):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
@@ -2229,11 +2304,21 @@ async def create_free_directive(
         due = _int_or_none(clean_trigger.get("at"))
         if due is None:
             return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-        # A one-off free task is bounded by its own occurrence (plus the same
-        # bounded grace the runner uses); it is never an eternal row.
-        default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
-        if expires is None or expires < default_expiry:
-            expires = default_expiry
+        has_parameter = any(
+            str(step.get("action") or "") == "parameter"
+            for step in clean_steps or ())
+        if has_parameter:
+            # A temporary parameter override keeps its exact user term; it is
+            # not extended by the one-off delivery grace.
+            if expires is None or expires <= ts:
+                return DirectiveResult(
+                    False, reason_code=REASON_DIRECTIVE_INVALID)
+        else:
+            # A one-off free task is bounded by its own occurrence (plus the
+            # same bounded grace the runner uses); it is never an eternal row.
+            default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
+            if expires is None or expires < default_expiry:
+                expires = default_expiry
         next_due = int(due)
     else:
         # An interval free task reuses the EXISTING durable interval trigger.
@@ -2272,6 +2357,8 @@ async def create_free_directive(
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if not _parameter_has_bound(clean_steps, expires):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     scope_key = _normalize_scope_key(chat)
     try:
         stopped = await _grants.is_stopped(db, scope_key)
@@ -2332,6 +2419,12 @@ async def create_free_directive(
                 detail={"steps": len(clean_steps), "trigger": trigger_kind,
                         "authority": "free",
                         "bounded": not bool(indefinite)}, ts=ts)
+            await _apply_new_row_obligation(
+                conn, directive_id,
+                obligation_id=_obligations.legacy_obligation_id_for_directive(
+                    directive_id),
+                indefinite=bool(indefinite), terms_version=0,
+                plan_hash_value="")
         return int(cursor.rowcount or 0) > 0
 
     try:
@@ -2414,20 +2507,26 @@ async def update_directive(
             new_trigger = clean_trigger
         new_steps = row.steps if steps is None else None
         if steps is not None:
-            clean_steps, reason = _validate_steps(steps, trigger=new_trigger)
+            if str(row.source_kind) == SOURCE_FREE and not row.grant_id:
+                clean_steps, reason = _validate_free_steps(
+                    steps, trigger=new_trigger)
+            else:
+                clean_steps, reason = _validate_steps(
+                    steps, trigger=new_trigger)
             if clean_steps is None:
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_steps = tuple(clean_steps)
-            grant = await _grants.get_grant(db, row.grant_id)
-            if grant is None:
-                return DirectiveResult(
-                    False, directive=row,
-                    reason_code=REASON_DIRECTIVE_GRANT_INVALID)
-            effect_reason = _effect_grant_problem(grant, new_steps)
-            if effect_reason:
-                return DirectiveResult(False, directive=row,
-                                       reason_code=effect_reason)
+            if not (str(row.source_kind) == SOURCE_FREE and not row.grant_id):
+                grant = await _grants.get_grant(db, row.grant_id)
+                if grant is None:
+                    return DirectiveResult(
+                        False, directive=row,
+                        reason_code=REASON_DIRECTIVE_GRANT_INVALID)
+                effect_reason = _effect_grant_problem(grant, new_steps)
+                if effect_reason:
+                    return DirectiveResult(False, directive=row,
+                                           reason_code=effect_reason)
         # An edit never resets the durable run counters. They are part of the
         # directive's term (how much of ``max_runs`` is already spent), not of
         # its editable public limits: a steps-only edit keeps the raw blob
@@ -2483,6 +2582,9 @@ async def update_directive(
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         if not _behavior_has_bound(new_steps, new_expires):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if not _parameter_has_bound(new_steps, new_expires):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         new_revision = int(row.revision) + 1
@@ -2718,6 +2820,9 @@ async def _transition(
         _emit(event, directive,
               state=directive.state if directive is not None else to_state,
               reason=reason)
+    if directive is not None and to_state in (
+            TERMINAL_STATES | {STATE_STOPPED, STATE_PAUSED}):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -2768,7 +2873,7 @@ async def expire_directive(db, directive_id, *, expected_generation=None,
 async def list_directives(db, *, scope_key=None, owner_user_id=None,
                           states=None, step_action: str | None = None,
                           not_expired_before: int | None = None,
-                          limit: int = 200
+                          limit: int | None = 200
                           ) -> list[ManagedDirective]:
     conn = _conn_of(db)
     if conn is None:
@@ -2794,10 +2899,12 @@ async def list_directives(db, *, scope_key=None, owner_user_id=None,
         clauses.append("(expires_at IS NULL OR expires_at>?)")
         params.append(int(not_expired_before))
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    params.append(max(1, int(limit)))
-    cursor = await conn.execute(
-        "SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC "
-        "LIMIT ?" % (ACTION_DIRECTIVES_TABLE, where), tuple(params))
+    sql = ("SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC"
+           % (ACTION_DIRECTIVES_TABLE, where))
+    if limit is not None:
+        params.append(max(1, int(limit)))
+        sql += " LIMIT ?"
+    cursor = await conn.execute(sql, tuple(params))
     return [_directive_from_row(row) for row in await cursor.fetchall()
             if _directive_from_row(row) is not None]
 
@@ -3285,6 +3392,10 @@ async def claim_step(db, *, directive_id, expected_generation,
                 step_def = (row.steps[int(step_index)]
                             if 0 <= int(step_index) < len(row.steps) else {})
                 resumable = _delivery_resume_state(step_def, previous) is not None
+                if str(step_def.get("action") or "") == "parameter":
+                    # Holder apply is idempotent per directive id/revision;
+                    # re-running after a crash converges to the same holder.
+                    resumable = True
                 if free_task and _free_step_resumable(previous):
                     resumable = True
                 if previous.get("executing") is True and not resumable:
@@ -3826,6 +3937,10 @@ async def complete_step(
     directive = await result_or_loader()
     _emit("step", directive, step_index=int(step_index),
           state=step_state, reason=reason)
+    if directive is not None and (
+            directive.state in TERMINAL_STATES
+            or directive.state == STATE_STOPPED):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -3876,6 +3991,8 @@ async def _stop_running_directive(db, directive, *, reason: str,
         return result_or_loader
     directive_after = await result_or_loader()
     _emit("stopped", directive_after, state=STATE_STOPPED, reason=reason)
+    if directive_after is not None:
+        await _clear_parameter_effect(db, directive_after)
     return DirectiveResult(True, directive=directive_after)
 
 
@@ -5123,6 +5240,43 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
     }
 
 
+async def _execute_parameter_step(step, ctx, *, now_fn=None) -> dict:
+    """Apply one temporary parameter/module holder through the shared contract."""
+    from services import universal_capabilities as _uc
+    moment = int(getattr(ctx, "now", 0) or
+                 (now_fn() if now_fn is not None else time.time()))
+    try:
+        outcome = await _uc.execute_parameter_step(step, ctx, now=moment)
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter step failed | directive=%s | "
+            "step=%s", getattr(ctx, "directive_id", ""),
+            getattr(ctx, "step_index", ""), exc_info=True)
+        return {"ok": False, "reason": "parameter_step_failed"}
+    if not isinstance(outcome, Mapping):
+        return {"ok": False, "reason": "executor_error"}
+    return dict(outcome)
+
+
+async def _clear_parameter_effect(db, directive) -> None:
+    """Remove the holder owned by a terminal parameter directive (idempotent)."""
+    if directive is None or getattr(directive, "chat_id", None) is None:
+        return
+    steps = getattr(directive, "steps", ()) or ()
+    if not any(str(step.get("action") or "") == "parameter"
+               for step in steps if isinstance(step, Mapping)):
+        return
+    try:
+        from services import param_overrides as _po
+        await _po.clear_directive_for_chat(
+            int(directive.chat_id), str(directive.directive_id or ""))
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter holder cleanup failed | "
+            "directive=%s", getattr(directive, "directive_id", ""),
+            exc_info=True)
+
+
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                         overrides=None, now_fn=None) -> Executor:
     """Build the production step executor over the existing ToolRouter.
@@ -5209,6 +5363,8 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             return await _execute_loop(
                 step, ctx, tool_router=tool_router, bot=bot, llm=llm,
                 sender=sender, db=db, now_fn=now_fn)
+        if action == "parameter":
+            return await _execute_parameter_step(step, ctx, now_fn=now_fn)
         if action != "tool":
             return {"ok": False,
                     "reason": REASON_DIRECTIVE_STEP_INVALID}
@@ -5810,9 +5966,22 @@ class DirectiveRunner:
         ts = _now(now)
         claim = await self._claim_next(ts)
         if claim is None:
+            try:
+                from services import param_overrides as _po
+                await _po.reconcile(self.db, now=ts)
+            except Exception:
+                logger.debug("[managed-directives] parameter reconcile "
+                             "failed", exc_info=True)
             return DirectiveRunResult(True,
                                       reason_code=REASON_DIRECTIVE_NO_DUE)
-        return await self.run_claim(claim, now=ts)
+        result = await self.run_claim(claim, now=ts)
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
+        return result
 
     async def run_claim(self, claim: Mapping, *, now=None
                         ) -> DirectiveRunResult:
@@ -6537,6 +6706,12 @@ class DirectiveRunner:
                 break
             remaining -= len(claims)
             results.extend(await self._execute_claims(claims, now=ts))
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
         return results
 
 
@@ -6727,7 +6902,8 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "ensure_event_content_schema",
-    "get_directive", "create_directive", "create_free_directive",
+    "get_directive", "get_directive_by_obligation_id",
+    "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
     "delivery_confirmed", "outcome_unknown", "promised_run_count",
     "completed_run_count", "requested_run_shortfall",
