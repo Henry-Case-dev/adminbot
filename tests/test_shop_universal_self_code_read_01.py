@@ -283,6 +283,19 @@ class TestNaturalOwnCodeRetrieval:
         assert "MemoryRepository" in payload["snippet"]
 
     @pytest.mark.asyncio
+    async def test_single_natural_word_query_is_stemmed_not_literal(
+            self, tmp_path):
+        payload = await _call(_router(_reader(tmp_path)), _ctx(), {
+            "operation": "locate", "target": "self",
+            "query": "память", "follow": False,
+        })
+        assert payload["status"] == sr.STATUS_OK, payload
+        assert payload["path"] == "services/memory_store.py"
+        assert payload["content_search"]["probes"] == []
+        assert payload["content_search"]["terms"] == ["память"]
+        assert payload["verified"] is True
+
+    @pytest.mark.asyncio
     async def test_stopword_only_query_is_honest_no_search_probes(
             self, tmp_path):
         payload = await _call(_router(_reader(tmp_path)), _ctx(), {
@@ -427,3 +440,123 @@ class TestSchemaAndSafety:
         assert payload["outcome"] == sr.OUTCOME_PERMISSION_DENIED
         assert "SECRET-SHOULD-NOT-LEAK" not in json.dumps(
             payload, ensure_ascii=False)
+
+
+class TestAdaptiveOwnSourceWiring:
+    @staticmethod
+    def _schemas():
+        names = ("read_source_code",)
+        return [s for s in tool_schemas.active_tools(False, False)
+                if ((s.get("function") or {}).get("name")) in names]
+
+    @staticmethod
+    def _plan(*, with_terms=True):
+        from services import direct_l1 as l1
+        diag = {"needed": True, "target": "self",
+                "sources": ["source_code"]}
+        if with_terms:
+            diag.update({
+                "query": "memory implementation",
+                "search_terms": ["memory", "store"],
+            })
+        return l1.normalize_l1_plan({
+            "action": "reply", "confidence": 0.9,
+            "response_act": "explanation",
+            "capabilities_needed": ["source_code"],
+            "execution_mode": "adaptive_tool_chain",
+            "diagnostic_research": diag,
+        })
+
+    def test_normalize_diagnostic_research_parses_model_search_guidance(self):
+        from services import direct_l1 as l1
+        plan = self._plan()
+        diag = plan.diagnostic_research
+        assert diag.query == "memory implementation"
+        assert diag.search_terms == ("memory", "store")
+        normalized = l1.normalize_diagnostic_research({
+            "needed": True, "target": "self", "sources": ["source_code"],
+            "query": "  find module ",
+            "search_terms": ["memory", "Memory", 123, "", "store"],
+        })
+        assert normalized.query == "find module"
+        assert normalized.search_terms == ("memory", "store")
+
+    @pytest.mark.asyncio
+    async def test_deterministic_source_step_uses_model_terms_once(self):
+        from services import direct_execution as dx
+        dispatched = []
+
+        class _Router:
+            async def dispatch(self, name, arguments, ctx):
+                dispatched.append({"tool": name, "arguments": dict(arguments)})
+                return json.dumps({
+                    "status": "ok", "verified": True,
+                    "repo": REPO, "provider": "local_snapshot",
+                    "path": "services/memory_store.py",
+                    "snippet": "class MemoryStore:\n    pass\n",
+                    "line_range": [1, 2], "source_id": "x",
+                    "provenance": {"sha256": "x"}, "truncation": {},
+                    "network_calls": 0,
+                    "source_target": {"requested": "self",
+                                      "resolved": "self", "is_self": True},
+                })
+
+        class _Orch:
+            def __init__(self):
+                self.calls = 0
+
+            async def generate(self, messages, **kwargs):
+                self.calls += 1
+                return json.dumps({"action": "finish", "reason": "done"})
+
+        orch = _Orch()
+        result = await dx.run_tool_phase(
+            plan=self._plan(), router=_Router(), ctx=_ctx(),
+            query="Бот, посмотри в своём коде, как устроена работа с памятью",
+            chat_id=-1000000000000, correlation_id="selfcode-1",
+            tool_schemas=self._schemas(), llm=orch,
+            required_caps=("source_code",),
+            announced={"read_source_code"})
+        assert result.mode == dx.EXECUTION_ADAPTIVE
+        assert len(dispatched) == 1
+        args = dispatched[0]["arguments"]
+        assert args["target"] == "self"
+        assert args["operation"] == "read"
+        assert args["query"] == "memory implementation"
+        assert args["search_terms"] == ["memory", "store"]
+        assert orch.calls == 0
+
+    @pytest.mark.asyncio
+    async def test_deterministic_source_step_without_terms_still_targets_self(
+            self):
+        from services import direct_execution as dx
+        dispatched = []
+
+        class _Router:
+            async def dispatch(self, name, arguments, ctx):
+                dispatched.append({"tool": name, "arguments": dict(arguments)})
+                return json.dumps({
+                    "status": "ok", "verified": True, "repo": REPO,
+                    "provider": "local_snapshot",
+                    "path": "services/memory_store.py", "snippet": "x",
+                    "line_range": [1, 1], "source_id": "x",
+                    "provenance": {"sha256": "x"}, "truncation": {},
+                    "network_calls": 0,
+                })
+
+        class _FinishOrch:
+            async def generate(self, messages, **kwargs):
+                return json.dumps({"action": "finish", "reason": "enough"})
+
+        result = await dx.run_tool_phase(
+            plan=self._plan(with_terms=False), router=_Router(), ctx=_ctx(),
+            query="Бот, посмотри в своём коде, как устроена работа с памятью",
+            chat_id=-1000000000000, correlation_id="selfcode-2",
+            tool_schemas=self._schemas(), llm=_FinishOrch(),
+            required_caps=("source_code",),
+            announced={"read_source_code"})
+        assert result.mode == dx.EXECUTION_ADAPTIVE
+        assert [d["tool"] for d in dispatched] == ["read_source_code"]
+        args = dispatched[0]["arguments"]
+        assert args.get("target") == "self"
+        assert "search_terms" not in args

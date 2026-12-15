@@ -396,6 +396,11 @@ class DiagnosticResearch:
     needed: bool = False
     target: str = "unknown"
     sources: tuple[str, ...] = ()
+    #: Необязательная естественная формулировка и конкретные поисковые
+    #: термины для source_code: выбор смысла делает модель, сервер только
+    #: нормализует/использует их для формального поиска по файлам.
+    query: str = ""
+    search_terms: tuple[str, ...] = ()
 
 
 def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
@@ -416,10 +421,27 @@ def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
             name = _clip_word(item, 32, "")
             if name and name in DIAGNOSTIC_SOURCES and name not in sources:
                 sources.append(name)
+    raw_query = raw.get("query")
+    query = (str(raw_query).strip()[:500]
+             if isinstance(raw_query, str) else "")
+    term_values = raw.get("search_terms")
+    if isinstance(term_values, str):
+        term_values = [term_values]
+    search_terms: list[str] = []
+    if isinstance(term_values, (list, tuple)):
+        for item in term_values:
+            if not isinstance(item, str):
+                continue
+            term = str(item).strip()[:200]
+            if term and term.casefold() not in {
+                    existing.casefold() for existing in search_terms}:
+                search_terms.append(term)
     return DiagnosticResearch(
         needed=raw.get("needed") is True,
         target=_closed(raw.get("target"), DIAGNOSTIC_TARGETS, "unknown"),
-        sources=tuple(sources))
+        sources=tuple(sources),
+        query=query,
+        search_terms=tuple(search_terms))
 
 
 def diagnostic_source_capabilities(plan) -> tuple[str, ...]:

@@ -5440,9 +5440,15 @@ def _search_probes(query: str, symbol: str, context_query: str) -> list[str]:
                 add(token)
     raw = raw_query.strip()
     if raw and len(raw) <= 200 and not re.search(r"\s", raw):
-        # Точная строка/ключ/событие/traceback-фрагмент без пробелов. Обычная
-        # фраза не превращается в литерал.
-        add(raw)
+        # Точная строка/ключ/событие/traceback-фрагмент/кодовый токен без
+        # пробелов. Обычное слово естественного языка (в т.ч. одиночное
+        # русское «память») идёт в лексический поиск со стеммингом, а не
+        # становится регистрозависимым точным литералом.
+        _plain_natural_word = bool(
+            re.fullmatch(r"[A-Za-zА-Яа-яЁё]+", raw)
+            and not _is_strong_literal_token(raw))
+        if not _plain_natural_word:
+            add(raw)
     ctx = str(context_query or "")
     if ctx and ctx != raw_query:
         for match in _DOTTED_PROBE_RE.finditer(ctx):

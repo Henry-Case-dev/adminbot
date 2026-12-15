@@ -882,13 +882,25 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 tool = "read_source_code"
                 if tool in active:
                     index += 1
+                    _src_query = _boundary_cut(q, 256)
                     _src_args = {"operation": "read",
-                                 "query": _boundary_cut(q, 256)}
+                                 "query": _src_query}
                     _plan_diag = getattr(plan, "diagnostic_research", None)
                     if (_plan_diag is not None
                             and str(getattr(_plan_diag, "target", ""))
                             == "self"):
                         _src_args["target"] = "self"
+                        _diag_query = str(
+                            getattr(_plan_diag, "query", "") or "").strip()
+                        if _diag_query:
+                            _src_args["query"] = _boundary_cut(
+                                _diag_query, 500)
+                        _diag_terms = tuple(
+                            str(item).strip() for item in
+                            (getattr(_plan_diag, "search_terms", ()) or ())
+                            if str(item).strip())
+                        if _diag_terms:
+                            _src_args["search_terms"] = list(_diag_terms)
                     steps.append({
                         "step_id": f"src_{index}", "tool": tool,
                         "arguments": _src_args,
@@ -3348,69 +3360,7 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
         if mode == EXECUTION_ADAPTIVE:
             _required_lower = {str(c or "").strip().lower()
                                for c in exec_required if str(c or "").strip()}
-            _diag_plan = getattr(plan_view, "diagnostic_research", None)
-            _diag_sources = tuple(
-                str(s or "").strip().lower()
-                for s in (getattr(_diag_plan, "sources", ()) or ()))
-            _self_code_model_first = bool(
-                _diag_plan is not None
-                and str(getattr(_diag_plan, "target", "")) == "self"
-                and "source_code" in _required_lower
-                and "runtime" not in _diag_sources
-                and "journal" not in _diag_sources)
-            if _self_code_model_first:
-                # Natural own-code research: let the model choose the actual
-                # own-code tool arguments (query / search_terms / locate vs
-                # read) through the existing adaptive orchestrator. If the
-                # model finishes without a real source read, the existing
-                # deterministic source step still guarantees execution.
-                adaptive_schemas = list(tool_schemas or ())
-                if suppress_search:
-                    adaptive_schemas = [
-                        schema for schema in adaptive_schemas
-                        if str(((schema or {}).get("function") or {})
-                               .get("name") or "") != "execute_web_search"]
-                if adaptive_schemas:
-                    try:
-                        raw = await run_adaptive_chain(
-                            llm=llm, router=router, ctx=ctx, plan=plan_view,
-                            query=query, tool_schemas=adaptive_schemas,
-                            chat_id=chat_id, correlation_id=correlation_id,
-                            time_context=time_context)
-                    except asyncio.CancelledError:
-                        raise
-                    except Exception:      # pragma: no cover - defensive
-                        logger.warning(
-                            "[direct-exec] adaptive own-source failed | "
-                            "chat=%s", chat_id, exc_info=True)
-                        raw = None
-                _source_done = any(
-                    str(getattr(s, "tool", "") or "") == "read_source_code"
-                    and str(getattr(s, "status", "") or "") in (
-                        tool_result.STATUS_OK, tool_result.STATUS_EMPTY)
-                    for s in (getattr(raw, "evidence_sources", ()) or ()))
-                if not _source_done:
-                    pre_caps = tuple(
-                        c for c in exec_required
-                        if str(c or "").strip().lower()
-                        in DETERMINISTIC_EVIDENCE_CAPS
-                        and str(c or "").strip().lower() != "current_state")
-                    pre_plan = plan_view
-                    try:
-                        from dataclasses import replace as _pre_replace
-                        pre_plan = _pre_replace(
-                            plan_view, capabilities_needed=())
-                    except Exception:      # pragma: no cover
-                        pre_plan = plan_view
-                    deterministic = await run_simple_tools(
-                        plan=pre_plan, router=router, ctx=ctx, query=query,
-                        chat_id=chat_id, correlation_id=correlation_id,
-                        announced=announced, addressee=addressee,
-                        reply_text=reply_text, required_caps=pre_caps,
-                        search_query=search_query or None,
-                        search_forbidden=search_forbidden)
-                    raw = _merge_chain_results(raw, deterministic)
-            elif _required_lower & DETERMINISTIC_EVIDENCE_CAPS:
+            if _required_lower & DETERMINISTIC_EVIDENCE_CAPS:
                 # Source-first: the required read REALLY executes even when the
                 # free-form orchestrator would answer from other evidence
                 # (production 2.58.294: evidence forced web_search and the
