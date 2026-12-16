@@ -1098,11 +1098,12 @@ class ShopVoteLifecycle:
                 refund_text = ("Если голосование не пройдёт, оплата не "
                                "возвращается (в отличие от модерации)."
                                if not is_free else "")
+                price_line = ("Бесплатно." if is_free
+                              else f"Цена: {price_text}.")
                 text = (
-                    "Предложение новой личности для этого чата. Полный "
-                    "текст ниже — неизменяемый, победившая ревизия будет "
-                    f"применена после голосования.\n\n{proposal_text}\n\n"
-                    f"Цена: {price_text}. Голосование открытое, один голос "
+                    "Предложение новой личности для этого чата.\n\n"
+                    f"{proposal_text}\n\n"
+                    f"{price_line} Голосование открытое, один голос "
                     f"на участника, голос можно изменить. {decision_text}. "
                     f"Длительность голосования: "
                     f"{_human_seconds(int(policy.poll_seconds))}."
@@ -1123,7 +1124,11 @@ class ShopVoteLifecycle:
         from services.shop_commercial_display import order_price_display
         if order.quote is None:
             return "неизвестно"
-        return (order_price_display(order).display_label
+        display = order_price_display(order)
+        if (display.state in ("privilege_free", "free")
+                or int(display.payable_price_xtr or 0) == 0):
+            return "Бесплатно"
+        return (display.display_label
                 .replace("\u2b50\ufe0f", "★").replace("\u2b50", "★"))
 
     # ── ballots ────────────────────────────────────────────────────────

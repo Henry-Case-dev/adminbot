@@ -113,9 +113,7 @@ ADDRESSEE_QUESTION = (
     "такого участника.")
 
 #: Neutral server question when there is no task text at all (nothing to plan).
-CONTENT_QUESTION = (
-    "Опишите, пожалуйста, что именно нужно сделать: без описания я не могу "
-    "собрать поручение.")
+CONTENT_QUESTION = "Опиши, что именно нужно сделать."
 
 #: Per-call semantic scope appended to the user turn (not the registered
 #: system prompt, whose revision/seal must stay byte-identical). It names

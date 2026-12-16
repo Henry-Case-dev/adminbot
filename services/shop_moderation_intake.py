@@ -1084,9 +1084,7 @@ def _fixed_action_price_text(intent) -> str:
     if MODERATION_ACTION_POLICIES.get(action_key) != "fixed_only":
         return ""
     title = MODERATION_ACTION_TITLES.get(action_key, "это действие")
-    return (f"Для действия «{title}» не настроена цена. "
-            "Администратор может задать её в веб-админке: "
-            f"Магазин → Модерация → {title}.")
+    return f"Для действия «{title}» сейчас не настроена цена."
 
 
 #: Formal field ids for the editable preview card. Labels are UI text; ids are

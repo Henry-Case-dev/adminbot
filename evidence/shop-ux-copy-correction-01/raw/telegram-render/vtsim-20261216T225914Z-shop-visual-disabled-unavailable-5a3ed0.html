@@ -1,0 +1,513 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Shop visual disabled unavailable — виртуальный чат</title><style>
+:root{
+  --bg:#eef1f8; --card:#ffffff; --ink:#16202e; --muted:#67758a;
+  --line:#dbe2ef; --accent:#3b5bdb; --accent-weak:#e8edfd;
+  --ok:#1f8a4c; --ok-bg:#e6f6ec; --bad:#c0392b; --bad-bg:#fdecea;
+  --warn:#a86400; --warn-bg:#fdf1dc; --sim:#6d28d9; --sim-bg:#f1eafe;
+  --real:#4b5563;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  overflow-x:hidden}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 90px}
+header.top{padding:8px 2px 16px}
+h1{font-size:22px;margin:6px 0 4px;overflow-wrap:anywhere}
+h2{font-size:15px;margin:0 0 10px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--muted);margin:0 0 10px;overflow-wrap:anywhere}
+.chat-note{color:var(--muted);font-size:12.5px;margin:-2px 0 10px}
+.check-tech{margin:4px 0;font-size:12px}
+.telemetry{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tele-row{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fafbfe}
+.tele-head{font-weight:600;font-size:13.5px}
+.tele-meta{font-size:12.5px;color:#465267;margin-top:2px;overflow-wrap:anywhere}
+.tele-status{font-size:11.5px;border-radius:999px;padding:1px 7px;margin-left:6px}
+.tele-status.ok{background:var(--ok-bg);color:var(--ok)}
+.tele-status.bad{background:var(--bad-bg);color:var(--bad)}
+.mode-badge{margin:6px 0 10px;font-size:13px;color:#39465c}
+.mode-badge strong{color:var(--ink)}
+.mode-badge .warn{color:var(--warn)}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;
+  border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.badge.sim{background:var(--sim-bg);color:var(--sim);border-color:#d9c9fb}
+.badge.scope{background:#eef2f7;color:#4b5563;border-color:#d7dee9}
+.badge.pass{background:var(--ok-bg);color:var(--ok)}
+.badge.fail{background:var(--bad-bg);color:var(--bad)}
+.badge.partial{background:var(--warn-bg);color:var(--warn)}
+.badge.running{background:var(--accent-weak);color:var(--accent)}
+.sim-banner{border:1px dashed #c9b6f4;background:linear-gradient(180deg,#faf7ff,#f3edff);
+  color:#4c1d95;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:13.5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.chat-card{min-height:320px}
+.transcript{display:flex;flex-direction:column;gap:10px}
+.item{max-width:100%;overflow-wrap:anywhere}
+.item.msg{max-width:min(720px,100%)}
+.item.msg .msg-head{display:flex;gap:8px;align-items:center;font-size:12.5px;
+  color:var(--muted);margin-bottom:4px}
+.item.msg .who{font-weight:600;color:#2b3a55}
+.msg-body{background:#f6f8fc;border:1px solid var(--line);border-radius:12px;
+  padding:9px 12px;white-space:normal}
+.item.msg.incoming .msg-body{background:#fff7ec;border-color:#f5dcc0}
+.item.msg.edited .msg-body{box-shadow:inset 2px 0 0 #d7dee9}
+.kbd{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-width:420px}
+.kbd-row{display:flex;gap:6px}
+.kbd-btn{flex:1 1 0;min-width:0;text-align:center;background:#fff;
+  border:1px solid #cbd5e1;border-radius:8px;color:#1d4ed8;
+  font-size:13px;line-height:1.25;padding:7px 9px;overflow-wrap:anywhere}
+.item.system.action .sys-text{color:#2b3a55}
+.msg-raw{margin-top:4px}
+.reply{display:inline-block;font-size:12px;color:var(--accent);
+  margin:0 0 4px 4px}
+.vt{font-size:11.5px;color:#8a94a6;background:#f2f5fa;border-radius:6px;
+  padding:1px 6px;white-space:nowrap}
+.tag.danger{background:var(--bad-bg);color:var(--bad);font-size:11px;
+  border-radius:6px;padding:1px 6px;margin-left:6px}
+.item.system{align-self:center;text-align:center;color:var(--muted);font-size:13px;
+  background:#f3f5fa;border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;max-width:100%}
+.item.system .sys-text{overflow-wrap:anywhere}
+.item.effect{background:#f5f0ff;border-color:#e2d4ff;color:#4c1d95}
+.item.vote-result{background:#eef8f1;border-color:#cfe9d8;color:#186b3c;font-weight:600}
+.item.error-item{background:var(--bad-bg);border-color:#f6c9c2;color:var(--bad);font-weight:600}
+.item.restart{background:#eef2ff;border-color:#d6dcfb;color:#3730a3}
+.item.poll{align-self:flex-start;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;min-width:240px}
+.poll-head{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.poll-q{font-weight:600;margin-bottom:6px;overflow-wrap:anywhere}
+.poll-opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.poll-opts li{display:flex;justify-content:space-between;gap:12px;
+  background:#f7f9fc;border-radius:8px;padding:3px 9px}
+.poll-foot{font-size:12.5px;color:var(--muted);margin-top:6px}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px}
+.side .card{padding:12px 14px}
+.people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.person{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;
+  border-left:3px solid var(--line);padding-left:8px}
+.person[data-status="creator"],.person[data-status="administrator"]{border-left-color:#b9a4ff}
+.person[data-status="restricted"]{border-left-color:var(--warn)}
+.person[data-status="kicked"]{border-left-color:var(--bad)}
+.pname{font-weight:600}
+.prole{font-size:12px;color:var(--muted);background:#f1f4fa;border-radius:6px;padding:0 6px}
+.pstatus{font-size:12px;color:#8a5a00}
+.poll-card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.poll-card .poll-q{font-size:13.5px}
+.poll-card .poll-opts li{font-size:13px}
+.clock-row{display:flex;justify-content:space-between;gap:10px;align-items:center;
+  padding:4px 0}
+.clock-tag{font-size:11.5px;border-radius:999px;padding:1px 8px;font-weight:600}
+.clock-tag.sim{background:var(--sim-bg);color:var(--sim)}
+.clock-tag.real{background:#eef1f6;color:var(--real)}
+.clock-value{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.check{border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.check.ok{background:var(--ok-bg);border-color:#cfe9d8}
+.check.bad{background:var(--bad-bg);border-color:#f6c9c2}
+.check-name{font-weight:600;font-size:13.5px}
+.check .mark{font-weight:700}
+.check.ok .mark{color:var(--ok)}
+.check.bad .mark{color:var(--bad)}
+.check-detail{font-size:12.5px;color:#465267;margin-top:2px;overflow-wrap:anywhere}
+code{background:#eef1f7;border-radius:5px;padding:0 5px;font-size:12.5px}
+.errors-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.errors-list a{overflow-wrap:anywhere}
+details.tech{margin-top:4px}
+details.tech summary{cursor:pointer;color:var(--muted);font-size:13px}
+.tech-grid{display:grid;grid-template-columns:1fr;gap:3px;font-size:12.5px;
+  margin-top:8px;overflow-wrap:anywhere}
+.tech-grid code{font-size:12px}
+.replay{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);
+  border-top:1px solid var(--line);padding:8px 14px;z-index:20;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  backdrop-filter:blur(6px)}
+.replay button{border:1px solid var(--line);background:#fff;border-radius:9px;
+  padding:5px 12px;font:inherit;cursor:pointer;font-weight:600;color:var(--ink)}
+.replay button:hover{background:#f3f6fc}
+.replay input[type=range]{flex:1 1 240px;min-width:140px;accent-color:var(--accent)}
+.replay select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.replay .rp-label{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.is-hidden{display:none !important}
+.run-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.run-row{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.run-row:hover{border-color:#c3cff0}
+.run-main{min-width:0}
+.run-title{font-weight:600;font-size:15.5px;text-decoration:none;color:var(--ink);
+  overflow-wrap:anywhere}
+.run-sub{color:var(--muted);font-size:12.5px;margin-top:3px;overflow-wrap:anywhere}
+.empty{color:var(--muted);padding:20px 0}
+.foot{color:var(--muted);font-size:12.5px;margin-top:18px}
+</style></head><body><div class="wrap"><header class="top"><a href="/">← Все прогоны</a><h1>Shop visual disabled unavailable</h1><p class="mode-badge">Режим прогона: <strong>Детерминированный (без вызовов моделей)</strong> · поле режима в журнале отсутствует</p><div class="badges"><span class="badge sim">СИМУЛЯЦИЯ · не реальный Telegram</span><span class="badge pass" id="verdict-badge">Пройдено</span><span class="badge scope">Только эта машина</span></div><p class="sub" id="live-note">Прогон завершён.</p></header><div class="sim-banner">Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно от реального и показано разными метками.</div><main class="layout"><section class="card chat-card"><h2>Переписка</h2><p class="chat-note" id="chat-note">Ответы бота. Входящие сообщения участников пока не записываются в журнал.</p><div class="transcript" id="transcript"><div class="item msg bot" data-seq="1" data-cat="message" data-type="message_sent" id="msg-1001" data-message-id="1001" data-deleted-seq="0"><div class="msg-head"><span class="who">🤖 Бот</span><span class="vt" title="Виртуальное время">2026-12-16 22:59:14 UTC</span></div><div class="msg-body">🛒 Магазин — Adminbot<br>🧠 Личность — изменить мой характер.<br>⚖️ Модерация — муты, баны и другие ограничения.<br>👤 Аватар — изменить мою аватарку.<br>🎨 Генерации — купить генерации изображений.<br><br>Выбери услугу, с оформлением я помогу.</div><div class="kbd" role="group"><div class="kbd-row"><span class="kbd-btn" title="sp:per" data-callback="sp:per">🧠 Личность</span><span class="kbd-btn" title="sp:p:moderation" data-callback="sp:p:moderation">⚖️ Модерация</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:p:avatar" data-callback="sp:p:avatar">👤 Аватар</span><span class="kbd-btn" title="sp:p:image_generation" data-callback="sp:p:image_generation">🎨 Генерации</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:mine" data-callback="sp:mine">Мои покупки</span><span class="kbd-btn" title="sp:hist" data-callback="sp:hist">История услуг</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:active" data-callback="sp:active">Мои активные услуги</span><span class="kbd-btn" title="sp:close" data-callback="sp:close">Закрыть</span></div></div></div><div class="item system action" data-seq="2" data-cat="action" data-type="callback_pressed"><span class="sys-text">👆 Покупатель нажал «⚖️ Модерация»</span><details class="tech"><summary>callback data</summary><code>sp:p:moderation</code></details></div><div class="item msg bot edited" data-seq="3" data-cat="message" data-type="message_edited" id="msg-1001-e3" data-message-id="1001"><div class="msg-head"><span class="who">🤖 Бот</span><span class="vt" title="Виртуальное время">2026-12-16 22:59:14 UTC</span><span class="tag">изменено</span></div><div class="msg-body">⚖️ Модерация<br><br>Предложи замутить, кикнуть или забанить участника, удалить сообщения или снять ограничение.<br><br>Решение принимается голосованием. Если голосов за больше, чем против, я выполню действие.<br><br>Модерация доступна только там, где я могу провести голосование.</div><div class="kbd" role="group"><div class="kbd-row"><span class="kbd-btn" title="sp:home" data-callback="sp:home">← Назад</span><span class="kbd-btn" title="sp:close" data-callback="sp:close">Закрыть</span></div></div></div><div class="item system action" data-seq="4" data-cat="action" data-type="callback_pressed"><span class="sys-text">👆 Покупатель нажал «← Назад»</span><details class="tech"><summary>callback data</summary><code>sp:home</code></details></div><div class="item msg bot edited" data-seq="5" data-cat="message" data-type="message_edited" id="msg-1001-e5" data-message-id="1001"><div class="msg-head"><span class="who">🤖 Бот</span><span class="vt" title="Виртуальное время">2026-12-16 22:59:14 UTC</span><span class="tag">изменено</span></div><div class="msg-body">🛒 Магазин — Adminbot<br>🧠 Личность — изменить мой характер.<br>⚖️ Модерация — муты, баны и другие ограничения.<br>👤 Аватар — изменить мою аватарку.<br>🎨 Генерации — купить генерации изображений.<br><br>Выбери услугу, с оформлением я помогу.</div><div class="kbd" role="group"><div class="kbd-row"><span class="kbd-btn" title="sp:per" data-callback="sp:per">🧠 Личность</span><span class="kbd-btn" title="sp:p:moderation" data-callback="sp:p:moderation">⚖️ Модерация</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:p:avatar" data-callback="sp:p:avatar">👤 Аватар</span><span class="kbd-btn" title="sp:p:image_generation" data-callback="sp:p:image_generation">🎨 Генерации</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:mine" data-callback="sp:mine">Мои покупки</span><span class="kbd-btn" title="sp:hist" data-callback="sp:hist">История услуг</span></div><div class="kbd-row"><span class="kbd-btn" title="sp:active" data-callback="sp:active">Мои активные услуги</span><span class="kbd-btn" title="sp:close" data-callback="sp:close">Закрыть</span></div></div></div><div class="item system action" data-seq="6" data-cat="action" data-type="callback_pressed"><span class="sys-text">👆 Покупатель нажал «🎨 Генерации»</span><details class="tech"><summary>callback data</summary><code>sp:p:image_generation</code></details></div><div class="item msg bot edited" data-seq="7" data-cat="message" data-type="message_edited" id="msg-1001-e7" data-message-id="1001"><div class="msg-head"><span class="who">🤖 Бот</span><span class="vt" title="Виртуальное время">2026-12-16 22:59:14 UTC</span><span class="tag">изменено</span></div><div class="msg-body">🎨 Генерации<br><br>Купи генерации, чтобы просить меня создавать и редактировать изображения.<br><br>Купленные генерации не сгорают.<br><br>Твой баланс: сейчас недоступен<br><br>Недоступно: цена настроена некорректно.</div><div class="kbd" role="group"><div class="kbd-row"><span class="kbd-btn" title="sp:home" data-callback="sp:home">← Назад</span><span class="kbd-btn" title="sp:close" data-callback="sp:close">Закрыть</span></div></div></div></div></section><aside class="side"><section class="card"><h2>Виртуальное время</h2><div id="time-body"><div class="clock"><div class="clock-row"><span class="clock-tag sim">виртуальное</span><span class="clock-value">2026-12-16 22:59:14 UTC</span></div><div class="clock-row"><span class="clock-tag real">реальное</span><span class="clock-value muted">2026-12-16 22:59:15 UTC</span></div></div></div><p class="muted" style="margin:6px 0 0;font-size:12.5px">Длительность прогона: 0 секунд</p></section><section class="card"><h2>Участники</h2><div id="participants-body"><ul class="people"><li class="person" data-status="member"><span class="pname">👤 Лёха</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 Покупатель</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U7002</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U7003</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 Лена</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U8102</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U8103</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U8104</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U8105</span><span class="role">Участник</span></li><li class="person" data-status="member"><span class="pname">👤 U8106</span><span class="role">Участник</span></li><li class="person" data-status="creator"><span class="pname">👑 Владелец</span><span class="role">Владелец</span></li></ul></div></section><section class="card"><h2>Голосования</h2><div id="polls-body"><p class="muted">Голосований пока нет.</p></div></section><section class="card"><h2>Проверки</h2><p class="muted" id="checks-count"></p><ul class="checks" id="checks-body"><li class="muted checks-placeholder" id="checks-placeholder">Проверок нет: в этом прогоне проверки не выполнялись.</li></ul></section><section class="card"><h2>Ошибки</h2><ul class="errors-list" id="errors-body"><li class="muted errors-placeholder" id="errors-placeholder">Ошибок нет.</li></ul></section><section class="card"><details class="tech"><summary>Технические подробности прогона</summary><div class="tech-grid"><div>Идентификатор: <code>vtsim-20261216T225914Z-shop-visual-disabled-unavailable-5a3ed0</code></div><div>Сценарий: <code>shop-visual-disabled-unavailable</code></div><div>Сид: <code>12</code></div><div>Режим (raw): <code>deterministic</code></div><div>Записей телеметрии: <code>0</code></div><div>Версия кода: <code>bc652da56a21 (есть изменения)</code></div><div>Начало (реальное): <code>2026-12-16 22:59:15 UTC</code></div><div>Конец (реальное): <code>2026-12-16 22:59:15 UTC</code></div><div>Ожидание сценария: <code>rendered shop menu/submenu/product surfaces and genuine callback interactions</code></div><div>Ссылка: <code>http://127.0.0.1:8760/runs/vtsim-20261216T225914Z-shop-visual-disabled-unavailable-5a3ed0/</code></div></div></details></section></aside></main><footer class="foot">Локальный просмотр · http://127.0.0.1:8760 · адрес доступен только на этой машине.</footer></div><div class="replay" id="replay"><button type="button" id="rp-toggle">▶ Воспроизвести</button><input type="range" id="rp-range" min="0" max="0" value="0" aria-label="Ход прогона"><span class="rp-label" id="rp-label">Шаг 0</span><label class="rp-label">Скорость <select id="rp-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><script id="vtsim-data" type="application/json">{"run_id": "vtsim-20261216T225914Z-shop-visual-disabled-unavailable-5a3ed0", "title": "Shop visual disabled unavailable", "running": false, "verdict_key": "pass", "verdict_label": "Пройдено", "first_seq": 1, "last_seq": 8, "virtual_start_label": "2026-12-16 22:59:14 UTC", "virtual_end_label": "2026-12-16 22:59:14 UTC", "virtual_elapsed_label": "0 секунд", "transcript_types": ["incoming", "message", "action", "poll", "ballot", "effect", "chat", "shop", "order", "vote", "restart", "error"], "items": [{"seq": 1, "category": "message", "type": "message_sent"}, {"seq": 2, "category": "action", "type": "callback_pressed"}, {"seq": 3, "category": "message", "type": "message_edited"}, {"seq": 4, "category": "action", "type": "callback_pressed"}, {"seq": 5, "category": "message", "type": "message_edited"}, {"seq": 6, "category": "action", "type": "callback_pressed"}, {"seq": 7, "category": "message", "type": "message_edited"}, {"seq": 8, "category": "verdict", "type": "verdict"}], "base_participants": [{"user_id": 5005, "label": "Лёха", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 7001, "label": "Покупатель", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 7002, "label": "U7002", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 7003, "label": "U7003", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8101, "label": "Лена", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8102, "label": "U8102", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8103, "label": "U8103", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8104, "label": "U8104", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8105, "label": "U8105", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 8106, "label": "U8106", "role": "member", "role_label": "Участник", "is_bot": false, "status": "member", "status_label": "Участник", "until_date": 0, "until_label": ""}, {"user_id": 9001, "label": "Владелец", "role": "owner", "role_label": "Владелец", "is_bot": false, "status": "creator", "status_label": "Владелец", "until_date": 0, "until_label": ""}], "base_polls": [], "stages": [{"seq": 1, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.252+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 2, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.254+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 3, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.256+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 4, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.258+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 5, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.260+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 6, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.262+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 7, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.264+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}, {"seq": 8, "virtual_time": 1797461954, "virtual_time_label": "2026-12-16 22:59:14 UTC", "recorded_at": "2026-12-16T22:59:15.267+00:00", "recorded_at_label": "2026-12-16 22:59:15 UTC", "participants_changed": [], "polls_changed": [], "checks_ok": 0, "checks_fail": 0, "messages": 1}]}</script><script>
+(function(){
+  const dataEl = document.getElementById('vtsim-data');
+  if(!dataEl){return;}
+  const data = JSON.parse(dataEl.textContent);
+  const transcript = document.getElementById('transcript');
+  const checksBody = document.getElementById('checks-body');
+  const errorsBody = document.getElementById('errors-body');
+  const participantsBody = document.getElementById('participants-body');
+  const pollsBody = document.getElementById('polls-body');
+  const timeBody = document.getElementById('time-body');
+  const verdictBadge = document.getElementById('verdict-badge');
+  const range = document.getElementById('rp-range');
+  const toggle = document.getElementById('rp-toggle');
+  const label = document.getElementById('rp-label');
+  const speedSel = document.getElementById('rp-speed');
+  let cursor = data.last_seq || 0;
+  let playing = false;
+  let timer = null;
+  let speed = 1;
+
+  function el(tag, cls, text){
+    const node = document.createElement(tag);
+    if(cls){ node.className = cls; }
+    if(text !== undefined && text !== null){ node.textContent = text; }
+    return node;
+  }
+  function votes(n){
+    n = parseInt(n, 10) || 0;
+    let word = 'голосов';
+    if(n % 10 === 1 && n % 100 !== 11){ word = 'голос'; }
+    else if(n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)){ word = 'голоса'; }
+    return n + ' ' + word;
+  }
+  function stageAt(seq){
+    let found = null;
+    for(const stage of data.stages){
+      if(stage.seq <= seq){ found = stage; } else { break; }
+    }
+    return found;
+  }
+  function stateAt(seq){
+    const participants = new Map();
+    for(const p of (data.base_participants || [])){
+      participants.set(p.user_id, Object.assign({}, p));
+    }
+    const polls = new Map();
+    for(const p of (data.base_polls || [])){ polls.set(p.poll_id, p); }
+    let last = null;
+    for(const stage of data.stages){
+      if(stage.seq > seq){ break; }
+      last = stage;
+      for(const ch of (stage.participants_changed || [])){
+        const prev = participants.get(ch.user_id) || {};
+        participants.set(ch.user_id, Object.assign({}, prev, ch));
+      }
+      for(const ch of (stage.polls_changed || [])){
+        polls.set(ch.poll_id, ch);
+      }
+    }
+    return {
+      participants: Array.from(participants.values()).sort(function(a,b){
+        return (a.user_id || 0) - (b.user_id || 0);
+      }),
+      polls: Array.from(polls.values()),
+      stage: last
+    };
+  }
+  function renderState(state){
+    const participants = state.participants || [];
+    participantsBody.textContent = '';
+    timeBody.textContent = '';
+    pollsBody.textContent = '';
+    if(!state.stage){
+      timeBody.appendChild(el('p','muted','Время ещё не зафиксировано.'));
+    } else {
+      const clock = el('div','clock');
+      const vr = el('div','clock-row');
+      vr.appendChild(el('span','clock-tag sim','виртуальное'));
+      vr.appendChild(el('span','clock-value',state.stage.virtual_time_label || '—'));
+      clock.appendChild(vr);
+      const rr = el('div','clock-row');
+      rr.appendChild(el('span','clock-tag real','реальное'));
+      rr.appendChild(el('span','clock-value muted',state.stage.recorded_at_label || '—'));
+      clock.appendChild(rr);
+      timeBody.appendChild(clock);
+    }
+    if(!participants.length){
+      participantsBody.appendChild(el('p','muted','Нет данных об участниках.'));
+    } else {
+      const ul = el('ul','people');
+      for(const p of participants){
+        const li = el('li','person');
+        li.dataset.status = p.status || '';
+        li.appendChild(el('span','pname',p.label));
+        const abnormal = ['restricted','kicked','left'].indexOf(p.status) >= 0;
+        if(abnormal){
+          let status = p.status_label || p.status || '';
+          if(p.status === 'restricted' && p.until_label){
+            status += ' · до ' + p.until_label;
+          }
+          li.appendChild(el('span','pstatus',status));
+          if(['owner','creator','administrator','bot'].indexOf(p.role) >= 0){
+            li.appendChild(el('span','prole',p.role_label || p.role));
+          }
+        } else {
+          li.appendChild(el('span','prole',p.role_label || p.role || ''));
+        }
+        ul.appendChild(li);
+      }
+      participantsBody.appendChild(ul);
+    }
+    if(!state.polls.length){
+      pollsBody.appendChild(el('p','muted','Голосований пока нет.'));
+    } else {
+      for(const poll of state.polls){
+        const card = el('div','poll-card');
+        card.appendChild(el('div','poll-q',poll.question));
+        const ul = el('ul','poll-opts');
+        for(const option of poll.options){
+          const li = el('li');
+          li.appendChild(el('span','opt-text',option.text));
+          li.appendChild(el('span','opt-count',String(option.count)));
+          ul.appendChild(li);
+        }
+        card.appendChild(ul);
+        card.appendChild(el('div','poll-foot',
+          (poll.status_label || '') + ' · ' + votes(poll.total)));
+        pollsBody.appendChild(card);
+      }
+    }
+  }
+  function updatePollBubbles(polls){
+    const byId = {};
+    for(const poll of (polls || [])){ byId[poll.poll_id] = poll; }
+    document.querySelectorAll('.item.poll[data-poll-id]').forEach(function(node){
+      const poll = byId[node.dataset.pollId];
+      if(!poll){return;}
+      poll.options.forEach(function(option, index){
+        const count = node.querySelector('[data-opt="'+index+'"]');
+        if(count){ count.textContent = String(option.count); }
+      });
+      const status = node.querySelector('[data-role="poll-status"]');
+      if(status){
+        status.textContent = (poll.status_label || '') + ' · ' + votes(poll.total);
+      }
+    });
+  }
+  function applyCursor(seq){
+    cursor = seq;
+    document.querySelectorAll('#transcript .item[data-seq]').forEach(function(node){
+      const own = parseInt(node.getAttribute('data-seq'),10);
+      if(!isNaN(own)){
+        node.classList.toggle('is-hidden', own > seq);
+      }
+    });
+    document.querySelectorAll('#transcript .item.msg[data-deleted-seq]').forEach(function(node){
+      const deleted = parseInt(node.getAttribute('data-deleted-seq'),10) || 0;
+      const badge = node.querySelector('[data-role="deleted"]');
+      if(badge){
+        badge.classList.toggle('is-hidden', !(deleted > 0 && deleted <= seq));
+      }
+    });
+    let visibleChecks = 0;
+    let failedChecks = 0;
+    document.querySelectorAll('#checks-body .check[data-seq]').forEach(function(node){
+      const own = parseInt(node.getAttribute('data-seq'),10) || 0;
+      const show = own <= seq;
+      node.classList.toggle('is-hidden', !show);
+      if(show){
+        visibleChecks += 1;
+        if(node.classList.contains('bad')){ failedChecks += 1; }
+      }
+    });
+    const checksPlaceholder = document.getElementById('checks-placeholder');
+    if(checksPlaceholder){
+      checksPlaceholder.classList.toggle('is-hidden', visibleChecks > 0);
+    }
+    const checksCount = document.getElementById('checks-count');
+    if(checksCount){
+      checksCount.textContent = visibleChecks
+        ? ('Проверок: ' + visibleChecks
+           + (failedChecks ? ' · расхождений: ' + failedChecks : ''))
+        : '';
+    }
+    let visibleErrors = 0;
+    document.querySelectorAll('#errors-body li[data-seq]').forEach(function(node){
+      const own = parseInt(node.getAttribute('data-seq'),10) || 0;
+      const show = own <= seq;
+      node.classList.toggle('is-hidden', !show);
+      if(show){ visibleErrors += 1; }
+    });
+    const errorsPlaceholder = document.getElementById('errors-placeholder');
+    if(errorsPlaceholder){
+      errorsPlaceholder.classList.toggle('is-hidden', visibleErrors > 0);
+    }
+    const state = stateAt(seq);
+    renderState(state);
+    updatePollBubbles(state.polls);
+    if(range){ range.value = String(seq); }
+    if(label){
+      label.textContent = 'Шаг ' + seq + ' из ' + (data.last_seq || seq);
+    }
+  }
+  function stop(){
+    playing = false;
+    if(timer){ clearInterval(timer); timer = null; }
+    if(toggle){ toggle.textContent = '▶ Воспроизвести'; }
+  }
+  function tick(){
+    if(cursor >= (data.last_seq || 0)){ stop(); return; }
+    applyCursor(Math.min(cursor + 1, data.last_seq));
+  }
+  if(toggle){
+    toggle.addEventListener('click', function(){
+      if(playing){ stop(); return; }
+      if(cursor >= (data.last_seq || 0)){ applyCursor(data.first_seq || 1); }
+      playing = true;
+      toggle.textContent = '⏸ Пауза';
+      timer = setInterval(tick, Math.max(120, 700 / speed));
+    });
+  }
+  if(range){
+    range.addEventListener('input', function(){
+      stop();
+      applyCursor(parseInt(range.value,10) || 0);
+    });
+  }
+  if(speedSel){
+    speedSel.addEventListener('change', function(){
+      speed = parseFloat(speedSel.value) || 1;
+      if(playing){ stop(); }
+    });
+  }
+
+  function fragFromHtml(markup){
+    const holder = document.createElement('div');
+    holder.innerHTML = markup;
+    return holder.firstElementChild;
+  }
+  function updateChatNote(hasIncoming){
+    const note = document.getElementById('chat-note');
+    if(!note){ return; }
+    note.textContent = hasIncoming
+      ? 'Ответы бота и сообщения участников.'
+      : 'Ответы бота. Входящие сообщения участников пока не записываются '
+        + 'в журнал.';
+  }
+  function appendLive(payload){
+    if(!payload || !payload.items){ return; }
+    const wasAtEnd = cursor >= (data.last_seq || 0);
+    let hasIncoming = (data.items || []).some(function(it){
+      return it.category === 'incoming';
+    });
+    let transcriptGrew = false;
+    for(const item of payload.items){
+      const node = item.html ? fragFromHtml(item.html) : null;
+      data.items.push({seq:item.seq, category:item.category, type:item.type});
+      if(item.category === 'incoming'){ hasIncoming = true; }
+      if(!node){ continue; }
+      if(item.category === 'check'){
+        if(checksBody){ checksBody.appendChild(node); }
+      } else if(item.category === 'error'){
+        if(transcript){ transcript.appendChild(node); transcriptGrew = true; }
+        if(errorsBody){
+          const li = document.createElement('li');
+          li.setAttribute('data-seq', String(item.seq));
+          const link = document.createElement('a');
+          link.href = '#err-' + item.seq;
+          link.textContent = 'Ошибка на шаге ' + item.seq;
+          li.appendChild(link);
+          errorsBody.appendChild(li);
+        }
+      } else if(data.transcript_types.indexOf(item.category) >= 0){
+        if(transcript){ transcript.appendChild(node); transcriptGrew = true; }
+      }
+    }
+    if(transcriptGrew && transcript){
+      // The first real event makes the "nothing yet" placeholder obsolete.
+      const placeholder = document.getElementById('transcript-placeholder');
+      if(placeholder && transcript.querySelector('.item')){
+        placeholder.remove();
+      }
+    }
+    updateChatNote(hasIncoming);
+    // A deletion that just arrived must mark the already-rendered message.
+    for(const item of payload.items){
+      if(item.type === 'message_deleted'
+         && item.message_id !== undefined && item.message_id !== null){
+        const msg = transcript
+          ? transcript.querySelector('[data-message-id="' + item.message_id + '"]')
+          : null;
+        if(msg){
+          msg.setAttribute('data-deleted-seq', String(item.seq));
+          let badge = msg.querySelector('[data-role="deleted"]');
+          if(!badge){
+            badge = document.createElement('span');
+            badge.className = 'tag danger';
+            badge.setAttribute('data-role','deleted');
+            badge.setAttribute('data-deleted-seq', String(item.seq));
+            badge.textContent = 'удалено';
+            const head = msg.querySelector('.msg-head');
+            if(head){ head.appendChild(badge); }
+          }
+          badge.classList.remove('is-hidden');
+        }
+      }
+    }
+    if(payload.stages && payload.stages.length){
+      data.stages = data.stages.concat(payload.stages);
+    }
+    data.last_seq = payload.last_seq;
+    if(range){ range.max = String(data.last_seq); }
+    if(wasAtEnd){ cursor = data.last_seq; }
+    applyCursor(cursor);
+    if(!payload.running){
+      data.running = false;
+      if(verdictBadge){
+        verdictBadge.textContent = payload.verdict_label || 'Завершено';
+        verdictBadge.className = 'badge ' + (payload.verdict_key || 'partial');
+      }
+      const live = document.getElementById('live-note');
+      if(live){ live.textContent = 'Прогон завершён.'; }
+      // A completed run with no checks must say so, not keep the pending text.
+      const totalChecks = checksBody
+        ? checksBody.querySelectorAll('.check').length : 0;
+      const checksPlaceholder = document.getElementById('checks-placeholder');
+      if(checksPlaceholder && totalChecks === 0){
+        checksPlaceholder.textContent =
+          'Проверок нет: в этом прогоне проверки не выполнялись.';
+        checksPlaceholder.classList.remove('is-hidden');
+      }
+      // A completed run with an empty transcript must not keep waiting text.
+      const transcriptEmpty = !transcript
+        || !transcript.querySelector('.item');
+      if(transcriptEmpty && transcript){
+        let placeholder = document.getElementById('transcript-placeholder');
+        if(!placeholder){
+          placeholder = el('p','empty','');
+          placeholder.id = 'transcript-placeholder';
+          transcript.appendChild(placeholder);
+        }
+        placeholder.textContent = 'В этом прогоне нет сообщений.';
+      }
+    }
+  }
+  function poll(){
+    if(!data.running){ return; }
+    fetch('events.json?after=' + encodeURIComponent(data.last_seq),
+          {cache:'no-store'})
+      .then(function(response){ return response.json(); })
+      .then(function(payload){
+        appendLive(payload);
+        if(payload.running){ setTimeout(poll, 1000); }
+      })
+      .catch(function(){ setTimeout(poll, 2500); });
+  }
+
+  applyCursor(cursor);
+  if(range){
+    range.min = String(data.first_seq || 0);
+    range.max = String(data.last_seq || 0);
+    range.value = String(cursor);
+  }
+  if(data.running){ setTimeout(poll, 800); }
+})();
+</script></body></html>

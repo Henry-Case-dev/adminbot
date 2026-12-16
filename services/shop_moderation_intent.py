@@ -2809,16 +2809,11 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
     lines: list[str] = []
     if str(initiator or "").strip():
         lines.extend([f"Инициатор: {str(initiator).strip()}", ""])
-    lowered = price_text.strip().lower()
-    personal_free = ("для вас бесплатно" in lowered
-                     and lowered not in ("бесплатно",))
     if is_free:
-        if personal_free:
-            lines.append(
-                f"Стоимость: {price_text.strip()}. "
-                "Одобрено, если «За» больше «Против».")
-        else:
-            lines.append("Бесплатно. Одобрено, если «За» больше «Против».")
+        # Actual free (including an owner/admin waiver over a public price):
+        # one simple «Бесплатно», never the ordinary price plus a duplicate
+        # privilege note (owner 2026-12-16 exact copy).
+        lines.append("Бесплатно. Одобрено, если «За» больше «Против».")
     else:
         lines.append(f"Оплачено: {price_text.strip()}")
         lines.append("")

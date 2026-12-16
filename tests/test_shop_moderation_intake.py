@@ -2488,10 +2488,10 @@ async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_fixed_action_missing_price_names_the_action_and_admin_setting(
+async def test_fixed_action_missing_price_names_action_with_short_reason(
         tmp_path):
-    """A fixed-only action without a compatible price is a named config gap,
-    not the generic 'цена настроена некорректно'."""
+    """A fixed-only action without a compatible price is a short concrete
+    user reason, not the generic error or admin UI instructions."""
     payload = json.dumps({
         "capability": "kick", "needs_clarification": False,
         "target_ref": "reply"})
@@ -2505,10 +2505,10 @@ async def test_fixed_action_missing_price_names_the_action_and_admin_setting(
             text="Кикни его из чата", reply=_reply())
         assert outcome.status == STATUS_UNAVAILABLE, (outcome.reason,
                                                       outcome.text)
-        assert "Кик" in outcome.text
-        assert "цена" in outcome.text.lower()
+        assert outcome.text == "Для действия «Кик» сейчас не настроена цена."
         assert "Цена настроена некорректно" not in outcome.text
-        assert "админ" in outcome.text.lower()
+        assert "админ" not in outcome.text.lower()
+        assert "Магазин" not in outcome.text
     finally:
         _close(stack)
 

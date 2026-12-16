@@ -42,6 +42,9 @@ from tests.support.virtual_telegram_sim import (  # noqa: E402
     DEFAULT_OWNER,
     VirtualParticipant,
     build_stack as build_virtual_stack,
+    moderation_target,
+    personality_target,
+    purchase as sim_purchase,
 )
 from tests.support.virtual_semantic import seed_identity_directory  # noqa: E402
 from tests.test_shop_acceptance_virtual_e2e import (  # noqa: E402
@@ -335,7 +338,8 @@ async def scenario_paid_member(tmp: Path, run, checks, views):
                      buyer, home_id)
         _last_edit(stack)
 
-        # Fresh home -> generations card.
+        # Fresh home -> generations card with a real numeric balance.
+        stack.service._image_credits_db = stack.db
         await _send_command(dispatcher, stack, "/shop", buyer, 103)
         home = _last_sent(stack)
         home_id = home["message_id"]
@@ -346,6 +350,9 @@ async def scenario_paid_member(tmp: Path, run, checks, views):
                 ok=("🎨 <b>Генерации</b>" in gen_card["text"]
                     and "Купленные генерации не сгорают." in gen_card["text"]
                     and "Твой баланс:" in gen_card["text"]
+                    and "сейчас недоступен" not in gen_card["text"]
+                    and "куплено" in gen_card["text"]
+                    and "бесплатных сегодня" in gen_card["text"]
                     and any(b.text == "Купить генерации"
                             for b in _buttons(gen_card))),
                 detail=gen_card["text"])
@@ -592,6 +599,10 @@ async def scenario_active_history(tmp: Path, run, checks, views):
             target={"capability": "mute", "duration_seconds": 86400,
                     "needs_clarification": False,
                     "target_username": "u5005", "target_label": "Лёха"})
+        indefinite_task = await make_order(
+            ProductKey.TASK, user_id=buyer, duration_seconds=None,
+            target={"chat_id": DEFAULT_CHAT, "indefinite": True,
+                    "text": "Присылай сводку по пятницам"})
         active_avatar = await make_order(
             ProductKey.AVATAR, user_id=target, duration_seconds=30 * 86400,
             target={"file_id": "fid:avatar", "origin": "sent"})
@@ -599,10 +610,27 @@ async def scenario_active_history(tmp: Path, run, checks, views):
             ProductKey.TASK, user_id=buyer, duration_seconds=30 * 86400,
             target={"chat_id": DEFAULT_CHAT,
                     "text": "Напомни полить цветы"})
+        replaced_task = await make_order(
+            ProductKey.TASK, user_id=buyer, duration_seconds=30 * 86400,
+            target={"chat_id": DEFAULT_CHAT, "text": "Старый сторож"})
+        from services import shop_auction as auction
+        from services import shop_claims as claims
+        key = claims.personality_key(DEFAULT_CHAT)
+        stack.shop_store.insert_replacement(auction.Replacement(
+            replacement_id=auction.replacement_id_for(
+                active_personality.order_id, key),
+            resource_key=key, kind=auction.KIND_REPLACE,
+            new_order_id=active_personality.order_id,
+            new_user_id=buyer, new_bid_xtr=200,
+            replaced_order_id=replaced_task.order_id,
+            replaced_user_id=buyer, replaced_bid_xtr=100,
+            replaced_revision=1, state=auction.STATE_APPLIED,
+            snapshot={"holder_order_id": replaced_task.order_id},
+            created_at=int(NOW.timestamp()), updated_at=int(NOW.timestamp())))
         personality_effect_module.set_default_effect(
             _SnapshotEffect({active_personality.order_id}))
         task_effect_module.set_default_effect(
-            _SnapshotEffect({active_task.order_id}))
+            _SnapshotEffect({active_task.order_id, indefinite_task.order_id}))
         moderation_effect_module.set_default_effect(
             _SnapshotEffect({active_moderation.order_id}))
 
@@ -613,10 +641,13 @@ async def scenario_active_history(tmp: Path, run, checks, views):
                 ok=("⚡ <b>Активные услуги чата</b>" in home["text"]
                     and "Пират" in home["text"]
                     and "Каждое утро присылай новости" in home["text"]
+                    and "Присылай сводку по пятницам" in home["text"]
+                    and "бессрочно" in home["text"].lower()
                     and "мут" in home["text"].lower()
                     and "Лёха" in home["text"]
                     and "Аватар" in home["text"]
-                    and "Напомни полить цветы" not in home["text"]),
+                    and "Напомни полить цветы" not in home["text"]
+                    and "Старый сторож" not in home["text"]),
                 detail=home["text"])
 
         await _press(run, dispatcher, stack, home, "sp:active", buyer,
@@ -642,6 +673,14 @@ async def scenario_active_history(tmp: Path, run, checks, views):
             "check": "my_purchases.completed_task_terminal",
             "ok": any("Напомни полить цветы" in line
                       and "Выполнено" in line
+                      for line in purchases["text"].splitlines()),
+            "detail": purchases["text"],
+        })
+        checks.append({
+            "check": "my_purchases.replaced_service_label",
+            "ok": any("Старый сторож" in line
+                      and "Заменена новой услугой" in line
+                      and "Выполнено" not in line
                       for line in purchases["text"].splitlines()),
             "detail": purchases["text"],
         })
@@ -739,6 +778,185 @@ async def scenario_clarification(tmp: Path, run, checks, views):
         reset_panel_state()
 
 
+async def scenario_vote_publication(tmp: Path, run, checks, views):
+    """Published moderation/personality_vote control messages for owner-free."""
+    access = RoleAccess({DEFAULT_OWNER: {
+        "is_global_admin": True, "global_admin_acl": True}})
+    values = paid_values()
+    values["shop.products.moderation.pricing_mode"] = "tiers"
+    values["shop.products.moderation.tiers"] = [{
+        "tier_id": "hour", "name": "Час", "duration_seconds": 3600,
+        "price_xtr": 75, "order": 0}]
+    values["shop.moderation.actions.mute.pricing_mode"] = "tiers"
+    values["shop.products.personality_vote.pricing_mode"] = "tiers"
+    values["shop.products.personality_vote.tiers"] = [{
+        "tier_id": "hour", "name": "Час", "duration_seconds": 3600,
+        "price_xtr": 5, "order": 0}]
+    stack = await _build(tmp, values=values, access=access)
+    async def _owner_admin(user_id, chat_id=None):
+        return int(user_id) == int(DEFAULT_OWNER)
+    stack.service.grants.is_global_admin = _owner_admin
+    panel_handler.setup_shop_panel(stack.service)
+    run.attach_session(stack.session)
+    stack.run_log = run
+    owner = DEFAULT_OWNER
+    try:
+        await sim_purchase(
+            stack, ProductKey.MODERATION, buyer=owner, price=0,
+            duration_seconds=3600,
+            target=moderation_target(duration_seconds=3600))
+        await stack.run_shop_worker()
+        mod_msg = next(
+            (m for m in reversed(stack.session.messages)
+             if "Одобрено, если «За» больше «Против»." in str(m.get("text"))),
+            None)
+        _record(checks, views, "published_moderation_owner_free", mod_msg,
+                ok=(mod_msg is not None
+                    and "Бесплатно. Одобрено, если «За» больше «Против»."
+                        in mod_msg["text"]
+                    and "75 ★" not in mod_msg["text"]
+                    and "Для вас бесплатно" not in mod_msg["text"]),
+                detail=(mod_msg or {}).get("text", "message missing"))
+        await sim_purchase(
+            stack, ProductKey.PERSONALITY_VOTE, buyer=owner, price=0,
+            duration_seconds=3600,
+            target=personality_target(
+                text="Отвечать исключительно стихами",
+                chat_id=DEFAULT_CHAT))
+        await stack.run_shop_worker()
+        vote_msg = next(
+            (m for m in reversed(stack.session.messages)
+             if "Предложение новой личности" in str(m.get("text"))),
+            None)
+        _record(checks, views, "published_personality_vote_owner_free",
+                vote_msg,
+                ok=(vote_msg is not None
+                    and "Бесплатно." in vote_msg["text"]
+                    and "5 ★" not in vote_msg["text"]
+                    and "Для вас бесплатно" not in vote_msg["text"]
+                    and "неизменяемый" not in vote_msg["text"]
+                    and "победившая ревизия" not in vote_msg["text"]
+                    and "Голосование открытое" in vote_msg["text"]),
+                detail=(vote_msg or {}).get("text", "message missing"))
+        run.finish("PASS" if all(c["ok"] for c in checks) else "FAIL",
+                   virtual_state=stack.session.export_state())
+    finally:
+        await stack.close()
+        reset_panel_state()
+
+
+async def scenario_avatar_owner_free(tmp: Path, run, checks, views):
+    """Owner-free avatar preview from both legacy /shop avatar and panel."""
+    from aiogram import Dispatcher
+    from aiogram.types import Chat, Message, PhotoSize, Update, User
+    from handlers import shop as shop_handler
+    from handlers.shop_avatar import setup_avatar_shop
+    from services.shop_avatar_effect import AvatarPurchaseService
+    from tests.test_shop_avatar_effect import (
+        FakeProfile,
+        PNG as AVATAR_PNG,
+    )
+
+    access = RoleAccess({DEFAULT_OWNER: {
+        "is_global_admin": True, "global_admin_acl": True}})
+    stack = await _build(tmp, values=paid_values(), access=access)
+    panel_handler.setup_shop_panel(stack.service)
+    shop_handler.setup_shop(stack.service)
+    profile = FakeProfile()
+    avatar_service = AvatarPurchaseService(
+        shop=stack.service, store=stack.avatar_store,
+        assets=stack.avatar_assets, profile=profile, db=stack.db,
+        now_fn=lambda: stack.now)
+    setup_avatar_shop(avatar_service)
+    stack.session.register_file(
+        "avatar-photo-1", AVATAR_PNG, file_path="upload/avatar.png",
+        mime="image/png")
+    run.attach_session(stack.session)
+    stack.run_log = run
+    owner = DEFAULT_OWNER
+    try:
+        panel_handler.shop_panel_router._parent_router = None
+        shop_handler.shop_router._parent_router = None
+        dispatcher = Dispatcher()
+        dispatcher.include_router(panel_handler.shop_panel_router)
+        dispatcher.include_router(shop_handler.shop_router)
+
+        def _photo_msg(message_id: int, *, caption: str = "") -> Message:
+            return Message(
+                message_id=int(message_id), date=NOW,
+                chat=Chat(id=DEFAULT_CHAT, type="supergroup",
+                          title="Виртуальный чат (симулятор)"),
+                from_user=User(id=int(owner), is_bot=False,
+                               first_name="Владелец", username="owner"),
+                caption=caption,
+                photo=[PhotoSize(file_id="avatar-photo-1",
+                                 file_unique_id="avatar-uniq-1",
+                                 width=640, height=640)])
+
+        # Entry 1: legacy /shop avatar 1 with a real photo attachment.
+        legacy = _photo_msg(600, caption="/shop avatar 1")
+        await dispatcher.feed_update(
+            stack.bot, Update(update_id=600, message=legacy))
+        sent = stack.session.messages[-1] if stack.session.messages else None
+        if sent is not None:
+            # The virtual session records media captions in its own message
+            # list; mirror that real caption as a viewer message event.
+            run.event("message_sent", source="telegram_media",
+                      chat_id=DEFAULT_CHAT, message_id=sent["message_id"],
+                      text=sent["text"])
+        _record(checks, views, "legacy_avatar_preview_owner_free", sent,
+                ok=(sent is not None
+                    and "Стоимость: Бесплатно." in sent["text"]
+                    and "Срок: 1 ч." in sent["text"]
+                    and "ч.." not in sent["text"]
+                    and "80 ★" not in sent["text"]
+                    and "Для вас бесплатно" not in sent["text"]),
+                detail=(sent or {}).get("text", "message missing"))
+
+        # Entry 2: panel avatar preview (image sent to the open checkout).
+        await _send_command(dispatcher, stack, "/shop", owner, 601)
+        home = _last_sent(stack)
+        home_id = home["message_id"]
+        await _press(run, dispatcher, stack, home, "sp:p:avatar", owner,
+                     home_id)
+        card = _last_edit(stack)
+        start = next(d for d in _data(card)
+                     if d.startswith("sp:start:avatar:"))
+        await _press(run, dispatcher, stack, card, start, owner, home_id)
+        prompt = _last_sent(stack)
+        photo_update = Update(update_id=602,
+                              message=_photo_msg(602, caption=""))
+        # Bind bot explicitly for the real handler.
+        photo_update.message._bot = stack.bot
+        await dispatcher.feed_update(stack.bot, photo_update)
+        latest = (_last_edit(stack) if stack.session.edited_messages
+                  and stack.session.edited_messages[-1].get("message_id")
+                  else _last_sent(stack))
+        # An avatar with no preselected term may ask for the term first.
+        if "Выбери срок" in latest["text"]:
+            option = next(d for d in _data(latest)
+                          if d.startswith("sp:nd:"))
+            await _press(run, dispatcher, stack, latest, option, owner,
+                         home_id)
+            latest = _last_edit(stack)
+        last_msg = stack.session.messages[-1]["text"] if stack.session.messages else ""
+        last_edit = (stack.session.edited_messages[-1].get("text", "")
+                     if stack.session.edited_messages else "")
+        panel_text = "\n".join(part for part in (last_msg, last_edit) if part)
+        _record(checks, views, "panel_avatar_preview_owner_free", latest,
+                ok=("Стоимость: Бесплатно" in panel_text
+                    and "80 ★" not in panel_text
+                    and "Для вас бесплатно" not in panel_text),
+                detail=panel_text)
+        run.finish("PASS" if all(c["ok"] for c in checks) else "FAIL",
+                   virtual_state=stack.session.export_state())
+    finally:
+        setup_avatar_shop(None)
+        shop_handler.setup_shop(None)
+        await stack.close()
+        reset_panel_state()
+
+
 async def _run_scenario(label, fn, *, seed=12):
     tmp = Path(tempfile.mkdtemp(prefix=f"shopux-{label}-"))
     run = _start(label, seed=seed)
@@ -774,7 +992,9 @@ async def main() -> int:
             ("owner-free", scenario_owner_free),
             ("disabled-unavailable", scenario_disabled_unavailable),
             ("active-history", scenario_active_history),
-            ("clarification", scenario_clarification)):
+            ("clarification", scenario_clarification),
+            ("vote-publication", scenario_vote_publication),
+            ("avatar-owner-free", scenario_avatar_owner_free)):
         runs.append(await _run_scenario(label, fn))
     verdict = "PASS" if all(
         run["verdict"] == "PASS" and all(c["ok"] for c in run["checks"])

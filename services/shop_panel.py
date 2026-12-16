@@ -1911,6 +1911,8 @@ def _active_line(entry: ServiceEntry, *, now: datetime,
             facts.append(f"действует до {end}")
         if left:
             facts.append(f"осталось {left}")
+    elif entry.indefinite:
+        facts.append("бессрочно")
     return title + ("\n" + " · ".join(facts) if facts else "")
 
 
@@ -2000,6 +2002,8 @@ def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
                 facts.append(f"до {end}")
             if left:
                 facts.append(f"осталось {left}")
+        elif active.indefinite:
+            facts.append("бессрочно")
         return [title + (" · " + " · ".join(facts) if facts else "")]
     process = next((entry for entry in live.in_process
                     if entry.product_key is key), None)
@@ -4328,7 +4332,15 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
         order_id = str(order.order_id)
         moment_chat = _order_time_chat_id(order, chat_id)
         date = _format_day(order.created_at, chat_id=moment_chat)
-        if (live_ids is not None
+        replaced_moment = replaced.get(order_id)
+        if replaced_moment is not None:
+            # A formal replacement is the decisive lifecycle fact even when
+            # the old live effect is already gone and the order is delivered.
+            status = replacement_aware_status(
+                order, replaced_at=replaced_moment,
+                late_refund_state=late_refunds.get(order_id),
+                now=now, chat_id=moment_chat)
+        elif (live_ids is not None
                 and order.product_key in EFFECT_SESSION_PRODUCTS
                 and order.status is OrderStatus.DELIVERED
                 and not active_session_cancelled(order)
@@ -4339,7 +4351,7 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
                 chat_id=moment_chat)
         else:
             status = replacement_aware_status(
-                order, replaced_at=replaced.get(order_id),
+                order, replaced_at=replaced_moment,
                 late_refund_state=late_refunds.get(order_id),
                 now=now, chat_id=moment_chat)
         head = f"• <b>{escape(label)}</b>"
