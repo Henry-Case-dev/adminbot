@@ -1,0 +1,4 @@
+base_commit=b7af15f4d
+product_commit=06d189696
+branch=fix/20261216-systemic-moderation-membership
+app_version=2.58.354 global_user_version=65 shop_schema=56 shop_votes_schema=55
