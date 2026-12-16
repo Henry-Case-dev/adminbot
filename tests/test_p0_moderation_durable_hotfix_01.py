@@ -1,0 +1,568 @@
+"""P0-MODERATION-DURABLE-HOTFIX-01 focused acceptance tests.
+
+These drive the real product stack (purchase/order/grant/vote lifecycle +
+existing action_directives/obligation_effects runner) with the simulated
+Telegram boundary.  They cover absent-target approved bans, durable deferred
+obligations, join-triggered immediate execution (no LLM), offline recovery,
+duplicate events, lost API response, cancellation/expiry, and generic audited
+restoration of an existing failed/cancelled approved order.
+"""
+from __future__ import annotations
+
+import datetime
+from types import SimpleNamespace
+
+import pytest
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import (
+    Chat, ChatJoinRequest, ChatMemberLeft, ChatMemberMember,
+    ChatMemberUpdated, User,
+)
+
+from handlers import moderation_join
+from services import action_grants
+from services import managed_directives as md
+from services import moderation_deferred
+from services import moderation_restoration
+from services import obligation_effects as effects
+from services import obligation_model as obligations
+from services import shop_moderation_intent as moderation
+from services import shop_vote_conditions as conditions
+from services import shop_votes as votes
+from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
+from services.shop_orders import OrderStatus
+from tests.support import vote_simulation as sim
+
+POLL_SECONDS = 600
+
+
+def _catalog():
+    return ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.price_xtr": 0,
+        "shop.products.personality_vote.price_xtr": 0,
+        "shop.products.moderation.tiers": [
+            {"tier_id": "ban-inf", "indefinite": True, "price_xtr": 0,
+             "label": "бессрочно"},
+            {"tier_id": "short-10", "duration_seconds": 600,
+             "price_xtr": 0, "label": "10 мин"},
+        ],
+        "shop.moderation.actions.temp_ban.pricing_mode": "free_upto",
+        "shop.moderation.actions.temp_ban.free_upto_seconds": 86400,
+        "shop.moderation.actions.unban.price_xtr": 0,
+        "shop.moderation.actions.unban.pricing_mode": "fixed",
+    }))
+
+
+async def _make_stack(tmp_path, **kwargs):
+    kwargs.setdefault("price", 0)
+    kwargs.setdefault("member_count", 6)
+    kwargs.setdefault("members", _members())
+    kwargs.setdefault("catalog", _catalog())
+    return await sim.build_stack(tmp_path, **kwargs)
+
+
+def _members():
+    return {
+        sim.DEFAULT_TARGET: "member",
+        sim.DEFAULT_BUYER: "member",
+        100: "member", 101: "member", 102: "member",
+    }
+
+
+def _install_ban_mode(stack, mode: str):
+    """Install one stateful Telegram ban boundary behavior for the test."""
+    session = stack.session
+    session.ban_mode = str(mode)
+    if getattr(session, "_hotfix_ban_wrapped", False):
+        return
+    original = session.make_request
+
+    async def make_request(bot, method, timeout=None):
+        if type(method).__name__ != "BanChatMember":
+            return await original(bot, method, timeout=timeout)
+        uid = int(method.user_id)
+        mode_now = getattr(session, "ban_mode", "apply")
+        if mode_now == "reject":
+            session.unsupported.pop() if session.unsupported else None
+            raise TelegramBadRequest(
+                method=None, message="Bad Request: USER_NOT_PARTICIPANT")
+        if mode_now == "apply_then_lost":
+            session.members[uid] = "kicked"
+            session.banned.append({"chat_id": int(method.chat_id),
+                                   "user_id": uid})
+            raise RuntimeError("simulated lost ban response")
+        # apply
+        session.members[uid] = "kicked"
+        session.banned.append({"chat_id": int(method.chat_id),
+                               "user_id": uid})
+        return True
+
+    session.make_request = make_request
+    session._hotfix_ban_wrapped = True
+
+
+def _event_member(stack, user_id: int, *, joined: bool = True):
+    chat = Chat(id=sim.DEFAULT_CHAT, type="supergroup", title="Тестовая")
+    user = User(id=int(user_id), is_bot=False, first_name=f"U{user_id}",
+                username=f"u{user_id}")
+    old = ChatMemberLeft(user=user)
+    new = ChatMemberMember(user=user) if joined else ChatMemberLeft(user=user)
+    return ChatMemberUpdated(
+        chat=chat, from_user=user, date=datetime.datetime.now(
+            datetime.timezone.utc),
+        old_chat_member=old, new_chat_member=new)
+
+
+async def _open_moderation(stack, *, capability="ban", duration=None,
+                           indefinite=True):
+    doc = conditions.build_deterministic_document(
+        capability=capability,
+        duration_seconds=(None if indefinite else duration),
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET,
+        target_username=f"u{sim.DEFAULT_TARGET}",
+        target_label=f"U{sim.DEFAULT_TARGET}",
+        initiator_user_id=sim.DEFAULT_BUYER, revision=1,
+        decision_mode="poll", poll_duration_seconds=POLL_SECONDS,
+        indefinite=indefinite)
+    target = sim.moderation_target(
+        duration_seconds=(0 if (indefinite or duration is None)
+                          else duration),
+        capability=capability)
+    target["indefinite"] = bool(indefinite)
+    if indefinite or duration is None:
+        target.pop("duration_seconds", None)
+    order = await sim.purchase(
+        stack, ProductKey.MODERATION, price=0,
+        duration_seconds=(0 if indefinite else duration),
+        target=target, vote_policy=doc)
+    await sim.publish_via_worker(stack)
+    return order, sim.latest_vote(stack, order.order_id)
+
+
+async def _approve_with_target_left(stack, *, capability="ban",
+                                    duration=None, indefinite=True):
+    order, vote = await _open_moderation(
+        stack, capability=capability, duration=duration,
+        indefinite=indefinite)
+    await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
+    await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+    stack.session.members[sim.DEFAULT_TARGET] = "left"
+    stack.advance(int(vote.closes_at) - int(stack.clock["now"]) + 1)
+    return order, vote
+
+
+async def _directives(stack):
+    return await md.list_directives(stack.db, states=(md.STATE_ACTIVE,))
+
+
+@pytest.mark.asyncio
+async def test_absent_target_ban_applied_and_verified(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply")
+    try:
+        order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "applied"
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        # A durable join guard remains active: if Telegram's action for an
+        # absent user only produced a kick on return, the guard re-verifies
+        # and reapplies a true permanent ban.
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   for d in await _directives(stack))
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_absent_target_ban_rejected_persists_durable_obligation(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert str(fresh.execution_ref).startswith("deferred:")
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.session.restricted == []
+        active = await _directives(stack)
+        deferred = [d for d in active
+                    if str((d.targets or {}).get("kind"))
+                    == moderation_deferred.KIND]
+        assert len(deferred) == 1
+        assert deferred[0].expires_at is None
+        assert int(deferred[0].indefinite) == 1
+        assert deferred[0].order_id == order.order_id
+        assert deferred[0].targets["target_user_id"] == sim.DEFAULT_TARGET
+        # No poll cleanup/refund/cancel path was taken.
+        assert stack.shop_store.outbox_entries() == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_deferred_persists_restart_join_applies_once_no_llm(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "deferred"
+        stack = await sim.restart(stack)
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "deferred"
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   for d in await _directives(stack))
+        # Target returns; ban now succeeds and is executed immediately via the
+        # join event path without any model call.
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        event = _event_member(stack, sim.DEFAULT_TARGET)
+        await moderation_join.on_chat_member(event)
+        # A duplicate join event cannot double-apply.
+        await moderation_join.on_chat_member(event)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+        assert stack.session.unbanned == []
+        applied = stack.vote_store.get(vote.vote_id)
+        assert applied.result["effect_state"] == "applied"
+        # The durable join guard remains active while the indefinite ban is
+        # in force; duplicate joins cannot double-apply or unban it.
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   for d in await _directives(stack))
+        assert await effects.latest_effect(
+            stack.db.db,
+            resource_key=f"moderation:{sim.DEFAULT_CHAT}:"
+                         f"{sim.DEFAULT_TARGET}:ban",
+            effect_kind="ban",
+            states=(obligations.EFFECT_APPLIED,)) is not None
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_join_request_triggers_immediate_deferred_ban(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "deferred"
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        request = SimpleNamespace(
+            chat=Chat(id=sim.DEFAULT_CHAT, type="supergroup"),
+            from_user=User(id=sim.DEFAULT_TARGET, is_bot=False,
+                           first_name="U"),
+            date=datetime.datetime.now(datetime.timezone.utc))
+        await moderation_join.on_chat_join_request(request)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_offline_missed_join_recovered_by_reconciliation(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        # Bot restarts and the target already returned while it was offline.
+        stack = await sim.restart(stack)
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        await stack.lifecycle.recover_stale(limit=10)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "applied"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_api_applied_response_lost_reconciles_without_second_ban(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply_then_lost")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "applied"
+        assert fresh.result.get("effect_ref", "").startswith("reconciled:")
+        assert len(stack.session.banned) == 1
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_deferred_cancel_and_expiry_invalidate_stale_obligation(
+        tmp_path, monkeypatch):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        # Indefinite obligation cancelled through the standard moderation seam.
+        order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "deferred"
+        assert await stack.lifecycle.standing_rule_live(
+            order_id=order.order_id) is True
+        stopped = await stack.lifecycle.stop_standing_rule(
+            order_id=order.order_id, actor_user_id=sim.DEFAULT_BUYER,
+            reason="user_cancelled")
+        assert stopped is True
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.banned == []
+        # Timed obligation expires before the target returns.
+        session_members = _members()
+        (tmp_path / "timed").mkdir(parents=True, exist_ok=True)
+        stack2 = await _make_stack(tmp_path / "timed", members=session_members)
+        _install_ban_mode(stack2, "reject")
+        try:
+            _order2, vote2 = await _approve_with_target_left(
+                stack2, capability="mute", duration=POLL_SECONDS,
+                indefinite=False)
+            await stack2.run_vote_worker()
+            assert stack2.vote_store.get(
+                vote2.vote_id).result["effect_state"] == "deferred"
+            before_calls = len(stack2.session.restricted)
+            stack2.advance(POLL_SECONDS + 1)
+            stack2.session.members[sim.DEFAULT_TARGET] = "member"
+            await moderation_deferred.trigger_deferred_for_target(
+                stack2.db, stack2.bot, chat_id=sim.DEFAULT_CHAT,
+                user_id=sim.DEFAULT_TARGET, event_key="expired-join",
+                now=int(stack2.clock["now"]))
+            assert len(stack2.session.restricted) == before_calls
+            assert stack2.vote_store.get(
+                vote2.vote_id).result["effect_state"] == "deferred"
+        finally:
+            await stack2.close()
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_guard_reapplies_true_ban_if_absent_ban_was_only_kick(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "applied"
+        assert len(stack.session.banned) == 1
+        # Simulate Telegram accepting banChatMember for the absent member but
+        # only kicking on return: the user is present again, not banned.
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        stack.session.ban_mode = "apply"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 2
+        assert stack.session.unbanned == []
+        # The durable guard stays active.
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   for d in await _directives(stack))
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_authorized_unban_cancels_deferred_guard(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "deferred"
+        # Target returns and the qualified ban applies.
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        # Authorized unban vote lifts it and cancels the stale guard.
+        unban_order, unban_vote = await _open_moderation(
+            stack, capability="unban", duration=None, indefinite=False)
+        await stack.cast(unban_vote.vote_id, 100, votes.OPTION_YES)
+        await stack.cast(unban_vote.vote_id, 101, votes.OPTION_YES)
+        stack.advance(int(unban_vote.closes_at) - int(stack.clock["now"]) + 1)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(unban_vote.vote_id).state \
+            == votes.VOTE_EXECUTED
+        assert stack.session.unbanned
+        # Simulator models the Telegram unban only as the external call; mirror
+        # its real result locally for the subsequent return event.
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        assert not any(
+            str((d.targets or {}).get("kind")) == moderation_deferred.KIND
+            and str((d.targets or {}).get("capability")) == "ban"
+            for d in await _directives(stack))
+        # A later return cannot resurrect the cancelled ban obligation.
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        ban_count = len(stack.session.banned)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert len(stack.session.banned) == ban_count
+    finally:
+        await stack.close()
+
+
+async def _legacy_failed_cancelled(stack, *, capability="ban",
+                                   indefinite=True, duration=None):
+    order, vote = await _open_moderation(
+        stack, capability=capability, duration=duration,
+        indefinite=indefinite)
+    await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
+    await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+    result = {
+        "approved": True, "yes": 2, "no": 0, "eligible": 2, "valid": 2,
+        "recorded": 2, "period_recorded": 2,
+        "tally_source": "durable_period_ballots",
+        "public_result": {"state": "sent", "message_id": 9999,
+                          "sent_at": int(stack.clock["now"])},
+    }
+    assert stack.vote_store.transition(
+        vote.vote_id, expected=(votes.VOTE_OPEN,), state=votes.VOTE_FAILED,
+        result=result, failure_reason="target:target_not_member")
+    stack.vote_store.record_event(vote.vote_id, "execution_failed",
+                                  actor="system",
+                                  detail="target:target_not_member")
+    current = stack.shop_store.get(order.order_id)
+    stack.orders.cancel(
+        current.order_id, expected_version=current.version,
+        idempotency_key=f"shop-vote-cancel:{current.order_id}",
+        reason="moderation_target_unavailable")
+    return order, vote
+
+
+@pytest.mark.asyncio
+async def test_restore_already_applied_ban_idempotent_no_reban_one_message(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply")
+    try:
+        order, vote = await _legacy_failed_cancelled(stack)
+        stack.session.members[sim.DEFAULT_TARGET] = "kicked"
+        now = int(stack.clock["now"])
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=now)
+        assert restored.ok, restored
+        assert restored.applied is True and restored.changed is True
+        fresh_vote = stack.vote_store.get(vote.vote_id)
+        assert fresh_vote.state == votes.VOTE_EXECUTED
+        assert fresh_vote.result["effect_state"] == "applied"
+        assert fresh_vote.result["restoration"]["previous_vote_state"] == \
+            "failed"
+        fresh_order = stack.shop_store.get(order.order_id)
+        assert fresh_order.status is OrderStatus.DELIVERED
+        assert fresh_order.failure_reason is None
+        # The already-applied ban was reconciled, never called twice.
+        assert stack.session.banned == []
+        # Applied effect and durable applied obligation exist.
+        row = await effects.latest_effect(
+            stack.db.db,
+            resource_key=f"moderation:{sim.DEFAULT_CHAT}:"
+                         f"{sim.DEFAULT_TARGET}:ban",
+            effect_kind="ban", states=(obligations.EFFECT_APPLIED,))
+        assert row is not None
+        active = await _directives(stack)
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   and d.order_id == order.order_id for d in active)
+        messages = [str(m.get("text") or "")
+                    for m in stack.session.messages
+                    if "Уточнение по голосованию" in str(m.get("text") or "")]
+        assert len(messages) == 1
+        assert "заблокирован" in messages[0].lower()
+        assert "активную проверку" in messages[0].lower()
+        assert "ожида" not in messages[0].lower()
+        # Repeat invocation is idempotent: no new message/effect/order.
+        again = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=now + 5)
+        assert again.ok and again.reason == "already_restored"
+        assert again.changed is False
+        messages2 = [str(m.get("text") or "")
+                     for m in stack.session.messages
+                     if "Уточнение по голосованию" in str(m.get("text") or "")]
+        assert len(messages2) == 1
+        assert stack.session.banned == []
+        # If that observed kicked state was only a kick on return, the active
+        # durable guard reapplies a true ban when the participant returns.
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restore_unapplied_target_left_creates_deferred_then_join(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _legacy_failed_cancelled(stack)
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]))
+        assert restored.ok, restored
+        assert restored.deferred is True
+        assert restored.directive_id
+        fresh_vote = stack.vote_store.get(vote.vote_id)
+        assert fresh_vote.state == votes.VOTE_EXECUTED
+        assert fresh_vote.result["effect_state"] == "deferred"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert len([m for m in stack.session.messages
+                    if "Уточнение по голосованию"
+                    in str(m.get("text") or "")]) == 1
+        again = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]) + 1)
+        assert again.ok and again.reason == "already_restored"
+        assert again.deferred is True
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "applied"
+    finally:
+        await stack.close()

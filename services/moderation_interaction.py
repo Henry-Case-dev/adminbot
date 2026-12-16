@@ -422,6 +422,10 @@ class ModerationState:
     #: action's term.
     restriction_until: int | None = None
     restriction_indefinite: bool = False
+    #: Exact Telegram `ChatMember.status` value observed for the target.
+    #: ``kicked`` is the Bot API representation of ChatMemberBanned; a bare
+    #: HTTP success or an absent target is never accepted as a permanent ban.
+    member_status: str = ""
 
     def is_deleted(self, message_id: Any) -> bool:
         value = _int_or_none(message_id)

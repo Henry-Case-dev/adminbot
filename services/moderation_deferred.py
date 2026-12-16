@@ -140,6 +140,19 @@ async def create_deferred_directive(
                 and str(result.reason_code or "")
                 == getattr(directives, "REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT",
                            "")):
+            existing_targets = (result.directive.targets
+                                if isinstance(result.directive.targets,
+                                              Mapping) else {})
+            if (str(existing_targets.get("kind") or "") == KIND
+                    and str(existing_targets.get("order_id") or "")
+                    == str(order_id or "")
+                    and _int(existing_targets.get("target_user_id"))
+                    == int(user_id)
+                    and str(existing_targets.get("capability") or "")
+                    == capability):
+                # The same vote/order already owns this durable obligation
+                # (crash/retry): reuse it, never create a parallel duty.
+                return str(result.directive.directive_id), ""
             return "", "deferred_idempotency_conflict"
         return "", str(result.reason_code or "deferred_create_failed")
     return str(result.directive.directive_id), ""
@@ -154,10 +167,13 @@ def _state_confirms(
         return False
     capability = str(capability or "")
     if capability == "ban":
-        if not state.banned:
+        if not state.banned or str(
+                getattr(state, "member_status", "") or "") not in (
+                    "kicked", "banned"):
             return False
         if indefinite:
-            return bool(state.ban_indefinite)
+            return bool(state.ban_indefinite) and not int(
+                state.ban_until or 0)
         # A bounded ban is still effective while its native end is in future.
         return (bool(state.ban_indefinite)
                 or int(state.ban_until or 0) > int(now))
@@ -184,7 +200,9 @@ def _state_confirms(
         return (bool(state.restriction_indefinite)
                 or int(state.restriction_until or 0) > int(now))
     if capability == "delete_message":
-        return bool(until_ts is None and state is not None)
+        # Bot API has no read-back proof that a concrete message is gone; the
+        # durable effect journal remains the only evidence for this action.
+        return False
     return False
 
 
@@ -321,12 +339,24 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     restricted_fields = [
         str(name) for name in (targets.get("restricted_fields") or ())]
     authority_target = dict(targets)
+    # The order row itself advances its version when the vote transitions to
+    # delivered/executing; authority must name the current authoritative row
+    # version, not the value frozen at obligation creation.
+    order_id = str(targets.get("order_id") or "")
+    if order_id:
+        try:
+            order_state = await effect_authority._load_order_state(db, order_id)
+        except Exception:      # noqa: BLE001 — authority will deny if unknown
+            order_state = None
+        if order_state is not None and order_state.get("version") is not None:
+            authority_target["order_version"] = int(order_state["version"])
     # Authority time check uses the remaining logical window while the
     # original grant parameters stay intact for exact binding verification.
     if not indefinite:
         authority_target["renewal_remaining_seconds"] = max(
             0, int(logical_end) - moment)
         authority_target["logical_end"] = int(logical_end)
+    authority_target["deferred_guard"] = True
     authority = effect_authority.AuthorityContext(
         obligation_id=str(ctx.obligation_id or ""),
         grant_id=str(ctx.grant_id or ""),
@@ -382,7 +412,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             until_ts=(None if indefinite else logical_end), now=moment)
         return {"ok": True, "result": {
             "applied": True, "already_applied": True, "ref": ref,
-            "capability": capability, "finalize_directive": True}}
+            "capability": capability, "finalize_directive": False}}
     intent_payload = {
         "capability": capability,
         "target_user_id": user_id,
@@ -454,7 +484,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             until_ts=(None if indefinite else logical_end), now=moment)
         return {"ok": True, "result": {
             "applied": True, "ref": str(outcome.ref or ""),
-            "capability": capability, "finalize_directive": True}}
+            "capability": capability, "finalize_directive": False}}
     if outcome.reason == "target_absent_deferred":
         # API accepted nothing / state did not prove it: keep the duty active.
         return {"ok": True, "result": {
@@ -474,7 +504,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         # Idempotent replay of a proven applied episode: treat as completed.
         return {"ok": True, "result": {
             "applied": True, "ref": str(outcome.ref or ""),
-            "capability": capability, "finalize_directive": True}}
+            "capability": capability, "finalize_directive": False}}
     permanent = bool(
         outcome.reason in (
             "target_protected", "target_own_bot", "target_self",
@@ -598,12 +628,18 @@ async def reconcile_deferred_obligations(
             until_ts=_int(targets.get("logical_end")),
             now=moment,
             restricted_fields=list(targets.get("restricted_fields") or ()))
-        # A return with status member/restricted or an already-applied
-        # restriction is the trigger.  Still-absent non-applied targets are
-        # left for the real join event (or a later tick after they return).
+        # An active guard whose restriction is currently proven applied needs
+        # no periodic re-run: the join event will re-verify/reapply if the
+        # participant actually returns.  This also avoids rescheduling the
+        # guard every recovery tick.
+        if already:
+            continue
+        # A return with status member/restricted is the trigger.  Still-absent
+        # targets are left for the real join event (or a later tick after they
+        # return).
         present = bool(state.member or state.banned
                        or state.muted or state.restricted)
-        if not (present or already):
+        if not present:
             continue
         try:
             event_key = (f"reconcile:{chat_id}:{user_id}:"

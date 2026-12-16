@@ -88,9 +88,11 @@ def _clarification_text(capability: str, *, applied: bool) -> str:
     if applied:
         if capability == "ban":
             return ("Уточнение по голосованию: решение о бане принято. "
-                    "Бан применён — участник заблокирован в чате.")
+                    "Telegram показывает участника заблокированным; бот "
+                    "сохраняет активную проверку ограничения.")
         return (f"Уточнение по голосованию: решение о действии "
-                f"«{label}» принято и применено.")
+                f"«{label}» принято; ограничение применено, бот сохраняет "
+                "активную проверку.")
     if capability == "ban":
         return ("Уточнение по голосованию: решение о бане принято. "
                 "Участник сейчас отсутствует, поэтому бан применится сразу "
@@ -439,6 +441,7 @@ async def restore_approved_moderation_order(
     until_ts = None if validated.indefinite else (
         moment + int(validated.duration_seconds or 0))
 
+    guard_directive_id = ""
     if already_applied:
         ref = f"reconciled:{capability}:{target_user_id}"
         restore_key = obligations.effect_key(
@@ -461,7 +464,23 @@ async def restore_approved_moderation_order(
                 db, chat_id=int(vote.chat_id), user_id=int(target_user_id),
                 capability=resource_capability, effect_key=restore_key,
                 indefinite=validated.indefinite, now=moment)
-            if validated.indefinite:
+            guard_directive_id = ""
+            if capability in moderation.ABSENCE_DEFERRABLE_CAPABILITIES:
+                # Keep a durable join guard even when Telegram currently shows
+                # the restriction as applied: an absent/former member ban may
+                # turn out to be only a transient kick when the user returns.
+                guard_directive_id, guard_fail = (
+                    await moderation_deferred.create_deferred_directive(
+                        db, authority=authority, order_id=str(vote.order_id),
+                        vote_id=str(vote.vote_id), chat_id=int(vote.chat_id),
+                        owner_user_id=int(vote.buyer_user_id),
+                        execution_intent=exec_intent,
+                        until_ts=(None if validated.indefinite else until_ts),
+                        reason="reconciled_applied_guard", now=moment))
+                if not guard_directive_id:
+                    raise RuntimeError(
+                        guard_fail or "deferred_guard_create_failed")
+            elif validated.indefinite:
                 await moderation._ensure_indefinite_obligation(
                     db, authority=authority, intent=exec_intent,
                     now=moment)
@@ -495,6 +514,7 @@ async def restore_approved_moderation_order(
         return RestorationResult(
             True, "restored_applied", vote_id=vote.vote_id,
             order_id=order.order_id, changed=True, applied=True,
+            directive_id=str(guard_directive_id or ""),
             clarification_sent=clarification_sent,
             clarification_message_id=message_id)
 

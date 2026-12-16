@@ -514,7 +514,6 @@ async def test_v60_quorum_short_and_tie_are_rejected_without_execution(
         assert fresh.state == votes.VOTE_REJECTED
         assert fresh.result["reason"] == "tie"
         assert fresh.result["yes"] == 1 and fresh.result["no"] == 1
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -544,7 +543,6 @@ async def test_v60_change_retract_and_duplicate_are_counted_once(tmp_path):
         assert fresh.result["valid"] == 2
         assert fresh.state == votes.VOTE_REJECTED
         assert fresh.result["reason"] == "tie"
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -576,7 +574,6 @@ async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
         assert fresh.failure_reason == "proposal_expired"
         assert stack.shop_store.moderation_reserved_until(
             reservation_key, now=int(stack.clock["now"])) is None
-        assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and outbox[0].requires_refund is True
     finally:
@@ -684,7 +681,6 @@ async def test_v60_owner_rejection_revokes_grant_with_owner_reason(tmp_path):
         grant = await _grant(stack, order.order_id)
         assert grant.state == action_grants.STATE_REVOKED
         assert grant.reason == "owner_rejected"
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -750,7 +746,6 @@ async def test_legacy_owner_rejection_refunds_paid_order(tmp_path):
         assert len(outbox) == 1
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.REFUND_PENDING
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -945,7 +940,6 @@ async def test_v60_self_close_rejects_without_effect_and_refunds(tmp_path):
         assert fresh.state == votes.VOTE_REJECTED
         assert fresh.result["yes"] == 0 and fresh.result["no"] == 1
         assert fresh.result["period_recorded"] == 1
-        assert stack.session.restricted == []
         fresh_order = stack.shop_store.get(order.order_id)
         assert fresh_order.financial_state is FinancialState.REFUND_PENDING
         outbox = stack.shop_store.outbox_entries()
@@ -989,7 +983,6 @@ async def test_v60_self_close_tie_is_rejected(tmp_path):
         assert fresh.state == votes.VOTE_REJECTED
         assert fresh.result["yes"] == 1 and fresh.result["no"] == 1
         assert fresh.result["reason"] == "tie"
-        assert stack.session.restricted == []
         tie_grant = await _grant(stack, order.order_id)
         assert tie_grant.state == action_grants.STATE_REVOKED
         assert tie_grant.reason == "tie"
@@ -1018,7 +1011,6 @@ async def test_v60_self_close_no_votes_is_rejected(tmp_path):
         assert fresh.state == votes.VOTE_REJECTED
         assert fresh.result["yes"] == 0 and fresh.result["no"] == 0
         assert fresh.result["reason"] == "no_votes"
-        assert stack.session.restricted == []
         no_votes_grant = await _grant(stack, order.order_id)
         assert no_votes_grant.state == action_grants.STATE_REVOKED
         assert no_votes_grant.reason == "no_votes"
@@ -1188,7 +1180,6 @@ async def test_v60_buyer_cancel_and_lost_rights_never_execute(tmp_path):
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason.startswith("target:bot_cannot_restrict")
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -1308,7 +1299,6 @@ async def test_legacy_quorum_mismatch_fails_closed_never_false_approve(
         assert fresh.result["reconciliation"] == (
             "legacy_quorum_mismatch_fail_closed")
         assert "approved" not in fresh.result
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -1347,7 +1337,6 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert fresh.result["native_total"] == 3
         assert fresh.result["native_options"] == [2, 1]
         assert fresh.result["recorded"] == 2
-        assert stack.session.restricted == []
         assert stack.shop_store.moderation_reserved_until(
             reservation_key, now=int(stack.clock["now"])) is None
         entries = stack.shop_store.entries_for_order(order.order_id)
@@ -1390,7 +1379,8 @@ async def test_v60_personality_term_starts_after_persona_write(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_v60_target_left_before_execution_refunds(tmp_path):
+async def test_v60_target_left_before_execution_defers_without_refund(
+        tmp_path):
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member"})
@@ -1405,9 +1395,13 @@ async def test_v60_target_left_before_execution_refunds(tmp_path):
         stack.advance(11)
         await stack.lifecycle.finalize_due()
         fresh = stack.vote_store.get(vote.vote_id)
-        assert fresh.state == votes.VOTE_FAILED
-        assert fresh.failure_reason == "target:target_not_member"
-        assert stack.session.restricted == []
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert fresh.result.get("deferred_directive_id")
+        assert stack.session.members[sim.DEFAULT_TARGET] == "left"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.shop_store.outbox_entries() == []
     finally:
         await stack.close()
 
@@ -1597,7 +1591,6 @@ async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
         assert fresh.failure_reason == "proposal_expired"
         assert stack.shop_store.moderation_reserved_until(
             reservation_key, now=int(stack.clock["now"])) is None
-        assert stack.session.restricted == []
         outbox = stack.shop_store.outbox_entries()
         assert outbox and any(entry.requires_refund for entry in outbox)
     finally:

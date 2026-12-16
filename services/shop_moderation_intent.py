@@ -3901,7 +3901,8 @@ async def read_moderation_state(bot, *, chat_id: int, user_id: int | None,
         restricted=bool(status == "restricted"),
         restriction_until=(until if status == "restricted" and until > 0
                            else None),
-        restriction_indefinite=bool(status == "restricted" and until <= 0))
+        restriction_indefinite=bool(status == "restricted" and until <= 0),
+        member_status=status)
 
 
 def intent_request(intent: Mapping[str, Any], *,
@@ -6116,6 +6117,11 @@ async def _ensure_indefinite_obligation(db, *, authority, intent: Mapping,
                 str(name) for name in (intent.get("restricted_fields") or ())]
         if "match_media" in intent:
             frozen["match_media"] = str(intent.get("match_media") or "")
+    if bool(targets.get("deferred_guard")):
+        # The active join-triggered deferred obligation is already the
+        # durable guard/state for this indefinite effect; no duplicate
+        # non-executing state directive is created.
+        return ""
     frozen.update({
         "kind": "moderation_indefinite",
         "capability": capability,

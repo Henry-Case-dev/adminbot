@@ -1390,17 +1390,44 @@ class OrderService:
                 and order.refund.status == "confirmed":
             raise RefundRequiredError(order_id)
         moment = self._now(now)
-        return self._commit(
-            order, OrderStatus.EXECUTING,
-            expected_version=expected_version,
-            idempotency_key=idempotency_key,
+        key = str(idempotency_key or "")
+        new_version = order.version + 1
+        log = dict(order.idempotency_log)
+        if key:
+            log[key] = IdempotencyRecord(
+                target_status=OrderStatus.EXECUTING,
+                result_version=new_version,
+                applied_at=moment,
+            )
+        event = OrderEvent(
+            from_status=order.status,
+            to_status=OrderStatus.EXECUTING,
+            at=moment,
             reason=_require_str(reason, "reason"),
-            now=moment,
-            changes={
-                "reservation_until": None,
-                "failure_reason": None,
-            },
+            idempotency_key=key or None,
         )
+        restored = replace(
+            order,
+            status=OrderStatus.EXECUTING,
+            version=new_version,
+            updated_at=moment,
+            idempotency_log=log,
+            history=order.history + (event,),
+            reservation_until=None,
+            failure_reason=None,
+        )
+        try:
+            return self.store.transition(
+                order.order_id, expected_version=expected_version,
+                new_order=restored)
+        except OrderVersionConflict:
+            current = self.store.get(order.order_id)
+            if current is not None and key:
+                replayed = self._replayed(
+                    current, key=key, target=OrderStatus.EXECUTING)
+                if replayed is not None:
+                    return replayed
+            raise
 
     # --- reads ----------------------------------------------------------
     def list_by_user(self, buyer_user_id: int, *,
