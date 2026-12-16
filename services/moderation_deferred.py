@@ -711,6 +711,51 @@ _CONFIRM_CONTEXT: contextvars.ContextVar[dict[str, Any] | None] = (
     contextvars.ContextVar("moderation_deferred_confirm", default=None))
 
 
+def _resolve_lifecycle(lifecycle=None):
+    """Use the active ShopVoteLifecycle for the shared public-result seam."""
+    if lifecycle is not None:
+        return lifecycle
+    try:
+        # Existing runtime wiring: the same lifecycle used by handlers/panel/
+        # restoration is registered in setup_shop_votes (production + sim).
+        from handlers.shop_votes import get_shop_lifecycle
+        return get_shop_lifecycle()
+    except Exception:      # noqa: BLE001 — public-message sync is best effort
+        return None
+
+
+async def _reconcile_vote_public_result(
+        lifecycle, *, vote_id: str, now: int) -> bool:
+    """Edit the existing public result message to the current effect state.
+
+    The lifecycle's ``_edit_public_result_if_sent`` seam is idempotent via
+    ``public_result.presented_effect_state``: duplicate joins/reconcile ticks
+    do not re-edit or add duplicate events, while a crash after marking the
+    vote applied is repaired on the next join/reconcile.
+    """
+    del now
+    if lifecycle is None or not vote_id:
+        return False
+    try:
+        store = getattr(lifecycle, "_store", None)
+        getter = getattr(store, "get", None)
+        editor = getattr(lifecycle, "_edit_public_result_if_sent", None)
+        if not callable(getter) or not callable(editor):
+            return False
+        vote = getter(str(vote_id))
+        if vote is None:
+            return False
+        result = vote.result if isinstance(vote.result, Mapping) else {}
+        if str(result.get("effect_state") or "") not in (
+                "deferred", "applied"):
+            return False
+        return bool(await editor(vote))
+    except Exception:      # noqa: BLE001 — deferred execution already durable
+        logger.warning("[moderation-deferred] public result reconcile failed | "
+                       "vote=%s", vote_id, exc_info=True)
+        return False
+
+
 async def mark_window_applied(db, *, vote_id: str, ref: str,
                               until_ts: int | None, now: int) -> None:
     """Record one applied window event idempotently (renewal path helper)."""
@@ -726,7 +771,7 @@ async def mark_window_applied(db, *, vote_id: str, ref: str,
 
 
 async def reconcile_deferred_obligations(
-    db, bot, *, now: int | None = None, limit: int = 20,
+    db, bot, *, now: int | None = None, limit: int = 20, lifecycle=None,
 ) -> list[str]:
     """Recover deferred obligations whose join happened while bot was down.
 
@@ -741,6 +786,7 @@ async def reconcile_deferred_obligations(
     from services import obligation_model as obligations
     from services import shop_moderation_intent as moderation
     moment = _now(now)
+    lifecycle = _resolve_lifecycle(lifecycle)
     try:
         active = await directives.list_directives(
             db, states=(directives.STATE_ACTIVE,))
@@ -800,8 +846,12 @@ async def reconcile_deferred_obligations(
         # An active guard whose restriction is currently proven applied needs
         # no periodic re-run: the join event will re-verify/reapply if the
         # participant actually returns.  This also avoids rescheduling the
-        # guard every recovery tick.
+        # guard every recovery tick.  Still reconcile an already-sent result
+        # message if a prior applied transition crashed before editing it.
         if already:
+            await _reconcile_vote_public_result(
+                lifecycle, vote_id=str(targets.get("vote_id") or ""),
+                now=moment)
             continue
         # A return with status member/restricted is the trigger.  Still-absent
         # targets are left for the real join event (or a later tick after they
@@ -834,6 +884,9 @@ async def reconcile_deferred_obligations(
             await runner.run_directive(
                 directive.directive_id, now=moment)
             processed.append(directive.directive_id)
+            await _reconcile_vote_public_result(
+                lifecycle, vote_id=str(targets.get("vote_id") or ""),
+                now=moment)
         except Exception:      # noqa: BLE001
             logger.warning("[moderation-deferred] reconcile run failed | "
                            "dir=%s", directive.directive_id, exc_info=True)
@@ -842,11 +895,12 @@ async def reconcile_deferred_obligations(
 
 async def trigger_deferred_for_target(
     db, bot, *, chat_id: int, user_id: int, event_key: str = "",
-    now: int | None = None, limit: int = 20,
+    now: int | None = None, limit: int = 20, lifecycle=None,
 ) -> list[str]:
     """Immediately execute active deferred obligations for one returning user."""
     from services import managed_directives as directives
     moment = _now(now)
+    lifecycle = _resolve_lifecycle(lifecycle)
     if db is None or chat_id is None or user_id is None:
         return []
     try:
@@ -893,6 +947,11 @@ async def trigger_deferred_for_target(
                 now=moment)
             await runner.run_directive(directive.directive_id, now=moment)
             processed.append(directive.directive_id)
+            targets = (directive.targets
+                       if isinstance(directive.targets, Mapping) else {})
+            await _reconcile_vote_public_result(
+                lifecycle, vote_id=str(targets.get("vote_id") or ""),
+                now=moment)
         except Exception:      # noqa: BLE001 — join handler never breaks chat
             logger.warning("[moderation-deferred] join trigger failed | "
                            "dir=%s", directive.directive_id, exc_info=True)

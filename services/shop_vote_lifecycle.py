@@ -2732,13 +2732,13 @@ class ShopVoteLifecycle:
         absent_reasons = ("target_not_member", "target_absent_deferred")
         if str(reason or "") in absent_reasons:
             if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-                await self._announce(
+                await self._announce_terminal(
                     vote,
                     "Действие подтверждено владельцем. Участник сейчас "
                     "отсутствует, поэтому ограничение применится сразу после "
                     "его возвращения.")
             else:
-                await self._announce(
+                await self._announce_terminal(
                     vote,
                     "Решение принято. Участник сейчас отсутствует, поэтому "
                     "ограничение применится сразу после его возвращения.")
@@ -2746,7 +2746,7 @@ class ShopVoteLifecycle:
             # A successful HTTP response that did not prove the native state
             # is not the same as an absent participant.  Say what is true:
             # the obligation is retained and checked again.
-            await self._announce(
+            await self._announce_terminal(
                 vote,
                 "Решение принято. Telegram пока не подтвердил ограничение; "
                 "бот сохранил его и повторит проверку.")
@@ -3500,7 +3500,8 @@ class ShopVoteLifecycle:
         try:
             from services import moderation_deferred
             deferred = await moderation_deferred.reconcile_deferred_obligations(
-                self._db, self._bot, now=int(now), limit=limit)
+                self._db, self._bot, now=int(now), limit=limit,
+                lifecycle=self)
         except Exception:      # noqa: BLE001 — other recovery stays intact
             logger.warning("[shop-vote] deferred reconciliation failed",
                            exc_info=True)
@@ -4813,6 +4814,9 @@ class ShopVoteLifecycle:
                 return "принято; действие применено"
             if effect == "scheduled":
                 return "принято; действие запланировано по расписанию"
+            if effect == "deferred":
+                return ("принято; участник отсутствует, действие применится "
+                        "после его возвращения")
             if effect == "pending":
                 return "принято; действие ожидает применения"
             if effect == "partial":
@@ -4948,6 +4952,8 @@ class ShopVoteLifecycle:
             "applied": "эффект применён",
             "scheduled": "эффект запланирован по расписанию",
             "partial": "эффект применён частично",
+            "deferred": ("участник сейчас отсутствует; действие применится "
+                         "сразу после его возвращения"),
             "pending": "эффект выполняется",
             "not_applied": "эффект не применён",
             "failed": "действие завершилось ошибкой",
@@ -5218,11 +5224,14 @@ class ShopVoteLifecycle:
         return text, source
 
     async def _edit_public_result_if_sent(self, vote: VoteRecord) -> bool:
-        """Resolve an already-delivered pending result by editing it.
+        """Reconcile an already-delivered result message in place.
 
-        Used only for the recovery of old terminal-pending periodic rows.
-        The row is terminal and may already own a delivered message; editing
-        the same message updates the fact without creating a second result.
+        Used for terminal outcome corrections (failed/restored/periodic) and
+        deferred->applied moderation updates.  The row owns at most one public
+        message; editing that message updates the durable fact without a
+        second send.  When the marker already records an edit for the current
+        effect state (or the original send was made from that state), repeated
+        join/recovery calls are a no-op, preserving one event per real change.
         """
         fresh = self._store.get(vote.vote_id) or vote
         result = fresh.result if isinstance(fresh.result, Mapping) else {}
@@ -5232,6 +5241,11 @@ class ShopVoteLifecycle:
             return False
         message_id = _int_or_none(marker.get("message_id"))
         if message_id is None:
+            return False
+        effect_state = self._effect_state(fresh)
+        if "presented_effect_state" in marker \
+                and str(marker.get("presented_effect_state") or "") \
+                == effect_state:
             return False
         facts = await self._result_facts(fresh)
         text, source = await self._build_public_result_text(fresh, facts)
@@ -5244,6 +5258,14 @@ class ShopVoteLifecycle:
         try:
             await editor(chat_id=int(fresh.chat_id), message_id=int(message_id),
                          text=parts[0], parse_mode=parse_mode)
+            tracker = getattr(
+                self._store, "mark_public_result_presented", None)
+            if callable(tracker):
+                await self._store_write(
+                    "mark_public_result_presented", fresh.vote_id,
+                    effect_state=str(facts.get("effect_state") or effect_state),
+                    effect_ref=str(facts.get("effect_ref") or ""),
+                    now=self._now())
             await self._store_write("record_event",
                 fresh.vote_id, "public_result_edited", actor="system",
                 detail=f"source={source};message={message_id}")

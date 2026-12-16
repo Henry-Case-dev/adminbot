@@ -553,18 +553,24 @@ async def test_authorized_unban_cancels_deferred_guard(tmp_path):
 
 
 async def _legacy_failed_cancelled(stack, *, capability="ban",
-                                   indefinite=True, duration=None):
+                                   indefinite=True, duration=None,
+                                   stale_text=None):
     order, vote = await _open_moderation(
         stack, capability=capability, duration=duration,
         indefinite=indefinite)
     await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
     await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+    public_marker = {"state": "sent", "message_id": 9999,
+                     "sent_at": int(stack.clock["now"])}
+    if stale_text:
+        sent = await stack.bot.send_message(
+            chat_id=sim.DEFAULT_CHAT, text=str(stale_text))
+        public_marker["message_id"] = int(sent.message_id)
     result = {
         "approved": True, "yes": 2, "no": 0, "eligible": 2, "valid": 2,
         "recorded": 2, "period_recorded": 2,
         "tally_source": "durable_period_ballots",
-        "public_result": {"state": "sent", "message_id": 9999,
-                          "sent_at": int(stack.clock["now"])},
+        "public_result": public_marker,
     }
     assert stack.vote_store.transition(
         vote.vote_id, expected=(votes.VOTE_OPEN,), state=votes.VOTE_FAILED,
@@ -677,6 +683,135 @@ async def test_restore_unapplied_target_left_creates_deferred_then_join(
         assert len(stack.session.banned) == 1
         assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
             == "applied"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restored_deferred_edits_stale_pending_result_then_join_applied_once(
+        tmp_path):
+    """M-01: restore-deferred and later join reconcile the sent public result.
+
+    The old failed/cancelled order already owns a sent message with stale
+    "ожидает применения" text.  Restoring to deferred must edit that message
+    in place to the truthful absent-target statement, and the later join that
+    applies the ban must edit the same message again to the executed fact.
+    Idempotent repetition/duplicate join/recovery adds no edits, messages,
+    clarifications or duplicate applied events.
+    """
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack,
+            stale_text="Голосование прошло. Действие ожидает применения.")
+        legacy = stack.vote_store.get(vote.vote_id)
+        stale_id = int(legacy.result["public_result"]["message_id"])
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]))
+        assert restored.ok and restored.reason == "restored_deferred"
+        assert restored.deferred is True and restored.applied is False
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        marker = fresh.result["public_result"]
+        assert marker["state"] == "sent"
+        assert marker["message_id"] == stale_id
+        assert marker["presented_effect_state"] == "deferred"
+        edits = [e for e in stack.session.edited_messages
+                 if int(e.get("message_id") or 0) == stale_id]
+        assert len(edits) == 1
+        deferred_text = str(edits[0]["text"])
+        assert "ожидает применения" not in deferred_text
+        assert "применится" in deferred_text and "отсутствует" in deferred_text
+        clarifications = [
+            m for m in stack.session.messages
+            if "Уточнение по голосованию" in str(m.get("text") or "")]
+        assert len(clarifications) == 1
+
+        # Repeat restoration is idempotent: no extra edit/message/clarification.
+        again = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]) + 1)
+        assert again.ok and again.reason == "already_restored"
+        assert len([e for e in stack.session.edited_messages
+                    if int(e.get("message_id") or 0) == stale_id]) == 1
+        assert len([m for m in stack.session.messages
+                    if "Уточнение по голосованию"
+                    in str(m.get("text") or "")]) == 1
+
+        # Returning participant applies the ban; same result message is edited
+        # to the applied/executed fact, without duplicate clarification.
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        applied = stack.vote_store.get(vote.vote_id)
+        assert applied.result["effect_state"] == "applied"
+        assert applied.result["public_result"]["presented_effect_state"] \
+            == "applied"
+        edits = [e for e in stack.session.edited_messages
+                 if int(e.get("message_id") or 0) == stale_id]
+        assert len(edits) == 2
+        applied_text = str(edits[-1]["text"])
+        assert "Действие выполнено" in applied_text
+        assert "ожидает применения" not in applied_text
+        assert "отсутствует" not in applied_text
+        assert len([m for m in stack.session.messages
+                    if "Уточнение по голосованию"
+                    in str(m.get("text") or "")]) == 1
+
+        # Duplicate join and recovery do not edit or duplicate events again.
+        await moderation_join.on_chat_member(
+            _event_member(stack, sim.DEFAULT_TARGET))
+        await stack.lifecycle.recover_stale()
+        assert len([e for e in stack.session.edited_messages
+                    if int(e.get("message_id") or 0) == stale_id]) == 2
+        actions = [e["action"] for e in stack.vote_store.events(vote.vote_id)]
+        assert actions.count("public_result_edited") == 2
+        assert actions.count("deferred_applied") == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_reconcile_applied_deferred_edits_public_result_once(tmp_path):
+    """M-01: periodic reconcile applying a deferred effect reconciles message."""
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack,
+            stale_text="Голосование прошло. Действие ожидает применения.")
+        legacy = stack.vote_store.get(vote.vote_id)
+        stale_id = int(legacy.result["public_result"]["message_id"])
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]))
+        assert restored.ok and restored.reason == "restored_deferred"
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 5)
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["effect_state"] == "applied"
+        assert fresh.result["public_result"]["presented_effect_state"] \
+            == "applied"
+        edits = [e for e in stack.session.edited_messages
+                 if int(e.get("message_id") or 0) == stale_id]
+        assert len(edits) == 2
+        applied_text = str(edits[-1]["text"])
+        assert "Действие выполнено" in applied_text
+        assert "ожидает применения" not in applied_text
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 10)
+        await stack.lifecycle.recover_stale()
+        assert len([e for e in stack.session.edited_messages
+                    if int(e.get("message_id") or 0) == stale_id]) == 2
+        actions = [e["action"] for e in stack.vote_store.events(vote.vote_id)]
+        assert actions.count("public_result_edited") == 2
+        assert actions.count("deferred_applied") == 1
     finally:
         await stack.close()
 

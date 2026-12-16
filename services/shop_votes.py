@@ -1808,8 +1808,51 @@ class ShopVoteStore:
             marker.update({"state": "sent", "sent_at": int(now),
                            "message_id": (int(message_id)
                                           if message_id is not None else None)})
+            # Track which durable effect state the delivered public message
+            # actually describes.  A later deferred->applied transition can
+            # then edit exactly this message once instead of leaving stale
+            # "waiting execution" text or editing on duplicate events.
+            marker["presented_effect_state"] = str(
+                result.get("effect_state") or "")
+            marker["presented_effect_ref"] = str(
+                result.get("effect_ref") or "")[:200]
             marker.pop("last_error", None)
             marker.pop("next_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def mark_public_result_presented(
+            self, vote_id: str, *, effect_state: str,
+            effect_ref: str = "", now: int | None = None) -> bool:
+        """Record the effect state already shown by the sent result message.
+
+        Used by the durable public-result edit seam after editing the original
+        message in place.  Only the public_result marker is touched; other
+        result_json facts (including concurrent deferred_applied updates) are
+        preserved by the read-modify-write transaction.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("state") or "") != "sent":
+                return False
+            marker["presented_effect_state"] = str(effect_state or "")
+            marker["presented_effect_ref"] = str(effect_ref or "")[:200]
+            marker["presented_at"] = int(
+                now if now is not None else self._now())
             result["public_result"] = marker
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "

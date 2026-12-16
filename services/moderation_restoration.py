@@ -388,6 +388,16 @@ async def restore_approved_moderation_order(
                 order_id=order.order_id, changed=False,
                 applied=idempotent_applied, deferred=idempotent_deferred,
                 directive_id=str(result.get("deferred_directive_id") or ""))
+        # Idempotent repeat still repairs an already-sent result message if a
+        # prior edit was interrupted; the public-result seam is a no-op once
+        # the marker already records the current presented effect state.
+        try:
+            editor = getattr(lifecycle, "_edit_public_result_if_sent", None)
+            if callable(editor):
+                await editor(vote)
+        except Exception:      # noqa: BLE001 — clarification/status still run
+            logger.warning("[moderation-restoration] public result reconcile "
+                           "failed | vote=%s", vote.vote_id, exc_info=True)
         clarification_sent = False
         message_id = None
         if send_clarification:
