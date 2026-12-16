@@ -47,6 +47,7 @@ from handlers.direct_chat import direct_chat_router
 from handlers.shop_panel import shop_panel_router
 from handlers.shop_votes import setup_shop_votes, shop_votes_router
 from services import action_grants
+from services import moderation_interaction as _interaction
 from services import shop_votes as votes
 from services.database import DatabaseService
 from services.shop_catalog import (
@@ -118,6 +119,14 @@ def _dispatcher() -> Dispatcher:
 
 
 
+_SEND_PERMISSION_FIELDS = (
+    "can_send_messages", "can_send_audios", "can_send_documents",
+    "can_send_photos", "can_send_videos", "can_send_video_notes",
+    "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
+    "can_add_web_page_previews",
+)
+
+
 class FakeTelegramSession(BaseSession):
     """Local Telegram replacement behind the real ``aiogram.Bot`` API.
 
@@ -135,6 +144,10 @@ class FakeTelegramSession(BaseSession):
         self.owner_id = owner_id
         self.member_count = int(member_count)
         self.members = {int(k): str(v) for k, v in (members or {}).items()}
+        # Native per-member restriction state, so the next GetChatMember
+        # observes exactly what Telegram would report after an accepted call.
+        self.member_permissions: dict[int, dict[str, bool]] = {}
+        self.member_until: dict[int, int] = {}
         self.chat_type = chat_type
         self.bot_can_restrict = bool(bot_can_restrict)
         self.bot_can_delete = bool(bot_can_delete)
@@ -340,21 +353,64 @@ class FakeTelegramSession(BaseSession):
             return self._member(user_id,
                                 status=self.members.get(user_id, "left"))
         if name == "RestrictChatMember":
+            user_id = int(method.user_id)
+            until = int(getattr(method, "until_date", 0) or 0)
+            permissions = getattr(method, "permissions", None)
+            raw = {}
+            if permissions is not None:
+                for field in _SEND_PERMISSION_FIELDS:
+                    value = getattr(permissions, field, None)
+                    if value is not None:
+                        raw[field] = bool(value)
+            if not raw:
+                raw = {field: True for field in _SEND_PERMISSION_FIELDS}
+            prior = self.members.get(user_id)
             self.restricted.append({
-                "chat_id": int(method.chat_id), "user_id": int(method.user_id),
-                "until_date": int(getattr(method, "until_date", 0) or 0),
-                "permissions": getattr(method, "permissions", None),
+                "chat_id": int(method.chat_id), "user_id": user_id,
+                "until_date": until,
+                "permissions": permissions,
             })
+            if prior not in ("member", "restricted", "administrator",
+                             "creator"):
+                # Telegram accepts the request for an absent participant but
+                # keeps no durable per-member restriction; the deferred guard
+                # must apply it after the return.
+                return True
+            self.member_permissions[user_id] = raw
+            self.member_until[user_id] = until
+            self.members[user_id] = (
+                "member" if all(raw.get(field, True)
+                                for field in _SEND_PERMISSION_FIELDS)
+                else "restricted")
             return True
         if name == "BanChatMember":
             if self.ban_raises:
                 raise RuntimeError("simulated Telegram ban failure")
+            user_id = int(method.user_id)
+            prior = self.members.get(user_id)
             self.banned.append({"chat_id": int(method.chat_id),
-                                "user_id": int(method.user_id)})
+                                "user_id": user_id})
+            if prior not in ("member", "restricted", "administrator",
+                             "creator"):
+                # The production fact: an HTTP 200 for an absent target does
+                # not prove a persisted ban.  Keep the actual membership so
+                # the guard re-applies on return.
+                return True
+            self.member_until[user_id] = int(
+                getattr(method, "until_date", 0) or 0)
+            self.member_permissions[user_id] = {
+                field: False for field in _SEND_PERMISSION_FIELDS}
+            self.members[user_id] = "kicked"
             return True
         if name == "UnbanChatMember":
+            user_id = int(method.user_id)
             self.unbanned.append({"chat_id": int(method.chat_id),
-                                  "user_id": int(method.user_id)})
+                                  "user_id": user_id})
+            self.member_until[user_id] = 0
+            self.member_permissions.pop(user_id, None)
+            self.members[user_id] = (
+                "left" if bool(getattr(method, "only_if_banned", False))
+                else "member")
             return True
         if name == "RefundStarPayment":
             if self.refund_raises:
@@ -436,29 +492,25 @@ class FakeTelegramSession(BaseSession):
                 can_pin_messages=True,
             )
         if status == "restricted":
+            stored = dict(self.member_permissions.get(int(user_id)) or {})
+            values = {field: bool(stored.get(field, True))
+                      for field in _SEND_PERMISSION_FIELDS}
             return ChatMemberRestricted(
                 user=user,
                 is_member=is_member,
-                can_send_messages=True,
-                can_send_audios=True,
-                can_send_documents=True,
-                can_send_photos=True,
-                can_send_videos=True,
-                can_send_video_notes=True,
-                can_send_voice_notes=True,
-                can_send_polls=True,
-                can_send_other_messages=True,
-                can_add_web_page_previews=True,
-                can_react_to_messages=True,
-                can_edit_tag=False,
                 can_change_info=False,
                 can_invite_users=False,
                 can_pin_messages=False,
                 can_manage_topics=False,
-                until_date=0,
+                can_react_to_messages=False,
+                can_edit_tag=False,
+                until_date=int(self.member_until.get(int(user_id), 0) or 0),
+                **values,
             )
         if status in ("kicked", "banned"):
-            return ChatMemberBanned(user=user, until_date=0)
+            return ChatMemberBanned(
+                user=user,
+                until_date=int(self.member_until.get(int(user_id), 0) or 0))
         if status == "left":
             return ChatMemberLeft(user=user)
         return ChatMemberMember(user=user)

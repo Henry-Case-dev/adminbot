@@ -10,13 +10,14 @@ restoration of an existing failed/cancelled approved order.
 from __future__ import annotations
 
 import datetime
+import time
 from types import SimpleNamespace
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import (
     Chat, ChatJoinRequest, ChatMemberLeft, ChatMemberMember,
-    ChatMemberUpdated, User,
+    ChatMemberUpdated, Message, User,
 )
 
 from handlers import moderation_join
@@ -91,6 +92,20 @@ def _install_ban_mode(stack, mode: str):
             session.banned.append({"chat_id": int(method.chat_id),
                                    "user_id": uid})
             raise RuntimeError("simulated lost ban response")
+        if mode_now == "noop":
+            # Bot API answered success but the real member state did not
+            # change: HTTP 200 alone is not proof of the approved ban.
+            session.banned.append({"chat_id": int(method.chat_id),
+                                   "user_id": uid})
+            return True
+        if mode_now == "temporary":
+            # A finite kicked state for an approved indefinite ban is not
+            # proof of the permanent restriction.
+            session.members[uid] = "kicked"
+            session.member_until[uid] = int(stack.clock["now"]) + 3600
+            session.banned.append({"chat_id": int(method.chat_id),
+                                   "user_id": uid})
+            return True
         # apply
         session.members[uid] = "kicked"
         session.banned.append({"chat_id": int(method.chat_id),
@@ -560,6 +575,226 @@ async def test_restore_unapplied_target_left_creates_deferred_then_join(
         moderation_join.setup_moderation_join(stack.db, stack.bot)
         await moderation_join.on_chat_member(
             _event_member(stack, sim.DEFAULT_TARGET))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == 1
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "applied"
+    finally:
+        await stack.close()
+
+
+# ── Reviewer re-review: universal actual-state confirmation ──────────────
+@pytest.mark.asyncio
+async def test_present_target_http200_without_actual_ban_defers(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "noop")
+    try:
+        order, vote = await _open_moderation(stack)
+        await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+        stack.advance(int(vote.closes_at) - int(stack.clock["now"]) + 1)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert str(fresh.execution_ref).startswith("deferred:")
+        # Telegram answered success, but the target is still an ordinary
+        # member: the durable obligation stays active instead of an applied
+        # claim.
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert stack.session.banned
+        assert all(call["user_id"] == sim.DEFAULT_TARGET
+                   for call in stack.session.banned)
+        active = await _directives(stack)
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND
+                   and d.order_id == order.order_id for d in active)
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_indefinite_ban_temporary_kick_is_not_applied(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "temporary")
+    try:
+        order, vote = await _open_moderation(stack)
+        await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+        stack.advance(int(vote.closes_at) - int(stack.clock["now"]) + 1)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert stack.session.member_until[sim.DEFAULT_TARGET] > 0
+        active = await _directives(stack)
+        assert any(str((d.targets or {}).get("kind"))
+                   == moderation_deferred.KIND for d in active)
+    finally:
+        await stack.close()
+
+
+class _BoundaryBot:
+    """Minimal actual-state Telegram boundary for direct executor tests."""
+
+    id = 42
+
+    def __init__(self, status: str, *, until: int = 0):
+        self.status = status
+        self.until = until
+        self.calls: list[str] = []
+
+    async def ban_chat_member(self, **_kwargs):
+        self.calls.append("ban")
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(
+            id=int(chat_id), type="supergroup",
+            permissions=SimpleNamespace(**{
+                name: True for name in moderation.SEND_PERMISSION_FIELDS}))
+
+    async def get_chat_member(self, chat_id, user_id):
+        return SimpleNamespace(status=self.status, is_member=(
+            self.status in ("member", "administrator", "creator")),
+            until_date=self.until,
+            user=SimpleNamespace(id=int(user_id), is_bot=False))
+
+
+@pytest.mark.asyncio
+async def test_execute_capability_defaults_to_actual_ban_state():
+    # No caller-supplied confirm callback: the executor boundary itself must
+    # refuse an HTTP success that did not change the native state.
+    now = int(time.time())
+    unconfirmed = _BoundaryBot("member")
+    outcome = await moderation.execute_capability(
+        unconfirmed, chat_id=sim.DEFAULT_CHAT,
+        intent={"capability": "ban",
+                "target_user_id": sim.DEFAULT_TARGET},
+        until_ts=now + 600, now=now)
+    assert outcome.ok is False
+    assert outcome.reason == "target_absent_deferred"
+    assert unconfirmed.calls == ["ban"]
+
+    confirmed = _BoundaryBot("kicked", until=now + 600)
+    outcome = await moderation.execute_capability(
+        confirmed, chat_id=sim.DEFAULT_CHAT,
+        intent={"capability": "ban",
+                "target_user_id": sim.DEFAULT_TARGET},
+        until_ts=now + 600, now=now)
+    assert outcome.ok is True
+    assert confirmed.calls == ["ban"]
+
+
+@pytest.mark.asyncio
+async def test_restoration_dry_run_never_mutates(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply")
+    try:
+        order, vote = await _legacy_failed_cancelled(stack)
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        before_events = list(stack.vote_store.events(vote.vote_id))
+        before_messages = list(stack.session.messages)
+        result = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id,
+            now=int(stack.clock["now"]), dry_run=True)
+        assert result.ok, result
+        assert result.reason == "dry_run_ready"
+        assert result.applied is False and result.deferred is True
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_FAILED
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.CANCELLED
+        assert stack.session.messages == before_messages
+        assert stack.session.banned == []
+        assert stack.vote_store.events(vote.vote_id) == before_events
+
+        # An already-applied Telegram state is reported without any send.
+        stack.session.members[sim.DEFAULT_TARGET] = "kicked"
+        again = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id,
+            now=int(stack.clock["now"]) + 1, dry_run=True)
+        assert again.ok and again.applied is True
+        assert again.deferred is False
+        assert stack.session.messages == before_messages
+        assert stack.session.banned == []
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_FAILED
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restoration_accepts_consumed_grant_without_new_use(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "apply")
+    try:
+        order, vote = await _legacy_failed_cancelled(stack)
+        action_ref = f"vote:{vote.vote_id}:execute"
+        consumed = await action_grants.consume_for_action(
+            stack.db, vote.grant_id, action_ref)
+        assert consumed.ok is True
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT COUNT(*) FROM action_grant_usages WHERE grant_id=?",
+            (vote.grant_id,))
+        usage_count = int((await cursor.fetchone())[0])
+        assert usage_count >= 1
+        cursor = await conn.execute("SELECT COUNT(*) FROM shop_orders")
+        order_count = int((await cursor.fetchone())[0])
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]))
+        assert restored.ok, restored
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_EXECUTED
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        # The restoration performs the first real native effect and may add
+        # one usage for that exact operation, but never a second order/charge.
+        cursor = await conn.execute(
+            "SELECT COUNT(*) FROM action_grant_usages WHERE grant_id=?",
+            (vote.grant_id,))
+        after_restore_usage = int((await cursor.fetchone())[0])
+        assert after_restore_usage <= usage_count + 1
+        cursor = await conn.execute("SELECT COUNT(*) FROM shop_orders")
+        assert int((await cursor.fetchone())[0]) == order_count
+        repeated = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id,
+            now=int(stack.clock["now"]) + 1)
+        assert repeated.ok and repeated.reason == "already_restored"
+        cursor = await conn.execute(
+            "SELECT COUNT(*) FROM action_grant_usages WHERE grant_id=?",
+            (vote.grant_id,))
+        assert int((await cursor.fetchone())[0]) == after_restore_usage
+        # The original failed/cancelled audit trail remains present.
+        events = stack.vote_store.events(vote.vote_id)
+        assert any(str(e.get("action") or "") == "execution_failed"
+                   for e in events)
+        history = stack.shop_store.get(order.order_id).history
+        assert any(str(getattr(e, "reason", "")) ==
+                   "moderation_target_unavailable" for e in history)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_new_chat_members_triggers_durable_guard(tmp_path):
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        _order, vote = await _approve_with_target_left(stack)
+        await stack.run_vote_worker()
+        assert stack.vote_store.get(vote.vote_id).result["effect_state"] \
+            == "deferred"
+        stack.session.ban_mode = "apply"
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        moderation_join.setup_moderation_join(stack.db, stack.bot)
+        user = User(id=sim.DEFAULT_TARGET, is_bot=False,
+                    first_name="U", username="u")
+        message = Message(
+            message_id=1,
+            date=datetime.datetime.now(datetime.timezone.utc),
+            chat=Chat(id=sim.DEFAULT_CHAT, type="supergroup", title="Тестовая"),
+            from_user=user, new_chat_members=[user])
+        await moderation_join.on_new_chat_members(message)
         assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
         assert len(stack.session.banned) == 1
         assert stack.vote_store.get(vote.vote_id).result["effect_state"] \

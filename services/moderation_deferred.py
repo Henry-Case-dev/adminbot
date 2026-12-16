@@ -162,10 +162,17 @@ def _state_confirms(
     state, *, capability: str, indefinite: bool, until_ts: int | None,
     now: int, restricted_fields: list[str] | None = None,
 ) -> bool:
-    """True only when the observed Telegram state proves the effect applied."""
+    """True only when Telegram proves the exact approved restriction.
+
+    For a finite term the native ``until_date`` must equal the expected
+    platform-bounded end; a bare "restricted/kicked" or HTTP 200 is not proof.
+    An indefinite ban requires the actual ChatMemberBanned/kicked status with
+    no finite until_date.
+    """
     if state is None:
         return False
     capability = str(capability or "")
+    expected = _int(until_ts)
     if capability == "ban":
         if not state.banned or str(
                 getattr(state, "member_status", "") or "") not in (
@@ -174,16 +181,21 @@ def _state_confirms(
         if indefinite:
             return bool(state.ban_indefinite) and not int(
                 state.ban_until or 0)
-        # A bounded ban is still effective while its native end is in future.
-        return (bool(state.ban_indefinite)
-                or int(state.ban_until or 0) > int(now))
+        if state.ban_indefinite:
+            return False
+        if expected is not None:
+            return int(state.ban_until or 0) == int(expected)
+        return int(state.ban_until or 0) > int(now)
     if capability == "mute":
         if not state.muted:
             return False
         if indefinite:
             return bool(state.mute_indefinite)
-        return (bool(state.mute_indefinite)
-                or int(state.mute_until or 0) > int(now))
+        if state.mute_indefinite:
+            return False
+        if expected is not None:
+            return int(state.mute_until or 0) == int(expected)
+        return int(state.mute_until or 0) > int(now)
     if capability == "media_restrict":
         if state.muted or state.banned or not state.restricted:
             return False
@@ -197,13 +209,34 @@ def _state_confirms(
             return False
         if indefinite:
             return bool(state.restriction_indefinite)
-        return (bool(state.restriction_indefinite)
-                or int(state.restriction_until or 0) > int(now))
+        if state.restriction_indefinite:
+            return False
+        if expected is not None:
+            return int(state.restriction_until or 0) == int(expected)
+        return int(state.restriction_until or 0) > int(now)
     if capability == "delete_message":
         # Bot API has no read-back proof that a concrete message is gone; the
         # durable effect journal remains the only evidence for this action.
         return False
     return False
+
+
+async def confirm_moderation_state(
+    bot, db, *, chat_id: int, user_id: int, capability: str,
+    indefinite: bool, until_ts: int | None, now: int,
+    restricted_fields: list[str] | None = None,
+) -> bool | None:
+    """Read and strictly confirm one native restriction; None = unreadable."""
+    from services import shop_moderation_intent as moderation
+    state = await moderation.read_moderation_state(
+        bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+        now=int(now))
+    if state is None:
+        return None
+    return _state_confirms(
+        state, capability=capability, indefinite=bool(indefinite),
+        until_ts=until_ts, now=int(now),
+        restricted_fields=list(restricted_fields or ()))
 
 
 async def _record_existing_applied(

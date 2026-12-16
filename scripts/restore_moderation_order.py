@@ -48,26 +48,26 @@ async def _run(args) -> int:
     vote_store = ShopVoteStore(db_path)
     bot = None
     try:
-        await db.initialize()
-        shop_grants.install_shop_capabilities()
+        if args.dry_run:
+            # No DDL/migrations or business mutations on a dry run: open the
+            # existing schema only, after the read-only Telegram inspection.
+            await db.initialize_existing()
+        else:
+            await db.initialize()
+            shop_grants.install_shop_capabilities()
         token = args.token or settings.API_TOKEN
-        if token:
-            # Read-only getChatMember is needed even for a dry run so the
-            # observed Telegram state is validated before any mutation.
-            bot = Bot(token)
-        elif not args.dry_run:
+        if not token:
+            # Even a dry run must prove the current Telegram state through the
+            # real read-only getChatMember call; a sentinel bot would report
+            # membership_unverified instead of a useful plan.
             print(json.dumps({"ok": False, "reason": "bot_token_missing"},
                              ensure_ascii=False))
             return 2
+        bot = Bot(token)
         catalog = ShopCatalog(settings=MappingSettings({}))
         orders = OrderService(store, catalog)
-        # A dry run needs no bot calls in the common path; a sentinel bot
-        # object makes read_moderation_state report unverified rather than
-        # crashing if Telegram is actually consulted.
-        class _DryBot:
-            id = 0
         lifecycle = ShopVoteLifecycle(
-            store=vote_store, orders=orders, bot=bot or _DryBot(),
+            store=vote_store, orders=orders, bot=bot,
             grants=ActionGrantsVotePort(db), db=db)
         result = await restore_approved_moderation_order(
             lifecycle, args.order_id, actor_source="cli_restore",

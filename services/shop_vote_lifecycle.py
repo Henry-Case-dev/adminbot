@@ -2355,9 +2355,12 @@ class ShopVoteLifecycle:
                     await self._fail_execution(
                         vote, "moderation_authority_unavailable", result)
                     return False
-            if authority is not None and allow_absent and absent_target:
-                # Deferred/absent execution owns its own durable join guard;
-                # avoid creating a duplicate non-triggered indefinite row.
+            if authority is not None and (
+                    intent.capability == moderation.CAP_BAN
+                    or (allow_absent and absent_target)):
+                # A ban or an absent-target restriction owns its own durable
+                # join guard; avoid creating a duplicate non-triggered
+                # indefinite state row.
                 import dataclasses as _dc
                 gtarget = dict(authority.target)
                 gtarget["deferred_guard"] = True
@@ -2408,28 +2411,6 @@ class ShopVoteLifecycle:
                 True, ref="periodic_pending")
         else:
             confirm_applied = None
-            if (absent_target and allow_absent
-                    and intent.capability in (
-                        moderation.CAP_BAN, moderation.CAP_MUTE,
-                        moderation.CAP_MEDIA_RESTRICT)):
-                async def _confirm_absent(*, intent, ref):
-                    from services import moderation_deferred
-                    observed = await moderation.read_moderation_state(
-                        self._bot, chat_id=int(vote.chat_id),
-                        user_id=target_user_id, db=self._db,
-                        now=int(self._now()))
-                    if observed is None:
-                        return None
-                    return moderation_deferred._state_confirms(
-                        observed, capability=capability_name,
-                        indefinite=indefinite,
-                        until_ts=(None if indefinite else until_ts),
-                        now=int(self._now()),
-                        restricted_fields=list(
-                            exec_intent.get("restricted_fields") or ()))
-                target_user_id = intent.target_user_id
-                capability_name = intent.capability
-                confirm_applied = _confirm_absent
             outcome = await moderation.execute_capability(
                 self._bot, chat_id=int(vote.chat_id), intent=exec_intent,
                 until_ts=until_ts, authority=authority, db=self._db,
@@ -2439,7 +2420,8 @@ class ShopVoteLifecycle:
                 allow_consumed_pending_resume=allow_consumed_pending_resume,
                 confirm_applied=confirm_applied)
         if (not outcome.ok
-                and allow_absent
+                and intent.capability
+                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
                 and outcome.reason in ("target_not_member",
                                        "target_absent_deferred")):
             return await self._finish_moderation_deferred(
@@ -2465,9 +2447,22 @@ class ShopVoteLifecycle:
                     await self._hold_unknown_moderation(vote)
                     return False
         if not outcome.ok:
-            if (allow_absent
+            if (intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
                     and outcome.reason in ("target_not_member",
                                            "target_absent_deferred")):
+                return await self._finish_moderation_deferred(
+                    vote, result, intent=intent,
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    send_now=send_now, authority=authority,
+                    reason=outcome.reason)
+            if (intent.capability == moderation.CAP_BAN
+                    and outcome.reason in ("effect_outcome_unknown",
+                                           "telegram_failed")):
+                # HTTP/transport outcome is not proof of a permanent ban.
+                # Keep the same approved action as an active durable guard so
+                # the real state is verified/reapplied rather than claiming
+                # applied or losing the decision to a terminal failure.
                 return await self._finish_moderation_deferred(
                     vote, result, intent=intent,
                     execution_intent=exec_intent, until_ts=until_ts,
@@ -2481,9 +2476,11 @@ class ShopVoteLifecycle:
             # obligation and the main effect journal.
             exec_intent["admin_rights_snapshot"] = dict(
                 outcome.admin_rights_snapshot)
-        if (outcome.ok and absent_target and allow_absent
-                and intent.capability
-                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES):
+        if (outcome.ok and (
+                intent.capability == moderation.CAP_BAN
+                or (absent_target and allow_absent
+                    and intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES))):
             from services import moderation_deferred
             guard_id, guard_fail = (
                 await moderation_deferred.create_deferred_directive(
@@ -2702,17 +2699,27 @@ class ShopVoteLifecycle:
             detail=f"directive={directive_id};reason={reason or 'target_absent'}")
         self._complete_delivery(vote, f"deferred:{directive_id}")
         await self._cleanup_poll(vote)
-        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-            await self._announce(
-                vote,
-                "Действие подтверждено владельцем. Участник сейчас "
-                "отсутствует, поэтому ограничение применится сразу после "
-                "его возвращения.")
+        absent_reasons = ("target_not_member", "target_absent_deferred")
+        if str(reason or "") in absent_reasons:
+            if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+                await self._announce(
+                    vote,
+                    "Действие подтверждено владельцем. Участник сейчас "
+                    "отсутствует, поэтому ограничение применится сразу после "
+                    "его возвращения.")
+            else:
+                await self._announce(
+                    vote,
+                    "Решение принято. Участник сейчас отсутствует, поэтому "
+                    "ограничение применится сразу после его возвращения.")
         else:
+            # A successful HTTP response that did not prove the native state
+            # is not the same as an absent participant.  Say what is true:
+            # the obligation is retained and checked again.
             await self._announce(
                 vote,
-                "Решение принято. Участник сейчас отсутствует, поэтому "
-                "ограничение применится сразу после его возвращения.")
+                "Решение принято. Telegram пока не подтвердил ограничение; "
+                "бот сохранил его и повторит проверку.")
         return True
 
     async def _finish_moderation(self, vote, result, outcome, exec_intent,

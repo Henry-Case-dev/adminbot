@@ -5331,6 +5331,47 @@ def classify_telegram_failure(exc: BaseException, capability: str) -> str:
     return "telegram_failed"
 
 
+#: Capabilities whose successful HTTP response is not accepted as proof; the
+#: actual ``getChatMember`` state is read back through the same boundary.
+_NATIVE_STATE_CONFIRM_CAPABILITIES = frozenset({
+    CAP_BAN, CAP_MUTE, CAP_MEDIA_RESTRICT, CAP_UNBAN, CAP_UNMUTE,
+    CAP_MEDIA_ALLOW, CAP_KICK,
+})
+
+
+def _state_confirms_reverse(state, *, capability: str,
+                            restricted_fields: list[str] | None = None,
+                            preserved: Mapping[str, Any] | None = None) -> bool:
+    """True only when Telegram shows the approved lift actually happened."""
+    if state is None:
+        return False
+    capability = str(capability or "")
+    if capability in (CAP_UNBAN, CAP_KICK):
+        return not bool(state.banned)
+    if capability == CAP_UNMUTE:
+        return not bool(state.muted)
+    if capability == CAP_MEDIA_ALLOW:
+        if not bool(state.restricted):
+            return True
+        permissions = dict(state.send_permissions or {})
+        from services import moderation_interaction as interaction
+        fields = [str(name) for name in (restricted_fields or ())
+                  if str(name) in interaction.MEDIA_SEND_PERMISSION_FIELDS]
+        if not fields:
+            fields = list(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        # A reverse restores only the shop's own contribution.  A field the
+        # pre-restriction snapshot already had False (for example an
+        # independent administrator restriction) must stay False.
+        expected = {name: True for name in fields}
+        if isinstance(preserved, Mapping):
+            for name in fields:
+                if preserved.get(name) is False:
+                    expected[name] = False
+        return all(permissions.get(name) is expected[name]
+                   for name in fields)
+    return False
+
+
 async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                              until_ts: int | None,
                              authority: Any | None = None, db=None,
@@ -6003,6 +6044,40 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     "[shop-moderation] effect failure settle failed | "
                     "capability=%s", capability, exc_info=True)
         return _result(False, reason=reason)
+    if confirm_applied is None and isinstance(user_id, int) \
+            and capability in _NATIVE_STATE_CONFIRM_CAPABILITIES:
+        # Universal boundary: a successful Telegram response alone never
+        # proves the approved native state.  Every caller that did not supply
+        # its own reader (managed directives, restoration, compatibility
+        # paths) still gets the same actual getChatMember verification.
+        _confirm_expected_until = expected_until
+        _confirm_fields = tuple(
+            media_scope_fields or _intent_media_scope_fields(intent))
+
+        async def _confirm_default(*, intent, ref):
+            from services import moderation_deferred
+            observed = await read_moderation_state(
+                bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+                now=int(moment))
+            if observed is None:
+                return None
+            # The executor may narrow the media scope from the live state and
+            # the preserved origin snapshot after this closure is created.
+            fields = list(intent.get("restricted_fields") or _confirm_fields)
+            if capability in (CAP_BAN, CAP_MUTE, CAP_MEDIA_RESTRICT):
+                return moderation_deferred._state_confirms(
+                    observed, capability=capability,
+                    indefinite=bool(indefinite),
+                    until_ts=(None if indefinite
+                              else _confirm_expected_until),
+                    now=int(moment),
+                    restricted_fields=fields)
+            return _state_confirms_reverse(
+                observed, capability=capability,
+                restricted_fields=fields,
+                preserved=intent.get("preserved_permissions"))
+
+        confirm_applied = _confirm_default
     if confirm_applied is not None and callable(confirm_applied):
         try:
             confirmed = await confirm_applied(intent=intent, ref=ref)

@@ -302,7 +302,12 @@ async def restore_approved_moderation_order(
         return RestorationResult(False, "grant_mismatch",
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
-    if str(grant.state) != action_grants.STATE_ACTIVE:
+    if str(grant.state) not in (action_grants.STATE_ACTIVE,
+                                action_grants.STATE_CONSUMED):
+        # A consumed grant is the normal production fact: the approved
+        # execution attempt already spent its one use before the Telegram
+        # call failed.  Restoration reuses that same authorization and never
+        # consumes or charges again; revoked/expired grants stay invalid.
         return RestorationResult(False, "grant_inactive",
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
@@ -329,6 +334,12 @@ async def restore_approved_moderation_order(
     idempotent_deferred = (vote.state == VOTE_EXECUTED
                            and str(result.get("effect_state")) == "deferred")
     if idempotent_applied or idempotent_deferred:
+        if dry_run:
+            return RestorationResult(
+                True, "dry_run_ready", vote_id=vote.vote_id,
+                order_id=order.order_id, changed=False,
+                applied=idempotent_applied, deferred=idempotent_deferred,
+                directive_id=str(result.get("deferred_directive_id") or ""))
         clarification_sent = False
         message_id = None
         if send_clarification:
@@ -369,11 +380,14 @@ async def restore_approved_moderation_order(
         return RestorationResult(False, "membership_unverified",
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
+    restore_fields = list(intent.get("restricted_fields") or ())
+    if capability == moderation.CAP_MEDIA_RESTRICT and not restore_fields:
+        restore_fields = list(
+            moderation._intent_media_scope_fields(intent))
     already_applied = moderation_deferred._state_confirms(
         state, capability=capability, indefinite=indefinite,
         until_ts=(None if indefinite else moment + int(duration or 0)),
-        now=moment,
-        restricted_fields=list(intent.get("restricted_fields") or ()))
+        now=moment, restricted_fields=restore_fields)
     if dry_run:
         return RestorationResult(
             True, "dry_run_ready", vote_id=vote.vote_id,

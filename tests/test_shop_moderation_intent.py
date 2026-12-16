@@ -46,6 +46,7 @@ class FakeBot:
         self.is_member = is_member
         self.member_is_bot = member_is_bot
         self.calls = []
+        self.restriction: dict[str, object] = {}
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type=self.chat_type)
@@ -58,20 +59,43 @@ class FakeBot:
                     "can_restrict_members", False),
                 can_delete_messages=self.bot_rights.get(
                     "can_delete_messages", False))
+        fields = dict(self.restriction.get("permissions") or {})
         return SimpleNamespace(
             status=self.member_status, is_member=self.is_member,
+            until_date=int(self.restriction.get("until") or 0),
             user=SimpleNamespace(id=int(user_id), username="target",
                                  first_name="Лёха", last_name="",
-                                 is_bot=self.member_is_bot))
+                                 is_bot=self.member_is_bot),
+            **fields)
 
     async def restrict_chat_member(self, **kwargs):
         self.calls.append(("restrict", kwargs))
+        permissions = kwargs.get("permissions")
+        fields = {}
+        for name in mi.SEND_PERMISSION_FIELDS:
+            value = getattr(permissions, name, None)
+            if value is not None:
+                fields[name] = bool(value)
+        self.restriction = {"until": int(kwargs.get("until_date", 0) or 0),
+                            "permissions": fields}
+        if self.member_status in ("left", "kicked", "banned"):
+            return
+        self.member_status = "restricted"
 
     async def ban_chat_member(self, **kwargs):
         self.calls.append(("ban", kwargs))
+        if self.member_status in ("left",):
+            # Telegram may accept banChatMember for an absent user, but no
+            # durable per-member state is observable until the return.
+            return
+        self.member_status = "kicked"
+        self.is_member = False
 
     async def unban_chat_member(self, **kwargs):
         self.calls.append(("unban", kwargs))
+        if self.member_status in ("kicked", "banned"):
+            self.member_status = "left"
+        self.is_member = self.member_status not in ("left", "kicked", "banned")
 
     async def delete_message(self, **kwargs):
         self.calls.append(("delete", kwargs))

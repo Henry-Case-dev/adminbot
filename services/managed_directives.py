@@ -4950,20 +4950,22 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                         and current.generation == ctx.directive_generation
                         and current.revision == ctx.directive_revision)
 
+        confirm_applied = None
         outcome = await moderation.execute_capability(
             bot, chat_id=int(ctx.chat_id), intent=intent,
             until_ts=until, authority=authority, db=db, now=moment,
             consume_authority=False, journal=False, plan=plan, sub_index=0,
             resource_key=resource_key, schedule_renewal=False,
             retryable_occurrence=True,
-            before_send=periodic_before_send)
+            before_send=periodic_before_send,
+            confirm_applied=confirm_applied)
         permanent = bool(
             not outcome.ok and str(outcome.reason or "")
             in PERMANENT_MODERATION_REASONS)
         outcome_unknown = (not outcome.ok) and not permanent \
             and outcome.reason in (
                 "telegram_failed", "effect_outcome_unknown",
-                "effect_authority_replayed")
+                "target_absent_deferred", "effect_authority_replayed")
         return {
             "ok": bool(outcome.ok),
             "reason": "" if outcome.ok else (
@@ -5053,12 +5055,14 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         return not permanent and (active_until is None
                                   or int(active_until) <= moment)
 
+    confirm_applied = None
     outcome = await moderation.execute_capability(
         bot, chat_id=int(ctx.chat_id), intent=intent,
         until_ts=int(sub.end), authority=authority, db=db, now=moment,
         consume_authority=False, journal=False, plan=plan,
         sub_index=int(sub_index), resource_key=intent["resource_key"],
-        schedule_renewal=True, before_send=before_send)
+        schedule_renewal=True, before_send=before_send,
+        confirm_applied=confirm_applied)
     if outcome.ok:
         origin = await moderation.latest_resource_effect(
             db, resource_key=intent["resource_key"], effect_kind=capability)
@@ -5071,7 +5075,7 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             await moderation._journal_write(db, note_renewal)
     outcome_unknown = (not outcome.ok) and outcome.reason in (
         "telegram_failed", "effect_outcome_unknown",
-        "effect_authority_replayed")
+        "target_absent_deferred", "effect_authority_replayed")
     return {
         "ok": bool(outcome.ok),
         "reason": "" if outcome.ok else (
