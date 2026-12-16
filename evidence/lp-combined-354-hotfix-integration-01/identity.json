@@ -1,0 +1,78 @@
+{
+  "task": "LP-COMBINED-354-HOTFIX-INTEGRATION-01",
+  "base_sha": "b298047d296e0b82c4c42266c4f85e1f3895f298",
+  "branch": "release/2.58.354-lp",
+  "product_candidate_sha": "05ddaf5ea6d2eb276c28f85896b03751762a6e82",
+  "merge_parents": [
+    "b298047d296e0b82c4c42266c4f85e1f3895f298",
+    "3962dfa1ba30b7f75a9b93f2bcf5f8c18c6123e3"
+  ],
+  "source_hotfix_branch": "release/2.58.353-p0-moderation-hotfix",
+  "source_hotfix_product": "3962dfa1ba30b7f75a9b93f2bcf5f8c18c6123e3",
+  "source_hotfix_branch_tip": "f2d4de00c37601e3b377f6077b4b9ad0e5d034ea",
+  "previous_combined_selfclose_fix": "2da21ea8e4c5c1171c3223e174e96340d8fbce1a",
+  "app_version": "2.58.354",
+  "previous_deployed_version": "2.58.353",
+  "previous_deployed_hotfix": "2.58.353 moderation durable hotfix product 3962dfa1b on 2.58.352; prior deployed production 2.58.351 P0 recovery",
+  "schema": {
+    "global_user_version": 65,
+    "global_previous_production": 64,
+    "additive_migration": "v65 incident_job_evidence_v65 -> mca_incidents.job_evidence_json (nullable TEXT)",
+    "shop_schema_version": 56,
+    "shop_previous_production": 56,
+    "rollback": "code-only safe after writer quiesce: old 2.58.351 code never reads job_evidence_json or additive shop objects; no DB restore over accepted votes/orders, no vote/moderation rollback without forward-fix"
+  },
+  "prompts": {
+    "prompt_files_changed": false,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity_problems": {},
+    "moderation_intent_label": "shop-moderation-intent-10",
+    "moderation_edit_label": "shop-moderation-edit-intent-06",
+    "audit_files": 405,
+    "audit_files_previous": 402,
+    "audit_files_reason": "3 non-prompt modules added by moderation hotfix: handlers/moderation_join.py, services/moderation_deferred.py, services/moderation_restoration.py",
+    "audit_candidates": 96,
+    "audit_closed_code_source": 94,
+    "audit_allowlist": 2,
+    "audit_outside_registry": 0
+  },
+  "version_changes": [
+    "config/settings.py",
+    "plans/docs/param-registry-round1025.meta.md",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/prompt-versioning-contract.md",
+    "tests/test_evol018_prompt_audit.py",
+    "evidence/lp-combined-354-hotfix-integration-01/README.md",
+    "evidence/lp-combined-354-hotfix-integration-01/identity.json",
+    "evidence/lp-combined-354-hotfix-integration-01/CONFLICTS.md",
+    "evidence/lp-combined-354-hotfix-integration-01/TESTS.md",
+    "evidence/lp-combined-354-hotfix-integration-01/GAPS.md",
+    "evidence/lp-combined-354-hotfix-integration-01/SHA256SUMS"
+  ],
+  "conflicts_resolved": [
+    "config/settings.py",
+    "plans/docs/param-registry-round1025.meta.md",
+    "README.md",
+    "CHANGELOG.md",
+    "handlers/shop_votes.py",
+    "services/shop_store.py",
+    "services/shop_votes.py",
+    "services/shop_vote_lifecycle.py",
+    "tests/test_shop_vote_lifecycle_adaptive.py",
+    "tests/test_p0_vote_selfclose_outcome_fix_01.py",
+    "tests/test_p0_vote_integrity_audit_01.py"
+  ],
+  "product_behavior_change_vs_base": "combines preserved combined LP/self-close/outcome/P0D/F01/T01/Law14/vote/memory/ops runtime with full moderation hotfix: universal getChatMember confirmation all restriction/reverse paths, absent-target durable deferred obligations/action_directives/obligation_effects/DirectiveRunner, join handlers and router before presence, missed-join reconciliation, bounded long-finite windows/renewal ownership/event dedupe/canonical obligation identity, kick actual absence, truthful deferred messages, audited restoration API/CLI with strict read-only dry-run, read_only store constructors; no production IDs hardcoded",
+  "no_deploy": true,
+  "workflow_untouched": true,
+  "production_untouched": true,
+  "agents_untouched_by_this_task": true,
+  "evidence_head_note": "Product candidate is merge commit 05ddaf5ea6d2eb276c28f85896b03751762a6e82; this evidence directory is committed after it and is the branch HEAD at handoff. See push/ls-remote result in final report.",
+  "hotfix_final_review_imported_from_tip": "f2d4de00c37601e3b377f6077b4b9ad0e5d034ea",
+  "honest_base_identical": [
+    "9 pre-existing test_round1025_f8_registry.py failures unchanged by merge (same as 2.58.353 base evidence)",
+    "3 RLR failures, 1 prompt_field_audit and 3 checkup_contract failures documented in evidence/lp-combined-integration-01/BASE-FAILURES.md",
+    "raw broad P0D log also shows timing/order-sensitive direct_chat_concurrency when RLR modules are imported; passes standalone and in clean P0D 645-test suite"
+  ]
+}

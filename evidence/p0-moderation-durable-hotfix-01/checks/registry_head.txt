@@ -6,7 +6,7 @@ F.FFF...FF....F....FF........                                            [100%]
 =================================== FAILURES ===================================
 __________ TestFrozenInvariants.test_param_catalog_identity_contract ___________
 
-self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5dee3d160>
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x726867216120>
 
     def test_param_catalog_identity_contract(self):
         # Вместо sha256 файла: состав каталога объявлен baseline-фикстурой
@@ -17,18 +17,18 @@ self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5de
 E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
 E         
 E         Extra items in the left set:
-E         'shop.moderation.actions.unmute.price_xtr'
-E         'shop.moderation.actions.unban.enabled'
-E         'shop.moderation.actions.delete_message.price_xtr'
-E         'shop.moderation.actions.mute.enabled'
-E         'shop.products.avatar.pricing_mode'...
+E         'shop.moderation.actions.kick.enabled'
+E         'shop.moderation.actions.unmute.enabled'
+E         'shop.moderation.actions.mute.pricing_mode'
+E         'shop.moderation.actions.unban.price_xtr'
+E         'shop.auction.moderation_actions'...
 E         
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_round1025_f8_registry.py:89: AssertionError
 _______________ TestFrozenInvariants.test_routes_contract_intact _______________
 
-self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5dee3d490>
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7268672163f0>
 
     def test_routes_contract_intact(self):
         # Вместо sha256 routes.py: контракт путей/методов/initData/RBAC
@@ -59,7 +59,7 @@ E       необъявленные маршруты в web/api/shop.py: [('/api/
 tests/routes_contract.py:605: AssertionError
 ___________________ TestFrozenInvariants.test_counts_frozen ____________________
 
-self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5dee3d700>
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x726867216660>
 
     def test_counts_frozen(self):
         # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
@@ -103,7 +103,7 @@ E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLO
 tests/test_round1025_f8_registry.py:169: AssertionError
 ________ TestFrozenInvariants.test_registry_keys_match_catalog_baseline ________
 
-self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5dee3d970>
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7268672168d0>
 
     def test_registry_keys_match_catalog_baseline(self):
         # F1-baseline фиксирует ключи REGISTRY (settings_field/env), не pg_key.
@@ -111,18 +111,18 @@ self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x79b5de
 E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
 E         
 E         Extra items in the left set:
-E         'shop.moderation.actions.unmute.price_xtr'
-E         'shop.moderation.actions.unban.enabled'
-E         'shop.moderation.actions.delete_message.price_xtr'
-E         'shop.moderation.actions.mute.enabled'
-E         'shop.products.avatar.pricing_mode'...
+E         'shop.moderation.actions.kick.enabled'
+E         'shop.moderation.actions.unmute.enabled'
+E         'shop.moderation.actions.mute.pricing_mode'
+E         'shop.moderation.actions.unban.price_xtr'
+E         'shop.auction.moderation_actions'...
 E         
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_round1025_f8_registry.py:177: AssertionError
 ___________________ TestRegistry.test_rows_complete_no_empty ___________________
 
-self = <tests.test_round1025_f8_registry.TestRegistry object at 0x79b5dee3e390>
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x7268672172f0>
 
     def test_rows_complete_no_empty(self):
         rows = _read_registry_rows()
@@ -149,7 +149,7 @@ E         Use -v to get more diff
 tests/test_round1025_f8_registry.py:222: AssertionError
 _______________________ TestRegistry.test_delta_explicit _______________________
 
-self = <tests.test_round1025_f8_registry.TestRegistry object at 0x79b5dee3e600>
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x726867217560>
 
     def test_delta_explicit(self):
         # round1026 S1 (ADR-1026-1 D1): санкционированная Δ +8 → дельта 56.
@@ -179,7 +179,7 @@ E        +  where 360 = len({'api_token', 'betterstack_host', 'billing.image_pac
 tests/test_round1025_f8_registry.py:247: AssertionError
 __________________ TestScreenMap.test_all_params_have_a_place __________________
 
-self = <tests.test_round1025_f8_registry.TestScreenMap object at 0x79b5dee3e870>
+self = <tests.test_round1025_f8_registry.TestScreenMap object at 0x726867217770>
 
     def test_all_params_have_a_place(self):
         keys = _parse_screen_keys()
@@ -188,24 +188,24 @@ self = <tests.test_round1025_f8_registry.TestScreenMap object at 0x79b5dee3e870>
 E       AssertionError: assert {'api_token',...enabled', ...} == {'api_token',...enabled', ...}
 E         
 E         Extra items in the right set:
-E         'shop.moderation.actions.unmute.price_xtr'
-E         'shop.moderation.actions.unban.enabled'
-E         'shop.moderation.actions.delete_message.price_xtr'
-E         'shop.moderation.actions.mute.enabled'
-E         'shop.products.avatar.pricing_mode'...
+E         'shop.moderation.actions.kick.enabled'
+E         'shop.moderation.actions.unmute.enabled'
+E         'shop.moderation.actions.mute.pricing_mode'
+E         'shop.moderation.actions.unban.price_xtr'
+E         'shop.auction.moderation_actions'...
 E         
 E         ...Full output truncated, use '-vv' to show
 
 tests/test_round1025_f8_registry.py:359: AssertionError
 ___________ TestGeneratorIdempotency.test_check_passes_on_committed ____________
 
-self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x79b5dee3cfb0>
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x726867215f40>
 
     def test_check_passes_on_committed(self):
 >       assert gen.run_check() == 0
 E       assert 1 == 0
-E        +  where 1 = <function run_check at 0x79b5de5d0e00>()
-E        +    where <function run_check at 0x79b5de5d0e00> = gen.run_check
+E        +  where 1 = <function run_check at 0x726866c4ce00>()
+E        +    where <function run_check at 0x726866c4ce00> = gen.run_check
 
 tests/test_round1025_f8_registry.py:413: AssertionError
 ----------------------------- Captured stdout call -----------------------------
@@ -215,7 +215,7 @@ CHECK FAILED:
   - параметры без нового места: 58 (пример: ['shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled', 'shop.moderation.actions.delete_message.free_upto_seconds'])
 ___________ TestGeneratorIdempotency.test_check_subprocess_exit_zero ___________
 
-self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x79b5dee3f2c0>
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x726866d84260>
 
     def test_check_subprocess_exit_zero(self):
         proc = subprocess.run(
@@ -247,4 +247,4 @@ FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit
 FAILED tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place
 FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed
 FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero
-9 failed, 20 passed, 1 warning in 2.48s
+9 failed, 20 passed, 1 warning in 2.56s

@@ -31,7 +31,7 @@ restore CLI direct invocation: `python scripts/restore_moderation_order.py --hel
 
 
 Второе повторное ревью (2026-12-16):
-pytest -q <17 targeted files> -> 458 passed, 2 warnings in 104.68s. EXIT 0.
+pytest -q <17 targeted files> -> 458 passed, 2 warnings in 116.73s. EXIT 0.
 Focused hotfix file -> 31 passed (включая CLI read-only dry-run deferred/applied/present, no-op kick, true consumed rejection, finite original end, bounded long finite, integrated long-finite deferred across ticks, production-shaped long finite restoration, contextvar isolation).
 compileall изменённых модулей -> EXIT 0.
 restore CLI --help -> EXIT 0.
