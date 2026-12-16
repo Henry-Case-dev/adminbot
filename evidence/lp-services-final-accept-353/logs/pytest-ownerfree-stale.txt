@@ -1,0 +1,83 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................F.....................                               [100%]
+=================================== FAILURES ===================================
+____________________ test_legacy_shop_buy_free_error_texts _____________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3593/test_legacy_shop_buy_free_erro0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76828e5af6e0>
+
+    @pytest.mark.asyncio
+    async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
+        """F2: legacy /shop buy reports a free refusal without payment words."""
+        from handlers import shop as shop_handler
+        from services.shop_catalog import OfferUnavailable, UnavailableReason
+        from services.shop_service import NoInvoiceRequired, PaymentConfigError
+        from tests.test_shop_panel import FakeMessage
+    
+        class _Catalog:
+            def __init__(self, price):
+                self.price = price
+    
+            def effective(self, product):
+                return SimpleNamespace(price_xtr=self.price)
+    
+        class _Svc:
+            def __init__(self, exc, *, free, price):
+                self.exc = exc
+                self.grants = SimpleNamespace(
+                    is_global_admin=self._is_admin(free))
+                self._catalog = _Catalog(price)
+    
+            def _is_admin(self, free):
+                async def check(user_id, chat_id):
+                    return bool(free)
+                return check
+    
+            async def catalog_for(self, chat_id):
+                return self._catalog
+    
+            async def start_purchase(self, *args, **kwargs):
+                raise self.exc
+    
+        monkeypatch.setattr(
+            shop_handler, "_shop_service",
+            _Svc(PaymentConfigError("x"), free=False, price=10))
+        paid = FakeMessage("/shop buy personality 1", user_id=MEMBER_ID,
+                           chat_id=CHAT_A)
+        await shop_handler.shop_command(paid)
+        assert "плат" in paid.answers[-1][0].lower()
+    
+        monkeypatch.setattr(
+            shop_handler, "_shop_service",
+            _Svc(PaymentConfigError("x"), free=True, price=10))
+        free = FakeMessage("/shop buy personality 1", user_id=OWNER_ID,
+                           chat_id=CHAT_A)
+        await shop_handler.shop_command(free)
+>       _assert_no_payment_words(free.answers[-1][0])
+
+tests/test_owner_free_stale_offer_01.py:999: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'Платная покупка временно недоступна.'
+
+    def _assert_no_payment_words(text: str):
+        # «Бесплатно» is the allowed actual price; it contains the substring
+        # «плат» but says nothing about a charge.  Remove the price word before
+        # scanning so the oracle still catches «платная сессия»/«платёж».
+        lowered = str(text or "").lower().replace("бесплатно", " ")
+        for word in PAYMENT_WORDS:
+>           assert word not in lowered, (word, text)
+E           AssertionError: ('плат', 'Платная покупка временно недоступна.')
+E           assert 'плат' not in 'платная пок... недоступна.'
+E             
+E             'плат' is contained here:
+E               платная покупка временно недоступна.
+E             ? ++++
+
+tests/test_owner_free_stale_offer_01.py:216: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_owner_free_stale_offer_01.py::test_legacy_shop_buy_free_error_texts
+1 failed, 41 passed, 2 warnings in 5.51s

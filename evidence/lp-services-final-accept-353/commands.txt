@@ -1,0 +1,167 @@
+# LP-SERVICES-FINAL-ACCEPT-01 — выполненные команды (exact candidate 7eecf718)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-01
+# Branch: evidence/lp-services-final-accept-353
+# Base evidence HEAD: 5dbc7c410b1343cf5d2c8a0f85687aeb1e09c70d
+# Product runtime candidate: 7eecf71820609f7858388f5bc44c37f8c6405b0c
+# Candidate tree: 76e70e9901625b02a0bcf4b5dc9935a7403e8926
+# Python: /scratch/oc-abvenv312/bin/python 3.12.16; Node v22.24.0
+# All commands run from worktree root; no product/test/AGENTS/workflow edits.
+# PYTHONDONTWRITEBYTECODE=1 and pytest -p no:cacheprovider used for all runs.
+
+# 0. Identity / cleanliness
+git rev-parse HEAD HEAD^{tree}
+git show -s --format='%H %T %ci %s' 7eecf718
+git diff --name-only 5dbc7c410..HEAD -- . ':!evidence'
+git diff --name-only 7eecf718..HEAD -- . ':!evidence'   # only approved CHANGELOG docs fix from base
+
+# 1. Exact-candidate pytest groups (logs/ — honest results as reported)
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_personality_task_effects.py \
+  tests/test_shop_personality_admin_cancel.py \
+  tests/test_shop_natural_personality_group_2026_12_15.py \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py \
+  tests/test_shop_pending_input_plain_2026_12_12.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-personality-lifecycle.txt 2>&1
+# -> 176 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_vote_lifecycle.py tests/test_shop_vote_effects.py \
+  tests/test_vote_simulation_acceptance.py tests/test_shop_vote_lifecycle_adaptive.py \
+  tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py \
+  tests/test_shop_vote_pin_gate.py tests/test_shop_vote_policy.py \
+  tests/test_shop_single_rule_votes.py tests/test_shop_votes_handlers.py tests/test_shop_vote_store.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-votes-services.txt 2>&1
+# -> 221 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_auction.py tests/test_shop_auction_refund_copy.py \
+  tests/test_shop_claims_conflict.py tests/test_shop_settlement_fix_2026_12_12.py \
+  tests/test_shop_settlement_fix_r2_2026_12_12.py tests/test_shop_settlement_fix_r3_2026_12_13.py \
+  tests/test_shop_settlement_fix_r4_2026_12_13.py tests/test_shop_settlement_fix_r5_2026_12_13.py \
+  tests/test_shop_financial_status_2026_12_13.py tests/test_shop_financial_status_r5_2026_12_13.py \
+  tests/test_shop_financial_status_r6_2026_12_13.py tests/test_shop_financial_status_r7_2026_12_13.py \
+  tests/test_shop_financial_status_r8_2026_12_13.py tests/test_shop_financial_status_r9_2026_12_13.py \
+  tests/test_shop_dynamic_panel.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-auction-refund-financial.txt 2>&1
+# -> 121 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_avatar_effect.py tests/test_shop_avatar_tier_confirm_01.py tests/test_shop_web.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-avatar-web.txt 2>&1
+# -> 153 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_image_credits.py tests/test_shop_image_effect.py tests/test_image_provider_sim.py \
+  tests/test_shop_acceptance_virtual_e2e.py tests/test_commercial_path_law13_e2e.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-image-commercial.txt 2>&1
+# -> 233 passed, 1 failed (pre-existing stale law13 card copy assertion)
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_commercial_path_law13_e2e.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-commercial-law13.txt 2>&1
+# -> 13 passed, 1 failed (same stale assertion; isolated)
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_agentic_execution.py tests/test_shop_task_root_fix_r5.py tests/test_shop_task_root_fix_r6.py \
+  tests/test_shop_task_run_shortfall_r11.py tests/test_shop_task_delivery_state.py \
+  tests/test_shop_task_event_context_01.py tests/test_shop_task_scheduler_cancel_r11.py \
+  tests/test_shop_task_semantic_delay_r8.py tests/test_shop_calendar_fix.py \
+  tests/test_shop_calendar_indefinite.py tests/test_shop_durable.py tests/test_shop_core.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-tasks-durable.txt 2>&1
+# -> 248 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_price_display_349_01.py tests/test_shop_owner_free_privilege_01.py \
+  tests/test_shop_admin_free_status_rev50.py tests/test_shop_web_prepay_clarify_2026_12_04.py \
+  tests/test_shop_cancel_intent.py tests/test_shop_ui_backend.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-price-ownerfree-tariff-clean.txt 2>&1
+# -> 116 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_owner_free_stale_offer_01.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-ownerfree-stale.txt 2>&1
+# -> 41 passed, 1 failed (pre-existing stale fake catalog stub missing price_state)
+
+# Honest combined run that exposed order-sensitive shared state:
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_price_display_349_01.py tests/test_shop_owner_free_privilege_01.py \
+  tests/test_owner_free_stale_offer_01.py tests/test_shop_admin_free_status_rev50.py \
+  tests/test_shop_ui_backend.py tests/test_shop_web_prepay_clarify_2026_12_04.py tests/test_shop_cancel_intent.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-price-ownerfree-active.txt 2>&1
+# -> 156 passed, 2 failed (stale ownerfree test + order-sensitive ui_backend; clean-isolated above)
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_chat_config_core.py tests/test_shop_chat_config_no_unscoped_catalog.py \
+  tests/test_shop_admin_inheritance_reset.py tests/test_commercial_path_parity_01.py \
+  tests/test_commercial_confirm_law13_01.py tests/test_shop_price_display_349_01.py \
+  > evidence/lp-services-final-accept-353/logs/pytest-tariff-inheritance-commercial.txt 2>&1
+# -> 90 passed
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_panel.py tests/test_shop_natural_purchase.py tests/test_shop_ux_overhaul_01.py \
+  tests/test_shop_duration_selection_01.py tests/test_shop_duration_limits.py \
+  tests/test_shop_panel_lifecycle_58.py tests/test_shop_moderation_intake.py -k 'not slow' \
+  > evidence/lp-services-final-accept-353/logs/pytest-panel-natural-tariffs.txt 2>&1
+# -> 274 passed
+
+# Named key actual-effect tests (-v; 35 passed)
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python -m pytest -p no:cacheprovider -v --disable-warnings \
+  tests/test_shop_personality_task_effects.py::test_personality_purchase_applies_effective_core_and_restores \
+  tests/test_shop_personality_task_effects.py::test_purchased_core_reaches_writer_payload_with_lineage \
+  tests/test_shop_personality_task_effects.py::test_real_l2_writer_messages_carry_purchased_core \
+  tests/test_shop_personality_task_effects.py::test_personality_admin_cancel_restores_and_restart_is_idempotent \
+  tests/test_shop_personality_task_effects.py::test_personality_maintenance_clears_on_expiry_and_stop \
+  tests/test_shop_personality_task_effects.py::test_composer_restores_base_core_at_expiry_equality \
+  tests/test_shop_personality_task_effects.py::test_personality_users_are_isolated \
+  tests/test_shop_avatar_effect.py::test_paid_avatar_applies_globally_and_records_audit \
+  tests/test_shop_avatar_effect.py::test_expiry_restores_baseline_and_cleans_assets \
+  tests/test_shop_avatar_effect.py::test_telegram_profile_adapter_uses_set_my_profile_photo \
+  tests/test_shop_avatar_effect.py::test_restart_inside_restore_completes_baseline_restoration \
+  tests/test_shop_avatar_effect.py::test_failed_profile_update_refunds_and_leaves_no_half_apply \
+  tests/test_shop_auction.py::test_replacement_swap_credits_once_and_refunds_only_after_effect \
+  tests/test_shop_auction.py::test_failed_new_order_restores_old_claim_without_refund \
+  tests/test_shop_auction.py::test_two_real_connections_racing_a_stale_bid \
+  tests/test_shop_auction.py::test_web_tiered_quote_with_live_bid_uses_computed_price \
+  tests/test_shop_auction.py::test_panel_product_card_shows_holder_bid_and_replacement_price \
+  tests/test_shop_vote_lifecycle.py::test_personality_vote_applies_and_restores_baseline \
+  tests/test_shop_vote_lifecycle.py::test_personality_admin_change_is_not_overwritten_on_expiry \
+  tests/test_vote_simulation_acceptance.py::test_personality_applies_then_expires_on_controlled_clock \
+  tests/test_shop_image_credits.py::test_delivered_generation_charges_credit_once \
+  tests/test_shop_image_credits.py::test_failed_generation_releases_reservation \
+  tests/test_shop_image_credits.py::test_failed_delivery_releases_reservation \
+  tests/test_shop_image_credits.py::test_quota_exhaustion_offer_purchase_and_resume \
+  tests/test_shop_acceptance_virtual_e2e.py::test_image_pack_is_durable_across_restart_without_double_grant \
+  tests/test_shop_dynamic_panel.py::test_main_panel_shows_active_vote_executing_and_recent \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_surface_excludes_replaced_obligation_but_purchases_keeps_label \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_view_has_one_canonical_end_and_distinct_obligation_buttons \
+  tests/test_shop_natural_personality_group_2026_12_15.py::test_group_plain_description_continues_personality_checkout_once \
+  tests/test_shop_pending_input_plain_2026_12_12.py::test_group_plain_message_continues_via_l1_once \
+  tests/test_shop_pending_input_plain_2026_12_12.py::test_personality_vote_plain_answer_confirms_content_then_yes \
+  tests/test_shop_price_display_349_01.py::test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it \
+  tests/test_shop_owner_free_privilege_01.py::test_owner_normal_purchase_is_free_without_payment_fact \
+  tests/test_direct_chat.py::TestPersonaPromptIntegration::test_block_appended_to_system_prompt \
+  > evidence/lp-services-final-accept-353/logs/pytest-key-services-named.txt 2>&1
+# -> 35 passed
+
+# 2. Independent exact-candidate probes
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python \
+  evidence/lp-services-final-accept-353/scripts/run_image_delivery_probe.py \
+  evidence/lp-services-final-accept-353/checks/image-delivery-probe.json \
+  > evidence/lp-services-final-accept-353/checks/image-delivery-probe.log 2>&1
+# -> 26/26 PASS; script authoring iterations before final (import path/Settings frozen/artifact attr) were corrected; final run recorded.
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python \
+  evidence/lp-services-final-accept-353/scripts/run_vote_persona_probe.py \
+  evidence/lp-services-final-accept-353/checks/vote-persona-probe.json \
+  > evidence/lp-services-final-accept-353/checks/vote-persona-probe.log 2>&1
+# -> 10/10 PASS
+
+# 3. Live Gateway status check (read-only; no browser/login)
+timeout 30 /scratch/oc-abvenv312/bin/python -m tools.telegram_e2e.gateway_cli --mode local status \
+  > evidence/lp-services-final-accept-353/live/telegram-gateway-status.txt 2>&1
+# -> exit 5; network_unavailable / runner_unreachable
+
+# 4. Final evidence package checks after writing docs
+git status --short
+git diff --name-only 5dbc7c410..HEAD -- . ':!evidence'   # must be empty
+git diff --check
+sha256sum -c evidence/lp-services-final-accept-353/SHA256SUMS

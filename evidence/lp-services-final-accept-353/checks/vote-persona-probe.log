@@ -1,0 +1,13 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+{"probe": "lp-services-353-vote-persona", "candidate": "7eecf71820609f7858388f5bc44c37f8c6405b0c", "candidate_tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926", "timestamp_utc": "2026-12-16T05:15:20.469177+00:00", "all_passed": true, "checks_total": 10, "checks_passed": 10}
+PASS native_poll_open 'open' == 'open'
+PASS vote_executed 'executed' == 'executed'
+PASS order_delivered <OrderStatus.DELIVERED: 'delivered'> == <OrderStatus.DELIVERED: 'delivered'>
+PASS bot_persona_override_persisted 'голосованная личность' == 'голосованная личность'
+PASS writer_persona_block_has_voted_character True == True
+PASS writer_persona_block_keeps_name True == True
+PASS vote_expired 'expired' == 'expired'
+PASS bot_persona_baseline_restored 'исходная личность' == 'исходная личность'
+PASS writer_block_restored_baseline True == True
+PASS writer_block_no_voted_character_after_expiry False == False

@@ -1,0 +1,55 @@
+{
+  "task": "LP-SERVICES-FINAL-ACCEPT-01",
+  "kind": "final independent-ready acceptance evidence for remaining EPIC-LIVING-PERSONALITY services",
+  "date_utc": "2026-12-16",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-01",
+  "branch": "evidence/lp-services-final-accept-353",
+  "base_evidence_head": "5dbc7c410b1343cf5d2c8a0f85687aeb1e09c70d",
+  "product_candidate": {
+    "commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926",
+    "version": "2.58.353",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "prompt_audit": {
+      "files": 402,
+      "candidates": 96,
+      "closed": 94,
+      "allowlist": 2,
+      "outside": 0
+    },
+    "release_evidence_commit": "c711544cbc149cd8745bae829c9051c4a2c587a1",
+    "final_review_ref": "evidence/shop-universal-accept-final-review-01/REVIEW.md",
+    "final_review_product_runtime_commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c"
+  },
+  "product_diff_vs_base_excluding_evidence": [],
+  "product_diff_vs_candidate_runtime_excluding_evidence": [
+    "CHANGELOG.md"
+  ],
+  "candidate_file_blobs": {
+    "services/shop_personality_effect.py": "6f01476999f1be38e78a352a02aa40e2209e460c",
+    "services/shop_personality_session.py": "c9f1ddc21ceeeeac2e045d18adb6171f6b3afcd3",
+    "services/shop_avatar.py": "ab619b304ab8daf356e1d24ced0cb32bdf0a74f0",
+    "services/shop_avatar_effect.py": "1b3b5f9974dad8e1cb37d6886ca60b0a17dd6add",
+    "services/shop_auction.py": "698d2ddc72fe0055c6d63f12abae1eee427a0db2",
+    "services/shop_image_effect.py": "94d2d383cb14c693cb41050d2b8f1199ebcb6420",
+    "services/image_credits.py": "09097be6dcddc82eb11e2faad48c38bc69106b67",
+    "services/shop_panel.py": "b67c89784a2d18f988f0a0cfbf8bda037b05d89d",
+    "handlers/shop_panel.py": "067cfbc8b388a655306c650e54a755c351862ac4",
+    "services/shop_catalog.py": "15b4679fa851e8e905714bfadfac4403be973587",
+    "services/shop_commercial_display.py": "09885f29a84442a5e527496eff92bac3c9bfb5c0",
+    "services/direct_chat_service.py": "758bd0c4c970dfcd367df01a616a1b37488f0fdf",
+    "services/prompt_composer.py": "6381af48ce354df1b91d090c893a6362548dd369",
+    "services/smartmodule_phrases.py": "80f08148719ccad2c1c8f1fa9a9d31cfa175e69b",
+    "services/shop_vote_lifecycle.py": "6aaadb18eab5395106f6c125276b02d9e501e6c7",
+    "services/shop_votes.py": "aa58510d87031ccf08432fb6ed4a470389eb60fe"
+  },
+  "evidence_scripts_sha256": {
+    "evidence/lp-services-final-accept-353/scripts/run_image_delivery_probe.py": "4155e93379c78457bb75f69da4e7f79606f730b21e3590ebd87bcf53ad68a96e",
+    "evidence/lp-services-final-accept-353/scripts/run_vote_persona_probe.py": "5c6d26128dc147c26efc492810a4270062f1f11484ab9d0d895d9faa0621c68d"
+  },
+  "prior_evidence_index": "evidence/lp-services-final-accept-353/reuse/prior-evidence-index.json",
+  "note": "Evidence-only; product/tests/AGENTS/workflow/production not modified. product_diff_vs_base_excluding_evidence is empty. CHANGELOG.md differs between 7eecf718 and HEAD due approved release docs fix already in base 5dbc7c410; product runtime tree is 7eecf718."
+}

@@ -1,0 +1,188 @@
+{
+  "task": "LP-SERVICES-FINAL-ACCEPT-01",
+  "candidate": {
+    "commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926",
+    "version": "2.58.353",
+    "base_evidence_head": "5dbc7c410b1343cf5d2c8a0f85687aeb1e09c70d"
+  },
+  "exact_candidate_pytest": [
+    {
+      "log": "logs/pytest-personality-lifecycle.txt",
+      "files": 5,
+      "passed": 176,
+      "failed": 0,
+      "note": "personality_task_effects, personality_admin_cancel, natural_personality_group, checkout_lifecycle_ux, pending_input_plain"
+    },
+    {
+      "log": "logs/pytest-votes-services.txt",
+      "files": 11,
+      "passed": 221,
+      "failed": 0,
+      "note": "vote lifecycle/effects/vote_simulation_acceptance/adaptive/delivery/notify/pin/policy/single_rule/handlers/store"
+    },
+    {
+      "log": "logs/pytest-auction-refund-financial.txt",
+      "files": 15,
+      "passed": 121,
+      "failed": 0,
+      "note": "auction/refund copy/claims conflict/settlement r2-r5/financial r5-r9/dynamic panel"
+    },
+    {
+      "log": "logs/pytest-avatar-web.txt",
+      "files": 3,
+      "passed": 153,
+      "failed": 0,
+      "note": "avatar_effect, avatar_tier_confirm, shop_web"
+    },
+    {
+      "log": "logs/pytest-image-commercial.txt",
+      "files": 5,
+      "passed": 233,
+      "failed": 1,
+      "note": "image_credits, image_effect, image_provider_sim, acceptance_virtual_e2e, commercial_path_law13; sole fail is pre-existing stale law13 card copy assertion"
+    },
+    {
+      "log": "logs/pytest-tasks-durable.txt",
+      "files": 12,
+      "passed": 248,
+      "failed": 0,
+      "note": "agentic_execution, root_fix r5/r6, shortfall r11, delivery_state, event_context, scheduler_cancel_r11, semantic_delay_r8, calendar_fix, calendar_indefinite, durable, core"
+    },
+    {
+      "log": "logs/pytest-price-ownerfree-tariff-clean.txt",
+      "files": 6,
+      "passed": 116,
+      "failed": 0,
+      "note": "price_display_349, owner_free_privilege, admin_free_status, web_prepay_clarify, cancel_intent, ui_backend (clean group)"
+    },
+    {
+      "log": "logs/pytest-tariff-inheritance-commercial.txt",
+      "files": 6,
+      "passed": 90,
+      "failed": 0,
+      "note": "chat_config_core, chat_config_no_unscoped_catalog, admin_inheritance_reset, commercial_path_parity, commercial_confirm_law13, price_display_349"
+    },
+    {
+      "log": "logs/pytest-panel-natural-tariffs.txt",
+      "files": 7,
+      "passed": 274,
+      "failed": 0,
+      "note": "shop_panel, natural_purchase, ux_overhaul, duration_selection, duration_limits, panel_lifecycle_58, moderation_intake"
+    },
+    {
+      "log": "logs/pytest-key-services-named.txt",
+      "files": 14,
+      "passed": 35,
+      "failed": 0,
+      "note": "verbose named key actual-effect tests (personality Writer, avatar apply/restore, auction, vote, image, active/history, tariff/owner-free, persona prompt)"
+    },
+    {
+      "log": "logs/pytest-price-ownerfree-active.txt",
+      "files": 7,
+      "passed": 156,
+      "failed": 2,
+      "note": "honest combined run: stale owner-free test stub + order-sensitive ui_backend test; both clean-isolated in other logs"
+    },
+    {
+      "log": "logs/pytest-ownerfree-stale.txt",
+      "files": 1,
+      "passed": 41,
+      "failed": 1,
+      "note": "sole fail pre-existing stale fake-catalog stub lacking price_state"
+    },
+    {
+      "log": "logs/pytest-commercial-law13.txt",
+      "files": 1,
+      "passed": 13,
+      "failed": 1,
+      "note": "sole fail pre-existing stale moderation card copy assertion"
+    }
+  ],
+  "exact_candidate_probes": [
+    {
+      "name": "image-delivery-probe",
+      "script": "scripts/run_image_delivery_probe.py",
+      "raw": "checks/image-delivery-probe.json",
+      "checks": 26,
+      "passed": 26,
+      "failed": 0,
+      "note": "paid pack purchase->worker->credits->image_provider_sim->artifact->delivery->credit consume; no real provider/network/Stars"
+    },
+    {
+      "name": "vote-persona-probe",
+      "script": "scripts/run_vote_persona_probe.py",
+      "raw": "checks/vote-persona-probe.json",
+      "checks": 10,
+      "passed": 10,
+      "failed": 0,
+      "note": "native personality_vote->BotPersonaPort->bot_persona->Writer persona block->expiry restore"
+    }
+  ],
+  "reused_exact_353_package": {
+    "path": "/workspace/adminbot/.evidence-accept-final-353/evidence/shop-universal-accept-final-353",
+    "commit": "d4273182a",
+    "product_candidate": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "combined_seams": "93/93",
+    "deterministic_acceptance": "150/150",
+    "f01_http_probe": "17/17",
+    "p0d_focused": 316,
+    "law14_focused": 10,
+    "vote_integrity": 24,
+    "vote_broad": 304,
+    "t01_focused": 4,
+    "f01_prompt": 190,
+    "prompt_audit": 12,
+    "schema_integration": 2,
+    "final_review": "APPROVED (evidence/shop-universal-accept-final-review-01/REVIEW.md)"
+  },
+  "reused_real_model": {
+    "new_paid_calls": 0,
+    "personality_writer_60235": "84/84 live + 11/11 restart (APPROVED review; ancestor; core modules/prompt_composer/Writer impl identical)",
+    "natural_group_personality_b1fc8d697": "27/27 real-model checks (APPROVED review; live Telegram deferred)"
+  },
+  "reused_visual": {
+    "t01_telegram": "1974/1974 (38c24c2a)",
+    "p0d_law14": "241/241 (905eb294d)",
+    "checkout_ux": "2092/2092 (03a96c766)",
+    "final_review_visual": "both scopes accepted by equivalence on 7eecf718"
+  },
+  "matrix": {
+    "rows": 14,
+    "pass": 14,
+    "reuse_supported": 14,
+    "product_defects": 0,
+    "gaps": 7,
+    "file": "MATRIX.md"
+  },
+  "known_test_drift": [
+    {
+      "test": "tests/test_commercial_path_law13_e2e.py::test_b_paid_kick_through_shop_panel",
+      "type": "stale copy assertion (product changed per owner directive §5.2; base-identical)",
+      "blocking": false
+    },
+    {
+      "test": "tests/test_owner_free_stale_offer_01.py::test_legacy_shop_buy_free_error_texts",
+      "type": "stale fake catalog stub missing price_state (base-identical)",
+      "blocking": false
+    },
+    {
+      "test": "tests/test_shop_ui_backend.py::test_shop_command_routes_to_native_panel",
+      "type": "order-sensitive shared-state leak only in combined run; passes 33/33 isolated/clean",
+      "blocking": false
+    }
+  ],
+  "live_telegram": {
+    "status": "UNAVAILABLE_PLATFORM_BLOCKER",
+    "command": "python -m tools.telegram_e2e.gateway_cli --mode local status",
+    "exit": 5,
+    "error": "network_unavailable/runner_unreachable",
+    "raw": "live/telegram-gateway-status.txt"
+  },
+  "production_modified": false,
+  "workflow_modified": false,
+  "product_runtime_modified": false,
+  "no_real_stars": true,
+  "no_real_paid_calls": true,
+  "gaps_file": "GAPS.md"
+}

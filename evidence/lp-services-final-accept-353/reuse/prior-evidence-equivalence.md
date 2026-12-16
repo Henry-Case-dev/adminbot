@@ -1,0 +1,63 @@
+# Переиспользование ранее одобренного evidence и эквивалентность 2.58.353
+
+Точный продуктовый кандидат этого пакета — `7eecf71820609f7858388f5bc44c37f8c6405b0c`
+(tree `76e70e9901625b02a0bcf4b5dc9935a7403e8926`, `APP_VERSION 2.58.353`,
+global schema 65, shop schema 56, factory set `1ade908a92cc`, seal `{}`,
+audit `402/96/94/2/0`). Продуктовые модули ниже сверены хешами git-blob;
+точные проверки на 2.58.353 — в `logs/`, `checks/` и `MATRIX.md`.
+
+Индекс путей, размеров и SHA-256 цитируемых файлов —
+`reuse/prior-evidence-index.json`.
+
+## 1. Exact-candidate 2.58.353 packages (уже на финальном кандидате)
+
+| Пакет / путь | Кандидат | Что даёт | Использование |
+|---|---|---|---|
+| `evidence/lp-combined-release-353-01/` | `7eecf718` | combined release identity, rollback, vote integrity, T01/P0D/F01, checks | прямое доказательство 2.58.353 |
+| `/workspace/adminbot/.evidence-accept-final-353/evidence/shop-universal-accept-final-353/` (ветка `evidence/shop-universal-accept-final-353@d4273182a`) | `7eecf718` | combined seams **93/93**, deterministic acceptance **150/150** (включая длительные/медиа/событийные поручения, фото-повтор 7 дней, restart, expiry, 30 шагов), F-01 HTTP **17/17**, vote integrity **24**, memory cap **2**, T01 **4**, P0D/Law14 **316+10**, prompt **190**, vote broad **304**, audit **12**, schema **2**, JS/compile OK | переиспользовано как exact-candidate основа; повтор точного прогона не нужен (кандидат тот же и не менялся) |
+| `evidence/shop-universal-accept-final-review-01/REVIEW.md` (HEAD `5dbc7c410`) | `c711544c` / product `7eecf718` | независимый **APPROVED / READY_TO_SHIP**, оба visual scope, условия postdeploy | исходное финальное одобрение; наша задача — отдельно закрыть/показать остальные услуги и не подменять его |
+| `/workspace/adminbot/.evidence-t01-visual-recheck/evidence/lp-combined-t01-visual-recheck-01/` | `38c24c2a` (предок `905eb294d` → `7eecf718`) | Telegram populated simulator/viewer **1974/1974**, 125 PNG: T01 active-vote `closes_at`, shop lifecycle, active services, checkout/confirm/cancel/stale, image pack без prompt, prompts/checkup, fallback/dedup | визуальный срез Telegram; `web/`, `handlers/shop_panel.py`, `handlers/shop.py`, `services/shop_panel.py` не менялись между `38c24c2a`/`905eb294d` и `7eecf718`; изменения `services/direct_chat_service.py` после `905eb294d` нет, `handlers/shop_votes.py` меняет только vote-integrity ack gate (не тексты/клавиатуры); финальное ревью приняло эквивалентность |
+| `/workspace/adminbot/.evidence-p0d-law14-visual/evidence/lp-combined-p0d-law14-visual-recheck-01/` | `905eb294d` (предок `7eecf718`) | **241/241**, 12 PNG: authorial `CHAT_ERROR_PHRASES`, equal random choice allowed, P0D dedup/diagnostics; `LAW14_AUDIT.md` PASS | Law14/P0D не конфликтует с услугами; `_l2_write_answer_impl` идентичен `60235b4a` и `7eecf718`, `smartmodule_phrases.py` не менялся после `960994a0`; точный `7eecf718` package прогнал P0D/Law14 316+10 |
+
+## 2. Личность и голосование
+
+| Пакет | Кандидат | Факт | Эквивалентность к `7eecf718` |
+|---|---|---|---|
+| `/workspace/adminbot/evidence/shop-exec-personality-final-60235/` + `...-review/REVIEW.md` | `60235b4a` (предок) | реальная модель `nano-gpt.com / deepseek/deepseek-v4.1-flash-1017-uncensored`: **84/84 live + 11/11 restart**; обычное сообщение через Dispatcher → реальный `_l2_write_answer`, купленный Core 1 раз, базовый 0; cancel/expiry/replacement/restart/другой чат/Telegram render; независимый **APPROVED** | `services/shop_personality_effect.py`, `services/shop_personality_session.py`, `services/prompt_composer.py` **байт-в-байт совпадают** с `7eecf718`; `_l2_write_answer_impl` хеш `49997f02…` идентичен; точные тесты 2.58.353 проверяют реальный payload Writer/lineage/expiry/cancel; новые платные вызовы не требовались |
+| `evidence/shop-natural-purchase-01/` + `REVIEW.md` + `real-model/real-model-personality-group.json` | `b1fc8d697` (предок, Dec 15) | реальная модель **27/27**: `/shop@adminbot` → личность → обычное описание группы → content confirm → тариф → preview → owner-free confirm → durable directive/PersonalityEffect → overlay → Writer system содержит купленный Core 1 раз → expiry restore → вторая покупка → cancel restore; независимый **APPROVED**, live Telegram отложен | Точные тесты 2.58.353 (`test_shop_natural_personality_group_2026_12_15.py`, `test_shop_pending_input_plain_2026_12_12.py`, `test_shop_checkout_lifecycle_ux_2026_12_15.py`) подтверждают актуальный контракт продолжения/изоляции/завершения и Writer payload; позже менялись lifecycle/UX-копии и vote/panel, поэтому real-model ответ на точном 7eec не перезапускался (0 платных вызовов); живой Telegram-прогон остаётся postdeploy пунктом |
+| `evidence/shop-exec-personality-cancel-r8/README.md`, `...-expiry-r5/README.md`, `...-payload-r4/README.md` | `98dc3941` / `ede7f9ee` / `1f5e45b6` | админ-отмена возвращает базовый Core и честно различает `transition_failed`/`clear_failed`/404/503/403; expiry `0 < t < Infinity` и граница равенства; реальный composer/Writer payload с lineage и без base Core | Эти контракты закреплены точными тестами `test_shop_personality_admin_cancel.py`, `test_shop_personality_task_effects.py` на `7eecf718`; тесты прошли (176 в группе) |
+| `/workspace/adminbot/evidence/shop-vote-*`? Для голосования личности | — | основной источник — exact 2.58.353 vote suite + `test_vote_simulation_acceptance.py`, `test_shop_vote_lifecycle.py`, `test_shop_vote_effects.py`; наш `scripts/run_vote_persona_probe.py` (**10/10**) | точный прогон на `7eecf718`: real Dispatcher/нативный poll/worker → `BotPersonaPort` → `bot_persona` → `<Persona>Характер: ...` → expiry возвращает baseline; `test_personality_vote_plain_answer...` и natural group тесты прошли |
+
+## 3. Аукцион, перебитие, возвраты и финансы
+
+| Пакет | Кандидат | Факт | Эквивалентность к `7eecf718` |
+|---|---|---|---|
+| `/workspace/adminbot/evidence/auction-admin-60235/REVIEW.md`, `auction-telegram-60235/RESULT.md` | `60235b4a` (предок) | admin auction factor/applicability save/reopen/effect, bid/replacement/refund history, displaced-order runtime, Telegram copy/keyboards, **approved for controlled deployment**; честные gaps: реальные Telegram/Stars не использованы, внешний возврат pending | `services/shop_auction.py` и `services/shop_claims.py` не менялись после `60235b4a`; точные тесты 2.58.353 (`test_shop_auction.py` 22, `test_shop_auction_refund_copy.py` 7, etc.) прошли; web/panel изменения проверены combined visual 2092/2092 и exact tests |
+| `/workspace/adminbot/evidence/shop-conflict-independent-r5/README.md`, `shop-settlement-independent-review-r5/FOLLOWUP-REVIEW.md` | `041679ca` (не предок; независимый ограниченный TX) | 22/22 fault/rollback/retry + 13/13 clean 75/50 + 26/26 shared pending; независимый **APPROVED** ограниченного механизма | Точный тест `tests/test_shop_settlement_fix_r5_2026_12_13.py` (fault второго refund INSERT → откат → reopen → retry 75/50, duplicate/conflict) прошёл на `7eecf718` (в группе 121 passed); текущий `shop_auction/claims/store` проверены также точными test_shop_auction/ settlement r2-r5 |
+| `/workspace/adminbot/evidence/shop-financial-status-independent-r9/README.md`, `...-review-r9/FOLLOWUP-REVIEW.md` | `7e6fe4db` (не предок; фикс перенесён в combined) | 71/71: персональные поверхности показывают replaced + pending/attention/refunded, панель/статус/карточка/список согласованы, чужой заказ не раскрывается | Точный `tests/test_shop_financial_status_r9_2026_12_13.py` (5) и r5-r8, `test_shop_dynamic_panel.py` прошли на `7eecf718` (группа 121 passed); `services/shop_panel.py` изменён после 7e6 (T01 display-only и combined UX) — точный прогон закрывает актуальный код |
+
+## 4. Аватар
+
+| Пакет | Кандидат | Факт | Эквивалентность к `7eecf718` |
+|---|---|---|---|
+| `/workspace/adminbot/evidence/shop-avatar-exec-final/README.md`, `...-review-final5/REVIEW.md`, `/workspace/adminbot/evidence/avatar-visual-60235/REVIEW.md` | `4933ce45` / `60235b4a` (оба предка) | R4 D1-2 closed: failed free/admin/checkout освобождает заказ/сессию/файлы/слот, retry начинает новую генерацию; purchase/apply global/baseline restore/expiry/refund/failed profile update/restart; rendered owner/member web + Telegram panel text; **READY_TO_SHIP engineering**; gaps: real Telegram `setMyProfilePhoto`, real Stars, member paid flow rendered disabled by design, pre-existing member toast | `services/shop_avatar_effect.py` после `60235b4a` меняется только на `asyncio.to_thread` + `price_label` через общий `order_price_display`; `services/shop_avatar.py` — sqlite write-gate/price_label; `handlers/shop_avatar.py` не менялся. Точные тесты `test_shop_avatar_effect.py` (53+), `test_shop_avatar_tier_confirm_01.py`, `test_shop_web.py` прошли 153 в группе; named-тесты подтверждают реальные байты профиля/restore; Telegram/Stars/platform остаются gap |
+
+## 5. Генерации изображений, пакеты и доставка
+
+| Пакет | Кандидат | Факт | Эквивалентность к `7eecf718` |
+|---|---|---|---|
+| `/workspace/adminbot/evidence/shop-image-credits-review-final2/REVIEW.md` + `shop-image-credits-exec/` | `70a34a62` (предок) | **READY_TO_SHIP**: 89 focused + 203 broad + probe; paid pack delivered by real worker grants credits; replay/restart no double; owner/admin free pack; refund freeze; 1 credit consumed only after delivery; provider failure/release | `services/shop_image_effect.py`, `services/image_credits.py` не менялись после `60235b4a`; `services/image_generation.py` не менялся в оцениваемом контракте; на `7eecf718` прошли `test_shop_image_credits.py` + `test_shop_image_effect.py` + `test_image_provider_sim.py` + `test_shop_acceptance_virtual_e2e.py` (233 passed, 1 несвязанное base-identical stale assertion law13) и собственный `scripts/run_image_delivery_probe.py` **26/26** (реальный worker/пакет → `image_provider_sim` → artifact → send → списание 1 кредита) |
+
+## 6. Цены, тарифы, owner-free, активные услуги и checkout lifecycle
+
+| Пакет | Кандидат | Факт | Эквивалентность к `7eecf718` |
+|---|---|---|---|
+| `evidence/shop-price-display-349-01/README.md` | `b9e6360e8` (merged в combined) | единый серверный владелец цены: base/effective/payable, owner-free label, disabled hidden, moderation grid, frozen history snapshot, public price change requires fresh preview | `services/shop_commercial_display.py` SAME между `905eb294d` и `7eecf718`; точные `test_shop_price_display_349_01.py` (в clean group 116 passed) и combined deterministic acceptance 150/150 |
+| `evidence/shop-checkout-ux-lifecycle-01/README.md`, `...-visual-f1/README.md` | `03a96c766` (merged) | 180s TTL/abandonment, terminal expiry, stale callbacks/late results, in-flight protection, unusable answers guard, participant isolation, UX explainers, active services canonical deadline/countdown/timezone, distinct obligation stop buttons, history; rendered Web/MiniApp+Telegram **2092/2092** | Точные `test_shop_checkout_lifecycle_ux_2026_12_15.py`, `test_shop_pending_input_plain_2026_12_12.py`, `test_shop_natural_personality_group_2026_12_15.py` в группе 176 passed; combined exact package deterministic 150/150; T01 visual 1974/1974 and final review approved scope1/scope2 |
+| `/workspace/adminbot/evidence/owner-free-review-final2/REVIEW.md`, `owner-free-telegram-final/README.md` | `70a34a62` (предок) | owner-free/stale offer web+Telegram: 5 runs/137 checks, free vs paid CTA/price/labels, stale price/free change requires fresh confirm no order/invoice, owner-free does not change public/member price | Точные `test_shop_owner_free_privilege_01.py`, `test_owner_free_stale_offer_01.py` (41 passed, 1 stale stub test — см. GAPS), `test_shop_price_display_349_01.py`, `test_shop_chat_config_core.py`, `test_shop_admin_inheritance_reset.py` (90+116 passed); combined exact package has owner/member price checks; final review accepted visual equivalence |
+
+## 7. Границы
+
+- Ни один new paid LLM/Image/Stars вызов не выполнялся. `shop-exec-personality-final-60235` и `shop-natural-purchase-01` — ранее выполненные реальные модельные прогоны на предках; они не перезапускались. Точный `7eecf718` проверен детерминированными product-тестами и локальными механизмами (Writer payload, vote persona, image provider simulation).
+- Live Telegram/Telegram Web/реальные Stars/реальный `setMyProfilePhoto`/реальный платный image provider не проверялись: платформенный/внешний gap, см. `GAPS.md`. Симуляция image provider соответствует AGENTS §5.1 и не выдаётся за реальный генератор.
+- Указанные в `prior-evidence-index.json` абсолютные пути (`/workspace/adminbot/...`) — существующие approved/investigation пакеты в общей рабочей области; их SHA-256 зафиксированы, содержимое не копировалось в этот пакет. Относительные пути существуют в этой ветке.

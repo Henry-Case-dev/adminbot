@@ -1,0 +1,230 @@
+{
+  "task": "LP-SERVICES-FINAL-ACCEPT-01",
+  "note": "Reference prior evidence packages; absolute paths marked; hashes computed on 2026-12-16 from shared workspace. Candidate equivalence is described in prior-evidence-equivalence.md; exact-candidate checks are in checks/ and logs/.",
+  "entries": [
+    {
+      "path": "/workspace/adminbot/.evidence-accept-final-353/evidence/shop-universal-accept-final-353/RESULTS.md",
+      "candidate": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+      "what": "exact 2.58.353 combined/universal acceptance results (93/93 seams, 150/150 deterministic, 17/17 F-01 probe, exact pytest slices, reuse)",
+      "exists": true,
+      "size": 5050,
+      "sha256": "39d35ad90e734a580d842b8c9baab80508b8f29c05b8d0ec1534caa552877b4f"
+    },
+    {
+      "path": "/workspace/adminbot/.evidence-accept-final-353/evidence/shop-universal-accept-final-353/identity.json",
+      "candidate": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+      "what": "identity/tree/schema/factory/audit and product diff binding",
+      "exists": true,
+      "size": 2966,
+      "sha256": "0b46add029609e5f2a4d5b0d4de8ac65aa76331aceae619c9784ea6c8784f6ad"
+    },
+    {
+      "path": "evidence/shop-universal-accept-final-review-01/REVIEW.md",
+      "candidate": "c711544cbc149cd8745bae829c9051c4a2c587a1 (product 7eecf718)",
+      "what": "independent final APPROVED review, both visual scopes and postdeploy conditions",
+      "exists": true,
+      "size": 7982,
+      "sha256": "fe3dec4852cc7d7460a9f1dbbb3dbc9278daa5120f562209a08df4cf7e3effcb"
+    },
+    {
+      "path": "evidence/lp-combined-release-353-01/README.md",
+      "candidate": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+      "what": "combined release identity, changes, rollback and tests",
+      "exists": true,
+      "size": 9121,
+      "sha256": "56f12503ec11fd0b18cef4851d347252ef0a93cafd193199fc363c005b4727a6"
+    },
+    {
+      "path": "/workspace/adminbot/.evidence-t01-visual-recheck/evidence/lp-combined-t01-visual-recheck-01/RESULT.md",
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "what": "T-01 active-vote deadline visual recheck 1974/1974 (incl. active services/shop lifecycle/image pack)",
+      "exists": true,
+      "size": 3393,
+      "sha256": "3b03c52f426b58e855cc7eb6b98e5a6b7507eeb77e8b58d3db45c50cb3e131df"
+    },
+    {
+      "path": "/workspace/adminbot/.evidence-p0d-law14-visual/evidence/lp-combined-p0d-law14-visual-recheck-01/RESULTS.md",
+      "candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+      "what": "P0D/Law14 visual recheck 241/241 and authorial fallback pool preservation",
+      "exists": true,
+      "size": 7365,
+      "sha256": "0a06167f7ec9dd241742bd0e45c0998bcd9b129d237c6ad4898b87ca5f230d48"
+    },
+    {
+      "path": "/workspace/adminbot/.evidence-p0d-law14-visual/evidence/lp-combined-p0d-law14-visual-recheck-01/LAW14_AUDIT.md",
+      "candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+      "what": "Law14 audit PASS; no active neutral-fallback contradiction",
+      "exists": true,
+      "size": 6225,
+      "sha256": "cb68d5a58dad032c55ec1c05f9fd24b02b37b54279e5b2ced0559e412efc2478"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-exec-personality-final-60235/RESULT.md",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "real configured model Writer/Telegram runtime personality: 84/84 live, 11/11 restart; cancel/expiry/replacement/base Core, another chat",
+      "exists": true,
+      "size": 16171,
+      "sha256": "fb2947ffae04233b46c49d57597dd3a3c6ed9316fcbd0ade05a06ec13bdb563d"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-exec-personality-final-60235/identity/candidate.json",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "real-model/identity binding for 60235",
+      "exists": true,
+      "size": 1609,
+      "sha256": "bcd1045c043285974fee6df9c301bb17bb5b13844ec01b1039d781ac414883b2"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-exec-personality-final-60235-review/REVIEW.md",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "independent APPROVED review of final personality Writer runtime",
+      "exists": true,
+      "size": 11813,
+      "sha256": "5afbafb9317d7e9c9c91d6b59c9a688c2e45bcb3e054b33ba5d2d55a4b8e6ad5"
+    },
+    {
+      "path": "evidence/shop-natural-purchase-01/README.md",
+      "candidate": "b1fc8d6971a0d41e58214611109a1facfe32abd3",
+      "what": "natural group personality checkout continuation fix and real-model 27/27 summary",
+      "exists": true,
+      "size": 11077,
+      "sha256": "ec9c7766413a13ad3ce74d71f5ce0f1210b9f0428cde148f0ebd7c201e256900"
+    },
+    {
+      "path": "evidence/shop-natural-purchase-01/REVIEW.md",
+      "candidate": "b1fc8d6971a0d41e58214611109a1facfe32abd3",
+      "what": "independent APPROVED review; live Telegram deferred",
+      "exists": true,
+      "size": 7883,
+      "sha256": "3a9bb83ff5842f6fca8faa070588037f2a4f931767e2dac9880838a62bed89e5"
+    },
+    {
+      "path": "evidence/shop-natural-purchase-01/real-model/real-model-personality-group.json",
+      "candidate": "b1fc8d6971a0d41e58214611109a1facfe32abd3",
+      "what": "real configured model 27/27 checks: natural personality purchase, content confirm, Writer purchased Core, expiry/cancel restore",
+      "exists": true,
+      "size": 8294,
+      "sha256": "0e2aa49f8951bd0d493180f800769cb74aa5bd3a23324f64706ed977979cbf6f"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-avatar-exec-final/README.md",
+      "candidate": "4933ce454cc4b79def568a03c5eba73fca02b4b6",
+      "what": "avatar purchase/apply/restore/refund/retry engineering evidence; R4 D1-2 closed; Telegram/BU gaps honest",
+      "exists": true,
+      "size": 17083,
+      "sha256": "891eacaa5301fb6260dc49944449943b95ec25d90ef42bde2f3e7c8f4f437165"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-avatar-review-final5/REVIEW.md",
+      "candidate": "4933ce454cc4b79def568a03c5eba73fca02b4b6",
+      "what": "independent READY_TO_SHIP engineering review for avatar",
+      "exists": true,
+      "size": 17760,
+      "sha256": "bb0b37c3ace58af3b9176287bd040271b75ee8a04bd8eadf028d9b8fdcc81448"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/avatar-visual-60235/REVIEW.md",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "avatar visual/owner-free/web+Telegram-render review; external Telegram/Stars/member-paid gaps",
+      "exists": true,
+      "size": 1642,
+      "sha256": "bf49b97d1f90ab84ce4d031f333324cac670da901d3c660acfa2c1a5ceb3c5b6"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/auction-admin-60235/REVIEW.md",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "auction admin UI/bid/replacement/refund history and displaced-order runtime approved for controlled deployment",
+      "exists": true,
+      "size": 3122,
+      "sha256": "a61d50c03f02093965edc3a36c46ff67f8f0e21d97cfb2b89b5bafe644b68bbc"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/auction-telegram-60235/RESULT.md",
+      "candidate": "60235b4aa29e0756e18330ec689b06f8ab563452",
+      "what": "Telegram auction copy/keyboards render and tests 22+7 passed",
+      "exists": true,
+      "size": 1082,
+      "sha256": "001d315daf504f631a698e3ac4ef16ea921e140cf02ca1059f638aeaea1dd5b3"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-conflict-independent-r5/README.md",
+      "candidate": "041679ca4c08171a4bbc0ebc660b1115ab50857a",
+      "what": "bounded atomic replacement/refund transaction proof 22/22, clean 13/13, shared 26/26, rollback/recovery",
+      "exists": true,
+      "size": 7741,
+      "sha256": "3226cf37dea89bf7c9e41e0f805fe651321fe7069aa24fe5dd50bc03ccb55b72"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-settlement-independent-review-r5/FOLLOWUP-REVIEW.md",
+      "candidate": "041679ca4c08171a4bbc0ebc660b1115ab50857a",
+      "what": "independent APPROVED bounded settlement/refund transaction review",
+      "exists": true,
+      "size": 2080,
+      "sha256": "77c1fc848e45998b4d5e56294325e318034c123729c19edfa4ff928ba07fe4f7"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-image-credits-review-final2/REVIEW.md",
+      "candidate": "70a34a62db228831c9209329a904a34441e6eb29",
+      "what": "independent READY_TO_SHIP image credits package/worker/credit grant/reserve-after-delivery evidence",
+      "exists": true,
+      "size": 12381,
+      "sha256": "263927b43a9bdcaffeb271825a9e592851cc1630cbc3fb5da329cc257079d57c"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-financial-status-independent-r9/README.md",
+      "candidate": "7e6fe4db403c02eaf89642353a4134bcca3eceea",
+      "what": "financial/personal surface replacement+refund state proof 71/71",
+      "exists": true,
+      "size": 6281,
+      "sha256": "dd62e67b8e4cd02bdef93e205e38ccbbc632e1075c25e3abc04591c922d9d9b8"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/shop-financial-status-independent-review-r9/FOLLOWUP-REVIEW.md",
+      "candidate": "7e6fe4db403c02eaf89642353a4134bcca3eceea",
+      "what": "independent APPROVED financial personal surfaces review",
+      "exists": true,
+      "size": 2082,
+      "sha256": "eaf24b0258a87c6df2c6c09cc89893a9545ff66e3845fa0c9d4e78b9e373a8e0"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/owner-free-review-final2/REVIEW.md",
+      "candidate": "70a34a62db228831c9209329a904a34441e6eb29",
+      "what": "owner-free/stale offer independent READY_TO_SHIP verification (web + Telegram)",
+      "exists": true,
+      "size": 10635,
+      "sha256": "6885f6d36b0b349622eedc255f3daad57b2c2b425f5c27f969336ef660955db0"
+    },
+    {
+      "path": "/workspace/adminbot/evidence/owner-free-telegram-final/README.md",
+      "candidate": "70a34a62db228831c9209329a904a34441e6eb29",
+      "what": "owner-free Telegram 5 runs/137 checks, render and independence",
+      "exists": true,
+      "size": 5944,
+      "sha256": "a254dce644a59b94a61b718a982e5d9e8bf14d3bbcd44190343b3b13fb3b7bce"
+    },
+    {
+      "path": "evidence/shop-price-display-349-01/README.md",
+      "candidate": "b9e6360e8d07b88ba7f5a451f81018a08b91360d",
+      "what": "canonical price display/owner privilege/tariffs/history snapshot design and tests",
+      "exists": true,
+      "size": 10915,
+      "sha256": "127d3c35a04378b1a508b1eb3babee0c6c0bf55bd83139bd51521cbc3ebd5fe4"
+    },
+    {
+      "path": "evidence/shop-checkout-ux-lifecycle-01/README.md",
+      "candidate": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+      "what": "abandoned checkout lifecycle, late results, active services UX and combined regression",
+      "exists": true,
+      "size": 23069,
+      "sha256": "ece493b8511db885d2f3ccf90a329ad109926d33b63133aa000170eb9da11809"
+    },
+    {
+      "path": "evidence/shop-checkout-ux-lifecycle-visual-f1/README.md",
+      "candidate": "03a96c7668faac93c9f19e7712f8e3fdf9e83ad5",
+      "what": "rendered Web/MiniApp + Telegram panels 2092/2092 PASS (combined shop UX/lifecycle)",
+      "exists": true,
+      "size": 15393,
+      "sha256": "c9e87caed0d546dadba1d8dfb1ef395433f8c1d284d16d47edb38ca72924ec5d"
+    }
+  ]
+}
