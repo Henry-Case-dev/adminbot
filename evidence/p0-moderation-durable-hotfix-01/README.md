@@ -23,7 +23,11 @@
 - Для отсутствующего участника после подтверждённого эффекта сохраняется активный join guard: если Telegram фактически сделал только kick, при возвращении guard повторно применит и проверит постоянный бан; авторизованный unban/отмена/истечение срока инвалидируют обязанность. Guard не вызывает LLM.
 - Durable deferred obligation использует существующие `action_directives` + `obligation_effects` + `DirectiveRunner`; второй планировщик отсутствует.
 - Restoration API: `services.moderation_restoration.restore_approved_moderation_order(...)`; CLI: `python scripts/restore_moderation_order.py --order-id <existing_order_id>`.
-- `--dry-run` использует реальный read-only `getChatMember` (нужен токен) и не меняет заказ, голосование, события, эффекты и сообщения. Потреблённый грант не создаёт новый заказ/списание; восстановление допускает active/usage-consumed состояние.
+- `--dry-run` использует реальный read-only `getChatMember` (нужен токен) и строго read-only SQLite (`mode=ro&immutable=1`): без DDL, WAL/сайдкаров, seed INSERT, commit, сообщений и изменений заказа/голосования/событий/эффектов. Store-конструкторы для dry-run не вызывают `ensure_schema`.
+- Восстановление допускает active-грант с уже израсходованным usage (production-факт), но истинный `consumed`-грант отклоняется **до** любой мутации, чтобы не оставить заказ/голосование в `EXECUTING`. Новый заказ/голосование/списание не создаются.
+- Kick подтверждается фактическим отсутствием участника (`not banned and not member/restricted`), а не HTTP 200; no-op kick не помечает голосование исполненным.
+- Deferred-подтверждение хранится в `contextvars.ContextVar` (изоляция параллельных join/recovery задач). Для длинных finite-сроков сравнение идёт по фактическому bounded `until_date`, а остаток планируется существующим renewal; повторного применения первого окна нет.
+- Finite restoration использует исходный approved end (`effect_until`/`baseline`/исходное время), а не `moment + duration`; уже применённое ограничение распознаётся без продления срока.
 - Метаданные каталога приведены к `2.58.353`. Объединённый Living Personality кандидат сохраняет собственную нумерацию `2.58.353`; при интеграции требуется отдельный bump до `2.58.354` и переэмиссия каталога. 9 известных расхождений `test_round1025_f8_registry.py` воспроизводятся уже на базе `a061aacd` и не относятся к этому хотфиксу.
 
 ## Проверки после повторного ревью
@@ -34,3 +38,7 @@
 - `scripts/restore_moderation_order.py --help` — exit 0.
 - `compileall` изменённых модулей — exit 0.
 - Известный несвязанный UI-тест `test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant` остаётся вне затронутого контура.
+
+Дополнительно после второго ре-ревью:
+- `tests/test_p0_moderation_durable_hotfix_01.py` — 24 focused tests, включая CLI dry-run без изменений файлов/сайдкаров, no-op kick, true consumed grant rejection, original finite end, bounded long finite, task-local context.
+- Полный targeted-набор — `451 passed`.

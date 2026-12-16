@@ -33,3 +33,12 @@ tests/version_contract.py -> VERSION_CONTRACT_OK. EXIT 0.
 scripts/restore_moderation_order.py --help -> EXIT 0.
 compileall изменённых модулей -> EXIT 0.
 test_round1025_f8_registry.py: 9 failures on candidate and on base a061aacd (pre-existing combined registry/routes drift; not this hotfix).
+
+
+Второе повторное ревью (2026-12-16):
+pytest -q <17 targeted files> -> 451 passed, 2 warnings in 90.34s. EXIT 0.
+Focused hotfix file -> 24 passed (включая CLI read-only dry-run, no-op kick, true consumed rejection, finite original end, bounded long finite, contextvar isolation).
+compileall изменённых модулей -> EXIT 0.
+restore CLI --help -> EXIT 0.
+version_contract -> VERSION_CONTRACT_OK.
+test_round1025_f8_registry.py -> 9 pre-existing failures also on base a061aacd (registry/routes drift combined candidate).
