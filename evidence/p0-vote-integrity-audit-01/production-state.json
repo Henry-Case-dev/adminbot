@@ -1,0 +1,68 @@
+{
+  "observed_at_utc": "2026-12-16T03:53:18.494083+00:00",
+  "production_git_head": "7a24af11b",
+  "vote_id": "235506abaff844579b648dc51417decb",
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "chat_id": -1002661910336,
+  "target_user_id": 479167456,
+  "kind": "moderation",
+  "state": "open",
+  "failure_reason": "",
+  "poll_id": "5262750125029070022",
+  "message_id": 1283731,
+  "pinned_message_id": 1283731,
+  "opens_at": 1797358037,
+  "closes_at": 1797401237,
+  "opens_at_iso": "2026-12-15T18:07:17+00:00",
+  "closes_at_iso": "2026-12-16T06:07:17+00:00",
+  "policy_schema_version": 60,
+  "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+  "policy": {
+    "quorum": 0,
+    "approval": {
+      "comparison": "strictly_greater",
+      "denominator": 2,
+      "numerator": 1
+    },
+    "poll": {
+      "duration_seconds": 43200,
+      "early_completion": false,
+      "minimum_open_seconds": 0
+    },
+    "decision_mode": "poll"
+  },
+  "intent": {
+    "single_rule": true,
+    "capability": "ban",
+    "indefinite": true,
+    "approval": {
+      "comparison": "strictly_greater",
+      "denominator": 2,
+      "numerator": 1
+    }
+  },
+  "ballots_total_rows": 23,
+  "ballots_counts": {
+    "yes": 12,
+    "no": 10,
+    "retracted": 1,
+    "other": 0
+  },
+  "ballots_canonical_sha256": "f9f629aaceb28fd8d25577e371b455ef118267fcd538afd6fceec53d98fcfb60",
+  "retracted_row": [
+    {
+      "option_ids": "[]",
+      "updated_at_minus_first_cast_at": 15473
+    }
+  ],
+  "order": {
+    "status": "executing",
+    "financial_state": "admin_bypass",
+    "product_key": "moderation"
+  },
+  "spool_dir_exists": false,
+  "db_sizes": {
+    "db": 12952928256,
+    "wal": 22289232
+  }
+}

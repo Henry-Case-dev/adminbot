@@ -1,0 +1,18 @@
+base_sha=7a24af11b8eb3edb348b7160ec3fe4ef75f60df7
+base_subject=evidence(p0-release): record independent APPROVED review
+branch=fix/p0-vote-integrity
+production_observed_head=7a24af11b
+worktree=/scratch/worktrees/b09e23f3a1543f6e/P0-VOTE-INTEGRITY-AUDIT-01
+observed_at_utc=2026-12-16T03:53:18Z
+scope=no production writes/deploy/workflow/AGENTS edits; read-only production inspection
+changed_paths:
+  services/shop_vote_lifecycle.py
+  services/shop_votes.py
+  services/telegram_update_gate.py
+  handlers/shop_votes.py
+  bot.py
+  services/mca_experience_jobs.py
+  tests/test_shop_vote_lifecycle_adaptive.py
+  tests/test_p0_vote_integrity_audit_01.py
+  tests/test_p0_experience_archive_cap_off.py
+  evidence/p0-vote-integrity-audit-01/*
