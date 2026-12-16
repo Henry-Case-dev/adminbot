@@ -25,14 +25,15 @@
 - Restoration API: `services.moderation_restoration.restore_approved_moderation_order(...)`; CLI: `python scripts/restore_moderation_order.py --order-id <existing_order_id>`.
 - `--dry-run` использует реальный read-only `getChatMember` (нужен токен) и строго read-only SQLite (`mode=ro&immutable=1`): без DDL, WAL/сайдкаров, seed INSERT, commit, сообщений и изменений заказа/голосования/событий/эффектов. Store-конструкторы для dry-run не вызывают `ensure_schema`.
 - Восстановление допускает active-грант с уже израсходованным usage (production-факт), но истинный `consumed`-грант отклоняется **до** любой мутации, чтобы не оставить заказ/голосование в `EXECUTING`. Новый заказ/голосование/списание не создаются.
-- Kick подтверждается фактическим отсутствием участника (`not banned and not member/restricted`), а не HTTP 200; no-op kick не помечает голосование исполненным.
-- Deferred-подтверждение хранится в `contextvars.ContextVar` (изоляция параллельных join/recovery задач). Для длинных finite-сроков план строится от исходного `logical_start`, сравнение идёт по фактическому bounded окну, а остаток исполняется существующим `DirectiveRunner`/renewal; повторного применения первого окна, сдвига окна и дублей `deferred_applied` нет (проверено интеграционно).
+- Kick подтверждается фактическим отсутствием участника (`not banned and not member/restricted`), а не HTTP 200; no-op kick не помечает голосование исполненным. Moderation join router зарегистрирован раньше presence/greeting и всегда возвращает `UNHANDLED`, поэтому presence-user join не проглатывается.
+- Deferred-подтверждение хранится в `contextvars.ContextVar`. Длинный finite-срок строится от исходного `logical_start`; guard не выполняет окно, которым уже владеет активная renewal-директива, renewal идемпотентно завершает уже покрытое окно без второго native-вызова, а каждое окно даёт одно событие `deferred_applied` (проверено интеграционно, включая `first_end+epsilon` до и после renewal).
+- Присутствие Slava больше не перехватывает join раньше moderation guard: moderation join router зарегистрирован первым и всегда возвращает `UNHANDLED`; dispatcher-level тест подтверждает немедленный guard trigger для настроенного presence-user.
 - Finite restoration использует исходный approved end (`effect_until`/`baseline`/исходное время), а не `moment + duration`; уже применённое ограничение распознаётся без продления срока. Guard сохраняет исходный `logical_start` и создаёт renewal для оставшихся sub-interval.
 - Метаданные каталога приведены к `2.58.353`. Объединённый Living Personality кандидат сохраняет собственную нумерацию `2.58.353`; при интеграции требуется отдельный bump до `2.58.354` и переэмиссия каталога. 9 известных расхождений `test_round1025_f8_registry.py` воспроизводятся уже на базе `a061aacd` и не относятся к этому хотфиксу.
 
 ## Проверки после повторного ревью
 
-- `444 passed` — объединённый targeted-набор: durable hotfix, self-close/outcome, P0AB recovery, production fix, effects, adaptive lifecycle, vote simulation, intent, unban, media scope, managed directives.
+- `458 passed` — объединённый targeted-набор: durable hotfix, self-close/outcome, P0AB recovery, production fix, effects, adaptive lifecycle, vote simulation, intent, unban, media scope, managed directives.
 - `tests/version_contract.py` — PASS (`VERSION_CONTRACT_OK`).
 - `test_round1025_f8_registry.py` — 9 pre-existing failures воспроизводятся на базе `a061aacd` (каталог/маршрутный контракт combined-кандидата); к изменённым контрактам хотфикса не относятся.
 - `scripts/restore_moderation_order.py --help` — exit 0.
@@ -40,5 +41,5 @@
 - Известный несвязанный UI-тест `test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant` остаётся вне затронутого контура.
 
 Дополнительно после второго ре-ревью:
-- `tests/test_p0_moderation_durable_hotfix_01.py` — 27 focused tests, включая CLI dry-run без изменений файлов/сайдкаров (deferred/applied/present need-apply), no-op kick, true consumed grant rejection, original finite end, bounded long finite, integrated long-finite deferred with real `DirectiveRunner` renewal execution, production-shaped long finite restoration + guard/join, task-local context.
-- Полный targeted-набор — `454 passed`.
+- `tests/test_p0_moderation_durable_hotfix_01.py` — 31 focused tests, включая CLI dry-run без изменений файлов/сайдкаров (deferred/applied/present need-apply), no-op kick, true consumed grant rejection, original finite end, bounded long finite, integrated long-finite deferred with real `DirectiveRunner` renewal execution, production-shaped long finite restoration + guard/join, task-local context.
+- Полный targeted-набор — `458 passed`.

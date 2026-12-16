@@ -27,17 +27,12 @@ reported an ambiguous-roster clarification under a parallel full-file run; it is
 restore CLI direct invocation: `python scripts/restore_moderation_order.py --help` — PASS (exit 0).
 
 
-После повторного ревью:
-pytest -q <14 targeted files> -> 444 passed, 2 warnings in 107.44s. EXIT 0.
-tests/version_contract.py -> VERSION_CONTRACT_OK. EXIT 0.
-scripts/restore_moderation_order.py --help -> EXIT 0.
-compileall изменённых модулей -> EXIT 0.
-test_round1025_f8_registry.py: 9 failures on candidate and on base a061aacd (pre-existing combined registry/routes drift; not this hotfix).
+Предыдущие прогоны сохранены в checks/; итоговые цифры ниже относятся к финальному кандидату.
 
 
 Второе повторное ревью (2026-12-16):
-pytest -q <17 targeted files> -> 454 passed, 2 warnings in 79.67s. EXIT 0.
-Focused hotfix file -> 27 passed (включая CLI read-only dry-run deferred/applied/present, no-op kick, true consumed rejection, finite original end, bounded long finite, integrated long-finite deferred across ticks, production-shaped long finite restoration, contextvar isolation).
+pytest -q <17 targeted files> -> 458 passed, 2 warnings in 104.68s. EXIT 0.
+Focused hotfix file -> 31 passed (включая CLI read-only dry-run deferred/applied/present, no-op kick, true consumed rejection, finite original end, bounded long finite, integrated long-finite deferred across ticks, production-shaped long finite restoration, contextvar isolation).
 compileall изменённых модулей -> EXIT 0.
 restore CLI --help -> EXIT 0.
 version_contract -> VERSION_CONTRACT_OK.

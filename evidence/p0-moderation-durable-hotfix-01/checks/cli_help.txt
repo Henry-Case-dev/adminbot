@@ -21,5 +21,3 @@ options:
   --no-clarification
 
 EXIT 0
-
-EXIT 0
