@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T23:18:50.640+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T231850Z-shop-visual-vote-publication-da8819",
+  "scenario": "shop-visual-vote-publication",
+  "verdict": "PASS"
+}

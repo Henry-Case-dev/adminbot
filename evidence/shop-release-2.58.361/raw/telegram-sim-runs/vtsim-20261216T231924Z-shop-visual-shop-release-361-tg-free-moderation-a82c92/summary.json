@@ -1,0 +1,10 @@
+{
+  "checks": 1,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T23:19:28.068+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T231924Z-shop-visual-shop-release-361-tg-free-moderation-a82c92",
+  "scenario": "shop-visual-shop-release-361-tg-free-moderation",
+  "verdict": "PASS"
+}

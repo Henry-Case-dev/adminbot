@@ -1,0 +1,16 @@
+PASS telegram.natural_free_personality_duration_with_saved_tiers
+PASS telegram.natural_free_avatar_duration_with_saved_tiers
+PASS telegram.card_shows_simple_free_no_saved_tariffs
+PASS telegram.card_has_single_free_vote_action
+PASS telegram.describe_prompt_visible
+PASS telegram.preview_free_arbitrary_15m
+PASS telegram.preview_confirm_label_vote_free
+PASS telegram.free_order_created
+PASS telegram.free_order_zero_price_and_15m
+PASS telegram.no_invoice_sent
+PASS telegram.free_moderation_vote_started
+PASS telegram.natural_personality_dispatcher_15m_free
+PASS telegram.natural_personality_session_keeps_900s
+PASS telegram.natural_personality_free_order_900s
+PASS telegram.natural_avatar_dispatcher_15m_free
+verdict=PASS checks=15 failed=0 simulator=tests/support/virtual_telegram_sim.py + tests/support/virtual_telegram_log.py viewer=tools/virtual_sim_viewer/render.py run_id=vtsim-20261216T231924Z-shop-visual-shop-release-361-tg-free-moderation-a82c92
