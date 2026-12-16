@@ -1,0 +1,732 @@
+"""Durable deferred moderation obligations for temporarily absent targets.
+
+An approved ban / mute / media restriction keeps its meaning when the target
+has voluntarily left the chat.  The executor first attempts the normal native
+Telegram call (Telegram may accept it for a former member), verifies the real
+state, and — only when Telegram cannot apply it yet or the state cannot be
+confirmed — persists this durable obligation in the existing
+``action_directives``/``obligation_effects`` execution machinery.  There is no
+second scheduler: the existing directive runner executes the stored plan on a
+``moderation_target_join`` event and the existing periodic shop-vote
+reconciliation also checks active rows for a return that happened while the
+bot was offline.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import time
+from typing import Any, Mapping
+
+from services import obligation_model as obligations
+
+logger = logging.getLogger(__name__)
+
+KIND = "moderation_deferred"
+JOIN_EVENT = "moderation_target_join"
+
+
+def _int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _now(now: float | int | None = None) -> int:
+    return int(now if now is not None else time.time())
+
+
+def _deferrable(capability: str) -> bool:
+    from services import moderation_interaction as interaction
+    return str(capability or "") in interaction.ABSENCE_DEFERRABLE_ACTIONS
+
+
+async def create_deferred_directive(
+    db, *, authority, order_id: str, vote_id: str, chat_id: int,
+    owner_user_id: int, execution_intent: Mapping[str, Any],
+    until_ts: int | None, reason: str = "", now: int | None = None,
+) -> tuple[str, str]:
+    """Persist one authorized deferred moderation obligation.
+
+    Returns ``(directive_id, failure_reason)``.  Creation goes through the
+    existing ``managed_directives.create_directive`` store/grant/authority
+    boundary; its idempotency key is vote/order scoped so a retry returns the
+    same row instead of creating a duplicate duty.
+    """
+    from services import managed_directives as directives
+    if db is None or authority is None:
+        return "", "deferred_authority_unavailable"
+    capability = str(
+        execution_intent.get("capability")
+        or getattr(authority, "target", {}).get("capability") or "")
+    user_id = _int(execution_intent.get("target_user_id"))
+    if _int(chat_id) is None or user_id is None or not capability \
+            or not _deferrable(capability):
+        return "", "deferred_scope_invalid"
+    moment = _now(now)
+    indefinite = bool(execution_intent.get("indefinite"))
+    if until_ts is not None:
+        try:
+            until_value = int(until_ts)
+        except (TypeError, ValueError):
+            return "", "deferred_scope_invalid"
+        if until_value <= moment:
+            return "", "term_expired"
+    else:
+        until_value = None
+        if not indefinite:
+            # A finite action without an end cannot be deferred safely.
+            return "", "duration_required"
+    targets = dict(getattr(authority, "target", None) or {})
+    targets.update({
+        "kind": KIND,
+        "capability": capability,
+        "target_user_id": int(user_id),
+        "chat_id": int(chat_id),
+        "order_id": str(order_id or ""),
+        "vote_id": str(vote_id or ""),
+        "grant_capability": str(
+            getattr(authority, "capability", "") or "shop_moderation_action"),
+        "basis": str(getattr(authority, "basis", "") or ""),
+        "logical_start": int(moment),
+        "logical_end": (until_value if until_value is not None else None),
+        "indefinite": bool(indefinite),
+        "deferred_reason": str(reason or "target_absent"),
+        "match_media": str(execution_intent.get("match_media") or ""),
+        "restricted_fields": [
+            str(name) for name in
+            (execution_intent.get("restricted_fields") or ())],
+        "preserved_permissions": {
+            str(key): bool(value)
+            for key, value in (
+                execution_intent.get("preserved_permissions") or {}).items()
+            if isinstance(value, bool)},
+    })
+    trigger = {
+        "kind": directives.TRIGGER_EVENT,
+        "event": JOIN_EVENT,
+        "chat_id": int(chat_id),
+        "user_id": int(user_id),
+    }
+    key = (f"moderation-deferred:{vote_id}" if vote_id
+           else f"moderation-deferred:{order_id}:{capability}:{user_id}")
+    try:
+        result = await directives.create_directive(
+            db, owner_user_id=int(owner_user_id), chat_id=int(chat_id),
+            steps=[{"action": "moderation"}], trigger=trigger,
+            grant_id=str(getattr(authority, "grant_id", "") or ""),
+            grant_generation=int(
+                getattr(authority, "grant_generation", 0) or 0),
+            source_kind=directives.SOURCE_SHOP_ORDER,
+            order_id=str(order_id or "") or None,
+            source_text="",
+            targets=targets,
+            starts_at=moment,
+            expires_at=until_value,
+            idempotency_key=key,
+            obligation_id=(str(getattr(authority, "obligation_id", "") or "")
+                           or None),
+            indefinite=bool(indefinite),
+            now=moment)
+    except Exception:      # noqa: BLE001 — durable failure = no false success
+        logger.warning("[moderation-deferred] create failed | vote=%s | "
+                       "order=%s", vote_id, order_id, exc_info=True)
+        return "", "deferred_store_unavailable"
+    if not result.ok or result.directive is None:
+        if (result.directive is not None
+                and str(result.reason_code or "")
+                == getattr(directives, "REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT",
+                           "")):
+            return "", "deferred_idempotency_conflict"
+        return "", str(result.reason_code or "deferred_create_failed")
+    return str(result.directive.directive_id), ""
+
+
+def _state_confirms(
+    state, *, capability: str, indefinite: bool, until_ts: int | None,
+    now: int, restricted_fields: list[str] | None = None,
+) -> bool:
+    """True only when the observed Telegram state proves the effect applied."""
+    if state is None:
+        return False
+    capability = str(capability or "")
+    if capability == "ban":
+        if not state.banned:
+            return False
+        if indefinite:
+            return bool(state.ban_indefinite)
+        # A bounded ban is still effective while its native end is in future.
+        return (bool(state.ban_indefinite)
+                or int(state.ban_until or 0) > int(now))
+    if capability == "mute":
+        if not state.muted:
+            return False
+        if indefinite:
+            return bool(state.mute_indefinite)
+        return (bool(state.mute_indefinite)
+                or int(state.mute_until or 0) > int(now))
+    if capability == "media_restrict":
+        if state.muted or state.banned or not state.restricted:
+            return False
+        permissions = dict(state.send_permissions or {})
+        from services import moderation_interaction as interaction
+        fields = [str(name) for name in (restricted_fields or ())
+                  if str(name) in interaction.MEDIA_SEND_PERMISSION_FIELDS]
+        if not fields:
+            fields = list(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        if not all(permissions.get(name) is False for name in fields):
+            return False
+        if indefinite:
+            return bool(state.restriction_indefinite)
+        return (bool(state.restriction_indefinite)
+                or int(state.restriction_until or 0) > int(now))
+    if capability == "delete_message":
+        return bool(until_ts is None and state is not None)
+    return False
+
+
+async def _record_existing_applied(
+    db, *, authority, intent: Mapping[str, Any], operation_key: str,
+    resource_key: str, chat_id: int, user_id: int, capability: str,
+    indefinite: bool, until_ts: int | None, ref: str, now: int,
+) -> None:
+    """Record a Telegram-proven applied effect in the existing journal."""
+    from services import shop_moderation_intent as moderation
+    key = obligations.effect_key(operation_key, -1, -1)
+    existing = await moderation._read_effect(db, key)
+    state = str((existing or {}).get("state") or "")
+    if state not in (obligations.EFFECT_APPLIED,):
+        desired = dict(intent)
+        desired.update({
+            "capability": capability,
+            "target_user_id": int(user_id),
+            "indefinite": bool(indefinite),
+            "logical_end": until_ts,
+            "contributions": [key],
+        })
+        if existing is None:
+            await moderation._record_pending(
+                db, effect_key=key, authority=authority, intent=desired,
+                resource_key=resource_key,
+                expected_until=until_ts, now=now)
+        await moderation._settle_effect(
+            db, key, obligations.EFFECT_APPLIED, ref=ref,
+            until=until_ts, now=now)
+    await moderation.settle_moderation_resource(
+        db, chat_id=int(chat_id), user_id=int(user_id),
+        capability=capability, effect_key=key,
+        indefinite=bool(indefinite), now=now)
+
+
+async def _mark_vote_deferred_applied(
+    db, *, vote_id: str, ref: str, until_ts: int | None, now: int,
+) -> None:
+    """Update an already-executed deferred vote result to the real applied fact."""
+    if not vote_id or db is None:
+        return
+    conn = getattr(db, "db", None) or db
+    if not hasattr(conn, "execute"):
+        return
+
+    async def op(c):
+        try:
+            cursor = await c.execute(
+                "SELECT result_json FROM shop_votes WHERE vote_id=?",
+                (str(vote_id),))
+            row = await cursor.fetchone()
+        except Exception:
+            return None
+        if row is None:
+            return None
+        try:
+            raw = row["result_json"] if hasattr(row, "keys") else row[0]
+            payload = json.loads(raw or "{}")
+        except Exception:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        payload["effect_state"] = "applied"
+        payload["effect_ref"] = str(ref or "")
+        payload["deferred_applied_at"] = int(now)
+        if until_ts is not None:
+            payload["effect_until"] = int(until_ts)
+        try:
+            await c.execute(
+                "UPDATE shop_votes SET result_json=?, updated_at=? "
+                "WHERE vote_id=?", (json.dumps(payload, ensure_ascii=False),
+                                    int(now), str(vote_id)))
+            await c.execute(
+                "INSERT INTO shop_vote_events "
+                "(vote_id, at, actor, action, detail) VALUES (?,?,?,?,?)",
+                (str(vote_id), int(now), "system", "deferred_applied",
+                 str(ref or "")[:500]))
+        except Exception:
+            return None
+        return True
+
+    writer = getattr(db, "write_transaction", None)
+    try:
+        if callable(writer):
+            await writer(op, op_name="moderation_deferred_applied")
+        else:
+            await op(conn)
+            committer = getattr(conn, "commit", None)
+            if callable(committer):
+                result = committer()
+                if hasattr(result, "__await__"):
+                    await result
+    except Exception:      # noqa: BLE001 — effect already proven/durable
+        logger.warning("[moderation-deferred] vote result update failed | "
+                       "vote=%s", vote_id, exc_info=True)
+
+
+async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
+    """Execute one active deferred obligation through the existing runner.
+
+    The runner owns the directive lease, grant check/consumption and step
+    journal.  This executor only performs the approved moderation effect and
+    returns a typed outcome; it never calls an LLM and never invents success.
+    """
+    del step
+    from services import effect_authority
+    from services import managed_directives as directives
+    from services import moderation_interaction as interaction
+    from services import shop_moderation_intent as moderation
+
+    targets = dict(ctx.targets or {})
+    capability = str(targets.get("capability") or "")
+    user_id = _int(targets.get("target_user_id"))
+    chat_id = _int(ctx.chat_id) if ctx.chat_id is not None else _int(
+        targets.get("chat_id"))
+    indefinite = bool(targets.get("indefinite"))
+    logical_end = _int(targets.get("logical_end"))
+    if _int(ctx.expires_at) is not None:
+        logical_end = _int(ctx.expires_at)
+    moment = _int(ctx.now) or _now(now_fn() if now_fn is not None else None)
+    if chat_id is None or user_id is None or not capability:
+        return {"ok": False, "reason": "deferred_scope_invalid",
+                "permanent_failure": True}
+    if not indefinite:
+        if logical_end is None:
+            return {"ok": False, "reason": "duration_required",
+                    "permanent_failure": True}
+        if logical_end <= moment:
+            return {"ok": True,
+                    "result": {"deferred": False, "applied": False,
+                               "complete": True, "finalize_directive": True,
+                               "reason": "term_expired"}}
+    restricted_fields = [
+        str(name) for name in (targets.get("restricted_fields") or ())]
+    authority_target = dict(targets)
+    # Authority time check uses the remaining logical window while the
+    # original grant parameters stay intact for exact binding verification.
+    if not indefinite:
+        authority_target["renewal_remaining_seconds"] = max(
+            0, int(logical_end) - moment)
+        authority_target["logical_end"] = int(logical_end)
+    authority = effect_authority.AuthorityContext(
+        obligation_id=str(ctx.obligation_id or ""),
+        grant_id=str(ctx.grant_id or ""),
+        grant_generation=int(ctx.grant_generation or 0),
+        scope_key=str(ctx.scope_key or ""),
+        capability=str(targets.get("grant_capability")
+                       or "shop_moderation_action"),
+        target=authority_target,
+        operation_key=f"deferred:{ctx.directive_id}:{ctx.occurrence}",
+        actor_user_id=ctx.owner_user_id,
+        basis=str(targets.get("basis") or effect_authority.BASIS_VOTE))
+    operation_key = authority.operation_key
+    resource_key = interaction.resource_key(chat_id, user_id, capability)
+
+    async def before_send():
+        current = await directives.get_directive(db, ctx.directive_id)
+        if (current is None or current.state != directives.STATE_ACTIVE
+                or int(current.generation) != int(ctx.directive_generation)
+                or int(current.revision) != int(ctx.directive_revision)):
+            return False
+        # The target must still not be protected/changed at send time.
+        facts = await moderation.verify_target(
+            bot, chat_id=chat_id, user_id=user_id, needs_restrict=True,
+            needs_delete=False,
+            buyer_user_id=int(ctx.owner_user_id or 0),
+            reverse=False, allow_banned=(capability == "ban"),
+            capability=capability, allow_absent=True)
+        if not facts.ok:
+            return False
+        return True
+
+    observed = await moderation.read_moderation_state(
+        bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
+    if _state_confirms(
+            observed, capability=capability, indefinite=indefinite,
+            until_ts=logical_end, now=moment,
+            restricted_fields=restricted_fields):
+        ref = f"deferred-existing:{capability}:{user_id}"
+        await _record_existing_applied(
+            db, authority=authority, intent={
+                "capability": capability, "target_user_id": user_id,
+                "indefinite": indefinite, "logical_end": logical_end,
+                "preserved_permissions": dict(
+                    targets.get("preserved_permissions") or {}),
+            },
+            operation_key=operation_key, resource_key=resource_key,
+            chat_id=chat_id, user_id=user_id, capability=capability,
+            indefinite=indefinite,
+            until_ts=(None if indefinite else logical_end),
+            ref=ref, now=moment)
+        await _mark_vote_deferred_applied(
+            db, vote_id=str(targets.get("vote_id") or ""), ref=ref,
+            until_ts=(None if indefinite else logical_end), now=moment)
+        return {"ok": True, "result": {
+            "applied": True, "already_applied": True, "ref": ref,
+            "capability": capability, "finalize_directive": True}}
+    intent_payload = {
+        "capability": capability,
+        "target_user_id": user_id,
+        "duration_seconds": (None if indefinite else max(
+            0, int(logical_end) - moment)),
+        "indefinite": indefinite,
+        "logical_start": moment,
+        "logical_end": None if indefinite else logical_end,
+        "preserved_permissions": dict(
+            targets.get("preserved_permissions") or {}),
+        "match_media": str(targets.get("match_media") or ""),
+        "restricted_fields": list(restricted_fields),
+        "resource_key": resource_key,
+    }
+    _CONFIRM_CONTEXT.push({
+        "moderation": moderation, "bot": bot, "db": db,
+        "chat_id": chat_id, "user_id": user_id, "now": moment,
+        "until_ts": (None if indefinite else logical_end),
+    })
+    try:
+        outcome = await moderation.execute_capability(
+            bot, chat_id=chat_id, intent=intent_payload,
+            until_ts=(None if indefinite else logical_end),
+            authority=authority, db=db, now=moment,
+            consume_authority=False, journal=True,
+            plan=None, sub_index=0, resource_key=resource_key,
+            schedule_renewal=False, before_send=before_send,
+            confirm_applied=_confirm_deferred_state,
+        )
+    finally:
+        _CONFIRM_CONTEXT.pop()
+    # A proof from the actual Telegram state may resolve an ambiguous call.
+    if not outcome.ok and outcome.reason in (
+            "effect_outcome_unknown", "telegram_failed", "effect_failed"):
+        reconciled = await moderation.reconcile_execution(
+            bot, db, operation_key=operation_key, chat_id=chat_id,
+            now=moment)
+        if reconciled is not None:
+            outcome = reconciled
+    if outcome.ok:
+        await _record_existing_applied(
+            db, authority=authority, intent={
+                "capability": capability, "target_user_id": user_id,
+                "indefinite": indefinite, "logical_end": logical_end,
+                "preserved_permissions": dict(
+                    targets.get("preserved_permissions") or {}),
+            },
+            operation_key=operation_key, resource_key=resource_key,
+            chat_id=chat_id, user_id=user_id, capability=capability,
+            indefinite=indefinite, until_ts=(None if indefinite else logical_end),
+            ref=str(outcome.ref or f"deferred:{capability}:{user_id}"),
+            now=moment)
+        # A longer finite term continues through the existing renewal runner.
+        if not indefinite and logical_end is not None \
+                and int(logical_end) - moment > int(
+                    interaction.SUB_INTERVAL_SECONDS):
+            try:
+                plan = interaction.plan_between(moment, int(logical_end))
+                if plan.count > 1:
+                    await moderation.schedule_renewal_directive(
+                        db, authority=authority, plan=plan, sub_index=1,
+                        now=moment)
+            except Exception:      # noqa: BLE001 — first window applied
+                logger.warning("[moderation-deferred] renewal schedule failed | "
+                               "directive=%s", ctx.directive_id, exc_info=True)
+        await _mark_vote_deferred_applied(
+            db, vote_id=str(targets.get("vote_id") or ""),
+            ref=str(outcome.ref or ""),
+            until_ts=(None if indefinite else logical_end), now=moment)
+        return {"ok": True, "result": {
+            "applied": True, "ref": str(outcome.ref or ""),
+            "capability": capability, "finalize_directive": True}}
+    if outcome.reason == "target_absent_deferred":
+        # API accepted nothing / state did not prove it: keep the duty active.
+        return {"ok": True, "result": {
+            "deferred": True, "reason": "target_absent_deferred"}}
+    if outcome.reason in ("effect_outcome_unknown", "telegram_failed"):
+        # The call may have reached Telegram, but neither the response nor the
+        # read-back proved the effect.  The active obligation stays durable;
+        # reconciliation/next join re-checks the real state, never a blind
+        # duplicate success.
+        return {"ok": True, "result": {
+            "deferred": True, "reason": outcome.reason}}
+    if outcome.reason == "moderation_resource_busy":
+        return {"ok": True, "result": {
+            "deferred": True, "reason": "moderation_resource_busy"}}
+    if outcome.reason in ("effect_already_applied",
+                          "effect_authority_replayed"):
+        # Idempotent replay of a proven applied episode: treat as completed.
+        return {"ok": True, "result": {
+            "applied": True, "ref": str(outcome.ref or ""),
+            "capability": capability, "finalize_directive": True}}
+    permanent = bool(
+        outcome.reason in (
+            "target_protected", "target_own_bot", "target_self",
+            "chat_unavailable", "chat_not_group", "chat_not_supergroup",
+            "bot_cannot_restrict", "bot_cannot_delete", "bot_unavailable",
+            "bot_rights_unavailable", "target_unavailable",
+            "target_admin_immutable", "bot_cannot_edit_admin",
+            "target_not_member", "target_banned",
+            "moderation_authority_unavailable", "intent_invalid",
+            "unsupported_capability", "duration_required", "duration_too_short",
+            "term_expired", "term_too_short", "moderation_agreement_stale")
+        or outcome.reason.startswith("effect_authority_"))
+    return {"ok": False,
+            "reason": outcome.reason or "deferred_execution_failed",
+            "permanent_failure": permanent,
+            "result": {"deferred": False, "applied": False,
+                       "capability": capability,
+                       "reason": outcome.reason or "deferred_execution_failed"}}
+
+
+async def _confirm_deferred_state(*, intent: Mapping[str, Any], ref: str):
+    """Confirm callback installed on execute_capability for deferred effects."""
+    # Bound by closure in execute_deferred_step via a lightweight context
+    # variable: the callback receives only intent/ref from execute_capability.
+    context = _CONFIRM_CONTEXT.get()
+    if context is None:
+        return None
+    moderation = context["moderation"]
+    bot = context["bot"]
+    db = context["db"]
+    capability = str(intent.get("capability") or "")
+    if capability not in ("ban", "mute", "media_restrict"):
+        return True
+    state = await moderation.read_moderation_state(
+        bot, chat_id=int(context["chat_id"]),
+        user_id=int(context["user_id"]), db=db, now=int(context["now"]))
+    if state is None:
+        return None
+    return _state_confirms(
+        state, capability=capability,
+        indefinite=bool(intent.get("indefinite")),
+        until_ts=context.get("until_ts"), now=int(context["now"]),
+        restricted_fields=list(intent.get("restricted_fields") or ()))
+
+
+class _ConfirmContext:
+    def __init__(self):
+        self._stack: list[dict[str, Any]] = []
+
+    def get(self):
+        return self._stack[-1] if self._stack else None
+
+    def push(self, value):
+        self._stack.append(value)
+
+    def pop(self):
+        if self._stack:
+            self._stack.pop()
+
+
+_CONFIRM_CONTEXT = _ConfirmContext()
+
+
+async def reconcile_deferred_obligations(
+    db, bot, *, now: int | None = None, limit: int = 20,
+) -> list[str]:
+    """Recover deferred obligations whose join happened while bot was down.
+
+    Runs inside the existing shop-vote lifecycle recovery tick; it never
+    creates a worker.  Active obligation state is durable in
+    ``action_directives``.  A row whose target is absent stays active; a row
+    whose target is present (or already matches the restriction) is scheduled
+    on the same event path and executed immediately through the existing
+    ``DirectiveRunner``.
+    """
+    from services import managed_directives as directives
+    from services import obligation_model as obligations
+    from services import shop_moderation_intent as moderation
+    moment = _now(now)
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,))
+    except Exception:      # noqa: BLE001 — store unavailable = no-op tick
+        return []
+    rows = []
+    for directive in active or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        if str(targets.get("kind") or "") != KIND:
+            continue
+        rows.append((directive, targets))
+    if not rows:
+        return []
+    runner = None
+    processed: list[str] = []
+    for directive, targets in rows[:max(1, int(limit))]:
+        expires = _int(directive.expires_at)
+        if expires is not None and expires <= moment:
+            try:
+                await directives.expire_directive(
+                    db, directive.directive_id,
+                    expected_generation=directive.generation,
+                    actor_source="system", reason="expired", now=moment)
+                processed.append(directive.directive_id)
+            except Exception:      # noqa: BLE001
+                logger.warning("[moderation-deferred] expiry failed | %s",
+                               directive.directive_id, exc_info=True)
+            continue
+        chat_id = _int(targets.get("chat_id") or directive.chat_id)
+        user_id = _int(targets.get("target_user_id"))
+        capability = str(targets.get("capability") or "")
+        if chat_id is None or user_id is None or not capability:
+            continue
+        state = await moderation.read_moderation_state(
+            bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
+        if state is None:
+            continue
+        already = _state_confirms(
+            state, capability=capability,
+            indefinite=bool(targets.get("indefinite")),
+            until_ts=_int(targets.get("logical_end")),
+            now=moment,
+            restricted_fields=list(targets.get("restricted_fields") or ()))
+        # A return with status member/restricted or an already-applied
+        # restriction is the trigger.  Still-absent non-applied targets are
+        # left for the real join event (or a later tick after they return).
+        present = bool(state.member or state.banned
+                       or state.muted or state.restricted)
+        if not (present or already):
+            continue
+        try:
+            event_key = (f"reconcile:{chat_id}:{user_id}:"
+                         f"{int(moment)}")
+            notified = await directives.notify_event(
+                db, {"kind": JOIN_EVENT, "chat_id": chat_id,
+                     "user_id": user_id, "event_key": event_key},
+                now=moment)
+        except Exception:      # noqa: BLE001 — next tick retries
+            logger.warning("[moderation-deferred] notify failed | dir=%s",
+                           directive.directive_id, exc_info=True)
+            continue
+        if directive.directive_id not in set(
+                getattr(notified, "scheduled", ()) or ()):
+            # It may already have a pending occurrence from the join handler.
+            continue
+        if runner is None:
+            executor = directives.build_tool_executor(
+                None, bot, db=db, now_fn=(lambda: moment))
+            runner = directives.DirectiveRunner(
+                db, executor=executor, worker_id="moderation-deferred-reconcile")
+        try:
+            await runner.run_directive(
+                directive.directive_id, now=moment)
+            processed.append(directive.directive_id)
+        except Exception:      # noqa: BLE001
+            logger.warning("[moderation-deferred] reconcile run failed | "
+                           "dir=%s", directive.directive_id, exc_info=True)
+    return processed
+
+
+async def trigger_deferred_for_target(
+    db, bot, *, chat_id: int, user_id: int, event_key: str = "",
+    now: int | None = None, limit: int = 20,
+) -> list[str]:
+    """Immediately execute active deferred obligations for one returning user."""
+    from services import managed_directives as directives
+    moment = _now(now)
+    if db is None or chat_id is None or user_id is None:
+        return []
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,))
+    except Exception:      # noqa: BLE001
+        return []
+    matching = []
+    for directive in active or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        if str(targets.get("kind") or "") != KIND:
+            continue
+        if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
+            continue
+        if _int(targets.get("target_user_id")) != int(user_id):
+            continue
+        expires = _int(directive.expires_at)
+        if expires is not None and expires <= moment:
+            try:
+                await directives.expire_directive(
+                    db, directive.directive_id,
+                    expected_generation=directive.generation,
+                    actor_source="system", reason="expired", now=moment)
+            except Exception:      # noqa: BLE001
+                pass
+            continue
+        matching.append(directive)
+    if not matching:
+        return []
+    runner = directives.DirectiveRunner(
+        db,
+        executor=directives.build_tool_executor(
+            None, bot, db=db, now_fn=(lambda: moment)),
+        worker_id="moderation-deferred-join")
+    processed: list[str] = []
+    base_key = event_key or f"join:{int(chat_id)}:{int(user_id)}:{moment}"
+    for index, directive in enumerate(matching[:max(1, int(limit))]):
+        try:
+            await directives.notify_event(
+                db, {"kind": JOIN_EVENT, "chat_id": int(chat_id),
+                     "user_id": int(user_id),
+                     "event_key": f"{base_key}:{index}"},
+                now=moment)
+            await runner.run_directive(directive.directive_id, now=moment)
+            processed.append(directive.directive_id)
+        except Exception:      # noqa: BLE001 — join handler never breaks chat
+            logger.warning("[moderation-deferred] join trigger failed | "
+                           "dir=%s", directive.directive_id, exc_info=True)
+    return processed
+
+
+async def cancel_deferred_obligations(
+    db, *, chat_id: int, user_id: int, capability: str, reason: str,
+    now: int | None = None,
+) -> int:
+    """Cancel active deferred duties invalidated by a later authorized action."""
+    from services import managed_directives as directives
+    moment = _now(now)
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,))
+    except Exception:      # noqa: BLE001
+        return 0
+    cancelled = 0
+    for directive in active or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        if str(targets.get("kind") or "") != KIND:
+            continue
+        if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
+            continue
+        if _int(targets.get("target_user_id")) != int(user_id):
+            continue
+        if str(targets.get("capability") or "") != str(capability):
+            continue
+        try:
+            result = await directives.cancel_directive(
+                db, directive.directive_id,
+                expected_generation=directive.generation,
+                actor_source="system", reason=str(reason or "cancelled"),
+                now=moment)
+            if result.ok:
+                cancelled += 1
+        except Exception:      # noqa: BLE001
+            logger.warning("[moderation-deferred] cancel failed | dir=%s",
+                           directive.directive_id, exc_info=True)
+    return cancelled

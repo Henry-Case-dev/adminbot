@@ -3741,6 +3741,9 @@ async def complete_step(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
                 now=ts, completed_runs=runs_attempted)
+            if all_done and isinstance(result, Mapping) \
+                    and bool(result.get("finalize_directive")):
+                new_state, next_due = STATE_COMPLETED, None
             new_generation = row.generation + 1
             completed_steps = 0
             if row.trigger.get("kind") == TRIGGER_EVENT:
@@ -4886,6 +4889,10 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         # re-applies the paid restriction and it never re-adds the member.
         return await moderation.execute_admin_restore_step(
             step, ctx=ctx, db=db, bot=bot, sender=sender, now_fn=now_fn)
+    if str(targets.get("kind") or "") == "moderation_deferred":
+        from services import moderation_deferred
+        return await moderation_deferred.execute_deferred_step(
+            step, ctx=ctx, db=db, bot=bot, now_fn=now_fn)
     capability = str(targets.get("capability") or "")
     user_id = _int_or_none(targets.get("target_user_id"))
     logical_start = _int_or_none(targets.get("logical_start"))

@@ -1660,6 +1660,13 @@ async def on_startup():
     # handlers/chat_lifecycle.py; чужие → UNHANDLED) + migrate_to_chat_id.
     # Инклуд-добавка рядом с slava_presence; порядок существующих не менять.
     dp.include_router(chat_lifecycle_router)
+    try:
+        from handlers import moderation_join as _moderation_join
+        _moderation_join.setup_moderation_join(db=db, bot=bot)
+        dp.include_router(_moderation_join.moderation_join_router)
+    except Exception:
+        logger.warning("[moderation-join] router wiring failed — fail-open",
+                       exc_info=True)
     # ── ASAP 7 (F5, P7-C-2): fallback-регистрация профиля группового чата
     # по первому сообщению (join-событие пропущено). Outer middleware на
     # dp.update — единая точка входа ДО диспетчеризации; thin/fail-open;
@@ -2336,7 +2343,8 @@ async def main():
     except Exception:      # noqa: BLE001 — aiogram resolves its own defaults
         allowed_updates = None
     if allowed_updates is not None:
-        for _update_type in ("chat_member", "my_chat_member"):
+        for _update_type in ("chat_member", "my_chat_member",
+                             "chat_join_request"):
             if _update_type not in allowed_updates:
                 allowed_updates.append(_update_type)
     polling = asyncio.create_task(dp.start_polling(
