@@ -1,0 +1,27 @@
+{
+  "config": {
+    "chat_size": 7,
+    "injected_faults": [
+      "concurrent duplicate Telegram update delivery",
+      "post-send persistence failure (RuntimeError) after text send",
+      "post-send persistence failure (LLMError) after text send"
+    ],
+    "mode": "deterministic",
+    "provider_failure": "not needed (normal model boundary)",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Одновременный дубль update даёт один ответ; сбой после фактической отправки не добавляет второе аварийное сообщение",
+  "run_id": "vtsim-20261216T030028Z-lp-combined-tg-delivery-dedup-62082b",
+  "scenario": "lp-combined-tg-delivery-dedup",
+  "seed": 9,
+  "started_at": "2026-12-16T03:00:28.651+00:00",
+  "version": {
+    "code_candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "dirty": false,
+    "note": "product code/tests identical to code candidate 1e22471b; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01",
+    "worktree_head": "07235661b729fe23d00f59b62b5f6c1907ed57d8"
+  }
+}

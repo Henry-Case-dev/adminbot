@@ -1,0 +1,10 @@
+{
+  "checks": 9,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:00:10.272+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T030007Z-lp-combined-tg-shop-telegram-late-result-667a06",
+  "scenario": "lp-combined-tg-shop-telegram-late-result",
+  "verdict": "PASS"
+}

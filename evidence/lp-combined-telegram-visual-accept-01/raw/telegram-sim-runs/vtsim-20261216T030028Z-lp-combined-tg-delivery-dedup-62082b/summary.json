@@ -1,0 +1,10 @@
+{
+  "checks": 10,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:00:28.965+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T030028Z-lp-combined-tg-delivery-dedup-62082b",
+  "scenario": "lp-combined-tg-delivery-dedup",
+  "verdict": "PASS"
+}

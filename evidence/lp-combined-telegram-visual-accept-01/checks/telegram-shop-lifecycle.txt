@@ -1,0 +1,4 @@
+Telegram virtual simulator checks — SHOP-CHECKOUT-UX-LIFECYCLE-01
+candidate=d04d56a435767df12dfc498ef97bf93f7f748251 tree=b199fae45ac18f1dfc5a1cadf2341784647e5932
+total=269 passed=268 failed=1
+FAIL telegram-vote-active.active_vote_deadline_uses_closes_at: {'row': '⏳ Мои активные услуги • Модерация — запрет медиа — Лёха — Идёт голосование · до 22.12 14:00 · осталось 7 дн · чат: Тестовая', 'expected_closes_at_local': '15.12 15:00', 'expected_left': '1 ч', 'uses_closes_at_local': False, 'shows_quote_ttl_22_12_14_00': True}

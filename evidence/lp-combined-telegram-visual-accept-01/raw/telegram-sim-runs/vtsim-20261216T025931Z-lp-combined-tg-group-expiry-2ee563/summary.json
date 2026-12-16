@@ -1,0 +1,10 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T02:59:31.243+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T025931Z-lp-combined-tg-group-expiry-2ee563",
+  "scenario": "lp-combined-tg-group-expiry",
+  "verdict": "PASS"
+}

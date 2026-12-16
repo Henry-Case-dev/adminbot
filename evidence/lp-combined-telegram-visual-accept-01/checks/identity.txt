@@ -1,0 +1,15 @@
+task=LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01
+worktree=/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01
+branch=evidence/lp-combined-telegram-visual-accept-01
+head=07235661b729fe23d00f59b62b5f6c1907ed57d8
+head_tree=05568152516b72e3f5167f18d00eeef00a2bc84a
+base_evidence_head=07235661b729fe23d00f59b62b5f6c1907ed57d8
+base_evidence_head_tree=05568152516b72e3f5167f18d00eeef00a2bc84a
+product_candidate=d04d56a435767df12dfc498ef97bf93f7f748251
+product_candidate_tree=b199fae45ac18f1dfc5a1cadf2341784647e5932
+app_version=2.58.352
+schema=global user_version 65 / shop 56
+prompt_factory_fingerprint=1ade908a92cc
+product_diff_candidate_vs_head=EMPTY
+git_status:
+?? evidence/lp-combined-telegram-visual-accept-01/

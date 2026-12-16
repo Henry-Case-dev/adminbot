@@ -1,0 +1,10 @@
+{
+  "checks": 5,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T02:59:24.479+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T025924Z-lp-combined-tg-group-unrelated-writer-8f281b",
+  "scenario": "lp-combined-tg-group-unrelated-writer",
+  "verdict": "PASS"
+}

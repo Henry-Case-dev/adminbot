@@ -1,0 +1,22 @@
+{
+  "task": "LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01",
+  "product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "app_version": "2.58.352",
+  "schema": "global user_version65 / shop56",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-telegram-visual-accept-01",
+  "base_evidence_head": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+  "base_evidence_head_tree": "05568152516b72e3f5167f18d00eeef00a2bc84a",
+  "current_head": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+  "current_head_tree": "05568152516b72e3f5167f18d00eeef00a2bc84a",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01",
+  "product_diff_candidate_vs_head": "empty (only evidence/ added)",
+  "product_diff_paths": [],
+  "git_status": [
+    "?? evidence/lp-combined-telegram-visual-accept-01/"
+  ],
+  "surface": "local isolated real-candidate Telegram populated simulator + existing read-only virtual_sim_viewer; real Dispatcher/handlers/services/SQLite; external Telegram/Stars/model/LLM boundaries simulated; NOT official Telegram / NOT production",
+  "scope": "registered visual_scope #2: Telegram (populated simulator/viewer): combined shop UX/active services, prompt inheritance/checkup, neutral fallback, dream/diagnostic statuses",
+  "note": "evidence-only package; product/test/version/workflow/production/AGENTS untouched; no final approval"
+}

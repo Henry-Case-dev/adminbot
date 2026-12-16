@@ -1,0 +1,20 @@
+LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01 — Telegram populated simulator/viewer rendered acceptance
+product candidate=d04d56a435767df12dfc498ef97bf93f7f748251 tree=b199fae45ac18f1dfc5a1cadf2341784647e5932
+version=2.58.352 schema=v65/shop56 factory_set=1ade908a92cc
+local isolated real-candidate Dispatcher/handlers/services/SQLite + existing virtual_telegram_sim + read-only virtual_sim_viewer; external Telegram/Stars/model boundaries simulated; NOT official Telegram / NOT production
+
+combined populated group (8 runs): checks=230 passed=230 failed=0
+shop lifecycle + image pack + vote active + late result (8 runs): checks=269 passed=268 failed=1
+checkup/prompt-inheritance Telegram message (1 run): checks=36 passed=36 failed=0
+neutral fallback + delivery dedup (2 runs): checks=44 passed=44 failed=0
+Playwright viewer (19 runs, 1280x900 + 360x1024): checks=562 passed=562 failed=0 page_errors=0 console_errors=0
+Independent MCP Browser Use viewer own Chromium (19 runs, 1440x900 + 390x844): checks=600 passed=600 failed=0 page_errors=0 console_errors=0
+TOTAL checks=1741 passed=1740 failed=1; runs=19 rendered_html=19 png=113
+
+FINDING T-01 (Medium, NOT fixed): Telegram private «Мои активные услуги» (sp:active) for an open media_restrict vote shows
+"Идёт голосование · до 22.12 14:00 · осталось 7 дн" (order quote TTL) instead of vote closes_at
+"до 15.12 15:00 · осталось 1 ч" (Yekaterinburg local); main shop home and Web contract use real closes_at.
+Evidence: json/telegram_shop_lifecycle.json captured_views["telegram-vote-active"]; checks/telegram-shop-lifecycle.txt; raw run vtsim-20261216T030004Z-lp-combined-tg-shop-telegram-vote-active-31d279; png *vote-active*.
+
+O-01 (web workspace-tabs 320px) is outside Telegram scope per task prompt; unchanged and not re-tested here.
+No final approval; workflow task not marked; product/test/version/workflow/production/AGENTS untouched.

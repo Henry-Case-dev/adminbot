@@ -1,0 +1,4 @@
+Playwright viewer checks — LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01
+candidate=d04d56a435767df12dfc498ef97bf93f7f748251 tree=b199fae45ac18f1dfc5a1cadf2341784647e5932
+runs=19 total=562 passed=562 failed=0 page_errors=0 console_errors=0
+ALL_CHECKS_PASS

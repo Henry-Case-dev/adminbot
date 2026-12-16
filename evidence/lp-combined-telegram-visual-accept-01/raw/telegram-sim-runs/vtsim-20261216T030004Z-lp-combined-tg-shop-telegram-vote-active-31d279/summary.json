@@ -1,0 +1,12 @@
+{
+  "checks": 15,
+  "errors": [],
+  "failed_checks": [
+    "telegram-vote-active.active_vote_deadline_uses_closes_at"
+  ],
+  "finished_at": "2026-12-16T03:00:04.469+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T030004Z-lp-combined-tg-shop-telegram-vote-active-31d279",
+  "scenario": "lp-combined-tg-shop-telegram-vote-active",
+  "verdict": "FAIL"
+}

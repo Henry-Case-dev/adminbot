@@ -1,0 +1,9 @@
+HEAD refs:
+07235661b729fe23d00f59b62b5f6c1907ed57d8 05568152516b72e3f5167f18d00eeef00a2bc84a evidence(acceptance): record independent final review NEEDS_FIXES (Telegram scope/proof access gaps)
+d04d56a435767df12dfc498ef97bf93f7f748251 b199fae45ac18f1dfc5a1cadf2341784647e5932 fix(prompts): bind save idempotency to payload and page nonce
+---
+product diff d04d56a4..HEAD (excluding evidence):
+(empty)
+---
+status:
+?? evidence/lp-combined-telegram-visual-accept-01/

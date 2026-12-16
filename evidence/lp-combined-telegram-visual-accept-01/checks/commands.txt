@@ -1,0 +1,20 @@
+# Reproduction (isolated local stands; exact product candidate d04d56a4)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01
+# Python: /home/node/.venvs/adminbot/bin/python
+# All scripts write only under evidence/lp-combined-telegram-visual-accept-01/** and /tmp/opencode.
+
+export ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1
+PY=/home/node/.venvs/adminbot/bin/python
+EV=evidence/lp-combined-telegram-visual-accept-01
+
+$PY $EV/scripts/telegram_combined_simulator.py
+$PY $EV/scripts/telegram_shop_lifecycle.py
+$PY $EV/scripts/checkup_telegram_simulator.py
+$PY $EV/scripts/fallback_telegram_simulator.py
+$PY $EV/scripts/render_viewer.py
+$PY $EV/scripts/playwright_viewer_checks.py
+# Independent MCP Browser Use own Chromium (in browser_exec):
+# exec(compile(open('evidence/lp-combined-telegram-visual-accept-01/scripts/browseruse_viewer_checks.py').read(),
+#              'browseruse_viewer_checks.py', 'exec'), globals())
+
+cd $EV && sha256sum -c SHA256SUMS

@@ -1,0 +1,359 @@
+{
+  "run_id": "vtsim-20261216T030022Z-lp-combined-tg-neutral-fallback-952ce2",
+  "verdict": "PASS",
+  "summary": {
+    "run_id": "vtsim-20261216T030022Z-lp-combined-tg-neutral-fallback-952ce2",
+    "scenario": "lp-combined-tg-neutral-fallback",
+    "verdict": "PASS",
+    "checks": 34,
+    "failed_checks": [],
+    "errors": [],
+    "finished_at": "2026-12-16T03:00:28.638+00:00",
+    "notes": ""
+  },
+  "checks": [
+    {
+      "name": "Голосование открыто до сбоя",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: ровно один ответ на сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Оля: ответ адресован её текущему сообщению",
+      "expected": 5101,
+      "actual": 5101,
+      "ok": true
+    },
+    {
+      "name": "Оля: нейтральная фраза CHAT_LLM_DOWN_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: не агрессивная CHAT_ERROR_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: текст ответа",
+      "expected": "нейтральная in-character фраза",
+      "actual": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "ok": true
+    },
+    {
+      "name": "Оля: ответ без клавиатуры",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: правильный чат-получатель",
+      "expected": -1005778012842,
+      "actual": -1005778012842,
+      "ok": true
+    },
+    {
+      "name": "Лиля: ровно один ответ на сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Лиля: ответ адресован её текущему сообщению",
+      "expected": 5102,
+      "actual": 5102,
+      "ok": true
+    },
+    {
+      "name": "Лиля: нейтральная фраза CHAT_LLM_DOWN_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: не агрессивная CHAT_ERROR_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: текст ответа",
+      "expected": "нейтральная in-character фраза",
+      "actual": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "ok": true
+    },
+    {
+      "name": "Лиля: ответ без клавиатуры",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: правильный чат-получатель",
+      "expected": -1005778012842,
+      "actual": -1005778012842,
+      "ok": true
+    },
+    {
+      "name": "Повторная доставка того же update не добавила ответ",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "Повторная доставка не добавила fallback-событие",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "Голосование не изменилось во время сбоя",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Writer не отмечен успешным на аварийных ходах",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Генеративная доставка не отмечена успешной",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Аварийные фразы не записаны как ответ модели",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: два события",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: оба success",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: tg_message_id фактических сообщений",
+      "expected": [
+        1003,
+        1004
+      ],
+      "actual": [
+        1003,
+        1004
+      ],
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: digest/длина/reason/trace",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: нет raw-текста",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: trace не пустой и различается",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ровно один обычный ответ",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ответ относится к текущему сообщению",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: обычный ответ Writer, не аварийная фраза",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: Writer вызван для нового хода",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: Writer-запрос содержит текущий вопрос",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ответ Writer в ledger",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Голосование остаётся открытым после восстановления",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "text": "Бесплатно. Одобрено, если «За» больше «Против».",
+      "reply_to_message_id": null,
+      "has_reply_markup": true
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1003,
+      "text": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "reply_to_message_id": 5101,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "text": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "reply_to_message_id": 5102,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "text": "Да, снова на связи, всё в порядке.",
+      "reply_to_message_id": null,
+      "has_reply_markup": false
+    }
+  ],
+  "fallback_message_ids": [
+    1003,
+    1004
+  ],
+  "fallback_messages": [
+    "я сейчас не в ресурсе, подожди немного и попробуй снова",
+    "я сейчас не в ресурсе, подожди немного и попробуй снова"
+  ],
+  "recovered_message": "Да, снова на связи, всё в порядке.",
+  "copy_audit": [
+    {
+      "text": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "chars": 55,
+      "in_neutral_pool": true,
+      "in_aggressive_pool": false,
+      "has_url": false,
+      "looks_like_internal_id": false,
+      "has_technical_jargon": false,
+      "single_paragraph": true
+    },
+    {
+      "text": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+      "chars": 55,
+      "in_neutral_pool": true,
+      "in_aggressive_pool": false,
+      "has_url": false,
+      "looks_like_internal_id": false,
+      "has_technical_jargon": false,
+      "single_paragraph": true
+    }
+  ],
+  "fallback_events": [
+    {
+      "raw": {
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": -1005778012842,
+        "trace_id": "44a397fa7ddd4ee3b4023e04fe96cf7e",
+        "usage_json": {
+          "fallback_kind": "llm_error",
+          "tg_message_id": 1003,
+          "phrase_digest": "b010025980370a65",
+          "phrase_chars": 55
+        }
+      },
+      "built": {
+        "schema_version": "2",
+        "ts": 1797390028,
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": "-1005778012842",
+        "trace_id": "44a397fa7ddd4ee3b4023e04fe96cf7e",
+        "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1003, \"phrase_digest\": \"b010025980370a65\", \"phrase_chars\": 55}"
+      },
+      "phrase_digest_expected": "b010025980370a65",
+      "phrase_chars_expected": 55,
+      "raw_text_absent": true
+    },
+    {
+      "raw": {
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": -1005778012842,
+        "trace_id": "8f1769856618425e8702c907128c46b3",
+        "usage_json": {
+          "fallback_kind": "llm_error",
+          "tg_message_id": 1004,
+          "phrase_digest": "b010025980370a65",
+          "phrase_chars": 55
+        }
+      },
+      "built": {
+        "schema_version": "2",
+        "ts": 1797390028,
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": "-1005778012842",
+        "trace_id": "8f1769856618425e8702c907128c46b3",
+        "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1004, \"phrase_digest\": \"b010025980370a65\", \"phrase_chars\": 55}"
+      },
+      "phrase_digest_expected": "b010025980370a65",
+      "phrase_chars_expected": 55,
+      "raw_text_absent": true
+    }
+  ],
+  "model_calls": {
+    "l1_calls": 3,
+    "writer_calls": 3,
+    "background_calls": 1
+  },
+  "ignored_or_irrelevant_event_count": 38
+}

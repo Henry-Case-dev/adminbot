@@ -1,0 +1,21 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "release_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "owner plain description in populated group continues the open personality checkout exactly once; content confirm; tariff/preview with real 500 and «Для вас бесплатно · 0 ⭐»; owner-free order result",
+  "run_id": "vtsim-20261216T025914Z-lp-combined-tg-group-personality-owner-6f3971",
+  "scenario": "lp-combined-tg-group-personality-owner",
+  "seed": 350,
+  "started_at": "2026-12-16T02:59:14.990+00:00",
+  "version": {
+    "commit": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01"
+  }
+}

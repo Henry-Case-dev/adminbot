@@ -1,0 +1,10 @@
+{
+  "checks": 4,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T02:59:28.268+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T025927Z-lp-combined-tg-group-cancel-c0a098",
+  "scenario": "lp-combined-tg-group-cancel",
+  "verdict": "PASS"
+}

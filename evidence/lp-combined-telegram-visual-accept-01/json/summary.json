@@ -1,0 +1,97 @@
+{
+  "task": "LP-COMBINED-TELEGRAM-VISUAL-ACCEPT-01",
+  "product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "version": "2.58.352",
+  "schema": "global user_version65 / shop56",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-telegram-visual-accept-01",
+  "base_evidence_head": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+  "not_official_client": true,
+  "production_touched": false,
+  "workflow_marked": false,
+  "scope": "registered visual_scope #2 — Telegram populated simulator/viewer combined states",
+  "suites": {
+    "combined_populated_group_sim": {
+      "checks": 230,
+      "passed": 230,
+      "failed": 0,
+      "runs": 8
+    },
+    "shop_lifecycle_and_new_scenarios_sim": {
+      "checks": 269,
+      "passed": 268,
+      "failed": 1,
+      "runs": 8,
+      "failed_checks": [
+        "telegram-vote-active.active_vote_deadline_uses_closes_at"
+      ]
+    },
+    "checkup_prompt_inheritance_sim": {
+      "checks": 36,
+      "passed": 36,
+      "failed": 0,
+      "runs": 1
+    },
+    "fallback_and_delivery_dedup_sim": {
+      "checks": 44,
+      "passed": 44,
+      "failed": 0,
+      "runs": 2
+    },
+    "playwright_viewer_rendered": {
+      "checks": 562,
+      "passed": 562,
+      "failed": 0,
+      "runs": 19,
+      "viewports": [
+        "1280x900",
+        "360x1024"
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    },
+    "browseruse_viewer_rendered": {
+      "checks": 600,
+      "passed": 600,
+      "failed": 0,
+      "runs": 19,
+      "viewports": [
+        "1440x900",
+        "390x844"
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    }
+  },
+  "totals": {
+    "checks": 1741,
+    "passed": 1740,
+    "failed": 1,
+    "runs": 19,
+    "rendered_html": 19,
+    "png": 113
+  },
+  "findings": [
+    {
+      "id": "T-01",
+      "severity": "Medium",
+      "area": "Telegram private active services vs open vote closes_at",
+      "status": "open (reported, not fixed)",
+      "summary": "В «Мои активные услуги» (sp:active) для открытого голосования показывается срок quote/роли (7 дн), а не фактический closes_at (1 ч); главный экран магазина и Web показывают closes_at."
+    }
+  ],
+  "residuals": [
+    {
+      "id": "O-01",
+      "scope": "web workspace-tabs",
+      "status": "outside Telegram scope; unchanged per task prompt; not re-tested here"
+    }
+  ],
+  "gaps": [
+    "local isolated simulation only; NOT official Telegram client; Telegram Web/desktop rendering, real Telegram/Stars and production not tested",
+    "deterministic model provider and source/log boundaries, not live LLM",
+    "checkup rich Markdown delivery simulated as documented plain fallback because local virtual transport has no sendRichMessage markdown capture",
+    "official Telegram touch target sizes are client-owned; local viewer keyboard min height 32.3px / font 13px measured, not client guarantee"
+  ]
+}
