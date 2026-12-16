@@ -11,9 +11,17 @@
 - Reconciliation: при старте (существующий tick) и после включения настройки в веб-админке; при выключении не запускает восстановление поверх принятого администратором состояния. Для ранее применённого бесконечного/конечного бана при отсутствии цели выполняется одна попытка через обычный runner на ревизию директивы (без повторного спама), возврат участника восстанавливает ограничение.
 - Схема БД, промпты, Personality Core, авторские реплики Law 14 не менялись; версия `2.58.360`.
 
+## Исправления после независимого ревью (f02c90f25)
+
+- OFF-приоритет теперь соблюдается и в `reconcile_deferred_obligations`: для присутствующей цели уже применённое обязательство при несоответствии live-состоянию принимается и штатно закрывается (`external_admin_change`) без восстановления, в том числе при глобальной сверке с чатовым override OFF; никогда не применённое отложенное обязательство при возврате цели по-прежнему исполняется.
+- Ранее созданные legacy-обязательства (`moderation_indefinite`/`moderation_renewal`) с отсутствующей целью-баном при включённом приоритете мигрируют в канонический guard и восстанавливаются через существующий runner; набор applied-guard причин дополнен `legacy_join_guard`/`periodic_occurrence_guard`.
+- OFF-ветка live-события сверяет фактическое состояние Telegram: устаревшее/переставленное событие при живом соответствии обязательству не отменяет его; при недоступности чтения состояния обязательство сохраняется.
+- `authority_priority_reset` обрабатывается до reset-ветки цен и отклоняет совмещённые `mode=inherit`/`reset=true`, исключая случайное удаление цен модерации.
+- Тесты дополнены проверками OFF+reconciliation/startup, OFF+global reconcile с chat override, stale live event, legacy absent ban migration/restore и reset ambiguity. Отрисованный отчёт привязан к коду кандидата `f02c90f254bdc6f428f617db33fbf4217c6ff3a9`.
+
 ## Проверки
 
-- Python focused suite: **296 passed**  
+- Python focused suite: **301 passed**
   `tests/test_moderation_authority_priority_01.py`, `test_p0_moderation_reentry_join_01.py`, `test_systemic_moderation_membership_01.py`, `test_moderation_admin_rights_01.py`, `test_moderation_342_regressions.py`, `test_moderation_pricing_arch_01.py`, `test_shop_web.py`, `test_shop_admin_inheritance_reset.py`, `test_p0_moderation_durable_hotfix_01.py`, `test_shop_universal_scope_01.py`.
 - JS: `node --check web/app.js`; `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
 - Отрисованная веб-админка: `evidence/moderation-authority-priority-01/visual_verify.py` — реальные `web/index.html`/`web/app.js`, 5 вьюпортов (desktop 1440, narrow 1024, mobile 390, mobile 320, landscape 844), сценарии: chat inherited ON → toggle OFF → save (минимальное тело) → reopen OFF → reset → reopen inherited ON → global OFF → reopen global OFF → chat inherits global OFF → disabled state для неуполномоченного администратора; **0 failures**, 0 ошибок консоли; скриншоты в `shots/`, отчёт `visual_report.json`.
