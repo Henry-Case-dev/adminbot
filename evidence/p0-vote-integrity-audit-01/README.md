@@ -7,7 +7,7 @@ Worktree: `/scratch/worktrees/b09e23f3a1543f6e/P0-VOTE-INTEGRITY-AUDIT-01`
 Scope: read-only production state audit of active natural-deadline vote
 `235506abaff844579b648dc51417decb` (order `ad403a76eb6b7b47a2e2425df4504098`,
 chat `-1002661910336`, target `479167456`, deadline
-`2026-12-16T06:07:17Z`), universal vote-finalization reconciliation fix,
+`2026-12-16T06:07:17Z`), fail-closed vote-finalization reconciliation after Reviewer correction,
 durable ballot spool ordering/fsync/ack audit, and experience archive-cap
 behavior with `flags.budgets_enabled=false`.
 

@@ -4,17 +4,14 @@
     "aiogram": "3.34.0",
     "pytest": "9.2.0"
   },
+  "correction": "independent Reviewer counterexamples: lost revote masked by lost ballot and legacy quorum>0; reconciliation replaced by adversarial feasible-set fail-closed",
   "results": [
-    {"command": "python -m py_compile services/shop_votes.py services/shop_vote_lifecycle.py services/telegram_update_gate.py services/mca_experience_jobs.py handlers/shop_votes.py bot.py", "status": "PASS"},
-    {"command": "python -m compileall -q bot.py handlers services config tests/test_p0_vote_integrity_audit_01.py tests/test_p0_experience_archive_cap_off.py", "status": "PASS"},
-    {"command": "pytest -q tests/test_p0_vote_integrity_audit_01.py", "status": "PASS", "tests": 19},
+    {"command": "python -m py_compile services/shop_vote_lifecycle.py tests/test_p0_vote_integrity_audit_01.py tests/test_shop_vote_lifecycle_adaptive.py", "status": "PASS"},
+    {"command": "pytest -q tests/test_p0_vote_integrity_audit_01.py", "status": "PASS", "tests": 24},
+    {"command": "pytest -q tests/test_p0_vote_integrity_audit_01.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_vote_lifecycle.py tests/test_shop_votes_handlers.py tests/test_shop_single_rule_votes.py", "status": "PASS", "tests": 136},
+    {"command": "pytest -q tests/test_p0ab_durable_moderation_recovery.py tests/test_p0ab_reconcile_performance.py tests/test_shop_vote_store.py tests/test_shop_vote_write_contention.py tests/test_shop_vote_effects.py tests/test_shop_vote_pin_gate.py tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py", "status": "PASS", "tests": 95},
     {"command": "pytest -q tests/test_p0_experience_archive_cap_off.py", "status": "PASS", "tests": 2},
-    {"command": "pytest -q tests/test_p0e_experience_vision_01.py tests/test_exp_e_trunc_lag_amendment.py tests/test_p0_vote_integrity_audit_01.py tests/test_p0_experience_archive_cap_off.py", "status": "PASS_ON_SELECTED", "tests": 57, "note": "combined with test_lesson_strategy_contract.py: 55 passed, 1 inherited failure max migration 48 vs base 64"},
-    {"command": "pytest -q tests/test_lesson_strategy_contract.py", "status": "INHERITED_FAILURE", "failed": 1, "detail": "test_schema_v46_additive_idempotent_and_after_v45 expects max migration 48; base repo has 64; untouched files"},
-    {"command": "pytest -q tests/test_p0ab_durable_moderation_recovery.py tests/test_p0ab_reconcile_performance.py tests/test_shop_vote_store.py tests/test_shop_vote_write_contention.py tests/test_shop_votes_handlers.py", "status": "PASS", "tests": 60},
-    {"command": "pytest -q tests/test_shop_vote_lifecycle.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_single_rule_votes.py tests/test_shop_vote_effects.py tests/test_shop_vote_pin_gate.py tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py tests/test_shop_vote_periodic_obligation.py tests/test_shop_vote_composition_corrective.py tests/test_shop_vote_availability_corrective.py tests/test_shop_vote_timers_contract.py", "status": "PASS", "tests": 210},
-    {"command": "pytest -q tests/test_virtual_telegram_sim_vote.py tests/test_vote_simulation_acceptance.py tests/test_shop_vote_identity_integration.py tests/test_shop_moderation_intake.py tests/test_moderation_342_regressions.py tests/test_moderation_admin_rights_01.py", "status": "PASS", "tests": 173},
-    {"command": "pytest -q tests/test_shop_vote_policy.py", "status": "PASS", "tests": 30},
-    {"command": "pytest -q tests/test_bot_main_flow.py tests/test_summary_inc01_shutdown.py tests/test_summary_inc01_exit.py", "status": "PASS_WITH_INHERITED_FAILURE", "passed": 22, "failed": 1, "detail": "test_aiogram_polling_stopped_gracefully_no_orphan_task fails decoding fake getMe with aiogram 3.34 required User fields; unrelated to diff"}
+    {"command": "git diff --check", "status": "PASS"},
+    {"command": "inherited base failures (not from this fix)", "status": "KNOWN", "detail": "tests/test_lesson_strategy_contract.py migration head 48 vs 64; tests/test_summary_inc01_exit.py aiogram 3.34 fake getMe missing fields"}
   ]
 }
