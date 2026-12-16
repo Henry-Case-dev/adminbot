@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": null,
+  "request_id": null,
+  "result": null,
+  "error": {
+    "code": "network_unavailable",
+    "message": "the gateway is not reachable at its local endpoint",
+    "retryable": true,
+    "details": {
+      "reason": "runner_unreachable"
+    }
+  },
+  "duration_ms": 0,
+  "gateway_pid": 844749,
+  "produced_at": "2026-12-16T04:43:08.225888+00:00"
+}

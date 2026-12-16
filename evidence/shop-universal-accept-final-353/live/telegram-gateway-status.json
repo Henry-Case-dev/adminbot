@@ -1,0 +1,21 @@
+{
+  "checked_at_utc": "2026-12-16T04:43:08.225888+00:00",
+  "command": "python3 -m tools.telegram_e2e.gateway_cli --mode local status",
+  "exit_code": 5,
+  "ok": false,
+  "error": {
+    "code": "network_unavailable",
+    "message": "the gateway is not reachable at its local endpoint",
+    "retryable": true,
+    "details": {"reason": "runner_unreachable"}
+  },
+  "raw": "live/telegram-gateway-status.txt",
+  "checklist": [
+    "No live Telegram action was attempted (no message, vote, button or media in «Тестовая»).",
+    "No real Stars spent or requested.",
+    "No production worktree/service/DB/env modified.",
+    "Gateway was checked once as requested; retry after 22 min/cooldown only if external runner becomes reachable.",
+    "Live acceptance of official Telegram client, real Stars and provider calls remains an honest external gap."
+  ],
+  "status": "UNAVAILABLE_PLATFORM_BLOCKER"
+}

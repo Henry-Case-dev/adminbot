@@ -1,0 +1,45 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-FINAL-353",
+  "result_kind": "independent non-author exact-candidate functional verification and evidence reuse",
+  "candidate": {
+    "commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926",
+    "version": "2.58.353",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "prompt_blocks": 122,
+    "prompt_audit": {"files": 402, "candidates": 96, "closed": 94, "allowlist": 2, "outside": 0}
+  },
+  "checks": {
+    "combined_seams": {"total": 93, "passed": 93, "failed": 0, "raw": "checks/combined-seams.json"},
+    "deterministic_acceptance": {"total": 150, "passed": 150, "failed": 0, "raw": "checks/deterministic-acceptance.json"},
+    "f01_http_probe": {"total": 17, "passed": 17, "failed": 0, "raw": "checks/f01-http-probe.json"},
+    "pytest_vote_integrity_24": {"passed": 24, "failed": 0, "raw": "checks/vote-integrity-24.log"},
+    "pytest_memory_cap_2": {"passed": 2, "failed": 0, "raw": "checks/memory-cap-2.log"},
+    "pytest_t01_focused_4": {"passed": 4, "failed": 0, "raw": "checks/t01-focused.log"},
+    "pytest_p0d_direct_law14_focused": {"passed": 316, "failed": 0, "raw": "checks/p0d-focused.log"},
+    "pytest_law14_specific_focused": {"passed": 10, "failed": 0, "deselected": 235, "raw": "checks/law14-focused.log", "failed_attempt": "checks/law14-focused-attempt1-nodeid-error.log"},
+    "pytest_f01_prompt_suite": {"passed": 190, "failed": 0, "raw": "checks/f01-prompt.log"},
+    "pytest_f01_focused_4": {"passed": 4, "failed": 0, "raw": "checks/f01-focused-4.log"},
+    "pytest_vote_broad": {"passed": 304, "failed": 0, "raw": "checks/vote-broad.log"},
+    "pytest_prompt_audit": {"passed": 12, "failed": 0, "raw": "checks/prompt-audit.log"},
+    "pytest_schema_integration": {"passed": 2, "failed": 0, "raw": "checks/schema-integration.log"},
+    "js_targeted": {"status": "ALL_OK", "raw": "checks/js-targeted.log"},
+    "compileall_diff": {"compileall_exit": 0, "diff_check_exit": 0, "raw": "checks/compile-node-diff.log"},
+    "version_import_smoke": {"status": "OK", "raw": "checks/version-import-smoke.txt"},
+    "prompt_audit_counts": {"raw": "checks/prompt-audit-counts.txt"},
+    "product_diff_vs_base_905eb": {"raw": "checks/product-diff-vs-base-905eb.txt"},
+    "live_telegram": {"status": "UNAVAILABLE_PLATFORM_BLOCKER", "raw": "live/telegram-gateway-status.json"}
+  },
+  "real_model": {
+    "executed_here": 0,
+    "reused": "see reuse/prior-evidence-equivalence.md",
+    "prior_combined": {"candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab", "cases": "8/8", "checks": "71/71"},
+    "prior_f01_recheck": {"candidate": "d04d56a435767df12dfc498ef97bf93f7f748251", "cases": "2/2", "checks": "10/10", "f01": "6/6", "checkup": "4/4"}
+  },
+  "material_defects": [],
+  "workflow_modified": false,
+  "production_modified": false
+}

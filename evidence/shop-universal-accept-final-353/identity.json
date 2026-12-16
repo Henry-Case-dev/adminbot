@@ -1,0 +1,65 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-FINAL-353",
+  "kind": "independent non-author exact-candidate final functional verification",
+  "date_utc": "2026-12-16",
+  "worktree_branch": "evidence/shop-universal-accept-final-353",
+  "worktree_path": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353",
+  "evidence_base_commit": "4588a4de65f1499cff5cfd12436f64eacac13ae8",
+  "product_candidate": {
+    "commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926",
+    "version": "2.58.353",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "prompt_blocks": 122,
+    "prompt_audit_files": 402,
+    "prompt_audit_candidates": 96,
+    "prompt_audit_closed": 94,
+    "prompt_audit_allowlist": 2,
+    "prompt_audit_outside": 0,
+    "product_paths_diff_vs_candidate": []
+  },
+  "product_candidate_diff_note": "git diff --name-only 7eecf71820609f7858388f5bc44c37f8c6405b0c..HEAD -- . ':!evidence' is empty; this evidence commit adds only evidence/shop-universal-accept-final-353/**",
+  "base_reference": {
+    "commit": "905eb294deb0429d3cd2e006e5295bd330484021",
+    "tree": "5b58214a23afcc859b9aff5f50c1f8960d8a4674",
+    "version": "2.58.352",
+    "note": "combined T01/F01/P0D/Law14 base; candidate 7eecf718 adds only vote integrity, memory archive cap OFF when budgets disabled, version/docs/tests/evidence"
+  },
+  "product_diff_vs_base_905eb": {
+    "behavioral_product_files": [
+      "bot.py",
+      "handlers/shop_votes.py",
+      "services/shop_votes.py",
+      "services/shop_vote_lifecycle.py",
+      "services/telegram_update_gate.py",
+      "services/mca_experience_jobs.py"
+    ],
+    "version_docs_test_evidence_files": [
+      "CHANGELOG.md",
+      "README.md",
+      "config/settings.py",
+      "docs/prompt-versioning-contract.md",
+      "plans/docs/param-registry-round1025.meta.md",
+      "evidence/lp-combined-integration-01/*",
+      "evidence/lp-combined-release-01/*",
+      "tests/test_evol018_prompt_audit.py",
+      "tests/test_p0_experience_archive_cap_off.py",
+      "tests/test_p0_vote_integrity_audit_01.py",
+      "tests/test_shop_vote_lifecycle_adaptive.py"
+    ],
+    "web_visual_files_changed": [],
+    "direct_chat_or_prompt_registry_changed": false,
+    "raw": "checks/product-diff-vs-base-905eb.txt",
+    "classification": "only vote integrity fail-closed/native options/spool/gate + memory archive cap OFF when budgets OFF + version/docs/tests/evidence; no L1/Writer/prompt semantic changes, no visual markup/CSS/JS changes"
+  },
+  "checks_summary_file": "checks/summary.json",
+  "material_defects": [],
+  "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli --mode local status exit 5 network_unavailable/runner_unreachable)",
+  "real_model_calls_this_task": 0,
+  "no_production_writes": true,
+  "no_real_stars": true,
+  "no_deploy_or_version_or_workflow_or_agents_edits": true
+}

@@ -1,0 +1,18 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+ERROR: not found: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353/tests/test_direct_chat.py::TestSmartModule::test_error_fallback_preserves_author_pool_and_random_choice
+(no match in any of [<Module test_direct_chat.py>])
+
+ERROR: not found: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353/tests/test_direct_chat.py::TestSmartModule::test_identical_error_phrase_is_not_suppressed
+(no match in any of [<Module test_direct_chat.py>])
+
+ERROR: not found: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353/tests/test_direct_chat.py::TestSmartModule::test_llm_error_uses_error_pool
+(no match in any of [<Module test_direct_chat.py>])
+
+ERROR: not found: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353/tests/test_direct_chat.py::TestSmartModule::test_unexpected_error_uses_error_pool
+(no match in any of [<Module test_direct_chat.py>])
+
+
+1 warning in 1.20s

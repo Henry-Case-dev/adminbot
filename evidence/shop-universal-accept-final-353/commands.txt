@@ -1,0 +1,146 @@
+# SHOP-UNIVERSAL-ACCEPT-FINAL-353 — actual commands and results
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-FINAL-353
+# Branch: evidence/shop-universal-accept-final-353
+# Evidence base HEAD: 4588a4de65f1499cff5cfd12436f64eacac13ae8
+# Product candidate: 7eecf71820609f7858388f5bc44c37f8c6405b0c
+# Candidate tree: 76e70e9901625b02a0bcf4b5dc9935a7403e8926
+# Python: /scratch/venvs/adminbot-sp/bin/python 3.12.16; Node v22.24.0
+
+# 0. Copy/adapt scripts from prior F-01 recheck package into this evidence dir.
+#    Task labels, candidate commit/tree/version updated; deterministic oracle unchanged.
+
+# 1. Combined deterministic harnesses on exact candidate
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-final-353/scripts/run_combined_seams.py \
+  --commit 7eecf71820609f7858388f5bc44c37f8c6405b0c \
+  --base-commit 7eecf71820609f7858388f5bc44c37f8c6405b0c \
+  --tree 76e70e9901625b02a0bcf4b5dc9935a7403e8926 \
+  --output evidence/shop-universal-accept-final-353/checks/combined-seams.json
+# -> 93/93 PASS (checks/combined-seams.log)
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-final-353/scripts/run_deterministic_acceptance.py \
+  --commit 7eecf71820609f7858388f5bc44c37f8c6405b0c \
+  --base-commit 7eecf71820609f7858388f5bc44c37f8c6405b0c \
+  --tree 76e70e9901625b02a0bcf4b5dc9935a7403e8926 \
+  --output evidence/shop-universal-accept-final-353/checks/deterministic-acceptance.json
+# -> 150/150 PASS (checks/deterministic-acceptance.log)
+
+# 2. Independent F-01 HTTP/API reload-conflict probe
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-final-353/scripts/run_f01_http_probe.py \
+  evidence/shop-universal-accept-final-353/checks/f01-http-probe.json
+# -> 17/17 PASS (checks/f01-http-probe.log)
+
+# 3. Targeted pytest slices on exact candidate
+PY=/scratch/venvs/adminbot-sp/bin/python
+$PY -m pytest -q --disable-warnings tests/test_p0_vote_integrity_audit_01.py
+# -> 24 passed (checks/vote-integrity-24.log; collected names vote-integrity-tests.txt)
+
+$PY -m pytest -q --disable-warnings tests/test_p0_experience_archive_cap_off.py
+# -> 2 passed (checks/memory-cap-2.log)
+
+$PY -m pytest -q --disable-warnings tests/test_shop_vote_active_deadline_t01_fix_01.py
+# -> 4 passed (checks/t01-focused.log)
+
+$PY -m pytest -q --disable-warnings \
+  tests/test_p0d_reply_duplication_quality.py tests/test_direct_chat.py \
+  tests/test_direct_chat_prompts.py tests/test_direct_chat_speech_01.py \
+  tests/test_smartmodule_phrases.py tests/test_rlr_no_second_author.py
+# -> 316 passed (checks/p0d-focused.log)
+
+# First Law14 selector attempt used wrong class node-id -> pytest exit 4 (preserved)
+$PY -m pytest -q --disable-warnings \
+  tests/test_direct_chat.py::TestSmartModule::test_error_fallback_preserves_author_pool_and_random_choice \
+  ...
+# -> error not found (checks/law14-focused-attempt1-nodeid-error.log)
+# Corrected:
+$PY -m pytest -q --disable-warnings \
+  tests/test_direct_chat.py tests/test_p0d_reply_duplication_quality.py \
+  tests/test_smartmodule_phrases.py \
+  -k "author_pool or identical_error_phrase or error_pool or populated_chat or outage_fallback or chat_error_pool"
+# -> 10 passed, 235 deselected (checks/law14-focused.log)
+
+$PY -m pytest -q --disable-warnings \
+  tests/test_pvr_backend_state.py::test_api_config_reused_operation_id_with_changed_payload_conflicts \
+  tests/test_pvr_backend_state.py::test_prompt_operation_cache_reservation_is_payload_bound \
+  tests/test_pvr_backend_state.py::test_api_config_save_is_idempotent_by_operation_id \
+  tests/test_prompt_library_inheritance_01.py::test_save_after_reload_conflict_same_op_and_applies_with_new_op
+# -> 4 passed (checks/f01-focused-4.log)
+
+$PY -m pytest -q --disable-warnings \
+  tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py \
+  tests/test_pvr_rev01_prompt_conflict_no_write.py tests/test_evol018_prompt_audit.py \
+  tests/test_prompt_versioning_enforcement.py tests/test_prompt_readback.py \
+  tests/test_prompt_migrations.py tests/test_asap8_f4_prompt_truth.py
+# -> 190 passed (checks/f01-prompt.log)
+
+$PY -m pytest -q --disable-warnings \
+  tests/test_shop_vote_store.py tests/test_shop_votes_handlers.py \
+  tests/test_shop_vote_lifecycle.py tests/test_shop_vote_lifecycle_adaptive.py \
+  tests/test_shop_vote_effects.py tests/test_shop_vote_pin_gate.py \
+  tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py \
+  tests/test_shop_vote_write_contention.py tests/test_shop_vote_timers_contract.py \
+  tests/test_shop_vote_policy.py tests/test_shop_vote_availability_corrective.py \
+  tests/test_shop_vote_composition_corrective.py tests/test_shop_vote_periodic_obligation.py \
+  tests/test_shop_vote_identity_integration.py tests/test_shop_single_rule_votes.py \
+  tests/test_p0ab_durable_moderation_recovery.py tests/test_p0ab_reconcile_performance.py
+# -> 304 passed (checks/vote-broad.log)
+
+$PY -m pytest -q --disable-warnings tests/test_evol018_prompt_audit.py
+# -> 12 passed (checks/prompt-audit.log)
+# Direct counts via services.prompt_registry audit helper -> 402/96/94/2/0,
+# factory 1ade908a92cc, seal {}, prompt_blocks 122 (checks/prompt-audit-counts.txt)
+
+$PY -m pytest -q --disable-warnings tests/test_lp_combined_integration_01.py
+# -> 2 passed (checks/schema-integration.log)
+
+# 4. Version/import smoke + prompt audit identity
+PYTHONDONTWRITEBYTECODE=1 $PY - <<'PY'
+from tests.version_contract import declared_version, assert_version_contract
+import config.settings as s
+from services.database import _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE
+from services.shop_store import SHOP_SCHEMA_VERSION
+import services.prompt_registry as pr
+print(s.APP_VERSION, declared_version(), assert_version_contract())
+print(_SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE, SHOP_SCHEMA_VERSION,
+      pr.FACTORY_SET_SHA256_12, pr.seal_integrity())
+PY
+# -> 2.58.353 / 2.58.353 / VERSION_CONTRACT_OK / 65 / 56 / 1ade908a92cc / {} / IMPORT_OK
+# (checks/version-import-smoke.txt)
+
+# 5. JS targeted, compileall, diff check
+node --check web/app.js
+node tests/js/prompt_operation_id_reload_test.js
+node tests/js/prompt_version_card_test.js
+node tests/js/pvr_ui_state_test.js
+node tests/js/shop_checkout_lifecycle_ux_test.js
+node tests/js/shop_checkout_escape_test.js
+node tests/js/shop_checkout_offer_summary_test.js
+# -> all markers OK / exit 0 (checks/js-targeted.log)
+
+PYTHONDONTWRITEBYTECODE=1 $PY -m compileall -q services handlers config web tools scripts tests
+git diff --check
+# -> compileall_exit=0, diff_check_exit=0 (checks/compile-node-diff.log)
+
+# 6. Product diff vs base and exact candidate identity
+git diff --name-status 905eb294deb0429d3cd2e006e5295bd330484021..7eecf71820609f7858388f5bc44c37f8c6405b0c
+# -> 22 files: vote/memory/version/docs/tests/evidence only; no web/visual files
+# (checks/product-diff-vs-base-905eb.txt)
+git diff --name-only 905eb294deb0429d3cd2e006e5295bd330484021..7eecf71820609f7858388f5bc44c37f8c6405b0c -- web/ SmartModule/ media/
+# -> empty
+git diff --name-only 7eecf71820609f7858388f5bc44c37f8c6405b0c..HEAD -- . ':!evidence'
+# -> empty (final check before commit)
+
+# 7. Live Telegram status (once)
+python3 -m tools.telegram_e2e.gateway_cli --mode local status
+# -> exit 5, ok=false, network_unavailable / runner_unreachable
+# (live/telegram-gateway-status.txt/.json)
+
+# 8. Real-model: 0 paid calls this task; reused packages/equivalence documented in
+# reuse/prior-evidence-equivalence.md:
+#   - shop-universal-accept-combined @ b98775c5 -> candidate ddf0d602 (8/8, 71/71)
+#   - shop-universal-accept-f01-recheck @ b2f6c314 -> candidate d04d56a4 (2/2, 10/10)
+#   - visual packages: lp-combined-visual-accept-01 (ddf0d602),
+#     lp-combined-f01-visual-recheck-01 (d04d56a4), lp-combined-t01-visual-recheck-01
+#     (38c24c2a), lp-combined-p0d-law14-visual-recheck-01 (905eb294d)

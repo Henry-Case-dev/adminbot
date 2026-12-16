@@ -1,0 +1,36 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+tests/test_p0_vote_integrity_audit_01.py::test_production_shape_lost_two_yes_fails_closed_no_effect
+tests/test_p0_vote_integrity_audit_01.py::test_lost_no_votes_could_flip_outcome_fails_honestly
+tests/test_p0_vote_integrity_audit_01.py::test_lost_yes_with_positive_native_yes_fails_ambiguous
+tests/test_p0_vote_integrity_audit_01.py::test_native_option_contradiction_fails_closed
+tests/test_p0_vote_integrity_audit_01.py::test_closed_update_snapshot_options_persist_and_fail_closed
+tests/test_p0_vote_integrity_audit_01.py::test_total_only_snapshot_production_shape_is_ambiguous
+tests/test_p0_vote_integrity_audit_01.py::test_total_only_positive_total_fails_closed_under_adversarial_model
+tests/test_p0_vote_integrity_audit_01.py::test_restart_immediately_before_deadline_matching_tally_executes_once
+tests/test_p0_vote_integrity_audit_01.py::test_revote_retract_matching_native_tally_executes
+tests/test_p0_vote_integrity_audit_01.py::test_revote_retract_with_lost_ballot_mismatch_fails_closed
+tests/test_p0_vote_integrity_audit_01.py::test_reviewer_counterexample_revote_masked_by_lost_ballot_fails_closed
+tests/test_p0_vote_integrity_audit_01.py::test_mismatch_with_zero_native_yes_is_reliably_rejected
+tests/test_p0_vote_integrity_audit_01.py::test_mismatch_with_zero_native_total_is_reliably_no_votes
+tests/test_p0_vote_integrity_audit_01.py::test_native_options_sum_mismatch_is_inconsistent_not_reconciled
+tests/test_p0_vote_integrity_audit_01.py::test_write_ahead_spool_exists_before_sqlite_lock_wait
+tests/test_p0_vote_integrity_audit_01.py::test_spool_fsyncs_file_and_directory_and_cleans_failed_rename
+tests/test_p0_vote_integrity_audit_01.py::test_spool_write_failure_never_reports_success_without_db_write
+tests/test_p0_vote_integrity_audit_01.py::test_crash_before_db_commit_preserves_spool_and_replays_restart
+tests/test_p0_vote_integrity_audit_01.py::test_poll_closed_spool_preserves_option_counts_across_restart
+tests/test_p0_vote_integrity_audit_01.py::test_polling_offset_withheld_until_durable_confirmation
+tests/test_p0_vote_integrity_audit_01.py::test_poll_answer_handler_marks_gate_failed_on_write_error
+tests/test_p0_vote_integrity_audit_01.py::test_closed_poll_handler_forwards_native_option_counts
+tests/test_p0_vote_integrity_audit_01.py::test_poll_not_closed_at_deadline_fails_undecidable
+tests/test_p0_vote_integrity_audit_01.py::test_grace_waits_durably_before_deadline_for_closed_total
+
+=============================== warnings summary ===============================
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 tests collected in 1.19s
