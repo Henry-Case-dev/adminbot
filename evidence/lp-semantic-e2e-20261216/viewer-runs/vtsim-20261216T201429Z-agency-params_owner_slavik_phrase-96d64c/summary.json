@@ -1,0 +1,10 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:14:50.387+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T201429Z-agency-params_owner_slavik_phrase-96d64c",
+  "scenario": "agency-params_owner_slavik_phrase",
+  "verdict": "PASS"
+}

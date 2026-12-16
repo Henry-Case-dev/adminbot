@@ -1,0 +1,14 @@
+{
+  "checks": 18,
+  "errors": [],
+  "failed_checks": [
+    "personality_vote_writer:poll_question_contains_proposal",
+    "personality_vote_writer:vote_expired_after_term",
+    "personality_vote_writer:baseline_persona_restored_after_expiry"
+  ],
+  "finished_at": "2026-12-16T19:24:06.913+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192355Z-extra-personality_vote_writer-13691e",
+  "scenario": "extra-personality_vote_writer",
+  "verdict": "FAIL"
+}

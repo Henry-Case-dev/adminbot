@@ -1,0 +1,10 @@
+{
+  "checks": 5,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:04:50.316+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200442Z-agency-shop_service_request-f19825",
+  "scenario": "agency-shop_service_request",
+  "verdict": "PASS"
+}

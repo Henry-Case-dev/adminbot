@@ -1,0 +1,160 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='← Назад', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:bk:1618943a', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Отмена', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ix:1618943a', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 5001,
+      "text": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение.\n\nОтветьте обычным сообщением. Пока ничего не списано."
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797449999
+}

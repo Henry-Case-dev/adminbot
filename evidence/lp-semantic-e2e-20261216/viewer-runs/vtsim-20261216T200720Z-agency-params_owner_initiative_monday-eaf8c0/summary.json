@@ -1,0 +1,10 @@
+{
+  "checks": 27,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:07:41.894+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200720Z-agency-params_owner_initiative_monday-eaf8c0",
+  "scenario": "agency-params_owner_initiative_monday",
+  "verdict": "PASS"
+}

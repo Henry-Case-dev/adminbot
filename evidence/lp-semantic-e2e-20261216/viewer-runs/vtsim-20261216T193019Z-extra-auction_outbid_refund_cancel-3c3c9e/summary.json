@@ -1,0 +1,10 @@
+{
+  "checks": 25,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:30:26.815+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193019Z-extra-auction_outbid_refund_cancel-3c3c9e",
+  "scenario": "extra-auction_outbid_refund_cancel",
+  "verdict": "PASS"
+}

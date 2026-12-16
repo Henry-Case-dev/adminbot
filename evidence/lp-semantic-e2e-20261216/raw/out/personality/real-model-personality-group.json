@@ -1,0 +1,298 @@
+{
+  "checks": [
+    {
+      "name": "baseline_core_not_purchased",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "plain_description_not_answered_by_writer",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "natural_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "content_confirmation_stage",
+      "expected": "preview",
+      "actual": "preview",
+      "ok": true
+    },
+    {
+      "name": "no_invoice_owner_free",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "order_created_once",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "worker_completed_effect",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "overlay_applied",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "overlay_text_matches_confirmed",
+      "expected": "жизнерадостная молодая учительница музыки: говорит легко, шутит, мягко подкалывает собеседников, проявляет инициативу в разговоре",
+      "actual": "жизнерадостная молодая учительница музыки: говорит легко, шутит, мягко подкалывает собеседников, проявляет инициативу в разговоре",
+      "ok": true
+    },
+    {
+      "name": "core_ref_temporary",
+      "expected": "temporary",
+      "actual": "temporary",
+      "ok": true
+    },
+    {
+      "name": "core_ref_purchased_text",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "core_ref_order",
+      "expected": "6753aa53567ef69aeb050745b2a6a4f0",
+      "actual": "6753aa53567ef69aeb050745b2a6a4f0",
+      "ok": true
+    },
+    {
+      "name": "writer_called_on_live_turn",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "writer_system_has_purchased_core",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "writer_system_core_once",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "writer_reply_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "expiry_clears_overlay",
+      "expected": null,
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "expiry_restores_base_core",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "expiry_purchased_text_absent",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "second_order_created",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "second_overlay_applied",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "second_core_temporary",
+      "expected": "temporary",
+      "actual": "temporary",
+      "ok": true
+    },
+    {
+      "name": "cancel_confirmed",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "cancel_clears_overlay",
+      "expected": null,
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "cancel_restores_base_core",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "cancel_purchased_text_absent",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    }
+  ],
+  "events": [
+    {
+      "kind": "participant_message",
+      "user_id": 5885953495,
+      "message_id": 201,
+      "text": "/shop@adminbot",
+      "reply_to_id": null,
+      "message_thread_id": null
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1001,
+      "data": "sp:per"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1001,
+      "data": "sp:start:personality:0"
+    },
+    {
+      "kind": "participant_message",
+      "user_id": 5885953495,
+      "message_id": 202,
+      "text": "Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.",
+      "reply_to_id": null,
+      "message_thread_id": null
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1002,
+      "data": "sp:cc:d6d84769"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1002,
+      "data": "sp:nd:d6d84769:3600:test-term"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1002,
+      "data": "sp:c:d6d84769:0:fcd4c55a267b"
+    },
+    {
+      "kind": "participant_message",
+      "user_id": 7002,
+      "message_id": 203,
+      "text": "@adminbot расскажи коротко, что ты любишь?",
+      "reply_to_id": null,
+      "message_thread_id": null
+    },
+    {
+      "kind": "participant_message",
+      "user_id": 5885953495,
+      "message_id": 204,
+      "text": "/shop@adminbot",
+      "reply_to_id": null,
+      "message_thread_id": null
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1004,
+      "data": "sp:per"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1004,
+      "data": "sp:start:personality:0"
+    },
+    {
+      "kind": "participant_message",
+      "user_id": 5885953495,
+      "message_id": 205,
+      "text": "Ты спокойный пожилой экскурсовод по старым библиотекам: говори неспешно, точно и с сухим юмором.",
+      "reply_to_id": null,
+      "message_thread_id": null
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1005,
+      "data": "sp:cc:b6e5649b"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1005,
+      "data": "sp:nd:b6e5649b:3600:test-term"
+    },
+    {
+      "kind": "button",
+      "user_id": 5885953495,
+      "message_id": 1005,
+      "data": "sp:c:b6e5649b:0:8e3e4f78ffc6"
+    }
+  ],
+  "simulator_run_id": "vtsim-20261216T184605Z-lp-personality-group-viewer-57144e",
+  "simulator_run_dir": "vtsim-20261216T184605Z-lp-personality-group-viewer-57144e",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "candidate_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "description_1": "Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.",
+  "description_2": "Ты спокойный пожилой экскурсовод по старым библиотекам: говори неспешно, точно и с сухим юмором.",
+  "first_flow_llm_steps": [
+    "l1_planner"
+  ],
+  "saved_description_1": "жизнерадостная молодая учительница музыки: говорит легко, шутит, мягко подкалывает собеседников, проявляет инициативу в разговоре",
+  "order_1": {
+    "order_id": "6753aa53567ef69aeb050745b2a6a4f0",
+    "status": "delivered",
+    "product": "personality"
+  },
+  "writer_turn_steps": [
+    "l1_planner",
+    "l2_writer"
+  ],
+  "expiry_maintain": [
+    "md1_976c8e1c5cbf4e51968fb487d0546082"
+  ],
+  "saved_description_2": "спокойный пожилой экскурсовод по старым библиотекам: говорит неспешно, точно и с сухим юмором",
+  "verdict": "PASS",
+  "failed_checks": [],
+  "product_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "timestamp_utc": "2026-12-16T18:46:25.766410+00:00"
+}

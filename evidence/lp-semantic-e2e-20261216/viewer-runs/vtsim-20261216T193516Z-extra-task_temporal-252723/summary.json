@@ -1,0 +1,14 @@
+{
+  "checks": 41,
+  "errors": [],
+  "failed_checks": [
+    "task_temporal:periodic_order_delivered_after_occurrence",
+    "task_temporal:periodic_order_delivered_after_occurrence",
+    "task_temporal:indefinite_order_delivered_after_occurrence"
+  ],
+  "finished_at": "2026-12-16T19:35:30.317+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193516Z-extra-task_temporal-252723",
+  "scenario": "extra-task_temporal",
+  "verdict": "FAIL"
+}

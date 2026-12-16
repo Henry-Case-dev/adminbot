@@ -1,0 +1,80 @@
+{
+  "config": {
+    "case": "chat_summary",
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 9001,
+        "username": "owner"
+      },
+      {
+        "name": "Админ",
+        "role": "administrator",
+        "user_id": 9002,
+        "username": "chat_admin"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "name": "Лёха",
+        "role": "member",
+        "user_id": 5005,
+        "username": "u5005"
+      },
+      {
+        "name": "Сергей",
+        "role": "member",
+        "user_id": 6003,
+        "username": "u6003"
+      },
+      {
+        "name": "Вячеслав",
+        "role": "member",
+        "user_id": 55001,
+        "username": "slav_test"
+      },
+      {
+        "name": "Константин",
+        "role": "member",
+        "user_id": 55002,
+        "username": "kost_test"
+      },
+      {
+        "name": "Ольга",
+        "role": "member",
+        "user_id": 55003,
+        "username": "olya_test"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 42,
+        "username": "adminbot"
+      }
+    ]
+  },
+  "expected": "summarize_chat runs the real summary dry-run generator without publication",
+  "run_id": "vtsim-20261216T200416Z-agency-chat_summary-bd7ff2",
+  "scenario": "agency-chat_summary",
+  "seed": 17,
+  "started_at": "2026-12-16T20:04:16.115+00:00",
+  "version": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "dirty": null,
+    "repo": "/tmp/lp-sem-smoke/cand/evidence/lp-semantic-e2e-20261216",
+    "tree": ""
+  }
+}

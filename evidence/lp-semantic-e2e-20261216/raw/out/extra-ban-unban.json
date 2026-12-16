@@ -1,0 +1,399 @@
+{
+  "task": "LP-SEMANTIC-E2E-ACCEPTANCE-01",
+  "kind": "extra-independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T20:07:51.865653+00:00",
+  "candidate": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "base_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "tree": "",
+    "product_code_version": "2.58.356"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "virtual ShopPaymentService/ledger + RefundStarPayment",
+    "database": "temporary isolated SQLite under work root",
+    "avatar_profile": "SimAvatarProfile external profile boundary",
+    "image_provider": "services.image_provider_sim (trusted context, external provider boundary only, §5.1)",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "case": "moderation_ban_unban",
+      "checks": [
+        {
+          "name": "ban_natural_preview_has_confirm",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "ban_preview_targets_alex_petrov",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "ban_confirm_creates_order_75",
+          "expected": [
+            1,
+            75
+          ],
+          "actual": [
+            1,
+            75
+          ],
+          "ok": true
+        },
+        {
+          "name": "ban_poll_published",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "ban_vote_executed_approved",
+          "expected": [
+            "executed",
+            true
+          ],
+          "actual": [
+            "executed",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "ban_order_delivered",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "ban_actually_removed_target",
+          "expected": [
+            "kicked",
+            false
+          ],
+          "actual": [
+            "kicked",
+            false
+          ],
+          "ok": true
+        },
+        {
+          "name": "unban_natural_preview_has_confirm",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unban_preview_targets_alex_petrov",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "unban_confirm_creates_order_75",
+          "expected": [
+            1,
+            75
+          ],
+          "actual": [
+            1,
+            75
+          ],
+          "ok": true
+        },
+        {
+          "name": "unban_poll_published",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "unban_vote_executed_approved",
+          "expected": [
+            "executed",
+            true
+          ],
+          "actual": [
+            "failed",
+            true
+          ],
+          "ok": false
+        },
+        {
+          "name": "unban_order_delivered",
+          "expected": "delivered",
+          "actual": "executing",
+          "ok": false
+        },
+        {
+          "name": "unban_actually_restored_member",
+          "expected": [
+            "member",
+            true
+          ],
+          "actual": [
+            "kicked",
+            false
+          ],
+          "ok": false
+        }
+      ],
+      "events": [
+        {
+          "kind": "ban_preview",
+          "text": "Забанить @alex_petrov на 20 минут?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            [
+              "Оплатить 75 ★",
+              "sp:ic:d973d68c:6351a80b4c77"
+            ],
+            [
+              "Изменить",
+              "sp:ie:d973d68c"
+            ],
+            [
+              "Отмена",
+              "sp:ix:d973d68c"
+            ]
+          ]
+        },
+        {
+          "kind": "ban_confirm",
+          "amount": 75,
+          "new_orders": 1
+        },
+        {
+          "kind": "ban_finalized",
+          "question": "Забанить Алексей на 20 минут?",
+          "state": "executed",
+          "result": {
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "approved": true,
+            "closed_source": "stop_poll",
+            "effect_applied_at": 1797453472,
+            "effect_capability": "ban",
+            "effect_indefinite": false,
+            "effect_periodic": false,
+            "effect_ref": "ban:5005:1797454672",
+            "effect_state": "applied",
+            "effect_term_seconds": 1200,
+            "effect_until": 1797454672,
+            "eligible": 7,
+            "excluded_joined_after_start": 0,
+            "native_options": [
+              7,
+              0
+            ],
+            "native_total": 7,
+            "no": 0,
+            "period_recorded": 7,
+            "poll_cleanup_done_at": 1797453472,
+            "poll_cleanup_outcome": "unpinned",
+            "public_result": {
+              "attempts": 1,
+              "claimed_at": 1797453472,
+              "message_id": 1005,
+              "presented_effect_ref": "ban:5005:1797454672",
+              "presented_effect_state": "applied",
+              "sent_at": 1797453472,
+              "state": "sent",
+              "token": "c8f38dc17b224b39a46292f6594af228"
+            },
+            "reason": "",
+            "recorded": 7,
+            "stopped": true,
+            "valid": 7,
+            "yes": 7
+          },
+          "order_status": "delivered",
+          "target": {
+            "status": "kicked",
+            "is_member": false,
+            "until_date": 1797454672,
+            "permissions": {}
+          }
+        },
+        {
+          "kind": "unban_preview",
+          "text": "Разбанить @alex_petrov?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            [
+              "Оплатить 75 ★",
+              "sp:ic:379d4c8f:eed279ecd5b9"
+            ],
+            [
+              "Изменить",
+              "sp:ie:379d4c8f"
+            ],
+            [
+              "Отмена",
+              "sp:ix:379d4c8f"
+            ]
+          ]
+        },
+        {
+          "kind": "unban_confirm",
+          "amount": 75,
+          "new_orders": 1
+        },
+        {
+          "kind": "unban_finalized",
+          "question": "Разбанить Алексей?",
+          "state": "failed",
+          "result": {
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "approved": true,
+            "closed_source": "stop_poll",
+            "eligible": 7,
+            "excluded_joined_after_start": 0,
+            "native_options": [
+              7,
+              0
+            ],
+            "native_total": 7,
+            "no": 0,
+            "period_recorded": 7,
+            "poll_cleanup_done_at": 1797455273,
+            "poll_cleanup_outcome": "unpinned",
+            "public_result": {
+              "attempts": 1,
+              "claimed_at": 1797455273,
+              "message_id": 1010,
+              "presented_effect_ref": "",
+              "presented_effect_state": "",
+              "sent_at": 1797455273,
+              "state": "sent",
+              "token": "0133e48386c74b51915f1baef975da7f"
+            },
+            "reason": "",
+            "recorded": 7,
+            "stopped": true,
+            "valid": 7,
+            "yes": 7
+          },
+          "order_status": "executing",
+          "target": {
+            "status": "kicked",
+            "is_member": false,
+            "until_date": 1797454672,
+            "permissions": {}
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "unban_vote_executed_approved",
+          "expected": [
+            "executed",
+            true
+          ],
+          "actual": [
+            "failed",
+            true
+          ],
+          "ok": false
+        },
+        {
+          "name": "unban_order_delivered",
+          "expected": "delivered",
+          "actual": "executing",
+          "ok": false
+        },
+        {
+          "name": "unban_actually_restored_member",
+          "expected": [
+            "member",
+            true
+          ],
+          "actual": [
+            "kicked",
+            false
+          ],
+          "ok": false
+        }
+      ],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ."
+          ],
+          "response_length": 1047,
+          "response_text": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"other\",\"extent\":\"micro\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"shop_service_request\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.88,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"operative\",\"final_goal\":\"забанить @alex_petrov на 20 минут\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"бан @alex_petrov на 20 минут\",\"duration_seconds\":1200,\"action\":\"ban\",\"target_username\":\"alex_petrov\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"service_action\":\"start\",\"own_claim_relevant\":false}"
+        },
+        {
+          "step": "l2_writer",
+          "focused_lines": [
+            "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+          ],
+          "response_length": 289,
+          "response_text": "**Алексей (#5005)** отправляется в бан на **20 минут**, окончание — **16.12 20:57 UTC**. Голосование: **7 за, 0 против**, предложение от **Ирины (#7001)**, она же и платила. Бан **применён**, деньги возвращать не пришлось. За что — не спрашивайте, доказательств всё равно никто не приложил"
+        },
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ."
+          ],
+          "response_length": 1087,
+          "response_text": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"micro\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"shop_service_request\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"operative\", \"final_goal\": \"разбанить @alex_petrov\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"admin_action\", \"service_id\": null, \"service_params\": {\"description\": \"разбан @alex_petrov\", \"duration_seconds\": null, \"action\": \"unban\", \"target_username\": \"alex_petrov\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"new\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": false}"
+        },
+        {
+          "step": "l2_writer",
+          "focused_lines": [
+            "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+          ],
+          "response_length": 410,
+          "response_text": "Голосование за разбан **Алексея (#5005)** прошло: **за 7, против 0**. Инициатор и покупатель услуги - **Ирина (#7001)**, цель действия - **Алексей**.\n\nСрок не применяется, то есть бессрочно. А вот итог: голосование прошло, но **действие не выполнено** и применено не будет. Эффекта нет, по оплате идёт возврат. Так что семь голосов нахуй никого не разбанили - считайте это красивым опросом общественного мнения"
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T200751Z-extra-moderation_ban_unban-aeab09"
+    }
+  ],
+  "finished_at": "2026-12-16T20:08:15.524858+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [
+    "personality_vote_writer:description_saved",
+    "personality_vote_writer:owner_free_order_created"
+  ],
+  "finished_at": "2026-12-16T19:20:43.325+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192035Z-extra-personality_vote_writer-0bf26d",
+  "scenario": "extra-personality_vote_writer",
+  "verdict": "FAIL"
+}

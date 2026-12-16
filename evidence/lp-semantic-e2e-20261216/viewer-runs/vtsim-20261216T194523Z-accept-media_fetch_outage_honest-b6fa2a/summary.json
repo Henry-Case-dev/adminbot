@@ -1,0 +1,10 @@
+{
+  "checks": 3,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:45:38.940+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T194523Z-accept-media_fetch_outage_honest-b6fa2a",
+  "scenario": "accept-media_fetch_outage_honest",
+  "verdict": "PASS"
+}

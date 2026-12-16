@@ -1,0 +1,10 @@
+{
+  "checks": 5,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:00:36.883+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200025Z-agency-media_fetch-fc03c7",
+  "scenario": "agency-media_fetch",
+  "verdict": "PASS"
+}

@@ -1,0 +1,13 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [
+    "actual_photo_bytes_sent_in_reply_to_event_after_restart",
+    "no_duplicate_effect_after_second_run_and_replay"
+  ],
+  "finished_at": "2026-12-16T18:51:36.339+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T185131Z-lp-media-events-photo-repeat-489cd4",
+  "scenario": "lp-media-events-photo-repeat",
+  "verdict": "FAIL"
+}

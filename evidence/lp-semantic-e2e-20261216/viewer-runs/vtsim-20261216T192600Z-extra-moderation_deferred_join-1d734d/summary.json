@@ -1,0 +1,16 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [
+    "moderation_deferred_join:natural_request_builds_moderation_preview",
+    "moderation_deferred_join:preview_targets_alex_petrov",
+    "moderation_deferred_join:preview_term_20_minutes",
+    "moderation_deferred_join:preview_price_75_member",
+    "moderation_deferred_join:confirm_creates_paid_moderation_order"
+  ],
+  "finished_at": "2026-12-16T19:26:08.388+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192600Z-extra-moderation_deferred_join-1d734d",
+  "scenario": "extra-moderation_deferred_join",
+  "verdict": "FAIL"
+}

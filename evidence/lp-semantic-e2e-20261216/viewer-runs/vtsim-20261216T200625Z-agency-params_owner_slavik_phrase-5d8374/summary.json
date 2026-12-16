@@ -1,0 +1,18 @@
+{
+  "checks": 14,
+  "errors": [],
+  "failed_checks": [
+    "parameter_write_tool_invoked",
+    "write_status_success",
+    "confirmation_present",
+    "confirmation_target_title",
+    "chosen_key_phrase_scope",
+    "base_phrase_toggle_disabled",
+    "phrase_fallback_suppressed"
+  ],
+  "finished_at": "2026-12-16T20:07:20.088+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200625Z-agency-params_owner_slavik_phrase-5d8374",
+  "scenario": "agency-params_owner_slavik_phrase",
+  "verdict": "FAIL"
+}

@@ -1,0 +1,21 @@
+{
+  "checks": 21,
+  "errors": [],
+  "failed_checks": [
+    "image_credits_artifact:pack_order_delivered",
+    "image_credits_artifact:turn1_image_tool_called",
+    "image_credits_artifact:turn1_provider_sim_called_once",
+    "image_credits_artifact:turn1_one_photo_delivered",
+    "image_credits_artifact:turn1_paid_credit_consumed_after_delivery",
+    "image_credits_artifact:turn2_image_tool_called",
+    "image_credits_artifact:turn2_provider_sim_called_once",
+    "image_credits_artifact:turn2_one_photo_delivered",
+    "image_credits_artifact:turn2_paid_credit_consumed_after_delivery",
+    "image_credits_artifact:second_prompt_delivered_distinct_request"
+  ],
+  "finished_at": "2026-12-16T19:25:48.043+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192528Z-extra-image_credits_artifact-3dd4e6",
+  "scenario": "extra-image_credits_artifact",
+  "verdict": "FAIL"
+}

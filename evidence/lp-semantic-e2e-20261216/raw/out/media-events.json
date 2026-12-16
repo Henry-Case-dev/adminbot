@@ -1,0 +1,207 @@
+{
+  "task": "SHOP-UNIVERSAL-MEDIA-EVENTS-01",
+  "kind": "populated-virtual-telegram-real-product-model",
+  "started_at": "2026-12-16T18:52:54.731245+00:00",
+  "candidate": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "base_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "tree": "",
+    "file_sha256": {}
+  },
+  "product_code_version": "2.58.356",
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "database": "temporary isolated SQLite under work root",
+    "artifacts": "/tmp/lp-sem-20261216/work/media3/artifacts",
+    "config": "read-only product config / env-file (no production writes)"
+  },
+  "checks": [
+    {
+      "name": "natural_request_compiled_by_real_model",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "plan_materialized_as_durable_directive",
+      "expected": true,
+      "actual": true,
+      "ok": true,
+      "reason": ""
+    },
+    {
+      "name": "event_from_target_participant_scheduled_once",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "duplicate_update_after_restart_deduped",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "actual_photo_bytes_sent_in_reply_to_event_after_restart",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "no_duplicate_effect_after_second_run_and_replay",
+      "expected": 1,
+      "actual": 1,
+      "ok": true,
+      "second_reason": "directive_no_due"
+    }
+  ],
+  "events": [
+    {
+      "kind": "virtual_chat_initialized",
+      "chat_id": -1005778012842,
+      "participants": [
+        {
+          "user_id": 9001,
+          "name": "Владелец",
+          "username": "owner_test"
+        },
+        {
+          "user_id": 7001,
+          "name": "Покупатель",
+          "username": "buyer_test"
+        },
+        {
+          "user_id": 7002,
+          "name": "Славик",
+          "username": "slav_test"
+        },
+        {
+          "user_id": 7003,
+          "name": "Лёха",
+          "username": "alex_test"
+        }
+      ]
+    },
+    {
+      "kind": "task_photo_persisted",
+      "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6",
+      "stored": true,
+      "sha256": "157c70d9fc2848daf24d9e10a9c6b24b3eb5531c139e45e77c2aebe9c4365862"
+    },
+    {
+      "kind": "directive_created",
+      "directive_id": "md1_404dc07ab41f400cb9e08f204803576a",
+      "trigger": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 7002
+      },
+      "steps": [
+        {
+          "action": "deliver",
+          "media": {
+            "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6"
+          },
+          "reply_to": {
+            "$ref": "event.message_id"
+          },
+          "text": ""
+        }
+      ]
+    },
+    {
+      "kind": "event_rows_after_participant_messages",
+      "rows": [
+        {
+          "event_key": "msg:-1005778012842:6001:message",
+          "chat_id": -1005778012842,
+          "user_id": 7002,
+          "message_id": 6001,
+          "content_json": "{\"has_media\":false,\"kind\":\"message\",\"reply_to_bot\":false,\"text\":\"Привет! Что нового?\"}"
+        }
+      ]
+    },
+    {
+      "kind": "product_restarted",
+      "at": 1797447174
+    },
+    {
+      "kind": "directive_run",
+      "result": {
+        "ok": true,
+        "directive_id": "md1_404dc07ab41f400cb9e08f204803576a",
+        "state": "active",
+        "steps_run": 1,
+        "reason_code": "",
+        "blocked": false
+      },
+      "media_sent": [
+        {
+          "kind": "photo",
+          "chat_id": -1005778012842,
+          "reply_to_message_id": 6001,
+          "size": 25872,
+          "sha256": "157c70d9fc2848daf24d9e10a9c6b24b3eb5531c139e45e77c2aebe9c4365862"
+        }
+      ]
+    }
+  ],
+  "required_later_acceptance": [
+    "SHOP-UNIVERSAL-ACCEPT-01 real configured product model: natural task request with attached media, planner media validation, clarification asked and answered by a bare photo and by a photo reply with/without caption (exact-once recompile/preview)",
+    "durable media reference survives restart and pruning; deliver explicit asset_id/media/ref_id/ref/token forms resolve the exact chat-scoped artifact and reject wrong-chat/expired/forged refs",
+    "event/conditional trigger (media kind, semantic captionless photo, weekdays/time window/tz, roster author, duplicate dedupe, self-trigger suppression) sends actual media after restart",
+    "kind-first delivery for document image, animation/GIF, sticker, video_note, voice, audio, video and honest unsupported error",
+    "active panel draft media refs survive cleanup/restart; terminal/cancelled/expired draft releases them; fetch_media resolves durable saved/context refs; normalized payload keeps public media_refs"
+  ],
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "simulator_run_id": "vtsim-20261216T185254Z-lp-media-events-photo-repeat-42507f",
+  "simulator_run_dir": "vtsim-20261216T185254Z-lp-media-events-photo-repeat-42507f",
+  "model_plan": {
+    "attempts": 1,
+    "repaired": false,
+    "reason": "",
+    "detail": "",
+    "clarification": null,
+    "plan": {
+      "steps": [
+        {
+          "action": "deliver",
+          "text": "",
+          "media": {
+            "asset_id": "med_407fdf7f4275d0aa75b9f989dc13c2f6"
+          },
+          "reply_to": {
+            "$ref": "event.message_id"
+          }
+        }
+      ],
+      "trigger": {
+        "kind": "event",
+        "event": "message",
+        "user_id": 7002
+      },
+      "limits": {},
+      "expires_at": 1798051974,
+      "starts_at": null,
+      "targets": {},
+      "preview": {
+        "what": "Отправка фотографии в ответ на каждое сообщение Славика",
+        "who": "Славик",
+        "when": "на каждое его сообщение",
+        "end": "через 7 дней (23.12.2026)"
+      }
+    }
+  },
+  "final_directive": {
+    "state": "active",
+    "run_count": 1,
+    "event_counter": 1
+  },
+  "status": "PASS",
+  "finished_at": "2026-12-16T18:52:57.883015+00:00"
+}

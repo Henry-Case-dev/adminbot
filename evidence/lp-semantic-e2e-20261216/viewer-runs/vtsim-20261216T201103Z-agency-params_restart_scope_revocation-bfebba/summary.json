@@ -1,0 +1,10 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:11:26.507+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T201103Z-agency-params_restart_scope_revocation-bfebba",
+  "scenario": "agency-params_restart_scope_revocation",
+  "verdict": "PASS"
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 24,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:33:49.694+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193310Z-extra-image_credits_artifact-61f8dd",
+  "scenario": "extra-image_credits_artifact",
+  "verdict": "PASS"
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 13,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:58:42.945+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T195824Z-accept-params_condition_until_slava-30bc52",
+  "scenario": "accept-params_condition_until_slava",
+  "verdict": "PASS"
+}

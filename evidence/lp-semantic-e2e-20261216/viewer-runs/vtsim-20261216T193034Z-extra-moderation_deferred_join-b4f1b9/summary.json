@@ -1,0 +1,10 @@
+{
+  "checks": 17,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:30:44.541+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193034Z-extra-moderation_deferred_join-b4f1b9",
+  "scenario": "extra-moderation_deferred_join",
+  "verdict": "PASS"
+}

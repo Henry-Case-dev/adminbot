@@ -1,0 +1,14 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [
+    "answer_before_expiry_restart:description_continues_after_restart",
+    "answer_before_expiry_restart:description_saved",
+    "answer_before_expiry_restart:content_confirm_card_rendered"
+  ],
+  "finished_at": "2026-12-16T18:47:04.150+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T184700Z-lp-checkout-answer_before_expiry_restart-a76862",
+  "scenario": "lp-checkout-answer_before_expiry_restart",
+  "verdict": "FAIL"
+}

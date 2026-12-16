@@ -1,0 +1,10 @@
+{
+  "checks": 41,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:36:26.245+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193612Z-extra-task_temporal-02a924",
+  "scenario": "extra-task_temporal",
+  "verdict": "PASS"
+}

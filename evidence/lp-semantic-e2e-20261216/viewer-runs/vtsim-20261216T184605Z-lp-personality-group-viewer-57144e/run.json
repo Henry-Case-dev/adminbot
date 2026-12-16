@@ -1,0 +1,44 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 5885953495,
+        "username": "owner"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "product": "personality"
+  },
+  "expected": "natural group personality purchase reaches Writer, expiry restores baseline, admin cancel clears a fresh purchase",
+  "run_id": "vtsim-20261216T184605Z-lp-personality-group-viewer-57144e",
+  "scenario": "lp-personality-group-viewer",
+  "seed": 17,
+  "started_at": "2026-12-16T18:46:05.260+00:00",
+  "version": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "dirty": null,
+    "repo": "/tmp/lp-sem-smoke/cand/evidence/lp-semantic-e2e-20261216",
+    "tree": ""
+  }
+}

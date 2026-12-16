@@ -1,0 +1,10 @@
+{
+  "checks": 20,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:24:11.235+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192406Z-extra-avatar_purchase_restore-dba4b4",
+  "scenario": "extra-avatar_purchase_restore",
+  "verdict": "PASS"
+}

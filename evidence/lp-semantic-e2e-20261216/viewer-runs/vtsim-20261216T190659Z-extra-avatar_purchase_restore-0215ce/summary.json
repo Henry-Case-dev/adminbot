@@ -1,0 +1,18 @@
+{
+  "checks": 12,
+  "errors": [],
+  "failed_checks": [
+    "avatar_purchase_restore:natural_request_opens_image_wait",
+    "avatar_purchase_restore:prompt_asks_for_image_human",
+    "avatar_purchase_restore:valid_photo_reaches_preview",
+    "avatar_purchase_restore:preview_shows_global_scope_warning",
+    "avatar_purchase_restore:preview_shows_member_price_80",
+    "avatar_purchase_restore:avatar_order_created",
+    "avatar_purchase_restore:preview_price_matches"
+  ],
+  "finished_at": "2026-12-16T19:07:10.320+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T190659Z-extra-avatar_purchase_restore-0215ce",
+  "scenario": "extra-avatar_purchase_restore",
+  "verdict": "FAIL"
+}

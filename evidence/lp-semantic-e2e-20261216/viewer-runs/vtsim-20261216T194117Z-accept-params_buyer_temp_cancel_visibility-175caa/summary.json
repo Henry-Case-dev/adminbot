@@ -1,0 +1,15 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [
+    "params_buyer_temp_cancel_visibility:buyer_temp_change_created",
+    "params_buyer_temp_cancel_visibility:buyer_obligation_source_free_and_owner_member",
+    "params_buyer_temp_cancel_visibility:natural_cancel_cancels_obligation",
+    "params_buyer_temp_cancel_visibility:cancel_reply_names_setting_and_restore"
+  ],
+  "finished_at": "2026-12-16T19:42:04.143+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T194117Z-accept-params_buyer_temp_cancel_visibility-175caa",
+  "scenario": "accept-params_buyer_temp_cancel_visibility",
+  "verdict": "FAIL"
+}

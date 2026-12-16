@@ -1,0 +1,14 @@
+{
+  "checks": 4,
+  "errors": [],
+  "failed_checks": [
+    "tool_invoked",
+    "tool_status",
+    "tool_text_contains_marker"
+  ],
+  "finished_at": "2026-12-16T20:14:29.623+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T201402Z-agency-send_message-e7dd3d",
+  "scenario": "agency-send_message",
+  "verdict": "FAIL"
+}

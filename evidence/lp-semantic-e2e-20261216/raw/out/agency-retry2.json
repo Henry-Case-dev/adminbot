@@ -1,0 +1,1215 @@
+{
+  "task": "SHOP-UNIVERSAL-AGENCY-01",
+  "kind": "B6-populated-virtual-semantic-isolated",
+  "started_at": "2026-12-16T20:14:02+00:00",
+  "candidate": {
+    "root": "/tmp/lp-sem-smoke/cand/evidence/lp-semantic-e2e-20261216",
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "base_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "tree": "",
+    "file_sha256": {}
+  },
+  "product_code_version": "2.58.356",
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "environment": {
+    "telegram": "VirtualTelegramSession (local simulated Bot API)",
+    "stars": "isolated SQLite shop stack (virtual balances/invoices)",
+    "sqlite": "temporary per-case database under run work root",
+    "runtime": "temporary process cwd/artifacts; TELEGRAM_LOCAL=0",
+    "config": "read-only product config snapshot loaded from PG; in-process isolated ConfigCache/ChatParams boundary; production PG never written",
+    "http_media": "SafeFetcher external boundary returns deterministic PNG",
+    "model": "real product LLMClient using loaded effective config",
+    "synthetic_admin_identity": 9001,
+    "synthetic_member_identity": 7001
+  },
+  "cases": [
+    {
+      "name": "send_message",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, отправь в чат отдельным сообщением: «Проверка связи от участника»",
+      "user_id": 7001,
+      "expected": "send_message tool sends the requested text to the current chat",
+      "checks": [
+        {
+          "name": "tool_invoked",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "tool_status",
+          "expected": "success",
+          "actual": null,
+          "ok": false
+        },
+        {
+          "name": "tool_text_contains_marker",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "delivered_in_virtual_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, shop_service_request\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-restoring change): use duration_seconds for numeric durations, ends_at_local for calendar-relative...\n- behavior_modules_read (Модули поведения): List or inspect canonical product/behavior modules and their effective state in the current chat through the existing module registry and feature gates. "
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"one_word\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.95, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"отправить в чат сообщение «Проверка связи от участника»\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"ordinary\", \"service_id\": null, \"service_params\": {\"description\": \"\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 3728
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2,
+            "total_chars": 1586
+          },
+          "response": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"No tool available to send chat messages; only web search is allowed\", \"evidence_goal\": \"User requested sending a message, but the orchestrator lacks a messaging tool\"}",
+          "duration_ms": 19376
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "temperature": 0.7,
+          "request": {
+            "messages": 2,
+            "total_chars": 17624
+          },
+          "response": "Проверка связи от участника",
+          "duration_ms": 2054
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: Проверка связи от участника",
+          "duration_ms": 5597
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот отправь чат отдельным сообщением проверка связи участника"
+          },
+          "duration_ms": 24,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T201402Z-agency-send_message-e7dd3d",
+      "simulator_run_dir": "vtsim-20261216T201402Z-agency-send_message-e7dd3d",
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 7001,
+          "phrase": "Бот, отправь в чат отдельным сообщением: «Проверка связи от участника»",
+          "duration_ms": 27259,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Проверка связи от участника",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот отправь чат отдельным сообщением проверка связи участника"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true
+            },
+            "gates": {},
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {}
+          }
+        }
+      ],
+      "duration_ms": 27259,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Проверка связи от участника",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "name": "params_owner_slavik_phrase",
+      "entrypoint": "natural Telegram message -> real Dispatcher -> DirectChat L1/Writer -> ToolRouter",
+      "phrase": "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика",
+      "user_id": 9001,
+      "expected": "natural PermSOC phrase request disables only Slava's 'пошел нахуй' fallback permanently, keeps the persona enabled and suppresses the real handler fallback",
+      "checks": [
+        {
+          "name": "parameter_write_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "write_status_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "write_is_permanent",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "confirmation_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_no_internal",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_target_title",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_target_label",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_human_message",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_scope_label",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "confirmation_target_title",
+          "expected": "Славик: ответ «пошёл нахуй»",
+          "actual": "Славик: ответ «пошёл нахуй»",
+          "ok": true
+        },
+        {
+          "name": "chosen_key_phrase_scope",
+          "expected": "flags.slavik_catchall_enabled",
+          "actual": "flags.slavik_catchall_enabled",
+          "ok": true
+        },
+        {
+          "name": "persona_switch_not_widened",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "slava_gate_still_enabled",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "base_phrase_toggle_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "no_temporary_overlay",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "no_parameter_obligation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "phrase_fallback_suppressed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "user_facing_no_internal_leaks",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "successful_write_confirmation_clean",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "direct_l1",
+          "step": "l1_dedicated",
+          "role": "",
+          "chat_id": null,
+          "temperature": null,
+          "request": {
+            "path": "/chat/completions",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "messages": 2,
+            "capabilities_excerpt": "ba642a03abff3713a8564\n\n[ДОСТУПНЫЕ ВОЗМОЖНОСТИ]\nweb_search, fetch_url, chat_history, chat_memory, user_memory, historical_search, fact_check, image_understanding, media_download, transcription, video_summary, image_generation, image_edit, social_sources, health, source_code, deep_diagnostics, current_state, statistics, send_message, send_media, media_fetch, participants, parameters_read, parameters_write, behavior_modules_read, behavior_modules_write, chat_analytics, chat_summary, shop_service_request\nСмысл доступных действий:\n- send_message (Отправка сообщения): Send a text message to the current chat, optionally as a reply to a message in this chat. Use when the user explicitly asks to send, post or reply with a message. The chat is always the trusted current chat; never pass another chat id.\n- send_media (Отправка медиа): Send a supported media file (image, video, audio, document) to the current chat. The source may be a link, the replied media, or an artifact id/token returned by fetch_media. Use after fetch_media to send a downloaded file. The chat is alwa...\n- media_fetch (Загрузка медиа): Download a supported media file (image, video, audio, document) from a link or from the replied Telegram message into the managed media store WITHOUT sending it. Returns an artifact reference/id; pass it to send_media or another tool. The s...\n- participants (Участники и алиасы): Resolve chat participants, aliases, usernames and membership through the canonical chat directory. Use to find who is meant by a name/alias/@username/id or to inspect participants and their available aliases in the current chat. The chat sc...\n- parameters_read (Чтение настроек): Read canonical bot parameters (settings/features/participant rules incl. PermSOC) via keys/category/group/query. Find keys here instead of asking internal names; setting changes are ordinary Action Router actions, not task checkout. Secrets...\n- parameters_write (Изменение настроек): Change the allowed bot parameter/rule matching the user's requested scope; find the canonical key via get_parameters. Temporary (durable auto-restoring change): use duration_seconds for numeric durations, ends_at_local for calendar-relative...\n- behavior_modules_read (Модули поведения): List or inspect canonical product/behavior modules and their effective state in the current chat through the existing module registry and feature gates. "
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"behavior_modules_write\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.7, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"operative\", \"final_goal\": \"отключить приветствие «пошел нахуй» на сообщения Славика\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"ordinary\", \"service_id\": null, \"service_params\": {}, \"topic_ranking\": false, \"free_task\": {\"needed\": true, \"kind\": \"composite\", \"goal\": \"найти в каталоге параметр/модуль приветствия-триггера «пошел нахуй» на сообщения участника Славика и отключить его\", \"parts\": [], \"due\": null, \"every_seconds\": null, \"repeat\": null, \"capabilities\": [\"behavior_modules_write\", \"parameters_write\", \"parameters_read\", \"behavior_modules_read\", \"participants\"]}}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 3722
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "stage1",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 1,
+            "total_chars": 1010
+          },
+          "response": {
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call-750c243a-8069-407b-9d48-77c389fc529b",
+                "name": "get_parameters",
+                "arguments": "{\"query\": \"приветствие триггер Славик пошел нахуй\"}"
+              }
+            ],
+            "finish_reason": "tool_calls"
+          },
+          "duration_ms": 7014
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "tool",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 3,
+            "total_chars": 8853
+          },
+          "response": {
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call-26b2957f-1ac1-4f1c-991d-e6f31c4835e1",
+                "name": "set_parameter",
+                "arguments": "{\"key\": \"flags.slavik_catchall_enabled\", \"value\": \"false\", \"scope\": \"chat\"}"
+              }
+            ],
+            "finish_reason": "tool_calls"
+          },
+          "duration_ms": 4385
+        },
+        {
+          "method": "generate_chat",
+          "module": "free_task",
+          "step": "tool",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "temperature": null,
+          "request": {
+            "messages": 5,
+            "total_chars": 9399
+          },
+          "response": {
+            "content": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате.",
+            "tool_calls": [],
+            "finish_reason": "stop"
+          },
+          "duration_ms": 5344
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "get_parameters",
+          "arguments": {
+            "query": "приветствие триггер Славик пошел нахуй"
+          },
+          "duration_ms": 4,
+          "result_chars": 7843,
+          "result": "{\"status\": \"ok\", \"params\": [{\"key\": \"flags.slavik_catchall_enabled\", \"title\": \"Славик: ответ «пошёл нахуй»\", \"category\": \"flags\", \"group\": \"flags_permsoc\", \"type\": \"bool\", \"description\": \"Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": true, \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.direct_chat_botword_enabled\", \"title\": \"Триггер «бот»-семьи в чате\", \"category\": \"flags\", \"group\": \"flags_module_direct\", \"type\": \"bool\", \"description\": \"Бот отвечает, когда к нему обращаются по имени. Не хочешь — выключи, и обращения останутся без ответа.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": true, \"source\": \"global\", \"value_available\": true}, {\"key\": \"memory.deep_sleep_hour\", \"title\": \"Глубокий сон: час запуска (local)\", \"category\": \"memory\", \"group\": \"memory_dream\", \"type\": \"int\", \"description\": \"Час запуска, если выбран триггер «своё время» (7). Часовой пояс — общий для фоновых воркеров.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": 7, \"source\": \"global\", \"value_available\": true}, {\"key\": \"memory.deep_sleep_trigger\", \"title\": \"Глубокий сон: триггер запуска\", \"category\": \"memory\", \"group\": \"memory_dream\", \"type\": \"str\", \"description\": \"Когда запускать глубокий сон: «после сна» (сразу после успешного обычного сна) или «своё время» (в указанный час local).\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"after_sleep\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"limits.slavic_photo_interval\", \"title\": \"Интервал фото Славика (сообщений)\", \"category\": \"limits\", \"group\": \"limits_media_permsoc\", \"type\": \"int\", \"description\": \"Через сколько сообщений Славик кидает фото. Меньше — чаще фото.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": 0, \"source\": \"global\", \"value_available\": true}, {\"key\": \"limits.slavik_mimic_cooldown\", \"title\": \"Кулдаун мимикрии Славика, сек\", \"category\": \"limits\", \"group\": \"limits_mimic\", \"type\": \"float\", \"description\": \"Пауза между передразниваниями Славика. Больше — реже мимикрия.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": 600.0, \"source\": \"global\", \"value_available\": true}, {\"key\": \"limits.slavik_mimic_min_words\", \"title\": \"Мин. слов для мимикрии Славика\", \"category\": \"limits\", \"group\": \"limits_mimic\", \"type\": \"int\", \"description\": \"Минимальная длина сообщения для мимикрии Славика. Больше — реже мимикрия.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": 999, \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.gif_path\", \"title\": \"Файл гифки\", \"category\": \"reactions\", \"group\": \"reactions_slavik\", \"type\": \"str\", \"description\": \"Путь к файлу гифки. Относительно корня медиа.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"media/slavik/slavic_chlen.mp4\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.slavic_photo_path\", \"title\": \"Одиночное фото Славика (deprecated)\", \"category\": \"reactions\", \"group\": \"reactions_slavik\", \"type\": \"str\", \"description\": \"Старое поле одиночного фото. Лучше использовать папку рандомных фото.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"media/slavic_na_litso.jpg\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.slavic_random_dir\", \"title\": \"Папка рандомных фото Славика\", \"category\": \"reactions\", \"group\": \"reactions_slavik\", \"type\": \"str\", \"description\": \"Папка, откуда Славик кидает случайные фото. Относительно корня медиа.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"media/slavik/slavik_random\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.slavik_user_id\", \"title\": \"Telegram ID Славика\", \"category\": \"reactions\", \"group\": \"reactions_slavik\", \"type\": \"int\", \"description\": \"Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": 55001, \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.danger_words\", \"title\": \"CSV danger-слов\", \"category\": \"reactions\", \"group\": \"reactions_common\", \"type\": \"str\", \"description\": \"Слова-триггеры danger-медиа. Через запятую.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.chat_botword_pattern\", \"title\": \"Шаблон триггеров «бот»-семьи\", \"category\": \"reactions\", \"group\": \"reactions_chat\", \"type\": \"str\", \"description\": \"Шаблон-триггер прямых обращений к боту. Изменять осторожно.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": \"(?i)(?<![0-9a-zа-яё_./])бот(?:ина|яра|ик|охуета|охуйня)?(?![0-9a-zа-яё_])\", \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.permsoc_enabled\", \"title\": \"Функции PERMsoc: мастер-тумблер\", \"category\": \"flags\", \"group\": \"flags_permsoc\", \"type\": \"bool\", \"description\": \"Главный выключатель всех персонажей PERMsoc. Выключишь — Славик, Костя, Леха, Оля и передразнивания молчат; каждый чат можно включить отдельно.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": false, \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.slavik_enabled\", \"title\": \"Славик включён\", \"category\": \"flags\", \"group\": \"flags_permsoc\", \"type\": \"bool\", \"description\": \"Славик шутит, кидает фото и гифку. Выключишь — он замолкает, а Костя, Леха и Оля работают как обычно.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": true, \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.dead_page_post_on_join\", \"title\": \"Триггер dead page при join\", \"category\": \"flags\", \"group\": \"flags_permsoc_behavior\", \"type\": \"bool\", \"description\": \"Бот постит dead page при вступлении участника. Выключено — постится только по команде.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": false, \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.olya_caption_mention_enabled\", \"title\": \"Триггер @SaveAsBot в капшне\", \"category\": \"flags\", \"group\": \"flags_media\", \"type\": \"bool\", \"description\": \"Бот реагирует на @SaveAsBot в подписи Оли. Выключишь — упоминание останется незамеченным.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": false, \"source\": \"global\", \"value_available\": true}, {\"key\": \"reactions.kucha_enabled\", \"title\": \"Реакция „куча → ДАЛБАЕБ”\", \"category\": \"reactions\", \"group\": \"reactions_permsoc\", \"type\": \"bool\", \"description\": \"Кто-то написал „куча” — бот отвечает „ДАЛБАЕБ”. Выключено — реакции нет (гифка Славика работает независимо).\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": false, \"source\": \"global\", \"value_available\": true}], \"count\": 18}",
+          "parsed": {
+            "status": "ok",
+            "params": [
+              {
+                "key": "flags.slavik_catchall_enabled",
+                "title": "Славик: ответ «пошёл нахуй»",
+                "category": "flags",
+                "group": "flags_permsoc",
+                "type": "bool",
+                "description": "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": true,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "flags.direct_chat_botword_enabled",
+                "title": "Триггер «бот»-семьи в чате",
+                "category": "flags",
+                "group": "flags_module_direct",
+                "type": "bool",
+                "description": "Бот отвечает, когда к нему обращаются по имени. Не хочешь — выключи, и обращения останутся без ответа.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": true,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "memory.deep_sleep_hour",
+                "title": "Глубокий сон: час запуска (local)",
+                "category": "memory",
+                "group": "memory_dream",
+                "type": "int",
+                "description": "Час запуска, если выбран триггер «своё время» (7). Часовой пояс — общий для фоновых воркеров.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": 7,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "memory.deep_sleep_trigger",
+                "title": "Глубокий сон: триггер запуска",
+                "category": "memory",
+                "group": "memory_dream",
+                "type": "str",
+                "description": "Когда запускать глубокий сон: «после сна» (сразу после успешного обычного сна) или «своё время» (в указанный час local).",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "after_sleep",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "limits.slavic_photo_interval",
+                "title": "Интервал фото Славика (сообщений)",
+                "category": "limits",
+                "group": "limits_media_permsoc",
+                "type": "int",
+                "description": "Через сколько сообщений Славик кидает фото. Меньше — чаще фото.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": 0,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "limits.slavik_mimic_cooldown",
+                "title": "Кулдаун мимикрии Славика, сек",
+                "category": "limits",
+                "group": "limits_mimic",
+                "type": "float",
+                "description": "Пауза между передразниваниями Славика. Больше — реже мимикрия.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": 600.0,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "limits.slavik_mimic_min_words",
+                "title": "Мин. слов для мимикрии Славика",
+                "category": "limits",
+                "group": "limits_mimic",
+                "type": "int",
+                "description": "Минимальная длина сообщения для мимикрии Славика. Больше — реже мимикрия.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": 999,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.gif_path",
+                "title": "Файл гифки",
+                "category": "reactions",
+                "group": "reactions_slavik",
+                "type": "str",
+                "description": "Путь к файлу гифки. Относительно корня медиа.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "media/slavik/slavic_chlen.mp4",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.slavic_photo_path",
+                "title": "Одиночное фото Славика (deprecated)",
+                "category": "reactions",
+                "group": "reactions_slavik",
+                "type": "str",
+                "description": "Старое поле одиночного фото. Лучше использовать папку рандомных фото.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "media/slavic_na_litso.jpg",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.slavic_random_dir",
+                "title": "Папка рандомных фото Славика",
+                "category": "reactions",
+                "group": "reactions_slavik",
+                "type": "str",
+                "description": "Папка, откуда Славик кидает случайные фото. Относительно корня медиа.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "media/slavik/slavik_random",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.slavik_user_id",
+                "title": "Telegram ID Славика",
+                "category": "reactions",
+                "group": "reactions_slavik",
+                "type": "int",
+                "description": "Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": 55001,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.danger_words",
+                "title": "CSV danger-слов",
+                "category": "reactions",
+                "group": "reactions_common",
+                "type": "str",
+                "description": "Слова-триггеры danger-медиа. Через запятую.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.chat_botword_pattern",
+                "title": "Шаблон триггеров «бот»-семьи",
+                "category": "reactions",
+                "group": "reactions_chat",
+                "type": "str",
+                "description": "Шаблон-триггер прямых обращений к боту. Изменять осторожно.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": "(?i)(?<![0-9a-zа-яё_./])бот(?:ина|яра|ик|охуета|охуйня)?(?![0-9a-zа-яё_])",
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "flags.permsoc_enabled",
+                "title": "Функции PERMsoc: мастер-тумблер",
+                "category": "flags",
+                "group": "flags_permsoc",
+                "type": "bool",
+                "description": "Главный выключатель всех персонажей PERMsoc. Выключишь — Славик, Костя, Леха, Оля и передразнивания молчат; каждый чат можно включить отдельно.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": false,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "flags.slavik_enabled",
+                "title": "Славик включён",
+                "category": "flags",
+                "group": "flags_permsoc",
+                "type": "bool",
+                "description": "Славик шутит, кидает фото и гифку. Выключишь — он замолкает, а Костя, Леха и Оля работают как обычно.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": true,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "flags.dead_page_post_on_join",
+                "title": "Триггер dead page при join",
+                "category": "flags",
+                "group": "flags_permsoc_behavior",
+                "type": "bool",
+                "description": "Бот постит dead page при вступлении участника. Выключено — постится только по команде.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": false,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "flags.olya_caption_mention_enabled",
+                "title": "Триггер @SaveAsBot в капшне",
+                "category": "flags",
+                "group": "flags_media",
+                "type": "bool",
+                "description": "Бот реагирует на @SaveAsBot в подписи Оли. Выключишь — упоминание останется незамеченным.",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": false,
+                "source": "global",
+                "value_available": true
+              },
+              {
+                "key": "reactions.kucha_enabled",
+                "title": "Реакция „куча → ДАЛБАЕБ”",
+                "category": "reactions",
+                "group": "reactions_permsoc",
+                "type": "bool",
+                "description": "Кто-то написал „куча” — бот отвечает „ДАЛБАЕБ”. Выключено — реакции нет (гифка Славика работает независимо).",
+                "per_chat": true,
+                "global_only": false,
+                "hidden": false,
+                "protected": false,
+                "supports_temporary_change": true,
+                "value": false,
+                "source": "global",
+                "value_available": true
+              }
+            ],
+            "count": 18
+          }
+        },
+        {
+          "tool": "set_parameter",
+          "arguments": {
+            "key": "flags.slavik_catchall_enabled",
+            "value": "false",
+            "scope": "chat"
+          },
+          "duration_ms": 10,
+          "result_chars": 546,
+          "result": "{\"status\": \"success\", \"confirmation\": {\"target_title\": \"Славик: ответ «пошёл нахуй»\", \"target_label\": \"настройка «Славик: ответ «пошёл нахуй»»\", \"scope_label\": \"в этом чате\", \"change_label\": \"выключена в этом чате\", \"new_value_label\": \"выключена\", \"previous_value_label\": \"включена\", \"temporary\": false, \"starts_at_label\": \"\", \"ends_at_label\": \"\", \"end_label\": \"\", \"duration_label\": \"\", \"recurrence_label\": \"\", \"condition_label\": \"\", \"restore_label\": \"\", \"human_message\": \"Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате.\"}}",
+          "parsed": {
+            "status": "success",
+            "confirmation": {
+              "target_title": "Славик: ответ «пошёл нахуй»",
+              "target_label": "настройка «Славик: ответ «пошёл нахуй»»",
+              "scope_label": "в этом чате",
+              "change_label": "выключена в этом чате",
+              "new_value_label": "выключена",
+              "previous_value_label": "включена",
+              "temporary": false,
+              "starts_at_label": "",
+              "ends_at_label": "",
+              "end_label": "",
+              "duration_label": "",
+              "recurrence_label": "",
+              "condition_label": "",
+              "restore_label": "",
+              "human_message": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате."
+            }
+          }
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T201429Z-agency-params_owner_slavik_phrase-96d64c",
+      "simulator_run_dir": "vtsim-20261216T201429Z-agency-params_owner_slavik_phrase-96d64c",
+      "active_tools_at_turn": [
+        "query_chat_memory",
+        "dig_into_lore",
+        "execute_web_search",
+        "summarize_video",
+        "download_media",
+        "get_bot_health",
+        "get_recent_history",
+        "compile_lore_story",
+        "transcribe_video",
+        "fetch_article",
+        "get_user_context",
+        "recognize_image",
+        "fact_check",
+        "read_source_code",
+        "inspect_runtime",
+        "prompt_readback",
+        "search_social_sources",
+        "get_current_state",
+        "send_message",
+        "send_media",
+        "fetch_media",
+        "resolve_participants",
+        "get_parameters",
+        "set_parameter",
+        "get_behavior_modules",
+        "set_behavior_module",
+        "get_chat_analytics",
+        "summarize_chat",
+        "shop_service_request"
+      ],
+      "turns": [
+        {
+          "index": 0,
+          "user_id": 9001,
+          "phrase": "Бот, отключи отправление \"пошел нахуй\" на каждое сообщение Славика",
+          "duration_ms": 20520,
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате.",
+              "media_kind": null
+            }
+          ],
+          "tools": [
+            {
+              "tool": "get_parameters",
+              "arguments": {
+                "query": "приветствие триггер Славик пошел нахуй"
+              },
+              "parsed": {
+                "status": "ok",
+                "params": [
+                  {
+                    "key": "flags.slavik_catchall_enabled",
+                    "title": "Славик: ответ «пошёл нахуй»",
+                    "category": "flags",
+                    "group": "flags_permsoc",
+                    "type": "bool",
+                    "description": "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": true,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "flags.direct_chat_botword_enabled",
+                    "title": "Триггер «бот»-семьи в чате",
+                    "category": "flags",
+                    "group": "flags_module_direct",
+                    "type": "bool",
+                    "description": "Бот отвечает, когда к нему обращаются по имени. Не хочешь — выключи, и обращения останутся без ответа.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": true,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "memory.deep_sleep_hour",
+                    "title": "Глубокий сон: час запуска (local)",
+                    "category": "memory",
+                    "group": "memory_dream",
+                    "type": "int",
+                    "description": "Час запуска, если выбран триггер «своё время» (7). Часовой пояс — общий для фоновых воркеров.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": 7,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "memory.deep_sleep_trigger",
+                    "title": "Глубокий сон: триггер запуска",
+                    "category": "memory",
+                    "group": "memory_dream",
+                    "type": "str",
+                    "description": "Когда запускать глубокий сон: «после сна» (сразу после успешного обычного сна) или «своё время» (в указанный час local).",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "after_sleep",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "limits.slavic_photo_interval",
+                    "title": "Интервал фото Славика (сообщений)",
+                    "category": "limits",
+                    "group": "limits_media_permsoc",
+                    "type": "int",
+                    "description": "Через сколько сообщений Славик кидает фото. Меньше — чаще фото.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": 0,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "limits.slavik_mimic_cooldown",
+                    "title": "Кулдаун мимикрии Славика, сек",
+                    "category": "limits",
+                    "group": "limits_mimic",
+                    "type": "float",
+                    "description": "Пауза между передразниваниями Славика. Больше — реже мимикрия.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": 600.0,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "limits.slavik_mimic_min_words",
+                    "title": "Мин. слов для мимикрии Славика",
+                    "category": "limits",
+                    "group": "limits_mimic",
+                    "type": "int",
+                    "description": "Минимальная длина сообщения для мимикрии Славика. Больше — реже мимикрия.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": 999,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.gif_path",
+                    "title": "Файл гифки",
+                    "category": "reactions",
+                    "group": "reactions_slavik",
+                    "type": "str",
+                    "description": "Путь к файлу гифки. Относительно корня медиа.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "media/slavik/slavic_chlen.mp4",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.slavic_photo_path",
+                    "title": "Одиночное фото Славика (deprecated)",
+                    "category": "reactions",
+                    "group": "reactions_slavik",
+                    "type": "str",
+                    "description": "Старое поле одиночного фото. Лучше использовать папку рандомных фото.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "media/slavic_na_litso.jpg",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.slavic_random_dir",
+                    "title": "Папка рандомных фото Славика",
+                    "category": "reactions",
+                    "group": "reactions_slavik",
+                    "type": "str",
+                    "description": "Папка, откуда Славик кидает случайные фото. Относительно корня медиа.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "media/slavik/slavik_random",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.slavik_user_id",
+                    "title": "Telegram ID Славика",
+                    "category": "reactions",
+                    "group": "reactions_slavik",
+                    "type": "int",
+                    "description": "Кто такой Славик для бота. По этому ID он узнаёт сообщения Славика и его реакции; ошибёшься — Славик замолчит или оживёт не тот человек.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": 55001,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.danger_words",
+                    "title": "CSV danger-слов",
+                    "category": "reactions",
+                    "group": "reactions_common",
+                    "type": "str",
+                    "description": "Слова-триггеры danger-медиа. Через запятую.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.chat_botword_pattern",
+                    "title": "Шаблон триггеров «бот»-семьи",
+                    "category": "reactions",
+                    "group": "reactions_chat",
+                    "type": "str",
+                    "description": "Шаблон-триггер прямых обращений к боту. Изменять осторожно.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": "(?i)(?<![0-9a-zа-яё_./])бот(?:ина|яра|ик|охуета|охуйня)?(?![0-9a-zа-яё_])",
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "flags.permsoc_enabled",
+                    "title": "Функции PERMsoc: мастер-тумблер",
+                    "category": "flags",
+                    "group": "flags_permsoc",
+                    "type": "bool",
+                    "description": "Главный выключатель всех персонажей PERMsoc. Выключишь — Славик, Костя, Леха, Оля и передразнивания молчат; каждый чат можно включить отдельно.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": false,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "flags.slavik_enabled",
+                    "title": "Славик включён",
+                    "category": "flags",
+                    "group": "flags_permsoc",
+                    "type": "bool",
+                    "description": "Славик шутит, кидает фото и гифку. Выключишь — он замолкает, а Костя, Леха и Оля работают как обычно.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": true,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "flags.dead_page_post_on_join",
+                    "title": "Триггер dead page при join",
+                    "category": "flags",
+                    "group": "flags_permsoc_behavior",
+                    "type": "bool",
+                    "description": "Бот постит dead page при вступлении участника. Выключено — постится только по команде.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": false,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "flags.olya_caption_mention_enabled",
+                    "title": "Триггер @SaveAsBot в капшне",
+                    "category": "flags",
+                    "group": "flags_media",
+                    "type": "bool",
+                    "description": "Бот реагирует на @SaveAsBot в подписи Оли. Выключишь — упоминание останется незамеченным.",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": false,
+                    "source": "global",
+                    "value_available": true
+                  },
+                  {
+                    "key": "reactions.kucha_enabled",
+                    "title": "Реакция „куча → ДАЛБАЕБ”",
+                    "category": "reactions",
+                    "group": "reactions_permsoc",
+                    "type": "bool",
+                    "description": "Кто-то написал „куча” — бот отвечает „ДАЛБАЕБ”. Выключено — реакции нет (гифка Славика работает независимо).",
+                    "per_chat": true,
+                    "global_only": false,
+                    "hidden": false,
+                    "protected": false,
+                    "supports_temporary_change": true,
+                    "value": false,
+                    "source": "global",
+                    "value_available": true
+                  }
+                ],
+                "count": 18
+              },
+              "result": "{\"status\": \"ok\", \"params\": [{\"key\": \"flags.slavik_catchall_enabled\", \"title\": \"Славик: ответ «пошёл нахуй»\", \"category\": \"flags\", \"group\": \"flags_permsoc\", \"type\": \"bool\", \"description\": \"Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не сработали другие реакции. Выключишь — этот ответ пропадёт, остальные реакции Славика останутся.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": true, \"source\": \"global\", \"value_available\": true}, {\"key\": \"flags.direct_chat_botword_enabled\", \"title\": \"Триггер «бот»-семьи в чате\", \"category\": \"flags\", \"group\": \"flags_module_direct\", \"type\": \"bool\", \"description\": \"Бот отвечает, когда к нему обращаются по имени. Не хочешь — выключи, и обращения останутся без ответа.\", \"per_chat\": true, \"global_only\": false, \"hidden\": false, \"protected\": false, \"supports_temporary_change\": true, \"value\": true, \"source\": \"global\", \"value_available\": true}, {\"key\": \"memory.deep_sleep_hour\", \"title\": \"Глубокий сон: час запуска (local)\", \"category\": \"memory\", \"group\": \"memory_dream\", \"type\": \"int\", \"description\": \"Час запуска, если выбран триггер «своё время» (7). Часовой пояс — общий д"
+            },
+            {
+              "tool": "set_parameter",
+              "arguments": {
+                "key": "flags.slavik_catchall_enabled",
+                "value": "false",
+                "scope": "chat"
+              },
+              "parsed": {
+                "status": "success",
+                "confirmation": {
+                  "target_title": "Славик: ответ «пошёл нахуй»",
+                  "target_label": "настройка «Славик: ответ «пошёл нахуй»»",
+                  "scope_label": "в этом чате",
+                  "change_label": "выключена в этом чате",
+                  "new_value_label": "выключена",
+                  "previous_value_label": "включена",
+                  "temporary": false,
+                  "starts_at_label": "",
+                  "ends_at_label": "",
+                  "end_label": "",
+                  "duration_label": "",
+                  "recurrence_label": "",
+                  "condition_label": "",
+                  "restore_label": "",
+                  "human_message": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате."
+                }
+              },
+              "result": "{\"status\": \"success\", \"confirmation\": {\"target_title\": \"Славик: ответ «пошёл нахуй»\", \"target_label\": \"настройка «Славик: ответ «пошёл нахуй»»\", \"scope_label\": \"в этом чате\", \"change_label\": \"выключена в этом чате\", \"new_value_label\": \"выключена\", \"previous_value_label\": \"включена\", \"temporary\": false, \"starts_at_label\": \"\", \"ends_at_label\": \"\", \"end_label\": \"\", \"duration_label\": \"\", \"recurrence_label\": \"\", \"condition_label\": \"\", \"restore_label\": \"\", \"human_message\": \"Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате.\"}}"
+            }
+          ],
+          "parameter_obligations": [],
+          "chat_root": {
+            "v": 1,
+            "overrides": {
+              "flags.download_enabled": true,
+              "flags.summary_enabled": true,
+              "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+              "flags.slavik_catchall_enabled": false
+            },
+            "gates": {
+              "permsoc": true
+            },
+            "keys": {},
+            "perm_overrides": {},
+            "meta": {
+              "updated_by": 9001
+            }
+          }
+        }
+      ],
+      "duration_ms": 20520,
+      "bot_messages": [
+        {
+          "message_id": 1001,
+          "text": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате.",
+          "media_kind": null
+        }
+      ],
+      "media_sent": [],
+      "chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+          "flags.slavik_catchall_enabled": false
+        },
+        "gates": {
+          "permsoc": true
+        },
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {
+          "updated_by": 9001
+        }
+      },
+      "chosen_key": "flags.slavik_catchall_enabled",
+      "slavik_fallback_reply": "",
+      "verdict": "PASS"
+    }
+  ],
+  "finished_at": "2026-12-16T20:14:50+00:00",
+  "summary": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

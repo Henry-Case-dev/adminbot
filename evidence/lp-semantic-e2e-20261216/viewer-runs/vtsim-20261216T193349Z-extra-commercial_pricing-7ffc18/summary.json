@@ -1,0 +1,12 @@
+{
+  "checks": 13,
+  "errors": [],
+  "failed_checks": [
+    "commercial_pricing:member_preview_paid_cta"
+  ],
+  "finished_at": "2026-12-16T19:33:52.602+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193349Z-extra-commercial_pricing-7ffc18",
+  "scenario": "extra-commercial_pricing",
+  "verdict": "FAIL"
+}

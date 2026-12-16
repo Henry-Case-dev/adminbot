@@ -1,0 +1,12 @@
+{
+  "checks": 1,
+  "errors": [],
+  "failed_checks": [
+    "params_temp_owner_or_member:write_tool_invoked_and_succeeded"
+  ],
+  "finished_at": "2026-12-16T19:41:03.176+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T194035Z-accept-params_temp_owner_or_member-3423b1",
+  "scenario": "accept-params_temp_owner_or_member",
+  "verdict": "FAIL"
+}

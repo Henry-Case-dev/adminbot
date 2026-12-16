@@ -1,0 +1,10 @@
+{
+  "checks": 16,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T18:47:00.551+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T184645Z-lp-checkout-expiry_abandon_restart-851f4a",
+  "scenario": "lp-checkout-expiry_abandon_restart",
+  "verdict": "PASS"
+}

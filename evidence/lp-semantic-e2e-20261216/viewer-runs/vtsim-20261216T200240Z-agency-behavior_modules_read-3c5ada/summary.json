@@ -1,0 +1,10 @@
+{
+  "checks": 3,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:03:01.502+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200240Z-agency-behavior_modules_read-3c5ada",
+  "scenario": "agency-behavior_modules_read",
+  "verdict": "PASS"
+}

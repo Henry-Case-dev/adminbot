@@ -1,0 +1,17 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [
+    "avatar_purchase_restore:preview_price_matches",
+    "avatar_purchase_restore:avatar_order_delivered",
+    "avatar_purchase_restore:profile_applied_source_bytes",
+    "avatar_purchase_restore:profile_changed_from_baseline",
+    "avatar_purchase_restore:avatar_session_applied",
+    "avatar_purchase_restore:avatar_session_restored"
+  ],
+  "finished_at": "2026-12-16T19:07:44.710+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T190734Z-extra-avatar_purchase_restore-639069",
+  "scenario": "extra-avatar_purchase_restore",
+  "verdict": "FAIL"
+}

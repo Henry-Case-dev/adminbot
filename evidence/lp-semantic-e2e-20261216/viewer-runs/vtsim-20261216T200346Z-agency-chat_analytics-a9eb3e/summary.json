@@ -1,0 +1,10 @@
+{
+  "checks": 4,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:04:15.923+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200346Z-agency-chat_analytics-a9eb3e",
+  "scenario": "agency-chat_analytics",
+  "verdict": "PASS"
+}

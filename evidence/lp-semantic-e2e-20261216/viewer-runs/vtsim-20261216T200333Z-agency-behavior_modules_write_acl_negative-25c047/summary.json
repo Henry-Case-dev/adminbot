@@ -1,0 +1,13 @@
+{
+  "checks": 3,
+  "errors": [],
+  "failed_checks": [
+    "permission_denied",
+    "chat_override_unchanged"
+  ],
+  "finished_at": "2026-12-16T20:03:46.173+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200333Z-agency-behavior_modules_write_acl_negative-25c047",
+  "scenario": "agency-behavior_modules_write_acl_negative",
+  "verdict": "FAIL"
+}

@@ -1,0 +1,1239 @@
+{
+  "task": "LP-SEMANTIC-E2E-ACCEPTANCE-01",
+  "kind": "extra-independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T19:30:18.644768+00:00",
+  "candidate": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "base_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "tree": "",
+    "product_code_version": "2.58.356"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "virtual ShopPaymentService/ledger + RefundStarPayment",
+    "database": "temporary isolated SQLite under work root",
+    "avatar_profile": "SimAvatarProfile external profile boundary",
+    "image_provider": "services.image_provider_sim (trusted context, external provider boundary only, §5.1)",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "case": "image_credits_artifact",
+      "checks": [
+        {
+          "name": "product_card_has_pack_start",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "pack_checkout_has_no_prompt_field",
+          "expected": "preview",
+          "actual": "preview",
+          "ok": true
+        },
+        {
+          "name": "pack_order_created",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "pack_invoice_amount_20",
+          "expected": 20,
+          "actual": 20,
+          "ok": true
+        },
+        {
+          "name": "pack_order_delivered",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "durable_pack_lot_quantity_3",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "paid_balance_3_after_purchase",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "turn1_natural_request_llm_called",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "turn1_image_tool_called",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "turn1_provider_sim_called_once",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn1_one_photo_delivered",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn1_paid_credit_consumed_after_delivery",
+          "expected": 2,
+          "actual": 3,
+          "ok": false
+        },
+        {
+          "name": "turn1_no_open_reservation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "turn2_natural_request_llm_called",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "turn2_image_tool_called",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "turn2_provider_sim_called_once",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn2_one_photo_delivered",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn2_paid_credit_consumed_after_delivery",
+          "expected": 1,
+          "actual": 3,
+          "ok": false
+        },
+        {
+          "name": "turn2_no_open_reservation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "real_http_client_never_constructed",
+          "expected": [],
+          "actual": [
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient"
+          ],
+          "ok": false
+        },
+        {
+          "name": "second_prompt_delivered_distinct_request",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        }
+      ],
+      "events": [
+        {
+          "kind": "image_product_card",
+          "text": "🎨 <b>Сгенерировать изображение</b>\nЗдесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.\nНапример: пополнить баланс; посмотреть остаток; проверить бесплатные генерации. Это лишь примеры — можно описать своими словами.\n\nБаланс: куплено генераций — 0; бесплатных сегодня — 1 из 1.\n\n<b>Пакет:</b> 3 генерации\n\nЦена: 20 ★\n\nПромпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+          "buttons": [
+            [
+              "Оформить — 20 ★",
+              "sp:start:image_generation:0"
+            ],
+            [
+              "Мой баланс",
+              "sp:bal"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "image_turn_1",
+          "phrase": "Бот, сделай картинку с котом-космонавтом в стиле ретро",
+          "tools": [],
+          "media_sent": [],
+          "provider_sim_calls": 0,
+          "llm_steps": [
+            "l1_planner",
+            "l2_writer"
+          ]
+        },
+        {
+          "kind": "balance_after_turn_1",
+          "balance": {
+            "paid_available": 3,
+            "reserved": null,
+            "free_remaining": null
+          }
+        },
+        {
+          "kind": "image_turn_2",
+          "phrase": "Бот, а теперь сделай картинку с собакой на велосипеде",
+          "tools": [],
+          "media_sent": [],
+          "provider_sim_calls": 0,
+          "llm_steps": [
+            "l1_planner",
+            "l2_writer"
+          ]
+        },
+        {
+          "kind": "balance_after_turn_2",
+          "balance": {
+            "paid_available": 3,
+            "reserved": null,
+            "free_remaining": null
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "turn1_image_tool_called",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "turn1_provider_sim_called_once",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn1_one_photo_delivered",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn1_paid_credit_consumed_after_delivery",
+          "expected": 2,
+          "actual": 3,
+          "ok": false
+        },
+        {
+          "name": "turn2_image_tool_called",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "turn2_provider_sim_called_once",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn2_one_photo_delivered",
+          "expected": 1,
+          "actual": 0,
+          "ok": false
+        },
+        {
+          "name": "turn2_paid_credit_consumed_after_delivery",
+          "expected": 1,
+          "actual": 3,
+          "ok": false
+        },
+        {
+          "name": "real_http_client_never_constructed",
+          "expected": [],
+          "actual": [
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient",
+            "AsyncClient"
+          ],
+          "ok": false
+        },
+        {
+          "name": "second_prompt_delivered_distinct_request",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        }
+      ],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ."
+          ],
+          "response_length": null,
+          "response_text": ""
+        },
+        {
+          "step": "l2_writer",
+          "focused_lines": [
+            "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+          ],
+          "response_length": null,
+          "response_text": ""
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_id": "vtsim-20261216T193018Z-extra-image_credits_artifact-4ffaab"
+    },
+    {
+      "case": "auction_outbid_refund_cancel",
+      "checks": [
+        {
+          "name": "isolated_claims_schema_ready",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "first_natural_purchase_ok",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "first_invoice_amount_10",
+          "expected": 10,
+          "actual": 10,
+          "ok": true
+        },
+        {
+          "name": "first_order_delivered",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "first_personality_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "first_claim_held_by_order",
+          "expected": [
+            1,
+            "cb640838a201e7f9975d30de95a43149"
+          ],
+          "actual": [
+            1,
+            "cb640838a201e7f9975d30de95a43149"
+          ],
+          "ok": true
+        },
+        {
+          "name": "outbid_natural_purchase_ok",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "outbid_preview_shows_replacement_price_20",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "outbid_invoice_amount_20",
+          "expected": 20,
+          "actual": 20,
+          "ok": true
+        },
+        {
+          "name": "outbid_order_delivered",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "replacement_row_created_once",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "replacement_displaces_first_order",
+          "expected": "cb640838a201e7f9975d30de95a43149",
+          "actual": "cb640838a201e7f9975d30de95a43149",
+          "ok": true
+        },
+        {
+          "name": "replacement_refund_queued_after_effect",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "refund_api_called_once_for_first",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "refund_charge_is_first_not_second",
+          "expected": "auction-charge-a",
+          "actual": "auction-charge-a",
+          "ok": true
+        },
+        {
+          "name": "refund_outbox_empty_after_confirm",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "first_order_refund_confirmed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "second_order_not_refunded",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "second_personality_applied",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "active_services_button_opened",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "active_surface_lists_live_personality",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "active_surface_has_deadline_and_left",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "active_surface_has_order_bound_stop",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "stop_button_cancels_active_session",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "stop_restores_base_personality",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "first_purchase",
+          "ok": true,
+          "reason": null,
+          "preview": "🧠 <b>Личность</b>\nХарактер: Весёлый пират: шутит, говорит дерзко и уверенно\nЛичность для Виртуальная тестовая\nОбласть действия: эта беседа\nСрок: 1 день\nСтоимость: 10 ★\n\nПосле подтверждения личность изменится.\nОплата звёздами Telegram.",
+          "amount": 10,
+          "status": "delivered"
+        },
+        {
+          "kind": "second_purchase",
+          "ok": true,
+          "reason": null,
+          "preview": "🧠 <b>Личность</b>\nХарактер: Мудрый старый библиотекарь: говорит неспешно, с сухим юмором\nЛичность для Виртуальная тестовая\nОбласть действия: эта беседа\nСрок: 1 день\nСтоимость: 20 ★\n\nПосле подтверждения личность изменится.\nОплата звёздами Telegram.\n\nСейчас действует: другой участник.\nОсталось: 23 ч 59 мин.\nТекущая ставка: 10 ★.\nСтоимость перебития: 20 ★.\nДействующая услуга прекратится, когда запустится новая.\nЕсли оплата прежней услуги подтверждена, при досрочной замене её покупателю оформят полный возврат Stars.",
+          "buttons": [
+            [
+              "Подтвердить и оплатить",
+              "sp:c:42cf5e21:20:b014f5b404de"
+            ],
+            [
+              "Изменить",
+              "sp:e:42cf5e21"
+            ],
+            [
+              "Отмена",
+              "sp:x:42cf5e21"
+            ]
+          ],
+          "amount": 20,
+          "status": "delivered",
+          "worker_statuses": [
+            "completed"
+          ]
+        },
+        {
+          "kind": "replacement_rows",
+          "rows": [
+            {
+              "replacement_id": "sr:06c1d4c2e30dda42646781ba",
+              "resource_key": "personality.core:chat:-1005778012842",
+              "kind": "replace",
+              "new_order_id": "dffb7bad9beee498da88b09c1f6f7c2e",
+              "new_user_id": 7002,
+              "new_bid_xtr": 20,
+              "replaced_order_id": "cb640838a201e7f9975d30de95a43149",
+              "replaced_user_id": 7001,
+              "replaced_bid_xtr": 10,
+              "replaced_revision": 2,
+              "factor_millis": 2000,
+              "refund_required": true,
+              "refund_queued": true,
+              "state": "applied",
+              "snapshot": {
+                "active_until": 1797535819,
+                "bid_source": "stars",
+                "bid_xtr": 10,
+                "holder_order_id": "cb640838a201e7f9975d30de95a43149",
+                "holder_ref": "directive:md1_0ce5542bc4dd4044bf5e8f111712e516",
+                "holder_user_id": 7001,
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012842",
+                "revision": 2,
+                "value": {}
+              },
+              "reason": "outbid",
+              "created_at": 1797449419,
+              "updated_at": 1797449419
+            }
+          ]
+        },
+        {
+          "kind": "refund_reconcile",
+          "results": [
+            {
+              "entry_id": "1c54e1a78c464fd09362a8f9e5917688",
+              "outcome": "confirmed",
+              "refund_id": "tg:auction-charge-a"
+            }
+          ],
+          "virtual_refunds": [
+            {
+              "user_id": 7001,
+              "charge_id": "auction-charge-a"
+            }
+          ]
+        },
+        {
+          "kind": "active_surface",
+          "text": "⏳ <b>Мои активные услуги</b>\n• <b>Личность</b> — Мудрый старый библиотекарь: говорит неспешно, с сухим юмором — действует до 18.12 00:30 · осталось 23 ч 59 мин · чат: Виртуальная тестовая",
+          "buttons": [
+            [
+              "Остановить: Личность — Мудрый ста…хим юмором · чат: Вир…тестовая",
+              "sp:oc:dffb7bad9beee498da88b09c1f6f7c2e"
+            ]
+          ]
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": [],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ.",
+            "[ОТКРЫТОЕ ОФОРМЛЕНИЕ]",
+            "Фактическое состояние открытого оформления этого покупателя; relation определяется по нему и смыслу текущего сообщения.",
+            "услуга: personality",
+            "Вопрос бота: Напиши обычным сообщением, каким я должен стать.",
+            "У этого покупателя прямо сейчас активно открытое оформление: бот ждёт ответ на вопрос выше. Если текущее сообщение по смыслу является ответом на этот вопрос или дополняет оформление (даже если оно сформулировано как описание желаемого поведения, роли или обычная просьба), это продолжение того же оформления: выбери action=\"reply\", request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" (или \"edit\" при исправлении уже указанного) — не выбирай для такого ответа request_kind=\"ordinary\" или обычную реакцию/реплику Writer. Если сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязно, шутка вместо ответа, противоречие или совсем не по вопросу) и при этом не является новой просьбой, отменой или обычной перепиской — всё равно выбери request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" и service_action=\"unusable\"; не додумывай смысл за пользователя и не добавляй такой текст в description (если из текста нельзя понять конкретный характер, действие, участника или срок — это unusable). Сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит это оформление. Только если сообщение не отвечает на заданный вопрос и не меняет параметры оформления (посторонняя тема, реплика или новая просьба) — relation=\"new\" и обычный ответ; открытое оформление тогда не меняй."
+          ],
+          "response_length": 1121,
+          "response_text": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"other\", \"extent\": \"micro\", \"tone\": \"playful\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"Продолжить оформление личности: принять описание пирата\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"personality\", \"service_params\": {\"description\": \"Весёлый пират: шутит, говорит дерзко и уверенно\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"continue\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": false}"
+        },
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ.",
+            "[ОТКРЫТОЕ ОФОРМЛЕНИЕ]",
+            "Фактическое состояние открытого оформления этого покупателя; relation определяется по нему и смыслу текущего сообщения.",
+            "услуга: personality",
+            "Вопрос бота: Напиши обычным сообщением, каким я должен стать.",
+            "У этого покупателя прямо сейчас активно открытое оформление: бот ждёт ответ на вопрос выше. Если текущее сообщение по смыслу является ответом на этот вопрос или дополняет оформление (даже если оно сформулировано как описание желаемого поведения, роли или обычная просьба), это продолжение того же оформления: выбери action=\"reply\", request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" (или \"edit\" при исправлении уже указанного) — не выбирай для такого ответа request_kind=\"ordinary\" или обычную реакцию/реплику Writer. Если сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязно, шутка вместо ответа, противоречие или совсем не по вопросу) и при этом не является новой просьбой, отменой или обычной перепиской — всё равно выбери request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" и service_action=\"unusable\"; не додумывай смысл за пользователя и не добавляй такой текст в description (если из текста нельзя понять конкретный характер, действие, участника или срок — это unusable). Сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит это оформление. Только если сообщение не отвечает на заданный вопрос и не меняет параметры оформления (посторонняя тема, реплика или новая просьба) — relation=\"new\" и обычный ответ; открытое оформление тогда не меняй."
+          ],
+          "response_length": 1149,
+          "response_text": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"playful\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"ответить на вопрос оформления личности: мудрый старый библиотекарь\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"personality\", \"service_params\": {\"description\": \"Мудрый старый библиотекарь: говорит неспешно, с сухим юмором\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"continue\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": true}"
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T193019Z-extra-auction_outbid_refund_cancel-3c3c9e"
+    },
+    {
+      "case": "commercial_pricing",
+      "checks": [
+        {
+          "name": "disabled_task_hidden_from_owner_home",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "personality_vote_disabled_hidden",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "owner_moderation_card_public_tariffs",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "owner_moderation_card_personal_free",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "avatar_inherits_global_price_80",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "disabled_task_hidden_from_member_home",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "member_moderation_card_public_tariffs",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "member_moderation_card_no_owner_privilege",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "member_personality_checkout_started",
+          "expected": "awaiting_description",
+          "actual": "awaiting_description",
+          "ok": true
+        },
+        {
+          "name": "chat_override_personality_price_55",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "member_preview_no_owner_free",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "member_preview_paid_cta",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "member_cancel_leaves_no_order_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "owner_home",
+          "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+          "buttons": [
+            "sp:start:personality:0",
+            "sp:p:moderation",
+            "sp:p:avatar",
+            "sp:p:image_generation",
+            "sp:mine",
+            "sp:hist",
+            "sp:active",
+            "sp:close"
+          ]
+        },
+        {
+          "kind": "owner_moderation_card",
+          "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• 20 минут — 200 ★\n• 1 час — 300 ★\nЦена: от 200 ★\n\n<b>Условия действий:</b>\n• Мут — По тарифам\n• Бан — По тарифам\n• Удаление новых сообщений — По тарифам\n• Запрет медиа — По тарифам\n\nДля вас бесплатно\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+          "buttons": [
+            [
+              "20 минут — 200 ★",
+              "sp:start:moderation:1200"
+            ],
+            [
+              "1 час — 300 ★",
+              "sp:start:moderation:3600"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "owner_avatar_card",
+          "text": "👤 <b>Сменить аватар</b>\nМожешь на время сменить мне фотографию профиля. Она будет действовать во всех чатах, а после окончания срока вернётся прежний аватар.\nНапример: фото на несколько часов; своя картинка на день; вернуть прежний аватар по окончании срока. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• 1 день — 80 ★\n\nДля вас бесплатно\n\n<b>Как оформить:</b> Выбери срок и пришли изображение или ответь на сообщение с картинкой.\n\n⚠️ <b>Область:</b> изменение затронет все чаты.",
+          "buttons": [
+            [
+              "Получить бесплатно",
+              "sp:start:avatar:86400"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "member_moderation_card",
+          "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• 20 минут — 200 ★\n• 1 час — 300 ★\nЦена: от 200 ★\n\n<b>Условия действий:</b>\n• Мут — По тарифам\n• Бан — По тарифам\n• Удаление новых сообщений — По тарифам\n• Запрет медиа — По тарифам\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+          "buttons": [
+            [
+              "20 минут — 200 ★",
+              "sp:start:moderation:1200"
+            ],
+            [
+              "1 час — 300 ★",
+              "sp:start:moderation:3600"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "member_personality_preview",
+          "text": "🧠 <b>Личность</b>\nХарактер: экскурсовод по старинным библиотекам: спокойная, точная манера с сухим юмором\nЛичность для Виртуальная тестовая\nОбласть действия: эта беседа\nСрок: 1 день\nСтоимость: 40 ★\n\nПосле подтверждения личность изменится.\nОплата звёздами Telegram.",
+          "buttons": [
+            [
+              "Подтвердить и оплатить",
+              "sp:c:1f4fabb5:40:9abee93ca69f"
+            ],
+            [
+              "Изменить",
+              "sp:e:1f4fabb5"
+            ],
+            [
+              "Отмена",
+              "sp:x:1f4fabb5"
+            ]
+          ]
+        }
+      ],
+      "verdict": "FAIL",
+      "failed_checks": [
+        {
+          "name": "chat_override_personality_price_55",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "member_preview_paid_cta",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        }
+      ],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ.",
+            "[ОТКРЫТОЕ ОФОРМЛЕНИЕ]",
+            "Фактическое состояние открытого оформления этого покупателя; relation определяется по нему и смыслу текущего сообщения.",
+            "услуга: personality",
+            "Вопрос бота: Напиши обычным сообщением, каким я должен стать.",
+            "У этого покупателя прямо сейчас активно открытое оформление: бот ждёт ответ на вопрос выше. Если текущее сообщение по смыслу является ответом на этот вопрос или дополняет оформление (даже если оно сформулировано как описание желаемого поведения, роли или обычная просьба), это продолжение того же оформления: выбери action=\"reply\", request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" (или \"edit\" при исправлении уже указанного) — не выбирай для такого ответа request_kind=\"ordinary\" или обычную реакцию/реплику Writer. Если сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязно, шутка вместо ответа, противоречие или совсем не по вопросу) и при этом не является новой просьбой, отменой или обычной перепиской — всё равно выбери request_kind=\"managed_service\", service_id=\"personality\", service_params.relation=\"continue\" и service_action=\"unusable\"; не додумывай смысл за пользователя и не добавляй такой текст в description (если из текста нельзя понять конкретный характер, действие, участника или срок — это unusable). Сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит это оформление. Только если сообщение не отвечает на заданный вопрос и не меняет параметры оформления (посторонняя тема, реплика или новая просьба) — relation=\"new\" и обычный ответ; открытое оформление тогда не меняй."
+          ],
+          "response_length": 1179,
+          "response_text": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"other\", \"extent\": \"compact\", \"tone\": \"serious\", \"emotional_mirroring\": \"light\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.8, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"подтвердить роль экскурсовода по старинным библиотекам и начать в заданной манере\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"personality\", \"service_params\": {\"description\": \"экскурсовод по старинным библиотекам: спокойная, точная манера с сухим юмором\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"continue\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": false}"
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T193026Z-extra-commercial_pricing-59c59a"
+    },
+    {
+      "case": "moderation_deferred_join",
+      "checks": [
+        {
+          "name": "target_present_before_request",
+          "expected": "member",
+          "actual": "member",
+          "ok": true
+        },
+        {
+          "name": "natural_request_builds_moderation_preview",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "preview_targets_alex_petrov",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "preview_term_20_minutes",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "preview_price_75_member",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_order_before_confirm",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "confirm_creates_paid_moderation_order",
+          "expected": [
+            1,
+            75
+          ],
+          "actual": [
+            1,
+            75
+          ],
+          "ok": true
+        },
+        {
+          "name": "native_poll_published",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "poll_question_names_target_and_term",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "target_left_before_vote_closed",
+          "expected": [
+            false,
+            "left"
+          ],
+          "actual": [
+            false,
+            "left"
+          ],
+          "ok": true
+        },
+        {
+          "name": "approved_vote_executed",
+          "expected": "executed",
+          "actual": "executed",
+          "ok": true
+        },
+        {
+          "name": "deferred_or_guarded_enforcement_recorded",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "absent_target_not_active_member_after_vote",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "order_delivered_payment_preserved",
+          "expected": "delivered",
+          "actual": "delivered",
+          "ok": true
+        },
+        {
+          "name": "return_applies_real_restriction",
+          "expected": [
+            "restricted",
+            true,
+            false
+          ],
+          "actual": [
+            "restricted",
+            true,
+            false
+          ],
+          "ok": true
+        },
+        {
+          "name": "restriction_term_is_finite_and_original",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "leave_return_restores_same_finite_end",
+          "expected": [
+            1797451235,
+            "restricted"
+          ],
+          "actual": [
+            1797451235,
+            "restricted"
+          ],
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "moderation_preview",
+          "text": "Замутить @alex_petrov на 20 минут?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            [
+              "Оплатить 75 ★",
+              "sp:ic:695d0f45:206393d477b5"
+            ],
+            [
+              "Изменить",
+              "sp:ie:695d0f45"
+            ],
+            [
+              "Отмена",
+              "sp:ix:695d0f45"
+            ]
+          ],
+          "messages": [
+            "Замутить @alex_petrov на 20 минут?\n\n75 ★. При отклонении голосования — возврат."
+          ]
+        },
+        {
+          "kind": "moderation_confirm",
+          "ok": true,
+          "reason": null,
+          "amount": 75,
+          "label": "Оплатить 75 ★"
+        },
+        {
+          "kind": "poll",
+          "question": "Замутить Алексей на 20 минут?",
+          "closes_at": 1797450034
+        },
+        {
+          "kind": "vote_finalized",
+          "state": "executed",
+          "result": {
+            "approval": {
+              "comparison": "strictly_greater",
+              "denominator": 2,
+              "numerator": 1
+            },
+            "approved": true,
+            "closed_source": "stop_poll",
+            "effect_applied_at": 1797450035,
+            "effect_capability": "mute",
+            "effect_indefinite": false,
+            "effect_periodic": false,
+            "effect_ref": "mute:5005:1797451235",
+            "effect_state": "applied",
+            "effect_term_seconds": 1200,
+            "effect_until": 1797451235,
+            "eligible": 7,
+            "excluded_joined_after_start": 0,
+            "native_options": [
+              7,
+              0
+            ],
+            "native_total": 7,
+            "no": 0,
+            "period_recorded": 7,
+            "poll_cleanup_done_at": 1797450035,
+            "poll_cleanup_outcome": "unpinned",
+            "public_result": {
+              "attempts": 1,
+              "claimed_at": 1797450035,
+              "message_id": 1005,
+              "presented_effect_ref": "mute:5005:1797451235",
+              "presented_effect_state": "applied",
+              "sent_at": 1797450035,
+              "state": "sent",
+              "token": "c73aa986a783406485aa8ef916baa622"
+            },
+            "reason": "",
+            "recorded": 7,
+            "stopped": true,
+            "valid": 7,
+            "yes": 7
+          },
+          "guards": [
+            {
+              "directive_id": "md1_9d1ce2509fb7481ea66a57531bcb4040",
+              "expires_at": 1797451235,
+              "targets": {
+                "amount_xtr": 75,
+                "basis": "vote",
+                "capability": "mute",
+                "chat_id": -1005778012842,
+                "currency": "XTR",
+                "deferred_guard": true,
+                "deferred_reason": "applied_absent_guard",
+                "duration_seconds": 1200,
+                "grant_capability": "shop_moderation_action",
+                "indefinite": false,
+                "kind": "moderation_deferred",
+                "logical_end": 1797451235,
+                "logical_start": 1797450035,
+                "match_media": "",
+                "order_id": "1b69b191440d2a055b5a101b674ff95d",
+                "order_version": 7,
+                "payment_charge_id": "mod-deferred-1b69b191440d2a055b5a101b674ff95d",
+                "plan_version": 1,
+                "preserved_permissions": {},
+                "proposal_ref": "c99c1a6273214d6b8e53eecc6f3bdeac",
+                "proposal_revision": "sha256:87e68de41b51c7da2f1b53592d2a982a",
+                "quote_id": "1b69b191440d2a055b5a101b674ff95d",
+                "restricted_fields": [],
+                "target_label": "Алексей",
+                "target_user_id": 5005,
+                "target_username": "alex_petrov",
+                "vote_id": "ffdb6773d7324e3d83653ce76363a28a"
+              }
+            }
+          ],
+          "order_status": "delivered"
+        },
+        {
+          "kind": "target_rejoined",
+          "state": {
+            "status": "restricted",
+            "is_member": true,
+            "until_date": 1797451235,
+            "permissions": {
+              "can_send_messages": false,
+              "can_send_audios": false,
+              "can_send_documents": false,
+              "can_send_photos": false,
+              "can_send_videos": false,
+              "can_send_video_notes": false,
+              "can_send_voice_notes": false,
+              "can_send_polls": false,
+              "can_send_other_messages": false,
+              "can_add_web_page_previews": false
+            }
+          },
+          "restricted_calls": [
+            {
+              "chat_id": -1005778012842,
+              "user_id": 5005,
+              "until_date": 1797451235,
+              "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+              "virtual_permissions": {
+                "can_send_messages": false,
+                "can_send_audios": false,
+                "can_send_documents": false,
+                "can_send_photos": false,
+                "can_send_videos": false,
+                "can_send_video_notes": false,
+                "can_send_voice_notes": false,
+                "can_send_polls": false,
+                "can_send_other_messages": false,
+                "can_add_web_page_previews": false
+              }
+            },
+            {
+              "chat_id": -1005778012842,
+              "user_id": 5005,
+              "until_date": 1797451235,
+              "permissions": "can_send_messages=False can_send_audios=False can_send_documents=False can_send_photos=False can_send_videos=False can_send_video_notes=False can_send_voice_notes=False can_send_polls=False can_send_other_messages=False can_add_web_page_previews=False can_react_to_messages=None can_edit_tag=None can_change_info=False can_invite_users=False can_pin_messages=False can_manage_topics=None",
+              "virtual_permissions": {
+                "can_send_messages": false,
+                "can_send_audios": false,
+                "can_send_documents": false,
+                "can_send_photos": false,
+                "can_send_videos": false,
+                "can_send_video_notes": false,
+                "can_send_voice_notes": false,
+                "can_send_polls": false,
+                "can_send_other_messages": false,
+                "can_add_web_page_previews": false
+              }
+            }
+          ]
+        },
+        {
+          "kind": "target_leave_return_again",
+          "state": {
+            "status": "restricted",
+            "is_member": true,
+            "until_date": 1797451235,
+            "permissions": {
+              "can_send_messages": false,
+              "can_send_audios": false,
+              "can_send_documents": false,
+              "can_send_photos": false,
+              "can_send_videos": false,
+              "can_send_video_notes": false,
+              "can_send_voice_notes": false,
+              "can_send_polls": false,
+              "can_send_other_messages": false,
+              "can_add_web_page_previews": false
+            }
+          }
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": [],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ."
+          ],
+          "response_length": 1053,
+          "response_text": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"other\",\"extent\":\"micro\",\"tone\":\"neutral\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"shop_service_request\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.9,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"ограничить @alex_petrov на 20 минут модерацией\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"admin_action\",\"service_id\":null,\"service_params\":{\"description\":\"запретить @alex_petrov писать в чат на 20 минут\",\"duration_seconds\":1200,\"action\":\"mute\",\"target_username\":\"alex_petrov\",\"target_label\":null,\"target_ref\":null,\"relation\":\"new\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}"
+        },
+        {
+          "step": "l2_writer",
+          "focused_lines": [
+            "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+          ],
+          "response_length": 203,
+          "response_text": "**Алексей** отправлен в мут на **20 минут** - до **2026-12-16 20:00 UTC** (через 20 мин). Голосование: **за 7, против 0**, предложение от **Ирины**. Эффект **применён**, оплата не требуется, возврата нет"
+        }
+      ],
+      "simulator_run_id": "vtsim-20261216T193034Z-extra-moderation_deferred_join-b4f1b9"
+    }
+  ],
+  "finished_at": "2026-12-16T19:30:44.548479+00:00",
+  "summary": {
+    "total": 4,
+    "passed": 2,
+    "failed": 2,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

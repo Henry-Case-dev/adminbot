@@ -1,0 +1,10 @@
+{
+  "checks": 6,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T18:52:57.891+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T185254Z-lp-media-events-photo-repeat-42507f",
+  "scenario": "lp-media-events-photo-repeat",
+  "verdict": "PASS"
+}

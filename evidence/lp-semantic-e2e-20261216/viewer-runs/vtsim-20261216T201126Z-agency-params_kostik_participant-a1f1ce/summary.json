@@ -1,0 +1,10 @@
+{
+  "checks": 26,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T20:12:18.274+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T201126Z-agency-params_kostik_participant-a1f1ce",
+  "scenario": "agency-params_kostik_participant",
+  "verdict": "PASS"
+}

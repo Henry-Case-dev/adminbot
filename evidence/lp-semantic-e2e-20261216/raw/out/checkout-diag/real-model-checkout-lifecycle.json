@@ -1,0 +1,144 @@
+{
+  "verdict": "PASS",
+  "scenarios": [
+    {
+      "name": "answer_before_expiry_restart",
+      "checks": [
+        {
+          "name": "still_open_after_one_minute",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "description_continues_after_restart",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "description_saved",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_writer_for_checkout_answer",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "no_order_before_confirmation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "content_confirm_card_rendered",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "participant_message",
+          "user_id": "owner-redacted",
+          "message_id": 201,
+          "text": "/shop@adminbot",
+          "reply_to_id": null,
+          "message_thread_id": null
+        },
+        {
+          "kind": "button",
+          "user_id": "owner-redacted",
+          "message_id": 1001,
+          "data": "sp:per"
+        },
+        {
+          "kind": "button",
+          "user_id": "owner-redacted",
+          "message_id": 1001,
+          "data": "sp:start:personality:0"
+        },
+        {
+          "kind": "participant_message",
+          "user_id": "owner-redacted",
+          "message_id": 202,
+          "text": "Ты спокойный библиотекарь, говоришь неспешно и с сухим юмором.",
+          "reply_to_id": null,
+          "message_thread_id": null
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": [],
+      "captured_surface": {
+        "cards": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "Меняем личность на эту?\nЛичность для Виртуальная тестовая\nспокойный библиотекарь, говорит неспешно и с сухим юмором\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+            "keyboard": [
+              [
+                {
+                  "text": "Да",
+                  "callback_data": "sp:cc:c550302f",
+                  "url": ""
+                }
+              ],
+              [
+                {
+                  "text": "Изменить",
+                  "callback_data": "sp:ce:c550302f",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:cx:c550302f",
+                  "url": ""
+                }
+              ]
+            ]
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 1002,
+            "chat_id": -1005778012842,
+            "text": "Меняем личность на эту?\nЛичность для Виртуальная тестовая\nспокойный библиотекарь, говорит неспешно и с сухим юмором\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+            "keyboard": [
+              [
+                {
+                  "text": "Да",
+                  "callback_data": "sp:cc:c550302f",
+                  "url": ""
+                }
+              ],
+              [
+                {
+                  "text": "Изменить",
+                  "callback_data": "sp:ce:c550302f",
+                  "url": ""
+                },
+                {
+                  "text": "Отмена",
+                  "callback_data": "sp:cx:c550302f",
+                  "url": ""
+                }
+              ]
+            ],
+            "has_keyboard": true
+          }
+        ]
+      }
+    }
+  ],
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "candidate_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "timestamp_utc": "2026-12-16T18:51:11.398974+00:00",
+  "work_root": "/tmp/lp-sem-20261216/work/checkout-diag"
+}

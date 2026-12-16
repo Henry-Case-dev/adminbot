@@ -1,0 +1,10 @@
+{
+  "checks": 14,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T18:47:19.079+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T184704Z-lp-checkout-parallel_and_unusable-0a7d32",
+  "scenario": "lp-checkout-parallel_and_unusable",
+  "verdict": "PASS"
+}

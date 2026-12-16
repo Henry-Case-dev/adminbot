@@ -1,0 +1,12 @@
+{
+  "checks": 11,
+  "errors": [],
+  "failed_checks": [
+    "moderation_alias_clarify_replace:target_replacement_selects_6003"
+  ],
+  "finished_at": "2026-12-16T19:40:22.485+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T193959Z-accept-moderation_alias_clarify_replace-441ad0",
+  "scenario": "accept-moderation_alias_clarify_replace",
+  "verdict": "FAIL"
+}

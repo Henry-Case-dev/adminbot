@@ -1,0 +1,13 @@
+{
+  "checks": 30,
+  "errors": [],
+  "failed_checks": [
+    "confirmation_condition_label_names_slava",
+    "condition_reply_names_slava"
+  ],
+  "finished_at": "2026-12-16T20:09:34.558+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200916Z-agency-params_condition_until_slava-3c55ef",
+  "scenario": "agency-params_condition_until_slava",
+  "verdict": "FAIL"
+}

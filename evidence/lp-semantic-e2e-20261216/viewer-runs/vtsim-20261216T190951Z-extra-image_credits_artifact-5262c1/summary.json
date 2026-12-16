@@ -1,0 +1,16 @@
+{
+  "checks": 7,
+  "errors": [
+    {
+      "message": "FrozenInstanceError: cannot assign to field 'IMAGE_PROVIDER_SIMULATION_ENABLED'"
+    }
+  ],
+  "failed_checks": [
+    "image_credits_artifact:pack_order_delivered"
+  ],
+  "finished_at": "2026-12-16T19:09:51.799+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T190951Z-extra-image_credits_artifact-5262c1",
+  "scenario": "extra-image_credits_artifact",
+  "verdict": "FAIL"
+}

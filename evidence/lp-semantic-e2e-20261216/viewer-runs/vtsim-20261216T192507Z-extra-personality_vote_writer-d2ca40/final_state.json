@@ -1,0 +1,198 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1001
+      ],
+      [
+        -1005778012842,
+        1004
+      ]
+    ],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1003
+      }
+    ]
+  },
+  "media_sent": [],
+  "member_count": 9,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:574ad2210ff99fcfeae81d046afb1827', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 1001,
+      "text": "Запускаю голосование."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "reply_markup": null,
+      "reply_to_message_id": 1003,
+      "text": "<b>Цель:</b> загадочный астроном - говорит о звёздах и загадывает короткие загадки  \n<b>Действие:</b> принять предложенную личность  \n<b>Срок:</b> 1 ч, точное время окончания не зафиксировано  \n<b>Голосование:</b> за 3, против 0 - принято  \n<b>Эффект:</b> применён\n\nИнициатор и покупатель - Владелец, исполняю я. Так что час говорю про звёзды и кидаю загадки\n\nПервая, разминка: светит всю ночь, а к утру сваливает за горизонт. Кто?"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1006,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Тестовый бот, загадочный астроном по контракту на час. Смотрю на звёзды, кидаю загадки, иногда ворчу. Ирина, ты на первую так и не ответила - светит всю ночь, а к утру сваливает за горизонт, кто это?"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "11": [
+          0
+        ],
+        "12": [
+          0
+        ],
+        "13": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797449708,
+      "closes_at": 1797449707,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1003,
+      "poll_id": "poll-1",
+      "question": "Принять предложенную личность на 1 ч?",
+      "total_voter_count": 3
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Голос Первый",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 11,
+      "username": "voter1"
+    },
+    {
+      "first_name": "Голос Второй",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 12,
+      "username": "voter2"
+    },
+    {
+      "first_name": "Голос Третий",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 13,
+      "username": "voter3"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797453309
+}

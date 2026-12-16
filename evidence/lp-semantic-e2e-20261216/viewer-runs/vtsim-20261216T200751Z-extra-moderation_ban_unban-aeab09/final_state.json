@@ -1,0 +1,261 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [
+      {
+        "chat_id": -1005778012842,
+        "until_date": 1797454672,
+        "user_id": 5005
+      }
+    ],
+    "deleted": [
+      [
+        -1005778012842,
+        1004
+      ],
+      [
+        -1005778012842,
+        1009
+      ]
+    ],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": [
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1003
+      },
+      {
+        "chat_id": -1005778012842,
+        "message_id": 1008
+      }
+    ]
+  },
+  "media_sent": [],
+  "member_count": 9,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:da8c15f1a293219c7cb2812ec5eb11c0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 201,
+      "text": "Ожидаю оплату. Счёт отправлен в чат."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "reply_markup": null,
+      "reply_to_message_id": 1003,
+      "text": "<b>Алексей (#5005)</b> отправляется в бан на <b>20 минут</b>, окончание — <b>16.12 20:57 UTC</b>. Голосование: <b>7 за, 0 против</b>, предложение от <b>Ирины (#7001)</b>, она же и платила. Бан <b>применён</b>, деньги возвращать не пришлось. За что — не спрашивайте, доказательств всё равно никто не приложил"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1006,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:dcfa96eb3b0453a26bed70fa1f78e723', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 202,
+      "text": "Ожидаю оплату. Счёт отправлен в чат."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1010,
+      "reply_markup": null,
+      "reply_to_message_id": 1008,
+      "text": "Голосование за разбан <b>Алексея (#5005)</b> прошло: <b>за 7, против 0</b>. Инициатор и покупатель услуги - <b>Ирина (#7001)</b>, цель действия - <b>Алексей</b>.\n\nСрок не применяется, то есть бессрочно. А вот итог: голосование прошло, но <b>действие не выполнено</b> и применено не будет. Эффекта нет, по оплате идёт возврат. Так что семь голосов нахуй никого не разбанили - считайте это красивым опросом общественного мнения"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [
+    {
+      "ballots": {
+        "11": [
+          0
+        ],
+        "12": [
+          0
+        ],
+        "13": [
+          0
+        ],
+        "7001": [
+          0
+        ],
+        "7002": [
+          0
+        ],
+        "9001": [
+          0
+        ],
+        "9002": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797453472,
+      "closes_at": 1797453471,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1003,
+      "poll_id": "poll-1",
+      "question": "Забанить Алексей на 20 минут?",
+      "total_voter_count": 7
+    },
+    {
+      "ballots": {
+        "11": [
+          0
+        ],
+        "12": [
+          0
+        ],
+        "13": [
+          0
+        ],
+        "7001": [
+          0
+        ],
+        "7002": [
+          0
+        ],
+        "9001": [
+          0
+        ],
+        "9002": [
+          0
+        ]
+      },
+      "chat_id": -1005778012842,
+      "closed_at": 1797455273,
+      "closes_at": 1797455272,
+      "deleted": false,
+      "is_closed": true,
+      "message_id": 1008,
+      "poll_id": "poll-2",
+      "question": "Разбанить Алексей?",
+      "total_voter_count": 7
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Голос Первый",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 11,
+      "username": "voter1"
+    },
+    {
+      "first_name": "Голос Второй",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 12,
+      "username": "voter2"
+    },
+    {
+      "first_name": "Голос Третий",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 13,
+      "username": "voter3"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": false,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "kicked",
+      "until_date": 1797454672,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 30000,
+      "username": "adminbot"
+    }
+  ],
+  "virtual_time": 1797455273
+}

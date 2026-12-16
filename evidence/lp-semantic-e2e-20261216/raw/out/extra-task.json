@@ -1,0 +1,408 @@
+{
+  "task": "LP-SEMANTIC-E2E-ACCEPTANCE-01",
+  "kind": "extra-independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T19:36:12.456735+00:00",
+  "candidate": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "base_commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "tree": "",
+    "product_code_version": "2.58.356"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "virtual ShopPaymentService/ledger + RefundStarPayment",
+    "database": "temporary isolated SQLite under work root",
+    "avatar_profile": "SimAvatarProfile external profile boundary",
+    "image_provider": "services.image_provider_sim (trusted context, external provider boundary only, §5.1)",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "case": "task_temporal",
+      "checks": [
+        {
+          "name": "periodic_opens_description_prompt",
+          "expected": "awaiting_description",
+          "actual": "awaiting_description",
+          "ok": true
+        },
+        {
+          "name": "periodic_natural_request_reaches_preview",
+          "expected": "preview",
+          "actual": "preview",
+          "ok": true
+        },
+        {
+          "name": "periodic_real_model_compiled_task_plan",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_trigger_is_temporal_periodic",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_owner_free_order_created",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "periodic_durable_directive_materialized",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "periodic_plan_creation_not_delivery",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "periodic_occurrence1_has_due",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_occurrence1_delivered_in_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_occurrence2_has_due",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_occurrence2_delivered_in_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_two_real_occurrences_recorded",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "periodic_order_not_prematurely_delivered_while_active",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "indefinite_opens_description_prompt",
+          "expected": "awaiting_description",
+          "actual": "awaiting_description",
+          "ok": true
+        },
+        {
+          "name": "indefinite_natural_request_reaches_preview",
+          "expected": "preview",
+          "actual": "preview",
+          "ok": true
+        },
+        {
+          "name": "indefinite_real_model_compiled_task_plan",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_trigger_is_temporal_periodic",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_plan_marked_indefinite_no_fake_expiry",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_owner_free_order_created",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "indefinite_durable_directive_materialized",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "indefinite_plan_creation_not_delivery",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "indefinite_occurrence1_has_due",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_occurrence1_delivered_in_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_occurrence2_has_due",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_occurrence2_delivered_in_chat",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_two_real_occurrences_recorded",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_order_not_prematurely_delivered_while_active",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "indefinite_indefinite_directive_stays_active",
+          "expected": [
+            "active",
+            null
+          ],
+          "actual": [
+            "active",
+            null
+          ],
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "kind": "periodic_product_card",
+          "text": "📋 <b>Дать поручение</b>\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\nНапример: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• разово — 50 ★\n\nДля вас бесплатно\n\n<b>Как оформить:</b> Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+          "buttons": [
+            [
+              "Запустить поручение",
+              "sp:start:task:0"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "periodic_plan",
+          "trigger": {
+            "kind": "interval",
+            "every": 3600,
+            "until": 1797622576,
+            "misfire": "merge"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": "Тик"
+            }
+          ],
+          "indefinite": null,
+          "expires_at": 1797622576,
+          "preview": {
+            "what": "Каждый час отправлять сообщение «Тик»",
+            "who": "в этот чат",
+            "when": "каждый час, начиная с 00:36 17.12.2026",
+            "end": "через два дня — 19.12.2026 00:36"
+          },
+          "card": "📋 <b>Поручение</b>\nПоручение: Каждый час отправляй в этот чат сообщение «Тик» в течение двух дней.\nОбласть действия: эта беседа\nСрок: каждый час, 48 раз, последний запуск по расписанию 18.12 19:36 UTC\nМасштаб: ≈ 48 запусков по расписанию; точное число зависит от момента запуска\nСтоимость: 50 ★\nДля вас бесплатно · 0 ★\n\nПоручение запустится сразу после подтверждения и работает до указанного момента.\nПодтвердите запуск: оценка масштаба выше относится к этому плану."
+        },
+        {
+          "kind": "periodic_directive",
+          "directives": [
+            {
+              "id": "md1_9d6ee4f1af6143a0bd973c8754613124",
+              "state": "active",
+              "trigger": {
+                "every": 3600,
+                "kind": "interval",
+                "misfire": "merge",
+                "until": 1797622576
+              },
+              "steps": [
+                {
+                  "action": "deliver",
+                  "text": "Тик"
+                }
+              ],
+              "expires_at": 1797622576,
+              "indefinite": false,
+              "next_due_at": 1797453376
+            }
+          ]
+        },
+        {
+          "kind": "periodic_occurrence_1",
+          "new_texts": [
+            "Тик"
+          ],
+          "matches": 1
+        },
+        {
+          "kind": "periodic_occurrence_2",
+          "new_texts": [
+            "Тик"
+          ],
+          "matches": 1
+        },
+        {
+          "kind": "indefinite_product_card",
+          "text": "📋 <b>Дать поручение</b>\nМожешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.\nНапример: напомнить о встрече; присылать подборку по утрам; ответить участнику на условие; выполнить цепочку действий с фотографией. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• разово — 50 ★\n\nДля вас бесплатно\n\n<b>Как оформить:</b> Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+          "buttons": [
+            [
+              "Запустить поручение",
+              "sp:start:task:0"
+            ],
+            [
+              "← Назад",
+              "sp:home"
+            ],
+            [
+              "Закрыть",
+              "sp:close"
+            ]
+          ]
+        },
+        {
+          "kind": "indefinite_plan",
+          "trigger": {
+            "kind": "interval",
+            "every": 3600,
+            "misfire": "merge"
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "text": "Так"
+            }
+          ],
+          "indefinite": true,
+          "expires_at": null,
+          "preview": {
+            "what": "Отправка сообщения «Так» в чат",
+            "who": "чат",
+            "when": "каждый час, начиная с 01:00",
+            "end": "до отмены"
+          },
+          "card": "📋 <b>Поручение</b>\nПоручение: Каждый час отправляй в этот чат сообщение «Так», пока я не отменю.\nОбласть действия: эта беседа\nСрок: каждый час, бессрочно до отмены\nСтоимость: 50 ★\nДля вас бесплатно · 0 ★\n\nПоручение запустится сразу после подтверждения и работает бессрочно — до вашей отмены или аварийной остановки."
+        },
+        {
+          "kind": "indefinite_directive",
+          "directives": [
+            {
+              "id": "md1_4594908229064d4d9ac1ffb2d2e94bec",
+              "state": "active",
+              "trigger": {
+                "every": 3600,
+                "kind": "interval",
+                "misfire": "merge"
+              },
+              "steps": [
+                {
+                  "action": "deliver",
+                  "text": "Так"
+                }
+              ],
+              "expires_at": null,
+              "indefinite": true,
+              "next_due_at": 1797452400
+            }
+          ]
+        },
+        {
+          "kind": "indefinite_occurrence_1",
+          "new_texts": [
+            "Так"
+          ],
+          "matches": 1
+        },
+        {
+          "kind": "indefinite_occurrence_2",
+          "new_texts": [
+            "Так"
+          ],
+          "matches": 1
+        }
+      ],
+      "verdict": "PASS",
+      "failed_checks": [],
+      "llm_calls": [
+        {
+          "step": "l1_planner",
+          "focused_lines": [
+            " \"service_id\": \"personality|task|moderation|image_generation|null\",",
+            "  \"relation\": \"\",",
+            "{\"entity\": \"<объект>\", \"relation\": \"exists|version|price|spec|event|documentation|metric\", \"version\": \"<если есть>\", \"date\": \"<если есть>\", \"metric\": \"<если есть>\"}.",
+            "Для \"managed_service\" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.",
+            "Для ordinary, deferred_self и disallowed service_id и service_params не заполняй; для admin_action заполняй service_params (service_id не нужен).",
+            "ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)",
+            "Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:",
+            "Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation=\"new\": не продолжай открытое оформление и не предлагай его действия в ответе.",
+            "[СООБЩЕНИЕ]",
+            "Это поле относится только к request_kind=\"managed_service\". Если человек просит остановить или отменить уже купленную действующую услугу (например, временную смену личности или действующее поручение), это НЕ новая покупка: укажи service_id той услуги, которую он останавливает, и \"service_action\": \"cancel\". Остановка не создаёт новый заказ и не меняет оплату уже купленной услуги.",
+            "К уже перечисленным значениям service_id относятся также \"personality_vote\" (предложение новой личности на голосование: description - её суть словами человека) и \"avatar\" (смена аватарки бота: картинку человек пришлёт следующим сообщением, file_id и картинку в тексте не выдумывай).",
+            "Для request_kind=\"managed_service\" в открытом оформлении используй \"service_action\": \"unusable\", когда сообщение прямо отвечает на вопрос оформления, но по смыслу не даёт пригодных для него данных (бессвязный набор слов или чисел, шутка вместо ответа, противоречие, совсем не по вопросу) и при этом не является обычной перепиской, новой просьбой или отменой. Не додумывай смысл за пользователя: если из текста нельзя понять конкретный желаемый характер, действие, участника или срок — даже если текст похож на слова — это unusable, а не description. Не записывай такой текст в description: сервер сам кратко переспросит, а после нескольких таких ответов подряд корректно завершит оформление. Если сообщение просто посторонняя переписка или новая просьба, это не unusable: relation=\"new\" и обычный ответ.",
+            "[ОТКРЫТОЕ ОФОРМЛЕНИЕ]",
+            "Покупатель уже выбрал поручение в магазине. услуга: task; бот ждёт: Опишите поручение: что сделать, когда и до какого момента.. Полное описание задачи тоже может быть ответом без reply и обращения. Для ответа или правки выбери action=reply, request_kind=managed_service, service_id=task, service_params.relation=continue или edit даже при бесплатном тарифе. Для отмены именно черновика выбери continue и service_action=cancel. Независимая просьба, отмена действующей задачи или посторонняя реплика: relation=new."
+          ],
+          "response_length": 1194,
+          "response_text": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"agreement\", \"extent\": \"compact\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [\"shop_service_request\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"оформить повторяющееся поручение: каждый час писать в чат «Так» до отмены\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"task\", \"service_params\": {\"description\": \"Каждый час отправлять в этот чат сообщение «Так», пока не отменят\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"continue\", \"indefinite\": true, \"schedule\": \"каждый час\", \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"service_action\": \"start\", \"own_claim_relevant\": false}"
+        },
+        {
+          "step": "plan",
+          "focused_lines": [
+            "- shop_service_request: action, description, duration_seconds, effect_duration_seconds, indefinite, match_media, relation, schedule, service_action, service_id, target_label, target_ref, target_username"
+          ],
+          "response_length": 248,
+          "response_text": "{\"steps\":[{\"action\":\"deliver\",\"text\":\"Так\"}],\"trigger\":{\"kind\":\"interval\",\"every\":3600},\"indefinite\":true,\"starts_at\":1797452400,\"preview\":{\"what\":\"Отправка сообщения «Так» в чат\",\"who\":\"чат\",\"when\":\"каждый час, начиная с 01:00\",\"end\":\"до отмены\"}}"
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_id": "vtsim-20261216T193612Z-extra-task_temporal-02a924"
+    }
+  ],
+  "finished_at": "2026-12-16T19:36:26.252421+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

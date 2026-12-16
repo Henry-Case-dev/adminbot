@@ -1,0 +1,15 @@
+{
+  "checks": 10,
+  "errors": [],
+  "failed_checks": [
+    "auction_outbid_refund_cancel:outbid_natural_purchase_ok",
+    "auction_outbid_refund_cancel:outbid_preview_shows_replacement_price_20",
+    "auction_outbid_refund_cancel:outbid_invoice_amount_20",
+    "auction_outbid_refund_cancel:outbid_order_delivered"
+  ],
+  "finished_at": "2026-12-16T19:25:54.476+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192548Z-extra-auction_outbid_refund_cancel-649420",
+  "scenario": "extra-auction_outbid_refund_cancel",
+  "verdict": "FAIL"
+}

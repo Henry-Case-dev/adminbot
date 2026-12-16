@@ -1,0 +1,14 @@
+{
+  "checks": 14,
+  "errors": [],
+  "failed_checks": [
+    "moderation_ban_unban:unban_vote_executed_approved",
+    "moderation_ban_unban:unban_order_delivered",
+    "moderation_ban_unban:unban_actually_restored_member"
+  ],
+  "finished_at": "2026-12-16T20:08:15.517+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T200751Z-extra-moderation_ban_unban-aeab09",
+  "scenario": "extra-moderation_ban_unban",
+  "verdict": "FAIL"
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 27,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T18:46:25.705+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T184605Z-lp-personality-group-viewer-57144e",
+  "scenario": "lp-personality-group-viewer",
+  "verdict": "PASS"
+}

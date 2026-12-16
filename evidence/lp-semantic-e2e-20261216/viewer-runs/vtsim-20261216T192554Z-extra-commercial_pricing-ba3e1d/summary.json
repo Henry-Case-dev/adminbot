@@ -1,0 +1,14 @@
+{
+  "checks": 13,
+  "errors": [],
+  "failed_checks": [
+    "commercial_pricing:avatar_inherits_global_price_80",
+    "commercial_pricing:chat_override_personality_price_55",
+    "commercial_pricing:member_preview_paid_cta"
+  ],
+  "finished_at": "2026-12-16T19:26:00.259+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T192554Z-extra-commercial_pricing-ba3e1d",
+  "scenario": "extra-commercial_pricing",
+  "verdict": "FAIL"
+}

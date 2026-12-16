@@ -1,0 +1,10 @@
+{
+  "checks": 10,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T19:58:24.072+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T195756Z-accept-params_temp_owner_or_member-e43812",
+  "scenario": "accept-params_temp_owner_or_member",
+  "verdict": "PASS"
+}
