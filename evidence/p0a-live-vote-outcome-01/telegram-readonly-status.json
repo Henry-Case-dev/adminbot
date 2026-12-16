@@ -1,0 +1,53 @@
+{
+  "task": "P0A-LIVE-VOTE-OUTCOME-01",
+  "kind": "telegram_read_only_status_authorized_bot_api_get_only",
+  "checked_at_utc": "2026-12-16T06:16:07Z",
+  "bot": {
+    "id": 8802473181,
+    "is_bot": true
+  },
+  "chat": {
+    "id": -1002661910336,
+    "type": "supergroup",
+    "title_omitted_for_privacy": true
+  },
+  "deployed_poll": {
+    "poll_id": "5262750125029070022",
+    "message_id": 1283731
+  },
+  "pinned_message_state": {
+    "vendor_or_other_pin_present": true,
+    "pinned_message_id": 1274407,
+    "pinned_date": 1796967294,
+    "pinned_has_poll": true,
+    "is_our_poll_message": false,
+    "pinned_poll_summary": {
+      "id": "5249425783562183155",
+      "is_closed": false,
+      "total_voter_count": 18,
+      "options_count": 5,
+      "is_our_poll": false
+    },
+    "conclusion": "vote poll message 1283731 is no longer pinned; another pre-existing pin is preserved"
+  },
+  "deployed_poll_post_deadline_direct_state": {
+    "status": "GAP",
+    "reason": "Bot API has no getMessage/getPoll; after unpin getChat returns another pinned message, so closed poll is_closed/options/voter counts could not be read directly via authorized GET methods. Pre-deadline external snapshot: 15 FOR / 10 AGAINST total 25; production result_json has native_total=null, closed_source=self_closed, tally_source=durable_period_ballots."
+  },
+  "target_member": {
+    "user_id": 479167456,
+    "status": "left",
+    "is_member": null,
+    "is_bot": false,
+    "until_date": null,
+    "interpretation": "status left is not kicked/banned; no evidence of bot-applied ban"
+  },
+  "bot_member": {
+    "status": "administrator",
+    "is_member": null,
+    "can_restrict_members": true,
+    "can_delete_messages": true,
+    "can_promote_members": false
+  },
+  "no_messages_sent_or_edited": true
+}

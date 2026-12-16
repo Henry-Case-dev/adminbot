@@ -1,0 +1,20 @@
+{
+  "task": "P0A-LIVE-VOTE-OUTCOME-01",
+  "kind": "public_result_message_observation_sanitized",
+  "output_id": 2815,
+  "chat_id": -1002661910336,
+  "tg_message_id": 1284361,
+  "sent_at": 1797401244,
+  "sent_at_utc": "2026-12-16T06:07:24Z",
+  "output_kind": "other",
+  "source_feature": "shop-vote-result:235506abaff844579b648dc51417decb",
+  "delivery_status": "delivered",
+  "correlation_id": "shop-vote-result:235506abaff844579b648dc51417decb",
+  "content_hash": "ad7ff827db56d924f81c1f00cfa3e9ae3240ffe6762142e89853d0a2492daccb",
+  "observed_claims_redacted": [
+    "message reports vote outcome as accepted: 11 FOR / 10 AGAINST for indefinite ban",
+    "message says effect is not applied yet and waits for bot execution ('Эффект пока не применён ... ждём исполнения от бота')",
+    "names/usernames omitted; no raw message text stored"
+  ],
+  "consistency_finding": "Contradicts terminal state: vote state=failed failure_reason=target:target_not_member; order status=cancelled; no execution will follow; no corrective public message exists."
+}

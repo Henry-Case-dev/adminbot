@@ -1,0 +1,25 @@
+# Sanitized production journal excerpt — admin_bot (PID 426810)
+# Scope: finalization window and post-deadline vote lifecycle. No private message text.
+
+2026-12-16T06:07:18+00:00 vps159032-gqg python[426810]: 2026-12-16 06:07:18,583 - services.shop_vote_lifecycle - INFO - [shop-vote] poll self-closed; tallying recorded ballots | vote=235506abaff844579b648dc51417decb | error=TelegramBadRequest
+2026-12-16T06:07:24+00:00 vps159032-gqg python[426810]: 2026-12-16 06:07:24,005 - services.mca_events - INFO - mca_event=bot_output_recorded | ts=1797401244 | event_name=bot_output_recorded | outcome=success | level=INFO | component=bot_output_ledger | chat_id=-1002661910336 | message_id=1284361 | reason_code=bot_output_recorded | entity_ids=["bot_output:2815"]
+2026-12-16T06:07:24+00:00 vps159032-gqg python[426810]: 2026-12-16 06:07:24,007 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=5437.62 | stages={'flush_ballots': 0.286, 'finalize_due': 5435.637, 'recover_stale': 1.11, 'cancel_stopped': 0.026, 'expire_roles': 0.016, 'expire_rules': 0.01, 'resolve_stale_publishing': 0.01, 'publish_pending_results': 0.504} | reconcile={'duration_ms': 0.071, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 1.0724179446697235e-06, 'vote_busy_retries': 0}
+
+# Post-deadline [shop-vote] non-metric lines observed 06:07:17Z .. 06:18Z:
+# - 06:07:18.583 self-closed/tally line above
+# - 06:07:24.007 tick slow (finalization)
+# - tick slow only afterwards (no vote errors/tracebacks/retries/cleanup retries):
+#   06:09:55.155 1033.24ms; 06:10:15.500 332.77ms; 06:13:43.579 2736.48ms;
+#   06:13:56.119 2536.14ms; 06:14:36.479 333.83ms; 06:14:42.214 733.66ms
+# Tick metrics after 06:07:29 show finalize_due / recover_stale / publish_pending_results
+# completing with no pending vote, no pending public_result and no pending poll_cleanup.
+
+# Error scan since deploy 04:29:30Z (exclude structured event JSON fields):
+# - 04:29:35 APINet route capability validation: embedding_only_endpoint rejected for chat/reserve profiles (expected P0C behavior)
+# - 04:29:39 unrelated Qiskit IBM instance startup traceback (random source), not vote path
+# - 04:34:35 anticliche wikipedia fetch_error (unrelated)
+# - 05:17/05:25/05:31/05:32 service.primary bad_response fallbacks to nano-gpt (unrelated)
+# - 05:44:30 sqlite3.OperationalError: database is locked in participant_directory upsert (not vote ballot path; before deadline)
+# - 05:44:42/05:44:47 background LLM priority_deferred fallbacks (unrelated)
+# - 06:00..06:18: no ERROR/CRITICAL/Traceback/exception/retry/lock in vote lifecycle;
+#   no APINet chat request observed; no poll/outbox failures logged.

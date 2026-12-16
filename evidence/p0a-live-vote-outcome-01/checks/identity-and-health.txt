@@ -1,0 +1,24 @@
+# Production identity/health/process snapshot — P0A-LIVE-VOTE-OUTCOME-01
+# captured read-only at 2026-12-16T06:17:51Z (host clock)
+
+host: vps159032-gqg
+production_root: /var/www/admin_bot
+branch: release/2.58.352-p0-vote-hotfix
+head: a061aacd43d5726a987227deaac1dbf884663ced
+remote_ref: a061aacd43d5726a987227deaac1dbf884663ced refs/heads/release/2.58.352-p0-vote-hotfix
+product_commit: c943afe9352ec75674e916497654010f7005e5f9 (ancestor=yes)
+app_version: 2.58.352
+release_manifest: deployed_at=2026-12-16T04:29:30.632754Z deployed_sha=a061aacd43d5726a987227deaac1dbf884663ced previous_version=2.58.351 dirty_tracked=false
+tracked_git_diff: 0 files
+untracked_preexisting: .cache/ Advanced App Apps
+healthz: http://127.0.0.1:8000/healthz -> HTTP 200 {"status":"ok","version":"2.58.352"}
+systemd: active/running MainPID=426810 NRestarts=0 ExecMainStartTimestamp=2026-12-16 04:29:30 UTC ExecMainStatus=0
+processes: 1 bot process — /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py (PID 426810)
+database: /var/www/admin_bot/local_database.db (SQLite WAL, mode 640)
+schema: PRAGMA user_version=64; migrations recent max version 64
+read_mode: URI file:/var/www/admin_bot/local_database.db?mode=ro + PRAGMA query_only=ON
+spool: /var/www/admin_bot/local_database.db.vote_spool absent
+db_files:
+  local_database.db: 12,984,963,072 bytes, mtime 2026-12-16T06:10:52Z
+  local_database.db-wal: 22,289,232 bytes, mtime 2026-12-16T06:14:16Z
+  local_database.db-shm: 32,768 bytes, mtime 2026-12-16T06:13:56Z

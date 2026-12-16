@@ -1,0 +1,70 @@
+{
+  "task": "P0A-LIVE-VOTE-OUTCOME-01",
+  "kind": "independent_read_only_production_verification_identity",
+  "verified_at_utc": "2026-12-16T06:17:51Z",
+  "candidate_base": {
+    "worktree": "/scratch/worktrees/b09e23f3a1543f6e/P0A-LIVE-VOTE-OUTCOME-01",
+    "branch": "evidence/p0a-live-vote-outcome-20261216",
+    "base_commit": "5dbc7c410b1343cf5d2c8a0f85687aeb1e09c70d",
+    "product_runtime_commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "evidence_only_change": true
+  },
+  "deployed_production": {
+    "host": "192.255.209.205",
+    "root": "/var/www/admin_bot",
+    "branch": "release/2.58.352-p0-vote-hotfix",
+    "head_ref": "a061aacd43d5726a987227deaac1dbf884663ced",
+    "remote_ref": "a061aacd43d5726a987227deaac1dbf884663ced",
+    "product_commit": "c943afe9352ec75674e916497654010f7005e5f9",
+    "product_commit_is_ancestor": true,
+    "app_version": "2.58.352",
+    "release_manifest": {
+      "deployed_at": "2026-12-16T04:29:30.632754Z",
+      "deployed_sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+      "previous_version": "2.58.351",
+      "release_branch": "release/2.58.352-p0-vote-hotfix",
+      "version": "2.58.352",
+      "dirty_tracked": false
+    },
+    "tracked_git_diff_files": 0,
+    "untracked_preexisting": [
+      ".cache/",
+      "Advanced",
+      "App",
+      "Apps"
+    ],
+    "healthz": {
+      "url": "http://127.0.0.1:8000/healthz",
+      "http_status": 200,
+      "body": {
+        "status": "ok",
+        "version": "2.58.352"
+      }
+    },
+    "systemd": {
+      "unit": "admin_bot",
+      "active_state": "active",
+      "sub_state": "running",
+      "main_pid": 426810,
+      "n_restarts": 0,
+      "exec_main_start_utc": "2026-12-16T04:29:30Z",
+      "exec_main_status": 0
+    },
+    "bot_process_count": 1,
+    "bot_command": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py",
+    "schema_user_version": 64,
+    "shop_schema_revision_expected": 56
+  },
+  "active_vote": {
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "chat_id": -1002661910336,
+    "target_user_id": 479167456,
+    "poll_id": "5262750125029070022",
+    "message_id": 1283731,
+    "control_message_id": 1283733,
+    "deadline_utc": "2026-12-16T06:07:17Z",
+    "policy_schema_version": 60
+  }
+}
