@@ -19,6 +19,12 @@ import asyncio
 import json
 import logging
 import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    # Allow `python scripts/restore_moderation_order.py ...` from the repo
+    # root; the module-mode invocation additionally works unchanged.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from aiogram import Bot
 
@@ -44,13 +50,15 @@ async def _run(args) -> int:
     try:
         await db.initialize()
         shop_grants.install_shop_capabilities()
-        if not args.dry_run:
-            token = args.token or settings.API_TOKEN
-            if not token:
-                print(json.dumps({"ok": False, "reason": "bot_token_missing"},
-                                 ensure_ascii=False))
-                return 2
+        token = args.token or settings.API_TOKEN
+        if token:
+            # Read-only getChatMember is needed even for a dry run so the
+            # observed Telegram state is validated before any mutation.
             bot = Bot(token)
+        elif not args.dry_run:
+            print(json.dumps({"ok": False, "reason": "bot_token_missing"},
+                             ensure_ascii=False))
+            return 2
         catalog = ShopCatalog(settings=MappingSettings({}))
         orders = OrderService(store, catalog)
         # A dry run needs no bot calls in the common path; a sentinel bot
