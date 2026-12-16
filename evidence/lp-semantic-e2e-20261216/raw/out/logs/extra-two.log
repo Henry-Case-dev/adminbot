@@ -1,0 +1,118 @@
+[case] image_credits_artifact
+[shop] reply failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/handlers/shop.py", line 561, in _reply
+    await message.answer(text)
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiogram/methods/base.py", line 87, in __await__
+    raise RuntimeError(
+RuntimeError: This method is not mounted to a any bot instance, please call it explicilty with bot instance `await bot(method)`
+or mount method to a bot instance `method.as_(bot)` and then call it `await method`
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_daily_limit | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_daily_limit | chat=-1005778012842
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_enabled | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_burst | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_cooldown_seconds | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_mode | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+mca_event=tool_accounting | ts=1797449611 | event_name=tool_accounting | outcome=success | level=WARN | component=tools | stage=account | status=ok | chat_id=-1005778012842 | trace_id=56aa07d3f9c048b6857032a7557b36d4 | duration_ms=13991 | attempt=1 | entity_ids={"tool": "generate_image", "args_fingerprint": "536b8466386d74be"} | reason_code=cost_unknown | usage_json={"input_tokens": 0, "output_tokens": 0, "cached_tokens": null, "tokens_estimated": false, "cost_usd": null, "price_known": false, "currency": "USD", "price_version": "unknown", "source": "image"}
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_daily_limit | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_daily_limit | chat=-1005778012842
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_enabled | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_burst | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_cooldown_seconds | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.image_freq_limit_mode | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+mca_event=tool_accounting | ts=1797449629 | event_name=tool_accounting | outcome=success | level=WARN | component=tools | stage=account | status=ok | chat_id=-1005778012842 | trace_id=b75a672ea0dc4ae6affd20f9914a4a53 | duration_ms=14897 | attempt=1 | entity_ids={"tool": "generate_image", "args_fingerprint": "797b89d6c049af7b"} | reason_code=cost_unknown | usage_json={"input_tokens": 0, "output_tokens": 0, "cached_tokens": null, "tokens_estimated": false, "cost_usd": null, "price_known": false, "currency": "USD", "price_version": "unknown", "source": "image"}
+  -> PASS checks=24 failed=[]
+[case] commercial_pricing
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+  -> FAIL checks=13 failed=['member_preview_paid_cta']
+{"total": 2, "passed": 1, "failed": 1, "errors": 0, "unavailable": 0}

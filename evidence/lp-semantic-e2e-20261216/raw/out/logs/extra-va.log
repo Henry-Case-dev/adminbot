@@ -1,0 +1,30 @@
+[case] personality_vote_writer
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek/deepseek-v4.1-flash-1017-uncensored | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+  -> FAIL checks=8 failed=['owner_free_order_created']
+[case] avatar_purchase_restore
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+  -> FAIL checks=20 failed=['avatar_order_delivered', 'profile_applied_source_bytes', 'profile_changed_from_baseline', 'avatar_session_applied', 'avatar_session_restored']
+{"total": 2, "passed": 0, "failed": 2, "errors": 0, "unavailable": 0}

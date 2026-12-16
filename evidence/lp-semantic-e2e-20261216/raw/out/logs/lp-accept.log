@@ -1,0 +1,944 @@
+[case] alias_participants_natural
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+model_capacity: unknown model 'deepseek/deepseek-v4.1-flash-1017-uncensored' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[tools] web search failed | query='бот уточни кто такой лёш этом чате' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797449915 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=9d90864fb3c94261a75a00f4e6bf621f | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "c5784d11448d9a0c"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот кто такой' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797449935 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=d87915df8679423290d9bcbb803c955c | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "c4d66f24ac238e8c"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот кто участник 55001' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797449953 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=098e887ea9a8467db88b20b479c8e538 | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "4dac66653bc506a4"}
+LLM role leg failed | role=service | channel=service.primary | provider=openrouter.ai | model=nvidia/nemotron-3-ultra-550b-a55b:free | category=bad_response | error_code=- | error_type=LLMBadResponseError | retry_after=None | circuit=False | latency_ms=3492 | correlation_id=- | step=reflection
+LLM role leg failed | role=service | channel=answers.primary | provider=nano-gpt.com | model=deepseek/deepseek-v4.1-flash-1017-uncensored | category=priority_deferred | error_code=- | error_type=LLMBackgroundDeferredError | retry_after=None | circuit=False | latency_ms=0 | correlation_id=- | step=reflection
+LLM role leg failed | role=service | channel=service.primary | provider=openrouter.ai | model=nvidia/nemotron-3-ultra-550b-a55b:free | category=bad_response | error_code=- | error_type=LLMBadResponseError | retry_after=None | circuit=False | latency_ms=3154 | correlation_id=- | step=-
+LLM role fallback selected | role=service | provider=nano-gpt.com | model=deepseek/deepseek-v4.1-flash-1017-uncensored | legs=service.primary:nvidia/nemotron-3-ultra-550b-a55b:free:LLMBadResponseError:bad_response | latency_ms=3195 | correlation_id=-
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797449977 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=098e887ea9a8467db88b20b479c8e538 | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 3, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {"extent": "compact", "status": "pass", "words": 13, "reason": ""}, "repetition": [{"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "e165f9d2d608", "phrase_words": 3, "repaired": true}, {"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "a6d2d8da3d2b", "phrase_words": 3, "repaired": true}], "payload": true, "payload_status": "ok", "elapsed_ms": 0.576, "repair_used": 0, "text_chars": 52, "text_sha12": "e09c673430b8", "notes": [], "rules": [{"rule_id": "trailing_period.hard.strip", "kind": "trailing_period", "status": "repaired", "reason": "trailing_period_removed", "source": "preset"}]}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот уточни кто такой слава этом чате' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797449982 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=56ca4d55e3714dae9cc5b3e0674a0c4c | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "fcf3fbbcca71d341"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> PASS (llm=19, tools=11)
+[case] moderation_alias_clarify_replace
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/database.py", line 12737, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 18659, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+  -> FAIL (llm=6, tools=0)
+[case] moderation_full_paid_effect
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[shop] reply failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/handlers/shop.py", line 561, in _reply
+    await message.answer(text)
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiogram/methods/base.py", line 87, in __await__
+    raise RuntimeError(
+RuntimeError: This method is not mounted to a any bot instance, please call it explicilty with bot instance `await bot(method)`
+or mount method to a bot instance `method.as_(bot)` and then call it `await method`
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[shop-vote] tick slow | duration_ms=1925.09 | stages={'flush_ballots': 0.152, 'finalize_due': 1923.008, 'recover_stale': 1.685, 'cancel_stopped': 0.054, 'expire_roles': 0.038, 'expire_rules': 0.022, 'resolve_stale_publishing': 0.029, 'publish_pending_results': 0.086} | reconcile={'duration_ms': 0.096, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 5.466863512992859e-07, 'vote_busy_retries': 0}
+[shop] reply failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/handlers/shop.py", line 561, in _reply
+    await message.answer(text)
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiogram/methods/base.py", line 87, in __await__
+    raise RuntimeError(
+RuntimeError: This method is not mounted to a any bot instance, please call it explicilty with bot instance `await bot(method)`
+or mount method to a bot instance `method.as_(bot)` and then call it `await method`
+  -> PASS (llm=3, tools=0)
+[case] task_purchase_full_journey
+[shop] reply failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/handlers/shop.py", line 561, in _reply
+    await message.answer(text)
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiogram/methods/base.py", line 87, in __await__
+    raise RuntimeError(
+RuntimeError: This method is not mounted to a any bot instance, please call it explicilty with bot instance `await bot(method)`
+or mount method to a bot instance `method.as_(bot)` and then call it `await method`
+[shop] reply failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/handlers/shop.py", line 561, in _reply
+    await message.answer(text)
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiogram/methods/base.py", line 87, in __await__
+    raise RuntimeError(
+RuntimeError: This method is not mounted to a any bot instance, please call it explicilty with bot instance `await bot(method)`
+or mount method to a bot instance `method.as_(bot)` and then call it `await method`
+  -> PASS (llm=1, tools=0)
+[case] params_temp_owner_or_member
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот выключи саммари этом чате ровно дня' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450038 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=28667bcb57b94d26ad40f7d0fe049829 | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "2f24265a4f1e0872"}
+mca_event=tool_call | ts=1797450059 | event_name=tool_call | outcome=skipped | level=WARN | component=tools | stage=execute | status=denied | chat_id=-1005778012842 | trace_id=28667bcb57b94d26ad40f7d0fe049829 | duration_ms=5 | attempt=1 | entity_ids={"tool": "set_behavior_module", "args_fingerprint": "68176df2d0d77834"} | reason_code=permission_denied
+[direct] tool-loop degraded | chat=-1005778012842 | reason=permission_denied | rounds_used=2
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> FAIL (llm=3, tools=2)
+[case] params_condition_until_slava
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот пусть саммари работает этом чате пока слава напишет сюда сообщение' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450067 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=0a3e3206bf3842dea49011fe321c6eb5 | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "7bca460eb00b0685"}
+[direct] tool-loop degraded | chat=-1005778012842 | reason=partial | rounds_used=1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> FAIL (llm=3, tools=1)
+[case] params_buyer_temp_cancel_visibility
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/database.py", line 12737, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 18659, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот отключи саммари этом чате дня' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450083 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=92183e503854454faf87f36c84a4b7be | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "3f2319f084b92ae3"}
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/database.py", line 12737, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 18659, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+mca_event=tool_call | ts=1797450103 | event_name=tool_call | outcome=skipped | level=WARN | component=tools | stage=execute | status=denied | chat_id=-1005778012842 | trace_id=92183e503854454faf87f36c84a4b7be | duration_ms=0 | attempt=1 | entity_ids={"tool": "set_behavior_module", "args_fingerprint": "a60cc7878de47561"} | reason_code=permission_denied
+[direct] tool-loop degraded | chat=-1005778012842 | reason=permission_denied | rounds_used=3
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=speech_extent | ts=1797450105 | event_name=speech_extent | outcome=failed | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=92183e503854454faf87f36c84a4b7be | usage_json={"extent": "micro", "status": "conflict", "one_word": 0, "one_word_exact": 0, "context": "regular", "words": 25, "reason": "micro_extent_exceeded"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот покажи какие временные поручения действуют этом чате' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450108 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=ae5ef72564444a38957d8b21065a74e7 | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "abb17a25300aeb1a"}
+[direct] tool-loop degraded | chat=-1005778012842 | reason=partial | rounds_used=1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+  -> FAIL (llm=10, tools=5)
+[case] params_overlap_admin_change
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+  -> PASS (llm=10, tools=4)
+[case] params_restart_scope_revocation
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+  -> PASS (llm=4, tools=2)
+[case] params_critical_denied
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+  -> PASS (llm=1, tools=0)
+[case] tools_analytics_summary_source
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот посчитай сколько сообщений истории чата содержат слово кот' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450229 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=274c1a3d64e34c26a992eff047ff6a6c | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "a46a228d173c8efe"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=speech_extent | ts=1797450255 | event_name=speech_extent | outcome=failed | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=274c1a3d64e34c26a992eff047ff6a6c | usage_json={"extent": "micro", "status": "conflict", "one_word": 0, "one_word_exact": 0, "context": "regular", "words": 17, "reason": "micro_extent_exceeded"}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[tools] web search failed | query='бот подведи краткий итог сообщений чата сутки публиковать нужно' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450261 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=0b7379fa7aba48f8a49ab34e91bfa87d | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "d87a6b6fbf97a62d"}
+L1_CORRECTION_RETRY | run_id=0b7379fa7aba48f8a49ab34e91bfa87d | chat_id=-1005778012842 | attempt=1/2 | reason=bad_schema_version
+L1_FALLBACK_PACKAGE | run_id=0b7379fa7aba48f8a49ab34e91bfa87d | chat_id=-1005778012842 | reason=fact_view_unusable | fragments=8 | chronology=8
+[direct] tool-loop degraded | chat=-1005778012842 | reason=partial | rounds_used=1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797450294 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=0b7379fa7aba48f8a49ab34e91bfa87d | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 4, "repaired": 0, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 0, "extent": {"extent": "compact", "status": "pass", "words": 74, "reason": ""}, "repetition": [{"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "73b8bcf4bc8d", "phrase_words": 3}, {"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "81c58d221b91", "phrase_words": 3}, {"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "3922d118d372", "phrase_words": 3}], "payload": true, "payload_status": "ok", "elapsed_ms": 0.95, "repair_used": 0, "text_chars": 440, "text_sha12": "be3e91d76c98", "notes": []}
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> PASS (llm=14, tools=7)
+[case] media_fetch_send_chain
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=tool_call | ts=1797450311 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=d5d1fee1edcc4e5da3bf584ba51a838b | duration_ms=0 | attempt=1 | entity_ids={"tool": "fetch_article", "args_fingerprint": "d3eef4ad51121553"}
+[tools] web search failed | query='бот скачай эту картинку пришли чат' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450311 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=d5d1fee1edcc4e5da3bf584ba51a838b | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "e757c0aa40c5015e"}
+[direct] tool-loop degraded | chat=-1005778012842 | reason=partial | rounds_used=1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797450323 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=d5d1fee1edcc4e5da3bf584ba51a838b | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 3, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {"extent": "micro", "status": "pass", "words": 12, "reason": "micro_soft_exceeded"}, "repetition": [{"kind": "ngram", "severity": "sticky", "ngram_len": 3, "phrase_sha12": "8b0a10970304", "phrase_words": 3}], "payload": true, "payload_status": "ok", "elapsed_ms": 0.541, "repair_used": 0, "text_chars": 77, "text_sha12": "816de8b1ea73", "notes": [], "rules": [{"rule_id": "dash.hard.factory", "kind": "dash", "status": "repaired", "reason": "dash_replaced", "source": "global"}]}
+  -> PASS (llm=3, tools=4)
+[case] media_fetch_outage_honest
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[universal] media fetch failed | reason=client_error
+mca_event=tool_call | ts=1797450326 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=de93cfd482fb4fdab27d15d372d58cc9 | duration_ms=0 | attempt=1 | entity_ids={"tool": "fetch_media", "args_fingerprint": "1192277619108190"} | reason_code=client_error
+mca_event=tool_call | ts=1797450326 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=de93cfd482fb4fdab27d15d372d58cc9 | duration_ms=0 | attempt=1 | entity_ids={"tool": "fetch_article", "args_fingerprint": "cd2027defd301bfa"}
+[tools] web search failed | query='бот скачай картинку пришли чат' | error=AttributeError: 'NoneType' object has no attribute 'search'
+mca_event=tool_call | ts=1797450326 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=de93cfd482fb4fdab27d15d372d58cc9 | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "416d8d747528688f"}
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/database.py", line 12737, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 18659, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/database.py", line 12737, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/direct_chat_service.py", line 18659, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[direct] tool-loop degraded | chat=-1005778012842 | reason=partial | rounds_used=1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/lp-sem-smoke/cand/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lp-sem-smoke/cand/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> PASS (llm=3, tools=3)
+{"total": 13, "passed": 9, "failed": 4, "errors": 0, "unavailable": 0}

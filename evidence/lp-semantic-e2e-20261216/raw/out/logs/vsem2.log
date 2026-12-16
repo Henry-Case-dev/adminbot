@@ -1,0 +1,8 @@
+llm: case=mute duration_ms=1659 out_chars=291
+llm: case=media_restrict duration_ms=3121 out_chars=303
+llm: case=media_allow duration_ms=3582 out_chars=298
+case=mute ok=True capability=mute duration=3600 target=11 order=delivered
+case=media_restrict ok=True capability=media_restrict duration=604800 target=12 order=delivered
+case=media_allow ok=True capability=media_allow duration=None target=12 order=delivered
+run=vtsim-20261216T195921Z-virtual-semantic-stand-88cffc verdict=PASS checks=45 failed=[]
+evidence=/tmp/lp-sem-20261216/out/vsem2/vtsim-20261216T195921Z-virtual-semantic-stand-88cffc

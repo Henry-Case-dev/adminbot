@@ -2,6 +2,8 @@
 
 Каталог: `viewer-runs/<run_id>/` (summary.json, events.jsonl, timeline.md, transcript.md при наличии). Все прогоны также скопированы в локальный viewer root `/scratch/evidence/virtual-telegram-sim/`.
 
+**Примечание о классификации:** вердикты ниже — это вердикты checks конкретного evidence-скрипта. `run_media_events_viewer.py` — component-level (не полный natural `/shop` путь с фото), а personality-прогоны используют in-memory test doubles (`MemoryOverrides`, `_FakeDB`/`_FakePool`); границы раскрыты в `MATRIX.md`, `RESULTS.md`, `GAPS.md`.
+
 Всего каталогов прогонов: **87**; по вердиктам: FAIL=33, PASS=54
 
 | run_id | scenario | verdict | checks | failed_checks |

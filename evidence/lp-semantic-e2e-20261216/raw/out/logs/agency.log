@@ -1,0 +1,59 @@
+[case] send_message
+  -> ERROR (llm=0, tools=0)
+[case] media_fetch
+  -> ERROR (llm=0, tools=0)
+[case] send_media
+  -> ERROR (llm=0, tools=0)
+[case] participants
+  -> ERROR (llm=0, tools=0)
+[case] parameters_read
+  -> ERROR (llm=0, tools=0)
+[case] parameters_read_acl_negative
+  -> ERROR (llm=0, tools=0)
+[case] parameters_write
+  -> ERROR (llm=0, tools=0)
+[case] parameters_write_acl_negative
+  -> ERROR (llm=0, tools=0)
+[case] behavior_modules_read
+  -> ERROR (llm=0, tools=0)
+[case] behavior_modules_write
+  -> ERROR (llm=0, tools=0)
+[case] behavior_modules_write_acl_negative
+  -> ERROR (llm=0, tools=0)
+[case] chat_analytics
+  -> ERROR (llm=0, tools=0)
+[case] chat_summary
+  -> ERROR (llm=0, tools=0)
+[case] shop_service_request
+  -> ERROR (llm=0, tools=0)
+[case] shop_service_request_tool
+  -> ERROR (llm=0, tools=0)
+[case] media_disabled_negative
+  -> ERROR (llm=0, tools=0)
+[case] params_owner_summary_7d
+  -> ERROR (llm=0, tools=0)
+[case] params_owner_slavik_phrase
+  -> ERROR (llm=0, tools=0)
+[case] params_owner_initiative_monday
+  -> ERROR (llm=0, tools=0)
+[case] params_owner_image_reactions_3d
+  -> ERROR (llm=0, tools=0)
+[case] params_owner_permanent_summary
+  -> ERROR (llm=0, tools=0)
+[case] params_buyer_temp_allowed
+  -> ERROR (llm=0, tools=0)
+[case] params_buyer_critical_denied
+  -> ERROR (llm=0, tools=0)
+[case] params_condition_until_slava
+  -> ERROR (llm=0, tools=0)
+[case] params_buyer_cancel_visibility
+  -> ERROR (llm=0, tools=0)
+[case] params_overlap_admin_change
+  -> ERROR (llm=0, tools=0)
+[case] params_restart_scope_revocation
+  -> ERROR (llm=0, tools=0)
+[case] params_kostik_participant
+  -> ERROR (llm=0, tools=0)
+[case] secret_read_negative
+  -> ERROR (llm=0, tools=0)
+{"total": 29, "passed": 0, "failed": 0, "errors": 29, "unavailable": 0}

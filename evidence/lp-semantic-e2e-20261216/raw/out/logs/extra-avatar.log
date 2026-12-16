@@ -1,0 +1,32 @@
+[case] avatar_purchase_restore
+alias resolver degraded | chat=-1005778012842 | scope=global | ok=False | invalid=chat_unavailable — используется доступный слой
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek/deepseek-v4.1-flash-1017-uncensored | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+LLM HTTP 401 | url=https://nano-gpt.com/api/v1/chat/completions | body_auth='{"error":{"message":"Invalid session","type":"invalid_api_key","code":"invalid_api_key","status":401}}' | category=auth | error_code=invalid_api_key | retryable=False
+LLM route circuit open | scope=route | category=auth | error_code=invalid_api_key | retry_after=900.3s | failures=1 | recoverable=probe_after_cooldown
+LLM route circuit open | scope=account | category=auth | error_code=invalid_api_key | retry_after=901.7s | failures=1 | recoverable=probe_after_cooldown
+LLM role leg failed | role=service | channel=answers.primary | provider=nano-gpt.com | model=deepseek-v4-flash | category=auth | error_code=invalid_api_key | error_type=LLMAuthError | retry_after=None | circuit=False | latency_ms=689 | correlation_id=a302bdf786844fe3b0b08967f94b2fbe | step=l1_planner
+LLM HTTP 401 | url=https://api.deepseek.com/chat/completions | body_auth='{"error":{"message":"Authentication Fails, Your api key: *** is invalid (request_id: bc82ea2d-a86a-4097-9230-741ea1dbf90d)","type":"authentication_error","param":null,"code":"authentication_error"}}' | category=auth | error_code=authentication_error | retryable=False
+LLM route circuit open | scope=route | category=auth | error_code=authentication_error | retry_after=901.0s | failures=1 | recoverable=probe_after_cooldown
+LLM route circuit open | scope=account | category=auth | error_code=authentication_error | retry_after=901.8s | failures=1 | recoverable=probe_after_cooldown
+LLM role leg failed | role=service | channel=answers.reserve | provider=api.deepseek.com | model=deepseek-v4-flash | category=auth | error_code=authentication_error | error_type=LLMAuthError | retry_after=None | circuit=False | latency_ms=625 | correlation_id=a302bdf786844fe3b0b08967f94b2fbe | step=l1_planner
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=False | source=global
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1005778012842
+[settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1005778012842
+LLM role fallback selected | role=service | provider=nano-gpt.com | model=deepseek/deepseek-v4.1-flash-1017-uncensored | legs=answers.primary:deepseek-v4-flash:LLMAuthError:auth;answers.reserve:deepseek-v4-flash:LLMAuthError:auth | latency_ms=6357 | correlation_id=a302bdf786844fe3b0b08967f94b2fbe
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+[chat_usage] PG down — счёт пропущен | chat=-1005778012842
+  -> FAIL checks=12 failed=['natural_request_opens_image_wait', 'prompt_asks_for_image_human', 'valid_photo_reaches_preview', 'preview_shows_global_scope_warning', 'preview_shows_member_price_80', 'avatar_order_created', 'preview_price_matches']
+{"total": 1, "passed": 0, "failed": 1, "errors": 0, "unavailable": 0}

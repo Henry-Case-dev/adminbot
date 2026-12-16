@@ -1,0 +1,3 @@
+run=vtsim-20261216T193734Z-virtual-semantic-stand-da8527 verdict=FAIL checks=0 failed=[]
+evidence=/tmp/lp-sem-20261216/out/vsem/vtsim-20261216T193734Z-virtual-semantic-stand-da8527
+runtime_error=OperationalError: unable to open database file

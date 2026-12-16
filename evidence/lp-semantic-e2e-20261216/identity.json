@@ -20,7 +20,7 @@
     "deployed_repo": "/var/www/admin_bot",
     "isolated_code_snapshot": "/tmp/lp-sem-smoke/cand (exact base 864e7a2bd)",
     "python": "/var/www/admin_bot/venv/bin/python (3.12.3)",
-    "work_root": "/tmp/lp-sem-20261216 (cleaned after evidence copy)"
+    "work_root": "/tmp/lp-sem-20261216 (cleanup not retained as checkable log; see GAPS.md)"
   },
   "simulated_boundaries": [
     "VirtualTelegramSession (messages, members, permissions, polls, ballots, profile boundary)",
@@ -28,7 +28,10 @@
     "services.image_provider_sim trusted context (§5.1 external image provider boundary)",
     "SimAvatarProfile external Telegram profile-photo boundary",
     "SafeFetcher deterministic synthetic PNG / outage boundary",
-    "read-only product config snapshot isolated in-process; temporary SQLite DBs"
+    "read-only product config snapshot isolated in-process; temporary SQLite DBs",
+    "in-memory personality overlay double MemoryOverrides (instead of durable ChatParamsPersonalityStore) in run_personality_group_viewer.py, run_checkout_lifecycle_viewer.py, run_lp_semantic_extra.py",
+    "_FakeDB/_FakePool from tests/test_bot_persona.py for bot_persona storage in run_lp_semantic_extra.py personality_vote_writer",
+    "component-level media events harness: manual photo persist, direct TaskPlanRequest/compile_plan_outcome, injected grant/directive, dummy DirectChat with feature_gates.module_enabled disabled; full natural /shop photo journey not proven"
   ],
   "not_exercised_external": [
     "real Telegram official client/live delivery",
@@ -52,20 +55,20 @@
     "lp_accept_retry4": "raw/out/lp-accept-retry4.json (2/4 PASS)",
     "agency_full": "raw/out/agency2.json (23/29 PASS, 325/342 checks)",
     "agency_retry2": "raw/out/agency-retry2.json",
-    "personality_group": "raw/out/personality/real-model-personality-group.json (27/27)",
-    "checkout_lifecycle": "raw/out/checkout2/real-model-checkout-lifecycle.json (42/42)",
-    "media_events": "raw/out/media-events.json (6/6)",
+    "personality_group": "raw/out/personality/real-model-personality-group.json (27/27; in-memory MemoryOverrides, not durable store)",
+    "checkout_lifecycle": "raw/out/checkout2/real-model-checkout-lifecycle.json (42/42; MemoryOverrides double wired)",
+    "media_events": "raw/out/media-events.json (6/6 component checks; NOT full natural E2E; see GAPS.md)",
     "virtual_semantic_stand": "raw/out/vsem2/vtsim-20261216T195921Z-virtual-semantic-stand-88cffc/semantic_report.json (45/45)",
     "extra_selected": [
-      "raw/out/extra-rest.json (personality_vote_writer 18/18)",
+      "raw/out/extra-rest.json (personality_vote_writer 18/18; _FakeDB/_FakePool bot_persona + MemoryOverrides)",
       "raw/out/extra-vote-avatar2.json (avatar_purchase_restore 20/20)",
       "raw/out/extra-two.json (image_credits_artifact 24/24)",
-      "raw/out/extra-rest2.json (auction_outbid_refund_cancel 25/25; moderation_deferred_join 17/17)",
+      "raw/out/extra-rest2.json (auction_outbid_refund_cancel 25/25 with MemoryOverrides double; moderation_deferred_join 17/17)",
       "raw/out/extra-task-commercial.json (commercial_pricing 13/13)",
       "raw/out/extra-task.json (task_temporal 28/28)",
       "raw/out/extra-ban-unban2.json (moderation_ban_unban 14/14)"
     ],
-    "deterministic_supplement": "logs/auction-protection-pytest.log (3 passed)"
+    "deterministic_supplement": "logs/auction-protection-pytest.log (3 passed; retained log now committed in evidence tree)"
   },
   "materials_hashes": {
     "scripts/run_agency_viewer.py": "a572d39a44b3791c1ed22aa0d8910fcf86f0445ecd859f160321370820a84745",
@@ -80,5 +83,6 @@
     "scripts/run_universal_media_events_semantic_original.py": "7d541ec04594f36d24ef8ae55c8a98fee577c74493e916a21ccd37ce1088b20c"
   },
   "prior_reuse_equivalence": "LP-FINAL-ACCEPT-355-RECHECK-01 exact 2.58.355 14/14 categories; product diff 04a1bab1a..864e7a2bd in services/handlers/config is glyph/copy/UI only (verified with git diff --stat)",
-  "timestamp_utc": "2026-12-16T20:22:46Z"
+  "timestamp_utc": "2026-12-16T20:42:44Z",
+  "proof_boundaries_note": "Reviewer fix pass: downgraded media-events to component-level, disclosed in-memory/fake personality storage doubles, removed unverified VPS cleanup claim, retained real logs."
 }
