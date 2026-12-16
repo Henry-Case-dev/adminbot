@@ -1951,7 +1951,8 @@ class ShopVoteLifecycle:
 
     async def _apply_moderation(self, vote: VoteRecord,
                                 result: Mapping[str, Any], now: int, *,
-                                allow_pending_reclaim: bool = False) -> bool:
+                                allow_pending_reclaim: bool = False,
+                                until_override: int | None = None) -> bool:
         current = self._store.get(vote.vote_id)
         if current is not None and current.state == VOTE_EXECUTED:
             # Heal a delivery record that failed after the durable executed
@@ -2139,7 +2140,8 @@ class ShopVoteLifecycle:
                     execution_intent=execution_intent,
                     needs_restrict=needs_restrict, needs_delete=needs_delete,
                     resource_guard=guard,
-                    allow_consumed_pending_resume=bool(resume_pending))
+                    allow_consumed_pending_resume=bool(resume_pending),
+                    until_override=until_override)
             finally:
                 current = self._store.get(vote.vote_id)
                 await moderation.release_execution(
@@ -2235,7 +2237,8 @@ class ShopVoteLifecycle:
             intent, execution_intent: Mapping[str, Any],
             needs_restrict: bool, needs_delete: bool,
             resource_guard: str = "",
-            allow_consumed_pending_resume: bool = False) -> bool:
+            allow_consumed_pending_resume: bool = False,
+            until_override: int | None = None) -> bool:
         """Read-classify-execute under the per-resource lock.
 
         The actual Telegram state is re-read here, after every earlier network
@@ -2315,6 +2318,10 @@ class ShopVoteLifecycle:
         finite = intent.capability in interaction.FINITE_ACTIONS
         if intent.capability in interaction.REVERSE_ACTIONS or indefinite:
             until_ts = None
+        elif until_override is not None:
+            # Restoration preserves the original approved end instead of
+            # extending the term from the later restoration moment.
+            until_ts = int(until_override)
         else:
             until_ts = decision.effective_until
             if intent.capability == moderation.CAP_DELETE_NEW:

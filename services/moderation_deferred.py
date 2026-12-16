@@ -13,6 +13,8 @@ bot was offline.
 """
 from __future__ import annotations
 
+import contextvars
+import contextvars
 import json
 import logging
 import time
@@ -421,11 +423,14 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             return False
         return True
 
+    expected_call_until = (None if indefinite
+                           else moderation._bounded_platform_until(
+                               logical_end, now=moment))
     observed = await moderation.read_moderation_state(
         bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
     if _state_confirms(
             observed, capability=capability, indefinite=indefinite,
-            until_ts=logical_end, now=moment,
+            until_ts=expected_call_until, now=moment,
             restricted_fields=restricted_fields):
         ref = f"deferred-existing:{capability}:{user_id}"
         await _record_existing_applied(
@@ -440,6 +445,19 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             indefinite=indefinite,
             until_ts=(None if indefinite else logical_end),
             ref=ref, now=moment)
+        if not indefinite and logical_end is not None \
+                and int(logical_end) - moment > int(
+                    interaction.SUB_INTERVAL_SECONDS):
+            try:
+                plan = interaction.plan_between(moment, int(logical_end))
+                if plan.count > 1:
+                    await moderation.schedule_renewal_directive(
+                        db, authority=authority, plan=plan, sub_index=1,
+                        now=moment)
+            except Exception:      # noqa: BLE001 — first window is proven
+                logger.warning(
+                    "[moderation-deferred] existing-window renewal schedule "
+                    "failed | directive=%s", ctx.directive_id, exc_info=True)
         await _mark_vote_deferred_applied(
             db, vote_id=str(targets.get("vote_id") or ""), ref=ref,
             until_ts=(None if indefinite else logical_end), now=moment)
@@ -460,10 +478,10 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         "restricted_fields": list(restricted_fields),
         "resource_key": resource_key,
     }
-    _CONFIRM_CONTEXT.push({
+    _confirm_token = _CONFIRM_CONTEXT.set({
         "moderation": moderation, "bot": bot, "db": db,
         "chat_id": chat_id, "user_id": user_id, "now": moment,
-        "until_ts": (None if indefinite else logical_end),
+        "until_ts": expected_call_until,
     })
     try:
         outcome = await moderation.execute_capability(
@@ -476,7 +494,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             confirm_applied=_confirm_deferred_state,
         )
     finally:
-        _CONFIRM_CONTEXT.pop()
+        _CONFIRM_CONTEXT.reset(_confirm_token)
     # A proof from the actual Telegram state may resolve an ambiguous call.
     if not outcome.ok and outcome.reason in (
             "effect_outcome_unknown", "telegram_failed", "effect_failed"):
@@ -583,22 +601,8 @@ async def _confirm_deferred_state(*, intent: Mapping[str, Any], ref: str):
         restricted_fields=list(intent.get("restricted_fields") or ()))
 
 
-class _ConfirmContext:
-    def __init__(self):
-        self._stack: list[dict[str, Any]] = []
-
-    def get(self):
-        return self._stack[-1] if self._stack else None
-
-    def push(self, value):
-        self._stack.append(value)
-
-    def pop(self):
-        if self._stack:
-            self._stack.pop()
-
-
-_CONFIRM_CONTEXT = _ConfirmContext()
+_CONFIRM_CONTEXT: contextvars.ContextVar[dict[str, Any] | None] = (
+    contextvars.ContextVar("moderation_deferred_confirm", default=None))
 
 
 async def reconcile_deferred_obligations(

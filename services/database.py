@@ -8197,7 +8197,7 @@ class DatabaseService:
         if is_memory:
             raise FileNotFoundError(
                 "readonly: требуется существующий файл БД")
-        uri = self.db_path.resolve().as_uri() + "?mode=ro"
+        uri = self.db_path.resolve().as_uri() + "?mode=ro&immutable=1"
         self.db = await aiosqlite.connect(uri, uri=True)
         self.db.row_factory = aiosqlite.Row
         await self.db.execute(f"PRAGMA busy_timeout = {_BUSY_TIMEOUT_MS}")

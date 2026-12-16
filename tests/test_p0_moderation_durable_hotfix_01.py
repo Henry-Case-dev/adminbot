@@ -10,7 +10,11 @@ restoration of an existing failed/cancelled approved order.
 from __future__ import annotations
 
 import datetime
+import importlib.util
+import json
 import time
+from pathlib import Path
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -724,7 +728,7 @@ async def test_restoration_dry_run_never_mutates(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_restoration_accepts_consumed_grant_without_new_use(tmp_path):
+async def test_restoration_active_grant_with_consumed_usage(tmp_path):
     stack = await _make_stack(tmp_path)
     _install_ban_mode(stack, "apply")
     try:
@@ -801,3 +805,261 @@ async def test_new_chat_members_triggers_durable_guard(tmp_path):
             == "applied"
     finally:
         await stack.close()
+
+
+# ── 2026-12-16 re-review: kick absence, consumed grant, CLI dry-run ───────
+class _KickBot:
+    id = 42
+
+    def __init__(self, *, final_status: str):
+        self.final_status = final_status
+        self.status = "member"
+        self.calls: list[str] = []
+
+    async def ban_chat_member(self, **_kwargs):
+        self.calls.append("ban")
+
+    async def unban_chat_member(self, **_kwargs):
+        self.calls.append("unban")
+        self.status = self.final_status
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(
+            id=int(chat_id), type="supergroup",
+            permissions=SimpleNamespace(
+                **{name: True for name in moderation.SEND_PERMISSION_FIELDS}))
+
+    async def get_chat_member(self, chat_id, user_id):
+        return SimpleNamespace(
+            status=self.status,
+            is_member=self.status in ("member", "administrator", "creator"),
+            until_date=0,
+            user=SimpleNamespace(id=int(user_id), is_bot=False))
+
+
+@pytest.mark.asyncio
+async def test_kick_requires_actual_absence_not_http_success():
+    no_op = _KickBot(final_status="member")
+    outcome = await moderation.execute_capability(
+        no_op, chat_id=sim.DEFAULT_CHAT,
+        intent={"capability": moderation.CAP_KICK,
+                "target_user_id": sim.DEFAULT_TARGET},
+        until_ts=None, now=int(time.time()))
+    assert outcome.ok is False
+    assert outcome.reason == "target_absent_deferred"
+    assert no_op.status == "member"
+
+    left = _KickBot(final_status="left")
+    outcome = await moderation.execute_capability(
+        left, chat_id=sim.DEFAULT_CHAT,
+        intent={"capability": moderation.CAP_KICK,
+                "target_user_id": sim.DEFAULT_TARGET},
+        until_ts=None, now=int(time.time()))
+    assert outcome.ok is True
+    assert left.status == "left"
+
+
+@pytest.mark.asyncio
+async def test_true_consumed_grant_is_rejected_without_mutation(tmp_path):
+    stack = await _make_stack(tmp_path)
+    try:
+        order, vote = await _legacy_failed_cancelled(stack)
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET state='consumed' WHERE grant_id=?",
+            (vote.grant_id,))
+        await conn.commit()
+        before_events = list(stack.vote_store.events(vote.vote_id))
+        before_messages = list(stack.session.messages)
+        result = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=int(stack.clock["now"]))
+        assert result.ok is False
+        assert result.reason == "grant_inactive"
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_FAILED
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.CANCELLED
+        assert stack.vote_store.events(vote.vote_id) == before_events
+        assert stack.session.messages == before_messages
+    finally:
+        await stack.close()
+
+
+class _CliBot:
+    status = "left"
+
+    def __init__(self, _token):
+        self.session = SimpleNamespace(close=self._close)
+        self.sent: list[dict] = []
+
+    async def _close(self):
+        return None
+
+    async def get_chat_member(self, chat_id, user_id):
+        return SimpleNamespace(
+            status=self.status,
+            is_member=self.status in ("member", "administrator", "creator"),
+            until_date=0,
+            user=SimpleNamespace(id=int(user_id), is_bot=False))
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(
+            id=int(chat_id), type="supergroup",
+            permissions=SimpleNamespace(
+                **{name: True for name in moderation.SEND_PERMISSION_FIELDS}))
+
+    async def send_message(self, **_kwargs):
+        raise AssertionError("dry run must not send messages")
+
+
+def _load_restore_cli():
+    path = Path(__file__).resolve().parents[1] / "scripts" / \
+        "restore_moderation_order.py"
+    spec = importlib.util.spec_from_file_location(
+        "restore_moderation_order_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _snapshot_db(path: str) -> dict[str, tuple[int, int, bytes]]:
+    base = Path(path)
+    return {
+        item.name: (item.stat().st_size, item.stat().st_mtime_ns,
+                    item.read_bytes())
+        for item in base.parent.glob(base.name + "*")
+    }
+
+
+@pytest.mark.asyncio
+async def test_cli_dry_run_is_strictly_read_only(tmp_path, monkeypatch,
+                                                 capsys):
+    stack = await _make_stack(tmp_path)
+    try:
+        order, _vote = await _legacy_failed_cancelled(stack)
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        db_path = str(stack.path)
+    finally:
+        await stack.close()
+    before = _snapshot_db(db_path)
+    cli = _load_restore_cli()
+    monkeypatch.setattr(cli, "Bot", _CliBot)
+    _CliBot.status = "left"
+    args = SimpleNamespace(
+        db=db_path, token="test-token", order_id=order.order_id,
+        dry_run=True, no_clarification=False)
+    rc = await cli._run(args)
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert rc == 0, payload
+    assert payload["ok"] is True and payload["reason"] == "dry_run_ready"
+    assert payload["deferred"] is True
+    assert _snapshot_db(db_path) == before
+
+    _CliBot.status = "kicked"
+    rc = await cli._run(args)
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert rc == 0, payload
+    assert payload["ok"] is True and payload["applied"] is True
+    assert _snapshot_db(db_path) == before
+
+
+async def _set_result(vote_id: str, **fields) -> None:
+    from services.shop_votes import ShopVoteStore
+    store = ShopVoteStore(stack_path_holder["path"])
+    try:
+        row = store.get(vote_id)
+        result = dict(row.result or {})
+        result.update(fields)
+        store.transition(vote_id, expected=(row.state,), state=row.state,
+                         result=result)
+    finally:
+        store.close()
+
+
+stack_path_holder: dict[str, str] = {}
+
+
+@pytest.mark.asyncio
+async def test_restoration_recognizes_original_finite_end(tmp_path):
+    stack = await _make_stack(tmp_path)
+    stack_path_holder["path"] = str(stack.path)
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False, duration=600)
+        start = int(stack.clock["now"])
+        original_end = start + 600
+        await _set_result(vote.vote_id, effect_until=original_end)
+        stack.session.members[sim.DEFAULT_TARGET] = "restricted"
+        stack.session.member_permissions[sim.DEFAULT_TARGET] = {
+            name: False for name in moderation.SEND_PERMISSION_FIELDS}
+        stack.session.member_until[sim.DEFAULT_TARGET] = original_end
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok, restored
+        assert restored.applied is True
+        assert stack.session.restricted == []
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_EXECUTED
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restoration_reapplies_finite_with_original_end(tmp_path):
+    stack = await _make_stack(tmp_path)
+    stack_path_holder["path"] = str(stack.path)
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False, duration=600)
+        start = int(stack.clock["now"])
+        original_end = start + 600
+        await _set_result(vote.vote_id, effect_until=original_end)
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok, restored
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert calls
+        assert int(calls[-1]["until_date"]) == original_end
+    finally:
+        await stack.close()
+
+
+# ── Context isolation and bounded finite deferred confirmation ───────────
+@pytest.mark.asyncio
+async def test_deferred_confirmation_context_is_task_local():
+    import asyncio
+    seen: dict[str, int] = {}
+
+    async def worker(name: str, user_id: int):
+        token = moderation_deferred._CONFIRM_CONTEXT.set({
+            "moderation": None, "bot": None, "db": None,
+            "chat_id": sim.DEFAULT_CHAT, "user_id": user_id,
+            "now": 1, "until_ts": None})
+        try:
+            await asyncio.sleep(0)
+            context = moderation_deferred._CONFIRM_CONTEXT.get()
+            seen[name] = int(context["user_id"])
+        finally:
+            moderation_deferred._CONFIRM_CONTEXT.reset(token)
+
+    await asyncio.gather(worker("a", 11), worker("b", 22))
+    assert seen == {"a": 11, "b": 22}
+
+
+def test_long_finite_deferred_uses_bounded_until():
+    now = 1_700_000_000
+    logical_end = now + 400 * 86400
+    expected = moderation._bounded_platform_until(logical_end, now=now)
+    assert expected is not None and expected < logical_end
+    state = SimpleNamespace(
+        banned=False, ban_until=None, ban_indefinite=False,
+        muted=True, mute_until=expected, mute_indefinite=False,
+        restricted=True, restriction_until=expected,
+        restriction_indefinite=False, member=True,
+        send_permissions={"can_send_messages": False},
+        member_status="restricted")
+    assert moderation_deferred._state_confirms(
+        state, capability="mute", indefinite=False,
+        until_ts=expected, now=now)
+    assert not moderation_deferred._state_confirms(
+        state, capability="mute", indefinite=False,
+        until_ts=logical_end, now=now)

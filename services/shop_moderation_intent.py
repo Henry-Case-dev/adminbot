@@ -5346,8 +5346,15 @@ def _state_confirms_reverse(state, *, capability: str,
     if state is None:
         return False
     capability = str(capability or "")
-    if capability in (CAP_UNBAN, CAP_KICK):
+    if capability == CAP_UNBAN:
         return not bool(state.banned)
+    if capability == CAP_KICK:
+        # A kick is ban+unban for effect, but its approved observable result is
+        # actual absence from the chat.  An HTTP 200 that leaves the target a
+        # member/restricted participant did not happen.
+        return (not bool(state.banned)
+                and not bool(state.member)
+                and not bool(state.restricted))
     if capability == CAP_UNMUTE:
         return not bool(state.muted)
     if capability == CAP_MEDIA_ALLOW:

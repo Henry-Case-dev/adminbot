@@ -43,26 +43,31 @@ logger = logging.getLogger("restore_moderation_order")
 
 async def _run(args) -> int:
     db_path = args.db or settings.DB_PATH
+    token = args.token or settings.API_TOKEN
+    if not token:
+        # Even a dry run must prove the current Telegram state through the
+        # real read-only getChatMember call; a sentinel bot would report
+        # membership_unverified instead of a useful plan.
+        print(json.dumps({"ok": False, "reason": "bot_token_missing"},
+                         ensure_ascii=False))
+        return 2
     db = DatabaseService(db_path)
-    store = SQLiteShopStore(db_path)
-    vote_store = ShopVoteStore(db_path)
+    store = None
+    vote_store = None
     bot = None
     try:
         if args.dry_run:
-            # No DDL/migrations or business mutations on a dry run: open the
-            # existing schema only, after the read-only Telegram inspection.
-            await db.initialize_existing()
+            # Strict read-only path: URI mode=ro + query_only, no DDL, WAL,
+            # seed INSERT or commit.  The constructors must not call
+            # ensure_schema.
+            await db.initialize_readonly()
+            store = SQLiteShopStore(db_path, read_only=True)
+            vote_store = ShopVoteStore(db_path, read_only=True)
         else:
             await db.initialize()
             shop_grants.install_shop_capabilities()
-        token = args.token or settings.API_TOKEN
-        if not token:
-            # Even a dry run must prove the current Telegram state through the
-            # real read-only getChatMember call; a sentinel bot would report
-            # membership_unverified instead of a useful plan.
-            print(json.dumps({"ok": False, "reason": "bot_token_missing"},
-                             ensure_ascii=False))
-            return 2
+            store = SQLiteShopStore(db_path)
+            vote_store = ShopVoteStore(db_path)
         bot = Bot(token)
         catalog = ShopCatalog(settings=MappingSettings({}))
         orders = OrderService(store, catalog)
@@ -76,14 +81,16 @@ async def _run(args) -> int:
         print(json.dumps(result.as_dict(), ensure_ascii=False, sort_keys=True))
         return 0 if result.ok else 1
     finally:
-        try:
-            vote_store.close()
-        except Exception:
-            pass
-        try:
-            store.close()
-        except Exception:
-            pass
+        if vote_store is not None:
+            try:
+                vote_store.close()
+            except Exception:
+                pass
+        if store is not None:
+            try:
+                store.close()
+            except Exception:
+                pass
         try:
             await db.close()
         except Exception:

@@ -1269,7 +1269,7 @@ class ShopVoteStore:
     """Durable store голосований, правил и checkout-сеансов."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0,
-                 now_fn=None):
+                 now_fn=None, read_only: bool = False):
         self._lock = threading.RLock()
         self._read_lock = threading.RLock()
         self._tx_depth = 0
@@ -1278,13 +1278,22 @@ class ShopVoteStore:
         # ``isolation_level=None`` keeps sqlite3 in autocommit mode: every
         # explicit ``BEGIN IMMEDIATE`` below is the only write transaction, so
         # a stray INSERT can never leave an implicit write lock open.
-        self._conn = sqlite3.connect(self._path, timeout=timeout,
-                                     check_same_thread=False,
-                                     isolation_level=None)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        if read_only:
+            uri = pathlib.Path(self._path).resolve().as_uri() + "?mode=ro&immutable=1"
+            self._conn = sqlite3.connect(uri, uri=True, timeout=timeout,
+                                         check_same_thread=False,
+                                         isolation_level=None)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA query_only=ON")
+            self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        else:
+            self._conn = sqlite3.connect(self._path, timeout=timeout,
+                                         check_same_thread=False,
+                                         isolation_level=None)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         self._sql_statements = 0
         self._busy_retries = 0
         self._busy_wait_seconds = 0.0
@@ -1299,15 +1308,16 @@ class ShopVoteStore:
         self._poll_closed_spool_drained = 0
         self._spool_corrupt = 0
         self._conn.set_trace_callback(self._trace_sql)
-        ensure_schema(self._conn)
-        self._conn.commit()
+        if not read_only:
+            ensure_schema(self._conn)
+            self._conn.commit()
         # Dedicated WAL read connection: readers never share the write RLock,
         # so a routing/peek read on the event loop does not wait for a blocked
         # ``BEGIN IMMEDIATE`` held by an off-loop write.  An in-memory DB has
         # no cross-connection visibility, so it keeps the old single-connection
         # read path (with the write lock) and stays correct for tests.
         self._read_conn = None
-        if not self._is_memory_db(self._path):
+        if not read_only and not self._is_memory_db(self._path):
             try:
                 self._read_conn = self._open_read_conn(self._path, timeout)
             except BaseException:

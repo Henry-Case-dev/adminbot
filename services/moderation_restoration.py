@@ -102,6 +102,36 @@ def _clarification_text(capability: str, *, applied: bool) -> str:
             "применится сразу после его возвращения.")
 
 
+def _approved_finite_until(vote, result: Mapping[str, Any],
+                           duration: int, fallback: int) -> int | None:
+    """The original approved finite end, never a fresh restoration end."""
+    def pick(mapping):
+        if not isinstance(mapping, Mapping):
+            return None
+        for key in ("effect_until", "approved_until", "moderation_until",
+                    "logical_end"):
+            value = _int(mapping.get(key))
+            if value is not None and value > 0:
+                return value
+        return None
+
+    value = pick(result)
+    if value is not None:
+        return value
+    baseline = getattr(vote, "baseline", None)
+    value = pick(baseline)
+    if value is not None:
+        return value
+    restoration = result.get("restoration")
+    if isinstance(restoration, Mapping):
+        value = pick(restoration.get("previous_result"))
+        if value is not None:
+            return value
+    start = (_int(getattr(vote, "closes_at", None))
+             or _int(getattr(vote, "created_at", None)) or int(fallback))
+    return int(start) + int(duration)
+
+
 def _restoration_correlation(vote_id: str) -> str:
     return f"shop-vote-restoration:{vote_id}"
 
@@ -302,12 +332,11 @@ async def restore_approved_moderation_order(
         return RestorationResult(False, "grant_mismatch",
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
-    if str(grant.state) not in (action_grants.STATE_ACTIVE,
-                                action_grants.STATE_CONSUMED):
-        # A consumed grant is the normal production fact: the approved
-        # execution attempt already spent its one use before the Telegram
-        # call failed.  Restoration reuses that same authorization and never
-        # consumes or charges again; revoked/expired grants stay invalid.
+    if str(grant.state) != action_grants.STATE_ACTIVE:
+        # Only an active grant can be re-opened.  A true `consumed` grant is
+        # rejected here, before any order/vote mutation, because the effect
+        # authority would later deny it and leave the rows stuck EXECUTING.
+        # Production active grants whose *usage* is consumed remain valid.
         return RestorationResult(False, "grant_inactive",
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
@@ -373,6 +402,16 @@ async def restore_approved_moderation_order(
                                  vote_id=vote.vote_id,
                                  order_id=order.order_id)
 
+    approved_until = None
+    if not indefinite:
+        approved_until = _approved_finite_until(
+            vote, result, int(duration or 0), fallback=moment)
+        if approved_until is not None and int(approved_until) <= int(moment):
+            # The originally approved finite term has already elapsed.  Do not
+            # reopen/extend it and do not mutate the failed/cancelled rows.
+            return RestorationResult(False, "term_expired",
+                                     vote_id=vote.vote_id,
+                                     order_id=order.order_id)
     state = await moderation.read_moderation_state(
         bot, chat_id=int(vote.chat_id), user_id=int(target_user_id),
         db=db, now=moment)
@@ -386,8 +425,8 @@ async def restore_approved_moderation_order(
             moderation._intent_media_scope_fields(intent))
     already_applied = moderation_deferred._state_confirms(
         state, capability=capability, indefinite=indefinite,
-        until_ts=(None if indefinite else moment + int(duration or 0)),
-        now=moment, restricted_fields=restore_fields)
+        until_ts=approved_until, now=moment,
+        restricted_fields=restore_fields)
     if dry_run:
         return RestorationResult(
             True, "dry_run_ready", vote_id=vote.vote_id,
@@ -452,8 +491,7 @@ async def restore_approved_moderation_order(
     exec_intent["indefinite"] = bool(validated.indefinite)
     if validated.duration_seconds is not None:
         exec_intent["duration_seconds"] = int(validated.duration_seconds)
-    until_ts = None if validated.indefinite else (
-        moment + int(validated.duration_seconds or 0))
+    until_ts = None if validated.indefinite else approved_until
 
     guard_directive_id = ""
     if already_applied:
@@ -536,7 +574,8 @@ async def restore_approved_moderation_order(
     # falls back to the durable deferred obligation on absence/refusal.
     try:
         applied_now = await lifecycle._apply_moderation(
-            fresh_vote, restored_result, moment)
+            fresh_vote, restored_result, moment,
+            until_override=(None if validated.indefinite else approved_until))
     except Exception as exc:      # noqa: BLE001 — report actual failure
         logger.warning("[moderation-restoration] execution failed | vote=%s",
                        vote.vote_id, exc_info=True)
