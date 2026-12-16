@@ -1,0 +1,64 @@
+# Reproduction commands for LP-COMBINED-T01-FIX-01
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01
+# Product fix commit: 38c24c2a34261a70b55ff36ecbf2cd6e594fa805
+# Python: /scratch/oc-abvenv312/bin/python (3.12.16)
+
+# 1) Focused regression tests
+/scratch/oc-abvenv312/bin/python -m pytest -q tests/test_shop_vote_active_deadline_t01_fix_01.py
+
+# 2) media_restrict scope/handoff + focused regression
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_moderation_media_scope_01.py \
+  tests/test_moderation_duration_handoff_01.py \
+  tests/test_shop_vote_active_deadline_t01_fix_01.py
+
+# 3) Broad affected shop/vote/panel/Telegram-surfaces suite
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_shop_vote_active_deadline_t01_fix_01.py \
+  tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py \
+  tests/test_shop_dynamic_panel.py \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py \
+  tests/test_shop_visual_now.py tests/test_shop_web.py \
+  tests/test_shop_vote_store.py tests/test_shop_votes_handlers.py \
+  tests/test_shop_vote_lifecycle.py \
+  tests/test_shop_vote_lifecycle_adaptive.py \
+  tests/test_shop_vote_effects.py tests/test_shop_vote_result_delivery.py \
+  tests/test_shop_vote_timers_contract.py tests/test_shop_vote_policy.py \
+  tests/test_shop_single_rule_votes.py tests/test_shop_moderation_intake.py \
+  tests/test_shop_interface_lifecycle_rev8.py \
+  tests/test_shop_interface_lifecycle_rev14.py \
+  tests/test_shop_interface_lifecycle_rev20.py \
+  tests/test_shop_ux_corrective_01.py tests/test_shop_ux_overhaul_01.py \
+  tests/test_shop_acceptance_virtual_e2e.py
+
+# 4) Additional voting-engine/panel targeted batch + base comparison
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_shop_vote_active_deadline_t01_fix_01.py \
+  tests/test_shop_panel.py tests/test_shop_panel_lifecycle_58.py \
+  tests/test_shop_dynamic_panel.py \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py \
+  tests/test_shop_visual_now.py tests/test_shop_web.py \
+  tests/test_shop_vote_store.py tests/test_shop_votes_handlers.py \
+  tests/test_voting_engine_electorate_removal.py \
+  tests/test_shop_single_rule_votes.py \
+  tests/test_shop_financial_status_2026_12_13.py \
+  tests/test_shop_financial_status_r5_2026_12_13.py \
+  tests/test_shop_financial_status_r6_2026_12_13.py \
+  tests/test_shop_financial_status_r7_2026_12_13.py \
+  tests/test_shop_financial_status_r8_2026_12_13.py \
+  tests/test_shop_financial_status_r9_2026_12_13.py
+
+# Base-identical failure verification (clean archive of base HEAD):
+mkdir -p /tmp/opencode/lp-t01-base
+git archive 07235661b729fe23d00f59b62b5f6c1907ed57d8 | tar -x -C /tmp/opencode/lp-t01-base
+cd /tmp/opencode/lp-t01-base && /scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_voting_engine_electorate_removal.py::test_stored_legacy_owner_preview_confirms_as_a_poll \
+  tests/test_voting_engine_electorate_removal.py::test_new_preview_and_control_have_no_quorum_text \
+  tests/test_voting_engine_electorate_removal.py::test_legacy_document_new_publication_uses_single_rule_control \
+  tests/test_voting_engine_electorate_removal.py::test_new_vote_drops_legacy_quorum_payload_only_for_new_rows
+
+# 5) Compile and hygiene
+/scratch/oc-abvenv312/bin/python -m py_compile \
+  services/shop_panel.py services/shop_votes.py handlers/shop_panel.py \
+  web/api/shop.py tests/test_shop_vote_active_deadline_t01_fix_01.py
+git diff --check

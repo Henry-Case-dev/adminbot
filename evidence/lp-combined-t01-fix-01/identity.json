@@ -1,0 +1,16 @@
+{
+  "branch": "release/2.58.352-lp",
+  "base_worktree_head": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+  "base_product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_fix_head": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "product_fix_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "evidence_branch": "release/2.58.352-lp",
+  "evidence_base_head": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "finding_reference": "evidence/lp-combined-telegram-visual-accept-01/FINDINGS.md (T-01); json/telegram_shop_lifecycle.json captured_views['telegram-vote-active']; checks/telegram-shop-lifecycle.txt",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01",
+  "app_version": "2.58.352",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "schema": "global user_version65 / shop56",
+  "surface": "local isolated Telegram-simulation deterministic test via real handlers/services/SQLite vote store; fake Telegram boundary, controlled clock and chat timezone; NOT official Telegram client and NOT production",
+  "identity_note": "product fix commit 38c24c2a3 changed services/shop_panel.py, services/shop_votes.py, handlers/shop_panel.py, web/api/shop.py and added tests/test_shop_vote_active_deadline_t01_fix_01.py; evidence commit only adds evidence/lp-combined-t01-fix-01/**; APP_VERSION/schema/prompt bytes/AGENTS/workflow/media untouched; no deploy"
+}
