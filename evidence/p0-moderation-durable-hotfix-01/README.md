@@ -19,7 +19,18 @@
 
 ## Основные решения
 
-- Подтверждение бана требует фактического Telegram `ChatMemberBanned`/`kicked` с бессрочным ограничением (`until_date` 0/отсутствует), а не HTTP 200 или локального флага. Если состояние не доказано, сохраняется durable authorized obligation, а не заявляется исполненный бан.
+- Подтверждение требует фактического Telegram `getChatMember`, а не HTTP 200 или локального флага. Это общая граница исполнения для present/absent, бессрочных и временных банов, мутов, медиаограничений и обратных действий (`unban`/`unmute`/`media_allow`/`kick`). Бессрочный бан принимается только при `ChatMemberBanned`/`kicked` с `until_date` 0/отсутствующим; временное ограничение сверяется по фактическому `until_date`; неподтверждённое/временное состояние сохраняет durable obligation/повтор, а не applied.
 - Для отсутствующего участника после подтверждённого эффекта сохраняется активный join guard: если Telegram фактически сделал только kick, при возвращении guard повторно применит и проверит постоянный бан; авторизованный unban/отмена/истечение срока инвалидируют обязанность. Guard не вызывает LLM.
 - Durable deferred obligation использует существующие `action_directives` + `obligation_effects` + `DirectiveRunner`; второй планировщик отсутствует.
 - Restoration API: `services.moderation_restoration.restore_approved_moderation_order(...)`; CLI: `python scripts/restore_moderation_order.py --order-id <existing_order_id>`.
+- `--dry-run` использует реальный read-only `getChatMember` (нужен токен) и не меняет заказ, голосование, события, эффекты и сообщения. Потреблённый грант не создаёт новый заказ/списание; восстановление допускает active/usage-consumed состояние.
+- Метаданные каталога приведены к `2.58.353`. Объединённый Living Personality кандидат сохраняет собственную нумерацию `2.58.353`; при интеграции требуется отдельный bump до `2.58.354` и переэмиссия каталога. 9 известных расхождений `test_round1025_f8_registry.py` воспроизводятся уже на базе `a061aacd` и не относятся к этому хотфиксу.
+
+## Проверки после повторного ревью
+
+- `444 passed` — объединённый targeted-набор: durable hotfix, self-close/outcome, P0AB recovery, production fix, effects, adaptive lifecycle, vote simulation, intent, unban, media scope, managed directives.
+- `tests/version_contract.py` — PASS (`VERSION_CONTRACT_OK`).
+- `test_round1025_f8_registry.py` — 9 pre-existing failures воспроизводятся на базе `a061aacd` (каталог/маршрутный контракт combined-кандидата); к изменённым контрактам хотфикса не относятся.
+- `scripts/restore_moderation_order.py --help` — exit 0.
+- `compileall` изменённых модулей — exit 0.
+- Известный несвязанный UI-тест `test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant` остаётся вне затронутого контура.

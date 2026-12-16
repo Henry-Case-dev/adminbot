@@ -25,3 +25,11 @@ tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target
 reported an ambiguous-roster clarification under a parallel full-file run; it is outside the changed execution/join/restoration paths and is flagged for independent review rather than claimed green.
 
 restore CLI direct invocation: `python scripts/restore_moderation_order.py --help` — PASS (exit 0).
+
+
+После повторного ревью:
+pytest -q <14 targeted files> -> 444 passed, 2 warnings in 107.44s. EXIT 0.
+tests/version_contract.py -> VERSION_CONTRACT_OK. EXIT 0.
+scripts/restore_moderation_order.py --help -> EXIT 0.
+compileall изменённых модулей -> EXIT 0.
+test_round1025_f8_registry.py: 9 failures on candidate and on base a061aacd (pre-existing combined registry/routes drift; not this hotfix).

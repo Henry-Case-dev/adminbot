@@ -6,7 +6,7 @@
   "candidate_version": "2.58.353",
   "combined_selfclose_source": "2da21ea8e4c5c1171c3223e174e96340d8fbce1a",
   "combined_selfclose_evidence": "3c98a698ec87cb8d6e20e5c07968435db1f4c7aa",
-  "candidate_commit": "16b11c3bcf51e561f7daaa760e2ba69a4cf896ba",
+  "candidate_commit": "9b457c98fdf28a5cbdc908f16f9ac5d6d9b29f4f",
   "global_schema_user_version": 64,
   "shop_schema": 56,
   "prompt_seals": {
@@ -20,5 +20,6 @@
     "no production IDs in product code/prompts/migrations",
     "no production/deploy/workflow mutation performed"
   ],
-  "product_head": "16b11c3bcf51e561f7daaa760e2ba69a4cf896ba"
+  "product_head": "9b457c98fdf28a5cbdc908f16f9ac5d6d9b29f4f",
+  "review_fix": "universal actual-state confirmation on the shared executor boundary; dry-run uses real read-only getChatMember; consumed grant restoration; registry metadata 2.58.353 with documented combined 2.58.354 bump"
 }

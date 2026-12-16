@@ -1,0 +1,23 @@
+usage: restore_moderation_order.py [-h] --order-id ORDER_ID [--db DB]
+                                   [--token TOKEN] [--dry-run]
+                                   [--no-clarification]
+
+Restore one existing approved moderation order (operator/CLI entry point).
+Usage (run on the target host with the real DB; identifiers are provided only
+at invocation time and are never embedded in product code): python
+scripts/restore_moderation_order.py --order-id <order_id> [--dry-run] The
+action is idempotent and audited: failed/cancelled history is preserved, no
+new order/vote/charge/ballot is created, an already-applied Telegram ban is
+reconciled without a second ban call, otherwise the normal executor applies it
+or creates a durable deferred obligation, and one truthful clarification is
+sent through the existing Telegram/ledger seam.
+
+options:
+  -h, --help           show this help message and exit
+  --order-id ORDER_ID
+  --db DB
+  --token TOKEN
+  --dry-run
+  --no-clarification
+
+EXIT 0
