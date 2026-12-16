@@ -9,9 +9,11 @@ restoration of an existing failed/cancelled approved order.
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 import importlib.util
 import json
+import threading
 import time
 from pathlib import Path
 from pathlib import Path
@@ -242,6 +244,81 @@ async def test_absent_target_ban_rejected_persists_durable_obligation(
         assert deferred[0].targets["target_user_id"] == sim.DEFAULT_TARGET
         # No poll cleanup/refund/cancel path was taken.
         assert stack.shop_store.outbox_entries() == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_deferred_completion_offloads_blocking_write_off_event_loop(
+        tmp_path):
+    """The deferred path must run _complete_delivery off the event loop.
+
+    _complete_delivery writes the order/ledger through the sync shop store and
+    can wait on the shared sqlite write gate.  Calling it inline in
+    _finish_moderation_deferred blocks the event loop during deferred/join/
+    recovery; the fix must offload it just like applied/personality paths.
+    """
+    stack = await _make_stack(tmp_path)
+    _install_ban_mode(stack, "reject")
+    try:
+        order, vote = await _approve_with_target_left(stack)
+        entered = threading.Event()
+        release = threading.Event()
+        left = threading.Event()
+        seen_threads: list[int] = []
+        original = stack.lifecycle._complete_delivery
+
+        def guarded_complete(vote_arg, execution_ref, **kwargs):
+            seen_threads.append(threading.get_ident())
+            entered.set()
+            # Simulates a blocking sync order/ledger write (write-gate wait).
+            release.wait(timeout=1.0)
+            try:
+                return original(vote_arg, execution_ref, **kwargs)
+            finally:
+                left.set()
+
+        stack.lifecycle._complete_delivery = guarded_complete
+        main_thread = threading.get_ident()
+        ticks_during = 0
+
+        async def ticker():
+            nonlocal ticks_during
+            while not left.is_set():
+                if entered.is_set():
+                    ticks_during += 1
+                await asyncio.sleep(0.005)
+
+        ticker_task = asyncio.create_task(ticker())
+        worker_task = asyncio.create_task(stack.run_vote_worker())
+        try:
+            deadline = time.monotonic() + 5.0
+            while not entered.is_set() and time.monotonic() < deadline:
+                await asyncio.sleep(0.005)
+            assert entered.is_set(), "deferred completion was never reached"
+            await asyncio.sleep(0.12)
+            release.set()
+            await asyncio.wait_for(
+                asyncio.gather(worker_task, ticker_task), timeout=5.0)
+        finally:
+            release.set()
+            for task in (worker_task, ticker_task):
+                if not task.done():
+                    task.cancel()
+                    try:
+                        await task
+                    except (asyncio.CancelledError, Exception):
+                        pass
+        assert seen_threads and seen_threads[0] != main_thread, (
+            "deferred _complete_delivery ran on the event-loop thread")
+        assert ticks_during >= 3, (
+            "event loop must keep ticking while deferred delivery waits on "
+            "the sync write gate")
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
     finally:
         await stack.close()
 

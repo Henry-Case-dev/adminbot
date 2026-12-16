@@ -2726,7 +2726,8 @@ class ShopVoteLifecycle:
         await self._store_write(
             "record_event", vote.vote_id, "executed_deferred", actor="system",
             detail=f"directive={directive_id};reason={reason or 'target_absent'}")
-        self._complete_delivery(vote, f"deferred:{directive_id}")
+        await asyncio.to_thread(
+            self._complete_delivery, vote, f"deferred:{directive_id}")
         await self._cleanup_poll(vote)
         absent_reasons = ("target_not_member", "target_absent_deferred")
         if str(reason or "") in absent_reasons:
