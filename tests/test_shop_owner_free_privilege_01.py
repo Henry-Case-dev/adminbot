@@ -364,7 +364,7 @@ def test_owner_panel_shows_actual_free_price_and_privilege_label():
     # rewrite of the configured price.
     tariff_lines = [line for line in rendered.text.splitlines()
                     if line.startswith("• ")]
-    assert tariff_lines and all("100 ⭐" in line for line in tariff_lines)
+    assert tariff_lines and all("100 ★" in line for line in tariff_lines)
     assert rendered.text.count("Для вас бесплатно") == 1
     assert "Цена: Бесплатно" not in rendered.text
     assert "привилегия владельца" not in rendered.text
@@ -553,9 +553,9 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Начать голосование"
-        assert "Стоимость: 75 ⭐." in outcome.text
+        assert "Стоимость: 75 ★." in outcome.text
         assert "Для вас бесплатно" in outcome.text
-        assert "0 ⭐" in outcome.text
+        assert "0 ★" in outcome.text
         assert "Публичная цена чата" not in outcome.text
         assert "привилегия владельца" not in outcome.text
 

@@ -2381,6 +2381,44 @@
     insufficient_evidence: 'мало независимых доказательств',
     disabled: 'выключено',
   };
+  // L-3 carry-over: человеческие названия видов записей memory_dream_log.
+  // Технический kind остаётся доступен в раскрываемой диагностике.
+  var DREAM_KIND_LABELS = {
+    run: 'прогон сна',
+    distilled: 'вывод записан',
+    skipped: 'пропуск',
+    error: 'ошибка',
+    deep_run: 'глубокий сон',
+    deep_skip: 'пропуск глубокого сна',
+    decay_run: 'пересмотр важности',
+    deep_traits: 'черты характера',
+    resurrect: 'возврат факта',
+    belief_review: 'проверка убеждения',
+  };
+  var NOSTALGIA_KIND_LABELS = {
+    golden: 'золотое воспоминание',
+    year_back: 'год назад',
+    none: 'без подходящего повода',
+  };
+  var NOSTALGIA_STATUS_LABELS = {
+    sent: 'отправлено',
+    skipped: 'пропущено',
+    budget_skip: 'пропущено: дневной лимит',
+    error: 'ошибка',
+  };
+  var NOSTALGIA_REASON_LABELS = {
+    gate_nostalgia: 'ностальгия выключена для этого чата',
+    budget: 'дневной лимит',
+    llm_error: 'ошибка модели',
+    unchanged: 'без изменений',
+    unchanged_echo: 'без изменений',
+    empty: 'пустой ответ',
+    sent: 'отправлено',
+    publication_conflict: 'конфликт публикации',
+    no_candidates: 'нет подходящих воспоминаний',
+    repeat: 'повтор',
+    bot_api: 'Telegram не принял сообщение',
+  };
 
   // ═══ Hash-routing (T-1099, OD1/OD3/§6.3): route — источник истины ═══
   // Маршрут — ТОЛЬКО hash, начинающийся с '#/' (launch-hash tgWebAppData
@@ -23251,6 +23289,12 @@
       // ── T-5169: витрины смежных фич (компакт, существующие API) ─────────
       loadAdjacentVitrines: function () {
         var self = this;
+        if (!this.isGlobalAdmin) {
+          this.adjacentVision = null;
+          this.adjacentFactcheck = null;
+          this.adjacentSelfModel = null;
+          return;
+        }
         var now = Date.now();
         if (this._adjacentAt && (now - this._adjacentAt) < 30000) return;
         this._adjacentAt = now;
@@ -26783,6 +26827,13 @@
           + '(внутренняя трасса).';
       },
       loadDossierFeed: async function () {
+        if (!this.isGlobalAdmin) {
+          this.dossierFeed = [];
+          this.dossierFeedError = '';
+          this.dossierFeedLoaded = false;
+          this.dossierFeedBusy = false;
+          return;
+        }
         if (this.dossierFeedBusy) return;
         this.dossierFeedBusy = true;
         // M4B B1 (MAC-S15-03, F03/N08): ответ принадлежит ТОЙ ЖЕ области и
@@ -26827,6 +26878,7 @@
       startDossierFeedPolling: function () {
         var self = this;
         this.stopDossierFeedPolling();
+        if (!this.isGlobalAdmin) return;
         this.loadDossierFeed();
         this.dossierFeedTimer = setInterval(function () {
           self.loadDossierFeed();
@@ -27283,6 +27335,12 @@
       // новых поллеров нет. unknown/restricted — честные пустые состояния.
       // ── Лоадеры ──
       vizLoadActivity: async function (force) {
+        if (!this.isGlobalAdmin) {
+          this.vizActivity = null;
+          this.vizActivityError = '';
+          this.vizActivityBusy = false;
+          return;
+        }
         if (this.vizActivityBusy) return;
         var now = Date.now();
         if (!force && this.vizActivity && this.vizActivityAt
@@ -28574,23 +28632,6 @@
               cls: 'badge-muted' },
           ],
         };
-      },
-
-      // L-3 carry-over: человекочитаемая метка unchanged/raw-статусов
-      // (mapping — из существующего _DEEP_REASON_MAP backend-контракта).
-      oversightDeepReasonLabel: function (raw) {
-        var map = {
-          no_anchors: 'нет якорей', no_context: 'нет контекста',
-          cooldown: 'кулдаун', daily_limit: 'дневной лимит',
-          budget: 'пропущено по бюджету', budget_skip: 'пропущено по бюджету',
-          gate_disabled: 'сон выключен для этого чата',
-          unchanged: 'без изменений', empty: 'без изменений',
-          duplicate: 'дубликат', error: 'ошибка', ok: 'ок',
-          written: 'записано', ok2: 'ок',
-          insufficient_evidence: 'недостаточно оснований',
-          master_off: 'выключено (мастер-гейт)',
-        };
-        return map[raw] || String(raw || '—');
       },
 
       canEditModule: function (m) {
@@ -30420,6 +30461,12 @@
         if (entry.source === 'memory.lessons') {
           return this.lessonTypeLabel(row.type);
         }
+        if (entry.source === 'memory.dream.log') {
+          return this.dreamKindLabel(row.kind);
+        }
+        if (entry.source === 'memory.nostalgia.log') {
+          return this.nostalgiaKindLabel(row.kind);
+        }
         // B3: человеческое имя процесса из существующего словаря
         // (`random.uses`), затем собственная подпись источника
         // (`summary` — тип прогона без словарной записи), иначе — честный
@@ -30436,21 +30483,34 @@
         if (!entry || !row) return '';
         if (entry.source === 'memory.lessons') {
           if (row.scope === 'global') return 'глобально';
-          if (row.scope_chat_id != null) return 'чат ' + row.scope_chat_id;
+          if (row.scope_chat_id != null) {
+            return this.logChatLabel(row.scope_chat_id);
+          }
           return '';
         }
-        return (row.chat_id != null) ? ('чат ' + row.chat_id) : '';
+        return (row.chat_id != null) ? this.logChatLabel(row.chat_id) : '';
       },
       historyRowStatusCode: function (m, row) {
         var entry = _historySourceEntry(m);
         if (!entry) return '';
+        if (entry.source === 'memory.dream.log'
+            && this.dreamRowSkipOrigin(row) === 'legacy_gate_skip') {
+          return 'legacy_gate_skip';
+        }
         return _historyRowStatusCode(entry.source, row);
       },
       historyRowStatusText: function (m, row) {
         var entry = _historySourceEntry(m);
         if (!entry || !row) return '';
         if (entry.source === 'memory.dream.log') {
-          return this.dreamStatusLabel(row.status);
+          return this.dreamStatusLabel(row.status, row);
+        }
+        if (entry.source === 'memory.nostalgia.log') {
+          var nlabel = this.nostalgiaStatusLabel(row.status);
+          var nreason = this.nostalgiaReasonLabel(
+            row.meta && row.meta.reason);
+          if (nlabel && nreason) return nlabel + ' · ' + nreason;
+          return nlabel || nreason;
         }
         if (entry.source === 'factcheck.temporal.runs') {
           return this.temporalFactualLabel(row.factual_verdict);
@@ -30465,6 +30525,51 @@
         var reason = (row.meta && row.meta.reason)
           ? String(row.meta.reason) : '';
         return reason ? ('причина: ' + reason) : String(row.status || '');
+      },
+      // Человеческая подпись чата без сырого id в основной строке; сырой
+      // chat_id остаётся в раскрываемой диагностике журнала.
+      logChatLabel: function (chatId) {
+        if (chatId == null || chatId === '') return '';
+        var title = (typeof this.chatTitleFor === 'function')
+          ? this.chatTitleFor(chatId) : '';
+        return title ? ('чат: ' + title) : 'чат без названия';
+      },
+      dreamRowSkipOrigin: function (row) {
+        if (!row) return '';
+        if (row.skip_origin) return String(row.skip_origin);
+        var status = String(row.status || '');
+        if (status === 'gate_disabled') return 'gate_disabled';
+        if (status === 'budget_skip'
+            && String(row.kind || '') === 'skipped'
+            && row.cluster_id == null) return 'legacy_gate_skip';
+        if (status === 'budget_skip') return 'budget';
+        return '';
+      },
+      historyRowRawText: function (m, row) {
+        var entry = _historySourceEntry(m);
+        if (!entry || !row) return '';
+        var parts = [];
+        var key = this.historyRowKey(m, row);
+        if (key) parts.push('id: ' + key);
+        if (row.kind != null && row.kind !== '') {
+          parts.push('kind: ' + row.kind);
+        }
+        if (row.chat_id != null) parts.push('chat_id: ' + row.chat_id);
+        if (row.scope_chat_id != null) {
+          parts.push('scope_chat_id: ' + row.scope_chat_id);
+        }
+        if (row.cluster_id != null) {
+          parts.push('cluster_id: ' + row.cluster_id);
+        }
+        var code = _historyRowStatusCode(entry.source, row) || '';
+        if (code) parts.push('status: ' + code);
+        if (row.meta && row.meta.reason) {
+          parts.push('reason: ' + row.meta.reason);
+        }
+        var origin = entry.source === 'memory.dream.log'
+          ? this.dreamRowSkipOrigin(row) : (row.skip_origin || '');
+        if (origin) parts.push('origin: ' + origin);
+        return parts.join(' · ');
       },
       historyRowBadgeClass: function (m, row) {
         var entry = _historySourceEntry(m);
@@ -30647,7 +30752,14 @@
         var entry = _historySourceEntry(m);
         if (!entry) return String(code || '');
         if (entry.source === 'memory.dream.log') {
+          if (code === 'legacy_gate_skip') {
+            return 'пропущено: сон был выключен (старая запись)';
+          }
+          if (code === 'ok') return 'успешно';
           return this.dreamStatusLabel(code) || String(code || '');
+        }
+        if (entry.source === 'memory.nostalgia.log') {
+          return this.nostalgiaStatusLabel(code) || String(code || '');
         }
         if (entry.source === 'factcheck.temporal.runs') {
           return this.temporalFactualLabel(code);
@@ -35623,10 +35735,10 @@
         var preview = shopIntakePreviewOf(this, p);
         var free = preview ? preview.free === true : this.shopIsFree(p);
         if (this.shopCheckoutKind === 'admin') {
-          return 'Результат и статус появятся после ответа сервера.';
+          return 'После запуска результат и статус появятся в разделе «Покупки».';
         }
         if (shopOwnerFreeApplies(p, this) || free) {
-          return 'Результат и статус появятся после ответа сервера.';
+          return 'После запуска результат и статус появятся в разделе «Покупки».';
         }
         return 'Оплата проходит в Telegram Stars. Покупка подтверждается ' +
           'только после ответа сервера; закрытие окна оплаты не считается покупкой.';
@@ -51763,13 +51875,46 @@
       // D09 (§18F, панели): human-readable причины статусов «сна»/
       // «глубокого сна» (failure/deferred видны без знания кодов).
       // Неизвестный статус — показывается как есть (честный raw).
-      dreamStatusLabel: function (status) {
+      dreamStatusLabel: function (status, row) {
+        if (row && this.dreamRowSkipOrigin(row) === 'legacy_gate_skip') {
+          return 'пропущено: сон был выключен (старая запись)';
+        }
         var s = String(status || '');
         var labels = DREAM_STATUS_LABELS;
         if (Object.prototype.hasOwnProperty.call(labels, s)) {
           return labels[s];       // ok → '' (без причины), прочее → причина
         }
         return s;                 // неизвестный код — честный raw
+      },
+      dreamKindLabel: function (kind) {
+        var s = String(kind || '');
+        if (Object.prototype.hasOwnProperty.call(DREAM_KIND_LABELS, s)) {
+          return DREAM_KIND_LABELS[s];
+        }
+        return s ? 'операция сна' : '';
+      },
+      nostalgiaKindLabel: function (kind) {
+        var s = String(kind || '');
+        if (Object.prototype.hasOwnProperty.call(NOSTALGIA_KIND_LABELS, s)) {
+          return NOSTALGIA_KIND_LABELS[s];
+        }
+        return s ? 'воспоминание' : '';
+      },
+      nostalgiaStatusLabel: function (status) {
+        var s = String(status || '');
+        if (Object.prototype.hasOwnProperty.call(NOSTALGIA_STATUS_LABELS, s)) {
+          return NOSTALGIA_STATUS_LABELS[s];
+        }
+        return s ? 'состояние не указано' : '';
+      },
+      nostalgiaReasonLabel: function (raw) {
+        var s = String(raw || '');
+        if (!s) return '';
+        if (Object.prototype.hasOwnProperty.call(NOSTALGIA_REASON_LABELS, s)) {
+          return NOSTALGIA_REASON_LABELS[s];
+        }
+        if (s.indexOf('initiative_') === 0) return 'ошибка отправки';
+        return /^[a-z0-9_]+$/i.test(s) ? '' : s;
       },
       dreamStatusBadgeClass: function (l) {
         var s = String((l && l.status) || '');

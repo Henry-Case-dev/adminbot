@@ -535,7 +535,7 @@ async def test_preview_shows_scope_duration_price_and_no_ids(tmp_path):
         caption = preview.caption()
         assert "Сменить аватар" in caption
         assert "1 ч." in caption
-        assert "15 ⭐" in caption
+        assert "15 ★" in caption
         assert "во всех чатах" in caption
         assert "не только" in caption
         assert "прежний аватар" in caption
@@ -706,7 +706,7 @@ async def test_admin_free_run_does_not_take_stars(tmp_path):
             source=AvatarSource(PNG, "image/png", "sent"),
             user_id=BUYER, chat_id=CHAT, duration_seconds=3600,
             mode="admin")
-        assert preview.price_text == "15 ⭐ · Для вас бесплатно"
+        assert preview.price_text == "15 ★ · Для вас бесплатно"
         result = await stack.avatar.confirm(
             preview.order_id, user_id=BUYER, chat_id=CHAT)
         assert result.kind == "free"

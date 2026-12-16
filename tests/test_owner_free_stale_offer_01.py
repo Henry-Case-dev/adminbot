@@ -239,9 +239,9 @@ async def test_owner_indefinite_ban_confirms_with_one_click(tmp_path):
         assert preview.preview["duration_seconds"] is None
         assert preview.preview["price_xtr"] == 0
         assert preview.preview["owner_privilege"] is True
-        assert "Стоимость: 5000 ⭐." in preview.text
+        assert "Стоимость: 5000 ★." in preview.text
         assert "Для вас бесплатно" in preview.text
-        assert "0 ⭐" in preview.text
+        assert "0 ★" in preview.text
         assert preview.text.count("Для вас бесплатно") == 1
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
             "Начать голосование"
@@ -793,7 +793,7 @@ async def test_owner_free_public_price_change_requires_fresh_confirmation(
         assert refreshed.preview["effective_price_xtr"] == 9000
         assert refreshed.preview["public_price_xtr"] == 9000
         assert refreshed.preview["price_xtr"] == 0
-        assert "Стоимость: 9000 ⭐." in refreshed.text
+        assert "Стоимость: 9000 ★." in refreshed.text
         assert "Для вас бесплатно" in refreshed.text
         done = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
@@ -1022,7 +1022,7 @@ def test_legacy_owner_confirmation_free_text_is_payment_free():
     free_text = mi.build_owner_confirmation_text(
         intent, price_text="Бесплатно", free=True, initiator_is_owner=True)
     paid_text = mi.build_owner_confirmation_text(
-        intent, price_text="100 ⭐", free=False, initiator_is_owner=True)
+        intent, price_text="100 ★", free=False, initiator_is_owner=True)
     _assert_no_payment_words(free_text)
     assert "Оплата" in paid_text
 
@@ -1031,7 +1031,7 @@ def test_legacy_owner_confirmation_free_text_is_payment_free():
         price_text="Бесплатно", free=True, initiator_is_owner=True)
     paid_personality = mi.build_personality_owner_confirmation_text(
         proposal_text="спокойный бот", duration_seconds=3600,
-        price_text="150 ⭐", free=False, initiator_is_owner=True)
+        price_text="150 ★", free=False, initiator_is_owner=True)
     _assert_no_payment_words(free_personality)
     assert "Оплата" in paid_personality
 

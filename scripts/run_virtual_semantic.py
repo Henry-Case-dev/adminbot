@@ -446,7 +446,7 @@ def _write_evidence(evidence_root: Path, transcript: dict[str, Any]) -> None:
         f"`{transcript['model'].get('model', '')}`",
         f"- Started: {transcript['started_at']}",
         f"- Finished: {transcript['finished_at']}",
-        f"- Price: {transcript['price_xtr']} ⭐",
+        f"- Price: {transcript['price_xtr']} ★",
         "",
         "## Phrases (user inputs, not product triggers)",
         "",

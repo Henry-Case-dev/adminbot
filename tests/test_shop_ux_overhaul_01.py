@@ -198,9 +198,9 @@ def test_compact_terms_text_has_single_rule_only():
         cleanup_guaranteed=True, free=True)
     assert free == "Бесплатно. Одобрено, если «За» больше «Против»."
     paid = moderation.build_terms_text(
-        intent, quorum=0, poll_seconds=600, price_text="75 ⭐",
+        intent, quorum=0, poll_seconds=600, price_text="75 ★",
         cleanup_guaranteed=True, free=False)
-    assert "Оплачено: 75 ⭐" in paid
+    assert "Оплачено: 75 ★" in paid
     assert "При отклонении — возврат" in paid
     for text in (free, paid):
         lowered = text.lower()
@@ -312,7 +312,7 @@ async def test_content_yes_shows_real_tariffs_then_final_card():
     final = stack.bot.edited[-1]["text"]
     assert "Характер: доброжелательный библиотекарь" in final
     assert "Срок: 1 час" in final
-    assert "10 ⭐" in final
+    assert "10 ★" in final
     data = _callback_data(_edited_markup(stack))
     assert not any(item.startswith("sp:nd:") for item in data)
     assert any(item.startswith("sp:c:") for item in data)

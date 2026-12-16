@@ -3317,7 +3317,7 @@ class ShopModerationIntake:
         # the vote (there is no "Получить бесплатно" step in a poll), a paid
         # one charges the exact shown amount.
         confirm_label = ("Начать голосование" if free
-                         else f"Оплатить {int(offer.price_xtr or 0)} ⭐")
+                         else f"Оплатить {int(offer.price_xtr or 0)} ★")
         edit_label = "Изменить"
         fields = [{"id": field_id, "label": label}
                   for field_id, label in EDIT_FIELDS.get(product, ())]

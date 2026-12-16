@@ -81,7 +81,7 @@ for (const name of ['oversightParseDeepLink', 'oversightApplyDeepLink',
   'oversightJobAction', 'oversightSeveritySort', 'oversightSeverityLabel',
   'oversightMergeIncidents', 'oversightLoadIncidents', 'oversightPollIncidents',
   'oversightLoadFunnel', 'mca17cEffectState', 'oversightLoadLessons',
-  'oversightLoadSelfModel', 'mca17cPersonaFunnel', 'oversightDeepReasonLabel',
+  'oversightLoadSelfModel', 'mca17cPersonaFunnel',
   'oversightViewEnter', 'oversightLeave']) {
   assert.ok(methods[name], 'метод ' + name + ' есть');
 }
@@ -241,15 +241,10 @@ vm.$nextTick = function (fn) { if (fn) fn(); };
   assert.strictEqual(pf.stale, true);
 }
 
-// ── 10) L-3: unchanged-метка человекочитаема ────────────────────────────────
+// ── 10) L-3: неиспользуемый helper удалён (метки живут в журнале/модулях) ──
 {
-  assert.strictEqual(methods.oversightDeepReasonLabel('unchanged'),
-    'без изменений');
-  assert.strictEqual(methods.oversightDeepReasonLabel('budget_skip'),
-    'пропущено по бюджету');
-  // raw различим: неизвестный код не маскируется
-  assert.strictEqual(methods.oversightDeepReasonLabel('weird_raw'),
-    'weird_raw');
+  assert.strictEqual(methods.oversightDeepReasonLabel, undefined,
+    'неиспользуемый oversightDeepReasonLabel удалён');
 }
 
 // ── 11) честный бейдж процессов (K-OFF/заготовка — не нули) ─────────────────

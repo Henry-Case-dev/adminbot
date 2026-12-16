@@ -32,7 +32,7 @@ def _exclusive(bid, required):
 def test_exclusive_refund_depends_on_previous_payment(bid, required):
     for view in _views(ProductKey.PERSONALITY, _exclusive(bid, required)):
         assert "Лена &amp; Ко" in view.text
-        assert f"Стоимость перебития: {required} ⭐" in view.text
+        assert f"Стоимость перебития: {required} ★" in view.text
         assert "прекратится, когда запустится новая" in view.text
         assert "вернутся Stars" not in view.text
         if bid == 0:
@@ -65,7 +65,7 @@ def test_reverse_discloses_only_eligible_contributions(bids, price):
     if bids is None:
         conflict = replace(conflict, agreement={"kind": "moderation_reverse"})
     for view in _views(ProductKey.MODERATION, conflict):
-        assert f"Стоимость снятия: {price} ⭐" in view.text
+        assert f"Стоимость снятия: {price} ★" in view.text
         assert "одобрение на голосовании" in view.text
         assert "оплаченные вклады" not in view.text
         assert "вернутся Stars" not in view.text

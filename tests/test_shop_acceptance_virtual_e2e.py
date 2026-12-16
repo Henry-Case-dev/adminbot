@@ -357,7 +357,7 @@ async def test_each_product_card_shows_server_price_and_buttons(
         await _click(dispatcher, stack, card_data, DEFAULT_BUYER, window_id)
         card = _last_edit(stack)
         assert title in card["text"]
-        assert f"{PRICES[product]} ⭐" in card["text"]
+        assert f"{PRICES[product]} ★" in card["text"]
         assert "Услуга временно недоступна" not in card["text"]
         start = [item for item in _data(card)
                  if item.startswith(f"sp:start:{product.value}:")]

@@ -232,7 +232,7 @@ async def test_product_card_shows_overridable_price_and_protected_state(
         await panel_handler.shop_panel_callback(card)
         text = card.message.edited[-1][0]
         assert "Сейчас действует: другой участник" in text
-        assert "Стоимость перебития: 200 ⭐" in text
+        assert "Стоимость перебития: 200 ★" in text
         assert str(OTHER) not in text and "old-order" not in text
 
         store.release_claim(key, "old-order", expected_revision=1,
@@ -269,7 +269,7 @@ async def test_card_returns_to_free_after_natural_expiry(tmp_path,
             active_until=int(NOW.timestamp()) + 3600))
         before = FakeCallback("sp:p:personality", bot=stack.bot)
         await panel_handler.shop_panel_callback(before)
-        assert "Стоимость перебития: 200 ⭐" in before.message.edited[-1][0]
+        assert "Стоимость перебития: 200 ★" in before.message.edited[-1][0]
         assert "Сейчас действует" in before.message.edited[-1][0]
 
         clock.value = NOW + timedelta(hours=2)
@@ -278,7 +278,7 @@ async def test_card_returns_to_free_after_natural_expiry(tmp_path,
         text = after.message.edited[-1][0]
         assert "Сейчас действует" not in text
         assert "Стоимость перебития" not in text
-        assert "• 1 час — 10 ⭐" in text
+        assert "• 1 час — 10 ★" in text
     finally:
         stack.store.close()
         store.close()

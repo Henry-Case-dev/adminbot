@@ -76,7 +76,7 @@ def test_admin_bypass_pending_keeps_lifecycle_status_and_price():
     purchases = panel.purchases_text([awaiting])
     assert "Ожидаю оплату" in purchases
     assert "Для вас бесплатно" in purchases
-    assert "10 ⭐" in purchases
+    assert "10 ★" in purchases
     assert "владельца" not in purchases
 
 
@@ -90,7 +90,7 @@ async def test_admin_bypass_stages_show_real_status_not_owner_label():
     # Authorization is not completion.
     assert not status.startswith("Действует")
     assert status != "Выполнено"
-    assert panel.order_price_text(authorized) == "10 ⭐ · Для вас бесплатно"
+    assert panel.order_price_text(authorized) == "10 ★ · Для вас бесплатно"
     assert panel.order_card_view(authorized).text.count("Запущено") == 1
     assert "владельца" not in panel.order_card_view(authorized).text
 
@@ -147,4 +147,4 @@ async def test_owner_and_global_admin_bypass_render_identically():
     assert owner_text == admin_text
     assert "Для вас бесплатно" in owner_text
     assert panel.order_price_text(owner_order) == \
-        panel.order_price_text(admin_order) == "10 ⭐ · Для вас бесплатно"
+        panel.order_price_text(admin_order) == "10 ★ · Для вас бесплатно"

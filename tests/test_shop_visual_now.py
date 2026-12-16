@@ -243,7 +243,7 @@ async def test_visual_personality_checkout_flow(tmp_path):
                      DEFAULT_BUYER, home_id)
         duration = _last_edit(stack)
         run.check("duration_prices_present", expected=True,
-                  actual=any(f"{PRICES[ProductKey.PERSONALITY]} ⭐" in
+                  actual=any(f"{PRICES[ProductKey.PERSONALITY]} ★" in
                              button.text for button in _buttons(duration)))
         term = next(item for item in _data(duration)
                     if item.startswith(f"sp:nd:{token}:"))
@@ -306,7 +306,7 @@ async def test_visual_personality_vote_preview(tmp_path):
         term = next(item for item in _data(duration)
                     if item.startswith(f"sp:nd:{token}:"))
         run.check("vote_tariff_is_real_price", expected=True,
-                  actual=any(f"{PRICES[ProductKey.PERSONALITY_VOTE]} ⭐" in
+                  actual=any(f"{PRICES[ProductKey.PERSONALITY_VOTE]} ★" in
                              button.text for button in _buttons(duration)))
         # The deterministic probe has no LLM/intake.  Render the real vote
         # preview through the real catalog + preview_view; the tariff callback
@@ -472,7 +472,7 @@ async def test_visual_owner_free_and_moderation_preview(tmp_path):
         await _send_view(stack, owner_view)
         run.check("owner_real_price_and_privilege", expected=True,
                   actual=("Цена: Бесплатно" not in owner_view.text
-                          and f"{PRICES[ProductKey.PERSONALITY]} ⭐" in owner_view.text
+                          and f"{PRICES[ProductKey.PERSONALITY]} ★" in owner_view.text
                           and owner_view.text.count("Для вас бесплатно") == 1))
         run.check("owner_free_cta", expected=True,
                   actual=any("бесплатно" in button.text.lower()
@@ -513,7 +513,7 @@ async def test_visual_owner_free_and_moderation_preview(tmp_path):
                                       viewer_user_id=DEFAULT_BUYER)
         await _send_view(stack, mod_view)
         run.check("moderation_preview_price", expected=True,
-                  actual=f"{PRICES[ProductKey.MODERATION]} ⭐" in
+                  actual=f"{PRICES[ProductKey.MODERATION]} ★" in
                          mod_view.text)
         run.check("moderation_preview_vote", expected=True,
                   actual="голосован" in mod_view.text.lower())

@@ -109,11 +109,11 @@ async def test_owner_indefinite_ban_confirm_uses_the_same_offer(tmp_path):
             text="бот, забань @u5005 навсегда", reply=_reply())
         assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
         assert preview.text.startswith("Забанить @u5005 бессрочно?")
-        assert "5000 ⭐. При отклонении голосования — возврат." in preview.text
+        assert "5000 ★. При отклонении голосования — возврат." in preview.text
         assert "Действие:" not in preview.text
         assert "Срок действия:" not in preview.text
         assert [b["label"] for b in preview.preview["buttons"]] == [
-            "Оплатить 5000 ⭐", "Изменить", "Отмена"]
+            "Оплатить 5000 ★", "Изменить", "Отмена"]
         stored = stack.intake._store.session(preview.session_id)
         assert stored.intent["indefinite"] is True
         assert "duration_seconds" not in stored.intent
@@ -148,7 +148,7 @@ async def test_confirm_via_panel_card_uses_refreshed_offer(tmp_path):
             types.SimpleNamespace(token=token, tariff_deadline_epoch=None),
             preview)
         labels = [button.text for row in view.rows for button in row]
-        assert labels == ["Оплатить 5000 ⭐", "Изменить", "Отмена"]
+        assert labels == ["Оплатить 5000 ★", "Изменить", "Отмена"]
         assert view.rows[0][0].data.endswith(
             preview.preview["fingerprint"])
 
@@ -316,7 +316,7 @@ async def test_old_button_after_real_price_change_refreshes_then_confirms(
         assert refreshed.status == STATUS_PREVIEW
         assert refreshed.preview["price_xtr"] == 150
         assert refreshed.preview["fingerprint"] != old_fp
-        assert "150 ⭐" in refreshed.text
+        assert "150 ★" in refreshed.text
 
         # The stale button is still refused, without a charge.
         again_stale = await stack.intake.confirm(

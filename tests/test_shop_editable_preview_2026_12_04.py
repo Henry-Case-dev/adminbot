@@ -197,8 +197,8 @@ async def test_preview_card_offers_confirm_per_field_edit_and_cancel():
     card = stack.bot.edited[-1]
     assert card["text"].startswith("Замутить @u5005 на 1 час?")
     assert "Действие:" not in card["text"]
-    assert "50 ⭐. При отклонении голосования — возврат." in card["text"]
-    assert _labels(stack.bot) == ["Оплатить 50 ⭐", "Изменить", "Отмена"]
+    assert "50 ★. При отклонении голосования — возврат." in card["text"]
+    assert _labels(stack.bot) == ["Оплатить 50 ★", "Изменить", "Отмена"]
     # The confirm callback pins both the shown price and the material state.
     data = _confirm_data(stack.bot)
     assert len(data.split(":")) == 4
@@ -230,7 +230,7 @@ async def test_edit_duration_updates_same_card_and_rejects_stale_confirm():
     assert session.session_message_id == card_message_id
     latest = stack.bot.edited[-1]
     assert latest["text"].startswith("Замутить @u5005 на 2 часа?")
-    assert "90 ⭐" in latest["text"]
+    assert "90 ★" in latest["text"]
     new_confirm = _confirm_data(stack.bot)
     assert new_confirm != old_confirm
 
@@ -475,7 +475,7 @@ async def test_personality_vote_card_uses_selected_term_and_offers_edit():
     # "7 сут" (not "7 дн" or the stale "7 ч (сут.)" hour label).
     assert "7 сут" in latest["text"]
     assert "7 ч (сут.)" not in latest["text"]
-    assert "300 ⭐" in latest["text"]
+    assert "300 ★" in latest["text"]
     assert "Изменить" in _labels(stack.bot)
 
 

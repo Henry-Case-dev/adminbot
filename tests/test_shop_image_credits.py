@@ -637,7 +637,7 @@ async def test_service_image_credits_summary_surface(tmp_path):
         assert summary["available"] is True
         assert summary["pack_size"] == 4
         assert summary["price_xtr"] == 12
-        assert summary["price_label"] == "12 ⭐"
+        assert summary["price_label"] == "12 ★"
         assert summary["free_remaining"] == 1
         assert summary["paid_available"] == 0
         assert summary["free_unlimited"] is False

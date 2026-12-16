@@ -148,7 +148,7 @@ def _price_label(price: Any) -> str:
         amount = int(price)
     except (TypeError, ValueError):
         return _esc(price)
-    return "бесплатно" if amount == 0 else f"{amount} ⭐"
+    return "бесплатно" if amount == 0 else f"{amount} ★"
 
 
 def _votes(count: Any) -> str:

@@ -439,9 +439,9 @@ def test_question_states_action_target_and_term():
     assert "кворум" not in terms.lower()
     assert "опрос" not in terms.lower()
     paid = mi.build_terms_text(
-        intent, quorum=0, poll_seconds=600, price_text="75 ⭐",
+        intent, quorum=0, poll_seconds=600, price_text="75 ★",
         cleanup_guaranteed=True, free=False)
-    assert "Оплачено: 75 ⭐" in paid
+    assert "Оплачено: 75 ★" in paid
     assert "При отклонении — возврат" in paid
 
 

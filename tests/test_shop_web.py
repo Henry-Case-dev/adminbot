@@ -2098,6 +2098,9 @@ def test_admin_avatar_upload_validation_and_reference(monkeypatch, tmp_path):
         assert body["asset_id"].startswith("avat_")
         assert body["target"]["asset_id"] == body["asset_id"]
         assert body["target"]["description"] == "a.png"
+        assert body["note"] == ("Изображение сохранено. Его можно использовать "
+                                "при запуске смены аватара.")
+        assert "asset_id" not in body["note"]
         assert (tmp_path / (body["asset_id"] + ".png")).exists()
 
         bad = client.post(

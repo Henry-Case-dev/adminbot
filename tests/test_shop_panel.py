@@ -490,7 +490,7 @@ async def test_free_personality_preview_has_no_stars_copy():
         pending_answer("Будь пиратом", bot=stack.bot))
     preview = stack.bot.edited[-1]["text"]
     assert "Оплата звёздами" not in preview
-    assert "⭐" not in preview
+    assert "★" not in preview
     assert "Бесплатно" in preview
     # A free operation has no payment to describe, not even a zero charge.
     lowered = preview.lower()
@@ -509,7 +509,7 @@ async def test_paid_personality_preview_keeps_stars_copy():
         pending_answer("Будь пиратом", bot=stack.bot))
     preview = stack.bot.edited[-1]["text"]
     assert "Оплата звёздами Telegram" in preview
-    assert "10 ⭐" in preview
+    assert "10 ★" in preview
 
 
 @pytest.mark.asyncio
@@ -536,9 +536,9 @@ async def test_personality_card_is_catalog_driven_and_edited_in_place():
     assert callback.message.answers == []
     text, _ = callback.message.edited[-1]
     assert "🧠 <b>Личность</b>" in text
-    assert "1 час — 10 ⭐" in text
-    assert "6 часов — 25 ⭐" in text
-    assert "от 10 ⭐" in text
+    assert "1 час — 10 ★" in text
+    assert "6 часов — 25 ★" in text
+    assert "от 10 ★" in text
     assert "← Назад" in flat_labels(callback.message)
     assert "sp:start:personality:3600" in flat_data(callback.message)
     assert "sp:start:personality:21600" in flat_data(callback.message)
@@ -552,15 +552,15 @@ async def test_card_price_follows_catalog_changes():
     stack = setup(make_stack(effects=effects, values=values))
     first = FakeCallback("sp:p:personality", bot=stack.bot)
     await panel_handler.shop_panel_callback(first)
-    assert "10 ⭐" in first.message.edited[-1][0]
+    assert "10 ★" in first.message.edited[-1][0]
     values["shop.products.personality.tiers"] = [
         {"duration_seconds": 3600, "price_xtr": 15, "label": "1 час"},
     ]
     second = FakeCallback("sp:p:personality", bot=stack.bot)
     await panel_handler.shop_panel_callback(second)
     text = second.message.edited[-1][0]
-    assert "15 ⭐" in text
-    assert "10 ⭐" not in text
+    assert "15 ★" in text
+    assert "10 ★" not in text
 
 
 @pytest.mark.asyncio
@@ -620,7 +620,7 @@ async def test_personality_checkout_collects_description_and_creates_invoice():
     preview = stack.bot.edited[-1]
     assert "Характер: Будь дерзким" in preview["text"]
     assert "Срок: 1 час" in preview["text"]
-    assert "Стоимость: 10 ⭐" in preview["text"]
+    assert "Стоимость: 10 ★" in preview["text"]
     assert "Подтвердить и оплатить" in [
         button.text for row in preview["reply_markup"].inline_keyboard
         for button in row]
@@ -712,7 +712,7 @@ async def test_stale_preview_recomputes_price_from_catalog():
     await panel_handler.shop_panel_callback(confirm)
     assert len(stack.bot.invoices) == 1
     assert stack.bot.invoices[0]["prices"][0].amount == 15
-    assert stack.bot.edited[-1]["text"].count("15 ⭐") >= 0
+    assert stack.bot.edited[-1]["text"].count("15 ★") >= 0
 
 
 @pytest.mark.asyncio
@@ -751,7 +751,7 @@ async def test_zero_price_says_free_and_authorizes_without_invoice():
     text = card.message.edited[-1][0]
     assert "Бесплатно" in text
     assert "Запустить поручение" in flat_labels(card.message)
-    assert "0 ⭐" not in text
+    assert "0 ★" not in text
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
@@ -788,7 +788,7 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     # not a completed/executing lifecycle state.
     assert "Запущено" in stack.bot.edited[-1]["text"]
     assert "владельца" not in stack.bot.edited[-1]["text"]
-    assert panel.order_price_text(order) == "10 ⭐ · Для вас бесплатно"
+    assert panel.order_price_text(order) == "10 ★ · Для вас бесплатно"
     assert stack.store.balance_xtr() == 0
 
 
@@ -901,7 +901,7 @@ async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
 
     card = FakeCallback("sp:p:moderation", bot=stack.bot)
     await panel_handler.shop_panel_callback(card)
-    assert "Оформить — 75 ⭐" in flat_labels(card.message)
+    assert "Оформить — 75 ★" in flat_labels(card.message)
     start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     prompt = stack.bot.sent[-1]["text"]
@@ -918,9 +918,9 @@ async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
     assert session is not None and session.stage == "intake_preview"
     preview = stack.bot.edited[-1]["text"]
     assert preview.startswith("Замутить @u5005 на 1 день?")
-    assert "75 ⭐" in preview
+    assert "75 ★" in preview
     assert "Действие:" not in preview
-    assert "Оплатить 75 ⭐" in [
+    assert "Оплатить 75 ★" in [
         button.text for row in stack.bot.edited[-1]["reply_markup"].inline_keyboard
         for button in row]
 
@@ -1752,13 +1752,13 @@ async def test_panel_renders_tier_name_duration_indefinite_and_free():
     await panel_handler.shop_panel_callback(callback)
     assert callback.message.answers == []
     text = callback.message.edited[-1][0]
-    assert "Перевести дух · 1 час — 250 ⭐" in text
+    assert "Перевести дух · 1 час — 250 ★" in text
     # The configured indefinite row stays visible with its real name/term and
     # configured price, but clearly states that the executor cannot provide it.
     assert "Навсегда · бессрочно" in text
     assert "бессрочный срок пока не поддерживается" in text
     labels = flat_labels(callback.message)
-    assert any("Перевести дух · 1 час — 250 ⭐" in label for label in labels)
+    assert any("Перевести дух · 1 час — 250 ★" in label for label in labels)
     # No buy affordance exists for an unsupported indefinite term.
     assert not any("Навсегда" in label for label in labels)
     assert "sp:start:personality:0:forever" not in flat_data(callback.message)
@@ -1804,7 +1804,7 @@ async def test_panel_indefinite_tier_is_refused_without_real_executor():
     assert any(item.startswith("sp:start:personality:3600") for item in data)
     text = callback.message.edited[-1][0]
     assert "бессрочный срок пока не поддерживается" in text
-    assert "Навсегда · бессрочно — 100 ⭐" in text
+    assert "Навсегда · бессрочно — 100 ★" in text
 
 
 @pytest.mark.asyncio

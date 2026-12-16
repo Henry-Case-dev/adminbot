@@ -1123,7 +1123,8 @@ class ShopVoteLifecycle:
         from services.shop_commercial_display import order_price_display
         if order.quote is None:
             return "неизвестно"
-        return order_price_display(order).display_label.replace("⭐", "★")
+        return (order_price_display(order).display_label
+                .replace("\u2b50\ufe0f", "★").replace("\u2b50", "★"))
 
     # ── ballots ────────────────────────────────────────────────────────
     async def flush_pending_ballots(self, *, limit: int = 50) -> dict:

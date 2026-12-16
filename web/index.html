@@ -1731,6 +1731,17 @@
                        data-module-history-filter-empty>
                     Нет строк с выбранным статусом.
                   </div>
+                  <details class="module-history__diagnostics"
+                           data-module-history-diagnostics>
+                    <summary>Технические поля</summary>
+                    <div v-for="l in historyFilteredRows(workspaceModule)"
+                         :key="'mhr-' + workspaceModule.id + '-'
+                           + historyRowKey(workspaceModule, l)"
+                         class="module-history__raw-row"
+                         data-module-history-raw-row>
+                      {{ historyRowRawText(workspaceModule, l) }}
+                    </div>
+                  </details>
                 </template>
                 <div v-else class="text-xs text-gray-500"
                      data-module-history-state="idle">{{ historyStateText(workspaceModule) }}</div>
@@ -10260,12 +10271,24 @@
                         <div v-for="l in dreamLog" :key="l.id"
                              class="flex items-center gap-2 flex-wrap text-xs">
                           <span class="text-gray-500 shrink-0">{{ fmtTs(l.run_at) }}</span>
-                          <span class="badge" :class="dreamStatusBadgeClass(l)">{{ l.kind }}</span>
-                          <span class="text-gray-400">чат {{ l.chat_id }}</span>
+                          <span class="badge" :class="dreamStatusBadgeClass(l)"
+                                :title="'тип записи: ' + (l.kind || '—')">{{
+                            dreamKindLabel(l.kind) }}</span>
+                          <span v-if="logChatLabel(l.chat_id)"
+                                class="text-gray-400"
+                                :title="'chat_id: ' + l.chat_id">{{
+                            logChatLabel(l.chat_id) }}</span>
                           <span class="text-gray-500 ml-auto"
-                                :title="'код: ' + (l.status || '-')">{{
-                            dreamStatusLabel(l.status) }}</span>
+                                :title="'код статуса: ' + (l.status || '-')">{{
+                            dreamStatusLabel(l.status, l) }}</span>
                         </div>
+                        <details class="text-xs text-gray-500" data-dream-log-raw>
+                          <summary>Технические поля</summary>
+                          <div v-for="l in dreamLog" :key="'draw-' + l.id"
+                               class="module-history__raw-row">
+                            id: {{ l.id }} · kind: {{ l.kind }} · chat_id: {{ l.chat_id }} · status: {{ l.status }}<template v-if="dreamRowSkipOrigin(l)"> · origin: {{ dreamRowSkipOrigin(l) }}</template>
+                          </div>
+                        </details>
                       </div>
                     </details>
                   </div>
@@ -10295,17 +10318,34 @@
                         <span class="text-gray-500 shrink-0">{{ fmtTs(n.ts) }}</span>
                         <span class="badge" :class="n.status === 'sent'
                           ? 'badge-ok' : (n.status === 'error'
-                            ? 'badge-err' : 'badge-warn')">{{ n.status }}</span>
-                        <span class="text-gray-400">чат {{ n.chat_id }} · {{ n.kind }}</span>
-                        <span v-if="n.meta && n.meta.reason" class="text-gray-500 ml-auto">
-                          причина: {{ n.meta.reason }}</span>
+                            ? 'badge-err' : 'badge-warn')"
+                              :title="'код статуса: ' + (n.status || '—')">{{
+                          nostalgiaStatusLabel(n.status) || 'состояние' }}</span>
+                        <span class="text-gray-400">
+                          <template v-if="logChatLabel(n.chat_id)">{{ logChatLabel(n.chat_id) }} · </template>{{ nostalgiaKindLabel(n.kind) }}
+                        </span>
+                        <span v-if="nostalgiaReasonLabel(n.meta && n.meta.reason)"
+                              class="text-gray-500 ml-auto">
+                          причина: {{ nostalgiaReasonLabel(n.meta && n.meta.reason) }}</span>
                         <!-- NOST-12: диагностика фактического прогона
                              (режим, найдено/показано эпизодов, повторы,
-                             ошибки источников) — аддитивно к прежней строке. -->
-                        <span v-if="n.meta && n.meta.mode" class="text-gray-500 w-full">
-                          режим: {{ n.meta.mode }}<template v-if="n.meta.episodes_found != null"> · эпизодов: найдено {{ n.meta.episodes_found }}<template v-if="n.meta.episodes_shown != null">, показано {{ n.meta.episodes_shown }}</template></template><template v-if="n.meta.repeats_skipped"> · повторов пропущено: {{ n.meta.repeats_skipped }}</template><template v-if="n.meta.context_messages"> · контекст: {{ n.meta.context_messages }}</template><template v-if="n.meta.periods && n.meta.periods.years && n.meta.periods.years.length"> · годы: {{ n.meta.periods.years.join(', ') }}</template><template v-if="n.meta.thematic_error"> · ошибка тематического поиска</template><template v-if="n.meta.archive_error"> · ошибка доступа к архиву</template>
-                        </span>
+                             ошибки источников) — в раскрываемом блоке. -->
+                        <details v-if="n.meta && n.meta.mode"
+                                 class="text-gray-500 w-full"
+                                 data-nostalgia-log-meta>
+                          <summary>Технические поля</summary>
+                          <span>
+                            режим: {{ n.meta.mode }}<template v-if="n.meta.episodes_found != null"> · эпизодов: найдено {{ n.meta.episodes_found }}<template v-if="n.meta.episodes_shown != null">, показано {{ n.meta.episodes_shown }}</template></template><template v-if="n.meta.repeats_skipped"> · повторов пропущено: {{ n.meta.repeats_skipped }}</template><template v-if="n.meta.context_messages"> · контекст: {{ n.meta.context_messages }}</template><template v-if="n.meta.periods && n.meta.periods.years && n.meta.periods.years.length"> · годы: {{ n.meta.periods.years.join(', ') }}</template><template v-if="n.meta.thematic_error"> · ошибка тематического поиска</template><template v-if="n.meta.archive_error"> · ошибка доступа к архиву</template>
+                          </span>
+                        </details>
                       </div>
+                      <details class="text-xs text-gray-500" data-nostalgia-log-raw>
+                        <summary>Технические поля</summary>
+                        <div v-for="n in nostalgiaLog" :key="'nraw-' + n.id"
+                             class="module-history__raw-row">
+                          id: {{ n.id }} · kind: {{ n.kind }} · chat_id: {{ n.chat_id }} · status: {{ n.status }}<template v-if="n.meta && n.meta.reason"> · reason: {{ n.meta.reason }}</template>
+                        </div>
+                      </details>
                     </div>
                   </div>
                 </div>
@@ -19151,11 +19191,11 @@
                     <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'avatar'">
                       <div class="shop-field">
-                        <label class="shop-field__label" for="shop-avatar-upload">Изображение для проверки</label>
+                        <label class="shop-field__label" for="shop-avatar-upload">Изображение аватара</label>
                         <label class="shop-file">
                           <input id="shop-avatar-upload" type="file" accept="image/jpeg,image/png"
                                  class="shop-file__input"
-                                 aria-label="Изображение для проверки"
+                                 aria-label="Изображение аватара"
                                  data-shop-admin-avatar-upload
                                  @change="shopAdminUploadAvatar($event)">
                           <span class="shop-file__button" aria-hidden="true">Выбрать файл</span>
@@ -19168,7 +19208,7 @@
                         <div v-if="shopAdminAvatarError" role="alert" class="shop-field__error"
                              data-shop-avatar-error>{{ shopAdminAvatarError }}</div>
                         <div v-if="shopAdminAvatarUpload" role="status" class="shop-note shop-note--info shop-file__name">
-                          Загружено: {{ shopAdminAvatarUpload.filename }}
+                          Изображение загружено: {{ shopAdminAvatarUpload.filename }}
                         </div>
                       </div>
                     </div>
@@ -21410,7 +21450,8 @@
                  адресным переходом к событиям. Zona времени — из поля `timezone` API
                  (`vizHeatTzLabel`), без догадок о зоне браузера. Высота ограничена,
                  данные не прыгают (значения не пересобираются на каждый тик). ═══ -->
-            <div class="card p-4 sg-12 status-activity" data-viz-heatmap
+            <div v-if="isGlobalAdmin"
+                 class="card p-4 sg-12 status-activity" data-viz-heatmap
                  data-status-activity>
               <div class="flex items-center gap-2 flex-wrap mb-2">
                 <div class="text-sm font-bold">Активность по часам</div>
@@ -23901,7 +23942,7 @@
               <span v-if="detailMode" class="pv-panel__title pv-panel__title--detail">{{ detailTitle }}</span>
               <span class="flex-1"></span>
               <span v-if="!detailMode" class="badge badge-muted pv-panel__scope"
-                    data-pv-panel-scope>{{ panelScopeLabel }}</span>
+                    data-pv-panel-scope :title="panelScopeLabel">{{ panelScopeLabel }}</span>
               <button type="button" class="btn-ghost text-xs" data-pv-panel-close
                       aria-label="Закрыть историю версий"
                       @click="closeHistory()">Закрыть</button>

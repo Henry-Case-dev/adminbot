@@ -870,8 +870,8 @@ def test_panel_product_card_shows_holder_bid_and_replacement_price():
     # No technical/user id is ever rendered; the holder is human-readable.
     assert "другой участник" in text
     assert str(OTHER) not in text
-    assert "Текущая ставка: 100 ⭐" in text
-    assert "Стоимость перебития: 200 ⭐" in text
+    assert "Текущая ставка: 100 ★" in text
+    assert "Стоимость перебития: 200 ★" in text
     # The confirm button carries the displayed price for re-validation.
     session = PanelSession(token="a" * 12, chat_id=CHAT, user_id=BUYER,
                            product_key=ProductKey.PERSONALITY,

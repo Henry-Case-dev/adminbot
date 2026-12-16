@@ -275,7 +275,7 @@ async def test_a_natural_paid_kick_full_journey(tmp_path, monkeypatch):
         assert preview.preview["free"] is False
         assert preview.preview["owner_privilege"] is False
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == f"Оплатить {KICK_PRICE} ⭐"
+        assert labels[0] == f"Оплатить {KICK_PRICE} ★"
         assert preview.preview["action_options"]
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.session.invoices == []
@@ -412,12 +412,12 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         assert stored is not None
         assert stored.preview["price_xtr"] == KICK_PRICE
         confirm_label = [b["label"] for b in stored.preview["buttons"]][0]
-        assert confirm_label == f"Оплатить {KICK_PRICE} ⭐"
+        assert confirm_label == f"Оплатить {KICK_PRICE} ★"
         confirm_data = _panel_confirm_data(edits)
         confirm_button = next(
             button for button in _markup_buttons(edits[-1])
             if str(button.callback_data or "") == confirm_data)
-        assert confirm_button.text == f"Оплатить {KICK_PRICE} ⭐"
+        assert confirm_button.text == f"Оплатить {KICK_PRICE} ★"
 
         confirm = FakeCallback(confirm_data, bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
@@ -608,7 +608,7 @@ async def test_e_chat_admin_pays_the_same_contract(tmp_path, monkeypatch):
         assert preview.preview["owner_privilege"] is False
         assert preview.preview["price_xtr"] == KICK_PRICE
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
-            f"Оплатить {KICK_PRICE} ⭐"
+            f"Оплатить {KICK_PRICE} ★"
 
         confirmed = await _confirm(stack, intake, preview)
         assert confirmed.status == STATUS_PURCHASED, confirmed.text

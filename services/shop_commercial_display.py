@@ -165,7 +165,7 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         free_for_all = True
     else:
         public_value = effective_value
-        public_label = f"{effective_value} ⭐"
+        public_label = f"{effective_value} ★"
         free_for_all = False
 
     # The personal privilege note describes a real waiver of a valid paid
@@ -177,7 +177,7 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
     if privilege:
         state = "privilege_free"
         payable_value: int | None = 0
-        payable_label = "0 ⭐"
+        payable_label = "0 ★"
     elif free_for_all:
         state = "free"
         payable_value = 0
@@ -186,10 +186,10 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         state = "paid"
         # Payable equals the public effective price for an ordinary buyer.
         payable_value = payable if payable is not None else public_value
-        payable_label = (f"{public_value} ⭐"
+        payable_label = (f"{public_value} ★"
                          if payable_value == public_value else
                          ("Бесплатно" if payable_value == 0
-                          else f"{payable_value} ⭐"))
+                          else f"{payable_value} ★"))
     else:
         state = "unavailable"
         payable_value = None
@@ -276,7 +276,7 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
     quote = getattr(order, "quote", None)
     if payment is not None:
         amount = int(getattr(payment, "amount_xtr", 0) or 0)
-        label = "Бесплатно" if amount == 0 else f"{amount} ⭐"
+        label = "Бесплатно" if amount == 0 else f"{amount} ★"
         return OrderPriceDisplay(
             state="free" if amount == 0 else "paid",
             public_price_xtr=amount, payable_price_xtr=amount,
@@ -300,11 +300,11 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
     auth = str(auth or "")
     if auth == AuthorizationSource.ADMIN_BYPASS.value:
         if public > 0:
-            public_label = f"{public} ⭐"
+            public_label = f"{public} ★"
             return OrderPriceDisplay(
                 state="privilege_free", public_price_xtr=public,
                 payable_price_xtr=0, public_label=public_label,
-                payable_label="0 ⭐", privilege_label=FOR_YOU_FREE,
+                payable_label="0 ★", privilege_label=FOR_YOU_FREE,
                 display_label=f"{public_label} · {FOR_YOU_FREE}",
                 authorization=auth)
         return OrderPriceDisplay(
@@ -318,7 +318,7 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
             public_label="Бесплатно", payable_label="Бесплатно",
             privilege_label="", display_label="Бесплатно",
             authorization=auth)
-    label = f"{payable} ⭐"
+    label = f"{payable} ★"
     return OrderPriceDisplay(
         state="paid", public_price_xtr=public, payable_price_xtr=payable,
         public_label=label, payable_label=label, privilege_label="",
@@ -341,7 +341,7 @@ def _moderation_tier_rows(effective: EffectiveProduct) -> list[dict[str, Any]]:
         payload["base_price_xtr"] = public_base
         payload["effective_price_xtr"] = value
         payload["effective_free"] = value == 0
-        payload["price_label"] = "Бесплатно" if value == 0 else f"{value} ⭐"
+        payload["price_label"] = "Бесплатно" if value == 0 else f"{value} ★"
         payload["storefront_price_label"] = payload["price_label"]
         payload["free_reason"] = (
             effective.free_reason(indefinite=bool(tier.indefinite))
@@ -360,7 +360,7 @@ def moderation_action_condition_label(
         if price is None:
             return "Недоступно"
         value = int(price)
-        return "Бесплатно" if value == 0 else f"{value} ⭐"
+        return "Бесплатно" if value == 0 else f"{value} ★"
     mode = effective.pricing_mode
     if mode is PricingMode.FREE:
         return "Бесплатно"
@@ -376,7 +376,7 @@ def moderation_action_condition_label(
             return "Бесплатно"
     if effective.price_xtr is not None and not effective.tiers:
         value = int(effective.price_xtr)
-        return "Бесплатно" if value == 0 else f"{value} ⭐"
+        return "Бесплатно" if value == 0 else f"{value} ★"
     return "По тарифам"
 
 
@@ -405,7 +405,7 @@ def moderation_action_display_row(
         if price is None or int(price) < 0:
             return None
         value = int(price)
-        label = "Бесплатно" if value == 0 else f"{value} ⭐"
+        label = "Бесплатно" if value == 0 else f"{value} ★"
         return {
             "key": canonical,
             "title": title,
@@ -441,7 +441,7 @@ def moderation_action_display_row(
         if effective.price_xtr is None or int(effective.price_xtr) < 0:
             return None
         value = int(effective.price_xtr)
-        condition = "Бесплатно" if value == 0 else f"{value} ⭐"
+        condition = "Бесплатно" if value == 0 else f"{value} ★"
         return {
             "key": canonical,
             "title": title,

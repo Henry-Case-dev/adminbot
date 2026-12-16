@@ -254,7 +254,7 @@ async def test_managed_task_offer_creates_order_only_on_confirm():
     assert sent["reply_to_message_id"] == 777
     assert "Поручение: весь день отвечай Лёхе на латинском" in sent["text"]
     assert "Срок: 1 день" in sent["text"]
-    assert "Стоимость: 50 ⭐" in sent["text"]
+    assert "Стоимость: 50 ★" in sent["text"]
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
 
@@ -295,7 +295,7 @@ async def test_managed_personality_missing_duration_offers_real_tariffs():
     preview = stack.bot.edited[-1]
     assert "Характер: злым" in preview["text"]
     assert "Срок: 1 час" in preview["text"]
-    assert "Стоимость: 10 ⭐" in preview["text"]
+    assert "Стоимость: 10 ★" in preview["text"]
     assert stack.store.list_by_user(BUYER) == []
 
 
@@ -328,7 +328,7 @@ async def test_natural_repeated_duration_chooses_exact_tier_by_id():
     assert session.stage == "preview"
     assert session.tier_id == "dup-b"
     # The preview/quote uses the clicked tier (20), never the first match (10).
-    assert "Стоимость: 20 ⭐" in stack.bot.edited[-1]["text"]
+    assert "Стоимость: 20 ★" in stack.bot.edited[-1]["text"]
     assert stack.store.list_by_user(BUYER) == []
 
 
@@ -486,7 +486,7 @@ async def test_image_pack_purchase_uses_existing_catalog_and_invoice():
     assert session is not None and session.stage == "preview"
     preview = stack.bot.sent[0]
     assert "Пакет" in preview["text"]
-    assert "20 ⭐" in preview["text"]
+    assert "20 ★" in preview["text"]
     assert stack.store.list_by_user(BUYER) == []
 
     confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)

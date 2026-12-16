@@ -293,6 +293,13 @@ async def test_trusted_amount_is_allowed():
     assert bot.sent[0]["text"] == "Списано 200 ★."
 
 
+def test_legacy_star_glyph_is_still_a_trusted_money_marker():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply("Списано 200 ⭐.", facts) == ""
+
+
 @pytest.mark.asyncio
 async def test_duration_number_cannot_stand_in_for_the_paid_amount():
     """F1 regression: 24 is the duration, not the 200 ★ amount."""

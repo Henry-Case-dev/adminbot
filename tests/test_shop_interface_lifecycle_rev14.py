@@ -94,7 +94,7 @@ async def test_duplicate_exact_duration_keeps_real_chooser():
         FakeCallback(choose_b, bot=stack.bot))
     stored = panel_handler._sessions.get(CHAT, BUYER)
     assert stored.stage == "preview" and stored.tier_id == "hour-b"
-    assert "Стоимость: 20 ⭐" in stack.bot.edited[-1]["text"]
+    assert "Стоимость: 20 ★" in stack.bot.edited[-1]["text"]
 
 
 # ---------------------------------------------------------------------------
@@ -229,8 +229,8 @@ async def test_owner_warning_shows_actual_free_price(tmp_path):
         session = store.get(CHAT, BUYER)
         assert session is not None and session.stage == PANEL_TIER_WAIT_STAGE
         text = stack.bot.sent[-1]["text"]
-        assert "Стоимость: 75 ⭐" in text
-        assert "Для вас бесплатно · 0 ⭐" in text
+        assert "Стоимость: 75 ★" in text
+        assert "Для вас бесплатно · 0 ★" in text
         assert "голосование начнётся автоматически" in text
     finally:
         store.close()

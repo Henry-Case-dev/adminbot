@@ -2721,6 +2721,12 @@ def admin_demotion_note(intent: IntentDraft) -> str:
     return ""
 
 
+def _canonical_price_text(price_text: str) -> str:
+    """Canonical star glyph U+2605; stored/legacy U+2B50 is still accepted."""
+    return (str(price_text or "")
+            .replace("\u2b50\ufe0f", "★").replace("\u2b50", "★"))
+
+
 def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
                                   free: bool,
                                   initiator_is_owner: bool) -> str:
@@ -2729,6 +2735,7 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
     Ни срок действия, ни цена не подменяются тарифом или длительностью
     голосования: опроса здесь нет.
     """
+    price_text = _canonical_price_text(price_text)
     lines = ["Предложение действия", *_action_details_lines(intent),
              f"Участник: {target_label(intent)}."]
     note = admin_demotion_note(intent)
@@ -2757,6 +2764,7 @@ def build_personality_owner_confirmation_text(*, proposal_text: str,
                                               duration_seconds: int | None,
                                               price_text: str, free: bool,
                                               initiator_is_owner: bool) -> str:
+    price_text = _canonical_price_text(price_text)
     lines = [
         "Предложение новой личности",
         # Полный текст предложения без обрезки: доставка расщепляет его по
@@ -2795,6 +2803,7 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
     # no longer part of the rendered terms for new orders.
     del quorum, poll_seconds, cleanup_guaranteed, effective_quorum
     del eligible_voters, approval_text
+    price_text = _canonical_price_text(price_text)
     is_free = (price_text.strip().lower() in ("бесплатно", "0 ★", "0 ⭐")
                if free is None else bool(free))
     lines: list[str] = []

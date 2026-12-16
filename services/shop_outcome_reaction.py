@@ -79,7 +79,7 @@ _TRUSTED_NUMBER_RE = re.compile(r"\d+")
 #: validator which digit is used in the money role.  A word numeral in that
 #: role is normalised by the formal cardinal parser below.
 _MONEY_MARKER_RE = re.compile(
-    r"★|(?<![а-яёa-z])(?:"
+    r"★|⭐|(?<![а-яёa-z])(?:"
     r"зв[её]зд(?:а|ы|е|у|ой|ою|ам|ами|ах)?"
     r"|xtr|₽"
     r"|рубл(?:ь|я|ей|ю|ем|е|ах|ами|и)?"

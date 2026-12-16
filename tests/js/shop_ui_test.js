@@ -666,8 +666,9 @@ assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
 assert.ok(!/Stars|оплат|звёзд/i.test(
   methods.shopCheckoutFooterNote.call(copyCtx)),
   'free checkout не содержит финансового шума');
-assert.ok(/Результат и статус/.test(
-  methods.shopCheckoutFooterNote.call(copyCtx)),
+assert.ok(/результат и статус/i.test(
+  methods.shopCheckoutFooterNote.call(copyCtx))
+  && /Покупки/.test(methods.shopCheckoutFooterNote.call(copyCtx)),
   'free checkout сообщает применимое состояние результата');
 copyCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed', price_xtr: 25 };
 assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),

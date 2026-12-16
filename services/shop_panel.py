@@ -399,7 +399,7 @@ def price_label(amount: int | None) -> str:
     # Контракт цен: NULL/unset и 0 Stars — бесплатно, а не «цена не задана».
     if amount is None or amount == 0:
         return "Бесплатно"
-    return f"{amount} ⭐"
+    return f"{amount} ★"
 
 
 def _owner_bypass_raw(offer: Offer | None) -> bool:
@@ -489,7 +489,7 @@ def cta_label(amount: int | None,
         if product_key is ProductKey.TASK:
             return "Запустить поручение"
         return "Получить бесплатно"
-    return f"Оформить — {amount} ⭐"
+    return f"Оформить — {amount} ★"
 
 
 def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
@@ -502,7 +502,7 @@ def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
             return "Начать голосование"
         return "Получить бесплатно"
     if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
-        return f"Оплатить {int(amount)} ⭐"
+        return f"Оплатить {int(amount)} ★"
     return "Подтвердить и оплатить"
 
 
@@ -1026,7 +1026,7 @@ def _range_label(offers: Sequence[Offer]) -> str:
         return "Недоступно" if offers else "Бесплатно"
     if len(set(prices)) > 1:
         minimum = min(prices)
-        return "Бесплатно" if minimum == 0 else f"от {minimum} ⭐"
+        return "Бесплатно" if minimum == 0 else f"от {minimum} ★"
     return price_label(prices[0])
 
 
@@ -2996,7 +2996,9 @@ async def tier_wait_is_free_vote(outcome) -> bool:
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     """Отрисовать ответ общего semantic intake без второго парсера."""
     text = (outcome.text or outcome.question or "Опишите действие иначе.")
-    text = text.replace("★", "⭐")
+    # Canonical star glyph is U+2605; legacy/stored U+2B50 variants are
+    # normalized only at the rendering boundary.
+    text = text.replace("\u2b50\ufe0f", "★").replace("\u2b50", "★")
     status = outcome.status
     if status == INTAKE_PREVIEW:
         price = 0
@@ -3010,7 +3012,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         # The next real action of a free proposal is starting the vote, not
         # "receiving" a product; the paid label states the exact charge.
         confirm = ("Начать голосование" if free
-                   else f"Оплатить {price} ⭐")
+                   else f"Оплатить {price} ★")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
         confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"

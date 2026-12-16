@@ -6304,8 +6304,8 @@ async def shop_admin_avatar_upload(
             "description": body.filename or "avatar",
             "mime_type": asset.mime,
         },
-        "note": ("Изображение сохранено. Передайте asset_id в оформлении "
-                 "аватара для проверки реального исполнителя."),
+        "note": ("Изображение сохранено. Его можно использовать при "
+                 "запуске смены аватара."),
     }
 
 

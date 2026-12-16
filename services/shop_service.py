@@ -2616,7 +2616,7 @@ class ShopPaymentService:
                 "Бесплатно"
                 if (effective.price_state is shop_catalog.PriceState.CONFIGURED
                     and effective.price_xtr == 0)
-                else (f"{effective.price_xtr} ⭐"
+                else (f"{effective.price_xtr} ★"
                       if (effective.price_state
                           is shop_catalog.PriceState.CONFIGURED
                           and effective.price_xtr is not None)

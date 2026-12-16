@@ -9748,7 +9748,10 @@ body > .sticky-save[data-save-panel] {
    черновик и «История» — одна компактная метанстрока ниже. */
 .pv-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .pv-title { font-size: var(--ctl-font); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
-.pv-scope { flex: 0 0 auto; }
+.pv-scope {
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .pv-meta {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
   min-width: 0; font-size: var(--ctl-font-sm);
@@ -9839,23 +9842,34 @@ body > .sticky-save[data-save-panel] {
   box-shadow: -24px 0 48px rgba(0, 0, 0, .45);
 }
 .pv-panel__head {
-  display: flex; align-items: center; gap: 8px; padding: var(--space-2) var(--space-3);
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--surface-border, rgba(255, 255, 255, .08));
 }
-.pv-panel__titles { flex: 1; min-width: 0; }
+.pv-panel__titles { flex: 1 1 0; min-width: 0; overflow: hidden; }
 .pv-panel__eyebrow {
   font-size: var(--ctl-font-sm); color: #64748B; letter-spacing: .02em;
 }
 .pv-panel__title {
   min-width: 0; font-size: var(--ctl-font); font-weight: 700;
   overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; line-height: 1.25; max-height: 2.5em;
 }
 .pv-panel__title--detail {
-  flex: 1; min-width: 0; font-size: var(--ctl-font-sm); font-weight: 600;
+  flex: 1 1 0; min-width: 0; font-size: var(--ctl-font-sm); font-weight: 600;
   color: #CBD5E1; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; line-height: 1.25; max-height: 2.5em;
 }
 .pv-panel__back { flex: 0 0 auto; min-height: 36px; }
-.pv-panel__scope { flex: 0 0 auto; }
+.pv-panel__scope {
+  flex: 0 1 auto; min-width: 0; max-width: 42%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pv-panel__head > [data-pv-panel-close] {
+  flex: 0 0 auto; white-space: nowrap;
+}
 /* Поиск по версиям + короткая справка о наследовании (PVR-04.2.2). */
 .pv-panel__tools {
   display: flex; flex-direction: column; gap: 4px;
@@ -10110,16 +10124,33 @@ body > .sticky-save[data-save-panel] {
 /* ═══ MOD-ACL-UX-01 M4A W2b-B1 (2.58.212): журнал «История» ═══════════════
    Только новый экран журнала (строки/бейдж/компактный фильтр). Сетка,
    плотность и бейджи wave 1 не меняются. */
+.module-history {
+  min-width: 0; max-width: 100%;
+}
 .module-history__filter {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  margin: 4px 0 8px;
+  min-width: 0; max-width: 100%; margin: 4px 0 8px;
 }
 .module-history__filter select {
-  min-height: 32px; max-width: 220px;
+  min-height: 32px; min-width: 0; max-width: 220px;
   background: rgba(255, 255, 255, 0.06); color: var(--text-1);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-md);
   padding: 0 8px;
+}
+.module-history__diagnostics {
+  margin-top: 8px; padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: var(--tx-tiny); color: var(--text-3); min-width: 0;
+}
+.module-history__diagnostics summary {
+  cursor: pointer; min-height: 28px;
+}
+.module-history__raw-row {
+  min-width: 0; max-width: 100%;
+  overflow-wrap: anywhere; word-break: break-word;
+  color: var(--text-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--tx-tiny); line-height: 1.35;
 }
 .module-history__row {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
@@ -10403,7 +10434,13 @@ body > .sticky-save[data-save-panel] {
   .module-history__status {
     margin-left: 0; text-align: left; width: 100%;
   }
-  .module-history__filter select { flex: 1 1 auto; max-width: none; }
+  .module-history__filter {
+    flex-direction: column; align-items: stretch; gap: 4px;
+  }
+  .module-history__filter label { flex: 0 0 auto; }
+  .module-history__filter select {
+    flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%;
+  }
 }
 
 /* ═══ SHOP-UI-UX-CONTRACT §3/§12-§26: компактная витрина и управление ═══ */

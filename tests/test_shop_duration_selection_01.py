@@ -117,7 +117,7 @@ def test_web_duration_selects_own_server_tier_and_requires_fresh_confirm(web):
     options = first["preview"]["duration_options"]
     other = next(item for item in options
                  if int(item.get("seconds") or 0) == 172800)
-    assert other["price_text"] == "90 ⭐"
+    assert other["price_text"] == "90 ★"
 
     selected = _select(web, first, tier_id=other["tier_id"],
                        seconds=other["seconds"])
@@ -132,7 +132,7 @@ def test_web_duration_selects_own_server_tier_and_requires_fresh_confirm(web):
     assert _orders(stack) == []
     assert stack.bot.invoices == []
 
-    # The old 50 ⭐ card cannot confirm the selected 90 ⭐ offer.
+    # The old 50 ★ card cannot confirm the selected 90 ★ offer.
     stale = _confirm(web, first["session_id"],
                      first["preview"]["fingerprint"])
     assert stale.json()["status"] == STATUS_PREVIEW, stale.json()

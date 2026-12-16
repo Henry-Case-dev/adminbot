@@ -94,7 +94,7 @@ async def test_interval_plan_term_is_rendered_and_confirm_is_unchanged():
         assert "Срок: каждую минуту, 2 раза" in card["text"]
         assert "Срок: разово" not in card["text"]
         # Price and confirm control are the same commercial contract.
-        assert "Стоимость: 50 ⭐" in card["text"]
+        assert "Стоимость: 50 ★" in card["text"]
         assert "Подтвердить и оплатить" in _labels(card)
         assert _orders(stack) == []
 
@@ -122,7 +122,7 @@ async def test_one_off_plan_keeps_previous_term_text():
         card = _last_card(stack)
         assert "Срок: разово" in card["text"]
         assert "по плану поручения" not in card["text"]
-        assert "Стоимость: 50 ⭐" in card["text"]
+        assert "Стоимость: 50 ★" in card["text"]
     finally:
         stack.store.close()
 
@@ -136,7 +136,7 @@ async def test_missing_plan_is_an_honest_term_not_a_fake_one_off():
         card = _last_card(stack)
         assert "Срок: по плану поручения" in card["text"]
         assert "Срок: разово" not in card["text"]
-        assert "Стоимость: 50 ⭐" in card["text"]
+        assert "Стоимость: 50 ★" in card["text"]
         assert session.duration_seconds == 0
     finally:
         stack.store.close()

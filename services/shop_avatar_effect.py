@@ -856,7 +856,7 @@ class AvatarPurchaseService:
                 confirm_label=("Запустить бесплатно"
                                if mode in ("admin", "free")
                                or int(quote.actual_price_xtr or 0) <= 0
-                               else f"Купить за {int(quote.actual_price_xtr)} ⭐"))
+                               else f"Купить за {int(quote.actual_price_xtr)} ★"))
         except AvatarSessionExists as exc:
             try:
                 current = orders.store.get(draft.order_id)

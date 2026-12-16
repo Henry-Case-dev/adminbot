@@ -309,8 +309,9 @@ function options(c) {
     const c = ctx(paidSnapshot, freePreview);
     assert.strictEqual(methods.shopCheckoutSummaryLabel.call(c),
       'После запуска');
-    assert.ok(/Результат и статус/.test(
-      methods.shopCheckoutFooterNote.call(c)));
+    assert.ok(/результат и статус/i.test(
+      methods.shopCheckoutFooterNote.call(c))
+      && /Покупки/.test(methods.shopCheckoutFooterNote.call(c)));
     assert.ok(!/Stars|оплат|звёзд/i.test(
       methods.shopCheckoutFooterNote.call(c)));
     assert.strictEqual(methods.shopCheckoutPriceLabel.call(c), 'Бесплатно');
