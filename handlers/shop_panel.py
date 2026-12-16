@@ -1989,11 +1989,19 @@ async def _handle_personality(callback, service, user_id: int,
                               chat_id: int) -> None:
     """One «Личность» section: immediate and/or vote, never a third product."""
     views = await _load_views(service, user_id, chat_id)
-    enabled = {view.product.key for view in views
-               if bool(getattr(getattr(view, "effective", None),
-                               "enabled", True))}
-    immediate = ProductKey.PERSONALITY in enabled
-    vote = ProductKey.PERSONALITY_VOTE in enabled
+    by_key = {view.product.key: view for view in views}
+
+    def _way_available(key: ProductKey) -> bool:
+        view = by_key.get(key)
+        if view is None:
+            return False
+        if not bool(getattr(getattr(view, "effective", None),
+                            "enabled", True)):
+            return False
+        return bool(panel.action_possible(view))
+
+    immediate = _way_available(ProductKey.PERSONALITY)
+    vote = _way_available(ProductKey.PERSONALITY_VOTE)
     if not immediate and not vote:
         await _answer(callback, "Личность сейчас недоступна.", alert=True)
         return

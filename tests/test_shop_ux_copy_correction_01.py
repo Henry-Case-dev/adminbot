@@ -235,3 +235,155 @@ async def test_moderation_vote_unavailable_shows_one_short_reason():
                    for row in rendered.rows for b in row)
     assert [b.text for row in rendered.rows for b in row][:2] == [
         "← Назад", "Закрыть"]
+
+
+@pytest.mark.asyncio
+async def test_owner_free_avatar_preview_and_vote_terms_use_simple_free():
+    """Reviewer findings 1-2: actual owner free is one simple «Бесплатно»."""
+    from services import shop_moderation_intent as moderation
+    from services.shop_avatar import price_label
+    from services.shop_avatar_effect import AvatarPreview
+    from services.shop_catalog import AuthorizationSource
+    from services.shop_vote_lifecycle import ShopVoteLifecycle
+    from services.shop_votes import KIND_PERSONALITY
+
+    quote = SimpleNamespace(
+        list_price_xtr=15, actual_price_xtr=0,
+        authorization_source=AuthorizationSource.ADMIN_BYPASS)
+    assert price_label(quote, admin_mode=True) == "Бесплатно"
+    preview = AvatarPreview(
+        order=SimpleNamespace(order_id="avatar-order"),
+        session=SimpleNamespace(),
+        source_content=b"png",
+        source_mime="image/png",
+        source_origin="sent",
+        duration_seconds=3600,
+        price_text=price_label(quote, admin_mode=True),
+        confirm_label="Запустить",
+    )
+    caption = preview.caption()
+    assert "Стоимость: Бесплатно." in caption
+    assert "15 ★" not in caption
+    assert "Для вас бесплатно" not in caption
+
+    muted = moderation.IntentDraft(
+        capability=moderation.CAP_MUTE, target_user_id=7,
+        target_username="target", duration_seconds=600)
+    fake_free_price = moderation.build_terms_text(
+        muted, quorum=0, poll_seconds=600,
+        price_text="15 ★ · Для вас бесплатно",
+        cleanup_guaranteed=True, free=True)
+    assert fake_free_price == (
+        "Бесплатно. Одобрено, если «За» больше «Против».")
+    assert "15 ★" not in fake_free_price
+    assert "Для вас бесплатно" not in fake_free_price
+
+    owner_order = SimpleNamespace(
+        quote=quote, payment=None, order_id="owner-order")
+    assert ShopVoteLifecycle._price_text(owner_order) == "Бесплатно"
+
+    # Actual personality_vote publication uses the same simple free price
+    # and drops the technical immutable-revision template.
+    from tests.test_shop_panel import FakeBot
+    bot = FakeBot()
+    lifecycle = ShopVoteLifecycle(
+        store=None, orders=None, bot=bot, grants=None)
+    policy = SimpleNamespace(quorum=0, poll_seconds=600)
+    order = SimpleNamespace(
+        quote=SimpleNamespace(
+            list_price_xtr=15, actual_price_xtr=0,
+            authorization_source=AuthorizationSource.ADMIN_BYPASS),
+        payment=None, order_id="vote-order")
+    message_id = await lifecycle._send_control(
+        "vote-1", kind=KIND_PERSONALITY,
+        intent={"duration_seconds": 3600},
+        proposal_text="Отвечать исключительно стихами",
+        chat_id=CHAT, policy=policy, order=order,
+        target_facts=None, decision=None, free=True)
+    assert message_id is not None
+    text = bot.sent[-1]["text"]
+    assert "Предложение новой личности для этого чата." in text
+    assert "Бесплатно." in text
+    assert "15 ★" not in text
+    assert "Для вас бесплатно" not in text
+    assert "неизменяемый" not in text
+    assert "победившая ревизия" not in text
+    assert "Голосование открытое" in text
+    assert "больше" in text.lower()
+
+
+@pytest.mark.asyncio
+async def test_purchases_replacement_wins_over_terminal_effect_branch():
+    """Reviewer finding 3: a formally replaced delivered service stays replaced
+    even when the active effect list does not contain its old order id."""
+    stack = _stack(admin=True)
+    try:
+        async def _deliver(text: str):
+            result = await stack.service.start_purchase(
+                ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600,
+                target={"chat_id": CHAT, "text": text}, now=NOW)
+            order = result.order
+            running = stack.orders.start_execution(
+                order.order_id, expected_version=order.version,
+                idempotency_key=f"exec:{order.order_id}", now=NOW)
+            return stack.orders.mark_delivered(
+                running.order_id, expected_version=running.version,
+                idempotency_key=f"deliver:{order.order_id}",
+                execution_ref=f"directive:{order.order_id}", now=NOW)
+
+        current = await _deliver("Новый капитан")
+        old = await _deliver("Старый сторож")
+        text = panel.purchases_text(
+            [old], live_order_ids={current.order_id},
+            replaced_at={old.order_id: NOW}, now=NOW)
+        old_line = next(line for line in text.splitlines()
+                        if "Старый сторож" in line)
+        assert "Заменена новой услугой" in old_line
+        assert "Выполнено" not in old_line
+    finally:
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_personality_screen_hides_unavailable_vote_and_task_question_copy():
+    """Reviewer findings 4-5: short task clarification and actual venue
+    availability on the personality section."""
+    from handlers import shop_panel as panel_handler
+    from services.shop_task_plan import CONTENT_QUESTION
+    from tests.test_shop_panel import FakeVote
+
+    assert CONTENT_QUESTION == "Опиши, что именно нужно сделать."
+
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    add_effect(effects, ProductKey.PERSONALITY_VOTE)
+    stack = setup(make_stack(
+        effects=effects, values=settings_values(),
+        vote=FakeVote(False)))
+    try:
+        message = FakeMessage("/shop", bot=stack.bot, message_id=500)
+        await panel_handler.open_shop_panel(message)
+        await panel_handler.shop_panel_callback(
+            FakeCallback("sp:per", bot=stack.bot, message=message))
+        labels = flat_labels(message)
+        assert "Изменить личность" in labels
+        assert "Предложить через голосование" not in labels
+        edited = message.edited[-1][0]
+        assert "Можно изменить личность сразу." in edited
+        assert "голосование" not in edited.lower()
+        assert "sp:start:personality_vote:0" not in flat_labels(message)
+    finally:
+        stack.store.close()
+
+
+def test_indefinite_active_service_shows_its_term():
+    from services.shop_catalog import ProductScope
+    entry = panel.ServiceEntry(
+        product_key=ProductKey.TASK, user_id=BUYER,
+        initiator="Покупатель", detail="Присылай сводку по пятницам",
+        scope=ProductScope.CHAT, active_until=None, chat_id=CHAT,
+        chat_label="Тестовая", indefinite=True)
+    line = panel._active_line(entry, now=NOW, chat_id=CHAT)
+    assert "Присылай сводку по пятницам" in line
+    assert "бессрочно" in line

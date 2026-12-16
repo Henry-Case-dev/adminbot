@@ -47,6 +47,7 @@ def _stack(*, values=None, effects=None):
     if effects is None:
         effects = ShopEffectRegistry()
         add_effect(effects)
+        add_effect(effects, ProductKey.PERSONALITY_VOTE)
     stack = make_stack(effects=effects,
                        values=values if values is not None else settings_values())
     panel_handler.setup_shop_panel(stack.service)

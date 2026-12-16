@@ -177,10 +177,11 @@ class AvatarPreview:
         return self.order.order_id
 
     def caption(self) -> str:
+        term = duration_label(self.duration_seconds).rstrip(".")
         lines = [
             "👤 Сменить аватар",
             "",
-            f"Срок: {duration_label(self.duration_seconds)}.",
+            f"Срок: {term}.",
             f"Стоимость: {self.price_text}.",
             self.scope_text or scope_warning(),
             "",

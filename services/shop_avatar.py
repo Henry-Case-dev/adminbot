@@ -865,17 +865,22 @@ def scope_warning() -> str:
 def price_label(quote, *, admin_mode: bool = False) -> str:
     """Purchase-time price snapshot for the avatar preview/confirmation.
 
-    Delegates to the one canonical purchase snapshot projection: the real
-    public price stays visible with a compact «Для вас бесплатно» note and the
-    frozen quote amount is never recalculated from the current catalog.  The
-    admin mode flag remains accepted for call-site compatibility only.
+    Uses the one canonical purchase snapshot projection.  For an actual
+    free checkout — including a verified owner/admin bypass over a non-zero
+    public price — the preview shows a simple «Бесплатно» instead of the
+    ordinary public price and a duplicate privilege note (owner 2026-12-16).
+    The frozen quote amount is never recalculated from the current catalog.
     """
     del admin_mode
     if quote is None:
         return "Бесплатно"
     from services.shop_commercial_display import order_price_display
-    return order_price_display(
-        SimpleNamespace(quote=quote, payment=None)).display_label
+    display = order_price_display(
+        SimpleNamespace(quote=quote, payment=None))
+    if (display.state in ("privilege_free", "free")
+            or int(display.payable_price_xtr or 0) == 0):
+        return "Бесплатно"
+    return display.display_label
 
 
 def failure_text(free: bool) -> str:
