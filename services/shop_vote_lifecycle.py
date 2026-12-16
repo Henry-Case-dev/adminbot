@@ -1970,7 +1970,8 @@ class ShopVoteLifecycle:
 
     async def _apply_moderation(self, vote: VoteRecord,
                                 result: Mapping[str, Any], now: int, *,
-                                allow_pending_reclaim: bool = False) -> bool:
+                                allow_pending_reclaim: bool = False,
+                                until_override: int | None = None) -> bool:
         current = self._store.get(vote.vote_id)
         if current is not None and current.state == VOTE_EXECUTED:
             # Heal a delivery record that failed after the durable executed
@@ -2158,7 +2159,8 @@ class ShopVoteLifecycle:
                     execution_intent=execution_intent,
                     needs_restrict=needs_restrict, needs_delete=needs_delete,
                     resource_guard=guard,
-                    allow_consumed_pending_resume=bool(resume_pending))
+                    allow_consumed_pending_resume=bool(resume_pending),
+                    until_override=until_override)
             finally:
                 current = self._store.get(vote.vote_id)
                 await moderation.release_execution(
@@ -2254,7 +2256,8 @@ class ShopVoteLifecycle:
             intent, execution_intent: Mapping[str, Any],
             needs_restrict: bool, needs_delete: bool,
             resource_guard: str = "",
-            allow_consumed_pending_resume: bool = False) -> bool:
+            allow_consumed_pending_resume: bool = False,
+            until_override: int | None = None) -> bool:
         """Read-classify-execute under the per-resource lock.
 
         The actual Telegram state is re-read here, after every earlier network
@@ -2269,13 +2272,15 @@ class ShopVoteLifecycle:
         reverse_cap = interaction.REVERSE_ACTIONS.get(affected)
         if reverse_cap:
             affected = reverse_cap
+        allow_absent = (
+            intent.capability in moderation.ABSENCE_DEFERRABLE_CAPABILITIES)
         facts = await moderation.verify_target(
             self._bot, chat_id=int(vote.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
             needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id),
             reverse=intent.capability in interaction.REVERSE_ACTIONS,
             allow_banned=intent.capability == moderation.CAP_BAN,
-            capability=intent.capability)
+            capability=intent.capability, allow_absent=allow_absent)
         if not facts.ok:
             # Цель/права изменились после голосования: санкция не исполняется,
             # модерация возвращает оплату (§7.6/§7.4).  Use the shared
@@ -2306,9 +2311,12 @@ class ShopVoteLifecycle:
             user_id=int(intent.target_user_id or 0),
             capability=affected, fence=fence, now=int(self._now()))
         send_now = int(self._now())
+        absent_target = bool(
+            getattr(facts, "absent", False) or not bool(state.member))
         decision = moderation.classify_intent(
             state, execution_intent, chat_id=int(vote.chat_id),
-            user_id=intent.target_user_id, now=send_now)
+            user_id=intent.target_user_id, now=send_now,
+            allow_absent=bool(allow_absent and absent_target))
         if not decision.ok:
             # A repeated/absent reverse or an already-deleted message is never
             # a paid effect.  This is the second check (the intake path checks
@@ -2329,6 +2337,10 @@ class ShopVoteLifecycle:
         finite = intent.capability in interaction.FINITE_ACTIONS
         if intent.capability in interaction.REVERSE_ACTIONS or indefinite:
             until_ts = None
+        elif until_override is not None:
+            # Restoration preserves the original approved end instead of
+            # extending the term from the later restoration moment.
+            until_ts = int(until_override)
         else:
             until_ts = decision.effective_until
             if intent.capability == moderation.CAP_DELETE_NEW:
@@ -2369,6 +2381,16 @@ class ShopVoteLifecycle:
                     await self._fail_execution(
                         vote, "moderation_authority_unavailable", result)
                     return False
+            if authority is not None and (
+                    intent.capability == moderation.CAP_BAN
+                    or (allow_absent and absent_target)):
+                # A ban or an absent-target restriction owns its own durable
+                # join guard; avoid creating a duplicate non-triggered
+                # indefinite state row.
+                import dataclasses as _dc
+                gtarget = dict(authority.target)
+                gtarget["deferred_guard"] = True
+                authority = _dc.replace(authority, target=gtarget)
         exec_intent = dict(execution_intent)
         exec_intent["indefinite"] = bool(indefinite)
         if intent.capability in (moderation.CAP_MUTE, moderation.CAP_UNMUTE):
@@ -2414,13 +2436,26 @@ class ShopVoteLifecycle:
             outcome = moderation.ExecutionOutcome(
                 True, ref="periodic_pending")
         else:
+            confirm_applied = None
             outcome = await moderation.execute_capability(
                 self._bot, chat_id=int(vote.chat_id), intent=exec_intent,
                 until_ts=until_ts, authority=authority, db=self._db,
                 now=int(send_now), resource_key=res_key,
-                plan=(decision.plan if decision.plan is not None else None),
+                plan=(None if until_override is not None
+                      else (decision.plan if decision.plan is not None
+                            else None)),
                 resource_guard=resource_guard,
-                allow_consumed_pending_resume=allow_consumed_pending_resume)
+                allow_consumed_pending_resume=allow_consumed_pending_resume,
+                confirm_applied=confirm_applied)
+        if (not outcome.ok
+                and intent.capability
+                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                and outcome.reason in ("target_not_member",
+                                       "target_absent_deferred")):
+            return await self._finish_moderation_deferred(
+                vote, result, intent=intent, execution_intent=exec_intent,
+                until_ts=until_ts, send_now=send_now,
+                authority=authority, reason=outcome.reason)
         if not outcome.ok:
             if (outcome.effect_state == "retryable"
                     or outcome.retry_after is not None
@@ -2440,6 +2475,27 @@ class ShopVoteLifecycle:
                     await self._hold_unknown_moderation(vote)
                     return False
         if not outcome.ok:
+            if (intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                    and outcome.reason in ("target_not_member",
+                                           "target_absent_deferred")):
+                return await self._finish_moderation_deferred(
+                    vote, result, intent=intent,
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    send_now=send_now, authority=authority,
+                    reason=outcome.reason)
+            if (intent.capability == moderation.CAP_BAN
+                    and outcome.reason in ("effect_outcome_unknown",
+                                           "telegram_failed")):
+                # HTTP/transport outcome is not proof of a permanent ban.
+                # Keep the same approved action as an active durable guard so
+                # the real state is verified/reapplied rather than claiming
+                # applied or losing the decision to a terminal failure.
+                return await self._finish_moderation_deferred(
+                    vote, result, intent=intent,
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    send_now=send_now, authority=authority,
+                    reason=outcome.reason)
             await self._fail_execution(vote, outcome.reason, result)
             return False
         if outcome.ok and outcome.admin_rights_snapshot:
@@ -2448,6 +2504,28 @@ class ShopVoteLifecycle:
             # obligation and the main effect journal.
             exec_intent["admin_rights_snapshot"] = dict(
                 outcome.admin_rights_snapshot)
+        if (outcome.ok and (
+                intent.capability == moderation.CAP_BAN
+                or (absent_target and allow_absent
+                    and intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES))):
+            from services import moderation_deferred
+            guard_id, guard_fail = (
+                await moderation_deferred.create_deferred_directive(
+                    self._db, authority=authority,
+                    order_id=str(vote.order_id), vote_id=str(vote.vote_id),
+                    chat_id=int(vote.chat_id),
+                    owner_user_id=int(vote.buyer_user_id),
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    reason="applied_absent_guard", now=int(send_now)))
+            if not guard_id:
+                logger.warning(
+                    "[shop-vote] absent-target guard create failed | vote=%s | "
+                    "reason=%s", vote.vote_id, guard_fail or "-")
+                await self._fail_execution(
+                    vote, guard_fail or "deferred_guard_create_failed", result)
+                return False
+            exec_intent["deferred_guard_directive_id"] = guard_id
         rule_id = ""
         if intent.capability == moderation.CAP_DELETE_NEW:
             rule = ModerationRule(
@@ -2607,8 +2685,75 @@ class ShopVoteLifecycle:
                  "не удалось. Требуется проверка."))
         return True
 
+    async def _finish_moderation_deferred(
+            self, vote, result, *, intent, execution_intent, until_ts,
+            send_now, authority, reason: str) -> bool:
+        """Persist the durable deferred duty instead of cancelling an approval.
+
+        A voluntary leave does not cancel a legitimately approved moderation
+        action.  The existing directive/obligation runner owns the duty; the
+        vote/order reflect the truth as delivered-with-pending-enforcement.
+        """
+        from services import moderation_deferred
+        if authority is None:
+            order = _order_of(self._orders, vote.order_id)
+            authority = await self._moderation_authority(vote, order)
+        directive_id, failure = await moderation_deferred.create_deferred_directive(
+            self._db, authority=authority, order_id=str(vote.order_id),
+            vote_id=str(vote.vote_id), chat_id=int(vote.chat_id),
+            owner_user_id=int(vote.buyer_user_id),
+            execution_intent=execution_intent, until_ts=until_ts,
+            reason=str(reason or "target_absent"), now=int(send_now))
+        if not directive_id:
+            logger.warning(
+                "[shop-vote] deferred obligation create failed | vote=%s | "
+                "reason=%s", vote.vote_id, failure or "-")
+            await self._fail_execution(
+                vote, failure or "deferred_create_failed", result)
+            return False
+        payload = self._execution_payload(
+            result, execution_intent, until_ts, send_now,
+            effect_state="deferred",
+            effect_ref=f"deferred:{directive_id}")
+        payload["deferred_directive_id"] = str(directive_id)
+        payload["deferred_reason"] = str(reason or "target_absent")
+        final_result = self._pending_result(payload, vote)
+        if not await self._store_write(
+                "transition", vote.vote_id, expected=(VOTE_EXECUTING,),
+                state=VOTE_EXECUTED, result=final_result,
+                execution_ref=f"deferred:{directive_id}"):
+            return False
+        await self._store_write(
+            "record_event", vote.vote_id, "executed_deferred", actor="system",
+            detail=f"directive={directive_id};reason={reason or 'target_absent'}")
+        self._complete_delivery(vote, f"deferred:{directive_id}")
+        await self._cleanup_poll(vote)
+        absent_reasons = ("target_not_member", "target_absent_deferred")
+        if str(reason or "") in absent_reasons:
+            if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+                await self._announce(
+                    vote,
+                    "Действие подтверждено владельцем. Участник сейчас "
+                    "отсутствует, поэтому ограничение применится сразу после "
+                    "его возвращения.")
+            else:
+                await self._announce(
+                    vote,
+                    "Решение принято. Участник сейчас отсутствует, поэтому "
+                    "ограничение применится сразу после его возвращения.")
+        else:
+            # A successful HTTP response that did not prove the native state
+            # is not the same as an absent participant.  Say what is true:
+            # the obligation is retained and checked again.
+            await self._announce(
+                vote,
+                "Решение принято. Telegram пока не подтвердил ограничение; "
+                "бот сохранил его и повторит проверку.")
+        return True
+
     async def _finish_moderation(self, vote, result, outcome, exec_intent,
-                                  until_ts, send_now) -> bool:
+                                  until_ts, send_now, *,
+                                  schedule_renewal: bool = True) -> bool:
         execution_result = self._execution_payload(
             result, exec_intent, until_ts, send_now,
             effect_state="applied", effect_ref=str(outcome.ref or ""))
@@ -2645,8 +2790,9 @@ class ShopVoteLifecycle:
         # after the durable executed transition above; a short term never
         # creates a directive.  Stale same-resource directives were already
         # superseded by the executor, so exactly one chain remains.
-        await self._schedule_moderation_renewal(
-            vote, exec_intent, until_ts, send_now)
+        if schedule_renewal:
+            await self._schedule_moderation_renewal(
+                vote, exec_intent, until_ts, send_now)
         # Telegram UI cleanup (unpin) is committed as a durable obligation
         # before any optional LLM-formatted result text; a slow/unavailable
         # Writer or a failed edit/unpin never rolls back the applied ban.
@@ -3350,11 +3496,19 @@ class ShopVoteLifecycle:
                     "limit=%d | reconcile=%s",
                     reconcile_seconds * 1000.0, len(settled), len(cleanup),
                     int(limit), getattr(self, "_last_reconcile_metrics", {}))
+        try:
+            from services import moderation_deferred
+            deferred = await moderation_deferred.reconcile_deferred_obligations(
+                self._db, self._bot, now=int(now), limit=limit)
+        except Exception:      # noqa: BLE001 — other recovery stays intact
+            logger.warning("[shop-vote] deferred reconciliation failed",
+                           exc_info=True)
+            deferred = []
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
                 "executing": executing, "periodic_pending": periodic_pending,
                 "settled": settled, "guards": guards,
-                "cleanup": cleanup,
+                "cleanup": cleanup, "deferred": deferred,
                 "sessions_expired": expired_sessions,
                 "sessions_purged": purged,
                 "ballot_spool": flushed_ballots}
@@ -3842,7 +3996,8 @@ class ShopVoteLifecycle:
             for directive in directives:
                 if (directive.state in md.LIVE_STATES
                         and str((directive.targets or {}).get("kind") or "")
-                        == "moderation_periodic"):
+                        in ("moderation_periodic", "moderation_deferred",
+                            "moderation_indefinite")):
                     return True
         return False
 
@@ -3884,7 +4039,8 @@ class ShopVoteLifecycle:
             for directive in directives:
                 if (directive.state not in md.LIVE_STATES
                         or str((directive.targets or {}).get("kind") or "")
-                        != "moderation_periodic"):
+                        not in ("moderation_periodic", "moderation_deferred",
+                                "moderation_indefinite")):
                     continue
                 try:
                     result = await md.cancel_directive(
@@ -4313,7 +4469,7 @@ class ShopVoteLifecycle:
         result = vote.result if isinstance(vote.result, Mapping) else {}
         declared = str(result.get("effect_state") or "")
         if declared in ("applied", "scheduled", "partial", "pending",
-                        "not_applied", "failed", "unknown"):
+                        "deferred", "not_applied", "failed", "unknown"):
             # The execution owner records the real outcome with its durable
             # transition; never re-derive a stronger claim from the generic
             # vote state alone.
@@ -4886,6 +5042,9 @@ class ShopVoteLifecycle:
             tail = "Действие запланировано по расписанию."
         elif effect == "partial":
             tail = "Действие выполнено частично."
+        elif effect == "deferred":
+            tail = ("Участник сейчас отсутствует; действие применится сразу "
+                    "после его возвращения.")
         elif effect == "pending":
             tail = "Действие выполняется."
         elif effect == "failed":
@@ -5457,7 +5616,8 @@ class ShopVoteLifecycle:
             target = shop_grants.authority_target_for_order(
                 order, vote_id=vote.vote_id)
             return effect_authority.AuthorityContext(
-                obligation_id=str(getattr(grant, "obligation_id", "") or ""),
+                obligation_id=(str(getattr(grant, "obligation_id", "") or "")
+                               or f"vote:{vote.vote_id}"),
                 grant_id=grant.grant_id,
                 grant_generation=int(grant.generation),
                 scope_key=action_grants.scope_key_for(grant.chat_id),

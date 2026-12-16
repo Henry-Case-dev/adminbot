@@ -1360,6 +1360,75 @@ class OrderService:
         self._release_pricing_reservation(cancelled.order_id)
         return cancelled
 
+    def restore_for_execution(self, order_id: str, *,
+                              expected_version: int,
+                              idempotency_key: str, reason: str,
+                              now: datetime | None = None) -> Order:
+        """Reopen a cancelled/failed order for an audited restoration.
+
+        This is an explicit recovery-only transition added for a proven
+        approved obligation that was cancelled by a technical defect.  It
+        preserves the complete historical events and payment/refund facts;
+        it never invents a charge, a new order or a second vote.  A repeat
+        with the same idempotency key returns the already-restored row.
+        """
+        order = self._get(order_id)
+        replayed = self._replayed(order, key=idempotency_key,
+                                  target=OrderStatus.EXECUTING)
+        if replayed is not None:
+            return replayed
+        self._check_expected(order, expected_version)
+        if order.status not in (OrderStatus.CANCELLED, OrderStatus.FAILED):
+            raise IllegalTransition(order_id, order.status,
+                                    OrderStatus.EXECUTING)
+        if order.financial_state in (
+                FinancialState.REFUND_PENDING,
+                FinancialState.REFUND_ATTENTION,
+                FinancialState.REFUNDED):
+            raise RefundRequiredError(order_id)
+        if order.payment is not None and order.refund is not None \
+                and order.refund.status == "confirmed":
+            raise RefundRequiredError(order_id)
+        moment = self._now(now)
+        key = str(idempotency_key or "")
+        new_version = order.version + 1
+        log = dict(order.idempotency_log)
+        if key:
+            log[key] = IdempotencyRecord(
+                target_status=OrderStatus.EXECUTING,
+                result_version=new_version,
+                applied_at=moment,
+            )
+        event = OrderEvent(
+            from_status=order.status,
+            to_status=OrderStatus.EXECUTING,
+            at=moment,
+            reason=_require_str(reason, "reason"),
+            idempotency_key=key or None,
+        )
+        restored = replace(
+            order,
+            status=OrderStatus.EXECUTING,
+            version=new_version,
+            updated_at=moment,
+            idempotency_log=log,
+            history=order.history + (event,),
+            reservation_until=None,
+            failure_reason=None,
+        )
+        try:
+            return self.store.transition(
+                order.order_id, expected_version=expected_version,
+                new_order=restored)
+        except OrderVersionConflict:
+            current = self.store.get(order.order_id)
+            if current is not None and key:
+                replayed = self._replayed(
+                    current, key=key, target=OrderStatus.EXECUTING)
+                if replayed is not None:
+                    return replayed
+            raise
+
     # --- reads ----------------------------------------------------------
     def list_by_user(self, buyer_user_id: int, *,
                      product_key: ProductKey | None = None,

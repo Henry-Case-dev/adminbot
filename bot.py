@@ -1652,7 +1652,18 @@ async def on_startup():
     # 0h. /info + /edit_info (Epic 43) — БЕЗУСЛОВНО (D162), command-based
     dp.include_router(info_router)
 
-    # 1. ChatMemberUpdated handler (F1: Slava return detection)
+    # 1. Moderation join guard first: it always returns UNHANDLED so the
+    # presence/greeting handlers still run, while a returning moderated target
+    # is never swallowed by a presence handler that consumed the event.
+    try:
+        from handlers import moderation_join as _moderation_join
+        _moderation_join.setup_moderation_join(db=db, bot=bot)
+        dp.include_router(_moderation_join.moderation_join_router)
+    except Exception:
+        logger.warning("[moderation-join] router wiring failed — fail-open",
+                       exc_info=True)
+
+    # 1a. ChatMemberUpdated handler (F1: Slava return detection)
     dp.include_router(slava_presence_router)
 
     # 1b. ChatMemberUpdated handler (F7: Alan greeting video)
@@ -2339,7 +2350,8 @@ async def main():
     except Exception:      # noqa: BLE001 — aiogram resolves its own defaults
         allowed_updates = None
     if allowed_updates is not None:
-        for _update_type in ("chat_member", "my_chat_member"):
+        for _update_type in ("chat_member", "my_chat_member",
+                             "chat_join_request"):
             if _update_type not in allowed_updates:
                 allowed_updates.append(_update_type)
     polling = asyncio.create_task(dp.start_polling(

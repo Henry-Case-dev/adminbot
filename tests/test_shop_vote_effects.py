@@ -90,6 +90,10 @@ class FakeBot:
         self.restricted = []
         self.banned = []
         self.unbanned = []
+        # Actual external state after an accepted restriction/ban.  The
+        # production executor verifies getChatMember, so a fake that always
+        # reported an unrestricted member would not model Telegram.
+        self.member_state: dict[int, dict] = {}
 
     async def send_invoice(self, **kwargs):
         self.invoices.append(kwargs)
@@ -122,14 +126,41 @@ class FakeBot:
                                disable_notification=False):
         return None
 
+    _SEND_FIELDS = (
+        "can_send_messages", "can_send_audios", "can_send_documents",
+        "can_send_photos", "can_send_videos", "can_send_video_notes",
+        "can_send_voice_notes", "can_send_polls",
+        "can_send_other_messages", "can_add_web_page_previews")
+
     async def restrict_chat_member(self, **kwargs):
         self.restricted.append(kwargs)
+        raw = kwargs.get("permissions")
+        perms = {}
+        if raw is not None:
+            for name in self._SEND_FIELDS:
+                value = getattr(raw, name, None)
+                if value is not None:
+                    perms[name] = bool(value)
+        self.member_state[int(kwargs["user_id"])] = {
+            "status": ("restricted" if not perms.get(
+                "can_send_messages", True) else "member"),
+            "until": int(kwargs.get("until_date", 0) or 0),
+            "permissions": perms,
+        }
 
     async def ban_chat_member(self, **kwargs):
         self.banned.append(kwargs)
+        self.member_state[int(kwargs["user_id"])] = {
+            "status": "kicked",
+            "until": int(kwargs.get("until_date", 0) or 0),
+            "permissions": {},
+        }
 
     async def unban_chat_member(self, **kwargs):
         self.unbanned.append(kwargs)
+        self.member_state[int(kwargs["user_id"])] = {
+            "status": "member", "until": 0, "permissions": {},
+        }
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type="supergroup")
@@ -154,6 +185,24 @@ class FakeBot:
                 can_send_welcome_messages=False,
                 can_pin_messages=True,
             )
+        state = dict(self.member_state.get(uid) or {
+            "status": "member", "until": 0, "permissions": {}})
+        status = str(state["status"])
+        if status == "restricted":
+            permissions = dict(state.get("permissions") or {})
+            return SimpleNamespace(
+                status=status, is_member=True, until_date=int(
+                    state.get("until") or 0),
+                user=SimpleNamespace(id=uid, username=f"u{uid}",
+                                     first_name=f"У{uid}", last_name=""),
+                **{name: bool(permissions.get(name, True))
+                   for name in self._SEND_FIELDS})
+        if status in ("kicked", "banned"):
+            return SimpleNamespace(
+                status=status, is_member=False,
+                until_date=int(state.get("until") or 0),
+                user=SimpleNamespace(id=uid, username=f"u{uid}",
+                                     first_name=f"У{uid}", last_name=""))
         return SimpleNamespace(
             status="member", is_member=True,
             user=SimpleNamespace(id=uid, username=f"u{uid}",

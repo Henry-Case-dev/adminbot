@@ -347,6 +347,11 @@ SQLite lock contention — `services/sqlite_write_gate.py`, P0C — `services/pr
 Релиз 2.58.353 добавил `services/telegram_update_gate.py` (durable
 подтверждение poll-обновлений, prompt-констант нет) — 402 файла / 96
 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Объединённый релиз 2.58.354 добавил `handlers/moderation_join.py`,
+`services/moderation_deferred.py` и `services/moderation_restoration.py`
+(durable-исполнение модерации отсутствующей цели и восстановление,
+prompt-констант нет) — 405 файлов / 96 кандидатов / 94 закрыто
+code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

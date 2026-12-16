@@ -1390,7 +1390,8 @@ async def test_v60_personality_term_starts_after_persona_write(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_v60_target_left_before_execution_refunds(tmp_path):
+async def test_v60_target_left_before_execution_defers_without_refund(
+        tmp_path):
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member"})
@@ -1405,9 +1406,13 @@ async def test_v60_target_left_before_execution_refunds(tmp_path):
         stack.advance(11)
         await stack.lifecycle.finalize_due()
         fresh = stack.vote_store.get(vote.vote_id)
-        assert fresh.state == votes.VOTE_FAILED
-        assert fresh.failure_reason == "target:target_not_member"
-        assert stack.session.restricted == []
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert fresh.result.get("deferred_directive_id")
+        assert stack.session.members[sim.DEFAULT_TARGET] == "left"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.shop_store.outbox_entries() == []
     finally:
         await stack.close()
 

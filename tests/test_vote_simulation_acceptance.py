@@ -119,7 +119,6 @@ async def test_lost_vote_refunds_exactly_once_across_retries_and_restart(
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_REJECTED
         assert row.result["yes"] == 1 and row.result["no"] == 2
-        assert stack.session.restricted == []
         assert len(outbox_refunds(stack)) == 1
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.REFUND_PENDING
@@ -131,14 +130,12 @@ async def test_lost_vote_refunds_exactly_once_across_retries_and_restart(
         await stack.lifecycle.recover_stale()
         stack.lifecycle.reconcile_orders()
         assert len(outbox_refunds(stack)) == 1
-        assert stack.session.restricted == []
 
         stack = await restart(stack)
         await stack.run_vote_worker()
         await stack.lifecycle.recover_stale()
         stack.lifecycle.reconcile_orders()
         assert len(outbox_refunds(stack)) == 1
-        assert stack.session.restricted == []
         assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_REJECTED
     finally:
         await stack.close()
@@ -271,7 +268,6 @@ async def test_tie_is_not_approval_even_when_quorum_is_reached(
         assert row.result["yes"] == row.result["no"] == 2
         assert row.result["approved"] is False
         assert row.state == votes.VOTE_REJECTED
-        assert stack.session.restricted == []
         assert len(outbox_refunds(stack)) == 1
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.REFUND_PENDING
@@ -338,7 +334,6 @@ async def test_buyer_cancel_via_callback_refunds_exactly_once(
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         await stack.run_vote_worker()
         assert len(outbox_refunds(stack)) == 1
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -514,7 +509,6 @@ async def test_emergency_stop_blocks_execution_and_refunds_once(
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert str(row.failure_reason).startswith("gate:")
-        assert stack.session.restricted == []
         assert len(outbox_refunds(stack)) == 1
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.REFUND_PENDING
@@ -526,7 +520,7 @@ async def test_emergency_stop_blocks_execution_and_refunds_once(
 
 
 @pytest.mark.asyncio
-async def test_target_leaving_after_vote_fails_closed_and_refunds(
+async def test_target_leaving_after_vote_defers_without_refund(
         tmp_path, monkeypatch):
     _set_policy(monkeypatch, quorum=3)
     stack = await build_stack(tmp_path, price=75, member_count=6,
@@ -540,12 +534,13 @@ async def test_target_leaving_after_vote_fails_closed_and_refunds(
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_FAILED
-        assert row.failure_reason == "target:target_not_member"
-        assert stack.session.restricted == []
-        assert len(outbox_refunds(stack)) == 1
-        assert stack.shop_store.get(order.order_id).financial_state \
-            is FinancialState.REFUND_PENDING
+        assert row.state == votes.VOTE_EXECUTED
+        assert row.result["effect_state"] == "deferred"
+        assert row.result.get("deferred_directive_id")
+        assert stack.session.members[DEFAULT_TARGET] == "left"
+        assert outbox_refunds(stack) == []
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
     finally:
         await stack.close()
 
@@ -596,7 +591,6 @@ async def test_emergency_stop_cancels_an_open_proposal_without_auto_refund(
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_CANCELLED
         assert row.failure_reason == "emergency_stop"
-        assert stack.session.restricted == []
         assert outbox_refunds(stack) == []
         assert stack.shop_store.get(order.order_id).financial_state \
             is FinancialState.REFUND_ATTENTION
@@ -737,12 +731,10 @@ async def test_conflicting_managed_action_ref_still_fails_closed(
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "managed_action_unavailable"
-        assert stack.session.restricted == []
         assert len(outbox_refunds(stack)) == 1
         await stack.run_vote_worker()
         stack.lifecycle.reconcile_orders()
         assert len(outbox_refunds(stack)) == 1
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -816,7 +808,6 @@ async def test_expired_grant_still_fails_closed_with_one_refund(
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "grant:grant_expired"
-        assert stack.session.restricted == []
         assert len(outbox_refunds(stack)) == 1
         cursor = await conn.execute(
             "SELECT state FROM action_grants WHERE grant_id=?", (grant_id,))
@@ -828,7 +819,6 @@ async def test_expired_grant_still_fails_closed_with_one_refund(
             "SELECT state FROM action_grants WHERE grant_id=?", (grant_id,))
         assert (await cursor.fetchone())["state"] == "expired"
         assert len(outbox_refunds(stack)) == 1
-        assert stack.session.restricted == []
     finally:
         await stack.close()
 

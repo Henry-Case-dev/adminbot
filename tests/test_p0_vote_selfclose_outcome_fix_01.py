@@ -358,13 +358,16 @@ async def test_target_left_execution_failure_consistent_and_truthful(
         grant_id = await sim.grant_id_for_order(stack, order.order_id)
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
         await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
-        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        # A permanent refusal (bot lost restrict rights) still fails closed
+        # and settles grant/order/public result truthfully.  A left target is
+        # now covered by the durable deferred-moderation contract instead.
+        stack.session.bot_can_restrict = False
         stack.advance(int(vote.closes_at) - int(stack.clock["now"]) + 1)
         await stack.run_vote_worker()
 
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
-        assert fresh.failure_reason == "target:target_not_member"
+        assert fresh.failure_reason == "target:bot_cannot_restrict"
         assert fresh.result.get("approved") is True
         assert stack.session.restricted == []
         assert stack.session.banned == []

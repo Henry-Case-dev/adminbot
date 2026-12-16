@@ -71,6 +71,8 @@ class FakeVoteBot:
         self.restricted = []
         self.banned = []
         self.unbanned = []
+        self.member_permissions: dict[int, dict[str, bool]] = {}
+        self.member_until: dict[int, int] = {}
 
     async def send_poll(self, **kwargs):
         poll_id = f"poll{len(self.polls) + 1}"
@@ -118,19 +120,44 @@ class FakeVoteBot:
                 can_restrict_members=self.can_restrict,
                 can_delete_messages=self.can_delete)
         status = self.members.get(uid, "member")
+        permissions = dict(self.member_permissions.get(uid) or {})
         return SimpleNamespace(
             status=status, is_member=status in ("member", "restricted"),
+            until_date=int(self.member_until.get(uid, 0) or 0),
             user=SimpleNamespace(id=uid, username=f"u{uid}",
-                                 first_name=f"У{uid}", last_name=""))
+                                 first_name=f"У{uid}", last_name=""),
+            **permissions)
 
     async def restrict_chat_member(self, **kwargs):
         self.restricted.append(kwargs)
+        uid = int(kwargs["user_id"])
+        raw = kwargs.get("permissions")
+        permissions = {}
+        for name in (
+                "can_send_messages", "can_send_audios", "can_send_documents",
+                "can_send_photos", "can_send_videos", "can_send_video_notes",
+                "can_send_voice_notes", "can_send_polls",
+                "can_send_other_messages", "can_add_web_page_previews"):
+            value = getattr(raw, name, None) if raw is not None else None
+            if value is not None:
+                permissions[name] = bool(value)
+        self.member_permissions[uid] = permissions
+        self.member_until[uid] = int(kwargs.get("until_date", 0) or 0)
+        if self.members.get(uid) in ("member", "restricted"):
+            self.members[uid] = "restricted"
 
     async def ban_chat_member(self, **kwargs):
         self.banned.append(kwargs)
+        uid = int(kwargs["user_id"])
+        if self.members.get(uid) in ("member", "restricted"):
+            self.members[uid] = "kicked"
+            self.member_until[uid] = int(kwargs.get("until_date", 0) or 0)
 
     async def unban_chat_member(self, **kwargs):
         self.unbanned.append(kwargs)
+        uid = int(kwargs["user_id"])
+        if self.members.get(uid) in ("kicked", "banned"):
+            self.members[uid] = "left"
 
 
 class FakeGrants:

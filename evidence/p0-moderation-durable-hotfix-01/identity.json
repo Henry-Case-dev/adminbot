@@ -1,0 +1,25 @@
+{
+  "task": "P0-MODERATION-DURABLE-HOTFIX-01",
+  "branch": "release/2.58.353-p0-moderation-hotfix",
+  "base": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "base_version": "2.58.352",
+  "candidate_version": "2.58.353",
+  "combined_selfclose_source": "2da21ea8e4c5c1171c3223e174e96340d8fbce1a",
+  "combined_selfclose_evidence": "3c98a698ec87cb8d6e20e5c07968435db1f4c7aa",
+  "candidate_commit": "e1292825d875ea71961d13143db54bd200c17f77",
+  "global_schema_user_version": 64,
+  "shop_schema": 56,
+  "prompt_seals": {
+    "moderation_intent": "intent-10",
+    "moderation_edit": "edit-06",
+    "factory_set_sha256_12": "487057e586e7"
+  },
+  "checks": [
+    "compileall PASS",
+    "targeted pytest PASS",
+    "no production IDs in product code/prompts/migrations",
+    "no production/deploy/workflow mutation performed"
+  ],
+  "product_head": "e1292825d875ea71961d13143db54bd200c17f77",
+  "review_fix": "strict read-only CLI dry-run (URI mode=ro&immutable=1, no store constructors writes); kick requires actual absence; true consumed grant rejected pre-mutation; task-local deferred confirmation context; bounded finite deferred end and renewal; original finite restoration end preserved; registry meta 2.58.353"
+}

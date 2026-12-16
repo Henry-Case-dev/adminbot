@@ -1,0 +1,1 @@
+compileall: PASS (python3.12 -m compileall -q bot.py services handlers scripts tests/test_p0_moderation_durable_hotfix_01.py tests/test_p0_vote_selfclose_outcome_fix_01.py; exit 0)

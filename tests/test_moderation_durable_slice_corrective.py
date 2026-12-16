@@ -403,9 +403,25 @@ async def test_executor_never_sends_a_telegram_term_above_the_window():
     class _Bot:
         def __init__(self):
             self.until_date = None
+            self.permissions = {}
 
         async def restrict_chat_member(self, **kwargs):
             self.until_date = int(kwargs["until_date"])
+            raw = kwargs.get("permissions")
+            self.permissions = {
+                name: getattr(raw, name)
+                for name in ("can_send_messages", "can_send_audios",
+                             "can_send_documents", "can_send_photos",
+                             "can_send_videos", "can_send_video_notes",
+                             "can_send_voice_notes", "can_send_polls",
+                             "can_send_other_messages",
+                             "can_add_web_page_previews")
+                if getattr(raw, name, None) is not None}
+
+        async def get_chat_member(self, chat_id, user_id):
+            return SimpleNamespace(
+                status="restricted", is_member=True,
+                until_date=self.until_date, **self.permissions)
 
     now = int(time.time())
     bot = _Bot()

@@ -514,22 +514,36 @@ class _MeasuredLock:
 class SQLiteShopStore(OrderStore, PaymentLedger):
     """Durable store+ledger на одном SQLite-соединении (WAL)."""
 
-    def __init__(self, db_path: str, *, timeout: float = 5.0):
+    def __init__(self, db_path: str, *, timeout: float = 5.0,
+                 read_only: bool = False):
         self._path = str(db_path)
         self._lock = _MeasuredLock()
         self._tx_depth = 0
         self._sql_statements = 0
         self._profile_sql = False
         self._recent_sql: list[str] = []
-        self._conn = sqlite3.connect(self._path, timeout=timeout,
-                                     check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute("PRAGMA busy_timeout=5000")
-        with _write_gate.sync_write_guard(self._path):
-            ensure_schema(self._conn)
-            self._conn.commit()
+        if read_only:
+            # A dry run/inspection must not create tables, indexes, WAL or
+            # sidecars.  URI mode=ro plus query_only makes every write fail at
+            # the SQLite boundary instead of relying on caller discipline.
+            import pathlib
+            uri = (pathlib.Path(self._path).resolve().as_uri()
+                   + "?mode=ro&immutable=1")
+            self._conn = sqlite3.connect(uri, uri=True, timeout=timeout,
+                                         check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA query_only=ON")
+            self._conn.execute("PRAGMA busy_timeout=5000")
+        else:
+            self._conn = sqlite3.connect(self._path, timeout=timeout,
+                                         check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
+            with _write_gate.sync_write_guard(self._path):
+                ensure_schema(self._conn)
+                self._conn.commit()
 
         self._conn.set_trace_callback(self._trace_sql)
 
