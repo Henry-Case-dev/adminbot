@@ -181,6 +181,7 @@ from services import persistent_throttling as _limits
 from services.smartmodule_concurrency import get_smartmodule_concurrency_pool
 from services.smartmodule_phrases import (
     CHAT_COOLDOWN_PHRASES,
+    CHAT_ERROR_PHRASES,
     CHAT_LLM_DOWN_PHRASES,
     CHAT_LOCK_BUSY_PHRASES,
 )
@@ -6377,22 +6378,20 @@ class DirectChatService:
                                       kind: str,
                                       correlation_id: str | None = None
                                       ) -> int | None:
-        """Доставить нейтральную фразу недоступности и записать её identity.
+        """Доставить авторскую аварийную реплику и записать её identity.
 
-        P0D-REPLY-DUPLICATION-QUALITY-01: раньше error-ветка звала best-effort
-        `_reply` с агрессивным пулом CHAT_ERROR_PHRASES и теряла фактический
-        `tg_message_id`: трасса хода honest-скипала доставку, хотя сообщение
-        уходило в чат, и сопоставить две одинаковые реплики с реальными
-        сообщениями/причиной было нельзя. Теперь:
-        * провайдерская/внутренняя недоступность отдаёт нейтральный in-character
-          пул CHAT_LLM_DOWN_PHRASES (не агрессивную универсальную реплику и не
-          технический текст ошибки — owner 2026-12-16 §5.2/§6);
+        P0D-REPLY-DUPLICATION-QUALITY-01 (уточнено owner 2026-12-16): error-ветка
+        сохраняет прежний выбор `random.choice(CHAT_ERROR_PHRASES)` дословно,
+        включая характер и тональность авторского пула. Нейтрализация на
+        CHAT_LLM_DOWN_PHRASES была самовольной и отменена; запретов на повторение
+        фраз, фильтров и ротации нет. Полезные технические исправления P0D
+        сохранены:
         * результат отправки и реальный message_id фиксируются отдельным
           событием `direct_fallback_delivery` (без raw-текста: digest/длина/
           id) — успешная генерация/доставка Writer этим НЕ подменяется;
         * целевой reply остаётся текущим сообщением автора (не чужим/stale).
         """
-        phrase = random.choice(CHAT_LLM_DOWN_PHRASES)
+        phrase = random.choice(CHAT_ERROR_PHRASES)
         sent = None
         try:
             sent = await _send_once(bot, chat_id, phrase,
@@ -9799,7 +9798,8 @@ class DirectChatService:
             # единственное сообщение хода — она. Аварийная фраза НЕ уходит
             # (ошибка остаётся в логе); ход при этом отвечен — иначе F6 создал
             # бы follow_up на отвеченный запрос. P0D: уже доставленный текст
-            # (сбой после send) тоже не провоцирует второй аварийный ответ.
+            # (сбой после send) тоже не провоцирует второй аварийный ответ;
+            # сама реплика — авторский CHAT_ERROR_PHRASES (owner 2026-12-16).
             if not (_text_delivered
                     or self._image_delivered_this_turn(_image_delivery,
                                                        tool_ctx)):

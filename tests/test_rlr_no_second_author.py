@@ -37,7 +37,7 @@ import pytest
 from config.settings import Settings
 from services.direct_chat_service import DirectChatService
 from services.llm_client import LLMError
-from services.smartmodule_phrases import CHAT_LLM_DOWN_PHRASES
+from services.smartmodule_phrases import CHAT_ERROR_PHRASES
 from services.tool_loop import ToolLoopResult
 from tests.test_asap7_direct_l1 import _FakeLLM, _FakeRouter, _drive, _plan_json
 from tests.test_direct_chat import _bot, _make_service, _message, _user
@@ -173,7 +173,7 @@ class TestNoLegacyFallbackFromL2:
         # Второго автора нет: legacy-стадий в шагах LLM не было.
         assert "stage1" not in llm.steps() and "stage2" not in llm.steps()
         # Честное сообщение недоступности пользователю ушло.
-        assert any(any(p in t for p in CHAT_LLM_DOWN_PHRASES)
+        assert any(any(p in t for p in CHAT_ERROR_PHRASES)
                    for t in sent_texts), sent_texts
 
 

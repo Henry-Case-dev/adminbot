@@ -1,0 +1,53 @@
+{
+  "task": "P0D-PERSONALITY-RESTORE-01",
+  "branch": "fix/2.58.352-p0d-personality-restore",
+  "base_sha": "07235661b729fe23d00f59b62b5f6c1907ed57d8",
+  "product_candidate_sha": "18b39bb3bc867a93bc54ddee2a8629c8d4535547",
+  "agents_commit_sha": "2ba2cfbbd5f37cdfde35d9fdd6da391b02812b64",
+  "master_agents_equivalent_sha": "953c0689be0bbeba52eaad9e06e9626015559462",
+  "owner_directive_sha": "3e7041f3371036e70a1f7460501c01c0cd17900e",
+  "pre_p0d_production_sha": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "p0d_product_candidate_sha": "1e22471bcded10ef789fd0f56f1729c352c66732",
+  "app_version": "2.58.352",
+  "schema": {
+    "global_user_version_max": 65,
+    "shop_schema_version": 56,
+    "unchanged": true
+  },
+  "prompts": {
+    "prompt_files_changed": false,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "factory_fingerprint": "1ade908a92cc",
+    "seal_integrity": {},
+    "audit_files": 401,
+    "audit_candidates": 96,
+    "audit_closed_code_source": 94,
+    "audit_allowlist": 2,
+    "audit_outside_registry": 0
+  },
+  "unchanged_personality_file_sha256": {
+    "services/smartmodule_phrases.py": "3ad407dd0288646ecf49be00b8f430bf6204a013deb823dca0dff75d87097119",
+    "services/bot_persona.py": "193a895b0fce81e2b4e56414fa97e9d7afc4acf996b07d094cea6b3e3e932983",
+    "services/mca_expression.py": "8322fa7a97893d0a802414ef106fa1c9bf396125db47ff57c6139426cc83b3f5",
+    "services/style_policy.py": "505b06c79d4bd05015caeb606eb622261ab7ca9de194ca80a29a3e72d0093e98"
+  },
+  "product_file_sha256": {
+    "services/direct_chat_service.py": "3ebb878a20b6373664d341e03598976d1755097c2d7a03c7c7979bd3b13768a1",
+    "tests/test_direct_chat.py": "be3ae2147b6dcf9caeac5c082b6e65138cba1e7cdc27a6873de5a12598ded57b",
+    "tests/test_p0d_reply_duplication_quality.py": "d7cca13138b3b0a3d1fdc9bae254d7a0ffae613c70cdf9d262942f6e4e0dd8a0",
+    "tests/test_rlr_no_second_author.py": "7dbfb7a3ae24c33574f82e22e55ad22f321488e4ca1c5f665a20b55ebd2083cb",
+    "CHANGELOG.md": "daf7860360ce6bb0d3ff9562b7a9a7523c90b844b5089c74bb00304a4b24b31d",
+    "AGENTS.md": "d2f57d5e9800407a429a804bffc979bae6257c005b929c2e5fb5500f1a3eea6b"
+  },
+  "changed_paths_vs_base": [
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "services/direct_chat_service.py",
+    "tests/test_direct_chat.py",
+    "tests/test_p0d_reply_duplication_quality.py",
+    "tests/test_rlr_no_second_author.py"
+  ],
+  "no_deploy": true,
+  "workflow_untouched": true,
+  "production_untouched": true
+}

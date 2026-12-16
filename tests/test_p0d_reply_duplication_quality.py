@@ -3,8 +3,12 @@
 Production read-only correlation of the two identical bot replies in the
 screenshot found two distinct direct-chat turns (19:47:24 and 19:48:07 UTC;
 source messages 1283988/1283995 by two different participants) whose L1/L2
-calls failed on NanoGPT 402 + APINet 403.  The canonical error-fallback pool
-``CHAT_ERROR_PHRASES`` independently selected the same aggressive phrase twice.
+calls failed on NanoGPT 402 + APINet 403.  The canonical authorial
+error-fallback pool ``CHAT_ERROR_PHRASES`` independently selected the same
+phrase twice; per owner correction 2026-12-16 that coincidence is not itself a
+defect and the owner-authored pool/tonality/random choice is restored.  The P0D
+technical fixes (atomic update claim, delivery identity, reply binding,
+post-delivery suppression, diagnostics) remain.
 
 This suite drives the real direct-chat path on the existing populated virtual
 Telegram stand (aiogram Dispatcher, DirectChatService, L1 Planner, Writer,
@@ -388,8 +392,8 @@ async def test_outage_fallback_is_honest_and_recovery_is_fresh(
     replies = stack.session.messages[before:]
     assert len(replies) == 1
     assert replies[0]["reply_to_message_id"] == 5101
-    assert replies[0]["text"] in CHAT_LLM_DOWN_PHRASES
-    assert replies[0]["text"] not in CHAT_ERROR_PHRASES
+    assert replies[0]["text"] in CHAT_ERROR_PHRASES
+    assert replies[0]["text"] not in CHAT_LLM_DOWN_PHRASES
     fallback_id = replies[0]["message_id"]
 
     before = len(stack.session.messages)
@@ -398,8 +402,8 @@ async def test_outage_fallback_is_honest_and_recovery_is_fresh(
     replies = stack.session.messages[before:]
     assert len(replies) == 1
     assert replies[0]["reply_to_message_id"] == 5102
-    assert replies[0]["text"] in CHAT_LLM_DOWN_PHRASES
-    assert replies[0]["text"] not in CHAT_ERROR_PHRASES
+    assert replies[0]["text"] in CHAT_ERROR_PHRASES
+    assert replies[0]["text"] not in CHAT_LLM_DOWN_PHRASES
     second_fallback_id = replies[0]["message_id"]
 
     # No Writer completion / successful generated delivery is faked.
@@ -444,6 +448,7 @@ async def test_outage_fallback_is_honest_and_recovery_is_fresh(
     assert replies[0]["reply_to_message_id"] in (None, 5103)
     assert "TOPIC_UP" in replies[0]["text"]
     assert replies[0]["text"] not in CHAT_LLM_DOWN_PHRASES
+    assert replies[0]["text"] not in CHAT_ERROR_PHRASES
     recovered_id = replies[0]["message_id"]
     assert len(model.writer_calls) >= 1
     ledger = await _ledger_rows(semantic)
