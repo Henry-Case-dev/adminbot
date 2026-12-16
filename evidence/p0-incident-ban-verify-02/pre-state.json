@@ -1,0 +1,97 @@
+{
+  "evidence_file": "pre-state.json",
+  "captured_at_utc": "2026-12-16T07:03:43.071745Z",
+  "http_method": "GET",
+  "method": "getChatMember",
+  "derived_from": "ban-reapply-result.json (actual call recorded before corrective POST)",
+  "chat": {
+    "http_status": 200,
+    "ok": true,
+    "id": -1002661910336,
+    "title": "PERMsoc: шныри ебаные",
+    "type": "supergroup",
+    "permissions": {
+      "can_send_messages": true,
+      "can_send_media_messages": true,
+      "can_send_audios": true,
+      "can_send_documents": true,
+      "can_send_photos": true,
+      "can_send_videos": true,
+      "can_send_video_notes": true,
+      "can_send_voice_notes": true,
+      "can_send_polls": true,
+      "can_send_other_messages": true,
+      "can_add_web_page_previews": true,
+      "can_react_to_messages": true,
+      "can_edit_tag": true,
+      "can_change_info": false,
+      "can_invite_users": true,
+      "can_pin_messages": false,
+      "can_manage_topics": false
+    }
+  },
+  "bot": {
+    "http_status": 200,
+    "ok": true,
+    "id": 8802473181,
+    "is_bot": true,
+    "username": "PERMsoc_bot"
+  },
+  "bot_admin_rights": {
+    "status": "administrator",
+    "can_restrict_members": true,
+    "can_delete_messages": true,
+    "user_id": 8802473181,
+    "username": "PERMsoc_bot"
+  },
+  "identity_and_authority_checks": {
+    "identity_ok": true,
+    "bot_id_matches": true,
+    "chat_matches": true,
+    "target_user_matches": true,
+    "target_username_matches_case_insensitive": true,
+    "bot_admin_can_restrict_members": true
+  },
+  "target_member": {
+    "available": true,
+    "telegram_class": "ChatMemberMember",
+    "status_raw": "member",
+    "until_date": null,
+    "is_member_raw": null,
+    "is_member_key_present": false,
+    "user_id": 479167456,
+    "username": "ghostsofm3",
+    "is_bot": false,
+    "permanent_indefinite_banned": false,
+    "temporary_restriction": false,
+    "raw_result": {
+      "user": {
+        "id": 479167456,
+        "is_bot": false,
+        "first_name": "🌄🏞🌌",
+        "username": "ghostsofm3"
+      },
+      "status": "member"
+    }
+  },
+  "pre_ban_state_confirmed_not_permanent": true,
+  "note": "Initial production GET-only check at 06:57:26Z also returned status=member, no until_date, user_id=479167456, username=ghostsofm3; afterwards production DB membership row (before corrective step) showed status=member updated_at=1797403668 (2026-12-16T06:47:48Z) generation=57, source=bot_api_event.",
+  "corrective_action": {
+    "performed": true,
+    "method": "banChatMember",
+    "telegram_api_http_method": "POST",
+    "called_at_utc": "2026-12-16T07:03:43.346180Z",
+    "http_status": 200,
+    "ok": true,
+    "result_raw": true,
+    "parameters_supplied": {
+      "chat_id": -1002661910336,
+      "user_id": 479167456,
+      "revoke_messages": false,
+      "until_date_parameter_supplied": false,
+      "until_date_semantics": "Bot API: omitted until_date = permanent/forever ban"
+    },
+    "description": null,
+    "error_code": null
+  }
+}

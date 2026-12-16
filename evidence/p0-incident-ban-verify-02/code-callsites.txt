@@ -1,0 +1,22 @@
+2567:    if capability == CAP_KICK:
+2569:    if capability == CAP_BAN:
+2597:    if capability == CAP_UNBAN:
+2613:    if capability == CAP_KICK:
+2615:    if capability == CAP_BAN:
+2627:    if capability == CAP_UNBAN:
+2649:    if intent.capability == CAP_KICK:
+2651:    if intent.capability == CAP_BAN:
+2668:    if intent.capability == CAP_UNBAN:
+2687:    if intent.capability == CAP_KICK:
+2690:    if intent.capability == CAP_BAN:
+4909:        elif capability == CAP_UNBAN:
+5040:    if capability == CAP_BAN:
+5765:        elif indefinite and capability == CAP_BAN:
+5769:            await bot.ban_chat_member(chat_id=int(chat_id),
+5855:        elif capability == CAP_KICK:
+5860:            await bot.ban_chat_member(chat_id=int(chat_id),
+5863:            await bot.unban_chat_member(chat_id=int(chat_id),
+5867:        elif capability == CAP_BAN:
+5870:            await bot.ban_chat_member(
+5875:        elif capability == CAP_UNBAN:
+5880:            await bot.unban_chat_member(chat_id=int(chat_id),

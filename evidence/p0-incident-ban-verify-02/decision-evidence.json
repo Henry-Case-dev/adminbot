@@ -1,0 +1,10 @@
+{
+  "captured_at_utc": "2026-12-16T07:03:43.071745Z",
+  "read_only": null,
+  "source": "read-only sqlite mode=ro + PRAGMA query_only=ON; captured after corrective ban step, no DB writes performed",
+  "original_decision": null,
+  "order": null,
+  "claim": null,
+  "obligation_effects_matching": null,
+  "db_readonly_metadata": null
+}

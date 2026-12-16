@@ -1,0 +1,30 @@
+{
+  "checked_at_utc": "2026-12-16T07:06:33.085707Z",
+  "method": "getChatMember",
+  "http_method": "GET",
+  "http_status": 200,
+  "ok": true,
+  "response_raw": {
+    "ok": true,
+    "result": {
+      "user": {
+        "id": 479167456,
+        "is_bot": false,
+        "first_name": "🌄🏞🌌",
+        "username": "ghostsofm3"
+      },
+      "status": "kicked",
+      "until_date": 0
+    }
+  },
+  "derived": {
+    "telegram_class": "ChatMemberBanned",
+    "status_raw": "kicked",
+    "until_date": 0,
+    "is_member_key_present": false,
+    "is_member_raw": null,
+    "user_id": 479167456,
+    "username": "ghostsofm3",
+    "permanent_indefinite_banned": true
+  }
+}

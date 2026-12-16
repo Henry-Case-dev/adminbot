@@ -1,0 +1,116 @@
+{
+  "post_state_immediate": {
+    "available": true,
+    "telegram_class": "ChatMemberBanned",
+    "status_raw": "kicked",
+    "until_date": 0,
+    "is_member_raw": null,
+    "is_member_key_present": false,
+    "user_id": 479167456,
+    "username": "ghostsofm3",
+    "is_bot": false,
+    "permanent_indefinite_banned": true,
+    "temporary_restriction": false,
+    "raw_result": {
+      "user": {
+        "id": 479167456,
+        "is_bot": false,
+        "first_name": "🌄🏞🌌",
+        "username": "ghostsofm3"
+      },
+      "status": "kicked",
+      "until_date": 0
+    }
+  },
+  "post_state_immediate_captured_utc": "2026-12-16T07:03:44.641103Z",
+  "post_state_recheck": {
+    "available": true,
+    "telegram_class": "ChatMemberBanned",
+    "status_raw": "kicked",
+    "until_date": 0,
+    "is_member_raw": null,
+    "is_member_key_present": false,
+    "user_id": 479167456,
+    "username": "ghostsofm3",
+    "is_bot": false,
+    "permanent_indefinite_banned": true,
+    "temporary_restriction": false,
+    "raw_result": {
+      "user": {
+        "id": 479167456,
+        "is_bot": false,
+        "first_name": "🌄🏞🌌",
+        "username": "ghostsofm3"
+      },
+      "status": "kicked",
+      "until_date": 0
+    }
+  },
+  "post_state_recheck_captured_utc": "2026-12-16T07:03:49.920746Z",
+  "independent_final_get": {
+    "checked_at_utc": "2026-12-16T07:06:33.085707Z",
+    "method": "getChatMember",
+    "http_method": "GET",
+    "http_status": 200,
+    "ok": true,
+    "response_raw": {
+      "ok": true,
+      "result": {
+        "user": {
+          "id": 479167456,
+          "is_bot": false,
+          "first_name": "🌄🏞🌌",
+          "username": "ghostsofm3"
+        },
+        "status": "kicked",
+        "until_date": 0
+      }
+    },
+    "derived": {
+      "telegram_class": "ChatMemberBanned",
+      "status_raw": "kicked",
+      "until_date": 0,
+      "is_member_key_present": false,
+      "is_member_raw": null,
+      "user_id": 479167456,
+      "username": "ghostsofm3",
+      "permanent_indefinite_banned": true
+    }
+  },
+  "latest_owner_order_get": {
+    "checked_at_utc": "2026-12-16T07:06:52.623629Z",
+    "derived": {
+      "telegram_class": "ChatMemberBanned",
+      "status_raw": "kicked",
+      "until_date_raw": 0,
+      "is_member_key_present": false,
+      "is_member_raw": null,
+      "username": "ghostsofm3",
+      "permanent_indefinite_banned": true
+    },
+    "bot_admin_rights": {
+      "found": true,
+      "user_id": 8802473181,
+      "username": "PERMsoc_bot",
+      "status": "administrator",
+      "can_restrict_members": true
+    },
+    "action": {
+      "performed": false,
+      "reason": "already_permanent_ChatMemberBanned_kicked_until_date_0"
+    },
+    "response_raw": {
+      "ok": true,
+      "result": {
+        "user": {
+          "id": 479167456,
+          "is_bot": false,
+          "first_name": "🌄🏞🌌",
+          "username": "ghostsofm3"
+        },
+        "status": "kicked",
+        "until_date": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "captured_at_utc": "2026-12-16T07:05:40Z",
+  "window_utc": {
+    "from_approx": "2026-12-16T06:35:00Z",
+    "to_approx": "2026-12-16T07:05:00Z"
+  },
+  "readonly": true,
+  "shop_vote_events_in_window": [],
+  "shop_order_events_in_window": [],
+  "obligation_effects_created_or_updated_in_window": [],
+  "service_claims_updated_in_window": [],
+  "shop_orders_created_or_updated_since_0635": [],
+  "shop_votes_created_or_updated_in_window": [],
+  "target_membership_now": [
+    {
+      "chat_id": -1002661910336,
+      "user_id": 479167456,
+      "status": "kicked",
+      "is_member": 0,
+      "rights_json": "",
+      "source": "bot_api_event",
+      "confidence": 0.95,
+      "authority": 100,
+      "updated_at": 1797404623,
+      "generation": 58
+    }
+  ],
+  "target_identity_now": [
+    {
+      "user_id": 479167456,
+      "username": "ghostsofm3",
+      "first_name": "🌄🏞🌌",
+      "source": "bot_api_event",
+      "updated_at": 1797404623
+    }
+  ],
+  "note": "Membership row now reflects post-corrective ban; earlier read at 06:57Z showed status=member updated_at=1797403668 (06:47:48Z), generation=57, and reload at 07:03Z after join had status=member."
+}

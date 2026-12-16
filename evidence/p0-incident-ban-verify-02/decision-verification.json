@@ -1,0 +1,270 @@
+{
+  "captured_at_utc": "2026-12-16T07:07:02Z",
+  "readonly": {
+    "uri": "mode=ro",
+    "query_only": true
+  },
+  "vote": {
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "state": "failed",
+    "kind": "moderation",
+    "chat_id": -1002661910336,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "failure_reason": "target:target_not_member",
+    "intent": {
+      "capability": "ban",
+      "indefinite": true,
+      "single_rule": true,
+      "target_user_id": 479167456,
+      "target_username": "ghostsofm3",
+      "approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "decision_mode": "poll"
+    },
+    "policy": {
+      "schema_version": 60,
+      "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "quorum": 0,
+      "required_quorum": 0,
+      "approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "decision_mode": "poll",
+      "effect": {
+        "cadence": 1,
+        "capability": "ban",
+        "completion_condition": "permanent",
+        "duration_seconds": null,
+        "indefinite": true,
+        "starts_at": "on_apply",
+        "target_scope": "member"
+      }
+    },
+    "result": {
+      "approved": true,
+      "yes": 11,
+      "no": 10,
+      "eligible": 21,
+      "valid": 21,
+      "recorded": 22,
+      "closed_source": "self_closed",
+      "tally_source": "durable_period_ballots"
+    }
+  },
+  "order": {
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "status": "cancelled",
+    "financial_state": "admin_bypass",
+    "payment_json": null,
+    "payment_charge_id": null,
+    "refund_json": null,
+    "failure_reason": "moderation_target_unavailable",
+    "updated_at": "2026-12-16T06:07:21.480151+00:00"
+  },
+  "vote_events": [
+    {
+      "event_id": 289,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797358037,
+      "actor": "system",
+      "action": "poll_pinned",
+      "detail": "message=1283731",
+      "at_utc": "2026-12-15T18:07:17Z"
+    },
+    {
+      "event_id": 290,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797358037,
+      "actor": "system",
+      "action": "published",
+      "detail": "poll=5262750125029070022 message=1283731",
+      "at_utc": "2026-12-15T18:07:17Z"
+    },
+    {
+      "event_id": 291,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401238,
+      "actor": "system",
+      "action": "finalizing",
+      "detail": "",
+      "at_utc": "2026-12-16T06:07:18Z"
+    },
+    {
+      "event_id": 292,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401240,
+      "actor": "system",
+      "action": "approved",
+      "detail": "",
+      "at_utc": "2026-12-16T06:07:20Z"
+    },
+    {
+      "event_id": 293,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401240,
+      "actor": "system",
+      "action": "executing",
+      "detail": "",
+      "at_utc": "2026-12-16T06:07:20Z"
+    },
+    {
+      "event_id": 294,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401241,
+      "actor": "system",
+      "action": "execution_failed",
+      "detail": "target:target_not_member",
+      "at_utc": "2026-12-16T06:07:21Z"
+    },
+    {
+      "event_id": 295,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401241,
+      "actor": "system",
+      "action": "poll_unpinned",
+      "detail": "message=1283731",
+      "at_utc": "2026-12-16T06:07:21Z"
+    },
+    {
+      "event_id": 296,
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "at": 1797401244,
+      "actor": "system",
+      "action": "public_result_sent",
+      "detail": "source=writer;message=1284361",
+      "at_utc": "2026-12-16T06:07:24Z"
+    }
+  ],
+  "order_events": [
+    {
+      "event_id": 2969,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "draft",
+      "to_status": "draft",
+      "at": "2026-12-15T18:07:16.771432+00:00",
+      "reason": "created",
+      "idempotency_key": null
+    },
+    {
+      "event_id": 2971,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "draft",
+      "to_status": "quoted",
+      "at": "2026-12-15T18:07:16.771432+00:00",
+      "reason": "quote_frozen",
+      "idempotency_key": "shop-quote:ad403a76eb6b7b47a2e2425df4504098"
+    },
+    {
+      "event_id": 2974,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "quoted",
+      "to_status": "awaiting_payment",
+      "at": "2026-12-15T18:07:16.771432+00:00",
+      "reason": "checkout_started",
+      "idempotency_key": "shop-checkout:ad403a76eb6b7b47a2e2425df4504098"
+    },
+    {
+      "event_id": 2978,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "awaiting_payment",
+      "to_status": "authorized_unpaid",
+      "at": "2026-12-15T18:07:16.771432+00:00",
+      "reason": "free_authorization:admin_bypass",
+      "idempotency_key": "shop-free:ad403a76eb6b7b47a2e2425df4504098"
+    },
+    {
+      "event_id": 2983,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "authorized_unpaid",
+      "to_status": "authorized_unpaid",
+      "at": "2026-12-15T18:07:16.790753+00:00",
+      "reason": "execution_enqueued",
+      "idempotency_key": "execution:fe91ae25817d45fab89b6dd6cf50e0f3"
+    },
+    {
+      "event_id": 2989,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "authorized_unpaid",
+      "to_status": "executing",
+      "at": "2026-12-15T18:07:16.930795+00:00",
+      "reason": "execution_started",
+      "idempotency_key": "shop-exec-start:ad403a76eb6b7b47a2e2425df4504098:fe91ae25817d45fab89b6dd6cf50e0f3"
+    },
+    {
+      "event_id": 2996,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "executing",
+      "to_status": "executing",
+      "at": "2026-12-15T18:07:17.580964+00:00",
+      "reason": "execution_enqueued",
+      "idempotency_key": "shop-pending:ad403a76eb6b7b47a2e2425df4504098"
+    },
+    {
+      "event_id": 2997,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "from_status": "executing",
+      "to_status": "cancelled",
+      "at": "2026-12-16T06:07:21.480151+00:00",
+      "reason": "moderation_target_unavailable",
+      "idempotency_key": "shop-vote-cancel:ad403a76eb6b7b47a2e2425df4504098"
+    }
+  ],
+  "obligation_effects_matching_target_or_vote": [
+    {
+      "effect_key": "moderation-claim:e8ae5b2667ea4908a6ca421519225aef",
+      "obligation_id": "vote:235506abaff844579b648dc51417decb:moderation",
+      "order_id": null,
+      "resource_key": "moderation:-1002661910336:user:479167456:execution",
+      "effect_kind": "moderation_resource",
+      "state": "superseded",
+      "created_at": 1797401240,
+      "updated_at": 1797401244,
+      "applied_at": null
+    }
+  ],
+  "service_claims_matching_target": [
+    {
+      "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+      "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "holder_user_id": 5885953495,
+      "state": "released",
+      "release_reason": "failed",
+      "revision": 2,
+      "updated_at": 1797401241
+    }
+  ],
+  "membership_rows_at_read": [
+    {
+      "chat_id": -1002661910336,
+      "user_id": 479167456,
+      "status": "kicked",
+      "is_member": 0,
+      "rights_json": "",
+      "source": "bot_api_event",
+      "confidence": 0.95,
+      "authority": 100,
+      "updated_at": 1797404623,
+      "generation": 58,
+      "updated_at_utc": "2026-12-16T07:03:43Z"
+    }
+  ],
+  "identity_rows_at_read": [
+    {
+      "user_id": 479167456,
+      "username": "ghostsofm3",
+      "username_norm": "ghostsofm3",
+      "first_name": "🌄🏞🌌",
+      "last_name": "",
+      "is_bot": 0,
+      "source": "bot_api_event",
+      "confidence": 0.99,
+      "updated_at": 1797404623
+    }
+  ],
+  "schema_migrations_note": "read-only, no writes by evidence script"
+}

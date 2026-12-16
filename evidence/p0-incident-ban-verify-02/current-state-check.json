@@ -1,0 +1,75 @@
+{
+  "checked_at_utc": "2026-12-16T07:06:52.623629Z",
+  "chat_id": -1002661910336,
+  "target_user_id": 479167456,
+  "getMe": {
+    "at_utc": "2026-12-16T07:06:52.355169Z",
+    "method": "getMe",
+    "http_method": "GET",
+    "http_status": 200,
+    "response": {
+      "ok": true,
+      "result": {
+        "id": 8802473181,
+        "is_bot": true,
+        "first_name": "Базовичок",
+        "username": "PERMsoc_bot",
+        "active_usernames": [
+          "PERMsoc_bot"
+        ],
+        "can_join_groups": true,
+        "can_read_all_group_messages": true,
+        "supports_inline_queries": true,
+        "inline_query_placeholder": "Search...",
+        "needs_inline_query_location": false,
+        "supports_guest_queries": false,
+        "can_connect_to_business": false,
+        "has_main_web_app": true,
+        "has_topics_enabled": false,
+        "has_topic_sidebar": false,
+        "allows_users_to_create_topics": false,
+        "can_manage_bots": false,
+        "supports_join_request_queries": false
+      }
+    }
+  },
+  "getChatMember_target": {
+    "at_utc": "2026-12-16T07:06:52.623629Z",
+    "method": "getChatMember",
+    "http_method": "GET",
+    "http_status": 200,
+    "response": {
+      "ok": true,
+      "result": {
+        "user": {
+          "id": 479167456,
+          "is_bot": false,
+          "first_name": "🌄🏞🌌",
+          "username": "ghostsofm3"
+        },
+        "status": "kicked",
+        "until_date": 0
+      }
+    }
+  },
+  "derived": {
+    "telegram_class": "ChatMemberBanned",
+    "status_raw": "kicked",
+    "until_date_raw": 0,
+    "is_member_key_present": false,
+    "is_member_raw": null,
+    "username": "ghostsofm3",
+    "permanent_indefinite_banned": true
+  },
+  "bot_admin_rights": {
+    "found": true,
+    "user_id": 8802473181,
+    "username": "PERMsoc_bot",
+    "status": "administrator",
+    "can_restrict_members": true
+  },
+  "action": {
+    "performed": false,
+    "reason": "already_permanent_ChatMemberBanned_kicked_until_date_0"
+  }
+}
