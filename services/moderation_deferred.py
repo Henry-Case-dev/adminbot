@@ -808,58 +808,10 @@ async def mark_window_applied(db, *, vote_id: str, ref: str,
         db, vote_id=vote_id, ref=ref, until_ts=until_ts, now=now)
 
 
-APPLIED_GUARD_REASONS = frozenset({
-    "applied_absent_guard", "applied_guard", "reconciled_applied_guard",
-})
 LEGACY_OBLIGATION_KINDS = frozenset({
     "moderation_indefinite", "moderation_renewal",
 })
 OBLIGATION_KINDS = frozenset({KIND, *LEGACY_OBLIGATION_KINDS})
-
-
-async def _membership_was_absent(db, chat_id: int, user_id: int) -> bool | None:
-    """Last durably observed membership of the target, if any.
-
-    ``True`` means the target was last observed absent (left/kicked or
-    non-member); ``False`` means last observed present; ``None`` means no
-    observation is stored.  Used to distinguish a real return (missed join)
-    from an external lift while the participant stayed present.
-    """
-    if db is None:
-        return None
-    row = None
-    getter = getattr(db, "get_tg_membership", None)
-    if callable(getter):
-        try:
-            row = await getter(int(chat_id), int(user_id))
-        except Exception:      # noqa: BLE001 — missing store = unknown
-            row = None
-    else:
-        conn = getattr(db, "db", None) or db
-        if hasattr(conn, "execute"):
-            try:
-                cursor = await conn.execute(
-                    "SELECT status, is_member FROM tg_chat_membership "
-                    "WHERE chat_id=? AND user_id=?",
-                    (int(chat_id), int(user_id)))
-                fetched = await cursor.fetchone()
-                if fetched is not None:
-                    row = dict(fetched) if hasattr(fetched, "keys") else {
-                        "status": fetched[0], "is_member": fetched[1]}
-            except Exception:      # noqa: BLE001 — table absent = unknown
-                row = None
-    if not isinstance(row, Mapping):
-        return None
-    is_member = row.get("is_member")
-    status = str(row.get("status") or "")
-    if is_member is not None:
-        try:
-            return not bool(int(is_member))
-        except (TypeError, ValueError):
-            return not bool(is_member)
-    if status:
-        return status in ("left", "kicked")
-    return None
 
 
 async def _note_membership_present(
@@ -1185,18 +1137,15 @@ async def reconcile_deferred_obligations(
                        or state.muted or state.restricted)
         if not present:
             continue
-        deferred_reason = str(targets.get("deferred_reason") or "")
-        if deferred_reason in APPLIED_GUARD_REASONS:
-            evidence = await _membership_was_absent(db, chat_id, user_id)
-            if evidence is False:
-                # Last observed present + restriction disappeared is an
-                # external replacement/lift, not a missed join.
-                continue
-            if evidence is None and capability != "ban":
-                # No return evidence for mute/media: do not override a
-                # possible external lift.  A real join event triggers the
-                # guard directly through the join handler.
-                continue
+        # An active authorized obligation is the source of truth here.  The
+        # membership row may already say ``member`` because the observation
+        # middleware or join handlers recorded the actual return before this
+        # reconciliation tick (or because a delayed join update raced a
+        # confirmed kick).  That is not proof of an authorized cancellation:
+        # only an explicit product cancellation (reverse action/admin cancel),
+        # expiry or a newer authorized supersession removes the directive.
+        # Re-check the live Telegram state above and re-apply the approved
+        # effect whenever the target is present and the restriction is gone.
         await _note_membership_present(db, chat_id, user_id, state, moment)
         try:
             event_key = (f"reconcile:{chat_id}:{user_id}:"

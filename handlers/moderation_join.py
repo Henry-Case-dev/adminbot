@@ -76,6 +76,28 @@ async def _persist_member_status(user, *, chat_id: int, status: str,
         logger.debug("[moderation-join] status persist failed", exc_info=True)
 
 
+async def _active_moderation_obligation(chat_id: int, user_id: int) -> bool:
+    """True when a live authorized obligation owns this target.
+
+    A service-message ``new_chat_members`` update can race with the actual
+    moderation effect (for example a delayed join message arriving after the
+    fresh ``chat_member`` event already triggered a confirmed kick).  Do not
+    overwrite the canonical membership row with ``member`` while such an
+    obligation is live; the guard/effect and real Telegram state decide the
+    final membership, and a later confirmed Telegram update records it.
+    """
+    if _db is None:
+        return False
+    try:
+        from services import moderation_deferred
+        return await moderation_deferred.active_obligation_exists(
+            _db, chat_id=int(chat_id), user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — observation must not break join
+        logger.debug("[moderation-join] active obligation check failed",
+                     exc_info=True)
+        return False
+
+
 async def _record_vote_join(*, chat_id: int, user_id: int,
                             stamp: int) -> None:
     """Record durable join evidence for an active vote (frozen policy)."""
@@ -170,9 +192,11 @@ async def on_new_chat_members(message: types.Message):
         user_id = getattr(user, "id", None)
         if user_id is None:
             continue
-        await _persist_member_status(
-            user, chat_id=int(message.chat.id), status="member",
-            is_member=True, stamp=stamp)
+        if not await _active_moderation_obligation(
+                int(message.chat.id), int(user_id)):
+            await _persist_member_status(
+                user, chat_id=int(message.chat.id), status="member",
+                is_member=True, stamp=stamp)
         await _record_vote_join(
             chat_id=int(message.chat.id), user_id=int(user_id), stamp=stamp)
         await _run(message, int(user_id),

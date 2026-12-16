@@ -405,22 +405,37 @@ async def test_vote_return_after_join_matches_frozen_eligibility_policy(
 
 
 @pytest.mark.asyncio
-async def test_manual_lift_while_present_is_not_resurrected_by_reconcile(
+async def test_external_lift_without_confirmed_cancellation_is_reapplied_by_reconcile(
         tmp_path):
     stack = await _make_stack(tmp_path)
     try:
         _order, vote = await _open_and_approve(
             stack, capability="mute", duration=3600, indefinite=False)
         assert vote.state == votes.VOTE_EXECUTED
+        original_end = int(stack.session.member_until[sim.DEFAULT_TARGET])
         calls = len(stack.session.restricted)
-        # An external administrator lifts the mute while the member stays.
+        # The live restriction disappeared while the target stayed present
+        # (technical loss / raw external lift).  No product cancellation or
+        # reverse action was authorized, so the active guard must re-apply the
+        # approved remaining term.  A membership row saying "member" is not
+        # proof of an authorized cancellation.
         stack.session.members[sim.DEFAULT_TARGET] = "member"
         stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
         stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+        from services import participant_directory
+        await participant_directory.persist_membership(
+            stack.db, sim.DEFAULT_CHAT,
+            User(id=sim.DEFAULT_TARGET, is_bot=False,
+                 first_name=f"U{sim.DEFAULT_TARGET}",
+                 username=f"u{sim.DEFAULT_TARGET}"),
+            status="member", is_member=True, source="bot_api_event",
+            confidence=0.95, now=int(stack.clock["now"]) + 5)
         await moderation_deferred.reconcile_deferred_obligations(
             stack.db, stack.bot, now=int(stack.clock["now"]) + 5)
-        assert len(stack.session.restricted) == calls
-        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert stack.session.members[sim.DEFAULT_TARGET] == "restricted"
+        assert int(stack.session.member_until[sim.DEFAULT_TARGET]) \
+            == original_end
+        assert len(stack.session.restricted) == calls + 1
     finally:
         await stack.close()
 
