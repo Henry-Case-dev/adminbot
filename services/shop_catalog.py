@@ -3568,9 +3568,18 @@ class ShopCatalog:
             # A replacement is sold at the server-computed auction price.  The
             # old tariff is only a floor: the claim view already applied
             # ``max(tariff, ceil(bid × factor))`` (self/admin cases included).
-            # A free service/action takes precedence over the auction price:
-            # an allowed replacement is still free under the free layer.
-            if effective.pricing_mode is PricingMode.FREE:
+            # Only the explicit new free payment-mode layer waives that
+            # auction price; an action whose own fixed price is 0 (ordinary
+            # PricingMode.FREE with GLOBAL_ACTION/CHAT_ACTION source) keeps
+            # the existing contract: active paid bids still dominate the base
+            # (test_reverse_explicit_free_base_price_stays_valid).
+            free_payment_layer = (
+                effective.pricing_mode is PricingMode.FREE
+                and effective.pricing_source in (
+                    ConfigSource.GLOBAL_SHOP_FREE,
+                    ConfigSource.GLOBAL_PAYMENT_MODE,
+                    ConfigSource.CHAT_PAYMENT_MODE))
+            if free_payment_layer:
                 if effective_price is None:
                     reasons.append(UnavailableReason.INVALID_PRICE)
                     replace_allowed = False

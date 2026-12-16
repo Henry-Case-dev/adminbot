@@ -534,7 +534,7 @@ async def test_telegram_free_product_card_ignores_saved_paid_tariffs(tmp_path):
                       if str(b.data or "").startswith(
                           "sp:start:moderation:")]
         assert len(start_data) == 1
-        assert "Начать голосование" in labels
+        assert "Предложить модерацию" in labels
         assert not any("★" in label for label in labels)
     finally:
         try:
