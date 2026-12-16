@@ -98,7 +98,9 @@ LOGIN_FORM_SELECTORS: tuple[str, ...] = (
 )
 
 CHAT_TITLE_SELECTORS: tuple[str, ...] = (
+    ".ChatInfo .fullName",
     ".ChatInfo .peer-title",
+    ".chat-info .fullName",
     ".chat-info .peer-title",
     "#column-center .peer-title",
     ".topbar .peer-title",
