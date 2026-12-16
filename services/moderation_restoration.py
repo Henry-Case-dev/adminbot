@@ -434,9 +434,14 @@ async def restore_approved_moderation_order(
     finite_plan = None
     finite_index = None
     finite_window_end = None
+    original_start = None
     if not indefinite:
         finite_plan, finite_index, finite_window_end = _restore_finite_window(
             vote, result, int(approved_until), moment)
+        original_start = (_int(result.get("effect_applied_at"))
+                          or _int(getattr(vote, "closes_at", None))
+                          or _int(getattr(vote, "created_at", None))
+                          or int(moment))
         if finite_window_end is None:
             return RestorationResult(False, "term_expired",
                                      vote_id=vote.vote_id,
@@ -557,10 +562,19 @@ async def restore_approved_moderation_order(
                         owner_user_id=int(vote.buyer_user_id),
                         execution_intent=exec_intent,
                         until_ts=(None if validated.indefinite else approved_until),
-                        reason="reconciled_applied_guard", now=moment))
+                        reason="reconciled_applied_guard", now=moment,
+                        logical_start=(None if validated.indefinite
+                                       else original_start)))
                 if not guard_directive_id:
                     raise RuntimeError(
                         guard_fail or "deferred_guard_create_failed")
+                if (not validated.indefinite
+                        and finite_plan is not None
+                        and finite_index is not None
+                        and finite_plan.has_remaining(finite_index)):
+                    await moderation.schedule_renewal_directive(
+                        db, authority=authority, plan=finite_plan,
+                        sub_index=finite_index + 1, now=moment)
             elif validated.indefinite:
                 await moderation._ensure_indefinite_obligation(
                     db, authority=authority, intent=exec_intent,

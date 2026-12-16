@@ -73,6 +73,7 @@ async def create_deferred_directive(
     db, *, authority, order_id: str, vote_id: str, chat_id: int,
     owner_user_id: int, execution_intent: Mapping[str, Any],
     until_ts: int | None, reason: str = "", now: int | None = None,
+    logical_start: int | None = None,
 ) -> tuple[str, str]:
     """Persist one authorized deferred moderation obligation.
 
@@ -116,7 +117,7 @@ async def create_deferred_directive(
         "grant_capability": str(
             getattr(authority, "capability", "") or "shop_moderation_action"),
         "basis": str(getattr(authority, "basis", "") or ""),
-        "logical_start": int(moment),
+        "logical_start": int(logical_start or moment),
         "logical_end": (until_value if until_value is not None else None),
         "indefinite": bool(indefinite),
         "deferred_reason": str(reason or "target_absent"),
@@ -334,11 +335,15 @@ async def _mark_vote_deferred_applied(
                 "UPDATE shop_votes SET result_json=?, updated_at=? "
                 "WHERE vote_id=?", (json.dumps(payload, ensure_ascii=False),
                                     int(now), str(vote_id)))
+            detail = str(ref or "deferred")[:500]
             await c.execute(
                 "INSERT INTO shop_vote_events "
-                "(vote_id, at, actor, action, detail) VALUES (?,?,?,?,?)",
+                "(vote_id, at, actor, action, detail) "
+                "SELECT ?,?,?,?,? WHERE NOT EXISTS ("
+                " SELECT 1 FROM shop_vote_events WHERE vote_id=? "
+                " AND action='deferred_applied')",
                 (str(vote_id), int(now), "system", "deferred_applied",
-                 str(ref or "")[:500]))
+                 detail, str(vote_id)))
         except Exception:
             return None
         return True
@@ -700,7 +705,8 @@ async def reconcile_deferred_obligations(
                 # The approved chain is fully elapsed or malformed; leave the
                 # row for the existing expiry path instead of re-sending.
                 continue
-            window_ends = [item.end for item in plan.sub_intervals]
+            window_ends = [item.end for item in plan.sub_intervals
+                           if int(item.end) > moment]
         already = any(
             _state_confirms(
                 state, capability=capability, indefinite=indefinite,
