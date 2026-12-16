@@ -1,0 +1,10 @@
+{
+  "checks": 16,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:44:52.566+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-equal-random-choice-370572",
+  "scenario": "lp-combined-p0d-law14-equal-random-choice",
+  "verdict": "PASS"
+}

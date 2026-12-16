@@ -1,0 +1,117 @@
+{
+  "source_contract": {
+    "authorial_pool_verbatim": true,
+    "pools_disjoint": true,
+    "fallback_uses_random_choice_chat_error_phrases": true,
+    "fallback_has_no_neutral_selection": true,
+    "fallback_no_anti_repeat_or_rotation_filter_tokens": true,
+    "anti_repeat_tokens_found": [],
+    "llm_error_branch_calls_fallback": true,
+    "unexpected_branch_calls_fallback": true,
+    "neutral_pool_only_cb_open_branch": true,
+    "neutral_choice_call_count": 1,
+    "authorial_choice_call_count": 2
+  },
+  "active_test_criteria": {
+    "p0d_outage_expects_chat_error_pool": true,
+    "p0d_outage_excludes_neutral_pool": true,
+    "equal_independent_replies_regression_present": true,
+    "direct_chat_authorial_pool_and_random_test_present": true,
+    "direct_chat_error_branch_expects_chat_error_pool": true,
+    "rlr_expects_chat_error_pool": true
+  },
+  "personality_files_unchanged_vs_pre_p0d": true,
+  "personality_file_sha256": {
+    "services/smartmodule_phrases.py": "3ad407dd0288646ecf49be00b8f430bf6204a013deb823dca0dff75d87097119",
+    "services/bot_persona.py": "193a895b0fce81e2b4e56414fa97e9d7afc4acf996b07d094cea6b3e3e932983",
+    "services/mca_expression.py": "8322fa7a97893d0a802414ef106fa1c9bf396125db47ff57c6139426cc83b3f5",
+    "services/style_policy.py": "505b06c79d4bd05015caeb606eb622261ab7ca9de194ca80a29a3e72d0093e98"
+  },
+  "pre_p0d_diff_names": [],
+  "agents": {
+    "law14_present": true,
+    "canonical_present": true,
+    "canonical_sha256_match": true,
+    "sha256": "d2f57d5e9800407a429a804bffc979bae6257c005b929c2e5fb5500f1a3eea6b"
+  },
+  "active_documentation": {
+    "changelog_2_58_352_correction_present": true,
+    "historical_2_58_351_changelog_line_still_says_neutral": true,
+    "historical_settings_prior_release_comment_still_says_neutral": true
+  },
+  "historical_evidence": {
+    "evidence/p0d-reply-duplication-quality-01/REPORT.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    },
+    "evidence/p0d-reply-duplication-quality-visual/README.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    },
+    "evidence/p0d-reply-duplication-quality-visual/REVIEW.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    },
+    "evidence/p0d-reply-duplication-quality-visual/findings/result.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    },
+    "evidence/p0-release-integration-01/README.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    },
+    "evidence/p0-release-integration-01/REVIEW.md": {
+      "mentions_old_candidate_1e22471b": true,
+      "mentions_chat_llm_down_or_neutral": true,
+      "status": "historical evidence for pre-correction candidate; not an active test/doc criterion; superseded by new evidence package and 18b39bb3/905eb294"
+    }
+  },
+  "active_grep": {
+    "neutral_pool_assertions_in_direct_chat": [
+      {
+        "file": "tests/test_direct_chat.py",
+        "line": 1853,
+        "test": "test_cb_open_skips_llm_and_sends_down_phrase",
+        "cb_or_half_open_branch": true
+      },
+      {
+        "file": "tests/test_direct_chat.py",
+        "line": 1877,
+        "test": "test_three_transient_failures_open_fourth_skips_llm",
+        "cb_or_half_open_branch": true
+      },
+      {
+        "file": "tests/test_direct_chat.py",
+        "line": 2010,
+        "test": "test_half_open_concurrent_handles_single_probe",
+        "cb_or_half_open_branch": true
+      },
+      {
+        "file": "tests/test_direct_chat.py",
+        "line": 2039,
+        "test": "test_throttle_charge_spent_when_cb_open",
+        "cb_or_half_open_branch": true
+      }
+    ],
+    "all_neutral_assertions_are_cb_open_or_half_open": true,
+    "neutral_only_requirement_matches": []
+  },
+  "product_diff_vs_905eb294_excluding_new_evidence": [],
+  "verdict": "PASS",
+  "checks": {
+    "source_authorial_pool_ok": true,
+    "source_fallback_ok": true,
+    "source_neutral_only_cb": true,
+    "tests_restored": true,
+    "personality_files_unchanged": true,
+    "agents_law14_ok": true,
+    "changelog_correction_ok": true,
+    "neutral_pool_assertions_only_cb_branch": true,
+    "no_neutral_only_active_requirements": true
+  }
+}

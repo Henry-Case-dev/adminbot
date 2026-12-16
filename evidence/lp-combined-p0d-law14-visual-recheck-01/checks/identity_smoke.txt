@@ -1,0 +1,17 @@
+APP_VERSION 2.58.352
+declared 2.58.352
+VERSION_CONTRACT_OK
+migration_max 65
+incident_job_evidence 65
+shop_schema 56
+factory_set 1ade908a92cc
+factory_fingerprint 1ade908a92cc
+seal_integrity {}
+CHAT_ERROR_PHRASES ('мои мозги расплавились от твоего бреда', 'внутренняя ошибка базы, иди нахуй', 'я подавился токенами, попробуй позже')
+CHAT_LLM_DOWN_PHRASES_COUNT 4
+audit_files 401
+audit_candidates 96
+audit_after_allowlist 94
+audit_outside 0
+smartmodule_phrases_sha256 3ad407dd0288646ecf49be00b8f430bf6204a013deb823dca0dff75d87097119
+IMPORT_OK

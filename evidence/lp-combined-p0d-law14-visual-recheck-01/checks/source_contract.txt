@@ -1,0 +1,101 @@
+source_contract — LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01
+candidate=905eb294deb0429d3cd2e006e5295bd330484021
+
+--- services/smartmodule_phrases.py (authorial pool, verbatim) ---
+)
+
+# DirectChat — сбой LLM/API (Epic 50, R50-8, VERBATIM из Section 58.2)
+CHAT_ERROR_PHRASES: tuple[str, ...] = (
+    "мои мозги расплавились от твоего бреда",
+    "внутренняя ошибка базы, иди нахуй",
+    "я подавился токенами, попробуй позже",
+)
+
+# DirectChat — LLM-провайдер лежит (CB OPEN) (Epic 53, R53-2, VERBATIM из Section 62.2.3)
+CHAT_LLM_DOWN_PHRASES: tuple[str, ...] = (
+    "так, мой мозг сейчас на перезагрузке, дай ему пару минут прийти в себя",
+    "я сейчас не в ресурсе, подожди немного и попробуй снова",
+    "мозги временно ушли на профилактику, скоро вернутся",
+    "перегрелся я, отдохну минут пять и снова буду умничать",
+)
+
+# DirectChat — очередь генерации занята (Epic 60, R60-2, VERBATIM из Section 63.4)
+
+--- services/direct_chat_service.py error branches call sites ---
+            # единственное сообщение хода — она. Аварийная фраза НЕ уходит
+            # (ошибка остаётся в логе); ход при этом отвечен — иначе F6 создал
+            # бы follow_up на отвеченный запрос. P0D: уже доставленный текст
+            # (сбой после send) тоже не провоцирует второй аварийный ответ;
+            # сама реплика — авторский CHAT_ERROR_PHRASES (owner 2026-12-16).
+            if not (_text_delivered
+                    or self._image_delivered_this_turn(_image_delivery,
+                                                       tool_ctx)):
+                await self._deliver_error_fallback(
+                    bot, chat_id, message.message_id,
+                    kind="llm_error", correlation_id=correlation_id)
+            self._mark_turn_text_replied(chat_id)     # F6: ход отвечен
+            # Epic 53 (62.3.3): транзиентные классы → инкремент CB. Если CB в
+            # HALF_OPEN — текущий вызов и есть пробная генерация: ЛЮБОЙ LLMError
+            # пробы (в т.ч. не-транзиентный: апстрим ответил 4xx/auth) снова
+            # открывает CB, чтобы он не залип в HALF_OPEN навсегда.
+            if self._breaker is not None:
+                if isinstance(exc, (LLMTimeoutError, LLMServerError, LLMTransportError)):
+                    self._breaker.on_failure()
+                elif self._breaker.state == STATE_HALF_OPEN:
+                    self._breaker.on_failure()
+        except Exception:
+            logger.exception("[direct] unexpected | chat=%s", chat_id)
+            # P0 MEME-IMAGE-ONLY (B2): та же логика, что и для LLMError —
+            # после доставленной картинки/текста второго сообщения нет.
+            if not (_text_delivered
+                    or self._image_delivered_this_turn(_image_delivery,
+                                                       tool_ctx)):
+                await self._deliver_error_fallback(
+                    bot, chat_id, message.message_id,
+                    kind="unexpected_error",
+                    correlation_id=correlation_id)
+            self._mark_turn_text_replied(chat_id)     # F6: ход отвечен
+            # H1: пробная генерация в HALF_OPEN, упавшая НЕ-LLMError (БД в
+            # _build_user_content, TelegramRetryAfter и пр.), снова открывает
+
+--- services/direct_chat_service.py _deliver_error_fallback choice ---
+    async def _deliver_error_fallback(self, bot, chat_id: int,
+                                      reply_to_message_id: int | None, *,
+                                      kind: str,
+                                      correlation_id: str | None = None
+                                      ) -> int | None:
+        """Доставить авторскую аварийную реплику и записать её identity.
+
+        P0D-REPLY-DUPLICATION-QUALITY-01 (уточнено owner 2026-12-16): error-ветка
+        сохраняет прежний выбор `random.choice(CHAT_ERROR_PHRASES)` дословно,
+        включая характер и тональность авторского пула. Нейтрализация на
+        CHAT_LLM_DOWN_PHRASES была самовольной и отменена; запретов на повторение
+        фраз, фильтров и ротации нет. Полезные технические исправления P0D
+        сохранены:
+        * результат отправки и реальный message_id фиксируются отдельным
+          событием `direct_fallback_delivery` (без raw-текста: digest/длина/
+          id) — успешная генерация/доставка Writer этим НЕ подменяется;
+        * целевой reply остаётся текущим сообщением автора (не чужим/stale).
+        """
+        phrase = random.choice(CHAT_ERROR_PHRASES)
+        sent = None
+        try:
+            sent = await _send_once(bot, chat_id, phrase,
+                                    reply_to_message_id)
+        except Exception:
+            logger.warning(
+                "[direct] fallback phrase send failed | chat=%s | kind=%s",
+                chat_id, kind, exc_info=True)
+        sent_id = getattr(sent, "message_id", None) if sent is not None else None
+        if isinstance(sent_id, bool) or not isinstance(sent_id, int):
+
+--- services/direct_chat_service.py CB OPEN neutral branch ---
+        # Epic 53 (62.3.3): CB OPEN → БЕЗ вызова LLM (0 запросов в апстрим),
+        # сразу человеческая фраза CHAT_LLM_DOWN_PHRASES. Throttle-заряд уже
+        # списан (троттлинг остаётся нижней защитой, 62.1 в.5).
+        if self._breaker is not None and not self._breaker.allow_request():
+            logger.warning("[direct] circuit breaker open | chat=%s user=%s",
+                           chat_id, target_name)
+            await _reply(bot, chat_id, random.choice(CHAT_LLM_DOWN_PHRASES),
+                         message.message_id)
+            self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть

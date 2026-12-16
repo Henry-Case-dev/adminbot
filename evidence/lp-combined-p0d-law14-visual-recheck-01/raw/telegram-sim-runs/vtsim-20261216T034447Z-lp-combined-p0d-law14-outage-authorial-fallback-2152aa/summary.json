@@ -1,0 +1,10 @@
+{
+  "checks": 41,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:44:52.298+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+  "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+  "verdict": "PASS"
+}

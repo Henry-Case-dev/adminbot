@@ -1,0 +1,5 @@
+Browser Use viewer checks — LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01
+candidate=905eb294deb0429d3cd2e006e5295bd330484021 tree=5b58214a23afcc859b9aff5f50c1f8960d8a4674
+driver=independent MCP browser_exec own Chromium (not Playwright)
+runs=3 total=90 passed=90 failed=0 page_errors=0 console_errors=0
+ALL_CHECKS_PASS

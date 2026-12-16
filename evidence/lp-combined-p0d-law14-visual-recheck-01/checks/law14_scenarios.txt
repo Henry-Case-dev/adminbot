@@ -1,0 +1,841 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+INFO:services.database:[database] migrations: start | current user_version=0 | pending=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65]
+INFO:services.database:[database] migration v1 applied in 0.0s | graphrag_v2
+INFO:services.database:[database] migration v2 applied in 0.0s | direct_chat_v2
+INFO:services.database:[database] migration v3 applied in 0.0s | epic60_v3
+INFO:services.database:[database] migration v4 applied in 0.0s | video_origins_v4
+INFO:services.database:[database] migration v5: graph_facts origins rebuild (user_memory)
+INFO:services.database:[database] migration v5 applied in 0.0s | user_memory_v5
+INFO:services.database:[database] migration v6: protected_facts rebuild (chat-level user_name NULL)
+INFO:services.database:[database] migration v6 applied in 0.0s | chat_protected_facts_v6
+INFO:services.database:[database] migration v7: graph_facts rebuild (message_timestamp + history_import origin)
+INFO:services.database:[database] migration v7 applied in 0.0s | history_import_v7
+INFO:services.database:[database] migration v8: graph_facts rebuild (importance/source_ids/kind/belief_meta + derived_belief)
+INFO:services.database:[database] migration v8 applied in 0.0s | agi_memory_v8
+INFO:services.database:[database] migration v9 applied in 0.0s | self_origin_v9
+INFO:services.database:[database] migration v10 applied in 0.0s | edges_fact_id_v10
+INFO:services.database:[database] migration v11: import_key chat-scoped UNIQUE (cross-chat isolation)
+INFO:services.database:[database] migration v11 applied in 0.0s | import_key_chat_scope_v11
+INFO:services.database:[database] migration v12: graph_facts.tg_message_id (provenance факта)
+INFO:services.database:[database] migration v12: graph_facts.forward_from (provenance факта)
+INFO:services.database:[database] migration v12 applied in 0.0s | graph_facts_metadata_v12
+INFO:services.database:[database] migration v13 applied in 0.0s | schema_migrations_book
+INFO:services.database:[database] migration v14: task_jobs durable queue
+INFO:services.database:[database] migration v14 applied in 0.0s | task_jobs
+INFO:services.database:[database] migration v15: mca_events
+INFO:services.database:[database] migration v15: mca_event_aggregates
+INFO:services.database:[database] migration v15 applied in 0.0s | mca_events
+INFO:services.database:[database] migration v16: message_source_records
+INFO:services.database:[database] migration v16: message_revisions
+INFO:services.database:[database] migration v16: chat_id_migrations
+INFO:services.database:[database] migration v16 applied in 0.0s | message_identity
+INFO:services.database:[database] migration v17: mca_source_refs
+INFO:services.database:[database] migration v17: mca_evidence_links
+INFO:services.database:[database] migration v17: mca_provenance_status
+INFO:services.database:[database] migration v17 applied in 0.0s | provenance_contract
+INFO:services.database:[database] migration v18: mca_embedding_index_generations
+INFO:services.database:[database] migration v18 applied in 0.0s | embedding_identity
+INFO:services.database:[database] migration v19: mca_pipeline_runs
+INFO:services.database:[database] migration v19: mca_incidents
+INFO:services.database:[database] migration v19 applied in 0.0s | observability_core
+INFO:services.database:[database] migration v20: mca_dossier_generations
+INFO:services.database:[database] migration v20: mca_dossier_staging_items
+INFO:services.database:[database] migration v20: graph_facts.dossier_generation_id
+INFO:services.database:[database] migration v20 applied in 0.0s | dossier_staging
+INFO:services.database:[database] migration v21: mca_episodes
+INFO:services.database:[database] migration v21: mca_stories
+INFO:services.database:[database] migration v21: mca_story_versions
+INFO:services.database:[database] migration v21: mca_story_episode_links
+INFO:services.database:[database] migration v21: mca_story_continuations
+INFO:services.database:[database] migration v21: mca_story_redirects
+INFO:services.database:[database] migration v21: mca_story_legacy_links
+INFO:services.database:[database] migration v21 applied in 0.0s | episodes_stories
+INFO:services.database:[database] migration v22: mca_bot_outputs
+INFO:services.database:[database] migration v22 applied in 0.0s | bot_outputs_ledger
+INFO:services.database:[database] migration v23: embedding_quota_state
+INFO:services.database:[database] migration v23: generations.pause_reason added
+INFO:services.database:[database] migration v23: generations.next_allowed_at added
+INFO:services.database:[database] migration v23: generations.attempts_total added
+INFO:services.database:[database] migration v23 applied in 0.0s | embedding_control_plane
+INFO:services.database:[database] migration v24: summary_source_windows
+INFO:services.database:[database] migration v24: summary_runs
+INFO:services.database:[database] migration v24: summary_run_stages
+INFO:services.database:[database] migration v24 applied in 0.0s | summary_source_windows
+INFO:services.database:[database] migration v25: pipeline_runs.chat_id added
+INFO:services.database:[database] migration v25: pipeline_runs.report_json added
+INFO:services.database:[database] migration v25 applied in 0.0s | dream_run_reports
+INFO:services.database:[database] migration v26: mca_style_requests
+INFO:services.database:[database] migration v26 applied in 0.0s | style_requests
+INFO:services.database:[database] migration v27: mca_random_batches
+INFO:services.database:[database] migration v27: mca_random_draws
+INFO:services.database:[database] migration v27: mca_random_quota_state
+INFO:services.database:[database] migration v27: mca_random_state
+INFO:services.database:[database] migration v27 applied in 0.0s | random_source
+INFO:services.database:[database] migration v28: mca_experience_episodes
+INFO:services.database:[database] migration v28: mca_experience_feedback
+INFO:services.database:[database] migration v28: mca_lessons
+INFO:services.database:[database] migration v28: mca_lesson_applications
+INFO:services.database:[database] migration v28 applied in 0.0s | experience_bank
+INFO:services.database:[database] migration v29: mca_intents
+INFO:services.database:[database] migration v29 applied in 0.0s | intents
+INFO:services.database:[database] migration v30: mca_episodes.last_retrieved_at added
+INFO:services.database:[database] migration v30: mca_episodes.last_used_in_chat_at added
+INFO:services.database:[database] migration v30: mca_associations
+INFO:services.database:[database] migration v30: mca_archive_coverage
+INFO:services.database:[database] migration v30: mca_belief_reviews
+INFO:services.database:[database] migration v30 applied in 0.0s | random_uses
+INFO:services.database:[database] migration v31: mca_self_identity
+INFO:services.database:[database] migration v31: mca_trait_observations
+INFO:services.database:[database] migration v31: mca_behavior_rules
+INFO:services.database:[database] migration v31: mca_adoption_links
+INFO:services.database:[database] migration v31: graph_facts.subject_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.speaker_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.perspective added
+INFO:services.database:[database] migration v31: graph_facts.memory_kind added
+INFO:services.database:[database] migration v31: graph_facts.scope added
+INFO:services.database:[database] migration v31: graph_facts.valid_from added
+INFO:services.database:[database] migration v31: graph_facts.valid_to added
+INFO:services.database:[database] migration v31: graph_facts.confidence_basis added
+INFO:services.database:[database] migration v31: graph_facts.revision added
+INFO:services.database:[database] migration v31 applied in 0.0s | self_model
+INFO:services.database:[database] migration v32: smart_messages.sender_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_type added
+INFO:services.database:[database] migration v32: smart_messages.origin_sent_at added
+INFO:services.database:[database] migration v32: smart_messages.origin_sender_user_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_message_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_display_name added
+INFO:services.database:[database] migration v32: smart_messages.origin_author_signature added
+INFO:services.database:[database] migration v32: smart_messages.thread_id added
+INFO:services.database:[database] migration v32: smart_messages.media_group_id added
+INFO:services.database:[database] migration v32: mca_media_assets
+INFO:services.database:[database] migration v32: mca_media_analyses
+INFO:services.database:[database] migration v32 applied in 0.0s | media_vision
+INFO:services.database:[database] migration v33: mca_factcheck_runs
+INFO:services.database:[database] migration v33: mca_factcheck_evidence
+INFO:services.database:[database] migration v33 applied in 0.0s | factcheck_temporal
+INFO:services.database:[database] migration v34 applied in 0.0s | embedding_generation_namespace_v34
+INFO:services.database:[database] migration v35: llm_usage_events PG-only — SQLite no-op (DDL применяет PgDatabase.init)
+INFO:services.database:[database] migration v35 applied in 0.0s | llm_usage_plan_meta_v35
+INFO:services.database:[database] migration v36: humor_samples
+INFO:services.database:[database] migration v36 applied in 0.0s | humor_samples_v36
+INFO:services.database:[database] migration v37: category backfill {'mat': 0, 'humor': 0, 'legacy': 0, 'mode_from_tag': 0}
+INFO:services.database:[database] migration v37 applied in 0.0s | humor_samples_v37
+INFO:services.database:[database] migration v38 applied in 0.0s | quote_metadata_v38
+INFO:services.database:[database] migration v39: prompt journal PG-only — SQLite no-op (DDL применяет PgDatabase.init/ensure_journal)
+INFO:services.database:[database] migration v39 applied in 0.0s | prompt_revision_journal_v39
+INFO:services.database:[database] migration v40: meme_initiative_reservation, meme_initiative_attempt
+INFO:services.database:[database] migration v40 applied in 0.0s | meme_quota_journal_v40
+INFO:services.database:[database] migration v41: chat_publish_claim
+INFO:services.database:[database] migration v41 applied in 0.0s | chat_publish_claim_v41
+INFO:services.database:[database] migration v42: slot_claims
+INFO:services.database:[database] migration v42 applied in 0.0s | slot_claims_v42
+INFO:services.database:[database] migration v43: mca_entity_canonical
+INFO:services.database:[database] migration v43 applied in 0.0s | entity_canonical_v43
+INFO:services.database:[database] migration v44: mca_community_builds, mca_community_members
+INFO:services.database:[database] migration v44 applied in 0.0s | memory_communities_v44
+INFO:services.database:[database] migration v45: smart_messages transcript columns (added=-)
+INFO:services.database:[database] migration v45 applied in 0.0s | voice_transcript_v45
+INFO:services.database:[database] migration v46: lesson semantic columns (added=['confirmation_count', 'independent_sources', 'origin_kind', 'semantic_rule_key', 'semantic_scope_key', 'temporal_rank', 'superseded_at', 'semantic_confidence', 'contradiction_count', 'applicability_version'], templates_seeded=19)
+INFO:services.database:[database] migration v46 applied in 0.0s | lesson_semantic_v46
+INFO:services.database:[database] migration v47: semantic_schedule table ready
+INFO:services.database:[database] migration v47 applied in 0.0s | semantic_schedule_v47
+INFO:services.database:[database] migration v48: random_batches.config_fingerprint added
+INFO:services.database:[database] migration v48: random_batches.external_ref added
+INFO:services.database:[database] migration v48 applied in 0.0s | random_batch_provenance_v48
+INFO:services.database:[database] migration v49: self_diag_samples table ready
+INFO:services.database:[database] migration v49 applied in 0.0s | self_diag_samples_v49
+INFO:services.database:[database] migration v50: factcheck_runs.correlation_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.evidence_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.opened added
+INFO:services.database:[database] migration v50: factcheck_evidence.strength added
+INFO:services.database:[database] migration v50 applied in 0.0s | factcheck_run_link_v50
+INFO:services.database:[database] migration v51: mca_topics/mca_topic_links tables ready
+INFO:services.database:[database] migration v51 applied in 0.0s | memory_topics_v51
+INFO:services.database:[database] migration v52: action_grants/action_grant_usages/action_control_state/action_control_audit/action_managed_actions tables ready
+INFO:services.database:[database] migration v52 applied in 0.0s | action_grants_v52
+INFO:services.database:[database] migration v53: shop durable tables ready
+INFO:services.database:[database] migration v53 applied in 0.0s | shop_durable_v53
+INFO:services.database:[database] migration v54: action_directives/action_directive_steps/action_directive_events/action_directive_audit tables ready
+INFO:services.database:[database] migration v54 applied in 0.0s | managed_directives_v54
+INFO:services.database:[database] migration v55: shop vote tables ready
+INFO:services.database:[database] migration v55 applied in 0.0s | shop_votes_v55
+INFO:services.database:[database] migration v56: image credit ledger ready
+INFO:services.database:[database] migration v56 applied in 0.0s | image_credits_v56
+INFO:services.database:[database] migration v57: avatar sessions/events ready
+INFO:services.database:[database] migration v57 applied in 0.0s | shop_avatar_v57
+INFO:services.database:[database] migration v58: shop panel drafts ready
+INFO:services.database:[database] migration v58 applied in 0.0s | shop_panel_drafts_v58
+INFO:services.database:[database] migration v59: shop service claims ready
+INFO:services.database:[database] migration v59 applied in 0.0s | shop_claims_v59
+INFO:services.database:[database] migration v60: adaptive vote policy ready
+INFO:services.database:[database] migration v60 applied in 0.0s | shop_vote_policy_v60
+INFO:services.database:[database] migration v61: shop window registry ready
+INFO:services.database:[database] migration v61 applied in 0.0s | shop_panel_windows_v61
+INFO:services.database:[database] migration v62: obligation substrate ready
+INFO:services.database:[database] migration v62 applied in 0.0s | obligations_v62
+INFO:services.database:[database] migration v63: effect journal shape ready
+INFO:services.database:[database] migration v63 applied in 0.0s | obligations_effect_journal_v63
+INFO:services.database:[database] migration v64: directive event content ready
+INFO:services.database:[database] migration v64 applied in 0.0s | directive_event_content_v64
+INFO:services.database:[database] migration v65: incident job evidence ready
+INFO:services.database:[database] migration v65 applied in 0.0s | incident_job_evidence_v65
+INFO:services.database:[database] migrations: complete | user_version=65 | total 0.2s
+INFO:services.database:[database] protected_facts.subject_ref_id добавлена (аддитивно, user_version не менялся)
+INFO:services.action_grants:[action-grants] issued | grant=ag1_9286819e92ea416aa011b67288ca87f1 | kind=moderation | owner=7001 | chat=-1005778012842 | caps=shop_moderation_action | source=zero_price | expires=1797395387
+INFO:services.shop_grants:[shop] grant bound | order=7149c18837a0a691a6c617b403a45935 | grant=ag1_9286819e92ea416aa011b67288ca87f1 | kind=moderation
+INFO:services.shop_runtime:[shop] execution enqueued | order=7149c18837a0a691a6c617b403a45935 | job=dd9256435df447b29e8403a083826323
+INFO:services.shop_vote_lifecycle:[shop-vote] protected pending claim | vote=e358e92b7e9f4fd2893687017203e430 | resource=moderation.decision:chat:-1005778012842:target:11
+INFO:services.mca_events:mca_event=bot_output_recorded | ts=1797392687 | event_name=bot_output_recorded | outcome=success | level=INFO | component=bot_output_ledger | chat_id=-1005778012842 | message_id=1001 | reason_code=bot_output_recorded | entity_ids=["bot_output:1"]
+INFO:services.shop_vote_lifecycle:[shop-vote] published | vote=e358e92b7e9f4fd2893687017203e430 | order=7149c18837a0a691a6c617b403a45935 | chat=-1005778012842
+INFO:services.shop_vote_effects:[shop-vote] moderation published | order=7149c18837a0a691a6c617b403a45935 | vote=e358e92b7e9f4fd2893687017203e430 | executed=False
+INFO:services.shop_execution:[shop] effect pending external completion | order=7149c18837a0a691a6c617b403a45935 | ref=pending:e358e92b7e9f4fd2893687017203e430
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update 9f3457a765be46271c64c822d0faa0c2775f63992c569203238966399360f9ea
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392687 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392687 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 7, "fts_words_kept": 2, "fts_words_dropped": 5, "knn_ms": null, "fts_ms": 0.225, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+INFO:services.mca_events:mca_event=direct_self_correction | ts=1797392687 | event_name=direct_self_correction | outcome=success | level=INFO | component=direct_chat | stage=context | chat_id=-1005778012842 | message_id=5101 | reason_code=quote_resolved | usage_json={"link": "semantic", "subject": "own_claim", "challenge": "unknown", "own_in_payload": "0", "source_present": "1", "semantic": "1", "window": "0", "refs_same": "0", "refs_bot": "0", "standalone": "0", "questions": "0", "own_outputs": "0", "own_coverage": "full"}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3783 (user=449 external=1734 reserve=1600) | cap=16000 | fixed=449 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392687 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3783 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | chat_id=-1005778012842 | message_id=5101 | ts=1797392687.656
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5101 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392687.668
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | chat_id=-1005778012842 | message_id=5101 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=12 | ts=1797392687.668
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392687 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392687 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392687.708
+WARNING:services.model_capacity:MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=deepseek-v4-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+INFO:services.agentic_events:event=MODEL_CAPACITY_RESOLVED | slot=direct.l1 | provider=nanogpt | model=deepseek-v4-flash | effective_window=1000000 | source=estimated_unknown | fallback_used=False | ts=1797392690.446
+WARNING:services.direct_chat_service:[direct] l1 planner attempt failed | chat=-1005778012842 | source=main | error=LLMAuthError: LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota | failure=auth | kind=- | finish_reason=- | attempt=1
+WARNING:services.direct_chat_service:[direct] l1 leg exhausted | chat=-1005778012842 | source=main | failure=auth | finish_reason=-
+WARNING:services.direct_chat_service:[direct] l1 planner outage — deterministic fallback | chat=-1005778012842 | trigger=direct | last_error=LLMAuthError
+INFO:services.agentic_events:event=L1_PLAN | run_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | chat_id=-1005778012842 | message_id=5101 | action=reply | response_act=other | extent=auto | tone=inherit | bucket=low | inherited=True | fallback=deterministic | latency_ms=2742 | input_chars=10800 | confidence=0.0 | source=main | failure_mode=deterministic_fallback | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392690.447
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392690 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=stage_skipped | chat_id=-1005778012842 | usage_json={"required": false, "required_unmet": false, "evidence_class": "social", "skip_reason": "no_new_external_claim", "failure_code": "", "claim_count": 0, "source_kind": "", "required_caps": "", "network_calls": 0, "note": "degraded_plan_without_signal"}
+INFO:services.agentic_events:event=MODEL_CAPACITY_RESOLVED | slot=unknown | provider=nanogpt | model=deepseek/deepseek-v4.1-flash-1017-uncensored | effective_window=1048576 | declared_window=1048576 | source=provider_catalog | fallback_used=False | ts=1797392692.158
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Оля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1003 | phrase_digest=9b573647bb35a14f
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797392692 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1003, "phrase_digest": "9b573647bb35a14f", "phrase_chars": 33}
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5101, "source_author_id": 11, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392690, "l1": {"action": "reply", "response_act": "other", "structure": "chat", "plan_source": "fallback", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "deterministic", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "social", "required": false}, "llm_calls": {"planning": 1}, "idempotency_key": "direct:-1005778012842:5101:r1:u11", "source_message_ts": 1797392687, "alias_source_author": "Оля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:47+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=skipped | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=skipped | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=b71e4d34c06b4fac9233b9ce1b3a8f7e | usage_json={"ops": [], "raw_final_digest": "", "delivered_digest": "", "digest_match": null, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}, "delivery": {"outcome": "skipped", "reason": "no_text_delivery", "chat_id": -1005778012842, "tg_message_ids": [], "idempotency_key": "direct:-1005778012842:5101:r1:u11"}, "idempotency_key": "direct:-1005778012842:5101:r1:u11"}
+INFO:aiogram.event:Update id=1 is handled. Duration 4563 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update 99bfc00a1acbc19bc0eced3374f98ca3a32b64d25850e555c2c184c24f8bae04
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 6, "fts_words_kept": 2, "fts_words_dropped": 4, "knn_ms": null, "fts_ms": 0.148, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+INFO:services.mca_events:mca_event=direct_self_correction | ts=1797392692 | event_name=direct_self_correction | outcome=success | level=INFO | component=direct_chat | stage=context | chat_id=-1005778012842 | message_id=5102 | reason_code=quote_resolved | usage_json={"link": "telegram_reply", "subject": "own_claim", "challenge": "claimed", "own_in_payload": "0", "source_present": "1", "semantic": "0", "window": "0", "refs_same": "0", "refs_bot": "0", "standalone": "0", "questions": "0", "own_outputs": "1", "own_coverage": "full"}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3724 (user=390 external=1734 reserve=1600) | cap=16000 | fixed=390 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3724 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=3e07d1c0d7814866a8c600206895d396 | chat_id=-1005778012842 | message_id=5102 | ts=1797392692.181
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5102 | trigger_type=reply_to_bot | reply_to_bot=True | is_private=False | addressed=True | ts=1797392692.181
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=3e07d1c0d7814866a8c600206895d396 | chat_id=-1005778012842 | message_id=5102 | action=reply | reason=question | trigger_type=reply_to_bot | message_class=question | duration_ms=0 | ts=1797392692.181
+INFO:services.direct_context_composer:direct_metric name=direct_autonomous_reply_total count=1
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.187
+WARNING:services.direct_chat_service:[direct] l1 planner attempt failed | chat=-1005778012842 | source=main | error=LLMAuthError: LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota | failure=auth | kind=- | finish_reason=- | attempt=1
+WARNING:services.direct_chat_service:[direct] l1 leg exhausted | chat=-1005778012842 | source=main | failure=auth | finish_reason=-
+WARNING:services.direct_chat_service:[direct] l1 planner outage — deterministic fallback | chat=-1005778012842 | trigger=direct | last_error=LLMAuthError
+INFO:services.agentic_events:event=L1_PLAN | run_id=3e07d1c0d7814866a8c600206895d396 | chat_id=-1005778012842 | message_id=5102 | action=reply | response_act=other | extent=auto | tone=inherit | bucket=low | inherited=True | fallback=deterministic | latency_ms=6 | input_chars=11116 | confidence=0.0 | source=main | failure_mode=deterministic_fallback | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=3e07d1c0d7814866a8c600206895d396 | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.19
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=stage_skipped | chat_id=-1005778012842 | usage_json={"required": false, "required_unmet": false, "evidence_class": "social", "skip_reason": "no_new_external_claim", "failure_code": "", "claim_count": 0, "source_kind": "", "required_caps": "", "network_calls": 0, "note": "degraded_plan_without_signal"}
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Лиля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1004 | phrase_digest=1f9343d4bdb42260
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797392692 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1004, "phrase_digest": "1f9343d4bdb42260", "phrase_chars": 36}
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | usage_json={"flow": "direct", "trigger": "reply_to_bot", "source_message_id": 5102, "source_author_id": 12, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "other", "structure": "chat", "plan_source": "fallback", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "deterministic", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "social", "required": false}, "llm_calls": {"planning": 1}, "idempotency_key": "direct:-1005778012842:5102:r1:u12", "reply_to_message_id": 1003, "reply_to_author_id": 42, "source_message_ts": 1797392687, "reply_to_message_ts": 1797392687, "alias_source_author": "Лиля", "alias_reply_parent": "Бот", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:47+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=skipped | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=skipped | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=3e07d1c0d7814866a8c600206895d396 | usage_json={"ops": [], "raw_final_digest": "", "delivered_digest": "", "digest_match": null, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}, "delivery": {"outcome": "skipped", "reason": "no_text_delivery", "chat_id": -1005778012842, "tg_message_ids": [], "idempotency_key": "direct:-1005778012842:5102:r1:u12"}, "idempotency_key": "direct:-1005778012842:5102:r1:u12"}
+INFO:aiogram.event:Update id=2 is handled. Duration 24 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claim hit | key=direct_update 99bfc00a1acbc19bc0eced3374f98ca3a32b64d25850e555c2c184c24f8bae04
+INFO:services.mca_events:mca_event=DIRECT_UPDATE_DEDUP_HIT | ts=1797392692 | event_name=DIRECT_UPDATE_DEDUP_HIT | outcome=skipped | level=INFO | component=response_freshness | reason_code=direct_update_dedup_hit | chat_id=-1005778012842 | message_id=5102
+INFO:services.direct_chat_service:[direct] update dedup hit | chat=-1005778012842 user=Лиля
+INFO:services.mca_events:mca_event=intent_created | ts=1797392692 | event_name=intent_created | outcome=success | level=INFO | component=intents | chat_id=-1005778012842 | reason_code=intent_created | entity_id=intent:-1005778012842:follow_up:567bd114a0562a14 | stage=unanswered_question
+INFO:aiogram.event:Update id=3 is handled. Duration 23 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update 63c480bfe4d0ecb0d512126b8a0e0402162ea6b00a9e9197b7da3044394a8d98
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "overview": {"state": "empty", "periods": 0, "independent_periods": 0, "counterexamples": 0, "limits": 6, "hints": 0}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 9, "fts_words_kept": 4, "fts_words_dropped": 5, "knn_ms": null, "fts_ms": 0.148, "period_intent": {"kind": "historical", "years": [], "source": "query_marker"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+INFO:services.mca_events:mca_event=direct_self_correction | ts=1797392692 | event_name=direct_self_correction | outcome=success | level=INFO | component=direct_chat | stage=context | chat_id=-1005778012842 | message_id=5103 | reason_code=quote_resolved | usage_json={"link": "semantic", "subject": "own_claim", "challenge": "unknown", "own_in_payload": "0", "source_present": "1", "semantic": "1", "window": "0", "refs_same": "0", "refs_bot": "0", "standalone": "0", "questions": "0", "own_outputs": "0", "own_coverage": "full"}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3789 (user=455 external=1734 reserve=1600) | cap=16000 | fixed=455 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3789 | output_tokens=1600 | config_version=tiktoken
+INFO:services.mca_events:mca_event=stats_intent | ts=1797392692 | event_name=stats_intent | outcome=success | level=INFO | component=direct_chat | reason_code=social_banter_intent | chat_id=-1005778012842
+INFO:services.agentic_events:event=DECISION_START | run_id=e1c2749d556141e585c995f9ec5401f6 | chat_id=-1005778012842 | message_id=5103 | ts=1797392692.269
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5103 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.269
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=e1c2749d556141e585c995f9ec5401f6 | chat_id=-1005778012842 | message_id=5103 | action=reply | reason=explicit_request | trigger_type=keyword | message_class=explicit_request | duration_ms=0 | ts=1797392692.269
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.275
+INFO:services.agentic_events:event=L1_PLAN | run_id=e1c2749d556141e585c995f9ec5401f6 | chat_id=-1005778012842 | message_id=5103 | action=reply | response_act=answer | extent=auto | tone=inherit | bucket=high | inherited=True | fallback= | latency_ms=6 | input_chars=10939 | confidence=0.9 | source=main | failure_mode=success | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=e1c2749d556141e585c995f9ec5401f6 | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.278
+WARNING:services.mca_events:mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=unmapped:a0420dd8 | chat_id=-1005778012842 | usage_json={"required": true, "required_unmet": true, "evidence_class": "externally_factual", "skip_reason": "", "failure_code": "capability_not_ready", "claim_count": 0, "source_kind": "web", "required_caps": "", "network_calls": 0, "note": "factual_plan_act+blocked"}
+INFO:services.direct_chat_service:[direct] evidence policy | chat=-1005778012842 | class=externally_factual | required=1 | unmet=1 | caps=- | note=factual_plan_act+blocked
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=success | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {"finish_reason": "unknown", "finish_reason_raw": "", "metadata_available": true, "completed": true, "is_truncated": false, "attempt": 1, "fallback_used": false, "provider": "", "model": "", "usage": {}, "max_output_tokens_sent": null, "chars": 34, "raw_final_digest": "f9efef228a60e8da", "continuation_calls": 0, "continuation_stop_reason": "not_needed", "text_source": "author"}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}}
+INFO:services.mca_events:mca_event=evidence_egress_check | ts=1797392692 | event_name=evidence_egress_check | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | chat_id=-1005778012842 | usage_json={"observed": 0, "code": "none", "sentence_index": -1, "char_start": -1, "char_end": -1, "claim_key": "", "note": ""}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=success | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | usage_json={"ops": [{"op": "reasoning_marker_strip", "digest": "f9efef228a60e8da", "chars": 34, "changed": false}, {"op": "evidence_egress_guard", "digest": "f9efef228a60e8da", "chars": 34, "changed": false}, {"op": "owner_style_punctuation", "digest": "f9efef228a60e8da", "chars": 34, "changed": false}, {"op": "plain_render", "digest": "f9efef228a60e8da", "chars": 34, "changed": false}, {"op": "egress_sanitize", "digest": "f9efef228a60e8da", "chars": 34, "changed": false}, {"op": "telegram_chunk", "digest": "f9efef228a60e8da", "chars": 34, "changed": false, "chunks": 1}], "raw_final_digest": "f9efef228a60e8da", "delivered_digest": "f9efef228a60e8da", "digest_match": true, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}, "delivery": {"outcome": "success", "channel": "plain", "reason": "", "chat_id": -1005778012842, "tg_message_ids": [1005], "idempotency_key": "direct:-1005778012842:5103:r1:u11"}, "idempotency_key": "direct:-1005778012842:5103:r1:u11"}
+INFO:services.mca_events:mca_event=mca07_bundle | ts=1797392692 | event_name=mca07_bundle | outcome=success | level=INFO | component=retrieval_context | stage=bundle | chat_id=-1005778012842 | config_version=a5f2d5737ac739dac436c5076c0f9091 | entity_ids=["a5f2d5737ac739dac436c5076c0f9091"]
+INFO:services.mca_events:mca_event=bot_output_recorded | ts=1797392692 | event_name=bot_output_recorded | outcome=success | level=INFO | component=bot_output_ledger | chat_id=-1005778012842 | message_id=1005 | reason_code=bot_output_recorded | entity_ids=["bot_output:2"]
+INFO:services.mca_events:mca_event=DIRECT_FRESH_GENERATION | ts=1797392692 | event_name=DIRECT_FRESH_GENERATION | outcome=success | level=INFO | component=response_freshness | reason_code=direct_fresh_generation | chat_id=-1005778012842 | message_id=1005 | causation_id=e1c2749d556141e585c995f9ec5401f6
+INFO:services.direct_chat_service:[direct] reply sent | chat=-1005778012842 user=Оля
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=e1c2749d556141e585c995f9ec5401f6 | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5103, "source_author_id": 11, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "answer", "structure": "chat", "plan_source": "llm", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "externally_factual", "required": true}, "llm_calls": {"planning": 1, "final": 1}, "idempotency_key": "direct:-1005778012842:5103:r1:u11", "source_message_ts": 1797392687, "alias_source_author": "Оля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:47+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:aiogram.event:Update id=4 is handled. Duration 37 ms by bot id=42
+WARNING:services.direct_chat_service:direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01/services/direct_chat_service.py", line 18664, in _apply_fact_attribution
+    rows = await cursor.fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/cursor.py", line 68, in fetchall
+    return await self._execute(self._cursor.fetchall)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/cursor.py", line 32, in _execute
+    return await self._conn._execute(fn, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 160, in _execute
+    return await future
+           ^^^^^^^^^^^^
+  File "/scratch/oc-abvenv312/lib/python3.12/site-packages/aiosqlite/core.py", line 63, in _connection_worker_thread
+    result = function()
+             ^^^^^^^^^^
+sqlite3.ProgrammingError: Cannot operate on a closed database.
+INFO:services.database:[database] migrations: start | current user_version=0 | pending=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65]
+INFO:services.database:[database] migration v1 applied in 0.0s | graphrag_v2
+INFO:services.database:[database] migration v2 applied in 0.0s | direct_chat_v2
+INFO:services.database:[database] migration v3 applied in 0.0s | epic60_v3
+INFO:services.database:[database] migration v4 applied in 0.0s | video_origins_v4
+INFO:services.database:[database] migration v5: graph_facts origins rebuild (user_memory)
+INFO:services.database:[database] migration v5 applied in 0.0s | user_memory_v5
+INFO:services.database:[database] migration v6: protected_facts rebuild (chat-level user_name NULL)
+INFO:services.database:[database] migration v6 applied in 0.0s | chat_protected_facts_v6
+INFO:services.database:[database] migration v7: graph_facts rebuild (message_timestamp + history_import origin)
+INFO:services.database:[database] migration v7 applied in 0.0s | history_import_v7
+INFO:services.database:[database] migration v8: graph_facts rebuild (importance/source_ids/kind/belief_meta + derived_belief)
+INFO:services.database:[database] migration v8 applied in 0.0s | agi_memory_v8
+INFO:services.database:[database] migration v9 applied in 0.0s | self_origin_v9
+INFO:services.database:[database] migration v10 applied in 0.0s | edges_fact_id_v10
+INFO:services.database:[database] migration v11: import_key chat-scoped UNIQUE (cross-chat isolation)
+INFO:services.database:[database] migration v11 applied in 0.0s | import_key_chat_scope_v11
+INFO:services.database:[database] migration v12: graph_facts.tg_message_id (provenance факта)
+INFO:services.database:[database] migration v12: graph_facts.forward_from (provenance факта)
+INFO:services.database:[database] migration v12 applied in 0.0s | graph_facts_metadata_v12
+INFO:services.database:[database] migration v13 applied in 0.0s | schema_migrations_book
+INFO:services.database:[database] migration v14: task_jobs durable queue
+INFO:services.database:[database] migration v14 applied in 0.0s | task_jobs
+INFO:services.database:[database] migration v15: mca_events
+INFO:services.database:[database] migration v15: mca_event_aggregates
+INFO:services.database:[database] migration v15 applied in 0.0s | mca_events
+INFO:services.database:[database] migration v16: message_source_records
+INFO:services.database:[database] migration v16: message_revisions
+INFO:services.database:[database] migration v16: chat_id_migrations
+INFO:services.database:[database] migration v16 applied in 0.0s | message_identity
+INFO:services.database:[database] migration v17: mca_source_refs
+INFO:services.database:[database] migration v17: mca_evidence_links
+INFO:services.database:[database] migration v17: mca_provenance_status
+INFO:services.database:[database] migration v17 applied in 0.0s | provenance_contract
+INFO:services.database:[database] migration v18: mca_embedding_index_generations
+INFO:services.database:[database] migration v18 applied in 0.0s | embedding_identity
+INFO:services.database:[database] migration v19: mca_pipeline_runs
+INFO:services.database:[database] migration v19: mca_incidents
+INFO:services.database:[database] migration v19 applied in 0.0s | observability_core
+INFO:services.database:[database] migration v20: mca_dossier_generations
+INFO:services.database:[database] migration v20: mca_dossier_staging_items
+INFO:services.database:[database] migration v20: graph_facts.dossier_generation_id
+INFO:services.database:[database] migration v20 applied in 0.0s | dossier_staging
+INFO:services.database:[database] migration v21: mca_episodes
+INFO:services.database:[database] migration v21: mca_stories
+INFO:services.database:[database] migration v21: mca_story_versions
+INFO:services.database:[database] migration v21: mca_story_episode_links
+INFO:services.database:[database] migration v21: mca_story_continuations
+INFO:services.database:[database] migration v21: mca_story_redirects
+INFO:services.database:[database] migration v21: mca_story_legacy_links
+INFO:services.database:[database] migration v21 applied in 0.0s | episodes_stories
+INFO:services.database:[database] migration v22: mca_bot_outputs
+INFO:services.database:[database] migration v22 applied in 0.0s | bot_outputs_ledger
+INFO:services.database:[database] migration v23: embedding_quota_state
+INFO:services.database:[database] migration v23: generations.pause_reason added
+INFO:services.database:[database] migration v23: generations.next_allowed_at added
+INFO:services.database:[database] migration v23: generations.attempts_total added
+INFO:services.database:[database] migration v23 applied in 0.0s | embedding_control_plane
+INFO:services.database:[database] migration v24: summary_source_windows
+INFO:services.database:[database] migration v24: summary_runs
+INFO:services.database:[database] migration v24: summary_run_stages
+INFO:services.database:[database] migration v24 applied in 0.0s | summary_source_windows
+INFO:services.database:[database] migration v25: pipeline_runs.chat_id added
+INFO:services.database:[database] migration v25: pipeline_runs.report_json added
+INFO:services.database:[database] migration v25 applied in 0.0s | dream_run_reports
+INFO:services.database:[database] migration v26: mca_style_requests
+INFO:services.database:[database] migration v26 applied in 0.0s | style_requests
+INFO:services.database:[database] migration v27: mca_random_batches
+INFO:services.database:[database] migration v27: mca_random_draws
+INFO:services.database:[database] migration v27: mca_random_quota_state
+INFO:services.database:[database] migration v27: mca_random_state
+INFO:services.database:[database] migration v27 applied in 0.0s | random_source
+INFO:services.database:[database] migration v28: mca_experience_episodes
+INFO:services.database:[database] migration v28: mca_experience_feedback
+INFO:services.database:[database] migration v28: mca_lessons
+INFO:services.database:[database] migration v28: mca_lesson_applications
+INFO:services.database:[database] migration v28 applied in 0.0s | experience_bank
+INFO:services.database:[database] migration v29: mca_intents
+INFO:services.database:[database] migration v29 applied in 0.0s | intents
+INFO:services.database:[database] migration v30: mca_episodes.last_retrieved_at added
+INFO:services.database:[database] migration v30: mca_episodes.last_used_in_chat_at added
+INFO:services.database:[database] migration v30: mca_associations
+INFO:services.database:[database] migration v30: mca_archive_coverage
+INFO:services.database:[database] migration v30: mca_belief_reviews
+INFO:services.database:[database] migration v30 applied in 0.0s | random_uses
+INFO:services.database:[database] migration v31: mca_self_identity
+INFO:services.database:[database] migration v31: mca_trait_observations
+INFO:services.database:[database] migration v31: mca_behavior_rules
+INFO:services.database:[database] migration v31: mca_adoption_links
+INFO:services.database:[database] migration v31: graph_facts.subject_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.speaker_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.perspective added
+INFO:services.database:[database] migration v31: graph_facts.memory_kind added
+INFO:services.database:[database] migration v31: graph_facts.scope added
+INFO:services.database:[database] migration v31: graph_facts.valid_from added
+INFO:services.database:[database] migration v31: graph_facts.valid_to added
+INFO:services.database:[database] migration v31: graph_facts.confidence_basis added
+INFO:services.database:[database] migration v31: graph_facts.revision added
+INFO:services.database:[database] migration v31 applied in 0.0s | self_model
+INFO:services.database:[database] migration v32: smart_messages.sender_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_type added
+INFO:services.database:[database] migration v32: smart_messages.origin_sent_at added
+INFO:services.database:[database] migration v32: smart_messages.origin_sender_user_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_message_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_display_name added
+INFO:services.database:[database] migration v32: smart_messages.origin_author_signature added
+INFO:services.database:[database] migration v32: smart_messages.thread_id added
+INFO:services.database:[database] migration v32: smart_messages.media_group_id added
+INFO:services.database:[database] migration v32: mca_media_assets
+INFO:services.database:[database] migration v32: mca_media_analyses
+INFO:services.database:[database] migration v32 applied in 0.0s | media_vision
+INFO:services.database:[database] migration v33: mca_factcheck_runs
+INFO:services.database:[database] migration v33: mca_factcheck_evidence
+INFO:services.database:[database] migration v33 applied in 0.0s | factcheck_temporal
+INFO:services.database:[database] migration v34 applied in 0.0s | embedding_generation_namespace_v34
+INFO:services.database:[database] migration v35: llm_usage_events PG-only — SQLite no-op (DDL применяет PgDatabase.init)
+INFO:services.database:[database] migration v35 applied in 0.0s | llm_usage_plan_meta_v35
+INFO:services.database:[database] migration v36: humor_samples
+INFO:services.database:[database] migration v36 applied in 0.0s | humor_samples_v36
+INFO:services.database:[database] migration v37: category backfill {'mat': 0, 'humor': 0, 'legacy': 0, 'mode_from_tag': 0}
+INFO:services.database:[database] migration v37 applied in 0.0s | humor_samples_v37
+INFO:services.database:[database] migration v38 applied in 0.0s | quote_metadata_v38
+INFO:services.database:[database] migration v39: prompt journal PG-only — SQLite no-op (DDL применяет PgDatabase.init/ensure_journal)
+INFO:services.database:[database] migration v39 applied in 0.0s | prompt_revision_journal_v39
+INFO:services.database:[database] migration v40: meme_initiative_reservation, meme_initiative_attempt
+INFO:services.database:[database] migration v40 applied in 0.0s | meme_quota_journal_v40
+INFO:services.database:[database] migration v41: chat_publish_claim
+INFO:services.database:[database] migration v41 applied in 0.0s | chat_publish_claim_v41
+INFO:services.database:[database] migration v42: slot_claims
+INFO:services.database:[database] migration v42 applied in 0.0s | slot_claims_v42
+INFO:services.database:[database] migration v43: mca_entity_canonical
+INFO:services.database:[database] migration v43 applied in 0.0s | entity_canonical_v43
+INFO:services.database:[database] migration v44: mca_community_builds, mca_community_members
+INFO:services.database:[database] migration v44 applied in 0.0s | memory_communities_v44
+INFO:services.database:[database] migration v45: smart_messages transcript columns (added=-)
+INFO:services.database:[database] migration v45 applied in 0.0s | voice_transcript_v45
+INFO:services.database:[database] migration v46: lesson semantic columns (added=['confirmation_count', 'independent_sources', 'origin_kind', 'semantic_rule_key', 'semantic_scope_key', 'temporal_rank', 'superseded_at', 'semantic_confidence', 'contradiction_count', 'applicability_version'], templates_seeded=19)
+INFO:services.database:[database] migration v46 applied in 0.0s | lesson_semantic_v46
+INFO:services.database:[database] migration v47: semantic_schedule table ready
+INFO:services.database:[database] migration v47 applied in 0.0s | semantic_schedule_v47
+INFO:services.database:[database] migration v48: random_batches.config_fingerprint added
+INFO:services.database:[database] migration v48: random_batches.external_ref added
+INFO:services.database:[database] migration v48 applied in 0.0s | random_batch_provenance_v48
+INFO:services.database:[database] migration v49: self_diag_samples table ready
+INFO:services.database:[database] migration v49 applied in 0.0s | self_diag_samples_v49
+INFO:services.database:[database] migration v50: factcheck_runs.correlation_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.evidence_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.opened added
+INFO:services.database:[database] migration v50: factcheck_evidence.strength added
+INFO:services.database:[database] migration v50 applied in 0.0s | factcheck_run_link_v50
+INFO:services.database:[database] migration v51: mca_topics/mca_topic_links tables ready
+INFO:services.database:[database] migration v51 applied in 0.0s | memory_topics_v51
+INFO:services.database:[database] migration v52: action_grants/action_grant_usages/action_control_state/action_control_audit/action_managed_actions tables ready
+INFO:services.database:[database] migration v52 applied in 0.0s | action_grants_v52
+INFO:services.database:[database] migration v53: shop durable tables ready
+INFO:services.database:[database] migration v53 applied in 0.0s | shop_durable_v53
+INFO:services.database:[database] migration v54: action_directives/action_directive_steps/action_directive_events/action_directive_audit tables ready
+INFO:services.database:[database] migration v54 applied in 0.0s | managed_directives_v54
+INFO:services.database:[database] migration v55: shop vote tables ready
+INFO:services.database:[database] migration v55 applied in 0.0s | shop_votes_v55
+INFO:services.database:[database] migration v56: image credit ledger ready
+INFO:services.database:[database] migration v56 applied in 0.0s | image_credits_v56
+INFO:services.database:[database] migration v57: avatar sessions/events ready
+INFO:services.database:[database] migration v57 applied in 0.0s | shop_avatar_v57
+INFO:services.database:[database] migration v58: shop panel drafts ready
+INFO:services.database:[database] migration v58 applied in 0.0s | shop_panel_drafts_v58
+INFO:services.database:[database] migration v59: shop service claims ready
+INFO:services.database:[database] migration v59 applied in 0.0s | shop_claims_v59
+INFO:services.database:[database] migration v60: adaptive vote policy ready
+INFO:services.database:[database] migration v60 applied in 0.0s | shop_vote_policy_v60
+INFO:services.database:[database] migration v61: shop window registry ready
+INFO:services.database:[database] migration v61 applied in 0.0s | shop_panel_windows_v61
+INFO:services.database:[database] migration v62: obligation substrate ready
+INFO:services.database:[database] migration v62 applied in 0.0s | obligations_v62
+INFO:services.database:[database] migration v63: effect journal shape ready
+INFO:services.database:[database] migration v63 applied in 0.0s | obligations_effect_journal_v63
+INFO:services.database:[database] migration v64: directive event content ready
+INFO:services.database:[database] migration v64 applied in 0.0s | directive_event_content_v64
+INFO:services.database:[database] migration v65: incident job evidence ready
+INFO:services.database:[database] migration v65 applied in 0.0s | incident_job_evidence_v65
+INFO:services.database:[database] migrations: complete | user_version=65 | total 0.2s
+INFO:services.database:[database] protected_facts.subject_ref_id добавлена (аддитивно, user_version не менялся)
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update a3708b08784bf0fc7f88ba3bd7b8bb944b86065526fd7e79cdffb48c10b83c17
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 6, "fts_words_kept": 3, "fts_words_dropped": 3, "knn_ms": null, "fts_ms": 0.282, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3393 (user=59 external=1734 reserve=1600) | cap=16000 | fixed=59 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3393 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=e5fd875fabd34e66b8177ca351c8f51a | chat_id=-1005778012842 | message_id=5301 | ts=1797392692.509
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5301 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.509
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=e5fd875fabd34e66b8177ca351c8f51a | chat_id=-1005778012842 | message_id=5301 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=0 | ts=1797392692.51
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.516
+WARNING:services.direct_chat_service:[direct] l1 planner attempt failed | chat=-1005778012842 | source=main | error=LLMAuthError: LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota | failure=auth | kind=- | finish_reason=- | attempt=1
+WARNING:services.direct_chat_service:[direct] l1 leg exhausted | chat=-1005778012842 | source=main | failure=auth | finish_reason=-
+WARNING:services.direct_chat_service:[direct] l1 planner outage — deterministic fallback | chat=-1005778012842 | trigger=direct | last_error=LLMAuthError
+INFO:services.agentic_events:event=L1_PLAN | run_id=e5fd875fabd34e66b8177ca351c8f51a | chat_id=-1005778012842 | message_id=5301 | action=reply | response_act=other | extent=auto | tone=inherit | bucket=low | inherited=True | fallback=deterministic | latency_ms=7 | input_chars=10526 | confidence=0.0 | source=main | failure_mode=deterministic_fallback | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=e5fd875fabd34e66b8177ca351c8f51a | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.52
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=stage_skipped | chat_id=-1005778012842 | usage_json={"required": false, "required_unmet": false, "evidence_class": "social", "skip_reason": "no_new_external_claim", "failure_code": "", "claim_count": 0, "source_kind": "", "required_caps": "", "network_calls": 0, "note": "degraded_plan_without_signal"}
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Оля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1001 | phrase_digest=f557ccdb035e25b1
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797392692 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1001, "phrase_digest": "f557ccdb035e25b1", "phrase_chars": 38}
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5301, "source_author_id": 11, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "other", "structure": "chat", "plan_source": "fallback", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "deterministic", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "social", "required": false}, "llm_calls": {"planning": 1}, "idempotency_key": "direct:-1005778012842:5301:r1:u11", "source_message_ts": 1797392692, "alias_source_author": "Оля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:52+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=skipped | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=skipped | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=e5fd875fabd34e66b8177ca351c8f51a | usage_json={"ops": [], "raw_final_digest": "", "delivered_digest": "", "digest_match": null, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}, "delivery": {"outcome": "skipped", "reason": "no_text_delivery", "chat_id": -1005778012842, "tg_message_ids": [], "idempotency_key": "direct:-1005778012842:5301:r1:u11"}, "idempotency_key": "direct:-1005778012842:5301:r1:u11"}
+INFO:aiogram.event:Update id=1 is handled. Duration 25 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update 5b0015e6abc1dfd3fca99324a43dcdcaeaa8d603e8731cf06a489b13d6ca52de
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 7, "fts_words_kept": 2, "fts_words_dropped": 5, "knn_ms": null, "fts_ms": 0.104, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3392 (user=58 external=1734 reserve=1600) | cap=16000 | fixed=58 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3392 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=a0aaeb6ca732474f84fb44f50e55a52d | chat_id=-1005778012842 | message_id=5302 | ts=1797392692.538
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5302 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.538
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=a0aaeb6ca732474f84fb44f50e55a52d | chat_id=-1005778012842 | message_id=5302 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=0 | ts=1797392692.538
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.544
+WARNING:services.direct_chat_service:[direct] l1 planner attempt failed | chat=-1005778012842 | source=main | error=LLMAuthError: LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota | failure=auth | kind=- | finish_reason=- | attempt=1
+WARNING:services.direct_chat_service:[direct] l1 leg exhausted | chat=-1005778012842 | source=main | failure=auth | finish_reason=-
+WARNING:services.direct_chat_service:[direct] l1 planner outage — deterministic fallback | chat=-1005778012842 | trigger=direct | last_error=LLMAuthError
+INFO:services.agentic_events:event=L1_PLAN | run_id=a0aaeb6ca732474f84fb44f50e55a52d | chat_id=-1005778012842 | message_id=5302 | action=reply | response_act=other | extent=auto | tone=inherit | bucket=low | inherited=True | fallback=deterministic | latency_ms=6 | input_chars=10504 | confidence=0.0 | source=main | failure_mode=deterministic_fallback | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=a0aaeb6ca732474f84fb44f50e55a52d | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.547
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=stage_skipped | chat_id=-1005778012842 | usage_json={"required": false, "required_unmet": false, "evidence_class": "social", "skip_reason": "no_new_external_claim", "failure_code": "", "claim_count": 0, "source_kind": "", "required_caps": "", "network_calls": 0, "note": "degraded_plan_without_signal"}
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Лиля | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | insufficient_user_quota
+INFO:services.direct_chat_service:[direct] fallback phrase success | chat=-1005778012842 | kind=llm_error | tg_message_id=1002 | phrase_digest=f557ccdb035e25b1
+INFO:services.mca_events:mca_event=direct_fallback_delivery | ts=1797392692 | event_name=direct_fallback_delivery | outcome=success | level=INFO | component=direct_chat | stage=fallback | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | usage_json={"fallback_kind": "llm_error", "tg_message_id": 1002, "phrase_digest": "f557ccdb035e25b1", "phrase_chars": 38}
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5302, "source_author_id": 12, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "other", "structure": "chat", "plan_source": "fallback", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "deterministic", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "social", "required": false}, "llm_calls": {"planning": 1}, "idempotency_key": "direct:-1005778012842:5302:r1:u12", "source_message_ts": 1797392692, "alias_source_author": "Лиля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:52+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=skipped | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=skipped | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=a0aaeb6ca732474f84fb44f50e55a52d | usage_json={"ops": [], "raw_final_digest": "", "delivered_digest": "", "digest_match": null, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1}, "delivery": {"outcome": "skipped", "reason": "no_text_delivery", "chat_id": -1005778012842, "tg_message_ids": [], "idempotency_key": "direct:-1005778012842:5302:r1:u12"}, "idempotency_key": "direct:-1005778012842:5302:r1:u12"}
+INFO:aiogram.event:Update id=2 is handled. Duration 20 ms by bot id=42
+INFO:services.database:[database] migrations: start | current user_version=0 | pending=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65]
+INFO:services.database:[database] migration v1 applied in 0.0s | graphrag_v2
+INFO:services.database:[database] migration v2 applied in 0.0s | direct_chat_v2
+INFO:services.database:[database] migration v3 applied in 0.0s | epic60_v3
+INFO:services.database:[database] migration v4 applied in 0.0s | video_origins_v4
+INFO:services.database:[database] migration v5: graph_facts origins rebuild (user_memory)
+INFO:services.database:[database] migration v5 applied in 0.0s | user_memory_v5
+INFO:services.database:[database] migration v6: protected_facts rebuild (chat-level user_name NULL)
+INFO:services.database:[database] migration v6 applied in 0.0s | chat_protected_facts_v6
+INFO:services.database:[database] migration v7: graph_facts rebuild (message_timestamp + history_import origin)
+INFO:services.database:[database] migration v7 applied in 0.0s | history_import_v7
+INFO:services.database:[database] migration v8: graph_facts rebuild (importance/source_ids/kind/belief_meta + derived_belief)
+INFO:services.database:[database] migration v8 applied in 0.0s | agi_memory_v8
+INFO:services.database:[database] migration v9 applied in 0.0s | self_origin_v9
+INFO:services.database:[database] migration v10 applied in 0.0s | edges_fact_id_v10
+INFO:services.database:[database] migration v11: import_key chat-scoped UNIQUE (cross-chat isolation)
+INFO:services.database:[database] migration v11 applied in 0.0s | import_key_chat_scope_v11
+INFO:services.database:[database] migration v12: graph_facts.tg_message_id (provenance факта)
+INFO:services.database:[database] migration v12: graph_facts.forward_from (provenance факта)
+INFO:services.database:[database] migration v12 applied in 0.0s | graph_facts_metadata_v12
+INFO:services.database:[database] migration v13 applied in 0.0s | schema_migrations_book
+INFO:services.database:[database] migration v14: task_jobs durable queue
+INFO:services.database:[database] migration v14 applied in 0.0s | task_jobs
+INFO:services.database:[database] migration v15: mca_events
+INFO:services.database:[database] migration v15: mca_event_aggregates
+INFO:services.database:[database] migration v15 applied in 0.0s | mca_events
+INFO:services.database:[database] migration v16: message_source_records
+INFO:services.database:[database] migration v16: message_revisions
+INFO:services.database:[database] migration v16: chat_id_migrations
+INFO:services.database:[database] migration v16 applied in 0.0s | message_identity
+INFO:services.database:[database] migration v17: mca_source_refs
+INFO:services.database:[database] migration v17: mca_evidence_links
+INFO:services.database:[database] migration v17: mca_provenance_status
+INFO:services.database:[database] migration v17 applied in 0.0s | provenance_contract
+INFO:services.database:[database] migration v18: mca_embedding_index_generations
+INFO:services.database:[database] migration v18 applied in 0.0s | embedding_identity
+INFO:services.database:[database] migration v19: mca_pipeline_runs
+INFO:services.database:[database] migration v19: mca_incidents
+INFO:services.database:[database] migration v19 applied in 0.0s | observability_core
+INFO:services.database:[database] migration v20: mca_dossier_generations
+INFO:services.database:[database] migration v20: mca_dossier_staging_items
+INFO:services.database:[database] migration v20: graph_facts.dossier_generation_id
+INFO:services.database:[database] migration v20 applied in 0.0s | dossier_staging
+INFO:services.database:[database] migration v21: mca_episodes
+INFO:services.database:[database] migration v21: mca_stories
+INFO:services.database:[database] migration v21: mca_story_versions
+INFO:services.database:[database] migration v21: mca_story_episode_links
+INFO:services.database:[database] migration v21: mca_story_continuations
+INFO:services.database:[database] migration v21: mca_story_redirects
+INFO:services.database:[database] migration v21: mca_story_legacy_links
+INFO:services.database:[database] migration v21 applied in 0.0s | episodes_stories
+INFO:services.database:[database] migration v22: mca_bot_outputs
+INFO:services.database:[database] migration v22 applied in 0.0s | bot_outputs_ledger
+INFO:services.database:[database] migration v23: embedding_quota_state
+INFO:services.database:[database] migration v23: generations.pause_reason added
+INFO:services.database:[database] migration v23: generations.next_allowed_at added
+INFO:services.database:[database] migration v23: generations.attempts_total added
+INFO:services.database:[database] migration v23 applied in 0.0s | embedding_control_plane
+INFO:services.database:[database] migration v24: summary_source_windows
+INFO:services.database:[database] migration v24: summary_runs
+INFO:services.database:[database] migration v24: summary_run_stages
+INFO:services.database:[database] migration v24 applied in 0.0s | summary_source_windows
+INFO:services.database:[database] migration v25: pipeline_runs.chat_id added
+INFO:services.database:[database] migration v25: pipeline_runs.report_json added
+INFO:services.database:[database] migration v25 applied in 0.0s | dream_run_reports
+INFO:services.database:[database] migration v26: mca_style_requests
+INFO:services.database:[database] migration v26 applied in 0.0s | style_requests
+INFO:services.database:[database] migration v27: mca_random_batches
+INFO:services.database:[database] migration v27: mca_random_draws
+INFO:services.database:[database] migration v27: mca_random_quota_state
+INFO:services.database:[database] migration v27: mca_random_state
+INFO:services.database:[database] migration v27 applied in 0.0s | random_source
+INFO:services.database:[database] migration v28: mca_experience_episodes
+INFO:services.database:[database] migration v28: mca_experience_feedback
+INFO:services.database:[database] migration v28: mca_lessons
+INFO:services.database:[database] migration v28: mca_lesson_applications
+INFO:services.database:[database] migration v28 applied in 0.0s | experience_bank
+INFO:services.database:[database] migration v29: mca_intents
+INFO:services.database:[database] migration v29 applied in 0.0s | intents
+INFO:services.database:[database] migration v30: mca_episodes.last_retrieved_at added
+INFO:services.database:[database] migration v30: mca_episodes.last_used_in_chat_at added
+INFO:services.database:[database] migration v30: mca_associations
+INFO:services.database:[database] migration v30: mca_archive_coverage
+INFO:services.database:[database] migration v30: mca_belief_reviews
+INFO:services.database:[database] migration v30 applied in 0.0s | random_uses
+INFO:services.database:[database] migration v31: mca_self_identity
+INFO:services.database:[database] migration v31: mca_trait_observations
+INFO:services.database:[database] migration v31: mca_behavior_rules
+INFO:services.database:[database] migration v31: mca_adoption_links
+INFO:services.database:[database] migration v31: graph_facts.subject_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.speaker_entity_id added
+INFO:services.database:[database] migration v31: graph_facts.perspective added
+INFO:services.database:[database] migration v31: graph_facts.memory_kind added
+INFO:services.database:[database] migration v31: graph_facts.scope added
+INFO:services.database:[database] migration v31: graph_facts.valid_from added
+INFO:services.database:[database] migration v31: graph_facts.valid_to added
+INFO:services.database:[database] migration v31: graph_facts.confidence_basis added
+INFO:services.database:[database] migration v31: graph_facts.revision added
+INFO:services.database:[database] migration v31 applied in 0.0s | self_model
+INFO:services.database:[database] migration v32: smart_messages.sender_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_type added
+INFO:services.database:[database] migration v32: smart_messages.origin_sent_at added
+INFO:services.database:[database] migration v32: smart_messages.origin_sender_user_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_chat_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_message_id added
+INFO:services.database:[database] migration v32: smart_messages.origin_display_name added
+INFO:services.database:[database] migration v32: smart_messages.origin_author_signature added
+INFO:services.database:[database] migration v32: smart_messages.thread_id added
+INFO:services.database:[database] migration v32: smart_messages.media_group_id added
+INFO:services.database:[database] migration v32: mca_media_assets
+INFO:services.database:[database] migration v32: mca_media_analyses
+INFO:services.database:[database] migration v32 applied in 0.0s | media_vision
+INFO:services.database:[database] migration v33: mca_factcheck_runs
+INFO:services.database:[database] migration v33: mca_factcheck_evidence
+INFO:services.database:[database] migration v33 applied in 0.0s | factcheck_temporal
+INFO:services.database:[database] migration v34 applied in 0.0s | embedding_generation_namespace_v34
+INFO:services.database:[database] migration v35: llm_usage_events PG-only — SQLite no-op (DDL применяет PgDatabase.init)
+INFO:services.database:[database] migration v35 applied in 0.0s | llm_usage_plan_meta_v35
+INFO:services.database:[database] migration v36: humor_samples
+INFO:services.database:[database] migration v36 applied in 0.0s | humor_samples_v36
+INFO:services.database:[database] migration v37: category backfill {'mat': 0, 'humor': 0, 'legacy': 0, 'mode_from_tag': 0}
+INFO:services.database:[database] migration v37 applied in 0.0s | humor_samples_v37
+INFO:services.database:[database] migration v38 applied in 0.0s | quote_metadata_v38
+INFO:services.database:[database] migration v39: prompt journal PG-only — SQLite no-op (DDL применяет PgDatabase.init/ensure_journal)
+INFO:services.database:[database] migration v39 applied in 0.0s | prompt_revision_journal_v39
+INFO:services.database:[database] migration v40: meme_initiative_reservation, meme_initiative_attempt
+INFO:services.database:[database] migration v40 applied in 0.0s | meme_quota_journal_v40
+INFO:services.database:[database] migration v41: chat_publish_claim
+INFO:services.database:[database] migration v41 applied in 0.0s | chat_publish_claim_v41
+INFO:services.database:[database] migration v42: slot_claims
+INFO:services.database:[database] migration v42 applied in 0.0s | slot_claims_v42
+INFO:services.database:[database] migration v43: mca_entity_canonical
+INFO:services.database:[database] migration v43 applied in 0.0s | entity_canonical_v43
+INFO:services.database:[database] migration v44: mca_community_builds, mca_community_members
+INFO:services.database:[database] migration v44 applied in 0.0s | memory_communities_v44
+INFO:services.database:[database] migration v45: smart_messages transcript columns (added=-)
+INFO:services.database:[database] migration v45 applied in 0.0s | voice_transcript_v45
+INFO:services.database:[database] migration v46: lesson semantic columns (added=['confirmation_count', 'independent_sources', 'origin_kind', 'semantic_rule_key', 'semantic_scope_key', 'temporal_rank', 'superseded_at', 'semantic_confidence', 'contradiction_count', 'applicability_version'], templates_seeded=19)
+INFO:services.database:[database] migration v46 applied in 0.0s | lesson_semantic_v46
+INFO:services.database:[database] migration v47: semantic_schedule table ready
+INFO:services.database:[database] migration v47 applied in 0.0s | semantic_schedule_v47
+INFO:services.database:[database] migration v48: random_batches.config_fingerprint added
+INFO:services.database:[database] migration v48: random_batches.external_ref added
+INFO:services.database:[database] migration v48 applied in 0.0s | random_batch_provenance_v48
+INFO:services.database:[database] migration v49: self_diag_samples table ready
+INFO:services.database:[database] migration v49 applied in 0.0s | self_diag_samples_v49
+INFO:services.database:[database] migration v50: factcheck_runs.correlation_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.evidence_id added
+INFO:services.database:[database] migration v50: factcheck_evidence.opened added
+INFO:services.database:[database] migration v50: factcheck_evidence.strength added
+INFO:services.database:[database] migration v50 applied in 0.0s | factcheck_run_link_v50
+INFO:services.database:[database] migration v51: mca_topics/mca_topic_links tables ready
+INFO:services.database:[database] migration v51 applied in 0.0s | memory_topics_v51
+INFO:services.database:[database] migration v52: action_grants/action_grant_usages/action_control_state/action_control_audit/action_managed_actions tables ready
+INFO:services.database:[database] migration v52 applied in 0.0s | action_grants_v52
+INFO:services.database:[database] migration v53: shop durable tables ready
+INFO:services.database:[database] migration v53 applied in 0.0s | shop_durable_v53
+INFO:services.database:[database] migration v54: action_directives/action_directive_steps/action_directive_events/action_directive_audit tables ready
+INFO:services.database:[database] migration v54 applied in 0.0s | managed_directives_v54
+INFO:services.database:[database] migration v55: shop vote tables ready
+INFO:services.database:[database] migration v55 applied in 0.0s | shop_votes_v55
+INFO:services.database:[database] migration v56: image credit ledger ready
+INFO:services.database:[database] migration v56 applied in 0.0s | image_credits_v56
+INFO:services.database:[database] migration v57: avatar sessions/events ready
+INFO:services.database:[database] migration v57 applied in 0.0s | shop_avatar_v57
+INFO:services.database:[database] migration v58: shop panel drafts ready
+INFO:services.database:[database] migration v58 applied in 0.0s | shop_panel_drafts_v58
+INFO:services.database:[database] migration v59: shop service claims ready
+INFO:services.database:[database] migration v59 applied in 0.0s | shop_claims_v59
+INFO:services.database:[database] migration v60: adaptive vote policy ready
+INFO:services.database:[database] migration v60 applied in 0.0s | shop_vote_policy_v60
+INFO:services.database:[database] migration v61: shop window registry ready
+INFO:services.database:[database] migration v61 applied in 0.0s | shop_panel_windows_v61
+INFO:services.database:[database] migration v62: obligation substrate ready
+INFO:services.database:[database] migration v62 applied in 0.0s | obligations_v62
+INFO:services.database:[database] migration v63: effect journal shape ready
+INFO:services.database:[database] migration v63 applied in 0.0s | obligations_effect_journal_v63
+INFO:services.database:[database] migration v64: directive event content ready
+INFO:services.database:[database] migration v64 applied in 0.0s | directive_event_content_v64
+INFO:services.database:[database] migration v65: incident job evidence ready
+INFO:services.database:[database] migration v65 applied in 0.0s | incident_job_evidence_v65
+INFO:services.database:[database] migrations: complete | user_version=65 | total 0.2s
+INFO:services.database:[database] protected_facts.subject_ref_id добавлена (аддитивно, user_version не менялся)
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Оля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update 75fff26aff54d9cdeb7d00d34232f32535acf088bae96cef72a9241bf353b9a9
+INFO:services.smart_cache:smart cache: claim hit | key=direct_update 75fff26aff54d9cdeb7d00d34232f32535acf088bae96cef72a9241bf353b9a9
+INFO:services.mca_events:mca_event=DIRECT_UPDATE_DEDUP_HIT | ts=1797392692 | event_name=DIRECT_UPDATE_DEDUP_HIT | outcome=skipped | level=INFO | component=response_freshness | reason_code=direct_update_dedup_hit | chat_id=-1005778012842 | message_id=5201
+INFO:services.direct_chat_service:[direct] update dedup hit | chat=-1005778012842 user=Оля
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=intent_created | ts=1797392692 | event_name=intent_created | outcome=success | level=INFO | component=intents | chat_id=-1005778012842 | reason_code=intent_created | entity_id=intent:-1005778012842:follow_up:d3d44dd15c0c90f4 | stage=unanswered_question
+INFO:aiogram.event:Update id=2 is handled. Duration 11 ms by bot id=42
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 4, "fts_words_kept": 2, "fts_words_dropped": 2, "knn_ms": null, "fts_ms": 0.284, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3390 (user=56 external=1734 reserve=1600) | cap=16000 | fixed=56 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3390 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=f85e83f5d7724de9879fbdeb5485c061 | chat_id=-1005778012842 | message_id=5201 | ts=1797392692.791
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5201 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.791
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=f85e83f5d7724de9879fbdeb5485c061 | chat_id=-1005778012842 | message_id=5201 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=0 | ts=1797392692.792
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.799
+INFO:services.agentic_events:event=L1_PLAN | run_id=f85e83f5d7724de9879fbdeb5485c061 | chat_id=-1005778012842 | message_id=5201 | action=reply | response_act=answer | extent=auto | tone=inherit | bucket=high | inherited=True | fallback= | latency_ms=8 | input_chars=10494 | confidence=0.9 | source=main | failure_mode=success | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=f85e83f5d7724de9879fbdeb5485c061 | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.804
+WARNING:services.mca_events:mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=unmapped:a0420dd8 | chat_id=-1005778012842 | usage_json={"required": true, "required_unmet": true, "evidence_class": "externally_factual", "skip_reason": "", "failure_code": "capability_not_ready", "claim_count": 0, "source_kind": "web", "required_caps": "", "network_calls": 0, "note": "factual_plan_act+blocked"}
+INFO:services.direct_chat_service:[direct] evidence policy | chat=-1005778012842 | class=externally_factual | required=1 | unmet=1 | caps=- | note=factual_plan_act+blocked
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=success | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {"finish_reason": "unknown", "finish_reason_raw": "", "metadata_available": true, "completed": true, "is_truncated": false, "attempt": 1, "fallback_used": false, "provider": "", "model": "", "usage": {}, "max_output_tokens_sent": null, "chars": 34, "raw_final_digest": "c144f489eb95964a", "continuation_calls": 0, "continuation_stop_reason": "not_needed", "text_source": "author"}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}}
+INFO:services.mca_events:mca_event=evidence_egress_check | ts=1797392692 | event_name=evidence_egress_check | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | chat_id=-1005778012842 | usage_json={"observed": 0, "code": "none", "sentence_index": -1, "char_start": -1, "char_end": -1, "claim_key": "", "note": ""}
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=success | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | usage_json={"ops": [{"op": "reasoning_marker_strip", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "evidence_egress_guard", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "owner_style_punctuation", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "plain_render", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "egress_sanitize", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "telegram_chunk", "digest": "c144f489eb95964a", "chars": 34, "changed": false, "chunks": 1}], "raw_final_digest": "c144f489eb95964a", "delivered_digest": "c144f489eb95964a", "digest_match": true, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}, "delivery": {"outcome": "success", "channel": "plain", "reason": "", "chat_id": -1005778012842, "tg_message_ids": [1001], "idempotency_key": "direct:-1005778012842:5201:r1:u11"}, "idempotency_key": "direct:-1005778012842:5201:r1:u11"}
+INFO:services.mca_events:mca_event=mca07_bundle | ts=1797392692 | event_name=mca07_bundle | outcome=success | level=INFO | component=retrieval_context | stage=bundle | chat_id=-1005778012842 | config_version=6f6a71f7e47a79715ea40915ef89c7c3 | entity_ids=["6f6a71f7e47a79715ea40915ef89c7c3"]
+INFO:services.mca_events:mca_event=bot_output_recorded | ts=1797392692 | event_name=bot_output_recorded | outcome=success | level=INFO | component=bot_output_ledger | chat_id=-1005778012842 | message_id=1001 | reason_code=bot_output_recorded | entity_ids=["bot_output:1"]
+INFO:services.mca_events:mca_event=DIRECT_FRESH_GENERATION | ts=1797392692 | event_name=DIRECT_FRESH_GENERATION | outcome=success | level=INFO | component=response_freshness | reason_code=direct_fresh_generation | chat_id=-1005778012842 | message_id=1001 | causation_id=f85e83f5d7724de9879fbdeb5485c061
+INFO:services.direct_chat_service:[direct] reply sent | chat=-1005778012842 user=Оля
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=f85e83f5d7724de9879fbdeb5485c061 | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5201, "source_author_id": 11, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "answer", "structure": "chat", "plan_source": "llm", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "externally_factual", "required": true}, "llm_calls": {"planning": 1, "final": 1}, "idempotency_key": "direct:-1005778012842:5201:r1:u11", "source_message_ts": 1797392692, "alias_source_author": "Оля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:52+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:aiogram.event:Update id=1 is handled. Duration 34 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Лиля
+INFO:services.smart_cache:smart cache: claimed | key=direct_update ab3ecdd505f36082254f8d0ab799d57f06edec39b0284609b272997dc4b37c31
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 5, "fts_words_kept": 2, "fts_words_dropped": 3, "knn_ms": null, "fts_ms": 0.104, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+INFO:services.mca_events:mca_event=direct_self_correction | ts=1797392692 | event_name=direct_self_correction | outcome=success | level=INFO | component=direct_chat | stage=context | chat_id=-1005778012842 | message_id=5202 | reason_code=quote_resolved | usage_json={"link": "semantic", "subject": "own_claim", "challenge": "unknown", "own_in_payload": "0", "source_present": "1", "semantic": "1", "window": "0", "refs_same": "0", "refs_bot": "0", "standalone": "0", "questions": "0", "own_outputs": "0", "own_coverage": "full"}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3782 (user=448 external=1734 reserve=1600) | cap=16000 | fixed=448 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3782 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=5fe001153a6e4c758dcd0a4255767e7a | chat_id=-1005778012842 | message_id=5202 | ts=1797392692.824
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5202 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.824
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=5fe001153a6e4c758dcd0a4255767e7a | chat_id=-1005778012842 | message_id=5202 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=0 | ts=1797392692.824
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.83
+INFO:services.agentic_events:event=L1_PLAN | run_id=5fe001153a6e4c758dcd0a4255767e7a | chat_id=-1005778012842 | message_id=5202 | action=reply | response_act=answer | extent=auto | tone=inherit | bucket=high | inherited=True | fallback= | latency_ms=6 | input_chars=10606 | confidence=0.9 | source=main | failure_mode=success | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=5fe001153a6e4c758dcd0a4255767e7a | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.833
+WARNING:services.mca_events:mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=unmapped:a0420dd8 | chat_id=-1005778012842 | usage_json={"required": true, "required_unmet": true, "evidence_class": "externally_factual", "skip_reason": "", "failure_code": "capability_not_ready", "claim_count": 0, "source_kind": "web", "required_caps": "", "network_calls": 0, "note": "factual_plan_act+blocked"}
+INFO:services.direct_chat_service:[direct] evidence policy | chat=-1005778012842 | class=externally_factual | required=1 | unmet=1 | caps=- | note=factual_plan_act+blocked
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=success | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {"finish_reason": "unknown", "finish_reason_raw": "", "metadata_available": true, "completed": true, "is_truncated": false, "attempt": 1, "fallback_used": false, "provider": "", "model": "", "usage": {}, "max_output_tokens_sent": null, "chars": 34, "raw_final_digest": "c144f489eb95964a", "continuation_calls": 0, "continuation_stop_reason": "not_needed", "text_source": "author"}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}}
+INFO:services.mca_events:mca_event=evidence_egress_check | ts=1797392692 | event_name=evidence_egress_check | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | chat_id=-1005778012842 | usage_json={"observed": 0, "code": "none", "sentence_index": -1, "char_start": -1, "char_end": -1, "claim_key": "", "note": ""}
+INFO:services.mca_events:mca_event=DIRECT_FINAL_REPEATED_TEXT | ts=1797392692 | event_name=DIRECT_FINAL_REPEATED_TEXT | outcome=skipped | level=INFO | component=response_freshness | chat_id=-1005778012842 | message_id=5202 | usage_json={"observed": true, "text_chars": 34}
+INFO:services.direct_chat_service:[direct] repeated text observed — delivered as written | chat=-1005778012842 | code=duplicate_detected
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=success | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | usage_json={"ops": [{"op": "reasoning_marker_strip", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "evidence_egress_guard", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "owner_style_punctuation", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "plain_render", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "egress_sanitize", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "telegram_chunk", "digest": "c144f489eb95964a", "chars": 34, "changed": false, "chunks": 1}], "raw_final_digest": "c144f489eb95964a", "delivered_digest": "c144f489eb95964a", "digest_match": true, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}, "delivery": {"outcome": "success", "channel": "plain", "reason": "", "chat_id": -1005778012842, "tg_message_ids": [1002], "idempotency_key": "direct:-1005778012842:5202:r1:u12"}, "idempotency_key": "direct:-1005778012842:5202:r1:u12"}
+INFO:services.mca_events:mca_event=mca07_bundle | ts=1797392692 | event_name=mca07_bundle | outcome=success | level=INFO | component=retrieval_context | stage=bundle | chat_id=-1005778012842 | config_version=7fc7159aec631994fba5b28289713620 | entity_ids=["7fc7159aec631994fba5b28289713620"]
+ERROR:services.direct_chat_service:[direct] unexpected | chat=-1005778012842
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01/services/direct_chat_service.py", line 9691, in _handle_turn
+    await self.remember_bot_reply(
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01/evidence/lp-combined-p0d-law14-visual-recheck-01/scripts/law14_error_phrases_simulator.py", line 968, in _raise_runtime
+    raise RuntimeError("post-send persistence failure")
+RuntimeError: post-send persistence failure
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=5fe001153a6e4c758dcd0a4255767e7a | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5202, "source_author_id": 12, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "answer", "structure": "chat", "plan_source": "llm", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "externally_factual", "required": true}, "llm_calls": {"planning": 1, "final": 1}, "idempotency_key": "direct:-1005778012842:5202:r1:u12", "source_message_ts": 1797392692, "alias_source_author": "Лиля", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:52+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:aiogram.event:Update id=3 is handled. Duration 26 ms by bot id=42
+INFO:services.direct_chat_service:[direct] triggered | chat=-1005778012842 user=Федя
+INFO:services.smart_cache:smart cache: claimed | key=direct_update c828f2a7eb761a71b9e18121475b520ccd32e17facff636196aa1a905af899b6
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}}
+INFO:services.mca_events:mca_event=mca07_retrieval | ts=1797392692 | event_name=mca07_retrieval | outcome=silent | level=INFO | component=retrieval_context | stage=retrieval | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | entity_ids=[] | usage_json={"policy": "auto", "years": {}, "excluded": {}, "period_fill": {"vector_leg": "unsupported_memory", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {}, "fts_words_total": 5, "fts_words_kept": 3, "fts_words_dropped": 2, "knn_ms": null, "fts_ms": 0.232, "period_intent": {"kind": "none", "years": [], "source": ""}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 0, "vector_unavailable_reason": null, "vector_admission": {"state": "source_empty", "class": "COMPATIBILITY_UNKNOWN", "reason_code": "source_empty", "action": "none", "admitted": null, "proven": false}, "author_window": 0, "author_window_rows": 0, "author_window_years": 0, "knn_ms_reason": "vector_leg_unsupported"}}
+INFO:services.mca_events:mca_event=direct_self_correction | ts=1797392692 | event_name=direct_self_correction | outcome=success | level=INFO | component=direct_chat | stage=context | chat_id=-1005778012842 | message_id=5203 | reason_code=quote_resolved | usage_json={"link": "semantic", "subject": "own_claim", "challenge": "unknown", "own_in_payload": "0", "source_present": "1", "semantic": "1", "window": "0", "refs_same": "0", "refs_bot": "0", "standalone": "0", "questions": "0", "own_outputs": "0", "own_coverage": "full"}
+WARNING:services.worker_settings:[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1005778012842
+WARNING:services.budget_gate:[budget_gate] chat layer unavailable — global value used | chat=-1005778012842 | enabled=True | source=default
+INFO:services.direct_chat_service:direct: full payload | total=3783 (user=449 external=1734 reserve=1600) | cap=16000 | fixed=449 | method=tiktoken | excluded=- | truncated=False
+INFO:services.mca_events:mca_event=mca07_budget | ts=1797392692 | event_name=mca07_budget | outcome=success | level=INFO | component=retrieval_context | stage=budget | input_tokens=3783 | output_tokens=1600 | config_version=tiktoken
+INFO:services.agentic_events:event=DECISION_START | run_id=986ffe55273e4795ba0f089bd5e1fd3d | chat_id=-1005778012842 | message_id=5203 | ts=1797392692.861
+INFO:services.agentic_events:event=DIRECT_TRIGGER | chat_id=-1005778012842 | message_id=5203 | trigger_type=keyword | reply_to_bot=False | is_private=False | addressed=True | ts=1797392692.861
+INFO:services.agentic_events:event=DECISION_COMPLETE | run_id=986ffe55273e4795ba0f089bd5e1fd3d | chat_id=-1005778012842 | message_id=5203 | action=reply | reason=question | trigger_type=keyword | message_class=question | duration_ms=0 | ts=1797392692.861
+INFO:services.mca_events:mca_event=quote_resolver_step | ts=1797392692 | event_name=quote_resolver_step | outcome=success | level=INFO | component=quote_resolver | reason_code=quote_unresolved | chat_id=-1005778012842
+INFO:services.mca_events:mca_event=retrieved | ts=1797392692 | event_name=retrieved | outcome=skipped | level=INFO | component=experience | reason_code=retrieval_empty | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | usage_json={"selected": 0, "considered": 0, "excluded_codes": {}}
+INFO:services.agentic_events:event=AUTO_CONTEXT_BUDGET | slot=direct.l1 | context_window=131072 | mandatory_tokens=9251 | output_reserve=13107 | safety_reserve=14181 | effective_input_budget=94533 | policy_mode=dynamic | output_reserve_source=ratio_fallback | model=deepseek-v4-flash | source=model_map | ts=1797392692.867
+INFO:services.agentic_events:event=L1_PLAN | run_id=986ffe55273e4795ba0f089bd5e1fd3d | chat_id=-1005778012842 | message_id=5203 | action=reply | response_act=answer | extent=auto | tone=inherit | bucket=high | inherited=True | fallback= | latency_ms=7 | input_chars=10604 | confidence=0.9 | source=main | failure_mode=success | finish_reason= | output_field=max_tokens | timeout_seconds=180.0 | deadline_seconds=360.0 | attempts=1 | model=deepseek/deepseek-v4.1-flash-1017-uncensored | correlation_id=986ffe55273e4795ba0f089bd5e1fd3d | window_source=estimated_unknown | window_estimated=True | provider=nanogpt | endpoint_host=nano-gpt.com | key_slot=none | ts=1797392692.871
+WARNING:services.mca_events:mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+INFO:services.mca_events:mca_event=evidence_policy_decided | ts=1797392692 | event_name=evidence_policy_decided | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | reason_code=unmapped:a0420dd8 | chat_id=-1005778012842 | usage_json={"required": true, "required_unmet": true, "evidence_class": "externally_factual", "skip_reason": "", "failure_code": "capability_not_ready", "claim_count": 0, "source_kind": "web", "required_caps": "", "network_calls": 0, "note": "factual_plan_act+blocked"}
+INFO:services.direct_chat_service:[direct] evidence policy | chat=-1005778012842 | class=externally_factual | required=1 | unmet=1 | caps=- | note=factual_plan_act+blocked
+INFO:services.direct_chat_service:[direct] l2 writer | chat=-1005778012842 | mode=serious | attempts=1 | retries=0 | hits=0 | fallback=False
+INFO:services.mca_events:mca_event=direct_turn_writer | ts=1797392692 | event_name=direct_turn_writer | outcome=success | level=INFO | component=direct_chat | stage=l2_writer | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | usage_json={"manifest": {"manifest_id": "", "writer": "l2_writer", "profile": "", "composer": false, "context_representation": "", "tokens_total": 0, "blocks": [{"block": "untagged", "rendered": true, "skip": ""}, {"block": "Response_Plan", "rendered": true, "skip": ""}, {"block": "Target_User", "rendered": true, "skip": ""}, {"block": "Current_Question", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}, {"block": "untagged", "rendered": true, "skip": ""}], "revisions": {"prompts.direct_chat_verbalizer_system_prompt": "fac:0de153f1c652(l2-writer-service-context-bound", "prompts.direct_l1_planner_system_prompt": "fac:5c9dee8a084a(l1-planner-residual-limits-01)"}}, "request": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback_model": "deepseek-v4.1-flash", "max_output_tokens": 65536}, "completion": {"finish_reason": "unknown", "finish_reason_raw": "", "metadata_available": true, "completed": true, "is_truncated": false, "attempt": 1, "fallback_used": false, "provider": "", "model": "", "usage": {}, "max_output_tokens_sent": null, "chars": 34, "raw_final_digest": "c144f489eb95964a", "continuation_calls": 0, "continuation_stop_reason": "not_needed", "text_source": "author"}, "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}}
+INFO:services.mca_events:mca_event=evidence_egress_check | ts=1797392692 | event_name=evidence_egress_check | outcome=success | level=INFO | component=direct_chat | stage=evidence_policy | chat_id=-1005778012842 | usage_json={"observed": 0, "code": "none", "sentence_index": -1, "char_start": -1, "char_end": -1, "claim_key": "", "note": ""}
+INFO:services.mca_events:mca_event=DIRECT_FINAL_REPEATED_TEXT | ts=1797392692 | event_name=DIRECT_FINAL_REPEATED_TEXT | outcome=skipped | level=INFO | component=response_freshness | chat_id=-1005778012842 | message_id=5203 | usage_json={"observed": true, "text_chars": 34}
+INFO:services.direct_chat_service:[direct] repeated text observed — delivered as written | chat=-1005778012842 | code=duplicate_detected
+INFO:services.mca_events:mca_event=direct_turn_delivery | ts=1797392692 | event_name=direct_turn_delivery | outcome=success | level=INFO | component=direct_chat | stage=delivery | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | usage_json={"ops": [{"op": "reasoning_marker_strip", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "evidence_egress_guard", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "owner_style_punctuation", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "plain_render", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "egress_sanitize", "digest": "c144f489eb95964a", "chars": 34, "changed": false}, {"op": "telegram_chunk", "digest": "c144f489eb95964a", "chars": 34, "changed": false, "chunks": 1}], "raw_final_digest": "c144f489eb95964a", "delivered_digest": "c144f489eb95964a", "digest_match": true, "divergence_reason": "", "semantic_rewrite_count": 0, "llm_calls": {"planning": 1, "final": 1}, "delivery": {"outcome": "success", "channel": "plain", "reason": "", "chat_id": -1005778012842, "tg_message_ids": [1003], "idempotency_key": "direct:-1005778012842:5203:r1:u13"}, "idempotency_key": "direct:-1005778012842:5203:r1:u13"}
+INFO:services.mca_events:mca_event=mca07_bundle | ts=1797392692 | event_name=mca07_bundle | outcome=success | level=INFO | component=retrieval_context | stage=bundle | chat_id=-1005778012842 | config_version=195b278e2253a943bcf1237a809c3602 | entity_ids=["195b278e2253a943bcf1237a809c3602"]
+WARNING:services.direct_chat_service:[direct] LLM failed | chat=-1005778012842 | user=Федя | error=post-send llm error injection
+INFO:services.mca_events:mca_event=direct_turn_context | ts=1797392692 | event_name=direct_turn_context | outcome=success | level=INFO | component=direct_chat | stage=turn_context | chat_id=-1005778012842 | trace_id=986ffe55273e4795ba0f089bd5e1fd3d | usage_json={"flow": "direct", "trigger": "keyword", "source_message_id": 5203, "source_author_id": 13, "chat_id": -1005778012842, "clock": {"digest": "713661ba01a3a7f4", "chars": 96}, "clock_source": "chat_clock", "clock_ts": 1797392692, "l1": {"action": "reply", "response_act": "answer", "structure": "chat", "plan_source": "llm", "execution_mode": "none", "override": "", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored", "fallback": "", "slot": "main", "memory_scope": "auto"}, "tool_rounds": 0, "tool_degraded": false, "tool_reason": "", "tools": [], "coverage": {"required_claims": 0, "evidence_class": "externally_factual", "required": true}, "llm_calls": {"planning": 1, "final": 1}, "idempotency_key": "direct:-1005778012842:5203:r1:u13", "source_message_ts": 1797392692, "alias_source_author": "Федя", "clock_timezone": "Asia/Yekaterinburg", "clock_as_of_utc": "2026-12-16T03:44:52+00:00", "clock_timezone_source": "global_legacy", "clock_stages": ["l1", "l2"]}
+INFO:aiogram.event:Update id=4 is handled. Duration 27 ms by bot id=42
+{
+  "main": {
+    "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+    "verdict": "PASS",
+    "checks": 41,
+    "failed": []
+  },
+  "equal_choice": {
+    "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-equal-random-choice-370572",
+    "verdict": "PASS",
+    "checks": 16,
+    "failed": []
+  },
+  "technical": {
+    "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-delivery-dedup-c9b416",
+    "verdict": "PASS",
+    "checks": 10,
+    "failed": []
+  }
+}

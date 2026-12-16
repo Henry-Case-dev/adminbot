@@ -1,0 +1,55 @@
+{
+  "surface": "existing tools/virtual_sim_viewer/render.py local read-only HTML; NOT official Telegram client",
+  "generated_at": "2026-12-16T03:45:27.823801+00:00",
+  "runs_total": 3,
+  "runs": [
+    {
+      "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-delivery-dedup-c9b416",
+      "scenario": "lp-combined-p0d-law14-delivery-dedup",
+      "title": "Lp combined p0d law14 delivery dedup",
+      "html": "raw/render/vtsim-20261216T034452Z-lp-combined-p0d-law14-delivery-dedup-c9b416.html",
+      "bytes": 43150,
+      "verdict": "PASS",
+      "checks": 10,
+      "failed_checks": [],
+      "visible_probes": [
+        "Всё в порядке, отвечаю как обычно."
+      ],
+      "candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+      "config_candidate": "905eb294deb0429d3cd2e006e5295bd330484021"
+    },
+    {
+      "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-equal-random-choice-370572",
+      "scenario": "lp-combined-p0d-law14-equal-random-choice",
+      "title": "Lp combined p0d law14 equal random choice",
+      "html": "raw/render/vtsim-20261216T034452Z-lp-combined-p0d-law14-equal-random-choice-370572.html",
+      "bytes": 47129,
+      "verdict": "PASS",
+      "checks": 16,
+      "failed_checks": [],
+      "visible_probes": [
+        "мои мозги расплавились от твоего бреда",
+        "мои мозги расплавились от твоего бреда"
+      ],
+      "candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+      "config_candidate": "905eb294deb0429d3cd2e006e5295bd330484021"
+    },
+    {
+      "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+      "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+      "title": "Lp combined p0d law14 outage authorial fallback",
+      "html": "raw/render/vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa.html",
+      "bytes": 73137,
+      "verdict": "PASS",
+      "checks": 41,
+      "failed_checks": [],
+      "visible_probes": [
+        "внутренняя ошибка базы, иди нахуй",
+        "я подавился токенами, попробуй позже",
+        "Да, снова на связи, всё в порядке."
+      ],
+      "candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+      "config_candidate": "905eb294deb0429d3cd2e006e5295bd330484021"
+    }
+  ]
+}

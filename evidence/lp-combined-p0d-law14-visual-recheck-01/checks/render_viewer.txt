@@ -1,0 +1,4 @@
+RENDERED_RUNS total=3 -> /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01/evidence/lp-combined-p0d-law14-visual-recheck-01/raw/render
+  vtsim-20261216T034452Z-lp-combined-p0d-law14-delivery-dedup-c9b416 | lp-combined-p0d-law14-delivery-dedup | PASS | checks=10 | html_bytes=43150
+  vtsim-20261216T034452Z-lp-combined-p0d-law14-equal-random-choice-370572 | lp-combined-p0d-law14-equal-random-choice | PASS | checks=16 | html_bytes=47129
+  vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa | lp-combined-p0d-law14-outage-authorial-fallback | PASS | checks=41 | html_bytes=73137

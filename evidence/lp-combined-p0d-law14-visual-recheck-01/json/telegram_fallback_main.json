@@ -1,0 +1,545 @@
+{
+  "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+  "verdict": "PASS",
+  "summary": {
+    "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+    "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+    "verdict": "PASS",
+    "checks": 41,
+    "failed_checks": [],
+    "errors": [],
+    "finished_at": "2026-12-16T03:44:52.298+00:00",
+    "notes": ""
+  },
+  "checks": [
+    {
+      "name": "Пул CHAT_ERROR_PHRASES дословно совпадает с авторским",
+      "expected": [
+        "мои мозги расплавились от твоего бреда",
+        "внутренняя ошибка базы, иди нахуй",
+        "я подавился токенами, попробуй позже"
+      ],
+      "actual": [
+        "мои мозги расплавились от твоего бреда",
+        "внутренняя ошибка базы, иди нахуй",
+        "я подавился токенами, попробуй позже"
+      ],
+      "ok": true
+    },
+    {
+      "name": "Пул CHAT_LLM_DOWN_PHRASES не пересекается с авторским",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Голосование открыто до сбоя",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: ровно один ответ на сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Оля: ответ адресован её текущему сообщению",
+      "expected": 5101,
+      "actual": 5101,
+      "ok": true
+    },
+    {
+      "name": "Оля: авторская фраза CHAT_ERROR_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: не нейтральная CHAT_LLM_DOWN_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: текст авторской аварийной реплики",
+      "expected": "фраза из оригинального CHAT_ERROR_PHRASES",
+      "actual": "внутренняя ошибка базы, иди нахуй",
+      "ok": true
+    },
+    {
+      "name": "Оля: ответ без клавиатуры",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Оля: правильный чат-получатель",
+      "expected": -1005778012842,
+      "actual": -1005778012842,
+      "ok": true
+    },
+    {
+      "name": "Лиля: ровно один ответ на сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Лиля: ответ адресован её текущему сообщению",
+      "expected": 5102,
+      "actual": 5102,
+      "ok": true
+    },
+    {
+      "name": "Лиля: авторская фраза CHAT_ERROR_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: не нейтральная CHAT_LLM_DOWN_PHRASES",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: текст авторской аварийной реплики",
+      "expected": "фраза из оригинального CHAT_ERROR_PHRASES",
+      "actual": "я подавился токенами, попробуй позже",
+      "ok": true
+    },
+    {
+      "name": "Лиля: ответ без клавиатуры",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Лиля: правильный чат-получатель",
+      "expected": -1005778012842,
+      "actual": -1005778012842,
+      "ok": true
+    },
+    {
+      "name": "Ответ Оли привязан к её сообщению и автору в трассе",
+      "expected": {
+        "source_message_id": 5101,
+        "source_author_id": 11
+      },
+      "actual": {
+        "source_message_id": 5101,
+        "source_author_id": 11
+      },
+      "ok": true
+    },
+    {
+      "name": "Ответ Лили привязан к её сообщению и автору в трассе",
+      "expected": {
+        "source_message_id": 5102,
+        "source_author_id": 12,
+        "reply_to_message_id": 1003,
+        "reply_to_author_id": 42
+      },
+      "actual": {
+        "source_message_id": 5102,
+        "source_author_id": 12,
+        "reply_to_message_id": 1003,
+        "reply_to_author_id": 42
+      },
+      "ok": true
+    },
+    {
+      "name": "random.choice вызывался с CHAT_ERROR_PHRASES дважды",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "random.choice не вызывался с CHAT_LLM_DOWN_PHRASES",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "Обе выбранные реплики принадлежат оригинальному пулу",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Повторная доставка того же update не добавила ответ",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "Повторная доставка не добавила fallback-событие",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "Голосование не изменилось во время сбоя",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Writer не отмечен успешным на аварийных ходах",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Генеративная доставка не отмечена успешной",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Аварийные фразы не записаны как ответ модели",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: два события",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: оба success",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: tg_message_id фактических сообщений",
+      "expected": [
+        1003,
+        1004
+      ],
+      "actual": [
+        1003,
+        1004
+      ],
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: digest/длина/reason/trace",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: нет raw-текста",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "direct_fallback_delivery: trace не пустой и различается",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ровно один обычный ответ",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ответ относится к текущему сообщению",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: обычный ответ Writer, не аварийная фраза",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: Writer вызван для нового хода",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: Writer-запрос содержит текущий вопрос",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Восстановление: ответ Writer в ledger",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Голосование остаётся открытым после восстановления",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "text": "Бесплатно. Одобрено, если «За» больше «Против».",
+      "reply_to_message_id": null,
+      "has_reply_markup": true
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1003,
+      "text": "внутренняя ошибка базы, иди нахуй",
+      "reply_to_message_id": 5101,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "text": "я подавился токенами, попробуй позже",
+      "reply_to_message_id": 5102,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "text": "Да, снова на связи, всё в порядке.",
+      "reply_to_message_id": null,
+      "has_reply_markup": false
+    }
+  ],
+  "fallback_message_ids": [
+    1003,
+    1004
+  ],
+  "fallback_messages": [
+    "внутренняя ошибка базы, иди нахуй",
+    "я подавился токенами, попробуй позже"
+  ],
+  "recovered_message": "Да, снова на связи, всё в порядке.",
+  "authorial_pool_verbatim": [
+    "мои мозги расплавились от твоего бреда",
+    "внутренняя ошибка базы, иди нахуй",
+    "я подавился токенами, попробуй позже"
+  ],
+  "authorial_pool_expected": [
+    "мои мозги расплавились от твоего бреда",
+    "внутренняя ошибка базы, иди нахуй",
+    "я подавился токенами, попробуй позже"
+  ],
+  "neutral_pool": [
+    "так, мой мозг сейчас на перезагрузке, дай ему пару минут прийти в себя",
+    "я сейчас не в ресурсе, подожди немного и попробуй снова",
+    "мозги временно ушли на профилактику, скоро вернутся",
+    "перегрелся я, отдохну минут пять и снова буду умничать"
+  ],
+  "choice_calls_author_pool": 2,
+  "choice_calls_neutral_pool": 0,
+  "context_bindings": {
+    "olya": {
+      "flow": "direct",
+      "trigger": "keyword",
+      "source_message_id": 5101,
+      "source_author_id": 11,
+      "chat_id": -1005778012842,
+      "clock": {
+        "digest": "713661ba01a3a7f4",
+        "chars": 96
+      },
+      "clock_source": "chat_clock",
+      "clock_ts": 1797392690,
+      "l1": {
+        "action": "reply",
+        "response_act": "other",
+        "structure": "chat",
+        "plan_source": "fallback",
+        "execution_mode": "none",
+        "override": "",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "fallback": "deterministic",
+        "slot": "main",
+        "memory_scope": "auto"
+      },
+      "tool_rounds": 0,
+      "tool_degraded": false,
+      "tool_reason": "",
+      "tools": [],
+      "coverage": {
+        "required_claims": 0,
+        "evidence_class": "social",
+        "required": false
+      },
+      "llm_calls": {
+        "planning": 1
+      },
+      "idempotency_key": "direct:-1005778012842:5101:r1:u11",
+      "source_message_ts": 1797392687,
+      "alias_source_author": "Оля",
+      "clock_timezone": "Asia/Yekaterinburg",
+      "clock_as_of_utc": "2026-12-16T03:44:47+00:00",
+      "clock_timezone_source": "global_legacy",
+      "clock_stages": [
+        "l1",
+        "l2"
+      ]
+    },
+    "lilya": {
+      "flow": "direct",
+      "trigger": "reply_to_bot",
+      "source_message_id": 5102,
+      "source_author_id": 12,
+      "chat_id": -1005778012842,
+      "clock": {
+        "digest": "713661ba01a3a7f4",
+        "chars": 96
+      },
+      "clock_source": "chat_clock",
+      "clock_ts": 1797392692,
+      "l1": {
+        "action": "reply",
+        "response_act": "other",
+        "structure": "chat",
+        "plan_source": "fallback",
+        "execution_mode": "none",
+        "override": "",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "fallback": "deterministic",
+        "slot": "main",
+        "memory_scope": "auto"
+      },
+      "tool_rounds": 0,
+      "tool_degraded": false,
+      "tool_reason": "",
+      "tools": [],
+      "coverage": {
+        "required_claims": 0,
+        "evidence_class": "social",
+        "required": false
+      },
+      "llm_calls": {
+        "planning": 1
+      },
+      "idempotency_key": "direct:-1005778012842:5102:r1:u12",
+      "reply_to_message_id": 1003,
+      "reply_to_author_id": 42,
+      "source_message_ts": 1797392687,
+      "reply_to_message_ts": 1797392687,
+      "alias_source_author": "Лиля",
+      "alias_reply_parent": "Бот",
+      "clock_timezone": "Asia/Yekaterinburg",
+      "clock_as_of_utc": "2026-12-16T03:44:47+00:00",
+      "clock_timezone_source": "global_legacy",
+      "clock_stages": [
+        "l1",
+        "l2"
+      ]
+    }
+  },
+  "copy_audit": [
+    {
+      "text": "внутренняя ошибка базы, иди нахуй",
+      "chars": 33,
+      "in_neutral_pool": false,
+      "in_authorial_error_pool": true,
+      "in_aggressive_pool": true,
+      "has_url": false,
+      "looks_like_internal_id": false,
+      "has_technical_jargon": true,
+      "single_paragraph": true
+    },
+    {
+      "text": "я подавился токенами, попробуй позже",
+      "chars": 36,
+      "in_neutral_pool": false,
+      "in_authorial_error_pool": true,
+      "in_aggressive_pool": true,
+      "has_url": false,
+      "looks_like_internal_id": false,
+      "has_technical_jargon": false,
+      "single_paragraph": true
+    }
+  ],
+  "fallback_events": [
+    {
+      "raw": {
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": -1005778012842,
+        "trace_id": "b71e4d34c06b4fac9233b9ce1b3a8f7e",
+        "usage_json": {
+          "fallback_kind": "llm_error",
+          "tg_message_id": 1003,
+          "phrase_digest": "9b573647bb35a14f",
+          "phrase_chars": 33
+        }
+      },
+      "built": {
+        "schema_version": "2",
+        "ts": 1797392692,
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": "-1005778012842",
+        "trace_id": "b71e4d34c06b4fac9233b9ce1b3a8f7e",
+        "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1003, \"phrase_digest\": \"9b573647bb35a14f\", \"phrase_chars\": 33}"
+      },
+      "phrase_digest_expected": "9b573647bb35a14f",
+      "phrase_chars_expected": 33,
+      "raw_text_absent": true
+    },
+    {
+      "raw": {
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": -1005778012842,
+        "trace_id": "3e07d1c0d7814866a8c600206895d396",
+        "usage_json": {
+          "fallback_kind": "llm_error",
+          "tg_message_id": 1004,
+          "phrase_digest": "1f9343d4bdb42260",
+          "phrase_chars": 36
+        }
+      },
+      "built": {
+        "schema_version": "2",
+        "ts": 1797392692,
+        "event_name": "direct_fallback_delivery",
+        "outcome": "success",
+        "level": "INFO",
+        "component": "direct_chat",
+        "stage": "fallback",
+        "chat_id": "-1005778012842",
+        "trace_id": "3e07d1c0d7814866a8c600206895d396",
+        "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1004, \"phrase_digest\": \"1f9343d4bdb42260\", \"phrase_chars\": 36}"
+      },
+      "phrase_digest_expected": "1f9343d4bdb42260",
+      "phrase_chars_expected": 36,
+      "raw_text_absent": true
+    }
+  ],
+  "model_calls": {
+    "l1_calls": 3,
+    "writer_calls": 3,
+    "background_calls": 1
+  },
+  "ignored_or_irrelevant_event_count": 40
+}

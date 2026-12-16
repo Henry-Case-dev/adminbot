@@ -1,0 +1,28 @@
+{
+  "config": {
+    "chat_size": 7,
+    "injected_faults": [
+      "concurrent duplicate Telegram update delivery",
+      "post-send persistence failure (RuntimeError) after text send",
+      "post-send persistence failure (LLMError) after text send"
+    ],
+    "mode": "deterministic",
+    "product_candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+    "provider_failure": "not needed (normal model boundary)",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Одновременный дубль update даёт один ответ; сбой после фактической отправки не добавляет второе аварийное сообщение",
+  "run_id": "vtsim-20261216T034452Z-lp-combined-p0d-law14-delivery-dedup-c9b416",
+  "scenario": "lp-combined-p0d-law14-delivery-dedup",
+  "seed": 9,
+  "started_at": "2026-12-16T03:44:52.574+00:00",
+  "version": {
+    "code_candidate_tree": "5b58214a23afcc859b9aff5f50c1f8960d8a4674",
+    "commit": "905eb294deb0429d3cd2e006e5295bd330484021",
+    "dirty": false,
+    "note": "product code/tests identical to candidate 905eb294d; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01",
+    "worktree_head": "905eb294deb0429d3cd2e006e5295bd330484021"
+  }
+}

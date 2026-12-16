@@ -1,0 +1,24 @@
+{
+  "config": {
+    "chat_size": 7,
+    "mode": "deterministic",
+    "note": "combined candidate 905eb294d; test-isolation flags from tests/conftest.py for the non-system2/non-asap suites; product handlers/services and virtual Telegram transport are real",
+    "product_candidate": "905eb294deb0429d3cd2e006e5295bd330484021",
+    "provider_failure": "simulated at external model boundary",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Авторская аварийная реплика CHAT_ERROR_PHRASES при ошибке генерации, адресованная текущему сообщению/автору; ровно один ответ на ход; голосование и клавиатуры не затронуты; после восстановления — обычный ответ Writer",
+  "run_id": "vtsim-20261216T034447Z-lp-combined-p0d-law14-outage-authorial-fallback-2152aa",
+  "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+  "seed": 7,
+  "started_at": "2026-12-16T03:44:47.262+00:00",
+  "version": {
+    "code_candidate_tree": "5b58214a23afcc859b9aff5f50c1f8960d8a4674",
+    "commit": "905eb294deb0429d3cd2e006e5295bd330484021",
+    "dirty": false,
+    "note": "product code/tests identical to candidate 905eb294d; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-P0D-LAW14-VISUAL-RECHECK-01",
+    "worktree_head": "905eb294deb0429d3cd2e006e5295bd330484021"
+  }
+}
