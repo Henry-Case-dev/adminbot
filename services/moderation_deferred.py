@@ -64,6 +64,35 @@ def _finite_window(targets: Mapping[str, Any], moment: int):
     return plan, None, None
 
 
+async def _renewal_owns_window(db, ctx, targets: Mapping[str, Any],
+                               sub_index: int) -> bool:
+    """True when an active renewal directive already owns this sub-window."""
+    from services import managed_directives as directives
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,))
+    except Exception:      # noqa: BLE001 — no proof = let the guard execute
+        return False
+    obligation = str(getattr(ctx, "obligation_id", "") or "")
+    order_id = str(targets.get("order_id") or "")
+    vote_id = str(targets.get("vote_id") or "")
+    for directive in active or ():
+        target = (directive.targets
+                  if isinstance(directive.targets, Mapping) else {})
+        if str(target.get("kind") or "") != "moderation_renewal":
+            continue
+        if _int(target.get("sub_index")) != int(sub_index):
+            continue
+        if obligation and str(getattr(directive, "obligation_id", "")
+                             or "") == obligation:
+            return True
+        if order_id and str(getattr(directive, "order_id", "") or "") == order_id:
+            return True
+        if vote_id and str(target.get("vote_id") or "") == vote_id:
+            return True
+    return False
+
+
 def _deferrable(capability: str) -> bool:
     from services import moderation_interaction as interaction
     return str(capability or "") in interaction.ABSENCE_DEFERRABLE_ACTIONS
@@ -341,9 +370,9 @@ async def _mark_vote_deferred_applied(
                 "(vote_id, at, actor, action, detail) "
                 "SELECT ?,?,?,?,? WHERE NOT EXISTS ("
                 " SELECT 1 FROM shop_vote_events WHERE vote_id=? "
-                " AND action='deferred_applied')",
+                " AND action='deferred_applied' AND detail=?)",
                 (str(vote_id), int(now), "system", "deferred_applied",
-                 detail, str(vote_id)))
+                 detail, str(vote_id), detail))
         except Exception:
             return None
         return True
@@ -411,6 +440,16 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
                     "result": {"deferred": False, "applied": False,
                                "complete": True, "finalize_directive": True,
                                "reason": "term_expired"}}
+        if sub_index is not None and await _renewal_owns_window(
+                db, ctx, targets, int(sub_index)):
+            # The renewal directive owns this exact sub-window.  Do not issue
+            # a second native call from the join guard; the existing runner
+            # executes the renewal at its frozen start.
+            return {"ok": True,
+                    "result": {"deferred": True,
+                               "reason": "renewal_owns_window"}}
+    window_ref = (f"window:0:indefinite" if indefinite else
+                  f"window:{int(sub_index or 0)}:{int(expected_call_until)}")
     restricted_fields = [
         str(name) for name in (targets.get("restricted_fields") or ())]
     authority_target = dict(targets)
@@ -466,6 +505,8 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             return False
         return True
 
+    window_ref = (f"window:{int(sub_index or 0)}:"
+                  f"{int(expected_call_until or 0)}")
     observed = await moderation.read_moderation_state(
         bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
     if _state_confirms(
@@ -484,7 +525,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             chat_id=chat_id, user_id=user_id, capability=capability,
             indefinite=indefinite,
             until_ts=(None if indefinite else expected_call_until),
-            ref=ref, now=moment)
+            ref=window_ref, now=moment)
         if not indefinite and plan_obj is not None \
                 and plan_obj.has_remaining(sub_index):
             try:
@@ -496,8 +537,8 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
                     "[moderation-deferred] existing-window renewal schedule "
                     "failed | directive=%s", ctx.directive_id, exc_info=True)
         await _mark_vote_deferred_applied(
-            db, vote_id=str(targets.get("vote_id") or ""), ref=ref,
-            until_ts=(None if indefinite else logical_end), now=moment)
+            db, vote_id=str(targets.get("vote_id") or ""), ref=window_ref,
+            until_ts=(None if indefinite else expected_call_until), now=moment)
         return {"ok": True, "result": {
             "applied": True, "already_applied": True, "ref": ref,
             "capability": capability, "finalize_directive": False}}
@@ -553,8 +594,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             chat_id=chat_id, user_id=user_id, capability=capability,
             indefinite=indefinite,
             until_ts=(None if indefinite else expected_call_until),
-            ref=str(outcome.ref or f"deferred:{capability}:{user_id}"),
-            now=moment)
+            ref=window_ref, now=moment)
         # A longer finite term continues through the existing renewal runner.
         if not indefinite and plan_obj is not None \
                 and plan_obj.has_remaining(sub_index):
@@ -567,8 +607,8 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
                                "directive=%s", ctx.directive_id, exc_info=True)
         await _mark_vote_deferred_applied(
             db, vote_id=str(targets.get("vote_id") or ""),
-            ref=str(outcome.ref or ""),
-            until_ts=(None if indefinite else logical_end), now=moment)
+            ref=window_ref,
+            until_ts=(None if indefinite else expected_call_until), now=moment)
         return {"ok": True, "result": {
             "applied": True, "ref": str(outcome.ref or ""),
             "capability": capability, "finalize_directive": False}}
@@ -639,6 +679,20 @@ async def _confirm_deferred_state(*, intent: Mapping[str, Any], ref: str):
 
 _CONFIRM_CONTEXT: contextvars.ContextVar[dict[str, Any] | None] = (
     contextvars.ContextVar("moderation_deferred_confirm", default=None))
+
+
+async def mark_window_applied(db, *, vote_id: str, ref: str,
+                              until_ts: int | None, now: int) -> None:
+    """Record one applied window event idempotently (renewal path helper)."""
+    await _mark_vote_deferred_applied(
+        db, vote_id=vote_id, ref=ref, until_ts=until_ts, now=now)
+
+
+async def mark_window_applied(db, *, vote_id: str, ref: str,
+                            until_ts: int | None, now: int) -> None:
+    """Idempotently record one applied window for a deferred/renewal chain."""
+    await _mark_vote_deferred_applied(
+        db, vote_id=vote_id, ref=ref, until_ts=until_ts, now=now)
 
 
 async def reconcile_deferred_obligations(

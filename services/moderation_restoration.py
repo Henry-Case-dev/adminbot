@@ -572,9 +572,16 @@ async def restore_approved_moderation_order(
                         and finite_plan is not None
                         and finite_index is not None
                         and finite_plan.has_remaining(finite_index)):
-                    await moderation.schedule_renewal_directive(
-                        db, authority=authority, plan=finite_plan,
-                        sub_index=finite_index + 1, now=moment)
+                    scheduled, schedule_reason = (
+                        await moderation.schedule_renewal_directive(
+                            db, authority=authority, plan=finite_plan,
+                            sub_index=finite_index + 1, now=moment))
+                    if not scheduled:
+                        return RestorationResult(
+                            False,
+                            f"renewal_chain_failed:{schedule_reason}",
+                            vote_id=vote.vote_id, order_id=order.order_id,
+                            changed=True, applied=True)
             elif validated.indefinite:
                 await moderation._ensure_indefinite_obligation(
                     db, authority=authority, intent=exec_intent,
@@ -590,7 +597,8 @@ async def restore_approved_moderation_order(
             expected_until=effect_until)
         ok = await lifecycle._finish_moderation(
             fresh_vote, restored_result, outcome, exec_intent,
-            (None if validated.indefinite else approved_until), moment)
+            (None if validated.indefinite else approved_until), moment,
+            schedule_renewal=False)
         if not ok:
             return RestorationResult(
                 False, "finish_restoration_failed",
@@ -636,12 +644,22 @@ async def restore_approved_moderation_order(
             and finite_plan is not None and finite_index is not None
             and finite_plan.has_remaining(finite_index)):
         try:
-            await moderation.schedule_renewal_directive(
-                db, authority=authority, plan=finite_plan,
-                sub_index=finite_index + 1, now=moment)
-        except Exception:      # noqa: BLE001 — first window is applied
+            scheduled, schedule_reason = (
+                await moderation.schedule_renewal_directive(
+                    db, authority=authority, plan=finite_plan,
+                    sub_index=finite_index + 1, now=moment))
+        except Exception as exc:      # noqa: BLE001 — first window is applied
             logger.warning("[moderation-restoration] renewal schedule failed | "
                            "vote=%s", vote.vote_id, exc_info=True)
+            return RestorationResult(
+                False, f"renewal_chain_failed:{exc.__class__.__name__}",
+                vote_id=vote.vote_id, order_id=order.order_id,
+                changed=True, applied=True)
+        if not scheduled:
+            return RestorationResult(
+                False, f"renewal_chain_failed:{schedule_reason}",
+                vote_id=vote.vote_id, order_id=order.order_id,
+                changed=True, applied=True)
     final_result = dict(final_vote.result or {})
     effect_state = str(final_result.get("effect_state") or "")
     is_deferred = (effect_state == "deferred"

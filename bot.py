@@ -1649,7 +1649,18 @@ async def on_startup():
     # 0h. /info + /edit_info (Epic 43) — БЕЗУСЛОВНО (D162), command-based
     dp.include_router(info_router)
 
-    # 1. ChatMemberUpdated handler (F1: Slava return detection)
+    # 1. Moderation join guard first: it always returns UNHANDLED so the
+    # presence/greeting handlers still run, while a returning moderated target
+    # is never swallowed by a presence handler that consumed the event.
+    try:
+        from handlers import moderation_join as _moderation_join
+        _moderation_join.setup_moderation_join(db=db, bot=bot)
+        dp.include_router(_moderation_join.moderation_join_router)
+    except Exception:
+        logger.warning("[moderation-join] router wiring failed — fail-open",
+                       exc_info=True)
+
+    # 1a. ChatMemberUpdated handler (F1: Slava return detection)
     dp.include_router(slava_presence_router)
 
     # 1b. ChatMemberUpdated handler (F7: Alan greeting video)
@@ -1660,13 +1671,6 @@ async def on_startup():
     # handlers/chat_lifecycle.py; чужие → UNHANDLED) + migrate_to_chat_id.
     # Инклуд-добавка рядом с slava_presence; порядок существующих не менять.
     dp.include_router(chat_lifecycle_router)
-    try:
-        from handlers import moderation_join as _moderation_join
-        _moderation_join.setup_moderation_join(db=db, bot=bot)
-        dp.include_router(_moderation_join.moderation_join_router)
-    except Exception:
-        logger.warning("[moderation-join] router wiring failed — fail-open",
-                       exc_info=True)
     # ── ASAP 7 (F5, P7-C-2): fallback-регистрация профиля группового чата
     # по первому сообщению (join-событие пропущено). Outer middleware на
     # dp.update — единая точка входа ДО диспетчеризации; thin/fail-open;

@@ -5055,6 +5055,31 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         return not permanent and (active_until is None
                                   or int(active_until) <= moment)
 
+    # If the guard already applied this exact window, the renewal completes
+    # without a second native call (same until_date).
+    check_origin = await moderation.latest_resource_effect(
+        db, resource_key=intent["resource_key"], effect_kind=capability)
+    check_state = await moderation.read_moderation_state(
+        bot, chat_id=int(ctx.chat_id), user_id=user_id, db=db, now=moment)
+    if (check_origin is not None
+            and str(check_origin.get("state") or "") == "applied"
+            and check_state is not None):
+        active_until, permanent = moderation.native_term_state(
+            check_state, capability, now=moment)
+        if not permanent and active_until is not None \
+                and int(active_until) == int(sub.end):
+            from services import moderation_deferred
+            await moderation_deferred.mark_window_applied(
+                db, vote_id=str(targets.get("vote_id") or ""),
+                ref=f"window:{int(sub_index)}:{int(sub.end)}",
+                until_ts=int(plan.logical_end), now=moment)
+            return {"ok": True, "result": {
+                "ok": True, "already_applied": True,
+                "ref": str(check_origin.get("effect_key") or ""),
+                "capability": capability,
+                "effect_seconds": int(sub.duration),
+                "renewal": True}}
+
     confirm_applied = None
     outcome = await moderation.execute_capability(
         bot, chat_id=int(ctx.chat_id), intent=intent,
@@ -5064,6 +5089,7 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         schedule_renewal=True, before_send=before_send,
         confirm_applied=confirm_applied)
     if outcome.ok:
+        vote_id = str(targets.get("vote_id") or "")
         origin = await moderation.latest_resource_effect(
             db, resource_key=intent["resource_key"], effect_kind=capability)
         if origin and origin["obligation_id"] == ctx.obligation_id:
@@ -5073,6 +5099,12 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                     "WHERE effect_key=? AND state='applied'",
                     (outcome.expected_until, moment, origin["effect_key"]))
             await moderation._journal_write(db, note_renewal)
+        if vote_id:
+            from services import moderation_deferred
+            await moderation_deferred.mark_window_applied(
+                db, vote_id=vote_id,
+                ref=f"window:{int(sub_index)}:{int(sub.end)}",
+                until_ts=int(plan.logical_end), now=moment)
     outcome_unknown = (not outcome.ok) and outcome.reason in (
         "telegram_failed", "effect_outcome_unknown",
         "target_absent_deferred", "effect_authority_replayed")

@@ -2732,7 +2732,8 @@ class ShopVoteLifecycle:
         return True
 
     async def _finish_moderation(self, vote, result, outcome, exec_intent,
-                                  until_ts, send_now) -> bool:
+                                  until_ts, send_now, *,
+                                  schedule_renewal: bool = True) -> bool:
         execution_result = self._execution_payload(
             result, exec_intent, until_ts, send_now,
             effect_state="applied", effect_ref=str(outcome.ref or ""))
@@ -2768,8 +2769,9 @@ class ShopVoteLifecycle:
         # after the durable executed transition above; a short term never
         # creates a directive.  Stale same-resource directives were already
         # superseded by the executor, so exactly one chain remains.
-        await self._schedule_moderation_renewal(
-            vote, exec_intent, until_ts, send_now)
+        if schedule_renewal:
+            await self._schedule_moderation_renewal(
+                vote, exec_intent, until_ts, send_now)
         # Telegram UI cleanup (unpin) is committed as a durable obligation
         # before any optional LLM-formatted result text; a slow/unavailable
         # Writer or a failed edit/unpin never rolls back the applied ban.
@@ -5583,7 +5585,8 @@ class ShopVoteLifecycle:
             target = shop_grants.authority_target_for_order(
                 order, vote_id=vote.vote_id)
             return effect_authority.AuthorityContext(
-                obligation_id=str(getattr(grant, "obligation_id", "") or ""),
+                obligation_id=(str(getattr(grant, "obligation_id", "") or "")
+                               or f"vote:{vote.vote_id}"),
                 grant_id=grant.grant_id,
                 grant_generation=int(grant.generation),
                 scope_key=action_grants.scope_key_for(grant.chat_id),

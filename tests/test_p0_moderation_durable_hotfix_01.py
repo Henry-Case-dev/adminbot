@@ -19,9 +19,10 @@ from types import SimpleNamespace
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest
+from aiogram import Dispatcher
 from aiogram.types import (
     Chat, ChatJoinRequest, ChatMemberLeft, ChatMemberMember,
-    ChatMemberUpdated, Message, User,
+    ChatMemberUpdated, Message, Update, User,
 )
 
 from handlers import moderation_join
@@ -1183,11 +1184,26 @@ async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
         calls = [c for c in stack.session.restricted
                  if int(c["user_id"]) == sim.DEFAULT_TARGET]
         assert len(calls) == 1
+        print("EVENTS", [(e.get("action"), e.get("detail")) for e in stack.vote_store.events(vote.vote_id)])
         assert _deferred_event_count(stack, vote.vote_id) == 1
         active = await md.list_directives(
             stack.db, states=(md.STATE_ACTIVE,))
         renewal = next(d for d in active
                        if int((d.targets or {}).get("sub_index") or -1) == 1)
+
+        # First_end + epsilon, before the renewal tick: the guard must defer
+        # to the active renewal directive and issue no second native call.
+        boundary = first_end + 1
+        sub_boundary = _dc.replace(sub, now=boundary)
+        boundary_result = await moderation_deferred.execute_deferred_step(
+            None, sub_boundary, db=stack.db, bot=stack.bot,
+            now_fn=lambda: boundary)
+        assert boundary_result.get("ok") is True, boundary_result
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=boundary)
+        assert len([c for c in stack.session.restricted
+                    if int(c["user_id"]) == sim.DEFAULT_TARGET]) == 1
+        assert _deferred_event_count(stack, vote.vote_id) == 1
 
         # Execute the real renewal through the existing DirectiveRunner path.
         renewal_start = plan.sub(1).start
@@ -1204,13 +1220,13 @@ async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
                  if int(c["user_id"]) == sim.DEFAULT_TARGET]
         assert len(calls) == 2
         assert int(calls[-1]["until_date"]) == plan.sub(1).end
-        assert _deferred_event_count(stack, vote.vote_id) == 1
+        assert _deferred_event_count(stack, vote.vote_id) == 2
 
         await moderation_deferred.reconcile_deferred_obligations(
             stack.db, stack.bot, now=plan.sub(1).end - 10)
         assert len([c for c in stack.session.restricted
                     if int(c["user_id"]) == sim.DEFAULT_TARGET]) == 2
-        assert _deferred_event_count(stack, vote.vote_id) == 1
+        assert _deferred_event_count(stack, vote.vote_id) == 2
     finally:
         await stack.close()
 
@@ -1264,6 +1280,48 @@ async def test_restoration_long_finite_production_shape(tmp_path):
         assert restored.ok, restored
         assert restored.applied is True
         assert stack.session.restricted == []
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,))
+        assert any(
+            str((d.targets or {}).get("kind")) == "moderation_renewal"
+            and int((d.targets or {}).get("sub_index") or -1) == 1
+            for d in active)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restoration_renewal_chain_failure_is_not_success(
+        tmp_path, monkeypatch):
+    from services import shop_moderation_intent as mi
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False,
+            duration=400 * 86400)
+        start = int(vote.closes_at)
+        approved_end = start + 400 * 86400
+        plan = moderation_interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (approved_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        stack.session.members[sim.DEFAULT_TARGET] = "restricted"
+        stack.session.member_permissions[sim.DEFAULT_TARGET] = {
+            name: False for name in moderation.SEND_PERMISSION_FIELDS}
+        stack.session.member_until[sim.DEFAULT_TARGET] = int(first_end)
+
+        async def _fail_renewal(*_args, **_kwargs):
+            return False, "chain_store_failed"
+
+        monkeypatch.setattr(
+            mi, "schedule_renewal_directive", _fail_renewal)
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok is False
+        assert "renewal_chain_failed" in restored.reason
     finally:
         await stack.close()
 
@@ -1322,5 +1380,105 @@ async def test_restoration_long_finite_guard_keeps_original_start(tmp_path):
         assert stack.session.restricted == []
         assert int(stack.session.member_until[sim.DEFAULT_TARGET]) == first_end
         assert _deferred_event_count(stack, vote.vote_id) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_presence_user_join_reaches_moderation_join_router(
+        tmp_path, monkeypatch):
+    from handlers import slava_presence
+    stack = await _make_stack(tmp_path)
+    called: list[tuple[int, int]] = []
+
+    async def _record(_db, _bot, *, chat_id, user_id, event_key=""):
+        called.append((int(chat_id), int(user_id)))
+        return []
+
+    monkeypatch.setattr(
+        moderation_deferred, "trigger_deferred_for_target", _record)
+    moderation_join.setup_moderation_join(stack.db, stack.bot)
+    slava_presence.setup_presence(stack.db, None)
+    dp = Dispatcher()
+    dp.include_router(moderation_join.moderation_join_router)
+    dp.include_router(slava_presence.slava_presence_router)
+    user = User(id=479167456, is_bot=False, first_name="Slava",
+                username="slava")
+    event = ChatMemberUpdated(
+        chat=Chat(id=sim.DEFAULT_CHAT, type="supergroup", title="Тестовая"),
+        from_user=user, date=datetime.datetime.now(datetime.timezone.utc),
+        old_chat_member=ChatMemberLeft(user=user),
+        new_chat_member=ChatMemberMember(user=user))
+    await dp.feed_update(
+        stack.bot, Update(update_id=1, chat_member=event))
+    assert called == [(sim.DEFAULT_CHAT, 479167456)]
+    await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restoration_renewal_chain_failure_not_success(tmp_path, monkeypatch):
+    from services import shop_moderation_intent as mi
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False,
+            duration=400 * 86400)
+        start = int(vote.closes_at)
+        approved_end = start + 400 * 86400
+        plan = moderation_interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (approved_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        stack.session.members[sim.DEFAULT_TARGET] = "restricted"
+        stack.session.member_permissions[sim.DEFAULT_TARGET] = {
+            name: False for name in moderation.SEND_PERMISSION_FIELDS}
+        stack.session.member_until[sim.DEFAULT_TARGET] = int(first_end)
+
+        async def _fail(*_args, **_kwargs):
+            return False, "idempotency_conflict"
+
+        monkeypatch.setattr(mi, "schedule_renewal_directive", _fail)
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok is False
+        assert "renewal_chain_failed" in restored.reason
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_restoration_renewal_chain_failure_not_ok(tmp_path, monkeypatch):
+    from services import shop_moderation_intent as mi
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False,
+            duration=400 * 86400)
+        start = int(vote.closes_at)
+        approved_end = start + 400 * 86400
+        plan = moderation_interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (approved_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        stack.session.members[sim.DEFAULT_TARGET] = "restricted"
+        stack.session.member_permissions[sim.DEFAULT_TARGET] = {
+            name: False for name in moderation.SEND_PERMISSION_FIELDS}
+        stack.session.member_until[sim.DEFAULT_TARGET] = int(first_end)
+
+        async def _fail_renewal(*_args, **_kwargs):
+            return False, "chain_conflict"
+
+        monkeypatch.setattr(
+            mi, "schedule_renewal_directive", _fail_renewal)
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok is False
+        assert "renewal_chain_failed" in restored.reason
     finally:
         await stack.close()
