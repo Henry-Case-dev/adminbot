@@ -1576,6 +1576,17 @@ async def trigger_deferred_for_target(
                  str(targets.get("capability") or "")))
         else:
             legacy.append(directive)
+    if off_cancel_caps:
+        # A join/update can be a delayed service message after a confirmed
+        # ban. Check live Telegram state before accepting a manual unban under
+        # priority OFF: still-banned target preserves the active guard without
+        # re-banning; not-banned target reflects the administrator's lift.
+        from services import shop_moderation_intent as moderation
+        live_state = await moderation.read_moderation_state(
+            bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+            now=moment)
+        if live_state is None or bool(getattr(live_state, "banned", False)):
+            off_cancel_caps = []
     for capability in off_cancel_caps:
         await cancel_deferred_obligations(
             db, chat_id=int(chat_id), user_id=int(user_id),

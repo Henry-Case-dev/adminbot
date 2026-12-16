@@ -22,6 +22,7 @@ from tests.test_p0_moderation_reentry_join_01 import (
     _admin_lift_event,
     _cancel_audit_row,
     _feed_update,
+    _new_members_message,
     _setup_join_runtime,
     _teardown_join_runtime,
 )
@@ -1100,4 +1101,46 @@ async def test_priority_off_event_lift_with_live_absent_cancels_mute(
         assert (await md.get_directive(
             stack.db, guard.directive_id)).state == md.STATE_CANCELLED
     finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_delayed_new_chat_members_preserves_live_ban(
+        tmp_path, monkeypatch):
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        await _open_and_approve(stack, capability="ban", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        bans_before = len(stack.session.banned)
+        dp = await _setup_join_runtime(stack)
+        stack.clock["now"] += 10
+        stack.now = datetime.datetime.fromtimestamp(
+            stack.clock["now"], datetime.timezone.utc)
+        # Delayed service message for the original join after confirmed ban:
+        # live Telegram state is still kicked, so the guard must survive and
+        # must not issue another ban.
+        await _feed_update(
+            dp, stack, 9401,
+            message=_new_members_message(
+                at=int(stack.clock["now"]), mid=556001))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert len(stack.session.banned) == bans_before
+        assert (await md.get_directive(
+            stack.db, guard.directive_id)).state == md.STATE_ACTIVE
+        # A real manual unban followed by return under OFF is accepted and
+        # retires the obligation without re-banning.
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        stack.session.join_chat(sim.DEFAULT_TARGET)
+        await moderation_deferred.trigger_deferred_for_target(
+            stack.db, stack.bot, chat_id=sim.DEFAULT_CHAT,
+            user_id=sim.DEFAULT_TARGET, event_key="off-real-return",
+            now=int(stack.clock["now"]) + 20)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.banned) == bans_before
+        assert (await md.get_directive(
+            stack.db, guard.directive_id)).state == md.STATE_CANCELLED
+    finally:
+        await _teardown_join_runtime()
         await stack.close()
