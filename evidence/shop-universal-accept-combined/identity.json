@@ -53,7 +53,7 @@
       "accepted_checks": "71/71 PASS",
       "accepted_llm_call_events": 38,
       "all_attempt_llm_call_events": 65,
-      "failed_attempts_preserved": 4,
+      "failed_attempts_preserved": 5,
       "model": {
         "provider": "nano-gpt.com",
         "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"

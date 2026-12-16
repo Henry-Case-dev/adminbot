@@ -41,7 +41,7 @@
     "accepted_checks": "71/71 PASS",
     "accepted_llm_call_events": 38,
     "all_attempt_llm_call_events": 65,
-    "failures_preserved": 4,
+    "failures_preserved": 5,
     "material_product_defects": []
   },
   "secrets": "Product credentials loaded read-only inside process from /var/www/admin_bot/.env; values never printed or stored. Output scan checked exact deploy credential values absent; only common word \"root\" appears in source snippets."

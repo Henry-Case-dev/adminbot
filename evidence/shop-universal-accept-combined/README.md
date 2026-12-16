@@ -24,7 +24,7 @@
 |---|---|
 | Независимый combined deterministic harness (`scripts/run_combined_seams.py`) | **93/93 PASS** (5 секций) |
 | Независимый reused deterministic harness (`scripts/run_deterministic_acceptance.py`) | **150/150 PASS** (4 секции) |
-| **Real-configured-model semantic acceptance на exact candidate (VPS isolated `/tmp` copy)** | **8/8 принятых кейсов PASS, 71/71 checks PASS**; 38 LLM-call events в принятой композиции; все 4 значимых failed-attempt сохранены (65 LLM-call events суммарно по всем попыткам); модель `nano-gpt.com` / `deepseek/deepseek-v4.1-flash-1017-uncensored` |
+| **Real-configured-model semantic acceptance на exact candidate (VPS isolated `/tmp` copy)** | **8/8 принятых кейсов PASS, 71/71 checks PASS**; 38 LLM-call events в принятой композиции; все 5 значимых failed-attempt сохранены (65 LLM-call events суммарно по всем попыткам); модель `nano-gpt.com` / `deepseek/deepseek-v4.1-flash-1017-uncensored` |
 | Существующие pytest-наборы на точном кандидате | `universal`: **322 passed**; `shop+p0`: **352 passed**; `alias+moderation+source`: **367 passed**; `prompt+checkup`: **251 passed, 4 failed** (все 4 base-identical); `prompt audit/migrations`: **52 passed** |
 | Дополнительные named-логи | P0AB **37 passed**; P0C **26 passed**; prompt inheritance **8 passed**; checkout lifecycle **23 passed**; media+self-code **73 passed**; residual+backup **44 passed** |
 | Live Telegram | **UNAVAILABLE_PLATFORM_BLOCKER**: повторный `gateway_cli --mode local status` → `network_unavailable`/`runner_unreachable` (exit 5); live-действия не выполнялись, Stars не тратились |

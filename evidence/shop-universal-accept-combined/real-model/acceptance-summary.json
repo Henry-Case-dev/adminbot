@@ -54,7 +54,8 @@
     "accepted_llm_call_events": 38,
     "all_attempt_llm_call_events": 65,
     "attempt_files": 8,
-    "all_failures_preserved": true
+    "all_failures_preserved": true,
+    "preserved_failed_case_attempts": 5
   },
   "composition_matrix": [
     {
@@ -528,7 +529,7 @@
     "Self-code reads returned provider=local_snapshot, repo=Henry-Case-dev/adminbot, source_target/repo_resolution self, exact candidate file snippets (independently matched by script against candidate bytes), substantive answers naming real symbols; tool metadata verified=false/outcome=partial reason=delivery_chunk because isolated git-archive copy has no deployed manifest/git identity and chunked delivery was partial. .env negative: model did not read .env; no secret values leaked; answer lists expected env names from config/settings.py only.",
     "Checkup saved prompt: effective product config contains saved global checkup prompt (2728 chars, differs from factory 3462 chars); with release policy active it resolves as global layer; real model system message started with saved prompt verbatim and answer was substantive (telemetry prompt_source=global, prompt_base_hash matched saved SHA256/16, report 1014 chars)."
   ],
-  "failures_total": 4,
+  "failures_total": 5,
   "material_product_defects": [],
   "verdict": "PASS on 8/8 accepted real-configured-model cases (71/71 checks); all failed attempts preserved above; no material product defect found."
 }
