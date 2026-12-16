@@ -340,6 +340,34 @@ async def confirm_moderation_state(
         restricted_fields=list(restricted_fields or ()))
 
 
+_APPLIED_GUARD_REASONS = frozenset({
+    "applied_guard", "applied_absent_guard", "reconciled_applied_guard",
+    "legacy_join_guard", "periodic_occurrence_guard",
+})
+
+
+async def _authority_priority_on(chat_id: int) -> bool:
+    try:
+        from services import shop_config
+        return await shop_config.admin_authority_priority(int(chat_id))
+    except Exception:      # noqa: BLE001 — owner default ON
+        return True
+
+
+def _obligation_was_applied(directive, targets: Mapping[str, Any]) -> bool:
+    """Whether this active row proves a previously applied restriction.
+
+    Reconciliation under priority OFF accepts a mismatched live state for an
+    already-applied obligation (manual admin change/technical loss) without
+    restoring it.  A never-applied deferred duty (for example target absent
+    during the original vote) still executes normally when the target returns.
+    """
+    if str(targets.get("kind") or "") in LEGACY_OBLIGATION_KINDS:
+        return True
+    return str(targets.get("deferred_reason") or "") in (
+        _APPLIED_GUARD_REASONS)
+
+
 def _obligation_superseded(state, capability: str) -> bool:
     """True when a stronger independent restriction already covers this one.
 
@@ -1253,14 +1281,21 @@ async def reconcile_deferred_obligations(
         chat_id = _int(targets.get("chat_id") or directive.chat_id)
         user_id = _int(targets.get("target_user_id"))
         capability = str(targets.get("capability") or "")
+        if chat_id is None or user_id is None or not capability:
+            continue
+        state = await moderation.read_moderation_state(
+            bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
+        if state is None:
+            continue
+        priority_on = await _authority_priority_on(int(chat_id))
+        present = bool(state.member or state.banned
+                       or state.muted or state.restricted)
         if kind in LEGACY_OBLIGATION_KINDS:
-            # Only a legacy obligation whose target is actually back is
-            # migrated; absent targets stay untouched until a join event.
-            state = await moderation.read_moderation_state(
-                bot, chat_id=chat_id, user_id=user_id, db=db, now=moment) \
-                if chat_id is not None and user_id is not None else None
-            if state is None or not (state.member or state.banned
-                                     or state.muted or state.restricted):
+            # Legacy indefinite/renewal rows migrate to one canonical guard.
+            # A previously applied legacy ban may be absent after a manual
+            # unban; under priority ON it must still migrate and be restored.
+            if not present and not (priority_on
+                                    and capability == moderation.CAP_BAN):
                 continue
             guard_id = await _ensure_legacy_guard(
                 db, directive, now=moment, active_guards=active_guards)
@@ -1272,12 +1307,8 @@ async def reconcile_deferred_obligations(
             if directive is None:
                 continue
             targets = dict(directive.targets or {})
-        if chat_id is None or user_id is None or not capability:
-            continue
-        state = await moderation.read_moderation_state(
-            bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
-        if state is None:
-            continue
+            kind = str(targets.get("kind") or KIND)
+            capability = str(targets.get("capability") or capability)
         indefinite = bool(targets.get("indefinite"))
         restricted_fields = list(targets.get("restricted_fields") or ())
         if indefinite:
@@ -1307,26 +1338,16 @@ async def reconcile_deferred_obligations(
                 lifecycle, vote_id=str(targets.get("vote_id") or ""),
                 now=moment)
             continue
-        # A return with status member/restricted is the trigger.  Still-absent
-        # targets are left for the real join event (or a later tick after they
-        # return), except an active ban under the priority setting: an admin
-        # unban makes the target left, so reconciliation attempts the approved
-        # ban once per directive revision through the normal obligation runner
-        # and the join event still re-applies it on a real return if Telegram
-        # did not persist a restriction for the absent target.
-        present = bool(state.member or state.banned
-                       or state.muted or state.restricted)
         if not present:
-            try:
-                from services import shop_config
-                priority_on = await shop_config.admin_authority_priority(
-                    int(chat_id))
-            except Exception:      # noqa: BLE001 — owner default ON
-                priority_on = True
-            applied_guard = str(
-                targets.get("deferred_reason") or "") in (
-                    "applied_guard", "applied_absent_guard",
-                    "reconciled_applied_guard")
+            # Still-absent targets wait for the real join event, except an
+            # active applied ban under priority ON: a manual admin unban makes
+            # the target left, so reconciliation attempts the approved ban
+            # once per directive revision through the normal runner and the
+            # join event still re-applies it on return if Telegram did not
+            # persist a restriction for the absent target.
+            applied_guard = (
+                str(targets.get("deferred_reason") or "")
+                in _APPLIED_GUARD_REASONS)
             if not (priority_on and capability == moderation.CAP_BAN
                     and kind == KIND and applied_guard):
                 continue
@@ -1362,6 +1383,28 @@ async def reconcile_deferred_obligations(
                 logger.warning("[moderation-deferred] absent ban reconcile "
                                "failed | dir=%s", directive.directive_id,
                                exc_info=True)
+            continue
+        # OFF priority accepts the live Telegram state for an already-applied
+        # obligation instead of fighting the administrator's change; retire
+        # the obligation and align active services/history.  A never-applied
+        # deferred duty still executes on return because no admin change
+        # cancelled it.
+        if not priority_on and _obligation_was_applied(directive, targets):
+            await _note_membership_present(db, chat_id, user_id, state, moment)
+            cancelled = await cancel_deferred_obligations(
+                db, chat_id=int(chat_id), user_id=int(user_id),
+                capability=capability, reason="external_admin_change",
+                now=moment, actor_source="reconciliation")
+            await _reconcile_vote_public_result(
+                lifecycle, vote_id=str(targets.get("vote_id") or ""),
+                now=moment)
+            if cancelled:
+                processed.append(directive.directive_id)
+                logger.info(
+                    "[moderation-deferred] reconciliation accepted external "
+                    "state (priority OFF) | chat=%s | target=%s | "
+                    "capability=%s | canceled=%s", chat_id, user_id,
+                    capability, cancelled)
             continue
         # An active authorized obligation is the source of truth here.  The
         # membership row may already say ``member`` because the observation
@@ -1713,11 +1756,7 @@ async def observe_external_admin_change(
     if not changed:
         return 0
     moment = _now(now)
-    try:
-        from services import shop_config
-        priority_on = await shop_config.admin_authority_priority(int(chat_id))
-    except Exception:      # noqa: BLE001 — owner default ON
-        priority_on = True
+    priority_on = await _authority_priority_on(int(chat_id))
     active_rows = await _active_obligation_directives(
         db, chat_id=int(chat_id), user_id=int(user_id))
     if not active_rows:
@@ -1770,15 +1809,37 @@ async def observe_external_admin_change(
                 ",".join(needed), len(processed))
         return len(processed)
     lifted = set(external_admin_lifted_capabilities(old_member, new_member))
+    live_state = None
+    if bot is not None:
+        from services import shop_moderation_intent as moderation
+        live_state = await moderation.read_moderation_state(
+            bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+            now=moment)
+        if live_state is None:
+            # Without the live state we cannot prove the obligation no longer
+            # matches; preserve it (Telegram outage must not cancel duty).
+            logger.debug(
+                "[moderation-deferred] external admin change deferred — "
+                "state unavailable | chat=%s | target=%s | actor=%s",
+                chat_id, user_id, actor_user_id)
+            return 0
     conflict_caps: list[str] = []
-    for _directive, targets in active_rows:
+    for directive, targets in active_rows:
         capability = str(targets.get("capability") or "")
         if not capability or capability not in changed:
             continue
         if capability in conflict_caps:
             continue
-        if _admin_change_conflicts_obligation(
-                old_member, new_member, targets):
+        expires = _int(directive.expires_at)
+        if expires is not None and expires <= moment:
+            continue
+        if live_state is not None:
+            conflict = _directive_needs_restore(
+                live_state, targets, moment=moment)
+        else:
+            conflict = _admin_change_conflicts_obligation(
+                old_member, new_member, targets)
+        if conflict:
             conflict_caps.append(capability)
     cancelled = 0
     for capability in conflict_caps:

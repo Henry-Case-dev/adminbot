@@ -5782,6 +5782,34 @@ def _moderation_write_plan(
     """One atomic save of the shared grid + action rules (no second source)."""
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
+    if body.authority_priority_reset:
+        # Process the governance reset before any price-reset branch: a
+        # combined action must never delete moderation prices as a side
+        # effect of returning only the priority override to the global value.
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Общая настройка приоритета не может наследовать "
+                       "саму себя.")
+        if ("authority_priority" in body.model_fields_set
+                and body.authority_priority is not None):
+            raise HTTPException(
+                status_code=422,
+                detail="Выберите одно действие: задать значение или вернуть "
+                       "общую настройку.")
+        conflicting = {
+            "mode", "reset", "enabled", "price_xtr", "tiers", "pricing",
+            "pricing_mode", "free_upto_seconds", "action_pricing",
+            "allow_admin_moderation",
+        }
+        if any(name in body.model_fields_set
+               and getattr(body, name, None) not in (None, False, {})
+               for name in conflicting):
+            raise HTTPException(
+                status_code=422,
+                detail="Возврат общей настройки приоритета выполняется "
+                       "отдельным действием без изменения цен.")
+        return [], [MODERATION_AUTHORITY_PRIORITY_KEY]
     if body.mode == "inherit" or (body.reset and chat_id is not None):
         # Chat scope only: delete this chat's whole moderation price unit so
         # the actions and shared grid resolve from global defaults again.
@@ -5795,31 +5823,6 @@ def _moderation_write_plan(
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
         return items, removed
-    if body.authority_priority_reset:
-        if chat_id is None:
-            raise HTTPException(
-                status_code=422,
-                detail="Общая настройка приоритета не может наследовать "
-                       "саму себя.")
-        if ("authority_priority" in body.model_fields_set
-                and body.authority_priority is not None):
-            raise HTTPException(
-                status_code=422,
-                detail="Выберите одно действие: задать значение или вернуть "
-                       "общую настройку.")
-        conflicting = {
-            "enabled", "price_xtr", "tiers", "pricing", "pricing_mode",
-            "free_upto_seconds", "action_pricing", "allow_admin_moderation",
-            "reset",
-        }
-        if any(name in body.model_fields_set
-               and getattr(body, name, None) not in (None, False, {})
-               for name in conflicting):
-            raise HTTPException(
-                status_code=422,
-                detail="Возврат общей настройки приоритета выполняется "
-                       "отдельным действием без изменения цен.")
-        return [], [MODERATION_AUTHORITY_PRIORITY_KEY]
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((spec.enabled_setting_key, bool(body.enabled),
                       CATEGORY_LIMITS))
