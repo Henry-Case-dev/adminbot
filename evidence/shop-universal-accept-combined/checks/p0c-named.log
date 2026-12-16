@@ -1,0 +1,44 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 26 items
+
+tests/test_p0c_provider_routing_recovery.py::test_embedding_only_legacy_fallback_is_rejected_for_chat_and_reserve PASSED [  3%]
+tests/test_p0c_provider_routing_recovery.py::test_explicit_primary_chat_endpoint_keeps_dual_use PASSED [  7%]
+tests/test_p0c_provider_routing_recovery.py::test_client_rejects_chat_to_embedding_only_and_skips_legacy_fallback PASSED [ 11%]
+tests/test_p0c_provider_routing_recovery.py::test_402_insufficient_balance_is_balance_category_no_retry_and_recovers PASSED [ 15%]
+tests/test_p0c_provider_routing_recovery.py::test_403_insufficient_user_quota_is_quota_not_auth PASSED [ 19%]
+tests/test_p0c_provider_routing_recovery.py::test_403_without_structured_quota_code_remains_auth PASSED [ 23%]
+tests/test_p0c_provider_routing_recovery.py::test_429_retry_after_is_respected_by_circuit_and_model_scoped PASSED [ 26%]
+tests/test_p0c_provider_routing_recovery.py::test_retry_after_http_date_is_parsed PASSED [ 30%]
+tests/test_p0c_provider_routing_recovery.py::test_background_yields_to_active_interactive_request PASSED [ 34%]
+tests/test_p0c_provider_routing_recovery.py::test_c01_provider_storm_no_loop_and_no_apinet_chat PASSED [ 38%]
+tests/test_p0c_provider_routing_recovery.py::test_c02_roles_recover_automatically_after_provider_restored PASSED [ 42%]
+tests/test_p0c_provider_routing_recovery.py::test_c03_embedding_quota_fallback_and_chat_independent PASSED [ 46%]
+tests/test_p0c_provider_routing_recovery.py::test_semantic_batch_durable_retry_single_call_per_pass_and_recovery PASSED [ 50%]
+tests/test_p0c_provider_routing_recovery.py::test_semantic_output_budget_4608_is_contract_not_hidden_cap PASSED [ 53%]
+tests/test_p0c_provider_routing_recovery.py::test_embedding_control_plane_quota_error_preserves_fallback_group PASSED [ 57%]
+tests/test_p0c_provider_routing_recovery.py::test_startup_route_validation_logs_legacy_reserve_rejection PASSED [ 61%]
+tests/test_p0c_provider_routing_recovery.py::test_semantic_fresh_and_tail_provider_outage_single_call_no_storm PASSED [ 65%]
+tests/test_p0c_provider_routing_recovery.py::test_post_fallback_rejects_embedding_only_endpoint PASSED [ 69%]
+tests/test_p0c_provider_routing_recovery.py::test_stream_rejects_embedding_only_and_classifies_quota_balance_429 PASSED [ 73%]
+tests/test_p0c_provider_routing_recovery.py::test_probe_reports_balance_quota_auth_rate_categories PASSED [ 76%]
+tests/test_p0c_provider_routing_recovery.py::test_supervisor_legacy_fallback_rejects_embedding_only_endpoint PASSED [ 80%]
+tests/test_p0c_provider_routing_recovery.py::test_supervisor_fallback_differentiates_quota_balance_429_and_circuit PASSED [ 84%]
+tests/test_p0c_provider_routing_recovery.py::test_cancelled_probe_does_not_wedge_circuit PASSED [ 88%]
+tests/test_p0c_provider_routing_recovery.py::test_registry_cancelled_probe_release_allows_single_next_probe PASSED [ 92%]
+tests/test_p0c_provider_routing_recovery.py::test_semantic_defer_preserves_truncated_row_limit PASSED [ 96%]
+tests/test_p0c_provider_routing_recovery.py::test_status_snapshot_and_probe_never_chat_embedding_only_fallback PASSED [100%]
+
+======================== 26 passed, 1 warning in 3.02s =========================

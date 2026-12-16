@@ -1,0 +1,26 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 8 items
+
+tests/test_prompt_library_inheritance_01.py::test_inherit_saves_history_removes_override_and_follows_global PASSED [ 12%]
+tests/test_prompt_library_inheritance_01.py::test_restore_local_version_from_history_is_local_override_only PASSED [ 25%]
+tests/test_prompt_library_inheritance_01.py::test_chat_isolation_inherit_restore_and_global_unchanged PASSED [ 37%]
+tests/test_prompt_library_inheritance_01.py::test_concurrent_edit_conflicts_on_inherit_and_restore PASSED [ 50%]
+tests/test_prompt_library_inheritance_01.py::test_all_supported_chat_prompt_keys_share_inherit_mechanism PASSED [ 62%]
+tests/test_prompt_library_inheritance_01.py::test_reopen_and_restart_persist_inheritance_and_history PASSED [ 75%]
+tests/test_prompt_library_inheritance_01.py::test_checkup_saved_prompt_resolution_inherit_and_cache_invalidation PASSED [ 87%]
+tests/test_prompt_library_inheritance_01.py::test_checkup_tool_path_keeps_tools_and_authorial_final_text PASSED [100%]
+
+======================== 8 passed, 2 warnings in 4.71s =========================

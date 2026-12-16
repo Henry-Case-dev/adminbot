@@ -1,0 +1,91 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 73 items
+
+tests/test_shop_universal_media_events_01.py::test_remote_reference_hydrates_durably_and_prunes_only_unused PASSED [  1%]
+tests/test_shop_universal_media_events_01.py::test_pending_event_row_protects_event_media_until_processed PASSED [  2%]
+tests/test_shop_universal_media_events_01.py::test_extract_descriptor_all_supported_kinds_and_public_no_file_id PASSED [  4%]
+tests/test_shop_universal_media_events_01.py::test_candidate_resolution_prefers_unique_and_reports_ambiguity PASSED [  5%]
+tests/test_shop_universal_media_events_01.py::test_native_media_resolver_includes_photo_and_keeps_strict_video PASSED [  6%]
+tests/test_shop_universal_media_events_01.py::test_deliver_media_from_saved_reference_actual_bytes_and_restart PASSED [  8%]
+tests/test_shop_universal_media_events_01.py::test_event_media_delivered_to_executor_and_sent_after_restart PASSED [  9%]
+tests/test_shop_universal_media_events_01.py::test_event_media_in_loop_prompt_without_raw_file_id_and_tool_step PASSED [ 10%]
+tests/test_shop_universal_media_events_01.py::test_tool_step_media_reference_previous_result_and_event_ref PASSED [ 12%]
+tests/test_shop_universal_media_events_01.py::test_deliver_media_unavailable_is_honest_failure_not_fake_success PASSED [ 13%]
+tests/test_shop_universal_media_events_01.py::test_event_time_window_weekdays_and_source_filters PASSED [ 15%]
+tests/test_shop_universal_media_events_01.py::test_event_notify_dedupes_concurrent_updates_and_ignores_bot PASSED [ 16%]
+tests/test_shop_universal_media_events_01.py::test_event_participant_filter_and_other_participant_isolation PASSED [ 17%]
+tests/test_shop_universal_media_events_01.py::test_planner_prompt_offers_media_only_by_asset_id_and_validates PASSED [ 19%]
+tests/test_shop_universal_media_events_01.py::test_planner_event_author_resolves_roster_ref_and_rejects_invented PASSED [ 20%]
+tests/test_shop_universal_media_events_01.py::test_planner_event_time_condition_requires_chat_timezone PASSED [ 21%]
+tests/test_shop_universal_media_events_01.py::test_send_media_current_photo_actual_send_and_ambiguous_context PASSED [ 23%]
+tests/test_shop_universal_media_events_01.py::test_tool_step_send_media_event_reference_actual_bytes PASSED [ 24%]
+tests/test_shop_universal_media_events_01.py::test_panel_task_checkout_persists_media_refs_for_planner PASSED [ 26%]
+tests/test_shop_universal_media_events_01.py::test_direct_chat_event_entry_photo_reaches_media_send PASSED [ 27%]
+tests/test_shop_universal_media_events_01.py::test_previous_chat_attachment_is_available_as_context_after_restart PASSED [ 28%]
+tests/test_shop_universal_media_events_01.py::test_panel_draft_store_roundtrips_media_refs_without_ddl PASSED [ 30%]
+tests/test_shop_universal_media_events_01.py::test_direct_l1_media_context_is_data_and_empty_is_unchanged PASSED [ 31%]
+tests/test_shop_media_events_review_fixes.py::test_b1_bare_photo_answers_media_clarification_once PASSED [ 32%]
+tests/test_shop_media_events_review_fixes.py::test_b1_photo_caption_is_optional_and_reply_photo_works PASSED [ 34%]
+tests/test_shop_media_events_review_fixes.py::test_b1_foreign_chat_user_and_non_media_clarification_not_captured PASSED [ 35%]
+tests/test_shop_media_events_review_fixes.py::test_b1_clarification_card_copy_allows_photo_only_for_media PASSED [ 36%]
+tests/test_shop_media_events_review_fixes.py::test_b1_l1_continuation_uses_caption_and_photo_media PASSED [ 38%]
+tests/test_shop_media_events_review_fixes.py::test_b2_explicit_media_mapping_forms_resolve_exact_artifact PASSED [ 39%]
+tests/test_shop_media_events_review_fixes.py::test_b2_media_spec_validation_rejects_unsupported_and_conflicting PASSED [ 41%]
+tests/test_shop_media_events_review_fixes.py::test_b2_explicit_reference_scope_expiry_and_forgery_never_substitute PASSED [ 42%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[document-image/png-SendDocument-document-True] PASSED [ 43%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[animation-image/gif-SendAnimation-animation-True] PASSED [ 45%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[sticker-image/webp-SendSticker-sticker-False] PASSED [ 46%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[video_note-video/mp4-SendVideoNote-video_note-False] PASSED [ 47%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[voice-audio/ogg-SendVoice-voice-True] PASSED [ 49%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[audio-audio/mpeg-SendAudio-audio-True] PASSED [ 50%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[video-video/mp4-SendVideo-video-True] PASSED [ 52%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[photo-image/png-SendPhoto-photo-True] PASSED [ 53%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[document-audio/mpeg-SendDocument-document-True] PASSED [ 54%]
+tests/test_shop_media_events_review_fixes.py::test_b3_explicit_kind_wins_over_mime_and_preserves_bytes[document-video/mp4-SendDocument-document-True] PASSED [ 56%]
+tests/test_shop_media_events_review_fixes.py::test_b3_absent_kind_infers_from_mime_and_unsupported_is_honest PASSED [ 57%]
+tests/test_shop_media_events_review_fixes.py::test_b4_active_panel_draft_protects_media_across_prune_and_restart PASSED [ 58%]
+tests/test_shop_media_events_review_fixes.py::test_b4_other_chat_terminal_cancelled_and_expired_drafts_cleanup PASSED [ 60%]
+tests/test_shop_media_events_review_fixes.py::test_nb_normalize_product_payload_preserves_public_media_refs PASSED [ 61%]
+tests/test_shop_media_events_review_fixes.py::test_nb_panel_session_target_media_refs_survive_quote_normalizer PASSED [ 63%]
+tests/test_shop_media_events_review_fixes.py::test_nb_captionless_media_semantic_condition_calls_model PASSED [ 64%]
+tests/test_shop_media_events_review_fixes.py::test_nb_fetch_media_resolves_saved_context_reference PASSED [ 65%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_natural_russian_query_without_literals_returns_own_match PASSED [ 67%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_independent_mechanism_queries_rank_generically[How does the job queue schedule work in your implementation?-terms0-services/job_queue.py] PASSED [ 68%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_independent_mechanism_queries_rank_generically[\u041a\u0430\u043a \u0443\u0441\u0442\u0440\u043e\u0435\u043d\u0430 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0430 \u043c\u0435\u0434\u0438\u0430\u0444\u0430\u0439\u043b\u043e\u0432 \u0438 \u0432\u043b\u043e\u0436\u0435\u043d\u0438\u0439?-terms1-services/media_gateway.py] PASSED [ 69%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_independent_mechanism_queries_rank_generically[\u0413\u0434\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u043f\u0430\u043c\u044f\u0442\u044c \u0447\u0430\u0442\u0430 \u0438 \u043a\u0430\u043a \u0435\u0451 \u0437\u0430\u043f\u0438\u0441\u0430\u0442\u044c?-terms2-services/memory_store.py] PASSED [ 71%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_search_terms_bridge_question_and_code_language PASSED [ 72%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_single_natural_word_query_is_stemmed_not_literal PASSED [ 73%]
+tests/test_shop_universal_self_code_read_01.py::TestNaturalOwnCodeRetrieval::test_stopword_only_query_is_honest_no_search_probes PASSED [ 75%]
+tests/test_shop_universal_self_code_read_01.py::TestSelfExternalTargeting::test_explicit_self_resolves_canonical_identity_without_network PASSED [ 76%]
+tests/test_shop_universal_self_code_read_01.py::TestSelfExternalTargeting::test_explicit_self_ignores_unrelated_external_repo PASSED [ 78%]
+tests/test_shop_universal_self_code_read_01.py::TestSelfExternalTargeting::test_external_target_does_not_substitute_own_repo_or_search_it PASSED [ 79%]
+tests/test_shop_universal_self_code_read_01.py::TestHonestUnavailableSelf::test_self_source_unavailable_is_honest_not_external_substitute PASSED [ 80%]
+tests/test_shop_universal_self_code_read_01.py::TestSchemaAndSafety::test_tool_schema_declares_target_and_search_terms PASSED [ 82%]
+tests/test_shop_universal_self_code_read_01.py::TestSchemaAndSafety::test_invalid_target_and_search_terms_are_typed_errors PASSED [ 83%]
+tests/test_shop_universal_self_code_read_01.py::TestSchemaAndSafety::test_denylisted_path_stays_denied_with_target_self_and_terms PASSED [ 84%]
+tests/test_shop_universal_self_code_read_01.py::TestAdaptiveOwnSourceWiring::test_normalize_diagnostic_research_parses_model_search_guidance PASSED [ 86%]
+tests/test_shop_universal_self_code_read_01.py::TestAdaptiveOwnSourceWiring::test_deterministic_source_step_uses_model_terms_once PASSED [ 87%]
+tests/test_shop_universal_self_code_read_01.py::TestAdaptiveOwnSourceWiring::test_deterministic_source_step_without_terms_still_targets_self PASSED [ 89%]
+tests/test_shop_universal_self_code_read_01.py::TestMixedLiteralAndNaturalSearch::test_uppercase_literal_does_not_discard_search_terms_lowercase PASSED [ 90%]
+tests/test_shop_universal_self_code_read_01.py::TestMixedLiteralAndNaturalSearch::test_literal_match_ranks_above_lexical_fallback PASSED [ 91%]
+tests/test_shop_universal_self_code_read_01.py::TestMixedLiteralAndNaturalSearch::test_underscore_identifier_search_terms_stay_precise PASSED [ 93%]
+tests/test_shop_universal_self_code_read_01.py::TestMixedLiteralAndNaturalSearch::test_camelcase_acronym_hyphen_tokens_keep_lexical_terms PASSED [ 94%]
+tests/test_shop_universal_self_code_read_01.py::TestReuseMetadataAndQueryScope::test_self_reuse_returns_target_and_identity_metadata PASSED [ 95%]
+tests/test_shop_universal_self_code_read_01.py::TestReuseMetadataAndQueryScope::test_different_query_does_not_reuse_previous_file PASSED [ 97%]
+tests/test_shop_universal_self_code_read_01.py::TestReuseMetadataAndQueryScope::test_different_search_terms_do_not_reuse_previous_file PASSED [ 98%]
+tests/test_shop_universal_self_code_read_01.py::TestReuseMetadataAndQueryScope::test_external_reuse_metadata_and_term_scoping PASSED [100%]
+
+======================== 73 passed, 1 warning in 21.12s ========================

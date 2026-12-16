@@ -1,0 +1,55 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 37 items
+
+tests/test_p0ab_durable_moderation_recovery.py::test_a01_a14_indefinite_ban_open_vote_survives_restart_before_vote PASSED [  2%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a01_indefinite_ban_telegram_call_has_no_fabricated_ttl PASSED [  5%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a02_votes_and_changes_survive_restart_without_loss PASSED [  8%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a03_duplicate_updates_and_callbacks_do_not_double_ballot PASSED [ 10%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a03_ballot_outcome_is_typed_atomic_and_rejects_stale PASSED [ 13%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a13_owner_free_paid_order_and_repeat_payment_do_not_double PASSED [ 16%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a04_deadline_boundary_and_parallel_finalize_one_terminal_result PASSED [ 18%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a05_downtime_past_deadline_with_all_llm_down_executes_once PASSED [ 21%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a06_crash_after_decision_before_telegram_pending_resume_once PASSED [ 24%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a07_telegram_applied_ban_response_lost_reconciles_once PASSED [ 27%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a08_429_is_retryable_and_recovers_without_false_success PASSED [ 29%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a08_permanent_forbidden_and_ambiguous_network_are_distinct PASSED [ 32%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a09_unpin_failure_keeps_effect_and_recovers_independently PASSED [ 35%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a09_crash_after_effect_before_cleanup_recovers_ui_without_vote PASSED [ 37%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a09_deleted_poll_message_unpin_failure_preserves_evidence PASSED [ 40%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a10_microchat_same_strict_majority_no_hidden_quorum[1-0-executed] PASSED [ 43%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a10_microchat_same_strict_majority_no_hidden_quorum[1-1-rejected] PASSED [ 45%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a10_microchat_same_strict_majority_no_hidden_quorum[0-2-rejected] PASSED [ 48%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a10_microchat_same_strict_majority_no_hidden_quorum[0-0-rejected] PASSED [ 51%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a11_legitimate_unban_not_overwritten_by_delayed_old_ban PASSED [ 54%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a12_mute_accumulates_and_repeat_indefinite_ban_has_no_effect PASSED [ 56%]
+tests/test_p0ab_durable_moderation_recovery.py::test_f01_redeploy_with_active_vote_preserves_accepted_state PASSED [ 59%]
+tests/test_p0ab_durable_moderation_recovery.py::test_p0a_poll_answer_survives_sqlite_lock_without_drop_or_inflate PASSED [ 62%]
+tests/test_p0ab_durable_moderation_recovery.py::test_p0a_spooled_poll_answer_recovers_after_restart_before_tally PASSED [ 64%]
+tests/test_p0ab_durable_moderation_recovery.py::test_f01_additive_schema_upgrade_preserves_active_vote_and_ids PASSED [ 67%]
+tests/test_p0ab_durable_moderation_recovery.py::test_a14_active_indefinite_and_finite_obligations_survive_restart PASSED [ 70%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b1_paid_ambiguous_applied_clears_attention_and_no_refund PASSED [ 72%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b1_free_and_owner_free_ambiguous_applied_deliver_no_refund[free] PASSED [ 75%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b1_free_and_owner_free_ambiguous_applied_deliver_no_refund[owner_free] PASSED [ 78%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b1_reconcile_orders_clears_paid_attention_on_delivery PASSED [ 81%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b2_generic_bad_request_is_permanent_refund_not_unknown[Bad Request: can't remove chat owner-bot_cannot_restrict] PASSED [ 83%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b2_generic_bad_request_is_permanent_refund_not_unknown[Bad Request: some future permanent rejection-telegram_rejected] PASSED [ 86%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b2_classification_distinguishes_permanent_and_transient PASSED [ 89%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b3_closed_update_survives_lock_and_loop_stays_responsive PASSED [ 91%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b3_closed_update_spool_replays_after_restart_before_finalize PASSED [ 94%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b3_flush_quarantines_corrupt_and_never_duplicates_spool PASSED [ 97%]
+tests/test_p0ab_durable_moderation_recovery.py::test_b3_flush_under_long_lock_is_fast_with_many_spool_files PASSED [100%]
+
+======================== 37 passed, 1 warning in 13.48s ========================

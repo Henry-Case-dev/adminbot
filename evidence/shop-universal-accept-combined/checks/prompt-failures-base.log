@@ -1,0 +1,779 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF.F                                                                    [100%]
+=================================== FAILURES ===================================
+___ TestB1PromptTelemetry.test_hash_matches_final_system_and_default_source ____
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x76b6979ddee0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76b6979dd5e0>
+
+    @pytest.mark.asyncio
+    async def test_hash_matches_final_system_and_default_source(
+            self, monkeypatch):
+        svc, llm = _service(monkeypatch)
+        telemetry: dict = {}
+>       await svc.checkup("логи", True, chat_id=None, telemetry=telemetry)
+
+tests/test_checkup_contract.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x76b69720a390>
+logs_text = 'логи', used_fallback = True, chat_id = None
+telemetry = {'prompt_source': 'default', 'prompt_hash': 'b2e12ad2951cdb35', 'prompt_version_used': 'default:b2e12ad2951c', 'prompt_chars': 3794, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+__________ TestB1PromptTelemetry.test_global_source_follows_resolver ___________
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x76b6979dfe90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76b6973984a0>
+
+    @pytest.mark.asyncio
+    async def test_global_source_follows_resolver(self, monkeypatch):
+        svc, llm = _service(monkeypatch)
+        monkeypatch.setattr(
+            "services.checkup_service.resolve_prompt_with_source",
+            lambda key, default: ("effective", "global"))
+        telemetry: dict = {}
+>       await svc.checkup("логи", False, chat_id=None, telemetry=telemetry)
+
+tests/test_checkup_contract.py:593: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x76b69720ca70>
+logs_text = 'логи', used_fallback = False, chat_id = None
+telemetry = {'prompt_source': 'global', 'prompt_hash': '46e0876178516073', 'prompt_version_used': 'global:46e087617851', 'prompt_chars': 9, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+____ TestB1PromptTelemetry.test_two_concurrent_chats_do_not_share_telemetry ____
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x76b6979def30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76b69720e240>
+
+    @pytest.mark.asyncio
+    async def test_two_concurrent_chats_do_not_share_telemetry(
+            self, monkeypatch):
+        import asyncio
+    
+        svc, llm = _service(monkeypatch, owner=lambda chat_id:
+                            f"OWNER-{chat_id}")
+        t1: dict = {}
+        t2: dict = {}
+>       await asyncio.gather(
+            svc.checkup("логи-1", False, chat_id=1, telemetry=t1),
+            svc.checkup("логи-2", False, chat_id=2, telemetry=t2))
+
+tests/test_checkup_contract.py:607: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x76b69720d910>
+logs_text = 'логи-1', used_fallback = False, chat_id = 1
+telemetry = {'prompt_source': 'default', 'prompt_hash': 'cca512564c411689', 'prompt_version_used': 'default:cca512564c41', 'prompt_chars': 3462, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=2
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=2 | enabled=True | source=default
+_________ test_checkup_migration_is_idempotent_and_keeps_owner_custom __________
+
+journal = <services.prompt_release_policy.MemoryPromptJournal object at 0x76b697216480>
+seal_factory = <function seal_factory.<locals>.bump at 0x76b6943a8720>
+
+    @pytest.mark.asyncio
+    async def test_checkup_migration_is_idempotent_and_keeps_owner_custom(
+            journal, seal_factory):
+        """EVOL-016/012: PREV-значение → снимок legacy + активная заводская
+        редакция; повторный старт — no-op; кастом владельца не блокирует релиз;
+        лестница отката снята (отказ без записи)."""
+        key = "prompts.checkup_system_prompt"
+        new = ckp.CHECKUP_SYSTEM_PROMPT
+        cache = _Cache(ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT)
+        assert (await pm.migrate_prompt_canons(cache)).get(key) == "updated"
+        assert cache.value == new
+        # P0-PROMPTS-наследие → журнал ревизий: прежние байты сохранены legacy.
+        from services import prompt_registry as pr
+        legacy = [r for r in journal.revisions.values()
+                  if r.block_id == "checkup.base.system" and r.origin == "legacy"
+                  and r.content_sha12 == pr.sha12(ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT)]
+        assert len(legacy) == 1
+        assert (await pm.migrate_prompt_canons(cache)).get(key) == "same"  # no-op
+        # правка владельца через API реестра (journal-путь; правка «мимо журнала»
+        # была бы честным activation_drift — см. тесты EVOL-016)
+        custom_text = ckp.PREV_CHECKUP_P0_SYSTEM_PROMPT + "\n\nавторская правка"
+        await prp.write_versioned_value("checkup.base.system", custom_text,
+                                        cache=cache, store=journal, actor="owner")
+        # кастом владельца не блокирует следующую заводскую ревизию (решение
+        # владельца 29.10.2026): правка остаётся ревизией manual, канон активен
+        edition_b = new + "\n\nСледующая заводская метка."
+        seal_factory("checkup.base.system", "checkup-evol016", edition_b)
+        report = await pm.migrate_prompt_canons(cache)
+>       assert report.get(key) == "updated"
+E       AssertionError: assert 'same' == 'updated'
+E         
+E         - updated
+E         + same
+
+tests/test_p0_checkup_core_contract.py:365: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_hash_matches_final_system_and_default_source
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_global_source_follows_resolver
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_two_concurrent_chats_do_not_share_telemetry
+FAILED tests/test_p0_checkup_core_contract.py::test_checkup_migration_is_idempotent_and_keeps_owner_custom
+4 failed, 1 passed, 1 warning in 2.83s

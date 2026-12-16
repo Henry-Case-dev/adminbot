@@ -1,0 +1,41 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 23 items
+
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_checkout_wait_default_is_three_minutes_and_uses_existing_setting PASSED [  4%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_ordinary_bot_save_does_not_extend_wait_but_buyer_activity_does PASSED [  8%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_plain_chat_and_other_participant_do_not_extend_checkout PASSED [ 13%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_all_product_checkouts_expire_terminal_through_existing_sweep PASSED [ 17%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_expiry_sweep_cancels_linked_intake_without_order PASSED [ 21%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_expired_stale_callbacks_never_revive_and_new_start_is_fresh PASSED [ 26%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_restart_waiting_continues_and_expired_after_restart_does_not PASSED [ 30%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_late_result_after_cancel_or_new_checkout_is_ignored_silently PASSED [ 34%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_inflight_model_call_is_protected_from_timeout_and_expires_after PASSED [ 39%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_cancel_during_model_call_ignores_late_result PASSED [ 43%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_parallel_participants_and_forum_topics_stay_independent PASSED [ 47%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_direct_l1_parser_accepts_model_unusable_action PASSED [ 52%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_unusable_answers_reask_then_close_and_progress_resets_guard PASSED [ 56%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_intake_expired_session_cannot_describe_or_restore PASSED [ 60%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_product_metadata_has_human_explanations_without_commercial_hardcode PASSED [ 65%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_telegram_product_view_and_home_explain_service_from_catalog PASSED [ 69%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_view_has_one_canonical_end_and_distinct_obligation_buttons PASSED [ 73%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_order_detail_is_category_aware_for_task_moderation_and_vote PASSED [ 78%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_web_shop_payloads_expose_ux_metadata_and_active_detail PASSED [ 82%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_and_main_show_chat_scope_for_duplicate_personalities PASSED [ 86%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_surface_excludes_replaced_obligation_but_purchases_keeps_label PASSED [ 91%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_purchases_and_status_card_share_chat_timezone_and_detail PASSED [ 95%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_vote_active_obligation_uses_real_closes_at_not_role_ttl PASSED [100%]
+
+======================== 23 passed, 1 warning in 7.86s =========================

@@ -1,0 +1,62 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-COMBINED
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 44 items
+
+tests/test_lp_residual_limits_cycle_01.py::test_long_free_task_goal_is_preserved_without_truncation PASSED [  2%]
+tests/test_lp_residual_limits_cycle_01.py::test_long_final_goal_is_preserved_and_reaches_writer_block PASSED [  4%]
+tests/test_lp_residual_limits_cycle_01.py::test_active_l1_prompt_has_no_artificial_goal_length_wording PASSED [  6%]
+tests/test_lp_residual_limits_cycle_01.py::test_open_vocabulary_fields_and_future_intent_goal_not_truncated PASSED [  9%]
+tests/test_lp_residual_limits_cycle_01.py::test_external_claims_are_not_capped_or_field_truncated PASSED [ 11%]
+tests/test_lp_residual_limits_cycle_01.py::test_capability_lists_are_not_capped PASSED [ 13%]
+tests/test_lp_residual_limits_cycle_01.py::test_free_task_day_offset_beyond_old_product_range_resolves PASSED [ 15%]
+tests/test_lp_residual_limits_cycle_01.py::test_long_goal_reaches_durable_action_runtime_step PASSED [ 18%]
+tests/test_lp_residual_limits_cycle_01.py::test_repeated_same_args_after_external_state_change_continues PASSED [ 20%]
+tests/test_lp_residual_limits_cycle_01.py::test_repeated_same_args_with_budgets_on_default_continues PASSED [ 22%]
+tests/test_lp_residual_limits_cycle_01.py::test_repeated_same_args_after_other_action_continues PASSED [ 25%]
+tests/test_lp_residual_limits_cycle_01.py::test_repeated_same_args_after_other_progress_with_same_result_continues PASSED [ 27%]
+tests/test_lp_residual_limits_cycle_01.py::test_true_no_progress_repeat_stops_safely PASSED [ 29%]
+tests/test_lp_residual_limits_cycle_01.py::test_alternating_identical_results_loop_still_stops PASSED [ 31%]
+tests/test_lp_residual_limits_cycle_01.py::test_budget_resolver_fallback_does_not_restore_cycle_limit PASSED [ 34%]
+tests/test_lp_residual_limits_cycle_01.py::test_non_idempotent_external_effect_not_repeated PASSED [ 36%]
+tests/test_lp_residual_limits_cycle_01.py::test_identical_terminal_failure_stops_without_infinite_loop PASSED [ 38%]
+tests/test_lp_residual_limits_cycle_01.py::test_explicit_operator_same_call_policy_still_enforced PASSED [ 40%]
+tests/test_lp_residual_limits_cycle_01.py::test_transient_retry_semantics_preserved_and_bounded PASSED [ 43%]
+tests/test_backup_single_copy.py::test_release_decision_code_only_vs_ddl_vs_irreversible PASSED [ 45%]
+tests/test_backup_single_copy.py::test_code_only_release_reuses_existing_snapshot_without_new_copy PASSED [ 47%]
+tests/test_backup_single_copy.py::test_code_only_release_without_existing_backup_refuses_to_create PASSED [ 50%]
+tests/test_backup_single_copy.py::test_ddl_release_creates_snapshot_and_reuses_fresh_then_replaces PASSED [ 52%]
+tests/test_backup_single_copy.py::test_irreversible_release_requires_snapshot_even_if_code_compatible PASSED [ 54%]
+tests/test_backup_single_copy.py::test_integrity_failure_preserves_old_verified_copy_and_manifest PASSED [ 56%]
+tests/test_backup_single_copy.py::test_copy_failure_midway_cleans_temp_and_preserves_old PASSED [ 59%]
+tests/test_backup_single_copy.py::test_interrupted_publish_pending_manifest_is_recovered PASSED [ 61%]
+tests/test_backup_single_copy.py::test_stale_pending_manifest_and_orphan_temp_do_not_break_old_snapshot PASSED [ 63%]
+tests/test_backup_single_copy.py::test_insufficient_space_defers_and_preserves_old_copy PASSED [ 65%]
+tests/test_backup_single_copy.py::test_insufficient_space_for_compression_falls_back_uncompressed PASSED [ 68%]
+tests/test_backup_single_copy.py::test_daily_and_pre_migration_reuse_one_snapshot PASSED [ 70%]
+tests/test_backup_single_copy.py::test_memory_rebuild_safety_reuses_daily_snapshot PASSED [ 72%]
+tests/test_backup_single_copy.py::test_compression_roundtrip_restore_and_corruption_detection PASSED [ 75%]
+tests/test_backup_single_copy.py::test_compression_unavailable_falls_back_honestly PASSED [ 77%]
+tests/test_backup_single_copy.py::test_ineffective_compression_is_not_kept PASSED [ 79%]
+tests/test_backup_single_copy.py::test_restore_requires_stopped_target_and_removes_stale_sidecars_on_force PASSED [ 81%]
+tests/test_backup_single_copy.py::test_adopt_legacy_snapshot_renames_without_new_copy_and_cleanup_spares_others PASSED [ 84%]
+tests/test_backup_single_copy.py::test_cli_backup_status_ensure_verify_restore PASSED [ 86%]
+tests/test_backup_single_copy.py::test_corrupted_current_same_size_fail_closed_and_no_destructive_prune PASSED [ 88%]
+tests/test_backup_single_copy.py::test_incomplete_or_invalid_manifest_blocks_prune PASSED [ 90%]
+tests/test_backup_single_copy.py::test_sidecars_dropped_for_removed_local_database_and_rebuild_copies PASSED [ 93%]
+tests/test_backup_single_copy.py::test_direct_prune_drops_sidecars_for_db_backup_family PASSED [ 95%]
+tests/test_backup_single_copy.py::test_stale_code_only_release_refuses_new_snapshot_and_creates_none PASSED [ 97%]
+tests/test_backup_single_copy.py::test_reuse_window_env_and_cli_override PASSED [100%]
+
+======================== 44 passed, 1 warning in 4.06s =========================
