@@ -9,4 +9,4 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
     warnings.warn(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-27 passed, 1 warning in 8.22s
+27 passed, 1 warning in 8.44s
