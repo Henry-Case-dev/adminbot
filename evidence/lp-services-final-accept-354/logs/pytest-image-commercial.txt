@@ -1,0 +1,158 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 30%]
+........................................................................ [ 61%]
+........................................................................ [ 92%]
+.....F.F........F.                                                       [100%]
+=================================== FAILURES ===================================
+_____________________ test_b_paid_kick_through_shop_panel ______________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3894/test_b_paid_kick_through_shop_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b9e46e096a0>
+
+    @pytest.mark.asyncio
+    async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
+        """Product page → tariff → participant reply → confirm → invoice → kick."""
+        _install_policy(monkeypatch)
+        stack = await _stack(tmp_path)
+        intake = _intake(stack)
+        _bind_intake(stack, intake)
+        panel_handler._panel_service = None
+        panel_handler._sessions = panel.SessionStore()
+        panel_handler.reset_shop_panel_state()
+        panel_handler.setup_shop_panel(stack.service)
+        edits: list[dict] = []
+        original_edit = stack.bot.edit_message_text
+    
+        async def _record_edit(*args, **kwargs):
+            edits.append(dict(kwargs))
+            return await original_edit(*args, **kwargs)
+    
+        stack.bot.edit_message_text = _record_edit
+        try:
+            # Real user entry: /shop → Модерация.
+            shop_message = FakeMessage("/shop", user_id=BUYER, bot=stack.bot)
+            await panel_handler.shop_panel_command(shop_message)
+            shop_text, shop_kwargs = shop_message.answers[-1]
+            assert "Магазин" in shop_text
+            moderation_button = next(
+                button for button in _markup_buttons(shop_kwargs)
+                if str(button.callback_data or "") == "sp:p:moderation")
+            assert "Модерация" in moderation_button.text
+            product = FakeCallback(moderation_button.callback_data, bot=stack.bot)
+            await panel_handler.shop_panel_callback(product)
+            product_text = product.message.edited[-1][0]
+            assert "Модерация" in product_text
+>           assert "Предложи административное действие" in product_text
+E           AssertionError: assert 'Предложи административное действие' in '⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформле...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.'
+
+tests/test_commercial_path_law13_e2e.py:380: AssertionError
+____________ test_d_owner_bypass_waives_payment_not_vote_or_checks _____________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3894/test_d_owner_bypass_waives_pay0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b9e46e49040>
+
+    @pytest.mark.asyncio
+    async def test_d_owner_bypass_waives_payment_not_vote_or_checks(
+            tmp_path, monkeypatch):
+        _install_policy(monkeypatch)
+        access = RoleAccess({OWNER_ID: {
+            "is_global_admin": True, "global_admin_acl": True}})
+        stack = await _stack(
+            tmp_path, access=access,
+            members={OWNER_ID: "member", TARGET: "member", 11: "member",
+                     12: "member", 13: "member"})
+        intake = _intake(stack)
+        _bind_intake(stack, intake)
+        try:
+            preview = await _describe_kick(stack, intake, user_id=OWNER_ID)
+            assert preview.status == STATUS_PREVIEW, (preview.reason, preview.text)
+            assert preview.preview["owner_privilege"] is True
+            assert preview.preview["free"] is True
+            assert preview.preview["price_xtr"] == 0
+            assert preview.preview["effective_price_xtr"] == KICK_PRICE
+            labels = [b["label"] for b in preview.preview["buttons"]]
+            assert labels[0] == "Начать голосование"
+    
+            confirmed = await _confirm(stack, intake, preview, user_id=OWNER_ID)
+            assert confirmed.status == STATUS_PURCHASED, (confirmed.reason,
+                                                          confirmed.text)
+            assert confirmed.free_authorized is True
+            assert confirmed.invoice_sent is False
+            assert stack.session.invoices == []
+            order = stack.orders.store.get(confirmed.order_id)
+            assert order.payment is None
+            assert order.quote.authorization_source is AuthorizationSource.ADMIN_BYPASS
+            assert order.quote.list_price_xtr == KICK_PRICE
+            assert order.quote.actual_price_xtr == 0
+            assert order.financial_state is FinancialState.ADMIN_BYPASS
+            assert stack.shop_store.entries_for_order(order.order_id) == []
+            assert stack.shop_store.balance_xtr() == 0
+    
+            # A free run still needs the collective vote and the same effect.
+            vote = await _approve_and_execute(stack, order.order_id)
+            assert vote.state == votes.VOTE_EXECUTED
+            assert vote.result["approved"] is True
+            assert [item["user_id"] for item in stack.session.banned] == [TARGET]
+            assert stack.shop_store.get(order.order_id).status \
+                is OrderStatus.DELIVERED
+    
+            # A second owner preview does not survive a revoked execution fact:
+            # the confirm boundary re-reads the participant and refuses.
+            second = await _describe_kick(stack, intake, user_id=OWNER_ID)
+>           assert second.status == STATUS_PREVIEW, second.text
+E           AssertionError: Этот участник сейчас не в чате.
+E           assert 'clarification' == 'preview'
+E             
+E             - preview
+E             + clarification
+
+tests/test_commercial_path_law13_e2e.py:585: AssertionError
+____ test_k_execution_error_after_approval_refunds_and_never_claims_applied ____
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3894/test_k_execution_error_after_a0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b9e46e4b9e0>
+
+    @pytest.mark.asyncio
+    async def test_k_execution_error_after_approval_refunds_and_never_claims_applied(
+            tmp_path, monkeypatch):
+        """The target becomes unavailable after the winning vote.
+    
+        The service was not delivered for a known reason, so the financial policy
+        is a full refund, not a partial success.
+        """
+        _install_policy(monkeypatch)
+        stack = await _stack(tmp_path)
+        intake = _intake(stack)
+        _bind_intake(stack, intake)
+        try:
+            preview = await _describe_kick(stack, intake)
+            confirmed = await _confirm(stack, intake, preview)
+            order = stack.orders.store.get(confirmed.order_id)
+            invoice = _invoice(stack, order.order_id)
+            await _pay(stack, invoice, charge="charge:law13-k-error")
+            await stack.run_shop_worker()
+            vote = latest_vote(stack, order.order_id)
+            assert vote.state == votes.VOTE_OPEN
+            # The participant leaves between the winning vote and execution.
+            stack.session.members[TARGET] = "left"
+            for uid in (BUYER, 11, 12):
+                await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+            stack.advance(3601)
+            await stack.run_vote_worker()
+    
+            failed = stack.vote_store.get(vote.vote_id)
+>           assert failed.state == votes.VOTE_FAILED
+E           AssertionError: assert 'executed' == 'failed'
+E             
+E             - failed
+E             + executed
+
+tests/test_commercial_path_law13_e2e.py:1027: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_commercial_path_law13_e2e.py::test_b_paid_kick_through_shop_panel
+FAILED tests/test_commercial_path_law13_e2e.py::test_d_owner_bypass_waives_payment_not_vote_or_checks
+FAILED tests/test_commercial_path_law13_e2e.py::test_k_execution_error_after_approval_refunds_and_never_claims_applied
+3 failed, 231 passed, 2 warnings in 28.56s

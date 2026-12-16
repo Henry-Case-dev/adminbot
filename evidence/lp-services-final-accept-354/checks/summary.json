@@ -1,0 +1,69 @@
+{
+  "task": "EPIC-LP-SERVICES-FINAL-ACCEPT-01",
+  "candidate": {
+    "commit": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+    "tree": "ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d",
+    "version": "2.58.354",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "shop_votes_schema_version": 55,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "prompt_audit": {"files": 405, "candidates": 96, "closed": 94, "allowlist": 2, "outside": 0}
+  },
+  "deployed_ref": {
+    "head": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+    "tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+    "branch": "release/2.58.354-lp",
+    "product_diff_vs_candidate_outside_evidence": []
+  },
+  "probes": {
+    "image_delivery": {"total": 26, "passed": 26, "failed": 0, "raw": "checks/image-delivery-probe.json"},
+    "vote_persona": {"total": 10, "passed": 10, "failed": 0, "raw": "checks/vote-persona-probe.json"}
+  },
+  "combined_harnesses": {
+    "combined_seams": {"total": 93, "passed": 93, "failed": 0, "raw": "checks/combined-seams.json"},
+    "deterministic_acceptance": {"total": 150, "passed": 150, "failed": 0, "raw": "checks/deterministic-acceptance.json"}
+  },
+  "pytest_exact_candidate": [
+    {"name": "personality-lifecycle", "passed": 176, "failed": 0, "raw": "logs/pytest-personality-lifecycle.txt"},
+    {"name": "votes-services", "passed": 221, "failed": 0, "raw": "logs/pytest-votes-services.txt"},
+    {"name": "auction-refund-financial", "passed": 121, "failed": 0, "raw": "logs/pytest-auction-refund-financial.txt"},
+    {"name": "avatar-web", "passed": 153, "failed": 0, "raw": "logs/pytest-avatar-web.txt"},
+    {"name": "image-commercial-clean-4-files", "passed": 220, "failed": 0, "raw": "logs/pytest-image-commercial-clean.txt"},
+    {"name": "image-commercial-5-files", "passed": 231, "failed": 3, "raw": "logs/pytest-image-commercial.txt", "note": "3 failures in test_commercial_path_law13_e2e.py: 1 stale copy (base-known), 2 old expectations intentional systemic/hotfix contract change"},
+    {"name": "commercial-law13-isolated", "passed": 11, "failed": 3, "raw": "logs/pytest-commercial-law13.txt"},
+    {"name": "ownerfree-stale-isolated", "passed": 41, "failed": 1, "raw": "logs/pytest-ownerfree-stale.txt", "note": "pre-existing stale fake catalog stub"},
+    {"name": "tasks-durable", "passed": 248, "failed": 0, "raw": "logs/pytest-tasks-durable.txt"},
+    {"name": "price-ownerfree-tariff-clean", "passed": 116, "failed": 0, "raw": "logs/pytest-price-ownerfree-tariff-clean.txt"},
+    {"name": "tariff-inheritance-commercial", "passed": 90, "failed": 0, "raw": "logs/pytest-tariff-inheritance-commercial.txt"},
+    {"name": "panel-natural-tariffs", "passed": 274, "failed": 0, "raw": "logs/pytest-panel-natural-tariffs.txt"},
+    {"name": "systemic-hotfix-vote", "passed": 95, "failed": 0, "raw": "logs/pytest-systemic-hotfix-vote.txt"},
+    {"name": "key-named-actual-effect", "passed": 35, "failed": 0, "raw": "logs/pytest-key-services-named.txt"},
+    {"name": "prompt-audit-schema", "passed": 14, "failed": 0, "raw": "logs/pytest-prompt-audit-schema.txt"}
+  ],
+  "stale_contract_replacements": {"passed": 9, "failed": 0, "raw": "checks/stale-contract-replacements.txt"},
+  "base_7eecf718_law13_compare": {"file": "checks/law13-old-353-compare.log", "result": "1 failed (test_b), 2 passed (test_d/test_k on pre-systemic 7eecf718)"},
+  "production_readonly": {
+    "raw": "production/readonly-check.json",
+    "captured_at_utc": "2026-12-16T13:38:22.818580+00:00",
+    "checks_all_passed": false,
+    "failed_checks": ["health_200_version_2_58_354"],
+    "persistent_state_preserved": true,
+    "blocker": "EVENT_LOOP_DEADLOCK: health timeout since 13:00:36Z; main loop blocked in sqlite_write_gate.acquire_sync via bot.py _shop_worker_loop -> handlers/shop_panel.sweep_shop_windows -> services/shop_panel_store.expire_due_drafts -> atomic",
+    "systemd": "active/running PID 580191 NRestarts=0 ExecMainStatus=0",
+    "incident_file": "production/event-loop-deadlock.txt",
+    "final_check_file": "production/final-blocker-check.txt",
+    "debug_notes": "read-only only; no production mutation or restart"
+  },
+  "live_telegram": {
+    "status": "UNAVAILABLE_PLATFORM_BLOCKER",
+    "exit": 5,
+    "error": "network_unavailable/runner_unreachable",
+    "raw": "live/telegram-gateway-status.txt"
+  },
+  "matrix": {"functional_categories_pass": 14, "reuse_supported": 14, "product_defects_functional": 0, "production_acceptance": "FAIL/BLOCKED", "file": "MATRIX.md"},
+  "real_model_new_paid_calls": 0,
+  "no_production_mutation": true,
+  "workflow_modified": false
+}

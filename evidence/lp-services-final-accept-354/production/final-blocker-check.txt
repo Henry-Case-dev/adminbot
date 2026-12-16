@@ -1,0 +1,37 @@
+2026-12-16T13:42:29Z
+ HTTP:000
+CURL_FAIL
+MainPID=580191
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+Dec 16 13:40:37 vps159032-gqg python[580191]: 2026-12-16 13:40:37,244 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2405635 threshold_ms=5000 snapshot_begin
+Dec 16 13:41:37 vps159032-gqg python[580191]: 2026-12-16 13:41:37,253 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2465643 threshold_ms=5000 snapshot_begin
+Dec 16 13:42:37 vps159032-gqg python[580191]: 2026-12-16 13:42:37,261 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2525652 threshold_ms=5000 snapshot_begin
+===MAIN_STACK_LINES_FROM_LAST_SNAPSHOT===
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f691b2006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f691bc006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f691c6006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f693aa006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f693b4006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f693be006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f6941e006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f69428006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f695aa006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f695b4006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]: Current thread 0x00007f695be006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/loop_lag_watchdog.py", line 130 in _faulthandler_snapshot
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/loop_lag_watchdog.py", line 142 in dump_all_thread_stacks
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/loop_lag_watchdog.py", line 302 in _report
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/loop_lag_watchdog.py", line 289 in _monitor_loop
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f69616006c0 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/betterstack_handler.py", line 254 in _flush_loop
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f696c7aa080 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/sqlite_write_gate.py", line 151 in acquire_sync
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/sqlite_write_gate.py", line 238 in sync_write_guard
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/shop_panel_store.py", line 1723 in atomic
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/shop_panel_store.py", line 2796 in expire_due_drafts
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/handlers/shop_panel.py", line 7623 in sweep_shop_windows
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/bot.py", line 376 in _shop_worker_loop
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/bot.py", line 2457 in <module>

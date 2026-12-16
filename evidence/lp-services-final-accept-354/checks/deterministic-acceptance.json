@@ -1,0 +1,1211 @@
+{
+  "task": "LP-SERVICES-FINAL-ACCEPT-354",
+  "kind": "independent-deterministic-combined-seams",
+  "started_at": "2026-12-16T13:26:26.617488+00:00",
+  "candidate": {
+    "commit": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+    "base_commit": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+    "tree": "ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d",
+    "product_code_version": "2.58.354"
+  },
+  "sections": [
+    {
+      "section": "identity_aliases",
+      "checks": [
+        {
+          "name": "chat1_alias_overrides_inherit_global",
+          "expected": {
+            "5005": "Лёш",
+            "6003": "Лёха",
+            "55001": "Слава",
+            "55002": "Костик",
+            "55003": "Оленька"
+          },
+          "actual": {
+            "5005": "Лёш",
+            "6003": "Лёха",
+            "55001": "Слава",
+            "55002": "Костик",
+            "55003": "Оленька"
+          },
+          "ok": true
+        },
+        {
+          "name": "chat2_alias_isolated_from_chat1",
+          "expected": {
+            "5005": "Лёха",
+            "6003": "Лёха",
+            "55001": "Славик",
+            "55002": "Костик",
+            "55003": "Оля",
+            "7001": "Ирочка"
+          },
+          "actual": {
+            "5005": "Лёха",
+            "6003": "Лёха",
+            "55001": "Славик",
+            "55002": "Костик",
+            "55003": "Оля",
+            "7001": "Ирочка"
+          },
+          "ok": true
+        },
+        {
+          "name": "resolver_scope_report_merged",
+          "expected": "merged",
+          "actual": "merged",
+          "ok": true
+        },
+        {
+          "name": "alias_lesh_unique_5005",
+          "expected": [
+            5005
+          ],
+          "actual": [
+            5005
+          ],
+          "ok": true
+        },
+        {
+          "name": "chat1_chat_alias_shadows_global_for_5005",
+          "expected": [
+            6003
+          ],
+          "actual": [
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "duplicate_display_name_ambiguous_two",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "username_lookup_exact",
+          "expected": [
+            5005
+          ],
+          "actual": [
+            5005
+          ],
+          "ok": true
+        },
+        {
+          "name": "renamed_username_resolves_55001",
+          "expected": [
+            55001
+          ],
+          "actual": [
+            55001
+          ],
+          "ok": true
+        },
+        {
+          "name": "old_username_not_current_identity",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "roster_prompt_contains_aliases_and_usernames",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": "Кандидаты в этом чате (ref — идентификатор кандидата):\n- p1: @alex_petrov; алиас: Лёш; источник: реестр, алиас; статус: member\n- p2: @alex_sidorov; алиас: Лёха; источник: реестр, алиас; статус: member\n- p3: @owner_test; источник: реестр; статус: member\n- p4: @slav_renamed; алиас: Слава; источник: реестр, алиас; статус: member\n- p5: @irina_test; источник: реестр; статус: member\n- p6: @kost_test; алиас: Костик; источник: реестр, алиас; статус: member\n- p7: @olya_test; алиас: Оленька; источник: реестр, алиас; статус: member"
+        },
+        {
+          "name": "chat2_ambiguous_alias_two_candidates",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "chat2_has_no_chat1_alias",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "chat2_inherits_global_slavik_alias",
+          "expected": [
+            55001
+          ],
+          "actual": [
+            55001
+          ],
+          "ok": true
+        },
+        {
+          "name": "tool_alias_resolves_5005",
+          "expected": 5005,
+          "actual": 5005,
+          "ok": true
+        },
+        {
+          "name": "tool_username_resolves_6003",
+          "expected": 6003,
+          "actual": 6003,
+          "ok": true
+        },
+        {
+          "name": "tool_numeric_id_resolves_55001",
+          "expected": 55001,
+          "actual": 55001,
+          "ok": true
+        },
+        {
+          "name": "tool_numeric_id_uses_renamed_name",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_ambiguous_display_name_reports_ambiguous",
+          "expected": "ambiguous",
+          "actual": "ambiguous",
+          "ok": true
+        },
+        {
+          "name": "tool_ambiguous_lists_both_real_ids",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "tool_chat2_ambiguous_alias_status",
+          "expected": "ambiguous",
+          "actual": "ambiguous",
+          "ok": true
+        },
+        {
+          "name": "tool_chat2_ambiguous_alias_lists_two",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "tool_chat2_does_not_see_chat1_alias",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "section": "params_seams",
+      "checks": [
+        {
+          "name": "temp_write_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "temp_write_temporary",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "temp_confirmation_human_target",
+          "expected": "Модуль саммари включён",
+          "actual": "Модуль саммари включён",
+          "ok": true
+        },
+        {
+          "name": "temp_confirmation_restore_on",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "target_title": "Модуль саммари включён",
+            "target_label": "настройка «Модуль саммари включён»",
+            "scope_label": "в этом чате",
+            "change_label": "выключена в этом чате",
+            "new_value_label": "выключена",
+            "previous_value_label": "включена",
+            "temporary": true,
+            "starts_at_label": "16.12.2026, среда, 18:26 (UTC+05:00)",
+            "ends_at_label": "23.12.2026, среда, 18:26 (UTC+05:00)",
+            "end_label": "до 23.12.2026, среда, 18:26 (UTC+05:00)",
+            "duration_label": "7 дней",
+            "recurrence_label": "однократно",
+            "condition_label": "",
+            "restore_label": "после окончания срока настройка снова включится.",
+            "human_message": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 23.12.2026, среда, 18:26 (UTC+05:00). Срок: 7 дней. после окончания срока настройка снова включится."
+          }
+        },
+        {
+          "name": "temp_directive_live",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "temp_holder_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "temp_effect_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "temp_effect_restored_after_expiry",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "temp_holder_removed_after_expiry",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "temp_base_override_not_rewritten",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "overlap_a_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "overlap_b_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "overlap_two_live_holders",
+          "expected": 2,
+          "actual": 2,
+          "ok": true
+        },
+        {
+          "name": "overlap_newest_wins_effective_true",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "overlap_oracle_after_short_expiry_false",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "overlap_oracle_after_long_expiry_true",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "overlap_short_confirmation_truthful",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "admin_permanent_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "admin_permanent_no_restore_promise",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "admin_base_saved_true",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "admin_supersedes_holders",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "admin_value_survives_old_expiry",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_temp_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "condition_temp_temporary",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_label_names_alias_no_id",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_directive_has_no_fake_expiry",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_resolved_alias_to_uid",
+          "expected": 55001,
+          "actual": 55001,
+          "ok": true
+        },
+        {
+          "name": "condition_effect_active",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "media_event_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_other_photo_schedules_media_directive",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_other_photo_does_not_complete_condition",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "condition_still_active_after_other_photo",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "event_slava_text_does_not_complete_condition",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "event_slava_photo_completes_condition",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_slava_photo_schedules_media_directive",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_restored_after_condition_event",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "condition_holder_removed_after_completion",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_replay_deduplicated",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "media_event_directive_first_occurrence_ok",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "media_event_sent_actual_bytes_in_reply",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "media_event_second_distinct_occurrence_sent",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "media_event_no_duplicate_send",
+          "expected": 2,
+          "actual": 2,
+          "ok": true
+        },
+        {
+          "name": "revocation_temp_created",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "revocation_temp_survives_restart",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "revocation_effect_survives_restart",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "revoked_scope_stops_active_obligation",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "revoked_scope_restores_setting",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "revoked_scope_removes_holder",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "revoked_scope_blocks_new_temp_write",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "member_critical_and_global_writes_denied",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": [
+            [
+              "billing.image_pack_price_xtr",
+              "chat",
+              "denied",
+              "forbidden_key"
+            ],
+            [
+              "shop.products.image_generation.price_xtr",
+              "chat",
+              "denied",
+              "forbidden_key"
+            ],
+            [
+              "keys.llm_api_key",
+              "chat",
+              "denied",
+              "forbidden_secret"
+            ],
+            [
+              "reactions.admin_user_id",
+              "chat",
+              "denied",
+              "forbidden_key"
+            ],
+            [
+              "flags.summary_enabled",
+              "global",
+              "denied",
+              "permission_denied"
+            ]
+          ]
+        },
+        {
+          "name": "critical_denial_no_override_mutation",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "critical_denial_no_obligation",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "owner_phrase_toggle_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "phrase_toggle_saved_false",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "phrase_toggle_preserves_persona",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "initiative_temp_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "initiative_gate_off",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "initiative_gate_restored",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "module_temp_success",
+          "expected": "success",
+          "actual": "success",
+          "ok": true
+        },
+        {
+          "name": "module_temp_disables_summary",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "section": "directives_media_events",
+      "checks": [
+        {
+          "name": "chain_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "chain_directive_completed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "chain_fetch_to_deliver_actual_photo_bytes",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "chain_prior_result_and_final_text_delivered",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "sent": [
+              {
+                "chat_id": -1005778012842,
+                "text": "Финальный текст цепочки",
+                "reply_to": null
+              }
+            ],
+            "media": [
+              {
+                "caption": "Фото по ссылке",
+                "kind": "photo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "chain_intermediate_step_rows_persisted",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "delayed_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "delayed_no_effect_before_due",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "delayed_effect_once_at_due",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "delayed_not_repeated",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "finite_interval_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "finite_interval_exact_three_runs",
+          "expected": 3,
+          "actual": 3,
+          "ok": true
+        },
+        {
+          "name": "finite_interval_terminal_after_three",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_interval_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "indefinite_interval_runs_beyond_small_caps",
+          "expected": 12,
+          "actual": 12,
+          "ok": true
+        },
+        {
+          "name": "indefinite_interval_still_active",
+          "expected": "active",
+          "actual": "active",
+          "ok": true
+        },
+        {
+          "name": "cancelled_indefinite_no_more_sends",
+          "expected": 12,
+          "actual": 12,
+          "ok": true
+        },
+        {
+          "name": "cancelled_state_durable",
+          "expected": "cancelled",
+          "actual": "cancelled",
+          "ok": true
+        },
+        {
+          "name": "event_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "self_trigger_bot_event_ignored",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "human_event_schedules_once",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "duplicate_event_update_deduped",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_pending_executes_after_restart",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_no_duplicate_execution",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "event_content_persisted_with_text",
+          "expected": "Привет от Славика",
+          "actual": "Привет от Славика",
+          "ok": true
+        },
+        {
+          "name": "event_media_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_media_scheduled",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_content_has_text_and_durable_media",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "event_media_executes_after_restart_actual_bytes",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "ok": true,
+            "state": "active",
+            "reason": "",
+            "run_directive": "md1_96f7b270ec2347d38ee00d9d87b4a626",
+            "ev_id": "md1_13a8f7d7ce3a4c45b0d7053207ef3c05",
+            "ev_media_id": "md1_96f7b270ec2347d38ee00d9d87b4a626",
+            "sqlite": [
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Ответ участнику",
+              "Вот твоё фото"
+            ],
+            "media_sent": [
+              {
+                "kind": "photo",
+                "size": 344,
+                "reply": 9003
+              }
+            ]
+          }
+        },
+        {
+          "name": "durable_media_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "active_directive_protects_media_from_prune",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "durable_media_sent_after_restart_prune",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "runs": [
+              [
+                "md1_d22bb4bcdc494eefaaf8d3f819c10c66",
+                true,
+                "completed",
+                ""
+              ]
+            ],
+            "mdoc": "md1_d22bb4bcdc494eefaaf8d3f819c10c66",
+            "sent": 1
+          }
+        },
+        {
+          "name": "terminal_directive_releases_media_for_cleanup",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "partial_steps_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "partial_failure_not_reported_as_success",
+          "expected": false,
+          "actual": false,
+          "ok": true,
+          "detail": {
+            "ok": true,
+            "state": "failed",
+            "reason": "",
+            "all_messages": [
+              "Бессрочный повтор",
+              "Бессрочный повтор",
+              "Ответ участнику",
+              "Вот твоё фото",
+              "Сохранилось",
+              "Первая часть"
+            ]
+          }
+        },
+        {
+          "name": "partial_first_delivery_actually_sent_once",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "partial_failure_no_duplicate_first_part",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "long_chain_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "long_chain_all_distinct_parts_delivered",
+          "expected": 12,
+          "actual": 12,
+          "ok": true
+        },
+        {
+          "name": "long_chain_completed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "section": "scope_pricing",
+      "checks": [
+        {
+          "name": "scope_catalog_lists_canonical_universal_tools",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_catalog_reads_current_param_catalog",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_catalog_marks_price_critical_forbidden",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_catalog_lists_canonical_modules",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_catalog_dynamic_new_declaration_appears",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "tool_schema_dynamic_new_declaration_appears",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "dynamic_declaration_dispatch_works",
+          "expected": "ok",
+          "actual": "ok",
+          "ok": true
+        },
+        {
+          "name": "dynamic_declaration_unregistered_cleanly",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "scope_chat_override_denies_send_message",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "scope_other_chat_unaffected",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_only_applies_to_task_context",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_task_context_denies_at_execution",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "scope_denied_tool_no_external_message",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "stored_scope_cannot_allow_critical_param",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "default_scope_denies_admin_health_tool",
+          "expected": "tool_not_delegable",
+          "actual": "tool_not_delegable",
+          "ok": true
+        },
+        {
+          "name": "stored_scope_cannot_allow_critical_capability",
+          "expected": [
+            "capability_forbidden",
+            false
+          ],
+          "actual": [
+            "capability_forbidden",
+            false
+          ],
+          "ok": true
+        },
+        {
+          "name": "scope_reset_restores_inherit",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "emergency_test_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "emergency_stop_prevents_delivery",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "emergency_stop_stops_directive",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "member_sees_real_configured_price",
+          "expected": [
+            500,
+            "paid",
+            "500 ⭐",
+            "500 ⭐",
+            ""
+          ],
+          "actual": [
+            500,
+            "paid",
+            "500 ⭐",
+            "500 ⭐",
+            ""
+          ],
+          "ok": true
+        },
+        {
+          "name": "owner_public_price_not_hidden_by_privilege",
+          "expected": [
+            500,
+            0,
+            "500 ⭐",
+            "0 ⭐",
+            "Для вас бесплатно",
+            "privilege_free"
+          ],
+          "actual": [
+            500,
+            0,
+            "500 ⭐",
+            "0 ⭐",
+            "Для вас бесплатно",
+            "privilege_free"
+          ],
+          "ok": true
+        },
+        {
+          "name": "telegram_chat_admin_is_not_owner_free",
+          "expected": [
+            500,
+            500,
+            "500 ⭐",
+            "500 ⭐",
+            ""
+          ],
+          "actual": [
+            500,
+            500,
+            "500 ⭐",
+            "500 ⭐",
+            ""
+          ],
+          "ok": true
+        },
+        {
+          "name": "owner_quote_does_not_change_member_price",
+          "expected": [
+            500,
+            500
+          ],
+          "actual": [
+            500,
+            500
+          ],
+          "ok": true
+        },
+        {
+          "name": "explicit_zero_is_free_owner_no_privilege_label",
+          "expected": [
+            "free",
+            "Бесплатно",
+            "Бесплатно",
+            ""
+          ],
+          "actual": [
+            "free",
+            "Бесплатно",
+            "Бесплатно",
+            ""
+          ],
+          "ok": true
+        },
+        {
+          "name": "missing_price_is_not_free",
+          "expected": [
+            true,
+            false,
+            "unavailable"
+          ],
+          "actual": [
+            true,
+            false,
+            "unavailable"
+          ],
+          "ok": true
+        },
+        {
+          "name": "disabled_product_not_purchasable",
+          "expected": [
+            false,
+            false
+          ],
+          "actual": [
+            false,
+            false
+          ],
+          "ok": true
+        },
+        {
+          "name": "moderation_oneshot_uses_action_price",
+          "expected": 123,
+          "actual": 123,
+          "ok": true
+        },
+        {
+          "name": "moderation_oneshot_member_pays_action_price",
+          "expected": [
+            123,
+            123,
+            "123 ⭐"
+          ],
+          "actual": [
+            123,
+            123,
+            "123 ⭐"
+          ],
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "gaps": [],
+  "summary": {
+    "sections": 4,
+    "checks_total": 150,
+    "checks_passed": 150,
+    "checks_failed": 0,
+    "failed_checks": []
+  },
+  "finished_at": "2026-12-16T13:26:28.039439+00:00"
+}

@@ -1,0 +1,59 @@
+# Production event-loop deadlock — read-only evidence
+
+Captured host: 192.255.209.205 /var/www/admin_bot (read-only checks; no mutation)
+Snapshot JSON: production/readonly-check.json
+
+## Service / health
+captured_at_utc=2026-12-16T13:38:22.818580+00:00
+systemd={"rc": 0, "MainPID": "580191", "NRestarts": "0", "ExecMainStatus": "0", "ActiveState": "active", "SubState": "running", "ActiveEnterTimestamp": "Wed 2026-12-16 12:55:04 UTC"}
+bot_processes=[{"pid": 580191, "cmd": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"}]
+health_attempts=[{"url": "http://127.0.0.1:8000/healthz", "ok": false, "error_type": "TimeoutError"}, {"url": "http://127.0.0.1:8000/healthz", "ok": false, "error_type": "TimeoutError"}, {"url": "https://admin-bot.duckdns.org/healthz", "ok": false, "error_type": "TimeoutError"}]
+
+## Loop lag (first/last; continuously increasing, including at 13:40-13:42)
+Dec 16 13:00:36 vps159032-gqg python[580191]: 2026-12-16 13:00:36,861 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=5247 threshold_ms=5000 snapshot_begin
+Dec 16 13:01:36 vps159032-gqg python[580191]: 2026-12-16 13:01:36,872 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=65263 threshold_ms=5000 snapshot_begin
+Dec 16 13:02:36 vps159032-gqg python[580191]: 2026-12-16 13:02:36,884 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=125274 threshold_ms=5000 snapshot_begin
+...
+Dec 16 13:39:37 vps159032-gqg python[580191]: 2026-12-16 13:39:37,235 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2345626 threshold_ms=5000 snapshot_begin
+Dec 16 13:40:37 vps159032-gqg python[580191]: 2026-12-16 13:40:37,244 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2405635 threshold_ms=5000 snapshot_begin
+Dec 16 13:41:37 vps159032-gqg python[580191]: 2026-12-16 13:41:37,253 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2465643 threshold_ms=5000 snapshot_begin
+Dec 16 13:42:37 vps159032-gqg python[580191]: 2026-12-16 13:42:37,261 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=2525652 threshold_ms=5000 snapshot_begin
+
+## Last normal activity before first lag
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,744 - apscheduler.executors.default - INFO - Job "MemoryMaintenanceService._tick_intent_heartbeat (trigger: interval[0:05:00], next run at: 2026-12-16 18:05:31 +05)" executed successfully
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,745 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,746 - services.mca_events - INFO - mca_event=mca07_retrieval | ts=1797426031 | event_name=mca07_retrieval | outcome=skipped | level=INFO | component=retrieval_context | stage=retrieval | reason_code=embedding_generation_changed | model=gemini-embedding-001
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,748 - services.summary_memory - INFO - SmartModule L3: fts_hits=0 | chat_id=-1002661910336 (fallback=False)
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,980 - services.summary_memory - INFO - SmartModule graph: facts=5 | chat_id=-1002661910336
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,982 - services.summary_memory - INFO - SmartModule: embedding index serviceable | index=graph_facts_vec | class=ADMITTED_COMPATIBLE | compat=
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,983 - services.mca_events - INFO - mca_event=quantum_schedule_due | ts=1797426031 | event_name=quantum_schedule_due | outcome=skipped | level=INFO | component=qnd | chat_id=-1002661910336 | usage_json={"mechanism": "nostalgia", "chat_id": -1002661910336, "planned_at": 1797427034, "executed_at": 1797426031, "lateness_seconds": 0, "missed_count": 0, "executed": false, "trigger": "schedule", "reason_code": "settings_rescaled"} | stage=nostalgia | reason_code=settings_rescaled
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,987 - services.mca_events - INFO - mca_event=nostalgia_run | ts=1797426031 | event_name=nostalgia_run | outcome=skipped | level=INFO | component=nostalgia.run | reason_code=no_relevant_memory | duration_ms=892
+Dec 16 13:00:31 vps159032-gqg python[580191]: 2026-12-16 13:00:31,987 - apscheduler.executors.default - INFO - Job "NostalgiaWorker._tick (trigger: interval[0:01:00], next run at: 2026-12-16 18:01:31 +05)" executed successfully
+Dec 16 13:00:36 vps159032-gqg python[580191]: 2026-12-16 13:00:36,861 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=5247 threshold_ms=5000 snapshot_begin
+Dec 16 13:00:36 vps159032-gqg python[580191]: Current thread 0x00007f695be006c0 (most recent call first):
+Dec 16 13:00:36 vps159032-gqg python[580191]: snapshot_end
+
+## Main event-loop thread stack (13:39:37 snapshot)
+Dec 16 13:39:37 vps159032-gqg python[580191]: Thread 0x00007f696c7aa080 (most recent call first):
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/threading.py", line 355 in wait
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/sqlite_write_gate.py", line 151 in acquire_sync
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/sqlite_write_gate.py", line 238 in sync_write_guard
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/contextlib.py", line 137 in __enter__
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/shop_panel_store.py", line 1723 in atomic
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/contextlib.py", line 137 in __enter__
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/services/shop_panel_store.py", line 2796 in expire_due_drafts
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/handlers/shop_panel.py", line 7623 in sweep_shop_windows
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/bot.py", line 376 in _shop_worker_loop
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/events.py", line 88 in _run
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/base_events.py", line 1987 in _run_once
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/base_events.py", line 641 in run_forever
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/base_events.py", line 674 in run_until_complete
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/runners.py", line 118 in run
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/usr/lib/python3.12/asyncio/runners.py", line 194 in run
+Dec 16 13:39:37 vps159032-gqg python[580191]:   File "/var/www/admin_bot/bot.py", line 2457 in <module>
+Dec 16 13:39:37 vps159032-gqg python[580191]: snapshot_end
+
+## Persisted state checks (from readonly-check.json)
+production_checks_all_passed=False
+failed_checks=["health_200_version_2_58_354"]
+state_vote_order_effect_directive_clarification_ok=True

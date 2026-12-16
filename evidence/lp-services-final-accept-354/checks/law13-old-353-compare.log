@@ -1,0 +1,51 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+_____________________ test_b_paid_kick_through_shop_panel ______________________
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3902/test_b_paid_kick_through_shop_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x775f8378aba0>
+
+    @pytest.mark.asyncio
+    async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
+        """Product page → tariff → participant reply → confirm → invoice → kick."""
+        _install_policy(monkeypatch)
+        stack = await _stack(tmp_path)
+        intake = _intake(stack)
+        _bind_intake(stack, intake)
+        panel_handler._panel_service = None
+        panel_handler._sessions = panel.SessionStore()
+        panel_handler.reset_shop_panel_state()
+        panel_handler.setup_shop_panel(stack.service)
+        edits: list[dict] = []
+        original_edit = stack.bot.edit_message_text
+    
+        async def _record_edit(*args, **kwargs):
+            edits.append(dict(kwargs))
+            return await original_edit(*args, **kwargs)
+    
+        stack.bot.edit_message_text = _record_edit
+        try:
+            # Real user entry: /shop → Модерация.
+            shop_message = FakeMessage("/shop", user_id=BUYER, bot=stack.bot)
+            await panel_handler.shop_panel_command(shop_message)
+            shop_text, shop_kwargs = shop_message.answers[-1]
+            assert "Магазин" in shop_text
+            moderation_button = next(
+                button for button in _markup_buttons(shop_kwargs)
+                if str(button.callback_data or "") == "sp:p:moderation")
+            assert "Модерация" in moderation_button.text
+            product = FakeCallback(moderation_button.callback_data, bot=stack.bot)
+            await panel_handler.shop_panel_callback(product)
+            product_text = product.message.edited[-1][0]
+            assert "Модерация" in product_text
+>           assert "Предложи административное действие" in product_text
+E           AssertionError: assert 'Предложи административное действие' in '⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформле...» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.'
+
+tests/test_commercial_path_law13_e2e.py:380: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_commercial_path_law13_e2e.py::test_b_paid_kick_through_shop_panel
+1 failed, 2 passed, 1 warning in 3.73s

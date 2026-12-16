@@ -1,0 +1,124 @@
+# LP-SERVICES-FINAL-ACCEPT-354 — executed commands (exact candidate c14067c2d)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354
+# Branch: evidence/lp-services-final-accept-354
+# Base evidence HEAD: eb41c177e16c5b638bfdd4fa3f2642e5244d4659
+# Product candidate: c14067c2da9160f0bd863d94dc60af9224dfd406
+# Product tree: ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d
+# Python: /scratch/venvs/adminbot-sp/bin/python 3.12.16; Node v22.24.0
+
+# 0. Copied/adapted prior exact-353 probes + combined harness scripts into
+#    evidence/lp-services-final-accept-354/scripts/ (identity labels changed to c140/tree/2.58.354).
+
+# 1. Exact-candidate probes
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-354/scripts/run_image_delivery_probe.py \
+  evidence/lp-services-final-accept-354/checks/image-delivery-probe.json \
+  > evidence/lp-services-final-accept-354/checks/image-delivery-probe.log 2>&1
+# -> 26/26 PASS
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-354/scripts/run_vote_persona_probe.py \
+  evidence/lp-services-final-accept-354/checks/vote-persona-probe.json \
+  > evidence/lp-services-final-accept-354/checks/vote-persona-probe.log 2>&1
+# -> 10/10 PASS
+
+# 2. Combined deterministic harnesses on exact c140
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-354/scripts/run_combined_seams.py \
+  --commit c14067c2da9160f0bd863d94dc60af9224dfd406 \
+  --base-commit c14067c2da9160f0bd863d94dc60af9224dfd406 \
+  --tree ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d \
+  --output evidence/lp-services-final-accept-354/checks/combined-seams.json
+# -> 93/93 PASS
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-354/scripts/run_deterministic_acceptance.py \
+  --commit c14067c2da9160f0bd863d94dc60af9224dfd406 \
+  --base-commit c14067c2da9160f0bd863d94dc60af9224dfd406 \
+  --tree ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d \
+  --output evidence/lp-services-final-accept-354/checks/deterministic-acceptance.json
+# -> 150/150 PASS
+
+# 3. Pytest focused groups on exact c140
+PY=/scratch/venvs/adminbot-sp/bin/python
+$PY -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_personality_task_effects.py tests/test_shop_personality_admin_cancel.py \
+  tests/test_shop_natural_personality_group_2026_12_15.py \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py tests/test_shop_pending_input_plain_2026_12_12.py
+# -> 176 passed
+$PY -m pytest ... tests/test_shop_vote_lifecycle.py tests/test_shop_vote_effects.py \
+  tests/test_vote_simulation_acceptance.py tests/test_shop_vote_lifecycle_adaptive.py \
+  tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py \
+  tests/test_shop_vote_pin_gate.py tests/test_shop_vote_policy.py \
+  tests/test_shop_single_rule_votes.py tests/test_shop_votes_handlers.py tests/test_shop_vote_store.py
+# -> 221 passed
+$PY -m pytest ... auction/refund/financial/dynamic panel 15 files
+# -> 121 passed
+$PY -m pytest ... avatar/web 3 files
+# -> 153 passed
+$PY -m pytest ... image/commercial 5 files
+# -> 231 passed, 3 failed (stale law13 test expectations; see RESULTS)
+$PY -m pytest ... image/commercial clean 4 files
+# -> 220 passed
+$PY -m pytest ... tests/test_commercial_path_law13_e2e.py
+# -> 11 passed, 3 failed (stale b + old d/k expectations)
+$PY -m pytest ... tests/test_owner_free_stale_offer_01.py
+# -> 41 passed, 1 failed (pre-existing stale stub)
+$PY -m pytest ... tasks/durable/universal/calendar/etc 12 files
+# -> 248 passed
+$PY -m pytest ... price/ownerfree/tariff clean 6 files
+# -> 116 passed
+$PY -m pytest ... tariff/inheritance/commercial 6 files
+# -> 90 passed
+$PY -m pytest ... panel/natural/tariffs/moderation intake 7 files -k 'not slow'
+# -> 274 passed
+$PY -m pytest ... systemic moderation/membership + hotfix + vote selfclose + vote integrity + T01 5 files
+# -> 95 passed
+$PY -m pytest -v ... 35 named actual-effect tests
+# -> 35 passed
+$PY -m pytest ... tests/test_evol018_prompt_audit.py tests/test_lp_combined_integration_01.py
+# -> 14 passed
+# Stale contract replacements (9 selected new systemic/hotfix tests) -> 9 passed
+
+# 4. Base 7eecf718 comparison for stale law13 tests (clean archive)
+git archive 7eecf71820609f7858388f5bc44c37f8c6405b0c | tar -x -C /tmp/opencode/lp-services-354-base
+cd /tmp/opencode/lp-services-354-base && $PY -m pytest -q \
+  tests/test_commercial_path_law13_e2e.py::test_b_paid_kick_through_shop_panel \
+  tests/test_commercial_path_law13_e2e.py::test_d_owner_bypass_waives_payment_not_vote_or_checks \
+  tests/test_commercial_path_law13_e2e.py::test_k_execution_error_after_approval_refunds_and_never_claims_applied
+# -> 1 failed (b), 2 passed (d/k); temp removed
+
+# 5. Version/static/JS/compile/diff smoke
+PYTHONDONTWRITEBYTECODE=1 $PY - <<'PY' (imports config/settings/database/shop_store/shop_votes/prompt_registry)
+# -> APP_VERSION 2.58.354, declared 2.58.354, migration_max 65, shop_schema 56,
+#    votes_schema 55, factory_set 1ade908a92cc, seal_integrity {}, prompt_blocks 122
+#    audit 405/96/94/2/0 -> IMPORT_OK (checks/version-import-smoke.txt)
+PY
+node --check web/app.js
+$PY -m compileall -q services handlers config web tools scripts tests
+git diff --check
+# -> NODE_CHECK_OK; compileall_exit 0; diff_check_exit 0
+
+# 6. Live Telegram gateway status (once)
+python3 -m tools.telegram_e2e.gateway_cli --mode local status \
+  > evidence/lp-services-final-accept-354/live/telegram-gateway-status.txt 2>&1
+# -> exit 5, network_unavailable/runner_unreachable
+
+# 7. Read-only production verification (SSH via provided deploy credentials;
+#    secrets read in process only, never printed/committed; no mutations)
+python3 - <<'PY'  # reads deploy-credentials, sets SSHPASS env, pipes script to remote venv python
+# remote: /var/www/admin_bot/venv/bin/python - < scripts/prod_readonly_check.py
+#   read-only SQLite mode=ro/query_only; asyncpg default_transaction_read_only=on;
+#   Telegram aiogram get_chat/get_chat_member only; systemctl/journalctl/git/ss/curl read-only
+# -> production/readonly-check.json
+#    CRITICAL: /healthz local/public timeout; loop_lag since 13:00:36Z 5,247ms -> 2,525,652ms;
+#    main thread stack blocked in sqlite_write_gate.acquire_sync via expire_due_drafts
+#    persistent schema/vote/order/effect/guard/clarification/ballots/counts/PG counts/raw TG verified preserved
+PY
+# Follow-up read-only checks saved:
+# production/event-loop-deadlock.txt, production/final-blocker-check.txt
+# (no remote temp writes; no production restart/mutation performed)
+
+# 8. Evidence docs/hashes/commit
+git add evidence/lp-services-final-accept-354
+git commit -m "evidence(accept): record LP services 2.58.354 checks and production event-loop blocker"
+git push --porcelain origin HEAD:refs/heads/evidence/lp-services-final-accept-354
+git ls-remote origin refs/heads/evidence/lp-services-final-accept-354

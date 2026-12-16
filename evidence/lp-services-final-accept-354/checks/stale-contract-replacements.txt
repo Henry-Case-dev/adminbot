@@ -1,0 +1,26 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 9 items
+
+tests/test_systemic_moderation_membership_01.py::test_target_exit_during_open_vote_does_not_annul_approved_result PASSED [ 11%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_absent_target_ban_applied_and_verified PASSED [ 22%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_absent_target_ban_rejected_persists_durable_obligation PASSED [ 33%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_present_target_http200_without_actual_ban_defers PASSED [ 44%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_restored_deferred_edits_stale_pending_result_then_join_applied_once PASSED [ 55%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_reconcile_applied_deferred_edits_public_result_once PASSED [ 66%]
+tests/test_p0_moderation_durable_hotfix_01.py::test_guard_reapplies_true_ban_if_absent_ban_was_only_kick PASSED [ 77%]
+tests/test_p0_vote_selfclose_outcome_fix_01.py::test_production_shape_legacy_self_close_fails_closed_no_effect PASSED [ 88%]
+tests/test_p0_vote_selfclose_outcome_fix_01.py::test_target_left_execution_failure_consistent_and_truthful PASSED [100%]
+
+========================= 9 passed, 1 warning in 4.90s =========================

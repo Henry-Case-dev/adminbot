@@ -1,0 +1,35 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[section] identity_aliases
+[section] params_seams
+[section] directives_media_events
+[managed-directives] delivery failed | directive=md1_81477b2e2ad64c019dfc0cf7a9126a95 | step=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354/services/managed_directives.py", line 5422, in _deliver_parts
+    sent = await _send_unit(sender, int(ctx.chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354/services/managed_directives.py", line 5489, in _send_unit
+    return await sender(chat_id, text, reply_to)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354/evidence/lp-services-final-accept-354/scripts/run_deterministic_acceptance.py", line 1094, in _send
+    await bot.send_message(int(chat_id), str(text), **kwargs)
+  File "/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/aiogram/client/bot.py", line 3043, in send_message
+    return await self(call, request_timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/aiogram/client/bot.py", line 545, in __call__
+    return await self.session(self, method, timeout=request_timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/aiogram/client/session/base.py", line 268, in __call__
+    return cast(TelegramType, await middleware(bot, method))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354/tests/support/virtual_telegram_sim.py", line 571, in make_request
+    return await handler(bot, method)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354/evidence/lp-services-final-accept-354/scripts/run_deterministic_acceptance.py", line 1500, in _flaky_send
+    raise RuntimeError("simulated telegram outage")
+RuntimeError: simulated telegram outage
+[section] scope_pricing
+[tools] task scope denied | tool=send_message | reason=tool_denied
+[action-grants] EMERGENCY STOP | scope=chat:-1005778012842 | actor=- | source=admin | reason=acceptance_stop | generation=1 | revoked=1 | cancelled=0 | request=-
+[action-grants] emergency stop cleared | scope=chat:-1005778012842 | actor=- | source=accept | generation=2 | request=-
+{"sections": 4, "checks_total": 150, "checks_passed": 150, "checks_failed": 0, "failed_checks": []}

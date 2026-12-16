@@ -1,0 +1,52 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /scratch/venvs/adminbot-sp/bin/python
+rootdir: /scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354
+configfile: pytest.ini
+plugins: platformdirs-4.14.10, aiogram-3.34.0, anyio-4.16.0, asyncio-1.5.0, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+timeout: 60.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 35 items
+
+tests/test_shop_personality_task_effects.py::test_personality_purchase_applies_effective_core_and_restores PASSED [  2%]
+tests/test_shop_personality_task_effects.py::test_purchased_core_reaches_writer_payload_with_lineage PASSED [  5%]
+tests/test_shop_personality_task_effects.py::test_real_l2_writer_messages_carry_purchased_core PASSED [  8%]
+tests/test_shop_personality_task_effects.py::test_personality_admin_cancel_restores_and_restart_is_idempotent PASSED [ 11%]
+tests/test_shop_personality_task_effects.py::test_personality_maintenance_clears_on_expiry_and_stop PASSED [ 14%]
+tests/test_shop_personality_task_effects.py::test_composer_restores_base_core_at_expiry_equality PASSED [ 17%]
+tests/test_shop_personality_task_effects.py::test_personality_users_are_isolated PASSED [ 20%]
+tests/test_shop_avatar_effect.py::test_paid_avatar_applies_globally_and_records_audit PASSED [ 22%]
+tests/test_shop_avatar_effect.py::test_expiry_restores_baseline_and_cleans_assets PASSED [ 25%]
+tests/test_shop_avatar_effect.py::test_telegram_profile_adapter_uses_set_my_profile_photo PASSED [ 28%]
+tests/test_shop_avatar_effect.py::test_restart_inside_restore_completes_baseline_restoration PASSED [ 31%]
+tests/test_shop_avatar_effect.py::test_failed_profile_update_refunds_and_leaves_no_half_apply PASSED [ 34%]
+tests/test_shop_auction.py::test_replacement_swap_credits_once_and_refunds_only_after_effect PASSED [ 37%]
+tests/test_shop_auction.py::test_failed_new_order_restores_old_claim_without_refund PASSED [ 40%]
+tests/test_shop_auction.py::test_two_real_connections_racing_a_stale_bid PASSED [ 42%]
+tests/test_shop_auction.py::test_web_tiered_quote_with_live_bid_uses_computed_price PASSED [ 45%]
+tests/test_shop_auction.py::test_panel_product_card_shows_holder_bid_and_replacement_price PASSED [ 48%]
+tests/test_shop_vote_lifecycle.py::test_personality_vote_applies_and_restores_baseline PASSED [ 51%]
+tests/test_shop_vote_lifecycle.py::test_personality_admin_change_is_not_overwritten_on_expiry PASSED [ 54%]
+tests/test_vote_simulation_acceptance.py::test_personality_applies_then_expires_on_controlled_clock PASSED [ 57%]
+tests/test_shop_image_credits.py::test_delivered_generation_charges_credit_once PASSED [ 60%]
+tests/test_shop_image_credits.py::test_failed_generation_releases_reservation PASSED [ 62%]
+tests/test_shop_image_credits.py::test_failed_delivery_releases_reservation PASSED [ 65%]
+tests/test_shop_image_credits.py::test_quota_exhaustion_offer_purchase_and_resume PASSED [ 68%]
+tests/test_shop_acceptance_virtual_e2e.py::test_image_pack_is_durable_across_restart_without_double_grant PASSED [ 71%]
+tests/test_shop_dynamic_panel.py::test_main_panel_shows_active_vote_executing_and_recent PASSED [ 74%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_surface_excludes_replaced_obligation_but_purchases_keeps_label PASSED [ 77%]
+tests/test_shop_checkout_lifecycle_ux_2026_12_15.py::test_active_view_has_one_canonical_end_and_distinct_obligation_buttons PASSED [ 80%]
+tests/test_shop_natural_personality_group_2026_12_15.py::test_group_plain_description_continues_personality_checkout_once[\u0411\u0443\u0434\u044c \u0432\u0435\u0441\u0451\u043b\u043e\u0439 \u0443\u0447\u0438\u0442\u0435\u043b\u044c\u043d\u0438\u0446\u0435\u0439 \u043c\u043b\u0430\u0434\u0448\u0438\u0445 \u043a\u043b\u0430\u0441\u0441\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u0430\u044f \u043e\u0431\u043e\u0436\u0430\u0435\u0442 \u0437\u0430\u0433\u0430\u0434\u043a\u0438.] PASSED [ 82%]
+tests/test_shop_natural_personality_group_2026_12_15.py::test_group_plain_description_continues_personality_checkout_once[\u0421\u0442\u0430\u043d\u044c \u0441\u043e\u0441\u0440\u0435\u0434\u043e\u0442\u043e\u0447\u0435\u043d\u043d\u044b\u043c \u0448\u0430\u0445\u043c\u0430\u0442\u043d\u044b\u043c \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0442\u043e\u0440\u043e\u043c \u0441 \u0441\u0443\u0445\u0438\u043c \u044e\u043c\u043e\u0440\u043e\u043c.] PASSED [ 85%]
+tests/test_shop_pending_input_plain_2026_12_12.py::test_group_plain_message_continues_via_l1_once PASSED [ 88%]
+tests/test_shop_pending_input_plain_2026_12_12.py::test_personality_vote_plain_answer_confirms_content_then_yes PASSED [ 91%]
+tests/test_shop_price_display_349_01.py::test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it PASSED [ 94%]
+tests/test_shop_owner_free_privilege_01.py::test_owner_normal_purchase_is_free_without_payment_fact PASSED [ 97%]
+tests/test_direct_chat.py::TestPersonaPromptIntegration::test_block_appended_to_system_prompt PASSED [100%]
+
+======================= 35 passed, 2 warnings in 15.25s ========================

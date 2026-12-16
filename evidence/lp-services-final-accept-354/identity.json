@@ -1,0 +1,63 @@
+{
+  "task": "EPIC-LP-SERVICES-FINAL-ACCEPT-01",
+  "kind": "non-author final acceptance evidence for remaining LP services on deployed 2.58.354",
+  "date_utc": "2026-12-16",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-SERVICES-FINAL-ACCEPT-354",
+  "branch": "evidence/lp-services-final-accept-354",
+  "base_evidence_head": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+  "base_evidence_tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+  "product_candidate": {
+    "commit": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+    "tree": "ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d",
+    "version": "2.58.354",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "shop_votes_schema_version": 55,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "prompt_audit": {
+      "files": 405,
+      "candidates": 96,
+      "closed_code_source": 94,
+      "allowlist": 2,
+      "outside": 0
+    }
+  },
+  "deployed_ref": {
+    "head": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+    "tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+    "branch": "release/2.58.354-lp",
+    "product_diff_vs_candidate_outside_evidence": [],
+    "note": "deployed ref adds only evidence/lp-combined-354-systemic-merge-01/** over product candidate c14067c2d"
+  },
+  "product_diff_vs_base_candidate_outside_evidence": [],
+  "base_2_58_353_product": {
+    "commit": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+    "tree": "76e70e9901625b02a0bcf4b5dc9935a7403e8926",
+    "version": "2.58.353",
+    "note": "LP-SERVICES-FINAL-ACCEPT-01 prior exact evidence; 2.58.354 adds moderation durable hotfix + systemic membership/M-01 fixes and version/docs/prompt-audit pin"
+  },
+  "production_check": {
+    "captured_at_utc": "2026-12-16T13:38:22.818580+00:00",
+    "host": "192.255.209.205",
+    "read_only_only": true,
+    "deployed_head": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+    "deployed_branch": "release/2.58.354-lp",
+    "deployed_tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+    "app_version": "2.58.354",
+    "main_pid": 580191,
+    "systemd": "active/running NRestarts=0 ExecMainStatus=0",
+    "health": "FAILED: /healthz local and public time out; event loop deadlocked since 13:00:36Z",
+    "production_checks_all_passed": false,
+    "failed_checks": ["health_200_version_2_58_354"],
+    "persisted_state_preserved": true,
+    "raw": "production/readonly-check.json",
+    "incident_evidence": "production/event-loop-deadlock.txt"
+  },
+  "real_model_new_paid_calls": 0,
+  "no_production_mutations": true,
+  "no_product_test_version_agents_workflow_edits": true,
+  "workflow_task_marked": false,
+  "final_approval_given": false,
+  "note": "Evidence-only. CRITICAL production finding: deployed bot event loop deadlocked in synchronous write-gate acquisition called from sweep on the event loop; health unavailable. Persistent contributions were verified preserved. Final LP closure should be blocked pending owner/forward-fix/restart decision."
+}
