@@ -54,8 +54,8 @@ shop votes schema 55, prompt seals и Law 14 не затронуты.
 
 ## Проверки
 
-См. `TESTS.md`, `MATRIX.md`, `checks/`. Итог: focused 22 passed; focused+hotfix
-90 passed; moderation suite 684 passed; vote suite 340 passed; contracts 146
+См. `TESTS.md`, `MATRIX.md`, `checks/`. Итог: focused 26 passed; focused+hotfix
+94 passed; moderation suite 692 passed; vote suite 340 passed; contracts 146
 passed; current_state 33 passed; handlers 9 passed; два известных UI-теста
 (`test_moderation_interaction_live_01::test_bot_mention...` и
 `test_moderation_interaction_live_220::test_real_dispatcher...`) падают так же
@@ -73,3 +73,33 @@ passed; current_state 33 passed; handlers 9 passed; два известных UI
 - Intake по-прежнему не продаёт новую forward-модерацию уже отсутствующего
   участника (существующий контракт); уход после оплаты/голосования и все
   действующие обязательства полностью поддерживаются.
+
+
+## Reviewer fixes (independent review round, product a3f783bec)
+
+- **Join evidence sync/lock loss:** `handlers/moderation_join` now awaits an
+  off-loop `ShopVoteLifecycle.record_member_join`; the store writes through
+  the existing write-ahead vote spool (`kind=member_join`) before SQLite, uses
+  `lock_wait_ms=0`/`retry_on_lock=False` for the live handler, and the existing
+  vote worker replays the spooled join event before tally/finalize. DB-lock
+  test proves the event loop remains responsive, the evidence drains after
+  unlock and the returning voter's ballot is excluded.
+- **Active renewal lookup limit:** `_renewal_owns_window` and
+  `_has_active_renewal` use chat scope and `limit=None`; regression test with
+  205 older active directives still finds the renewal.
+- **Transient bot rights in periodic/renewal:** periodic/renewal verify the
+  target at send time and classify bot/Telegram availability
+  (`bot_cannot_restrict`, `bot_rights_unavailable`, `bot_unavailable`,
+  `target_unavailable`, `chat_unavailable`, `telegram_failed`,
+  `telegram_retry_after`, `moderation_runner_fenced`) as skipped/retryable;
+  they never terminalize the chain. Protected/self/own-bot/wrong-chat failures
+  stay permanent honest failures. Recovery tests cover periodic occurrence
+  and long-finite renewal after rights restore.
+- **Legacy renewal absence:** a renewal skipped because the target is absent
+  calls `ensure_guard_for_renewal` before completing its AT occurrence, so a
+  deployed long-finite chain with no guard preserves `logical_start/end` in a
+  durable join guard; regression test deletes the guard, runs the absent
+  renewal and verifies restoration of the remaining window on return.
+
+Updated results: focused `26 passed`, focused+hotfix `94 passed`, moderation
+suite `692 passed`, vote suite `340 passed`, contracts `146 passed`.

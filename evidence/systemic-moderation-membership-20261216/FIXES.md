@@ -14,3 +14,13 @@
 - `tests/test_systemic_moderation_membership_01.py`: 22 focused acceptance tests; обновлены две существующие проверки под новый guard-контракт (внутренние assertions, не ослабление продуктовых критериев).
 
 Схема/версия/промпты/Law14 не менялись. M-01 public-result edit path не менялся (parallel combined branch).
+
+
+## Reviewer round 2 fixes
+
+- `handlers/moderation_join.py`: async `_record_vote_join`, awaits off-loop lifecycle write.
+- `services/shop_vote_lifecycle.py`: async `record_member_join` via `store.run_async`/`to_thread`, non-blocking lock probe + spool.
+- `services/shop_votes.py`: `_record_member_join_tx`, durable `member_join` spool/replay in `flush_ballot_spool`, dedicated metrics.
+- `services/moderation_deferred.py`: scoped/limitless renewal lookups; `ensure_guard_for_renewal`; legacy guard idempotency key.
+- `services/managed_directives.py`: transient retry classification/`retry_at` for periodic/renewal, `complete_step(retry_at=...)`, verify_target fencing before periodic/renewal native call, permanent protected/self/bot/chat-not-group reasons; legacy renewal absence guard migration.
+- `tests/test_systemic_moderation_membership_01.py`, `tests/test_moderation_production_fix.py`: DB-lock join evidence, >200 renewal lookup, periodic/renewal rights-loss recovery, permanent protected failure, legacy renewal absence guard.

@@ -25,3 +25,15 @@
 | R02 | Vote lifecycle/self-close/integrity/simulator | vote suite 340 passed |
 | R03 | Managed directives/current_state/prompt/version/manifest | contracts 146 passed, current_state 33 passed |
 | K01 | Known pre-existing UI failures verified on base `b7af15f4d` | `checks/pre_existing_live01_base.txt`, `checks/pre_existing_live220_base.txt` |
+
+
+## Reviewer round 2 matrix
+
+| ID | Сценарий | Доказательство |
+|---|---|---|
+| B1 | DB lock во время join: handler не блокирует loop, evidence в spool, после unlock бюллетень исключён | `test_join_evidence_spools_under_db_lock_and_excludes_return` |
+| B2 | >200 активных директив не скрывают активный renewal | `test_active_renewal_lookup_survives_more_than_200_directives` |
+| B3a | Periodic rights loss → retry → recovery/delivered | `test_periodic_bot_rights_loss_retries_and_recovers` |
+| B3b | Long-finite renewal rights loss → retry → original window | `test_long_finite_renewal_rights_loss_retries_and_recovers` |
+| B3c | Permanent protected target honest terminal failure (periodic/renewal) | `test_periodic_protected_target_is_permanent_honest_failure`, `test_renewal_protected_target_is_permanent_honest_failure` |
+| B4 | Legacy renewal absent skip мигрирует guard и восстанавливает remaining window | `test_legacy_renewal_absent_skip_migrates_guard_and_restores` |

@@ -5,4 +5,4 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 .................................                                        [100%]
 WARNING: closed 16 leaked aiosqlite connection(s)
 
-33 passed, 1 warning in 3.53s
+33 passed, 1 warning in 4.62s

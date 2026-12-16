@@ -15,3 +15,13 @@
 | A11 | Временные права бота | Потеря `can_restrict_members` в before_send давала terminal failure guard-директивы. | Транзиентные `bot_cannot_restrict`/`bot_rights_unavailable`/`target_unavailable` сохраняют guard active (`step_state=skipped`); постоянные protected/self/bot/chat завершаются отказом. |
 | A12 | Reconcile/starving | `list_directives` по умолчанию ограничивал 200, reconcile — 20 строками; отсутствовало различие ручного снятия при присутствии и пропущенного join при отсутствии. | Корректные пути читают `limit=None`; reconcile использует durable membership evidence, обновляет membership после восстановления, ручной lift при присутствии не воскрешается. |
 | A13 | Качество | Дублированный импорт `contextvars` и дублированное определение `mark_window_applied`. | Удалены. |
+
+
+## Reviewer-identified blockers (round 2)
+
+| # | Область | Дефект | Исправление |
+|---|---|---|---|
+| B1 | `moderation_join` / `ShopVoteStore.record_member_join` | Синхронная запись join evidence на event loop с `BEGIN IMMEDIATE`/sleep; при lock факт терялся. | Async off-loop запись через существующий write-ahead spool `kind=member_join`, replay до tally/finalize, `lock_wait_ms=0` для live-handler; DB-lock тест. |
+| B2 | `moderation_deferred` renewal lookups | `_renewal_owns_window`/`_has_active_renewal` читали `list_directives` без scope/limit (200 oldest), теряли renewal при >200 директивах. | Chat scope + `limit=None`; тест с 205 активными директивами. |
+| B3 | `managed_directives` periodic/renewal | Transient bot/Telegram availability (`bot_cannot_restrict` и др.) считались permanent/terminal и убивали цепочку; periodic/renewal не проверяли защиту цели. | Явная transient-классификация со skipped/durable retry (`retry_at`, новый occurrence), verify_target перед отправкой; protected/self/own-bot/wrong-chat остаются permanent failure. |
+| B4 | Legacy long-finite renewal absence | Старый long-finite renewable без guard при отсутствии цели завершал AT-директиву skipped и терял остаток срока. | `ensure_guard_for_renewal` мигрирует/создаёт guard с исходными `logical_start/end` до завершения skipped renewal; регрессия skip→return→remaining window. |
