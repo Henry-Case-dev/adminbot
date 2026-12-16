@@ -1,0 +1,58 @@
+{
+ "adopted_at_utc": "2026-12-16T14:34:13.995876Z",
+ "canonical": {
+  "gid": 987,
+  "mode": "640",
+  "mtime_utc": "2026-12-16T14:20:32.800538Z",
+  "path": "/var/www/admin_bot/backups/local_database_current.db",
+  "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "size_bytes": 13093765120,
+  "uid": 999
+ },
+ "manifest": {
+  "content": {
+   "compression": "none",
+   "compression_level": null,
+   "created_at": "2026-12-16T14:20:32.800538Z",
+   "created_ts": 1797430832.8005383,
+   "dataset": "sqlite_adminbot",
+   "filename": "local_database_current.db",
+   "format": "sqlite",
+   "kind": "full_snapshot",
+   "legacy_adopted": false,
+   "purposes": [
+    "deploy"
+   ],
+   "schema": 1,
+   "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "size_bytes": 13093765120,
+   "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+   },
+   "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+   },
+   "status": "verified",
+   "uncompressed_bytes": 13093765120,
+   "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+   },
+   "verified_at": "2026-12-16T14:34:13.964681Z"
+  },
+  "gid": 987,
+  "mode": "640",
+  "path": "/var/www/admin_bot/backups/local_database_current.manifest.json",
+  "size_bytes": 1069,
+  "uid": 999
+ },
+ "temp_removed": true
+}

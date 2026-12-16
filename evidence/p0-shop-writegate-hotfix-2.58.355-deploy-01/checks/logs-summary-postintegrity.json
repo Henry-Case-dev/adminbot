@@ -1,0 +1,51 @@
+{
+ "generated_at_utc": "2026-12-16T14:36:25Z",
+ "since": "2026-12-16 14:32:54",
+ "until": null,
+ "total_lines": 241,
+ "levels": {
+  "INFO": 235,
+  "WARNING": 6
+ },
+ "key_counts": {
+  "chat/completions": 0,
+  "/v1/chat": 0,
+  "APINet": 0,
+  "database is locked": 0,
+  "OperationalError": 0,
+  "SyncGateEventLoopBlockedError": 0,
+  "WriteGate": 0,
+  "window cleanup failed": 0,
+  "[shop] window cleanup": 0,
+  "sweep_shop_windows": 0,
+  "loop_lag": 0,
+  "lag_ms": 0,
+  "slow": 2,
+  "tick slow": 2,
+  "recover_stale": 82,
+  "Traceback": 0,
+  "429": 2,
+  "402 insufficient": 0,
+  "403 insufficient": 0,
+  "ERROR": 0,
+  "WARNING": 6,
+  "MemoryBackup scheduler": 0,
+  "durable service ready": 0,
+  "Start polling": 0,
+  "Bot started": 0,
+  "migrations: complete": 0
+ },
+ "selected": [],
+ "error_line_count": 0,
+ "error_lines_sample": [],
+ "warning_line_count": 6,
+ "warning_lines_sample": [
+  "2026-12-16T14:32:56+00:00 vps159032-gqg python[615488]: 2026-12-16 14:32:56,362 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=3540.11 | stages={'flush_ballots': 0.382, 'finalize_due': 0.325, 'recover_stale': 3538.559, 'cancel_stopped': 0.043, 'expire_roles': 0.016, 'expire_rules': 0.012, 'resolve_stale_publishing': ",
+  "2026-12-16T14:33:21+00:00 vps159032-gqg python[615488]: 2026-12-16 14:33:21,429 - services.mca_events - WARNING - mca_event=INCIDENT | ts=1797431601 | event_name=INCIDENT | outcome=success | level=WARN | component=incidents | stage=queued | reason_code=incident_opened | entity_ids=[\"inc_88cf687648fe43bfaddb103455af49cf\"] | pipeline_type=mca16",
+  "2026-12-16T14:34:21+00:00 vps159032-gqg python[615488]: 2026-12-16 14:34:21,522 - services.mca_events - WARNING - mca_event=INCIDENT | ts=1797431661 | event_name=INCIDENT | outcome=success | level=WARN | component=incidents | stage=queued | reason_code=incident_opened | entity_ids=[\"inc_88cf687648fe43bfaddb103455af49cf\"] | pipeline_type=mca16",
+  "2026-12-16T14:35:10+00:00 vps159032-gqg python[615488]: 2026-12-16 14:35:10,520 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=3589.23 | stages={'flush_ballots': 0.313, 'finalize_due': 0.204, 'recover_stale': 3588.053, 'cancel_stopped': 0.028, 'expire_roles': 0.011, 'expire_rules': 0.008, 'resolve_stale_publishing': ",
+  "2026-12-16T14:35:21+00:00 vps159032-gqg python[615488]: 2026-12-16 14:35:21,590 - services.mca_events - WARNING - mca_event=INCIDENT | ts=1797431721 | event_name=INCIDENT | outcome=success | level=WARN | component=incidents | stage=queued | reason_code=incident_opened | entity_ids=[\"inc_88cf687648fe43bfaddb103455af49cf\"] | pipeline_type=mca16",
+  "2026-12-16T14:36:21+00:00 vps159032-gqg python[615488]: 2026-12-16 14:36:21,663 - services.mca_events - WARNING - mca_event=INCIDENT | ts=1797431781 | event_name=INCIDENT | outcome=success | level=WARN | component=incidents | stage=queued | reason_code=incident_opened | entity_ids=[\"inc_88cf687648fe43bfaddb103455af49cf\"] | pipeline_type=mca16"
+ ],
+ "note": "Raw substring match for '429' may include numeric digits/timestamps inside INFO lines; inspect error_lines_sample for real HTTP failures. '[shop] window cleanup' is logged only when sweep has non-zero retired/deferred/retried/done results; absence is not proof of failure when sweep returns zeros, so rely on health continuity, no loop_lag/freeze, and no error lines across the 300s boundary."
+}

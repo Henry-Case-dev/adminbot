@@ -1,0 +1,19 @@
+FINAL_CHECK_UTC=2026-12-16T14:36:11Z
+SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC ActiveState=active ExecMainStatus=0 MainPID=615488 NRestarts=0 SubState=running 
+PROCS=615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+HEALTH={"status":"ok","version":"2.58.355"} HTTP:200
+HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87 BR=hotfix/2.58.355-shop-writegate-offload TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+DB_STAT=local_database.db 13094100992 640 adminbot:adminbot|local_database.db-wal 15927952 640 adminbot:adminbot|local_database.db-shm 32768 640 adminbot:adminbot|
+BACKUP_STAT=backups/local_database_current.db 13093765120 640 adminbot:adminbot|backups/local_database_current.manifest.json 1069 640 adminbot:adminbot|backups/.backup.lock 0 600 adminbot:adminbot|
+DF=/dev/vda1        103083636 43808660  54016024      45% /
+TMP_STAGING=
+STRAY_FILES=
+OTHER_OPS=
+FINAL_CHECK_DONE_UTC=2026-12-16T14:36:12Z

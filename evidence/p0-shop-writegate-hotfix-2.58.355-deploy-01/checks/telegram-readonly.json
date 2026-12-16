@@ -1,0 +1,64 @@
+{
+ "calls": "getChatMember and getChat only; no mutating Telegram calls",
+ "final": {
+  "calls": "getChatMember and getChat only; no mutating Telegram calls",
+  "chat": {
+   "title_present": true,
+   "type": "supergroup"
+  },
+  "chat_id": -1002661910336,
+  "member": {
+   "is_member": null,
+   "raw_type": "ChatMemberBanned",
+   "status": "kicked",
+   "until_date": "1970-01-01 00:00:00+00:00",
+   "until_date_utc": "1970-01-01T00:00:00Z"
+  },
+  "ok": true,
+  "read_only_get_chat_member": true,
+  "readonly_only": true,
+  "snapshot_utc": "2026-12-16T14:36:17Z",
+  "user_id": 479167456
+ },
+ "post_after_deploy": {
+  "calls": "getChatMember and getChat only; no mutating Telegram calls",
+  "chat": {
+   "title_present": true,
+   "type": "supergroup"
+  },
+  "chat_id": -1002661910336,
+  "member": {
+   "is_member": null,
+   "raw_type": "ChatMemberBanned",
+   "status": "kicked",
+   "until_date": "1970-01-01 00:00:00+00:00",
+   "until_date_utc": "1970-01-01T00:00:00Z"
+  },
+  "ok": true,
+  "read_only_get_chat_member": true,
+  "readonly_only": true,
+  "snapshot_utc": "2026-12-16T14:29:13Z",
+  "user_id": 479167456
+ },
+ "pre": {
+  "calls": "getChatMember and getChat only; no mutating Telegram calls",
+  "chat": {
+   "title_present": true,
+   "type": "supergroup"
+  },
+  "chat_id": -1002661910336,
+  "member": {
+   "is_member": null,
+   "raw_type": "ChatMemberBanned",
+   "status": "kicked",
+   "until_date": "1970-01-01 00:00:00+00:00",
+   "until_date_utc": "1970-01-01T00:00:00Z"
+  },
+  "ok": true,
+  "read_only_get_chat_member": true,
+  "readonly_only": true,
+  "snapshot_utc": "2026-12-16T14:14:52Z",
+  "user_id": 479167456
+ },
+ "readonly_only": true
+}

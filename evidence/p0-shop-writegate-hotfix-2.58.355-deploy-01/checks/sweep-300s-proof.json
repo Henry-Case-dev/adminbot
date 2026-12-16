@@ -1,0 +1,54 @@
+{
+ "additional_observed_cycle": "A second 300s boundary (~14:32:31Z) passed during the integrity-check window; final check 14:36:11Z health 200 2.58.355, PID 615488 NRestarts=0.",
+ "all_checks": {
+  "checks": 95,
+  "failures": 0,
+  "max_response_ms": 22,
+  "nrestarts": 0,
+  "pid_constant": 615488
+ },
+ "boundary_health_checks": [
+  "HEALTH_OK utc=2026-12-16T14:27:00Z check=61 code=200 version=2.58.355 ms=6 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:27:18Z check=70 code=200 version=2.58.355 ms=5 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:27:20Z check=71 code=200 version=2.58.355 ms=7 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:27:38Z check=80 code=200 version=2.58.355 ms=6 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:27:40Z check=81 code=200 version=2.58.355 ms=5 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:27:59Z check=90 code=200 version=2.58.355 ms=6 pid=615488",
+  "HEALTH_OK utc=2026-12-16T14:28:01Z check=91 code=200 version=2.58.355 ms=7 pid=615488"
+ ],
+ "full_300s_cycle_boundary_covered": "2026-12-16T14:27:31Z (start+300s; monitor continued to 14:28:11Z = +340s after startup)",
+ "health_ready_utc": "2026-12-16T14:22:38Z",
+ "log_signals": {
+  "apinet": 0,
+  "database_is_locked": 0,
+  "error_lines_only_unrelated_anticliche_external": [
+   "2026-12-16T14:27:36+00:00 vps159032-gqg python[615488]: 2026-12-16 14:27:36,474 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=fetch status=error reason=sources_unavailable problems=0 version=11",
+   "2026-12-16T14:27:36+00:00 vps159032-gqg python[615488]: 2026-12-16 14:27:36,480 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=refresh status=fetch_error reason=wikipedia count=0 version=11 next_run_time=2026-12-23 20:23:18.030087+05:00"
+  ],
+  "loop_lag_warning": 0,
+  "operational_error": 0,
+  "post_integrity_window_errors": 0,
+  "post_integrity_window_locks_or_syncgate": 0,
+  "sync_gate_event_loop_blocked_error": 0,
+  "window_cleanup_failed": 0
+ },
+ "monitor_summary": [
+  "MONITOR_START_UTC=2026-12-16T14:24:59Z TARGET_UTC=2026-12-16T14:28:10Z",
+  "START_SYSTEMD=ActiveState=active MainPID=615488 NRestarts=0 SubState=running ",
+  "MONITOR_END_UTC=2026-12-16T14:28:11Z",
+  "MONITOR_SUMMARY checks=95 failures=0 max_ms=22",
+  "END_SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC ActiveState=active ExecMainStatus=0 MainPID=615488 NRestarts=0 SubState=running ",
+  "END_PROCS=615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py",
+  "END_HEALTH={\"status\":\"ok\",\"version\":\"2.58.355\"} HTTP:200"
+ ],
+ "monitor_window_utc": {
+  "end": "2026-12-16T14:28:11Z",
+  "start": "2026-12-16T14:24:59Z"
+ },
+ "note": "Sweep logs no explicit success line when retired/deferred/retried/done counts are zero; proof is uninterrupted event-loop/health responsiveness (95/95 200, max 22ms) plus active inbound-message processing across the boundary, same PID/0 restarts, no SyncGateEventLoopBlockedError/window cleanup failed/loop_lag/database-locked events. Slow shop-vote recover_stale WARNINGs pre-existed and did not freeze the loop.",
+ "service_start_utc": "2026-12-16T14:22:31Z",
+ "traffic_around_boundary": [
+  "2026-12-16T14:27:27+00:00 vps159032-gqg python[615488]: 2026-12-16 14:27:27,079 - services.mca_events - INFO - mca_event=ingestion_live | ts=1797431247 | event_name=ingestion_live | outcome=success | level=INFO | component=ingestion | chat_id=-1002661910336 | message_id=1285171 | duration_ms=2",
+  "2026-12-16T14:27:28+00:00 vps159032-gqg python[615488]: 2026-12-16 14:27:28,092 - services.mca_events - INFO - mca_event=initiative_event_signal | ts=1797431248 | event_name=initiative_event_signal | outcome=success | level=INFO | component=qnd | chat_id=-1002661910336 | usage_json={\"chat_id\": -1002661910336, \"reason\": \"live_message\", \"mechanism\": \"initiative\", \"decision\": \"dispatched\"}"
+ ]
+}

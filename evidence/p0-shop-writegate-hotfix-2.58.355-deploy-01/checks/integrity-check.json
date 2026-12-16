@@ -1,0 +1,3 @@
+INTEGRITY_EXIT_CODE=0
+{"captured_at_utc": "2026-12-16T14:32:53Z", "elapsed_seconds": 562.605, "file": "/var/www/admin_bot/backups/.local_database_current.fresh-2.58.355.tmp.db", "ok": true, "pragma": "integrity_check", "result": "ok"}
+

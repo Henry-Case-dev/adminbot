@@ -1,0 +1,26 @@
+DEPLOY_START_UTC=2026-12-16T14:21:49Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+PRE_HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 PRE_BR=release/2.58.354-lp PRE_TREE=46f795381cd55fcb8a96eb4158342357d1053845
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                hotfix/2.58.355-shop-writegate-offload -> FETCH_HEAD
+ * [new branch]          hotfix/2.58.355-shop-writegate-offload -> origin/hotfix/2.58.355-shop-writegate-offload
+REMOTE_FETCHED=d41a2922981147a808890fb1bec5e9128fe4cc87
+d41a2922981147a808890fb1bec5e9128fe4cc87	refs/heads/hotfix/2.58.355-shop-writegate-offload
+Switched to a new branch 'hotfix/2.58.355-shop-writegate-offload'
+CHECKOUT_UTC=2026-12-16T14:21:50Z
+POST_HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87
+POST_BRANCH=hotfix/2.58.355-shop-writegate-offload
+POST_TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/p0-shop-writegate-hotfix-2.58.355/FIX.md evidence/p0-shop-writegate-hotfix-2.58.355/GAPS.md evidence/p0-shop-writegate-hotfix-2.58.355/README.md evidence/p0-shop-writegate-hotfix-2.58.355/REVIEW.md evidence/p0-shop-writegate-hotfix-2.58.355/ROOTCAUSE.md evidence/p0-shop-writegate-hotfix-2.58.355/SHA256SUMS evidence/p0-shop-writegate-hotfix-2.58.355/TESTS.md evidence/p0-shop-writegate-hotfix-2.58.355/checks/SUMMARY.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/affected-smoke.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/commands.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/f8-registry-known-base-drift.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/identity.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/moderation-focused.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/shop-panel-focused.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/static.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/version-schema-prompt.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/writegate.txt evidence/p0-shop-writegate-hotfix-2.58.355/identity.json 
+UNTRACKED_PRESERVED=Advanced App Apps .cache 
+[release-manifest] wrote .deploy/release.json | sha=d41a2922981147a808890fb1bec5e9128fe4cc87 version=2.58.355 effect=deploy deployed_at=2026-12-16T14:21:50.732747Z
+MANIFEST_WRITTEN_UTC=2026-12-16T14:21:50Z
+POST_MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}

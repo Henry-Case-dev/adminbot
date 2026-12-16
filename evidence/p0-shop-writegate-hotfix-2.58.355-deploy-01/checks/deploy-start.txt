@@ -1,0 +1,23 @@
+ORPHAN_CHECK= 614681       1 runuser -u adminbot -- bash -c cd /var/www/admin_bot && venv/bin/python -
+SERVICE_START_UTC=2026-12-16T14:22:31Z
+HEALTH_READY_UTC=2026-12-16T14:22:38Z ready=1 code=200 body={"status":"ok","version":"2.58.355"}
+SYSTEMD_BEGIN
+ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC
+ActiveState=active
+ExecMainStatus=0
+MainPID=615488
+NRestarts=0
+SubState=running
+SYSTEMD_END
+PROCS_BEGIN
+615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.355"} HTTP:200
+POST_MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87 BR=hotfix/2.58.355-shop-writegate-offload TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END

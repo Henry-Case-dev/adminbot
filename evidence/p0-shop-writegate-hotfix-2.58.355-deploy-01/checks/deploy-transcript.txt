@@ -1,0 +1,225 @@
+===== PRE-STOP / STOP (admin_bot stopped first 14:14:22Z) =====
+ACTION_START_UTC=2026-12-16T14:14:20Z
+PRE_HEALTH={"status":"ok","version":"2.58.354"} HTTP:200
+PRE_HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 PRE_BR=release/2.58.354-lp PRE_TREE=46f795381cd55fcb8a96eb4158342357d1053845
+PRE_SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 14:07:29 UTC ActiveState=active MainPID=605432 NRestarts=0 SubState=running
+PRE_PROCS=605432 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+STOP_UTC=2026-12-16T14:14:22Z
+SYSTEMD_AFTER_STOP=ActiveState=inactive MainPID=0 NRestarts=0 SubState=dead
+PROCS_AFTER_STOP=
+
+===== CHECKOUT EXACT HOTFIX REF + MANIFEST =====
+DEPLOY_START_UTC=2026-12-16T14:21:49Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+PRE_HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 PRE_BR=release/2.58.354-lp PRE_TREE=46f795381cd55fcb8a96eb4158342357d1053845
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                hotfix/2.58.355-shop-writegate-offload -> FETCH_HEAD
+ * [new branch]          hotfix/2.58.355-shop-writegate-offload -> origin/hotfix/2.58.355-shop-writegate-offload
+REMOTE_FETCHED=d41a2922981147a808890fb1bec5e9128fe4cc87
+d41a2922981147a808890fb1bec5e9128fe4cc87	refs/heads/hotfix/2.58.355-shop-writegate-offload
+Switched to a new branch 'hotfix/2.58.355-shop-writegate-offload'
+CHECKOUT_UTC=2026-12-16T14:21:50Z
+POST_HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87
+POST_BRANCH=hotfix/2.58.355-shop-writegate-offload
+POST_TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/p0-shop-writegate-hotfix-2.58.355/FIX.md evidence/p0-shop-writegate-hotfix-2.58.355/GAPS.md evidence/p0-shop-writegate-hotfix-2.58.355/README.md evidence/p0-shop-writegate-hotfix-2.58.355/REVIEW.md evidence/p0-shop-writegate-hotfix-2.58.355/ROOTCAUSE.md evidence/p0-shop-writegate-hotfix-2.58.355/SHA256SUMS evidence/p0-shop-writegate-hotfix-2.58.355/TESTS.md evidence/p0-shop-writegate-hotfix-2.58.355/checks/SUMMARY.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/affected-smoke.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/commands.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/f8-registry-known-base-drift.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/identity.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/moderation-focused.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/shop-panel-focused.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/static.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/version-schema-prompt.txt evidence/p0-shop-writegate-hotfix-2.58.355/checks/writegate.txt evidence/p0-shop-writegate-hotfix-2.58.355/identity.json 
+UNTRACKED_PRESERVED=Advanced App Apps .cache 
+[release-manifest] wrote .deploy/release.json | sha=d41a2922981147a808890fb1bec5e9128fe4cc87 version=2.58.355 effect=deploy deployed_at=2026-12-16T14:21:50.732747Z
+MANIFEST_WRITTEN_UTC=2026-12-16T14:21:50Z
+POST_MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+
+===== FRESH CONSISTENT COPY WHILE STOPPED (Online Backup API, WAL included) =====
+{
+ "captured_at_utc": "2026-12-16T14:20:49Z",
+ "copy_method": "sqlite_online_backup_api_source_mode_ro_query_only",
+ "copy_seconds": 52.867,
+ "integrity_check": "pending",
+ "journal_mode": "delete",
+ "note": "Fresh consistent copy created while admin_bot stopped; full PRAGMA integrity_check will run on this exact file before atomic adoption as canonical current snapshot.",
+ "page_count": 3196720,
+ "schema_objects": 485,
+ "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+ "sidecars_present": [],
+ "source": {
+  "": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:11:36Z",
+   "path": "/var/www/admin_bot/local_database.db",
+   "size": 13093736448,
+   "uid": 999
+  },
+  "-shm": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:15:53Z",
+   "path": "/var/www/admin_bot/local_database.db-shm",
+   "size": 32768,
+   "uid": 999
+  },
+  "-wal": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:14:21Z",
+   "path": "/var/www/admin_bot/local_database.db-wal",
+   "size": 15927952,
+   "uid": 999
+  }
+ },
+ "temp_snapshot": {
+  "gid": 987,
+  "mode": "640",
+  "mtime_utc": "2026-12-16T14:20:32Z",
+  "path": "/var/www/admin_bot/backups/.local_database_current.fresh-2.58.355.tmp.db",
+  "size": 13093765120,
+  "uid": 999
+ },
+ "total_seconds": 68.366,
+ "user_version": 65
+}
+
+===== SERVICE START / HEALTH 2.58.355 =====
+ORPHAN_CHECK= 614681       1 runuser -u adminbot -- bash -c cd /var/www/admin_bot && venv/bin/python -
+SERVICE_START_UTC=2026-12-16T14:22:31Z
+HEALTH_READY_UTC=2026-12-16T14:22:38Z ready=1 code=200 body={"status":"ok","version":"2.58.355"}
+SYSTEMD_BEGIN
+ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC
+ActiveState=active
+ExecMainStatus=0
+MainPID=615488
+NRestarts=0
+SubState=running
+SYSTEMD_END
+PROCS_BEGIN
+615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.355"} HTTP:200
+POST_MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87 BR=hotfix/2.58.355-shop-writegate-offload TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+
+===== FULL INTEGRITY CHECK RESULT (concurrent with live service) =====
+INTEGRITY_EXIT_CODE=0
+{"captured_at_utc": "2026-12-16T14:32:53Z", "elapsed_seconds": 562.605, "file": "/var/www/admin_bot/backups/.local_database_current.fresh-2.58.355.tmp.db", "ok": true, "pragma": "integrity_check", "result": "ok"}
+
+===== ATOMIC ADOPTION OF FRESH VERIFIED SNAPSHOT + MANIFEST =====
+{
+ "adopted_at_utc": "2026-12-16T14:34:13.995876Z",
+ "canonical": {
+  "gid": 987,
+  "mode": "640",
+  "mtime_utc": "2026-12-16T14:20:32.800538Z",
+  "path": "/var/www/admin_bot/backups/local_database_current.db",
+  "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "size_bytes": 13093765120,
+  "uid": 999
+ },
+ "manifest": {
+  "content": {
+   "compression": "none",
+   "compression_level": null,
+   "created_at": "2026-12-16T14:20:32.800538Z",
+   "created_ts": 1797430832.8005383,
+   "dataset": "sqlite_adminbot",
+   "filename": "local_database_current.db",
+   "format": "sqlite",
+   "kind": "full_snapshot",
+   "legacy_adopted": false,
+   "purposes": [
+    "deploy"
+   ],
+   "schema": 1,
+   "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "size_bytes": 13093765120,
+   "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+   },
+   "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+   },
+   "status": "verified",
+   "uncompressed_bytes": 13093765120,
+   "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+   },
+   "verified_at": "2026-12-16T14:34:13.964681Z"
+  },
+  "gid": 987,
+  "mode": "640",
+  "path": "/var/www/admin_bot/backups/local_database_current.manifest.json",
+  "size_bytes": 1069,
+  "uid": 999
+ },
+ "temp_removed": true
+}
+
+===== HEALTH MONITOR ACROSS 300s SWEEP BOUNDARY =====
+MONITOR_START_UTC=2026-12-16T14:24:59Z TARGET_UTC=2026-12-16T14:28:10Z
+START_SYSTEMD=ActiveState=active MainPID=615488 NRestarts=0 SubState=running 
+HEALTH_OK utc=2026-12-16T14:24:59Z check=1 code=200 version=2.58.355 ms=22 pid=615488
+HEALTH_OK utc=2026-12-16T14:25:17Z check=10 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:25:19Z check=11 code=200 version=2.58.355 ms=9 pid=615488
+HEALTH_OK utc=2026-12-16T14:25:38Z check=20 code=200 version=2.58.355 ms=8 pid=615488
+HEALTH_OK utc=2026-12-16T14:25:40Z check=21 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:25:58Z check=30 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:00Z check=31 code=200 version=2.58.355 ms=14 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:18Z check=40 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:20Z check=41 code=200 version=2.58.355 ms=7 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:38Z check=50 code=200 version=2.58.355 ms=7 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:40Z check=51 code=200 version=2.58.355 ms=7 pid=615488
+HEALTH_OK utc=2026-12-16T14:26:58Z check=60 code=200 version=2.58.355 ms=10 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:00Z check=61 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:18Z check=70 code=200 version=2.58.355 ms=5 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:20Z check=71 code=200 version=2.58.355 ms=7 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:38Z check=80 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:40Z check=81 code=200 version=2.58.355 ms=5 pid=615488
+HEALTH_OK utc=2026-12-16T14:27:59Z check=90 code=200 version=2.58.355 ms=6 pid=615488
+HEALTH_OK utc=2026-12-16T14:28:01Z check=91 code=200 version=2.58.355 ms=7 pid=615488
+MONITOR_END_UTC=2026-12-16T14:28:11Z
+MONITOR_SUMMARY checks=95 failures=0 max_ms=22
+END_SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC ActiveState=active ExecMainStatus=0 MainPID=615488 NRestarts=0 SubState=running 
+END_PROCS=615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+END_HEALTH={"status":"ok","version":"2.58.355"} HTTP:200
+
+===== FINAL STATE CHECK AFTER CLEANUP =====
+FINAL_CHECK_UTC=2026-12-16T14:36:11Z
+SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 14:22:31 UTC ActiveState=active ExecMainStatus=0 MainPID=615488 NRestarts=0 SubState=running 
+PROCS=615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+HEALTH={"status":"ok","version":"2.58.355"} HTTP:200
+HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87 BR=hotfix/2.58.355-shop-writegate-offload TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+DB_STAT=local_database.db 13094100992 640 adminbot:adminbot|local_database.db-wal 15927952 640 adminbot:adminbot|local_database.db-shm 32768 640 adminbot:adminbot|
+BACKUP_STAT=backups/local_database_current.db 13093765120 640 adminbot:adminbot|backups/local_database_current.manifest.json 1069 640 adminbot:adminbot|backups/.backup.lock 0 600 adminbot:adminbot|
+DF=/dev/vda1        103083636 43808660  54016024      45% /
+TMP_STAGING=
+STRAY_FILES=
+OTHER_OPS=
+FINAL_CHECK_DONE_UTC=2026-12-16T14:36:12Z

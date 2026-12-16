@@ -1,0 +1,48 @@
+{
+ "captured_at_utc": "2026-12-16T14:20:49Z",
+ "copy_method": "sqlite_online_backup_api_source_mode_ro_query_only",
+ "copy_seconds": 52.867,
+ "integrity_check": "pending",
+ "journal_mode": "delete",
+ "note": "Fresh consistent copy created while admin_bot stopped; full PRAGMA integrity_check will run on this exact file before atomic adoption as canonical current snapshot.",
+ "page_count": 3196720,
+ "schema_objects": 485,
+ "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+ "sidecars_present": [],
+ "source": {
+  "": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:11:36Z",
+   "path": "/var/www/admin_bot/local_database.db",
+   "size": 13093736448,
+   "uid": 999
+  },
+  "-shm": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:15:53Z",
+   "path": "/var/www/admin_bot/local_database.db-shm",
+   "size": 32768,
+   "uid": 999
+  },
+  "-wal": {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:14:21Z",
+   "path": "/var/www/admin_bot/local_database.db-wal",
+   "size": 15927952,
+   "uid": 999
+  }
+ },
+ "temp_snapshot": {
+  "gid": 987,
+  "mode": "640",
+  "mtime_utc": "2026-12-16T14:20:32Z",
+  "path": "/var/www/admin_bot/backups/.local_database_current.fresh-2.58.355.tmp.db",
+  "size": 13093765120,
+  "uid": 999
+ },
+ "total_seconds": 68.366,
+ "user_version": 65
+}
