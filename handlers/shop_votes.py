@@ -21,6 +21,7 @@ from aiogram.dispatcher.event.bases import UNHANDLED
 
 from services import shop_moderation_intent as moderation
 from services import shop_votes as votes
+from services import telegram_update_gate as update_gate
 from services.shop_moderation_intake import (
     STATUS_CANCELLED,
     STATUS_CLARIFICATION,
@@ -336,39 +337,73 @@ async def _strip_buttons(callback: types.CallbackQuery) -> None:
 
 
 @shop_votes_router.poll_answer()
-async def shop_vote_answer(answer: types.PollAnswer) -> None:
-    lifecycle = _lifecycle
-    if lifecycle is None:
-        return
-    if getattr(answer, "voter_chat", None) is not None:
-        # Голос от имени чата/канала не даёт проверяемой user identity.
-        return
-    user = getattr(answer, "user", None)
-    if user is None or getattr(user, "id", None) is None:
-        return
-    poll_id = str(answer.poll_id)
-    user_id = int(user.id)
-    option_ids = tuple(int(item) for item in (answer.option_ids or ()))
-    # Offload the atomic SQLite ballot transaction off the event loop so a
-    # shop write/reconciliation cannot delay callback intake. Monotonic
-    # nanoseconds preserve arrival order for stale duplicate detection.
-    await asyncio.to_thread(
-        lifecycle.record_ballot, poll_id, user_id=user_id,
-        option_ids=option_ids, update_order=time.time_ns())
+async def shop_vote_answer(answer: types.PollAnswer,
+                           event_update: types.Update | None = None) -> None:
+    update_id = (int(event_update.update_id)
+                 if event_update is not None else None)
+    committed = False
+    try:
+        lifecycle = _lifecycle
+        if lifecycle is None:
+            committed = True
+            return
+        if getattr(answer, "voter_chat", None) is not None:
+            # Голос от имени чата/канала не даёт проверяемой user identity.
+            committed = True
+            return
+        user = getattr(answer, "user", None)
+        if user is None or getattr(user, "id", None) is None:
+            committed = True
+            return
+        poll_id = str(answer.poll_id)
+        user_id = int(user.id)
+        option_ids = tuple(int(item) for item in (answer.option_ids or ()))
+        # Offload the atomic SQLite ballot transaction off the event loop so a
+        # shop write/reconciliation cannot delay callback intake. Monotonic
+        # nanoseconds preserve arrival order for stale duplicate detection.
+        await asyncio.to_thread(
+            lifecycle.record_ballot, poll_id, user_id=user_id,
+            option_ids=option_ids, update_order=time.time_ns())
+        committed = True
+    finally:
+        update_gate.confirm(update_id, ok=committed)
 
 
 @shop_votes_router.poll()
-async def shop_vote_closed(poll: types.Poll) -> None:
+async def shop_vote_closed(poll: types.Poll,
+                           event_update: types.Update | None = None) -> None:
     """Достоверный closed update: сохранить итог до возможного stopPoll."""
-    lifecycle = _lifecycle
-    if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
-        return
-    # Offload lookup + durable closed snapshot (with its own lock spool/retry)
-    # off the event loop, matching poll_answer intake.
-    await asyncio.to_thread(
-        lifecycle.record_poll_closed,
-        str(getattr(poll, "id", "") or ""),
-        native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+    update_id = (int(event_update.update_id)
+                 if event_update is not None else None)
+    committed = False
+    try:
+        lifecycle = _lifecycle
+        if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
+            committed = True
+            return
+        native_options = None
+        raw_options = getattr(poll, "options", None)
+        if raw_options is not None:
+            try:
+                values = [int(getattr(item, "voter_count", 0) or 0)
+                          for item in raw_options]
+                if len(values) == 2 and all(value >= 0 for value in values):
+                    native_options = values
+            except (TypeError, ValueError):
+                native_options = None
+        kwargs: dict = {
+            "native_total": int(getattr(poll, "total_voter_count", 0) or 0),
+        }
+        if native_options is not None:
+            kwargs["native_options"] = native_options
+        # Offload lookup + durable closed snapshot (with its own lock
+        # spool/retry) off the event loop, matching poll_answer intake.
+        await asyncio.to_thread(
+            lifecycle.record_poll_closed,
+            str(getattr(poll, "id", "") or ""), **kwargs)
+        committed = True
+    finally:
+        update_gate.confirm(update_id, ok=committed)
 
 
 @shop_votes_router.message()
