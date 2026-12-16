@@ -84,9 +84,15 @@ from services.shop_votes import (
     KIND_MODERATION as VOTE_KIND_MODERATION,
     KIND_PERSONALITY as VOTE_KIND_PERSONALITY,
     VOTE_APPROVED,
+    VOTE_CANCELLED,
+    VOTE_EXECUTED,
     VOTE_EXECUTING,
+    VOTE_EXPIRED,
+    VOTE_FAILED,
     VOTE_FINALIZING,
+    VOTE_OPEN,
     VOTE_PUBLISHING,
+    VOTE_REJECTED,
     decision_mode_of,
 )
 
@@ -1382,7 +1388,19 @@ def _vote_product(record: object) -> ProductKey | None:
     return None
 
 
-def _vote_status_text(record: object) -> str:
+#: Vote states whose ``closes_at`` is the live voting deadline.
+_VOTE_DEADLINE_STATES = frozenset({
+    VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING,
+    VOTE_APPROVED, VOTE_EXECUTING,
+})
+
+
+def vote_status_text(record: object) -> str:
+    """Canonical human vote status from one durable ``shop_votes`` row.
+
+    Returns an empty string for an unknown/absent state so callers fall back
+    to the order-level status instead of inventing a vote phase.
+    """
     state = str(getattr(record, "state", "") or "")
     if state == VOTE_PUBLISHING:
         return "публикуется"
@@ -1390,10 +1408,62 @@ def _vote_status_text(record: object) -> str:
         return "завершается"
     if state in (VOTE_APPROVED, VOTE_EXECUTING):
         return "исполняется"
-    if decision_mode_of(getattr(record, "intent", None) or {}) \
-            == DECISION_OWNER_CONFIRMATION:
-        return "ожидает подтверждения владельца"
-    return "идёт голосование"
+    if state == VOTE_OPEN:
+        if decision_mode_of(getattr(record, "intent", None) or {}) \
+                == DECISION_OWNER_CONFIRMATION:
+            return "ожидает подтверждения владельца"
+        return "идёт голосование"
+    if state == VOTE_REJECTED:
+        return "голосование отклонено"
+    if state == VOTE_CANCELLED:
+        return "отменено"
+    if state == VOTE_FAILED:
+        return "ошибка исполнения"
+    if state == VOTE_EXECUTED:
+        return "выполнено"
+    if state == VOTE_EXPIRED:
+        return "срок роли истёк"
+    return ""
+
+
+def vote_deadline(record: object) -> datetime | None:
+    """Canonical vote deadline from durable ``closes_at`` (never quote TTL).
+
+    A terminal/closed vote has no live voting deadline; a missing/zero
+    ``closes_at`` returns ``None`` so the caller does not invent one.
+    """
+    state = str(getattr(record, "state", "") or "")
+    if state not in _VOTE_DEADLINE_STATES:
+        return None
+    try:
+        closes_at = int(getattr(record, "closes_at", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if closes_at <= 0:
+        return None
+    return datetime.fromtimestamp(closes_at, tz=timezone.utc)
+
+
+def _votes_by_order(votes: object) -> dict[str, object]:
+    """Latest vote record per order from a mapping or record sequence."""
+    if not votes:
+        return {}
+    records = votes.values() if isinstance(votes, Mapping) else votes
+    out: dict[str, object] = {}
+    revisions: dict[str, int] = {}
+    for record in records:
+        order_id = str(getattr(record, "order_id", "") or "")
+        if not order_id:
+            continue
+        try:
+            revision = int(getattr(record, "revision", 0) or 0)
+        except (TypeError, ValueError):
+            revision = 0
+        if order_id in out and revision < revisions.get(order_id, 0):
+            continue
+        out[order_id] = record
+        revisions[order_id] = revision
+    return out
 
 
 def _vote_quorum(record: object) -> tuple[int | None, int | None]:
@@ -1691,7 +1761,8 @@ def live_state(orders: Sequence[Order], *,
         vote_chat = getattr(record, "chat_id", None)
         vote_chat_id = int(vote_chat) if vote_chat is not None else None
         process_votes.append(ProcessEntry(
-            product_key=key, status=_vote_status_text(record),
+            product_key=key,
+            status=vote_status_text(record) or "идёт голосование",
             user_id=int(buyer) if buyer is not None else None,
             initiator=_initiator_name(
                 int(buyer) if buyer is not None else None,
@@ -3420,6 +3491,11 @@ def replacement_moments_for(store: object,
     return replaced
 
 
+def _order_requires_vote(order: Order) -> bool:
+    spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
+    return bool(spec and spec.requires_vote)
+
+
 def status_text(order: Order, *, now: datetime | None = None,
                 late_refund_state: str | None = None,
                 chat_id: int | None = None) -> str:
@@ -3440,8 +3516,7 @@ def status_text(order: Order, *, now: datetime | None = None,
         return "Возвращаю звёзды"
     moment = now or datetime.now(timezone.utc)
     quote = order.quote
-    spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
-    requires_vote = bool(spec and spec.requires_vote)
+    requires_vote = _order_requires_vote(order)
     if order.financial_state is FinancialState.REFUND_ATTENTION:
         return "Проверяю состояние платежа"
     if order.financial_state is FinancialState.REFUND_PENDING:
@@ -3891,13 +3966,16 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 late_refund_states: Mapping[str, str] | None = None,
                 replaced_at: Mapping[str, datetime | None] | None = None,
                 chat_id: int | None = None,
-                chat_labels: Mapping[int, str] | None = None
+                chat_labels: Mapping[int, str] | None = None,
+                votes: Mapping[str, object] | Sequence[object] = ()
                 ) -> PanelView:
     """Мои активные услуги: one canonical end time per obligation.
 
     ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
     (источник истины для доставленных сессий). Без него сохраняется прежняя
-    эвристика по сроку заказа для чистых/тестовых вызовов.
+    эвристика по сроку заказа для чистых/тестовых вызовов.  ``votes`` — durable
+    ``shop_votes`` rows: an order in voting state shows the poll's actual
+    ``closes_at``/status instead of the bought role quote TTL.
     """
     lines = ["⏳ <b>Мои активные услуги</b>"]
     if not orders:
@@ -3915,17 +3993,32 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
         return PanelView("\n".join(lines))
     entries: list[tuple[Order, PanelButton | None, str]] = []
     label_counts: dict[str, int] = {}
+    votes_by_order = _votes_by_order(votes)
+    effective_ends: dict[str, datetime | None] = {}
     for index, order in enumerate(ordered[:limit]):
         label = product_label(order.product_key)
         detail = order_detail(order)
         live = (order.order_id in stoppable_order_ids
                 if stoppable_order_ids is not None else False)
         moment_chat = _order_time_chat_id(order, chat_id)
+        vote_record = votes_by_order.get(str(order.order_id))
+        vote_status = (vote_status_text(vote_record)
+                       if vote_record is not None else "")
         status = status_text(
             order, now=moment,
             late_refund_state=late_refunds.get(str(order.order_id)),
             chat_id=moment_chat)
         active = _active_until(order, now=moment)
+        if order.status is not OrderStatus.DELIVERED:
+            if vote_record is not None and vote_status:
+                status = vote_status[0].upper() + vote_status[1:]
+                active = vote_deadline(vote_record)
+            elif (order.status is OrderStatus.EXECUTING
+                  and _order_requires_vote(order)):
+                # The poll row is absent/unreadable or has no known phase:
+                # the role quote TTL is not the voting deadline.
+                active = None
+        effective_ends[str(order.order_id)] = active
         scope_fact = _order_scope_fact(
             order, chat_labels, fallback_chat_id=chat_id, limit=30)
         head = f"• <b>{escape(label)}</b>"
@@ -3990,7 +4083,10 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
         text = button.text
         if text in seen_labels:
             seen_labels[text] += 1
-            active = _active_until(order, now=moment)
+            order_key = str(order.order_id)
+            active = (effective_ends.get(order_key)
+                      if order_key in effective_ends
+                      else _active_until(order, now=moment))
             moment_chat = _order_time_chat_id(order, chat_id)
             suffix = _format_moment(active or order.updated_at,
                                     chat_id=moment_chat)
@@ -4614,5 +4710,7 @@ __all__ = [
     "stoppable_session",
     "superseded_view",
     "unavailable_session_view",
+    "vote_deadline",
+    "vote_status_text",
     "with_notice",
 ]

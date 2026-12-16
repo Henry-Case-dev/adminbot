@@ -1462,22 +1462,26 @@ def _vote_closes_at(order: Order) -> datetime | None:
     """Actual vote end from durable ``shop_votes`` (not the role quote TTL)."""
     try:
         from handlers.shop_votes import get_shop_intake, get_shop_lifecycle
+        from services import shop_panel as _shop_panel
         store = getattr(get_shop_lifecycle(), "store", None)
         if store is None:
             intake = get_shop_intake()
             store = getattr(intake, "store", None) or getattr(
                 intake, "_store", None)
-        list_for_order = getattr(store, "list_for_order", None)
-        if not callable(list_for_order):
-            return None
-        votes = list(list_for_order(str(order.order_id)))
-        if not votes:
-            return None
-        latest = votes[-1]
-        closes_at = int(getattr(latest, "closes_at", 0) or 0)
-        if closes_at <= 0:
-            return None
-        return datetime.fromtimestamp(closes_at, tz=timezone.utc)
+        latest = None
+        batch = getattr(store, "latest_for_orders", None)
+        if callable(batch):
+            latest = (batch([str(order.order_id)]) or {}).get(
+                str(order.order_id))
+        if latest is None:
+            list_for_order = getattr(store, "list_for_order", None)
+            if not callable(list_for_order):
+                return None
+            votes = list(list_for_order(str(order.order_id)))
+            if not votes:
+                return None
+            latest = votes[-1]
+        return _shop_panel.vote_deadline(latest)
     except Exception:      # noqa: BLE001 — vote time absent is not invented
         return None
 

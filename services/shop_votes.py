@@ -2168,6 +2168,31 @@ class ShopVoteStore:
                 (str(order_id),)).fetchall()
         return [_vote_from_row(row) for row in rows]
 
+    def latest_for_orders(
+            self, order_ids: Sequence[str]) -> dict[str, VoteRecord]:
+        """Latest durable vote record per order (any state), one batch read.
+
+        Ordering by revision means the last row seen per ``order_id`` is the
+        same ``list_for_order(...)[-1]`` the single-order path selects.
+        """
+        ids = [str(item) for item in order_ids if str(item)]
+        if not ids:
+            return {}
+        out: dict[str, VoteRecord] = {}
+        with self._read_ctx() as conn:
+            for start in range(0, len(ids), 400):
+                chunk = ids[start:start + 400]
+                placeholders = ",".join("?" * len(chunk))
+                rows = conn.execute(
+                    f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                    f"WHERE order_id IN ({placeholders}) "
+                    "ORDER BY order_id, revision",
+                    tuple(chunk)).fetchall()
+                for row in rows:
+                    vote = _vote_from_row(row)
+                    out[vote.order_id] = vote
+        return out
+
     def latest_terminal_votes(
             self, order_ids: Sequence[str], *,
             states: Sequence[str] | None = None

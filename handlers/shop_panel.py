@@ -1546,6 +1546,38 @@ def _vote_store():
     return store
 
 
+def _votes_for_orders(orders) -> dict[str, object]:
+    """Latest durable vote row per order, regardless of chat scope.
+
+    The active-services surface is personal and spans chats, so reading only
+    the callback chat's open votes would miss another chat's poll.  The rows
+    are keyed by the user's own order ids; an unreadable store returns an
+    empty map and the surface stays honest without inventing a deadline.
+    """
+    ids = [str(order.order_id) for order in orders or ()]
+    if not ids:
+        return {}
+    store = _vote_store()
+    if store is None:
+        return {}
+    try:
+        batch = getattr(store, "latest_for_orders", None)
+        if callable(batch):
+            return dict(batch(ids) or {})
+        list_for_order = getattr(store, "list_for_order", None)
+        if not callable(list_for_order):
+            return {}
+        out: dict[str, object] = {}
+        for order_id in ids:
+            records = list(list_for_order(order_id) or ())
+            if records:
+                out[order_id] = records[-1]
+        return out
+    except Exception:      # noqa: BLE001 — unknown vote state is not invented
+        logger.info("[shop-panel] order vote state read failed", exc_info=True)
+        return {}
+
+
 def _open_votes(chat_id: int) -> tuple:
     store = _vote_store()
     reader = getattr(store, "open_for_scope", None)
@@ -6258,7 +6290,8 @@ async def _handle_active(callback, service, user_id: int,
     view = panel.active_view(
         active, now=_now(), stoppable_order_ids=live_ids,
         late_refund_states=_late_refund_states(service, active),
-        replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels)
+        replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels,
+        votes=_votes_for_orders(active))
     sent = await _send_private(callback, view)
     if sent is not None:
         _remember_active_surface(user_id, int(user_id),
@@ -6307,7 +6340,8 @@ async def _refresh_active_surface(callback, service, user_id: int,
         view = panel.active_view(
             active, now=_now(), stoppable_order_ids=live_ids,
             late_refund_states=_late_refund_states(service, active),
-            replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels)
+            replaced_at=replaced, chat_id=chat_id, chat_labels=chat_labels,
+            votes=_votes_for_orders(active))
         if int(chat_id) == int(user_id):
             await _edit_message(callback.message, view)
             _remember_active_surface(
