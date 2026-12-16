@@ -2026,21 +2026,40 @@ class ShopCatalog:
         value = raw.strip().lower()
         return value or None
 
-    def _global_legacy_payment_override(self, spec: ProductSpec) -> str:
-        """Legacy payment mode read from global pricing keys only."""
+    def _global_effective_legacy_mode(self, spec: ProductSpec) -> str:
+        """Effective global saved pricing regime without a payment-mode layer.
+
+        After the applied migration an absent ``pricing_mode`` is the explicit
+        default-free regime; stale legacy price/tiers keys are not a runtime
+        paid source.  Before migration the historical keys still determine
+        paid vs free for the editor/legacy precedence.
+        """
         mode_key = f"shop.products.{spec.key.value}.pricing_mode"
         raw_mode = self._global(mode_key, _MISSING)
         token = self._parse_payment_token(raw_mode)
         if token == "free":
             return PAYMENT_MODE_FREE
-        if token in ("fixed", "tiers", "free_upto", "disabled"):
+        if token == "fixed":
+            # Explicit fixed 0/NULL means free, matching the project 0 rule.
+            raw = self._global(spec.price_setting_key, _MISSING)
+            state, value = _read_price(raw)
+            if state is PriceState.CONFIGURED and int(value or 0) == 0:
+                return PAYMENT_MODE_FREE
             return PAYMENT_MODE_PAID
+        if token in ("tiers", "free_upto", "disabled"):
+            return PAYMENT_MODE_PAID
+        if token is not None:
+            # Invalid legacy mode is a configuration error, never free.
+            return PAYMENT_MODE_PAID
+        if self._migration_applied():
+            # _product_mode resolves DEFAULT_FREE; legacy keys are ignored.
+            return PAYMENT_MODE_FREE
         tier_state, tiers = _read_tiers(
             self._global(spec.tiers_setting_key, _MISSING),
             product_key=spec.key.value)
-        if tier_state is PriceState.CONFIGURED and tiers:
-            return PAYMENT_MODE_PAID
         if tier_state is PriceState.INVALID:
+            return PAYMENT_MODE_PAID
+        if tier_state is PriceState.CONFIGURED and tiers:
             return PAYMENT_MODE_PAID
         price_keys = [spec.price_setting_key]
         if spec.key is ProductKey.IMAGE_GENERATION:
@@ -2055,14 +2074,21 @@ class ShopCatalog:
             if state is PriceState.CONFIGURED:
                 return (PAYMENT_MODE_FREE if int(value or 0) == 0
                         else PAYMENT_MODE_PAID)
-        return PAYMENT_MODE_PAID
+        # Pre-migration absent legacy keys resolved to the legacy free default.
+        return PAYMENT_MODE_FREE
+
+    def _global_legacy_payment_override(self, spec: ProductSpec) -> str:
+        """Legacy editor/payment regime read from global pricing keys."""
+        return self._global_effective_legacy_mode(spec)
 
     def _legacy_payment_override(self, spec: ProductSpec) -> str:
         """Editor mode for a scope that only has the historical pricing keys.
 
         ``pricing_mode=free`` (old UI) or an explicit legacy 0 price means the
         service is free; a concrete paid shape means paid.  A chat without any
-        local pricing keys inherits the global service mode.
+        local pricing keys inherits the global service mode.  After the applied
+        migration legacy price/tiers keys without an explicit local mode are
+        not a runtime pricing source.
         """
         if self._scope.chat_id is not None:
             local_mode_key = f"shop.products.{spec.key.value}.pricing_mode"
@@ -2071,8 +2097,22 @@ class ShopCatalog:
                      if local_present else None)
             if token == "free":
                 return PAYMENT_MODE_FREE
-            if token in ("fixed", "tiers", "free_upto", "disabled"):
+            if token == "fixed":
+                price_present, price_raw = self._local(
+                    spec.price_setting_key)
+                if price_present:
+                    p_state, p_val = _read_price(price_raw)
+                    if p_state is PriceState.CONFIGURED \
+                            and int(p_val or 0) == 0:
+                        return PAYMENT_MODE_FREE
                 return PAYMENT_MODE_PAID
+            if token in ("tiers", "free_upto", "disabled"):
+                return PAYMENT_MODE_PAID
+            if token == PAYMENT_MODE_INHERIT:
+                return PAYMENT_MODE_INHERIT
+            if self._migration_applied():
+                # No explicit chat pricing mode: migrated/default or global.
+                return PAYMENT_MODE_INHERIT
             tier_present, tier_raw = self._local(spec.tiers_setting_key)
             if tier_present and tier_raw not in (None, "", []):
                 tier_state, tiers = _read_tiers(
@@ -2088,9 +2128,9 @@ class ShopCatalog:
                             else PAYMENT_MODE_PAID)
                 if p_state is PriceState.INVALID:
                     return PAYMENT_MODE_PAID
-            # Other local price-unit keys (moderation action rules or image
-            # package price) mean this chat owns a paid configuration.
-            extra_keys = ["billing.image_pack_price_xtr"]
+            extra_keys: list[str] = []
+            if spec.key is ProductKey.IMAGE_GENERATION:
+                extra_keys.append("billing.image_pack_price_xtr")
             if spec.key is ProductKey.MODERATION:
                 for action in MODERATION_ACTION_POLICIES:
                     extra_keys.extend([
@@ -2112,13 +2152,17 @@ class ShopCatalog:
 
         Precedence:
           1. global ``shop.payment_mode=free`` (whole shop free);
-          2. explicit chat service mode (free/paid);
+          2. explicit chat service mode (free/paid/inherit);
           3. explicit global service ``payment_mode`` (free/paid);
-          4. legacy chat/global pricing shape (pricing_mode=free/0 = free,
-             paid shape = paid, otherwise inherit global).
-        An explicit chat ``inherit`` follows the global service mode and
-        ignores a conflicting legacy local payment marker; saved tariffs stay
-        untouched and are reused when the effective mode is paid.
+          4. saved legacy/default pricing, handled by the normal resolver
+             when no new mode layer applies.
+
+        An explicit chat ``inherit`` follows the global service mode (or the
+        actual global legacy/default regime) and ignores a conflicting legacy
+        local mode marker; saved tariffs stay untouched and are reused when the
+        effective mode is paid.  A scope with no new layer is not forced into
+        a paid recovery: the resolver's default-free/legacy shape remains
+        authoritative.
         """
         raw_shop = self._global(GLOBAL_PAYMENT_MODE_KEY, _MISSING)
         shop_mode = GLOBAL_PAYMENT_MODE_SERVICES
@@ -2159,9 +2203,6 @@ class ShopCatalog:
                     effective_mode=PAYMENT_MODE_PAID)
             global_val = token
 
-        # Editor override: explicit local/global selection wins; under global
-        # shop free the raw selection is not shown as an effective paid mode;
-        # otherwise legacy keys provide the old editor choice.
         if self._scope.chat_id is not None:
             if local_val is not None:
                 override = local_val
@@ -2175,7 +2216,7 @@ class ShopCatalog:
             elif shop_mode == GLOBAL_PAYMENT_MODE_FREE:
                 override = PAYMENT_MODE_FREE
             else:
-                override = self._legacy_payment_override(spec)
+                override = self._global_effective_legacy_mode(spec)
 
         if shop_mode == GLOBAL_PAYMENT_MODE_FREE:
             return _PaymentState(
@@ -2187,29 +2228,22 @@ class ShopCatalog:
         layer_source: ConfigSource | None = None
         if self._scope.chat_id is not None:
             if local_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
-                layer_mode, layer_source = local_val, ConfigSource.CHAT_PAYMENT_MODE
+                layer_mode = local_val
+                layer_source = ConfigSource.CHAT_PAYMENT_MODE
             elif local_val == PAYMENT_MODE_INHERIT:
                 if global_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
-                    layer_mode, layer_source = global_val, ConfigSource.GLOBAL_PAYMENT_MODE
-                elif self._global_legacy_payment_override(spec) == PAYMENT_MODE_FREE:
-                    layer_mode, layer_source = PAYMENT_MODE_FREE, ConfigSource.GLOBAL_PRODUCT
-            elif global_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
-                layer_mode, layer_source = global_val, ConfigSource.GLOBAL_PAYMENT_MODE
-            else:
-                legacy = self._legacy_payment_override(spec)
-                if legacy == PAYMENT_MODE_FREE:
-                    layer_mode = PAYMENT_MODE_FREE
-                    layer_source = ConfigSource.CHAT_PRODUCT
-                elif legacy == PAYMENT_MODE_INHERIT \
-                        and self._global_legacy_payment_override(spec) \
-                        == PAYMENT_MODE_FREE:
-                    layer_mode = PAYMENT_MODE_FREE
+                    layer_mode = global_val
+                    layer_source = ConfigSource.GLOBAL_PAYMENT_MODE
+                else:
+                    layer_mode = self._global_effective_legacy_mode(spec)
                     layer_source = ConfigSource.GLOBAL_PRODUCT
+            elif global_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
+                layer_mode = global_val
+                layer_source = ConfigSource.GLOBAL_PAYMENT_MODE
         else:
             if global_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
-                layer_mode, layer_source = global_val, ConfigSource.GLOBAL_PAYMENT_MODE
-            elif self._global_legacy_payment_override(spec) == PAYMENT_MODE_FREE:
-                layer_mode, layer_source = PAYMENT_MODE_FREE, ConfigSource.GLOBAL_PRODUCT
+                layer_mode = global_val
+                layer_source = ConfigSource.GLOBAL_PAYMENT_MODE
 
         if layer_mode == PAYMENT_MODE_FREE:
             return _PaymentState(
@@ -2877,7 +2911,7 @@ class ShopCatalog:
             price, tiers, state, issue = None, (), PriceState.INVALID, ps.issue
             mode = PricingMode.FIXED
             payment_mode = PAYMENT_MODE_PAID
-        elif ps.effective_mode == PAYMENT_MODE_FREE:
+        elif ps.layer_mode == PAYMENT_MODE_FREE:
             payment_mode = PAYMENT_MODE_FREE
             if mode is PricingMode.DISABLED:
                 # An explicitly disabled action stays disabled even when the
@@ -2902,7 +2936,7 @@ class ShopCatalog:
                 payment_source = (ps.layer_source.value if ps.layer_source
                                   else payment_source)
                 free_upto = None
-        elif ps.effective_mode == PAYMENT_MODE_PAID:
+        elif ps.layer_mode == PAYMENT_MODE_PAID:
             payment_mode = PAYMENT_MODE_PAID
             raw_legacy_mode = self._parse_payment_token(self._raw(
                 f"shop.products.{spec.key.value}.pricing_mode", _MISSING))
@@ -2914,18 +2948,25 @@ class ShopCatalog:
                     and source not in (ConfigSource.CHAT_ACTION,
                                        ConfigSource.GLOBAL_ACTION)
                     and legacy_payment_marker):
-                # Explicit paid mode over an old payment marker (including
-                # legacy pricing_mode=free or default free without a paid
-                # shape): restore the saved paid shape instead of staying
-                # free.  An established zero tariff (pricing_mode=fixed/
-                # tiers with price 0) stays free because 0 means free; an
-                # action-level free rule stays free too.
+                # Explicit paid/inherited-paid layer over an old payment
+                # marker (including legacy pricing_mode=free or default free
+                # without a paid shape): restore the saved paid shape instead
+                # of staying free.  An established zero tariff
+                # (pricing_mode=fixed/tiers with price 0) stays free because
+                # 0 means free; an action-level free rule stays free too.
                 saved = self._saved_paid_shape(spec)
                 if saved is not None:
                     price, tiers, state, issue, mode, source = saved
                     payment_source = (ps.layer_source.value
                                       if ps.layer_source is not None
                                       else source.value)
+        else:
+            # No new payment-mode layer: preserve the resolver's normal
+            # default-free/legacy/fixed/tier result and describe its actual
+            # payment regime without forcing a paid recovery.
+            payment_mode = (PAYMENT_MODE_FREE
+                            if mode is PricingMode.FREE
+                            else PAYMENT_MODE_PAID)
         if mode is PricingMode.DISABLED:
             enabled = False
         revision = _revision(

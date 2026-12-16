@@ -965,3 +965,56 @@ def test_web_api_chat_inherit_save_and_reload_paid_global(monkeypatch):
         assert row["price_state"] == "configured"
         assert row["has_tiers"] is True
         assert [t["price_xtr"] for t in row["tiers"]] == [100]
+
+
+def test_migration_applied_default_free_without_layer_is_not_paid_recovered():
+    # No explicit pricing_mode/payment_mode after the applied migration must
+    # stay the documented default-free regime; stale legacy price/tiers are
+    # not a runtime paid source.
+    values = {
+        "shop.products.personality.price_xtr": 500,
+        "shop.products.moderation.price_xtr": 500,
+        "shop.products.task.price_xtr": 500,
+    }
+    catalog = make_catalog(values, migration_state="applied")
+    personality = catalog.effective(ProductKey.PERSONALITY)
+    assert personality.price_state is PriceState.CONFIGURED
+    assert personality.price_xtr == 0
+    assert personality.pricing_mode is PricingMode.FREE
+    assert personality.pricing_source.value == "default_free"
+    assert personality.payment_mode == "free"
+    moderation = catalog.effective(ProductKey.MODERATION)
+    assert moderation.price_state is PriceState.CONFIGURED
+    assert moderation.price_xtr == 0
+    assert moderation.payment_mode == "free"
+    empty = make_catalog({}, migration_state="applied")
+    assert empty.effective(ProductKey.MODERATION).price_xtr == 0
+    assert empty.effective(ProductKey.TASK).price_xtr == 0
+    assert empty.effective(ProductKey.TASK).payment_mode == "free"
+    # Empty free config still allows free work; a paid layer without any saved
+    # paid shape is honestly unconfigured rather than silently free.
+    paid = make_catalog(
+        {"shop.products.task.payment_mode": "paid"},
+        migration_state="applied")
+    paid_eff = paid.effective(ProductKey.TASK)
+    assert paid_eff.payment_mode == "paid"
+    assert paid_eff.price_state is PriceState.INVALID
+    assert paid_eff.price_xtr is None
+
+
+def test_image_pack_price_key_does_not_make_other_products_paid():
+    values = {
+        "shop.products.personality.pricing_mode": "free",
+        "shop.products.personality.price_xtr": 0,
+    }
+    catalog = make_catalog(
+        values, chat_id=CHAT,
+        overrides={"billing.image_pack_price_xtr": 50})
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert effective.payment_mode == "free"
+    assert effective.price_xtr == 0
+    assert effective.price_state is PriceState.CONFIGURED
+    assert effective.payment_override == "inherit"
+    # The image product itself still sees its own local legacy shape.
+    image = catalog.effective(ProductKey.IMAGE_GENERATION)
+    assert image.payment_mode == "paid"
