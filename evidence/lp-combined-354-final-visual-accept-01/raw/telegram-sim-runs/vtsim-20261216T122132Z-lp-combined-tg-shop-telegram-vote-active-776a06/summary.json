@@ -1,0 +1,10 @@
+{
+  "checks": 18,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T12:21:32.362+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T122132Z-lp-combined-tg-shop-telegram-vote-active-776a06",
+  "scenario": "lp-combined-tg-shop-telegram-vote-active",
+  "verdict": "PASS"
+}

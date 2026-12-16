@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-16T12:22:12.395648+00:00",
+  "code_candidate": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+  "code_candidate_tree": "ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d",
+  "base": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+  "evidence_head": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+  "results": {
+    "main": {
+      "run_id": "vtsim-20261216T122205Z-lp-combined-p0d-law14-outage-authorial-fallback-d9a312",
+      "verdict": "PASS",
+      "checks": 41,
+      "failed": []
+    },
+    "equal_choice": {
+      "run_id": "vtsim-20261216T122211Z-lp-combined-p0d-law14-equal-random-choice-f2c1d3",
+      "verdict": "PASS",
+      "checks": 16,
+      "failed": []
+    },
+    "technical": {
+      "run_id": "vtsim-20261216T122212Z-lp-combined-p0d-law14-delivery-dedup-5bc0ea",
+      "verdict": "PASS",
+      "checks": 10,
+      "failed": []
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "task": "LP-COMBINED-354-FINAL-VISUAL-ACCEPT-01",
+  "product_candidate": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+  "product_candidate_tree": "ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d",
+  "app_version": "2.58.354",
+  "schema": "global PRAGMA user_version 65 / additive shop schema 56",
+  "prompt_fingerprint": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-354-final-visual-20261216",
+  "base_evidence_head": "e4713aff23b5ea382460b84fa07763a20e7efeb6",
+  "base_evidence_head_tree": "2d35f7c7537c8b588ae7e839312b06994c0d9cc2",
+  "current_head": "e4713aff23b5ea382460b84fa07763a20e7efeb6",
+  "current_head_tree": "2d35f7c7537c8b588ae7e839312b06994c0d9cc2",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-354-FINAL-VISUAL-ACCEPT-01",
+  "product_diff_candidate_vs_head": "empty (only evidence/ added)",
+  "product_diff_paths": [],
+  "git_status": [
+    "?? evidence/lp-combined-354-final-visual-accept-01/"
+  ],
+  "surface": "local isolated real-candidate Web/MiniApp/admin app stand + populated Telegram simulator/read-only virtual_sim_viewer; external PostgreSQL/Telegram/Stars/LLM boundaries simulated; NOT official Telegram / NOT production; live Telegram unavailable and not claimed",
+  "scope": "both registered visual scopes: #1 Web/MiniApp/admin combined and #2 Telegram populated simulator/viewer combined; final candidate includes systemic moderation/membership merge and M-01 deferred public-result reconciliation fix",
+  "note": "evidence-only package; product/test/version/workflow/production/AGENTS untouched; no final approval; workflow task not marked"
+}

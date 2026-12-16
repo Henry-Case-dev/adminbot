@@ -1,0 +1,2 @@
+checks_total=922 passed=921 failed=1 png=63 page_errors=0 console_errors=0 findings=0
+FAIL dream.320x640.history.no_offscreen_controls: [{'selector': 'button', 'text': 'История', 'left': 274, 'right': 362}]

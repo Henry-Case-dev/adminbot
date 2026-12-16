@@ -1,0 +1,66 @@
+[
+  {
+    "raw": {
+      "event_name": "direct_fallback_delivery",
+      "outcome": "success",
+      "level": "INFO",
+      "component": "direct_chat",
+      "stage": "fallback",
+      "chat_id": -1005778012842,
+      "trace_id": "8a9e590e11fe49c4b1cefe21f6cf96dd",
+      "usage_json": {
+        "fallback_kind": "llm_error",
+        "tg_message_id": 1003,
+        "phrase_digest": "9b573647bb35a14f",
+        "phrase_chars": 33
+      }
+    },
+    "built": {
+      "schema_version": "2",
+      "ts": 1797423731,
+      "event_name": "direct_fallback_delivery",
+      "outcome": "success",
+      "level": "INFO",
+      "component": "direct_chat",
+      "stage": "fallback",
+      "chat_id": "-1005778012842",
+      "trace_id": "8a9e590e11fe49c4b1cefe21f6cf96dd",
+      "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1003, \"phrase_digest\": \"9b573647bb35a14f\", \"phrase_chars\": 33}"
+    },
+    "phrase_digest_expected": "9b573647bb35a14f",
+    "phrase_chars_expected": 33,
+    "raw_text_absent": true
+  },
+  {
+    "raw": {
+      "event_name": "direct_fallback_delivery",
+      "outcome": "success",
+      "level": "INFO",
+      "component": "direct_chat",
+      "stage": "fallback",
+      "chat_id": -1005778012842,
+      "trace_id": "a25533647ad64268b73a0df8119b948a",
+      "usage_json": {
+        "fallback_kind": "llm_error",
+        "tg_message_id": 1004,
+        "phrase_digest": "f557ccdb035e25b1",
+        "phrase_chars": 38
+      }
+    },
+    "built": {
+      "schema_version": "2",
+      "ts": 1797423731,
+      "event_name": "direct_fallback_delivery",
+      "outcome": "success",
+      "level": "INFO",
+      "component": "direct_chat",
+      "stage": "fallback",
+      "chat_id": "-1005778012842",
+      "trace_id": "a25533647ad64268b73a0df8119b948a",
+      "usage_json": "{\"fallback_kind\": \"llm_error\", \"tg_message_id\": 1004, \"phrase_digest\": \"f557ccdb035e25b1\", \"phrase_chars\": 38}"
+    },
+    "phrase_digest_expected": "f557ccdb035e25b1",
+    "phrase_chars_expected": 38,
+    "raw_text_absent": true
+  }
+]

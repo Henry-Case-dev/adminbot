@@ -1,0 +1,10 @@
+{
+  "checks": 13,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T12:21:48.260+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T122148Z-lp-combined-tg-shop-moderation-restore-applied-9c8551",
+  "scenario": "lp-combined-tg-shop-moderation-restore-applied",
+  "verdict": "PASS"
+}

@@ -1,0 +1,10 @@
+{
+  "checks": 7,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T12:21:00.670+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T122100Z-lp-combined-tg-group-forum-isolation-8f54a4",
+  "scenario": "lp-combined-tg-group-forum-isolation",
+  "verdict": "PASS"
+}

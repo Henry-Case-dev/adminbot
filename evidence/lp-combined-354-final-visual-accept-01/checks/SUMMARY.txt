@@ -1,0 +1,32 @@
+LP-COMBINED-354-FINAL-VISUAL-ACCEPT-01 — final combined rendered visual acceptance (both registered scopes)
+product candidate=c14067c2da9160f0bd863d94dc60af9224dfd406 tree=ef4c8a4b7ec6fc8f0b12bf403d99151430e2762d version=2.58.354
+base/evidence HEAD=e4713aff23b5ea382460b84fa07763a20e7efeb6 tree=2d35f7c7537c8b588ae7e839312b06994c0d9cc2
+schema=v65/shop56 prompt_fingerprint=1ade908a92cc; product diff vs c14067c2 excluding evidence = EMPTY
+local isolated real-candidate Web/MiniApp/admin stand + populated Telegram simulator/read-only viewer; NOT official Telegram / NOT production; live Telegram unavailable and not claimed
+
+WEB / MINIAPP / ADMIN (scope #1):
+  Playwright Chromium (1440x900/1280x900/390x844/320x640): checks=922 passed=921 failed=1 png=63 page_errors=0 console_errors=0
+  Independent MCP Browser Use own Chromium (same 4 widths): checks=241 passed=241 failed=0 png=30
+  F-01 server idempotency/409 probe: checks=6 passed=6 failed=0
+  All 27 supported per-chat prompt keys real HTTP: checks=270 passed=270 failed=0
+  WEB SUBTOTAL checks=1439 passed=1438 failed=1 png=93
+
+TELEGRAM POPULATED SIMULATOR / VIEWER (scope #2):
+  combined populated-group scenarios (8 runs): checks=230 passed=230 failed=0 png=32
+  shop/active/T01/moderation hotfix lifecycle (13 runs): checks=392 passed=392 failed=0 png=26
+  checkup/prompt-inheritance Telegram message (1 run): checks=36 passed=36 failed=0
+  Law 14 authorial CHAT_ERROR_PHRASES fallback/equal-choice/dedup (3 runs): checks=67 passed=67 failed=0
+  Playwright Chromium viewer (25 runs, 1280x900 + 360x1024): checks=796 passed=796 failed=0 png=50 page_errors=0 console_errors=0
+  Independent MCP Browser Use viewer (25 runs, 1440x900 + 390x844): checks=846 passed=846 failed=0 png=40 page_errors=0 console_errors=0
+  TELEGRAM SUBTOTAL checks=2367 passed=2367 failed=0 png=148
+
+GRAND TOTAL checks=3806 passed=3805 failed=1 png=241 rendered_html=25 raw_runs=25
+
+M-01 RESULT: FIXED on c14067c2. Deferred restoration of a failed/cancelled approved order with an already-sent stale public result now edits that message in place to truthful absent-target text (1 edit), later join applies ban once and edits the same message to "Действие выполнено" (2 edits total), presented_effect_state deferred->applied; duplicate join/recover_stale adds no edits/messages/clarifications/events (public_result_edited=2, deferred_applied=1). stale_pending_result_not_left_waiting PASS; stale_pending_result_edited_in_place_to_deferred PASS; join_edits_same_result_once_to_applied PASS; duplicate_join_recovery_no_duplicate_edit_or_message PASS. Previous failing checks now PASS.
+
+FINDINGS (NOT fixed):
+  O-01 [Low, known Web residual, documented/allowed] at 320x640 sleep-history active tab "История" partially offscreen inside horizontal .workspace-tabs--scroll (button left 274 right 362 vs vw 320). Playwright dream.320x640.history.no_offscreen_controls FAIL; Browser Use bu.o01.320x640.residual_unchanged confirms same geometry (docOverflow=0, parentScrollable=true). Only failed check in package.
+  No new defects from systemic moderation/membership merge found in rechecked core rendered flows.
+
+VERIFIED: T-01 closes_at active/refresh/edge PASS; F-01 reload save + 409 operation_id_conflict no-write + rendered 409 UI PASS; PERMsoc/task-scope/dream diagnostics/status PASS; prompt inheritance/checkup PASS; Law 14 authorial CHAT_ERROR_PHRASES fallback ("внутренняя ошибка базы, иди нахуй", "мои мозги расплавились от твоего бреда"), neutral pool calls=0, equal repeat allowed, dedup PASS (roughness not a failure); moderation deferred active/cancel, restored_applied, restored_deferred M-01 fix PASS; truthful single clarification/no duplicate messages; 25-run rendered viewer PASS (0 page/console errors, no overflow/clipping).
+No final approval; workflow task not marked; product/test/version/workflow/production/AGENTS untouched.

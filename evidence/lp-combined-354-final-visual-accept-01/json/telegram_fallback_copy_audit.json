@@ -1,0 +1,24 @@
+[
+  {
+    "text": "внутренняя ошибка базы, иди нахуй",
+    "chars": 33,
+    "in_neutral_pool": false,
+    "in_authorial_error_pool": true,
+    "in_aggressive_pool": true,
+    "has_url": false,
+    "looks_like_internal_id": false,
+    "has_technical_jargon": true,
+    "single_paragraph": true
+  },
+  {
+    "text": "мои мозги расплавились от твоего бреда",
+    "chars": 38,
+    "in_neutral_pool": false,
+    "in_authorial_error_pool": true,
+    "in_aggressive_pool": true,
+    "has_url": false,
+    "looks_like_internal_id": false,
+    "has_technical_jargon": false,
+    "single_paragraph": true
+  }
+]
