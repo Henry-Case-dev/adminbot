@@ -590,6 +590,30 @@ def main() -> int:
             finally:
                 ctx.close()
 
+            # Chat editor inheriting globally/global-shop free service shows
+            # the free note and remains saveable without a local override.
+            ctx, page, pe, ce = open_ctx(
+                browser, init=OWNER_INIT, chat_id=CHAT_B,
+                width=1440, height=900)
+            try:
+                page.goto(BASE + "/web/#/shop", wait_until="load",
+                          timeout=60000)
+                wait_app(page)
+                wait_shop(page)
+                open_admin(page)
+                ed = open_moderation_editor(page)
+                check("global_free_inherited_editor.free_note",
+                      ed.locator(
+                          "[data-shop-admin-service-free-note]").count() == 1)
+                save_btn = page.locator("[data-shop-admin-save]")
+                check("global_free_inherited_editor.save_ready",
+                      save_btn.count() == 1 and save_btn.is_enabled())
+                page.locator(
+                    "[data-shop-admin-editor] .shop-modal__close").click()
+                record_errors("owner-global-free-chat-inherit", pe, ce)
+            finally:
+                ctx.close()
+
             ctx, page, pe, ce = open_ctx(
                 browser, init=BUYER_INIT, chat_id=CHAT_A,
                 width=1440, height=900)
@@ -655,6 +679,37 @@ def main() -> int:
                       checked)
                 check("chat_override.tariffs_kept",
                       tariff_snapshot(page) == snap_paid)
+                # Explicit inherit must override a legacy chat free marker and
+                # return the chat to the paid global service mode.
+                ed.locator(
+                    '[data-shop-admin-payment-mode-option="inherit"]').click()
+                save_editor(page)
+                page.reload(wait_until="load")
+                wait_app(page)
+                wait_shop(page)
+                open_admin(page)
+                ed = open_moderation_editor(page)
+                checked = ed.locator(
+                    '[data-shop-admin-payment-mode-option="inherit"]'
+                ).get_attribute("aria-checked")
+                check("chat_override.inherit_reload", checked == "true",
+                      checked)
+                check("chat_override.inherit_tariffs_kept",
+                      tariff_snapshot(page) == snap_paid)
+                # Restore chat free for the buyer-scope checks below.
+                ed.locator(
+                    '[data-shop-admin-payment-mode-option="free"]').click()
+                save_editor(page)
+                page.reload(wait_until="load")
+                wait_app(page)
+                wait_shop(page)
+                open_admin(page)
+                ed = open_moderation_editor(page)
+                checked = ed.locator(
+                    '[data-shop-admin-payment-mode-option="free"]'
+                ).get_attribute("aria-checked")
+                check("chat_override.free_restored", checked == "true",
+                      checked)
                 page.locator(
                     "[data-shop-admin-editor] .shop-modal__close").click()
                 page.wait_for_selector("[data-shop-admin-editor]",

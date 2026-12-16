@@ -68,6 +68,8 @@ from services.direct_l1 import (
 )
 from services.shop_catalog import (
     NATURAL_PRODUCT_VALUES,
+    PAYMENT_MODE_FREE,
+    PricingMode,
     ProductKey,
     duration_is_representable,
     nearest_finite_tier,
@@ -3540,12 +3542,16 @@ def _duration_from_catalog(service, product: ProductKey,
         return 0
     spec = catalog.get_spec(product)
     effective = catalog.effective(product)
-    if effective.tiers:
+    free_mode = (str(getattr(effective, "payment_mode", "") or "").lower()
+                 == PAYMENT_MODE_FREE
+                 or effective.pricing_mode is PricingMode.FREE)
+    if effective.tiers and not free_mode:
         # Only finite, purchasable, exactly matching terms can be committed
         # from a natural request. Indefinite is never coerced to a number, and
         # two tiers sharing the same duration must not silently resolve to the
         # first one — the real term chooser (which carries the stable tier id)
-        # is used instead.
+        # is used instead.  In free mode saved tariffs are not conditions of
+        # the term: any supported duration is accepted without a matching tier.
         if raw_seconds is None:
             return None
         matches = [

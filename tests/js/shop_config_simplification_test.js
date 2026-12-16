@@ -229,4 +229,32 @@ assert.ok(html.includes('Сохранённые тарифы услуг не и�
   assert.ok(methods.shopFreeDurationError.call(c, freeProduct));
 }
 
+// Chat inherit under a globally free service without a tariff grid:
+// effective free must be recognized for validation/notes/save.
+{
+  const c = ctx();
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'moderation', title: 'Модерация', enabled: true, scope: 'chat',
+    pricing_mode: 'free', pricing_source: 'global_product',
+    payment_mode: 'free', payment_override: 'inherit',
+    global_payment_mode: 'services', payment_source: 'global_payment_mode',
+    saved_pricing_mode: 'free', has_tiers: false, tiers_raw_present: false,
+    tiers_supported: true, supports_indefinite: true,
+    price_state: 'configured', price_xtr: 0, tiers: [], actions: [],
+  });
+  const d = c.shopAdminDraft;
+  assert.strictEqual(d.paymentMode, 'inherit');
+  assert.strictEqual(d.effectivePaymentMode, 'free');
+  assert.strictEqual(methods.shopAdminIsFreeDraft.call(c, d), true);
+  assert.strictEqual(methods.shopAdminValidateDraft.call(c, d), '');
+  assert.strictEqual(methods.shopAdminSaveReady.call(c), true);
+  const body = methods.shopAdminBuildSaveBody.call(c, d);
+  assert.strictEqual(body.payment_mode, undefined,
+    'unchanged inherited setting is not frozen into a chat override');
+  // Template uses the effective free helper for both free notes.
+  const noteCount = (html.match(/shopAdminIsFreeDraft\(shopAdminDraft\)/g) || []).length;
+  assert.ok(noteCount >= 2,
+    'free service note and saved-tariffs caption use effective free state');
+}
+
 console.log('SHOP-CONFIG-SIMPLIFICATION-JS-OK');

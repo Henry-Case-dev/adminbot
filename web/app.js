@@ -35886,6 +35886,8 @@
         if (!d) return false;
         if (String(d.paymentMode || '') === 'free') return true;
         if (String(d.globalPaymentMode || '') === 'free') return true;
+        if (String(d.paymentMode || '') === 'inherit'
+            && String(d.effectivePaymentMode || '') === 'free') return true;
         return false;
       },
       shopAdminSetGlobalPaymentMode: async function (mode) {
@@ -38722,6 +38724,7 @@
           pricingMode: pricingMode,
           // Explicit payment-mode layer; saved tariffs stay untouched.
           paymentMode: paymentMode,
+          effectivePaymentMode: String(product.payment_mode || '').toLowerCase(),
           globalPaymentMode: String(product.global_payment_mode || 'services'),
           modeChoice: product.key !== 'moderation' && tiersSupported,
           minDuration: Number(product.min_duration_seconds || 0) || 0,
@@ -39424,8 +39427,9 @@
           issues.general = 'Редактор не открыт.';
           return issues;
         }
-        var serviceFree = !!(d.paymentMode === 'free'
-          || d.globalPaymentMode === 'free');
+        var serviceFree = !!(this.shopAdminIsFreeDraft
+          ? this.shopAdminIsFreeDraft(d)
+          : (d.paymentMode === 'free' || d.globalPaymentMode === 'free'));
         if (d.pricingMode === 'tiers') {
           if (!d.tiersSupported && !serviceFree) {
             issues.general = 'Для этого товара тарифы по сроку не поддерживаются.';
@@ -39583,8 +39587,9 @@
       shopAdminSaveReady: function () {
         var d = this.shopAdminDraft;
         if (!d || d.saving || d.resetting) return false;
-        var serviceFree = !!(d.paymentMode === 'free'
-          || d.globalPaymentMode === 'free');
+        var serviceFree = !!(this.shopAdminIsFreeDraft
+          ? this.shopAdminIsFreeDraft(d)
+          : (d.paymentMode === 'free' || d.globalPaymentMode === 'free'));
         // Unknown/read-error price must never silently become 0. The inline
         // field error explains why Save is blocked; typing a price re-enables.
         if (!serviceFree && d.pricingMode === 'fixed'

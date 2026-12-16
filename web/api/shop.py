@@ -5649,7 +5649,10 @@ def _payment_mode_write_items(
                                    "бесплатный режим."})
         return [(key, token, CATEGORY_LIMITS)], []
     if token == PAYMENT_MODE_INHERIT:
-        return [], [key]
+        # Store the explicit inherit marker: older chat pricing keys
+        # (pricing_mode=free / legacy 0 price) stay preserved but no longer
+        # override the global service payment mode after an explicit inherit.
+        return [(key, token, CATEGORY_LIMITS)], []
     return [(key, token, CATEGORY_LIMITS)], []
 
 

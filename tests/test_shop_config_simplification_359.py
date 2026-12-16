@@ -382,10 +382,10 @@ def test_validation_zero_null_free_and_rejects_negative_corrupt():
         _payment_mode_write_items(spec, "bogus", chat_id=None)
     with pytest.raises(HTTPException):
         _payment_mode_write_items(spec, "inherit", chat_id=None)
-    assert _payment_mode_write_items(spec, "inherit", chat_id=CHAT)[0] == []
+    assert _payment_mode_write_items(spec, "inherit", chat_id=CHAT)[0] == [
+        ("shop.products.personality.payment_mode", "inherit", "limits")]
     assert _payment_mode_write_items(spec, "inherit",
-                                     chat_id=CHAT)[1] == [
-        "shop.products.personality.payment_mode"]
+                                     chat_id=CHAT)[1] == []
 
 
 def test_free_mode_zero_tiers_accepts_save_and_no_tariff_needed():
@@ -710,3 +710,258 @@ def test_admin_global_payment_mode_endpoint_saves_and_requires_global_admin(
         assert back.status_code == 200
         assert cache.values[GLOBAL_PAYMENT_MODE_KEY] == \
             GLOBAL_PAYMENT_MODE_SERVICES
+
+
+# ── review corrective r1: free duration with saved tiers, legacy modes ────
+
+def test_free_duration_from_catalog_with_saved_tiers_personality_avatar():
+    from handlers.shop_panel import _duration_from_catalog
+    for product in (ProductKey.PERSONALITY, ProductKey.AVATAR):
+        values = {
+            f"shop.products.{product.value}.pricing_mode": "tiers",
+            f"shop.products.{product.value}.tiers": [
+                {"tier_id": "h", "name": "Час",
+                 "duration_seconds": HOUR, "price_xtr": 100},
+                {"tier_id": "d", "name": "День",
+                 "duration_seconds": DAY, "price_xtr": 500},
+            ],
+            f"shop.products.{product.value}.payment_mode": "free",
+        }
+        catalog = make_catalog(values, chat_id=CHAT,
+                               migration_state="applied")
+        effective = catalog.effective(product)
+        assert effective.payment_mode == "free"
+        assert len(effective.tiers) == 2  # saved tariffs still stored/applied
+        assert _duration_from_catalog(
+            None, product, 15 * 60, catalog) == 15 * 60
+        assert _duration_from_catalog(
+            None, product, 2 * HOUR, catalog) == 2 * HOUR
+        assert _duration_from_catalog(
+            None, product, None, catalog) == int(
+                catalog.get_spec(product).default_duration_seconds or 0)
+
+
+def test_legacy_payment_marker_overridden_by_explicit_new_layer():
+    global_values = {
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 100,
+        "shop.products.personality.payment_mode": "paid",
+    }
+    legacy_free = {
+        "shop.products.personality.pricing_mode": "free",
+        "shop.products.personality.price_xtr": 0,
+    }
+    # Explicit inherit ignores legacy local free marker and follows global paid.
+    catalog = make_catalog(
+        global_values, chat_id=CHAT,
+        overrides={**legacy_free,
+                   "shop.products.personality.payment_mode": "inherit"},
+        migration_state="applied")
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert effective.payment_mode == "paid"
+    assert effective.payment_override == "inherit"
+    assert effective.pricing_mode is PricingMode.FIXED
+    assert effective.price_xtr == 100
+    assert effective.price_state is PriceState.CONFIGURED
+    # Explicit paid over legacy free restores the saved paid shape, not free.
+    paid_catalog = make_catalog(
+        global_values, chat_id=CHAT,
+        overrides={**legacy_free,
+                   "shop.products.personality.payment_mode": "paid"},
+        migration_state="applied")
+    paid = paid_catalog.effective(ProductKey.PERSONALITY)
+    assert paid.payment_mode == "paid"
+    assert paid.pricing_mode is PricingMode.FIXED
+    assert paid.price_xtr == 100
+    # Without any saved paid shape the paid layer is honestly unconfigured,
+    # never silently free from the legacy zero.
+    unset = make_catalog(
+        {"shop.products.personality.payment_mode": "paid"},
+        chat_id=CHAT,
+        overrides={**legacy_free,
+                   "shop.products.personality.payment_mode": "paid"},
+        migration_state="applied")
+    unset_eff = unset.effective(ProductKey.PERSONALITY)
+    assert unset_eff.payment_mode == "paid"
+    assert unset_eff.price_state is PriceState.INVALID
+    assert unset_eff.price_xtr is None
+    # Global service free overrides a legacy local paid shape; payload shows
+    # inherited mode instead of misleading "paid".
+    global_free = {
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 100,
+        "shop.products.personality.payment_mode": "free",
+    }
+    free_catalog = make_catalog(
+        global_free, chat_id=CHAT,
+        overrides={"shop.products.personality.pricing_mode": "fixed",
+                   "shop.products.personality.price_xtr": 50},
+        migration_state="applied")
+    free_eff = free_catalog.effective(ProductKey.PERSONALITY)
+    assert free_eff.payment_mode == "free"
+    assert free_eff.payment_override == "inherit"
+    assert free_eff.price_xtr == 0
+    payload = _catalog_payload(free_catalog)
+    row = {p["key"]: p for p in payload["products"]}["personality"]
+    assert row["payment_mode"] == "free"
+    assert row["payment_override"] == "inherit"
+    assert row["storefront_price_label"] == "Бесплатно"
+
+
+def test_chat_inherit_save_stores_marker_and_reload_is_paid_global():
+    spec = shop_api.PRODUCT_SPECS[ProductKey.PERSONALITY]
+    global_values = {
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 100,
+    }
+    overrides = {
+        "shop.products.personality.pricing_mode": "free",
+        "shop.products.personality.price_xtr": 0,
+    }
+    catalog = make_catalog(global_values, chat_id=CHAT,
+                           overrides=overrides, migration_state="applied")
+    assert catalog.effective(ProductKey.PERSONALITY).payment_mode == "free"
+    items, removed = _pricing_write_plan(
+        spec, CatalogUpdateRequest(payment_mode="inherit"),
+        chat_id=CHAT, catalog=catalog)
+    assert items == [("shop.products.personality.payment_mode",
+                      "inherit", "limits")]
+    assert removed == []
+    new_overrides = {**overrides, **{k: v for k, v, _ in items}}
+    reloaded = make_catalog(global_values, chat_id=CHAT,
+                            overrides=new_overrides,
+                            migration_state="applied")
+    eff = reloaded.effective(ProductKey.PERSONALITY)
+    assert eff.payment_mode == "paid"
+    assert eff.payment_override == "inherit"
+    assert eff.price_xtr == 100
+    assert eff.pricing_mode is PricingMode.FIXED
+    assert eff.price_state is PriceState.CONFIGURED
+
+
+def test_legacy_moderation_without_action_rules_restores_paid_grid():
+    values = {
+        "shop.products.moderation.pricing_mode": "free",
+        "shop.products.moderation.tiers": [
+            {"tier_id": "h", "name": "Час",
+             "duration_seconds": HOUR, "price_xtr": 100}],
+        "shop.products.moderation.payment_mode": "paid",
+    }
+    catalog = make_catalog(values, migration_state="applied")
+    eff = catalog.effective(ProductKey.MODERATION, action_key="mute")
+    assert eff.payment_mode == "paid"
+    assert eff.pricing_mode is PricingMode.TIERS
+    assert eff.price_state is PriceState.CONFIGURED
+    assert len(eff.tiers) == 1
+
+
+def test_web_api_chat_inherit_save_and_reload_paid_global(monkeypatch):
+    from services.shop_catalog import MappingSettings
+    from services.shop_config import ShopConfigResolver
+
+    cache = _Cache()
+    cache.pg_available = True
+    cache.pg = None
+    global_values = {
+        "shop.pricing.migration_2026_12_05": {
+            "state": "applied", "version": 1, "blocked_products": []},
+        "shop.products.personality.enabled": True,
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 100,
+        "shop.products.personality.tiers": [
+            {"duration_seconds": HOUR, "price_xtr": 100, "label": "1 час"}],
+        "shop.products.moderation.enabled": True,
+        "shop.products.moderation.pricing_mode": "fixed",
+        "shop.products.moderation.price_xtr": 10,
+        "shop.products.moderation.tiers": None,
+        "shop.products.task.enabled": True,
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 20,
+        "shop.products.personality_vote.enabled": True,
+        "shop.products.personality_vote.pricing_mode": "fixed",
+        "shop.products.personality_vote.price_xtr": 20,
+        "shop.products.avatar.enabled": True,
+        "shop.products.avatar.pricing_mode": "fixed",
+        "shop.products.avatar.price_xtr": 20,
+        "shop.products.image_generation.enabled": True,
+        "shop.products.image_generation.pricing_mode": "fixed",
+        "shop.products.image_generation.price_xtr": 20,
+        "billing.image_pack_price_xtr": 20,
+        "billing.image_paid_pack_size": 5,
+        "limits.image_free_per_user_per_chat_daily": 2,
+        "billing.image_stars_enabled": True,
+        "billing.image_resume_pending_request": True,
+    }
+    overrides_store = {
+        CHAT: {"overrides": {
+            "shop.products.personality.pricing_mode": "free",
+            "shop.products.personality.price_xtr": 0,
+        }, "updated_at": "chat-rev-1"}
+    }
+
+    class _LiveSettings:
+        def get(self, key, default=None):
+            if key in cache.values:
+                return cache.values.get(key)
+            return global_values.get(key, default)
+
+    async def reader(chat_id):
+        row = overrides_store.get(int(chat_id))
+        if row is None:
+            return {"overrides": {}}, None, True
+        return {"overrides": dict(row["overrides"])}, row["updated_at"], True
+
+    class _ParamsCache:
+        async def get_chat_params(self, chat_id):
+            row = overrides_store.get(int(chat_id))
+            return {"overrides": dict(row["overrides"])} if row else {
+                "overrides": {}}
+
+        async def invalidate_chat(self, chat_id):
+            return True
+
+        def peek_chat_params(self, chat_id):
+            row = overrides_store.get(int(chat_id))
+            return {"overrides": dict(row["overrides"])} if row else None
+
+    async def set_chat_params(chat_id, params, **kwargs):
+        overrides = dict((params or {}).get("overrides") or {})
+        overrides_store[int(chat_id)] = {
+            "overrides": overrides, "updated_at": "chat-rev-2"}
+        return {"overrides": overrides, "updated_at": "chat-rev-2"}
+
+    monkeypatch.setattr("services.chat_params.get_chat_params_cache",
+                        lambda: _ParamsCache())
+    monkeypatch.setattr("services.chat_params.set_chat_params",
+                        set_chat_params)
+    resolver = ShopConfigResolver(
+        settings=_LiveSettings(), chat_params_reader=reader)
+    h = _Harness(catalog=resolver.catalog_for(resolver.scope_global()))
+    h.service.resolver = resolver
+    with _admin_client(monkeypatch, h, cache) as client:
+        before = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=CHAT))
+        assert before.status_code == 200, before.text
+        before_row = {p["key"]: p for p in before.json()["products"]}[
+            "personality"]
+        assert before_row["payment_mode"] == "free"
+        assert before_row["price_xtr"] == 0
+        saved = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=CHAT),
+            json={"payment_mode": "inherit"})
+        assert saved.status_code == 200, saved.text
+        assert overrides_store[CHAT]["overrides"][
+            "shop.products.personality.payment_mode"] == "inherit"
+        after = client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID, chat_id=CHAT))
+        row = {p["key"]: p for p in after.json()["products"]}[
+            "personality"]
+        assert row["payment_mode"] == "paid"
+        assert row["payment_override"] == "inherit"
+        assert row["pricing_mode"] == "tiers"
+        assert row["price_state"] == "configured"
+        assert row["has_tiers"] is True
+        assert [t["price_xtr"] for t in row["tiers"]] == [100]

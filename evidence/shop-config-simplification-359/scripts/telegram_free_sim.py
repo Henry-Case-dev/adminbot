@@ -97,6 +97,22 @@ def catalog_values() -> dict:
         ],
         # Saved paid tariffs above remain; the free mode layer is active.
         "shop.products.moderation.payment_mode": "free",
+        # Free personality/avatar keep saved paid tariffs; arbitrary natural
+        # durations must still resolve without an exact matching tier.
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"tier_id": "p1", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 100, "order": 0},
+            {"tier_id": "p2", "name": "День", "duration_seconds": 86400,
+             "price_xtr": 500, "order": 1},
+        ],
+        "shop.products.personality.payment_mode": "free",
+        "shop.products.avatar.pricing_mode": "tiers",
+        "shop.products.avatar.tiers": [
+            {"tier_id": "a1", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 50, "order": 0},
+        ],
+        "shop.products.avatar.payment_mode": "free",
         "shop.moderation.actions.mute.pricing_mode": "tiers",
         "shop.moderation.actions.temp_ban.pricing_mode": "tiers",
         "shop.moderation.actions.media_restrict.pricing_mode": "tiers",
@@ -177,6 +193,23 @@ async def main() -> int:
         card_data = _data(card)
         views["moderation_card_free"] = {
             "text": card_text, "buttons": card_buttons}
+        from handlers.shop_panel import _duration_from_catalog
+        from services.shop_catalog import ProductKey
+        scoped_catalog = await stack.service.catalog_for(DEFAULT_CHAT)
+        for product_key, label in (
+                (ProductKey.PERSONALITY, "personality"),
+                (ProductKey.AVATAR, "avatar")):
+            eff = scoped_catalog.effective(product_key)
+            duration_ok = _duration_from_catalog(
+                None, product_key, 15 * 60, scoped_catalog) == 15 * 60
+            checks.append({
+                "check": f"telegram.natural_free_{label}_duration_with_saved_tiers",
+                "ok": (duration_ok and eff.payment_mode == "free"
+                       and len(eff.tiers) >= 1),
+                "payment_mode": eff.payment_mode,
+                "saved_tier_count": len(eff.tiers),
+                "requested_seconds": 900,
+            })
         checks.append({
             "check": "telegram.card_shows_simple_free_no_saved_tariffs",
             "ok": ("Стоимость: Бесплатно" in card_text
@@ -324,6 +357,12 @@ async def main() -> int:
             "tests/support/virtual_telegram_sim.py + "
             "tests/support/virtual_telegram_log.py"),
         "viewer": "tools/virtual_sim_viewer/render.py",
+        "candidate": __import__("subprocess").check_output(
+            ["git", "-C", str(WORKTREE), "rev-parse", "HEAD"],
+            text=True).strip(),
+        "candidate_dirty": bool(__import__("subprocess").check_output(
+            ["git", "-C", str(WORKTREE), "status", "--porcelain"],
+            text=True).strip()),
         "semantic_boundary": (
             "FrozenIntentLLM deterministic labelled fixture (no live LLM)"),
         "note": (

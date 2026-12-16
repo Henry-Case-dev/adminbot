@@ -18890,7 +18890,7 @@
                           {{ opt.label }}
                         </button>
                       </div>
-                      <div v-if="shopAdminDraft.paymentMode === 'free'"
+                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
                            class="shop-hint" data-shop-admin-service-free-note>
                         Все разрешенные действия бесплатны. Сохраненные тарифы не изменяются.
                       </div>
@@ -18903,7 +18903,7 @@
                     <details class="shop-details-block" open
                              data-shop-admin-saved-tariffs>
                       <summary>Сохраненные тарифы</summary>
-                      <div v-if="shopAdminDraft.paymentMode === 'free'"
+                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
                            class="shop-hint" data-shop-admin-saved-tariffs-caption>
                         Тарифы сохранены и временно не применяются.
                       </div>
