@@ -1,0 +1,22 @@
+# Reproduction (isolated local stands; exact product candidate 38c24c2a)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK
+# Python: /home/node/.venvs/adminbot/bin/python
+# All scripts write only under evidence/lp-combined-t01-visual-recheck-01/** and /tmp/opencode.
+# Re-running creates fresh timestamped raw/telegram-sim-runs directories and PNGs;
+# committed artifacts below correspond to the run_ids recorded in json/rendered_runs.json.
+
+export ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1
+PY=/home/node/.venvs/adminbot/bin/python
+EV=evidence/lp-combined-t01-visual-recheck-01
+
+$PY $EV/scripts/telegram_combined_simulator.py
+$PY $EV/scripts/telegram_shop_lifecycle.py
+$PY $EV/scripts/checkup_telegram_simulator.py
+$PY $EV/scripts/fallback_telegram_simulator.py
+$PY $EV/scripts/render_viewer.py
+$PY $EV/scripts/playwright_viewer_checks.py
+# Independent MCP Browser Use own Chromium (in browser_exec):
+# exec(compile(open('/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK/evidence/lp-combined-t01-visual-recheck-01/scripts/browseruse_viewer_checks.py').read(),
+#              'browseruse_viewer_checks.py', 'exec'), globals())
+
+cd $EV && sha256sum -c SHA256SUMS

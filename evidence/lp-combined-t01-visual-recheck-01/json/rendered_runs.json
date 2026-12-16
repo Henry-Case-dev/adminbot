@@ -1,0 +1,374 @@
+{
+  "surface": "existing tools/virtual_sim_viewer/render.py local read-only HTML; NOT official Telegram client",
+  "generated_at": "2026-12-16T03:34:20.402982+00:00",
+  "runs_total": 21,
+  "runs": [
+    {
+      "run_id": "vtsim-20261216T033354Z-lp-combined-tg-checkup-prompt-states-7bcb76",
+      "scenario": "lp-combined-tg-checkup-prompt-states",
+      "title": "Lp combined tg checkup prompt states",
+      "html": "raw/render/vtsim-20261216T033354Z-lp-combined-tg-checkup-prompt-states-7bcb76.html",
+      "bytes": 66974,
+      "verdict": "PASS",
+      "checks": 40,
+      "failed_checks": [],
+      "visible_probes": [
+        "Проверил состояние: критичных ошибок не видно. Сон для этого чата выключен, а один запуск пропущен по бюджету.",
+        "Короткий отчёт по глобальной редакции: служба на связи, инцидентов в свежем окне нет.",
+        "Ответ после смены глобального промпта: состояние стабильное, замечаний к памяти нет.",
+        "Снова действует чатовая редакция: коротко и по-человечески, критичных проблем не найдено.",
+        "Сон для этого чата выключен",
+        "Короткий отчёт по глобальной редакции",
+        "Ответ после смены глобального промпта",
+        "Снова действует чатовая редакция"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033404Z-lp-combined-tg-delivery-dedup-877380",
+      "scenario": "lp-combined-tg-delivery-dedup",
+      "title": "Lp combined tg delivery dedup",
+      "html": "raw/render/vtsim-20261216T033404Z-lp-combined-tg-delivery-dedup-877380.html",
+      "bytes": 43101,
+      "verdict": "PASS",
+      "checks": 10,
+      "failed_checks": [],
+      "visible_probes": [
+        "Всё в порядке, отвечаю как обычно."
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1",
+      "scenario": "lp-combined-tg-group-cancel",
+      "title": "Lp combined tg group cancel",
+      "html": "raw/render/vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1.html",
+      "bytes": 47498,
+      "verdict": "PASS",
+      "checks": 4,
+      "failed_checks": [],
+      "visible_probes": [
+        "Оформление отменено."
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43",
+      "scenario": "lp-combined-tg-group-expiry",
+      "title": "Lp combined tg group expiry",
+      "html": "raw/render/vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43.html",
+      "bytes": 52373,
+      "verdict": "PASS",
+      "checks": 7,
+      "failed_checks": [],
+      "visible_probes": [
+        "Меняем личность на эту?",
+        "После окна: стань спокойным радиоведущим."
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0",
+      "scenario": "lp-combined-tg-group-forum-isolation",
+      "title": "Lp combined tg group forum isolation",
+      "html": "raw/render/vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0.html",
+      "bytes": 44148,
+      "verdict": "PASS",
+      "checks": 7,
+      "failed_checks": [],
+      "visible_probes": [
+        "Меняем личность на эту?",
+        "описание из темы Б"
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b",
+      "scenario": "lp-combined-tg-group-personality-member-reply",
+      "title": "Lp combined tg group personality member reply",
+      "html": "raw/render/vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b.html",
+      "bytes": 60558,
+      "verdict": "PASS",
+      "checks": 19,
+      "failed_checks": [],
+      "visible_probes": [
+        "Привет, иностранец.",
+        "Ожидаю оплату.",
+        "500 ⭐"
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e",
+      "scenario": "lp-combined-tg-group-personality-owner",
+      "title": "Lp combined tg group personality owner",
+      "html": "raw/render/vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e.html",
+      "bytes": 64434,
+      "verdict": "PASS",
+      "checks": 25,
+      "failed_checks": [],
+      "visible_probes": [
+        "Меняем личность на эту?",
+        "Запущено",
+        "500 ⭐"
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95",
+      "scenario": "lp-combined-tg-group-unrelated-writer",
+      "title": "Lp combined tg group unrelated writer",
+      "html": "raw/render/vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95.html",
+      "bytes": 41339,
+      "verdict": "PASS",
+      "checks": 5,
+      "failed_checks": [],
+      "visible_probes": [
+        "Норм, сам как?",
+        "Напиши обычным сообщением, каким я должен стать."
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944",
+      "scenario": "lp-combined-tg-moderation-media-subset-member",
+      "title": "Lp combined tg moderation media subset member",
+      "html": "raw/render/vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944.html",
+      "bytes": 66737,
+      "verdict": "PASS",
+      "checks": 30,
+      "failed_checks": [],
+      "visible_probes": [
+        "Ожидаю оплату.",
+        "777 ⭐"
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3",
+      "scenario": "lp-combined-tg-moderation-media-subset-owner",
+      "title": "Lp combined tg moderation media subset owner",
+      "html": "raw/render/vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3.html",
+      "bytes": 65976,
+      "verdict": "PASS",
+      "checks": 29,
+      "failed_checks": [],
+      "visible_probes": [
+        "Запускаю голосование.",
+        "777 ⭐"
+      ],
+      "candidate": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+      "config_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805"
+    },
+    {
+      "run_id": "vtsim-20261216T033400Z-lp-combined-tg-neutral-fallback-7ad3a1",
+      "scenario": "lp-combined-tg-neutral-fallback",
+      "title": "Lp combined tg neutral fallback",
+      "html": "raw/render/vtsim-20261216T033400Z-lp-combined-tg-neutral-fallback-7ad3a1.html",
+      "bytes": 66857,
+      "verdict": "PASS",
+      "checks": 34,
+      "failed_checks": [],
+      "visible_probes": [
+        "я сейчас не в ресурсе, подожди немного и попробуй снова",
+        "перегрелся я, отдохну минут пять и снова буду умничать",
+        "Да, снова на связи, всё в порядке."
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033238Z-lp-combined-tg-shop-telegram-active-history-7546b3",
+      "scenario": "lp-combined-tg-shop-telegram-active-history",
+      "title": "Lp combined tg shop telegram active history",
+      "html": "raw/render/vtsim-20261216T033238Z-lp-combined-tg-shop-telegram-active-history-7546b3.html",
+      "bytes": 75450,
+      "verdict": "PASS",
+      "checks": 41,
+      "failed_checks": [],
+      "visible_probes": [
+        "Пират",
+        "Семейный чат",
+        "мут — Лёха",
+        "Заменена новой услугой",
+        "14:00"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033232Z-lp-combined-tg-shop-telegram-checkout-clarify-850c67",
+      "scenario": "lp-combined-tg-shop-telegram-checkout-clarify",
+      "title": "Lp combined tg shop telegram checkout clarify",
+      "html": "raw/render/vtsim-20261216T033232Z-lp-combined-tg-shop-telegram-checkout-clarify-850c67.html",
+      "bytes": 72088,
+      "verdict": "PASS",
+      "checks": 23,
+      "failed_checks": [],
+      "visible_probes": [
+        "На какой срок",
+        "Стоимость:"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033229Z-lp-combined-tg-shop-telegram-disabled-hidden-e3ba35",
+      "scenario": "lp-combined-tg-shop-telegram-disabled-hidden",
+      "title": "Lp combined tg shop telegram disabled hidden",
+      "html": "raw/render/vtsim-20261216T033229Z-lp-combined-tg-shop-telegram-disabled-hidden-e3ba35.html",
+      "bytes": 35222,
+      "verdict": "PASS",
+      "checks": 4,
+      "failed_checks": [],
+      "visible_probes": [
+        "Генерации",
+        "Мои активные услуги"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033236Z-lp-combined-tg-shop-telegram-expired-stale-5fc7cf",
+      "scenario": "lp-combined-tg-shop-telegram-expired-stale",
+      "title": "Lp combined tg shop telegram expired stale",
+      "html": "raw/render/vtsim-20261216T033236Z-lp-combined-tg-shop-telegram-expired-stale-5fc7cf.html",
+      "bytes": 54863,
+      "verdict": "PASS",
+      "checks": 8,
+      "failed_checks": [],
+      "visible_probes": [
+        "Оформление отменено",
+        "не было ответа"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033241Z-lp-combined-tg-shop-telegram-image-pack-5755ff",
+      "scenario": "lp-combined-tg-shop-telegram-image-pack",
+      "title": "Lp combined tg shop telegram image pack",
+      "html": "raw/render/vtsim-20261216T033241Z-lp-combined-tg-shop-telegram-image-pack-5755ff.html",
+      "bytes": 53274,
+      "verdict": "PASS",
+      "checks": 18,
+      "failed_checks": [],
+      "visible_probes": [
+        "Промпт здесь не нужен",
+        "Пакет: 5 генераций",
+        "750 ⭐",
+        "Ожидаю оплату."
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033247Z-lp-combined-tg-shop-telegram-late-result-34e412",
+      "scenario": "lp-combined-tg-shop-telegram-late-result",
+      "title": "Lp combined tg shop telegram late result",
+      "html": "raw/render/vtsim-20261216T033247Z-lp-combined-tg-shop-telegram-late-result-34e412.html",
+      "bytes": 44743,
+      "verdict": "PASS",
+      "checks": 9,
+      "failed_checks": [],
+      "visible_probes": [
+        "Оформление отменено."
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033226Z-lp-combined-tg-shop-telegram-main-nested-a20cb9",
+      "scenario": "lp-combined-tg-shop-telegram-main-nested",
+      "title": "Lp combined tg shop telegram main nested",
+      "html": "raw/render/vtsim-20261216T033226Z-lp-combined-tg-shop-telegram-main-nested-a20cb9.html",
+      "bytes": 109222,
+      "verdict": "PASS",
+      "checks": 71,
+      "failed_checks": [],
+      "visible_probes": [
+        "Выбери услугу",
+        "Промпт здесь не нужен",
+        "Например:"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033251Z-lp-combined-tg-shop-telegram-t01-active-refresh-d56478",
+      "scenario": "lp-combined-tg-shop-telegram-t01-active-refresh",
+      "title": "Lp combined tg shop telegram t01 active refresh",
+      "html": "raw/render/vtsim-20261216T033251Z-lp-combined-tg-shop-telegram-t01-active-refresh-d56478.html",
+      "bytes": 61878,
+      "verdict": "PASS",
+      "checks": 22,
+      "failed_checks": [],
+      "visible_probes": [
+        "до 15.12 13:00",
+        "до 15.12 15:00",
+        "осталось 1 ч",
+        "действует до 22.12 12:00",
+        "действует до 16.12 14:00",
+        "действует бессрочно",
+        "Отменить:",
+        "Остановить:",
+        "Пират",
+        "Отвечать Лёхе на латинском"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033254Z-lp-combined-tg-shop-telegram-t01-edge-votes-d4e989",
+      "scenario": "lp-combined-tg-shop-telegram-t01-edge-votes",
+      "title": "Lp combined tg shop telegram t01 edge votes",
+      "html": "raw/render/vtsim-20261216T033254Z-lp-combined-tg-shop-telegram-t01-edge-votes-d4e989.html",
+      "bytes": 43330,
+      "verdict": "PASS",
+      "checks": 8,
+      "failed_checks": [],
+      "visible_probes": [
+        "Без голоса",
+        "Неизвестный",
+        "Нулевой срок",
+        "Отклонённый",
+        "Отменённый",
+        "Решает владелец",
+        "Голосование отклонено",
+        "Отменено",
+        "Ожидает подтверждения владельца"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    },
+    {
+      "run_id": "vtsim-20261216T033244Z-lp-combined-tg-shop-telegram-vote-active-53d067",
+      "scenario": "lp-combined-tg-shop-telegram-vote-active",
+      "title": "Lp combined tg shop telegram vote active",
+      "html": "raw/render/vtsim-20261216T033244Z-lp-combined-tg-shop-telegram-vote-active-53d067.html",
+      "bytes": 66182,
+      "verdict": "PASS",
+      "checks": 18,
+      "failed_checks": [],
+      "visible_probes": [
+        "В процессе",
+        "идёт голосование",
+        "запрет медиа",
+        "запрет медиа — Лёха",
+        "Отменить: Модерация",
+        "до 15.12 15:00"
+      ],
+      "candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+      "config_candidate": null
+    }
+  ]
+}

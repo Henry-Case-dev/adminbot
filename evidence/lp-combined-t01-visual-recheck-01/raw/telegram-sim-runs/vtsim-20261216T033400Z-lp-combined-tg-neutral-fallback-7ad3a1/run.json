@@ -1,0 +1,23 @@
+{
+  "config": {
+    "chat_size": 7,
+    "mode": "deterministic",
+    "note": "combined candidate 38c24c2a; test-isolation flags from tests/conftest.py for the non-system2/non-asap suites; product handlers/services and virtual Telegram transport are real",
+    "provider_failure": "simulated at external model boundary",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Нейтральный in-character ответ при недоступности модели, адресованный текущему сообщению; ровно один ответ на ход; голосование и клавиатуры не затронуты; после восстановления — обычный ответ Writer",
+  "run_id": "vtsim-20261216T033400Z-lp-combined-tg-neutral-fallback-7ad3a1",
+  "scenario": "lp-combined-tg-neutral-fallback",
+  "seed": 7,
+  "started_at": "2026-12-16T03:34:00.486+00:00",
+  "version": {
+    "code_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+    "commit": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+    "dirty": false,
+    "note": "product code/tests identical to code candidate 1e22471b; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK",
+    "worktree_head": "d773e5872103d26ea50a8e57653237a86ee66b8b"
+  }
+}

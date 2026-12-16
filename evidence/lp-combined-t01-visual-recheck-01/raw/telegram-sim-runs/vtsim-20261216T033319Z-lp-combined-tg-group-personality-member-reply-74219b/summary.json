@@ -1,0 +1,10 @@
+{
+  "checks": 19,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:33:20.030+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b",
+  "scenario": "lp-combined-tg-group-personality-member-reply",
+  "verdict": "PASS"
+}

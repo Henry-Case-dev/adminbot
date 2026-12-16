@@ -1,0 +1,297 @@
+{
+  "task": "LP-COMBINED-T01-VISUAL-RECHECK-01",
+  "product_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "product_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "version": "2.58.352",
+  "schema": "global user_version65 / shop56",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-t01-visual-recheck",
+  "base_evidence_head": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+  "base_evidence_head_tree": "91cda826bd27b080aca36c8ff7bf9c8f6d440a09",
+  "not_official_client": true,
+  "production_touched": false,
+  "workflow_marked": false,
+  "scope": "targeted non-author rendered visual recheck of T-01 active-vote closes_at fix on fixed candidate 38c24c2a + representative registered visual_scope #2 combined regression",
+  "t01_verification": {
+    "status": "VERIFIED_FIXED_ON_CANDIDATE",
+    "surface": "Telegram private sp:active /shop home / purchases / status / refresh / edge votes",
+    "expected_active_copy": "Идёт голосование · до 15.12 15:00 · осталось 1 ч",
+    "observed_active_copy": "Идёт голосование · до 15.12 15:00 · осталось 1 ч",
+    "vote_closes_at_utc": "2026-12-15T10:00:00+00:00",
+    "vote_closes_at_local_yekaterinburg": "15.12 15:00",
+    "vote_poll_seconds": 3600,
+    "order_quote_duration_seconds": 604800,
+    "forbidden_quote_ttl_absent": [
+      "22.12 14:00",
+      "осталось 7 дн"
+    ],
+    "refresh_paths_checked": [
+      "initial sp:active with chat timezone override Europe/Moscow -> 13:00",
+      "timezone inheritance change to global Asia/Yekaterinburg + stop delivered personality -> in-place refresh 15:00/1 ч",
+      "cancel executing task -> in-place refresh keeps closes_at and rows/controls",
+      "stop indefinite directive -> in-place refresh keeps closes_at and rows/controls"
+    ],
+    "edge_states_checked": [
+      "missing vote",
+      "unknown state",
+      "closes_at=0",
+      "rejected",
+      "cancelled",
+      "owner_confirmation open"
+    ],
+    "evidence": [
+      "json/telegram_shop_lifecycle.json captured_views['telegram-vote-active']",
+      "json/telegram_shop_lifecycle.json captured_views['telegram-t01-active-refresh']",
+      "json/telegram_shop_lifecycle.json captured_views['telegram-t01-edge-votes']",
+      "checks/telegram-shop-lifecycle.txt"
+    ]
+  },
+  "suites": {
+    "combined_populated_group_sim": {
+      "checks": 230,
+      "passed": 230,
+      "failed": 0,
+      "runs": 8
+    },
+    "shop_lifecycle_and_t01_recheck_sim": {
+      "checks": 322,
+      "passed": 322,
+      "failed": 0,
+      "runs": [
+        {
+          "key": "telegram-main-nested",
+          "run_id": "vtsim-20261216T033226Z-lp-combined-tg-shop-telegram-main-nested-a20cb9",
+          "verdict": "PASS",
+          "checks": 71,
+          "failed_checks": [],
+          "surfaces": [
+            "home",
+            "personality_choice",
+            "task_card",
+            "moderation_card",
+            "avatar_card",
+            "image_generation_card"
+          ]
+        },
+        {
+          "key": "telegram-disabled-hidden",
+          "run_id": "vtsim-20261216T033229Z-lp-combined-tg-shop-telegram-disabled-hidden-e3ba35",
+          "verdict": "PASS",
+          "checks": 4,
+          "failed_checks": [],
+          "surfaces": [
+            "home"
+          ]
+        },
+        {
+          "key": "telegram-checkout-clarify",
+          "run_id": "vtsim-20261216T033232Z-lp-combined-tg-shop-telegram-checkout-clarify-850c67",
+          "verdict": "PASS",
+          "checks": 23,
+          "failed_checks": [],
+          "surfaces": [
+            "personality_prompt",
+            "personality_content_confirm",
+            "personality_duration_card",
+            "personality_preview",
+            "moderation_prompt",
+            "moderation_clarification",
+            "moderation_preview"
+          ]
+        },
+        {
+          "key": "telegram-expired-stale",
+          "run_id": "vtsim-20261216T033236Z-lp-combined-tg-shop-telegram-expired-stale-5fc7cf",
+          "verdict": "PASS",
+          "checks": 8,
+          "failed_checks": [],
+          "surfaces": [
+            "open_checkout_card",
+            "expired_card",
+            "stale_callback_answers",
+            "fresh_start_after_expiry"
+          ]
+        },
+        {
+          "key": "telegram-active-history",
+          "run_id": "vtsim-20261216T033238Z-lp-combined-tg-shop-telegram-active-history-7546b3",
+          "verdict": "PASS",
+          "checks": 41,
+          "failed_checks": [],
+          "surfaces": [
+            "home_with_active",
+            "active_services",
+            "active_scope_observation",
+            "active_duplicate_labels",
+            "active_duplicate_label_issue",
+            "cancel_answer",
+            "active_after_cancel",
+            "purchases",
+            "purchases_detail_observation",
+            "order_status_answer",
+            "order_status_stopped_answer",
+            "history",
+            "timezone_comparison"
+          ]
+        },
+        {
+          "key": "telegram-image-pack",
+          "run_id": "vtsim-20261216T033241Z-lp-combined-tg-shop-telegram-image-pack-5755ff",
+          "verdict": "PASS",
+          "checks": 18,
+          "failed_checks": [],
+          "surfaces": [
+            "home",
+            "image_card",
+            "image_preview",
+            "image_result"
+          ]
+        },
+        {
+          "key": "telegram-vote-active",
+          "run_id": "vtsim-20261216T033244Z-lp-combined-tg-shop-telegram-vote-active-53d067",
+          "verdict": "PASS",
+          "checks": 18,
+          "failed_checks": [],
+          "surfaces": [
+            "moderation_prompt",
+            "preview",
+            "confirm_answer",
+            "vote_record",
+            "expected_vote_deadline",
+            "home_with_vote",
+            "active_services",
+            "active_vote_deadline_observation",
+            "purchases",
+            "purchases_vote_deadline_observation",
+            "order_status_answer",
+            "status_card_vote_observation"
+          ]
+        },
+        {
+          "key": "telegram-late-result",
+          "run_id": "vtsim-20261216T033247Z-lp-combined-tg-shop-telegram-late-result-34e412",
+          "verdict": "PASS",
+          "checks": 9,
+          "failed_checks": [],
+          "surfaces": [
+            "home",
+            "prompt",
+            "late_result_state",
+            "cancelled_card"
+          ]
+        },
+        {
+          "key": "telegram-t01-active-refresh",
+          "run_id": "vtsim-20261216T033251Z-lp-combined-tg-shop-telegram-t01-active-refresh-d56478",
+          "verdict": "PASS",
+          "checks": 22,
+          "failed_checks": [],
+          "surfaces": [
+            "seeded_orders",
+            "active_initial_moscow",
+            "stop_answer",
+            "active_after_stop_inherit",
+            "cancel_answer",
+            "active_after_cancel",
+            "active_after_stop_indefinite"
+          ]
+        },
+        {
+          "key": "telegram-t01-edge-votes",
+          "run_id": "vtsim-20261216T033254Z-lp-combined-tg-shop-telegram-t01-edge-votes-d4e989",
+          "verdict": "PASS",
+          "checks": 8,
+          "failed_checks": [],
+          "surfaces": [
+            "active_edge_votes",
+            "order_ids",
+            "edge_lines"
+          ]
+        }
+      ]
+    },
+    "checkup_prompt_inheritance_sim": {
+      "checks": 36,
+      "passed": 36,
+      "failed": 0,
+      "runs": 1
+    },
+    "fallback_and_delivery_dedup_sim": {
+      "checks": 44,
+      "passed": 44,
+      "failed": 0,
+      "runs": 2
+    },
+    "playwright_viewer_rendered": {
+      "checks": 650,
+      "passed": 650,
+      "failed": 0,
+      "runs": 21,
+      "viewports": [
+        [
+          "desktop",
+          1280,
+          900
+        ],
+        [
+          "mobile360",
+          360,
+          1024
+        ]
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    },
+    "browseruse_viewer_rendered": {
+      "checks": 692,
+      "passed": 692,
+      "failed": 0,
+      "runs": 21,
+      "viewports": [
+        [
+          "desktop1440",
+          1440,
+          900
+        ],
+        [
+          "mobile390",
+          390,
+          844
+        ]
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    }
+  },
+  "totals": {
+    "checks": 1974,
+    "passed": 1974,
+    "failed": 0,
+    "runs": 21,
+    "rendered_html": 21,
+    "png": 125
+  },
+  "findings": [],
+  "verified_fixed": [
+    {
+      "id": "T-01",
+      "previous_severity": "Medium",
+      "status": "verified fixed on 38c24c2a",
+      "summary": "Telegram sp:active open media_restrict vote shows closes_at 15.12 15:00 · осталось 1 ч instead of quote TTL 22.12 14:00 · 7 дн; refresh and edge vote states honest."
+    }
+  ],
+  "residuals": [
+    {
+      "id": "O-01",
+      "scope": "web workspace-tabs",
+      "status": "outside Telegram scope; not re-tested here"
+    }
+  ],
+  "gaps": [
+    "local isolated simulation only; NOT official Telegram client; real Telegram/Stars and production not tested",
+    "deterministic model provider and source/log boundaries, not live LLM",
+    "checkup rich Markdown delivery simulated as documented plain fallback because local virtual transport has no sendRichMessage markdown capture",
+    "official Telegram touch target sizes are client-owned; local viewer keyboard min height/font measured, not client guarantee"
+  ]
+}

@@ -1,0 +1,11 @@
+HEAD refs:
+d773e5872103d26ea50a8e57653237a86ee66b8b 91cda826bd27b080aca36c8ff7bf9c8f6d440a09 evidence(t01): record active-vote closes_at fix and regression proof
+38c24c2a34261a70b55ff36ecbf2cd6e594fa805 86e4b843c1049aea39a68f60932c246d73b6ad32 fix(shop): show vote closes_at in Telegram active services
+07235661b729fe23d00f59b62b5f6c1907ed57d8 05568152516b72e3f5167f18d00eeef00a2bc84a evidence(acceptance): record independent final review NEEDS_FIXES (Telegram scope/proof access gaps)
+
+---
+product diff 38c24c2a..HEAD (excluding evidence):
+(empty)
+---
+status:
+?? evidence/lp-combined-t01-visual-recheck-01/

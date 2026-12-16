@@ -1,0 +1,15 @@
+task=LP-COMBINED-T01-VISUAL-RECHECK-01
+worktree=/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK
+branch=evidence/lp-combined-t01-visual-recheck
+head=d773e5872103d26ea50a8e57653237a86ee66b8b
+head_tree=91cda826bd27b080aca36c8ff7bf9c8f6d440a09
+base_evidence_head=d773e5872103d26ea50a8e57653237a86ee66b8b
+base_evidence_head_tree=91cda826bd27b080aca36c8ff7bf9c8f6d440a09
+product_candidate=38c24c2a34261a70b55ff36ecbf2cd6e594fa805
+product_candidate_tree=86e4b843c1049aea39a68f60932c246d73b6ad32
+app_version=2.58.352
+schema=global user_version 65 / shop 56
+prompt_factory_fingerprint=1ade908a92cc
+product_diff_candidate_vs_head=EMPTY
+git_status:
+?? evidence/lp-combined-t01-visual-recheck-01/

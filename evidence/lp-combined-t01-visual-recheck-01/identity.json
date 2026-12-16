@@ -1,0 +1,23 @@
+{
+  "task": "LP-COMBINED-T01-VISUAL-RECHECK-01",
+  "product_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "product_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "app_version": "2.58.352",
+  "schema": "global user_version 65 / shop 56",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-t01-visual-recheck",
+  "base_evidence_head": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+  "base_evidence_head_tree": "91cda826bd27b080aca36c8ff7bf9c8f6d440a09",
+  "current_head": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+  "current_head_tree": "91cda826bd27b080aca36c8ff7bf9c8f6d440a09",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK",
+  "product_diff_candidate_vs_head": "empty (only evidence/ added)",
+  "product_diff_paths": [],
+  "git_status": [
+    "?? evidence/lp-combined-t01-visual-recheck-01/"
+  ],
+  "surface": "local isolated real-candidate Telegram populated simulator + existing read-only virtual_sim_viewer; real Dispatcher/handlers/services/SQLite; external Telegram/Stars/model/LLM boundaries simulated; NOT official Telegram / NOT production",
+  "scope": "targeted non-author rendered visual recheck of T-01 active-vote closes_at fix on fixed candidate 38c24c2a + representative registered visual_scope #2 combined regression",
+  "finding_reference": "evidence/lp-combined-telegram-visual-accept-01/FINDINGS.md (T-01); evidence/lp-combined-t01-fix-01/FIX.md",
+  "note": "evidence-only package; product/test/version/workflow/production/AGENTS untouched; no final approval; workflow task not marked"
+}

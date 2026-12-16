@@ -1,0 +1,10 @@
+{
+  "checks": 34,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:34:04.639+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T033400Z-lp-combined-tg-neutral-fallback-7ad3a1",
+  "scenario": "lp-combined-tg-neutral-fallback",
+  "verdict": "PASS"
+}

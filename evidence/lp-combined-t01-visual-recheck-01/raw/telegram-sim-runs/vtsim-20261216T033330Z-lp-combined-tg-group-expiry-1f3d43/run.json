@@ -1,0 +1,21 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+    "release_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "tariff selection deadline expiry during populated group selects tariff with no automatic order; old confirm is rejected; /shop resumes preserved draft to content confirm",
+  "run_id": "vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43",
+  "scenario": "lp-combined-tg-group-expiry",
+  "seed": 350,
+  "started_at": "2026-12-16T03:33:30.899+00:00",
+  "version": {
+    "commit": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK"
+  }
+}

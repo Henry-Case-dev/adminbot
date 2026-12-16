@@ -1,0 +1,3009 @@
+{
+  "surface": "project virtual populated-group Telegram simulator + existing local read-only simulation viewer renderer (NOT official Telegram client)",
+  "not_official_client": true,
+  "rendering": "real aiogram Dispatcher + handlers.shop_panel/handlers.shop_votes/handlers.direct_chat + ShopPaymentService/ShopModerationIntake/SQLite via tests/support/virtual_telegram_sim.py; recorded with virtual_telegram_log; rendered by tools.virtual_sim_viewer.render.render_run; screenshots are of the local rendered HTML",
+  "screenshot_font_note": "Local headless Chromium has no modern emoji font: PNG screenshots use DejaVu Sans and show ⭐ as ★; exact raw server text is preserved in captured_views and raw run events.",
+  "external_boundaries_simulated": [
+    "Telegram Bot API transport, populated group participants and virtual clock (tests/support/virtual_telegram_sim.py)",
+    "model boundary: deterministic L1 planner/intake fixture, not a real LLM",
+    "Stars payment result is not executed (invoice creation only)",
+    "drawing local viewer HTML to PNG (Playwright screenshot of local simulation page, not a Telegram client)"
+  ],
+  "release_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "release_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "product_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "product_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "generated_at": "2026-12-16T03:33:45.374513+00:00",
+  "checks_total": 230,
+  "checks_passed": 230,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "group-personality-owner.home_no_disabled_vote",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.prompt_canonical_question",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.prompt_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.prompt_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.other_participant_draft_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.same_draft_continued",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.l1_called_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.no_order_or_invoice_before_confirm",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.l1_context_canonical",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.content_confirm_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.content_confirm_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.content_confirm_callbacks",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.content_confirm_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.duration_tariff_grid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.duration_no_duplicate_privilege",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.duration_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.preview_real_tariff_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.preview_owner_privilege_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.preview_terms",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.preview_free_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.owner_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.owner_no_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.result_shown",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.result_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.desktop.visible_88074",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-owner.render.mobile360.visible_88074",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.foreign_reply_not_captured",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.foreign_writer_message_plain",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.same_draft_pre_l1_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.pre_l1_no_extra_l1_or_writer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.no_order_or_invoice_yet",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.content_confirm_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.content_confirm_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.content_confirm_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.duration_member_no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.preview_real_price_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.preview_member_payable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.preview_no_owner_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.preview_no_duplicate_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.member_order_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.member_invoice_500",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.result_awaiting_payment",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.result_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.distinct_writer_vs_shop",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.visible_60917",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.desktop.visible_29446",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.visible_60917",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-personality-member-reply.render.mobile360.visible_29446",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.draft_remains",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.writer_replied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.no_content_confirm_or_order",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.distinct_shop_card_vs_writer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.shop_card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.visible_31653",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.desktop.visible_24605",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.visible_31653",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-unrelated-writer.render.mobile360.visible_24605",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.preview_has_cancel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.cancelled_text_shown",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.no_order_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.cancel_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.desktop.visible_96004",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-cancel.render.mobile360.visible_96004",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.awaiting_duration_deadline",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.tariff_expired_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.expiry_no_order_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.stale_confirm_rejected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.resume_button_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.preserved_description_restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.restored_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.visible_17291",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.desktop.visible_27294",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.visible_17291",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-expiry.render.mobile360.visible_27294",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.topic_a_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.topic_b_not_pending",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.topic_b_ignored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.topic_a_pending",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.topic_a_continues",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.forum_confirm_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.forum_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.visible_17291",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.desktop.visible_27828",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.visible_17291",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "group-forum-isolation.render.mobile360.visible_27828",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.disabled_vote_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_30939",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_55464",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_59675",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_42925",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_32987",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_9897",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_82299",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_7284",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_45348",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_has_45117",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.disabled_absent_11901",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.disabled_absent_25893",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.disabled_absent_62539",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_tariff_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_owner_privilege_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.prompt_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.preview_stage",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.subset_scope_wording",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.price_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.owner_privilege_once",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.owner_vote_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.preview_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.owner_order_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.owner_no_invoice",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.vote_started_result",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.result_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.desktop.visible_85009",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-owner.render.mobile360.visible_85009",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.disabled_vote_hidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_30939",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_55464",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_59675",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_42925",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_32987",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_9897",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_82299",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_7284",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_45348",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_has_45117",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.disabled_absent_11901",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.disabled_absent_25893",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.disabled_absent_62539",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_tariff_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_member_no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.card_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.prompt_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.preview_stage",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.subset_scope_wording",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.price_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_no_owner_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_payable_copy",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_pay_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.preview_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.preview_buttons",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_order_paid_pending",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_invoice_777",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.member_awaiting_payment_result",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.result_no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.desktop.visible_88218",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.no_kbd_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.no_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "moderation-media-subset-member.render.mobile360.visible_88218",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "runs": [
+    {
+      "key": "group-personality-owner",
+      "run_id": "vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e",
+        "scenario": "lp-combined-tg-group-personality-owner",
+        "verdict": "PASS",
+        "checks": 25,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:16.344+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "prompt",
+        "content_confirm",
+        "duration",
+        "preview",
+        "result"
+      ],
+      "extra": {
+        "order": {
+          "order_id": "b06d90f6f1527957356e2c52c56a24d6",
+          "product_key": "personality",
+          "buyer_user_id": 5885953495,
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "list_price_xtr": 500,
+          "actual_price_xtr": 0,
+          "authorization_source": "admin_bypass",
+          "failure_reason": null
+        },
+        "l1_calls": 1,
+        "steps": [
+          "l1_planner"
+        ]
+      }
+    },
+    {
+      "key": "group-personality-member-reply",
+      "run_id": "vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b",
+        "scenario": "lp-combined-tg-group-personality-member-reply",
+        "verdict": "PASS",
+        "checks": 19,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:20.030+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "prompt",
+        "writer_reply",
+        "content_confirm",
+        "duration",
+        "preview",
+        "result"
+      ],
+      "extra": {
+        "order": {
+          "order_id": "3da8c4f2928a3fb56fcdf465cc4c8119",
+          "product_key": "personality",
+          "buyer_user_id": 7001,
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "list_price_xtr": 500,
+          "actual_price_xtr": 500,
+          "authorization_source": "stars",
+          "failure_reason": null
+        },
+        "invoices": [
+          {
+            "chat_id": -1005778012842,
+            "payload": "v1|3da8c4f2928a3fb56fcdf465cc4c8119|m5kJr1U-9pxoVdR1|500|YqfdgTsBR13nf5NzHlR3XA",
+            "amount": 500
+          }
+        ],
+        "l1_calls": 1,
+        "steps": [
+          "l1_planner",
+          "l2_writer",
+          "None"
+        ]
+      }
+    },
+    {
+      "key": "group-unrelated-writer",
+      "run_id": "vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95",
+        "scenario": "lp-combined-tg-group-unrelated-writer",
+        "verdict": "PASS",
+        "checks": 5,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:23.764+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "prompt",
+        "writer_reply"
+      ],
+      "extra": {
+        "l1_calls": 1,
+        "steps": [
+          "l1_planner",
+          "l2_writer",
+          "None"
+        ]
+      }
+    },
+    {
+      "key": "group-cancel",
+      "run_id": "vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1",
+        "scenario": "lp-combined-tg-group-cancel",
+        "verdict": "PASS",
+        "checks": 4,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:27.521+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "prompt",
+        "preview",
+        "cancelled"
+      ],
+      "extra": {
+        "l1_calls": 1,
+        "steps": [
+          "l1_planner"
+        ]
+      }
+    },
+    {
+      "key": "group-expiry",
+      "run_id": "vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43",
+        "scenario": "lp-combined-tg-group-expiry",
+        "verdict": "PASS",
+        "checks": 7,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:30.965+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "prompt",
+        "content_confirm",
+        "duration",
+        "resumed_home",
+        "restored_confirm"
+      ],
+      "extra": {
+        "sweep": {
+          "windows": 0,
+          "drafts": 0,
+          "stale": 0,
+          "panels": 0,
+          "done": 0,
+          "tiers": 0,
+          "retired": 0,
+          "deferred": 0,
+          "retried": 0,
+          "expired": 1,
+          "timed_out": 0
+        },
+        "l1_calls": 1
+      }
+    },
+    {
+      "key": "group-forum-isolation",
+      "run_id": "vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0",
+        "scenario": "lp-combined-tg-group-forum-isolation",
+        "verdict": "PASS",
+        "checks": 7,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:34.412+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "prompt",
+        "content_confirm"
+      ],
+      "extra": {
+        "l1_calls": 1
+      }
+    },
+    {
+      "key": "moderation-media-subset-owner",
+      "run_id": "vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3",
+        "scenario": "lp-combined-tg-moderation-media-subset-owner",
+        "verdict": "PASS",
+        "checks": 29,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:37.875+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "moderation_card",
+        "moderation_prompt",
+        "preview",
+        "result"
+      ],
+      "extra": {
+        "order": {
+          "order_id": "8ba9d1a0c23fc1cbbe55c69da5512c35",
+          "product_key": "moderation",
+          "buyer_user_id": 5885953495,
+          "status": "authorized_unpaid",
+          "financial_state": "admin_bypass",
+          "list_price_xtr": 777,
+          "actual_price_xtr": 0,
+          "authorization_source": "admin_bypass",
+          "failure_reason": null
+        },
+        "invoices": [],
+        "intake_calls": 1,
+        "l1_calls": 0
+      }
+    },
+    {
+      "key": "moderation-media-subset-member",
+      "run_id": "vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944",
+      "verdict": "PASS",
+      "summary": {
+        "run_id": "vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944",
+        "scenario": "lp-combined-tg-moderation-media-subset-member",
+        "verdict": "PASS",
+        "checks": 30,
+        "failed_checks": [],
+        "errors": [],
+        "finished_at": "2026-12-16T03:33:42.233+00:00",
+        "notes": ""
+      },
+      "surfaces": [
+        "home",
+        "moderation_card",
+        "moderation_prompt",
+        "preview",
+        "result"
+      ],
+      "extra": {
+        "order": {
+          "order_id": "eb5c73659959025ad7f0ab1479e05f3f",
+          "product_key": "moderation",
+          "buyer_user_id": 7001,
+          "status": "awaiting_payment",
+          "financial_state": "awaiting_payment",
+          "list_price_xtr": 777,
+          "actual_price_xtr": 777,
+          "authorization_source": "stars",
+          "failure_reason": null
+        },
+        "invoices": [
+          {
+            "chat_id": -1005778012842,
+            "payload": "v1|eb5c73659959025ad7f0ab1479e05f3f|myhsnVvqq2V87sVl|777|WIDsKoYP3q5vvLEP2Uj5Ug",
+            "amount": 777
+          }
+        ],
+        "intake_calls": 1,
+        "l1_calls": 0
+      }
+    }
+  ],
+  "captured_views": {
+    "group-personality-owner": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop@adminbot -> home",
+        "message_id": 1001
+      },
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:84d1b514",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:84d1b514",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real panel start -> prompt_view",
+        "message_id": 1002
+      },
+      "content_confirm": {
+        "text": "Меняем личность на эту?\nЛичность для Тестовая\nТы жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "plain": "Меняем личность на эту? Личность для Тестовая Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре. Всё верно? Нажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "buttons": [
+          {
+            "text": "Да",
+            "data": "sp:cc:84d1b514",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ce:84d1b514",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:cx:84d1b514",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Да",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real pre-L1/L1 continuation -> content_confirm_view",
+        "message_id": 1002
+      },
+      "duration": {
+        "text": "🧠 <b>Личность</b>\nВыбери срок:\nВыбери тариф до 16.12 08:33\n\nСуть: Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.\n\nДля вас бесплатно\n",
+        "plain": "🧠 Личность Выбери срок: Выбери тариф до 16.12 08:33 Суть: Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре. Для вас бесплатно",
+        "buttons": [
+          {
+            "text": "1 час — 200 ⭐",
+            "data": "sp:nd:84d1b514:3600:p1",
+            "url": ""
+          },
+          {
+            "text": "1 день — 500 ⭐",
+            "data": "sp:nd:84d1b514:86400:p2",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:bk:84d1b514",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:84d1b514",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "1 час — 200 ⭐",
+          "1 день — 500 ⭐",
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real content confirm Да -> duration_choice_view",
+        "message_id": 1002
+      },
+      "preview": {
+        "text": "🧠 <b>Личность</b>\nХарактер: Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре.\nЛичность для Тестовая\nОбласть действия: эта беседа\nСрок: Сутки · 1 день\nСтоимость: 500 ⭐\nДля вас бесплатно · 0 ⭐\n\nПосле нажатия кнопки ниже личность изменится.",
+        "plain": "🧠 Личность Характер: Ты жизнерадостная молодая учительница музыки: говори легко, шути, мягко подкалывай собеседников и проявляй инициативу в разговоре. Личность для Тестовая Область действия: эта беседа Срок: Сутки · 1 день Стоимость: 500 ⭐ Для вас бесплатно · 0 ⭐ После нажатия кнопки ниже личность изменится.",
+        "buttons": [
+          {
+            "text": "Получить бесплатно",
+            "data": "sp:c:84d1b514:0:61243c67adb5",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:e:84d1b514",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:84d1b514",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Получить бесплатно",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real tariff selection -> preview_view",
+        "message_id": 1002
+      },
+      "result": {
+        "text": "🧠 <b>Личность</b>\nЗапущено",
+        "plain": "🧠 Личность Запущено",
+        "buttons": [
+          {
+            "text": "Обновить",
+            "data": "sp:o:b06d90f6f1527957356e2c52c56a24d6",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ],
+        "source": "real confirm -> purchase/order card",
+        "message_id": 1002
+      }
+    },
+    "group-personality-member-reply": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop@adminbot -> home",
+        "message_id": 1001
+      },
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:51fe677e",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:51fe677e",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real panel start -> prompt_view",
+        "message_id": 1002
+      },
+      "writer_reply": {
+        "text": "Привет, иностранец.",
+        "plain": "Привет, иностранец.",
+        "buttons": [],
+        "button_labels": [],
+        "source": "Direct Chat L1/WRITER ordinary reply",
+        "message_id": 1003
+      },
+      "content_confirm": {
+        "text": "Меняем личность на эту?\nЛичность для Тестовая\nГовори как спокойный экскурсовод по старым библиотекам.\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "plain": "Меняем личность на эту? Личность для Тестовая Говори как спокойный экскурсовод по старым библиотекам. Всё верно? Нажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "buttons": [
+          {
+            "text": "Да",
+            "data": "sp:cc:51fe677e",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ce:51fe677e",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:cx:51fe677e",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Да",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "pre-L1 reply continuation -> content_confirm_view",
+        "message_id": 1002
+      },
+      "duration": {
+        "text": "🧠 <b>Личность</b>\nВыбери срок:\nВыбери тариф до 16.12 08:33\n\nСуть: Говори как спокойный экскурсовод по старым библиотекам.\n",
+        "plain": "🧠 Личность Выбери срок: Выбери тариф до 16.12 08:33 Суть: Говори как спокойный экскурсовод по старым библиотекам.",
+        "buttons": [
+          {
+            "text": "1 час — 200 ⭐",
+            "data": "sp:nd:51fe677e:3600:p1",
+            "url": ""
+          },
+          {
+            "text": "1 день — 500 ⭐",
+            "data": "sp:nd:51fe677e:86400:p2",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:bk:51fe677e",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:51fe677e",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "1 час — 200 ⭐",
+          "1 день — 500 ⭐",
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real content confirm Да -> duration_choice_view",
+        "message_id": 1002
+      },
+      "preview": {
+        "text": "🧠 <b>Личность</b>\nХарактер: Говори как спокойный экскурсовод по старым библиотекам.\nЛичность для Тестовая\nОбласть действия: эта беседа\nСрок: Сутки · 1 день\nСтоимость: 500 ⭐\n\nПосле подтверждения личность изменится.\nОплата звёздами Telegram.",
+        "plain": "🧠 Личность Характер: Говори как спокойный экскурсовод по старым библиотекам. Личность для Тестовая Область действия: эта беседа Срок: Сутки · 1 день Стоимость: 500 ⭐ После подтверждения личность изменится. Оплата звёздами Telegram.",
+        "buttons": [
+          {
+            "text": "Подтвердить и оплатить",
+            "data": "sp:c:51fe677e:500:ee9f9871d2e0",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:e:51fe677e",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:51fe677e",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Подтвердить и оплатить",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real tariff selection -> preview_view",
+        "message_id": 1002
+      },
+      "result": {
+        "text": "🧠 <b>Личность</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "plain": "🧠 Личность Ожидаю оплату. Счёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+        "buttons": [
+          {
+            "text": "Обновить",
+            "data": "sp:o:3da8c4f2928a3fb56fcdf465cc4c8119",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Обновить",
+          "Мои покупки",
+          "Закрыть"
+        ],
+        "source": "real confirm -> awaiting payment card",
+        "message_id": 1002
+      }
+    },
+    "group-unrelated-writer": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop@adminbot -> home",
+        "message_id": 1001
+      },
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:81caa93c",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:81caa93c",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real panel start -> prompt_view",
+        "message_id": 1002
+      },
+      "writer_reply": {
+        "text": "Норм, сам как?",
+        "plain": "Норм, сам как?",
+        "buttons": [],
+        "button_labels": [],
+        "source": "Direct Chat L1/WRITER ordinary reply",
+        "message_id": 1003
+      }
+    },
+    "group-cancel": {
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:746ec147",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:746ec147",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "prompt_view",
+        "message_id": 1002
+      },
+      "preview": {
+        "text": "🧠 <b>Личность</b>\nХарактер: Говори как спокойный экскурсовод по старым библиотекам.\nЛичность для Тестовая\nОбласть действия: эта беседа\nСрок: Сутки · 1 день\nСтоимость: 500 ⭐\n\nПосле подтверждения личность изменится.\nОплата звёздами Telegram.",
+        "plain": "🧠 Личность Характер: Говори как спокойный экскурсовод по старым библиотекам. Личность для Тестовая Область действия: эта беседа Срок: Сутки · 1 день Стоимость: 500 ⭐ После подтверждения личность изменится. Оплата звёздами Telegram.",
+        "buttons": [
+          {
+            "text": "Подтвердить и оплатить",
+            "data": "sp:c:746ec147:500:ee9f9871d2e0",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:e:746ec147",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:746ec147",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Подтвердить и оплатить",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "preview_view",
+        "message_id": 1002
+      },
+      "cancelled": {
+        "text": "Оформление отменено.",
+        "plain": "Оформление отменено.",
+        "buttons": [],
+        "button_labels": [],
+        "source": "real cancel -> cancelled_session_view",
+        "message_id": 1002
+      }
+    },
+    "group-expiry": {
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:60756a9f",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "prompt_view",
+        "message_id": 1002
+      },
+      "content_confirm": {
+        "text": "Меняем личность на эту?\nЛичность для Тестовая\nПосле окна: стань спокойным радиоведущим.\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "plain": "Меняем личность на эту? Личность для Тестовая После окна: стань спокойным радиоведущим. Всё верно? Нажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "buttons": [
+          {
+            "text": "Да",
+            "data": "sp:cc:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ce:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:cx:60756a9f",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Да",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "content_confirm_view",
+        "message_id": 1002
+      },
+      "duration": {
+        "text": "🧠 <b>Личность</b>\nВыбери срок:\nВыбери тариф до 15.12 14:00\n\nСуть: После окна: стань спокойным радиоведущим.\n",
+        "plain": "🧠 Личность Выбери срок: Выбери тариф до 15.12 14:00 Суть: После окна: стань спокойным радиоведущим.",
+        "buttons": [
+          {
+            "text": "1 час — 200 ⭐",
+            "data": "sp:nd:60756a9f:3600:p1",
+            "url": ""
+          },
+          {
+            "text": "1 день — 500 ⭐",
+            "data": "sp:nd:60756a9f:86400:p2",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:bk:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:60756a9f",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "1 час — 200 ⭐",
+          "1 день — 500 ⭐",
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "duration_choice_view",
+        "message_id": 1002
+      },
+      "resumed_home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "Продолжить оформление",
+            "data": "sp:r:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Продолжить оформление",
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "after expiry /shop -> with_resume home_view",
+        "message_id": 1003
+      },
+      "restored_confirm": {
+        "text": "Меняем личность на эту?\nЛичность для Тестовая\nПосле окна: стань спокойным радиоведущим.\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "plain": "Меняем личность на эту? Личность для Тестовая После окна: стань спокойным радиоведущим. Всё верно? Нажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "buttons": [
+          {
+            "text": "Да",
+            "data": "sp:cc:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ce:60756a9f",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:cx:60756a9f",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Да",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "resume -> preserved content_confirm_view",
+        "message_id": 1002
+      }
+    },
+    "group-forum-isolation": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "forum topic A home",
+        "message_id": 1001
+      },
+      "prompt": {
+        "text": "🧠 <b>Личность</b>\nНапиши обычным сообщением, каким я должен стать.\nЛичность для Тестовая.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "🧠 Личность Напиши обычным сообщением, каким я должен стать. Личность для Тестовая. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:3e5ed6f4",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:3e5ed6f4",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "forum topic A prompt",
+        "message_id": 1002
+      },
+      "content_confirm": {
+        "text": "Меняем личность на эту?\nЛичность для Тестовая\nописание из темы А\nВсё верно?\nНажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "plain": "Меняем личность на эту? Личность для Тестовая описание из темы А Всё верно? Нажатие «Да» ещё не запускает услугу: дальше покажу срок, условия и окончательную стоимость.",
+        "buttons": [
+          {
+            "text": "Да",
+            "data": "sp:cc:3e5ed6f4",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ce:3e5ed6f4",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:cx:3e5ed6f4",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Да",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "forum topic A content_confirm_view",
+        "message_id": 1002
+      }
+    },
+    "moderation-media-subset-owner": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop@adminbot -> home",
+        "message_id": 1001
+      },
+      "moderation_card": {
+        "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• Час · 1 час — 111 ⭐\n• День · 1 день — 555 ⭐\n• Неделя · 7 дней — 777 ⭐\n• бессрочно — 3333 ⭐\nЦена: от 111 ⭐\n\n<b>Условия действий:</b>\n• Мут — Бесплатно до 1 дня, далее по тарифам\n• Бан — По тарифам\n• Запрет медиа — Бесплатно до 3 дней, далее по тарифам\n• Снятие мута — Бесплатно\n• Разбан — 321 ⭐\n• Кик — Бесплатно\n\nДля вас бесплатно\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "plain": "⚖️ Модерация Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его. Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами. Тарифы: • Час · 1 час — 111 ⭐ • День · 1 день — 555 ⭐ • Неделя · 7 дней — 777 ⭐ • бессрочно — 3333 ⭐ Цена: от 111 ⭐ Условия действий: • Мут — Бесплатно до 1 дня, далее по тарифам • Бан — По тарифам • Запрет медиа — Бесплатно до 3 дней, далее по тарифам • Снятие мута — Бесплатно • Разбан — 321 ⭐ • Кик — Бесплатно Для вас бесплатно Как оформить: Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования. Решение: голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "buttons": [
+          {
+            "text": "Час · 1 час — 111 ⭐",
+            "data": "sp:start:moderation:3600",
+            "url": ""
+          },
+          {
+            "text": "День · 1 день — 555 ⭐",
+            "data": "sp:start:moderation:86400",
+            "url": ""
+          },
+          {
+            "text": "Неделя · 7 дней — 777 ⭐",
+            "data": "sp:start:moderation:604800",
+            "url": ""
+          },
+          {
+            "text": "бессрочно — 3333 ⭐",
+            "data": "sp:start:moderation:0:s4",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Час · 1 час — 111 ⭐",
+          "День · 1 день — 555 ⭐",
+          "Неделя · 7 дней — 777 ⭐",
+          "бессрочно — 3333 ⭐",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:moderation -> product_view",
+        "message_id": 1001
+      },
+      "moderation_prompt": {
+        "text": "⚖️ <b>Модерация</b>\nНазовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "⚖️ Модерация Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:99dc8803",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:99dc8803",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real start -> moderation prompt",
+        "message_id": 1002
+      },
+      "preview": {
+        "text": "Запретить @u5005 отправлять только фото и видео на 7 дней?\n\nСтоимость: 777 ⭐. Для вас бесплатно · 0 ⭐. Решает голосование.\nОграничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут.",
+        "plain": "Запретить @u5005 отправлять только фото и видео на 7 дней? Стоимость: 777 ⭐. Для вас бесплатно · 0 ⭐. Решает голосование. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут.",
+        "buttons": [
+          {
+            "text": "Начать голосование",
+            "data": "sp:ic:99dc8803:50558a1ac0cd",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:99dc8803",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:99dc8803",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Начать голосование",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real moderation pending reply -> intake preview",
+        "message_id": 1002
+      },
+      "result": {
+        "text": "Запускаю голосование.",
+        "plain": "Запускаю голосование.",
+        "buttons": [
+          {
+            "text": "Проверить статус",
+            "data": "sp:st:8ba9d1a0c23fc1cbbe55c69da5512c35",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Проверить статус",
+          "Мои покупки",
+          "Закрыть"
+        ],
+        "source": "real confirm -> moderation checkout result",
+        "message_id": 1002
+      }
+    },
+    "moderation-media-subset-member": {
+      "home": {
+        "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+        "plain": "🛒 Магазин — Adminbot Здесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата. Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню. Сейчас нет активных услуг.",
+        "buttons": [
+          {
+            "text": "🧠 Личность",
+            "data": "sp:start:personality:0",
+            "url": ""
+          },
+          {
+            "text": "📋 Поручения",
+            "data": "sp:p:task",
+            "url": ""
+          },
+          {
+            "text": "⚖️ Модерация",
+            "data": "sp:p:moderation",
+            "url": ""
+          },
+          {
+            "text": "👤 Аватар",
+            "data": "sp:p:avatar",
+            "url": ""
+          },
+          {
+            "text": "🎨 Генерации",
+            "data": "sp:p:image_generation",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "История услуг",
+            "data": "sp:hist",
+            "url": ""
+          },
+          {
+            "text": "Мои активные услуги",
+            "data": "sp:active",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "🧠 Личность",
+          "📋 Поручения",
+          "⚖️ Модерация",
+          "👤 Аватар",
+          "🎨 Генерации",
+          "Мои покупки",
+          "История услуг",
+          "Мои активные услуги",
+          "Закрыть"
+        ],
+        "source": "Dispatcher /shop@adminbot -> home",
+        "message_id": 1001
+      },
+      "moderation_card": {
+        "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\n<b>Тарифы:</b>\n• Час · 1 час — 111 ⭐\n• День · 1 день — 555 ⭐\n• Неделя · 7 дней — 777 ⭐\n• бессрочно — 3333 ⭐\nЦена: от 111 ⭐\n\n<b>Условия действий:</b>\n• Мут — Бесплатно до 1 дня, далее по тарифам\n• Бан — По тарифам\n• Запрет медиа — Бесплатно до 3 дней, далее по тарифам\n• Снятие мута — Бесплатно\n• Разбан — 321 ⭐\n• Кик — Бесплатно\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "plain": "⚖️ Модерация Предложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его. Например: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами. Тарифы: • Час · 1 час — 111 ⭐ • День · 1 день — 555 ⭐ • Неделя · 7 дней — 777 ⭐ • бессрочно — 3333 ⭐ Цена: от 111 ⭐ Условия действий: • Мут — Бесплатно до 1 дня, далее по тарифам • Бан — По тарифам • Запрет медиа — Бесплатно до 3 дней, далее по тарифам • Снятие мута — Бесплатно • Разбан — 321 ⭐ • Кик — Бесплатно Как оформить: Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования. Решение: голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+        "buttons": [
+          {
+            "text": "Час · 1 час — 111 ⭐",
+            "data": "sp:start:moderation:3600",
+            "url": ""
+          },
+          {
+            "text": "День · 1 день — 555 ⭐",
+            "data": "sp:start:moderation:86400",
+            "url": ""
+          },
+          {
+            "text": "Неделя · 7 дней — 777 ⭐",
+            "data": "sp:start:moderation:604800",
+            "url": ""
+          },
+          {
+            "text": "бессрочно — 3333 ⭐",
+            "data": "sp:start:moderation:0:s4",
+            "url": ""
+          },
+          {
+            "text": "← Назад",
+            "data": "sp:home",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Час · 1 час — 111 ⭐",
+          "День · 1 день — 555 ⭐",
+          "Неделя · 7 дней — 777 ⭐",
+          "бессрочно — 3333 ⭐",
+          "← Назад",
+          "Закрыть"
+        ],
+        "source": "real panel callback sp:p:moderation -> product_view",
+        "message_id": 1001
+      },
+      "moderation_prompt": {
+        "text": "⚖️ <b>Модерация</b>\nНазовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "plain": "⚖️ Модерация Назовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали. Ответь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+        "buttons": [
+          {
+            "text": "← Назад",
+            "data": "sp:bk:82559e05",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:x:82559e05",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "← Назад",
+          "Отмена"
+        ],
+        "source": "real start -> moderation prompt",
+        "message_id": 1002
+      },
+      "preview": {
+        "text": "Запретить @u5005 отправлять только фото и видео на 7 дней?\n\n777 ⭐. При отклонении голосования — возврат.\nОграничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут.",
+        "plain": "Запретить @u5005 отправлять только фото и видео на 7 дней? 777 ⭐. При отклонении голосования — возврат. Ограничение продлится ещё на 7 сут. Общий оставшийся срок превысит бесплатные 3 сут.",
+        "buttons": [
+          {
+            "text": "Оплатить 777 ⭐",
+            "data": "sp:ic:82559e05:2579099fa7e3",
+            "url": ""
+          },
+          {
+            "text": "Изменить",
+            "data": "sp:ie:82559e05",
+            "url": ""
+          },
+          {
+            "text": "Отмена",
+            "data": "sp:ix:82559e05",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Оплатить 777 ⭐",
+          "Изменить",
+          "Отмена"
+        ],
+        "source": "real moderation pending reply -> intake preview",
+        "message_id": 1002
+      },
+      "result": {
+        "text": "Ожидаю оплату. Счёт отправлен в чат.",
+        "plain": "Ожидаю оплату. Счёт отправлен в чат.",
+        "buttons": [
+          {
+            "text": "Проверить статус",
+            "data": "sp:st:eb5c73659959025ad7f0ab1479e05f3f",
+            "url": ""
+          },
+          {
+            "text": "Мои покупки",
+            "data": "sp:mine",
+            "url": ""
+          },
+          {
+            "text": "Закрыть",
+            "data": "sp:close",
+            "url": ""
+          }
+        ],
+        "button_labels": [
+          "Проверить статус",
+          "Мои покупки",
+          "Закрыть"
+        ],
+        "source": "real confirm -> moderation checkout result",
+        "message_id": 1002
+      }
+    }
+  },
+  "renders": {
+    "group-personality-owner": {
+      "run_id": "vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-personality-owner-vtsim-20261216T033314Z-lp-combined-tg-group-personality-owner-66f94e.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-personality-owner-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-personality-owner-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 24,
+          "message_count": 14,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group personality owner — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-personality-owner-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-personality-owner-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 24,
+          "message_count": 14,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group personality owner — виртуальный чат"
+        }
+      }
+    },
+    "group-personality-member-reply": {
+      "run_id": "vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-personality-member-reply-vtsim-20261216T033319Z-lp-combined-tg-group-personality-member-reply-74219b.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-personality-member-reply-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-personality-member-reply-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 24,
+          "message_count": 15,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group personality member reply — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-personality-member-reply-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-personality-member-reply-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 24,
+          "message_count": 15,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group personality member reply — виртуальный чат"
+        }
+      }
+    },
+    "group-unrelated-writer": {
+      "run_id": "vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-unrelated-writer-vtsim-20261216T033323Z-lp-combined-tg-group-unrelated-writer-c3fa95.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-unrelated-writer-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-unrelated-writer-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 11,
+          "message_count": 7,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group unrelated writer — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-unrelated-writer-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-unrelated-writer-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 11,
+          "message_count": 7,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group unrelated writer — виртуальный чат"
+        }
+      }
+    },
+    "group-cancel": {
+      "run_id": "vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-cancel-vtsim-20261216T033327Z-lp-combined-tg-group-cancel-6ff5f1.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-cancel-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-cancel-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 21,
+          "message_count": 14,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group cancel — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-cancel-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-cancel-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 21,
+          "message_count": 14,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group cancel — виртуальный чат"
+        }
+      }
+    },
+    "group-expiry": {
+      "run_id": "vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-expiry-vtsim-20261216T033330Z-lp-combined-tg-group-expiry-1f3d43.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-expiry-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-expiry-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 31,
+          "message_count": 15,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group expiry — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-expiry-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-expiry-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 31,
+          "message_count": 15,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group expiry — виртуальный чат"
+        }
+      }
+    },
+    "group-forum-isolation": {
+      "run_id": "vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/group-forum-isolation-vtsim-20261216T033334Z-lp-combined-tg-group-forum-isolation-71c1b0.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-group-forum-isolation-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-group-forum-isolation-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 14,
+          "message_count": 8,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group forum isolation — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-group-forum-isolation-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-group-forum-isolation-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 14,
+          "message_count": 8,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg group forum isolation — виртуальный чат"
+        }
+      }
+    },
+    "moderation-media-subset-owner": {
+      "run_id": "vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/moderation-media-subset-owner-vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-moderation-media-subset-owner-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-moderation-media-subset-owner-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 23,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg moderation media subset owner — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-moderation-media-subset-owner-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-moderation-media-subset-owner-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 23,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg moderation media subset owner — виртуальный чат"
+        }
+      }
+    },
+    "moderation-media-subset-member": {
+      "run_id": "vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944",
+      "html_path": "/tmp/opencode/lp-combined-t01-visual-recheck-01/tg-combined/epic-lp350-tg-1od3tdwa/moderation-media-subset-member-vtsim-20261216T033342Z-lp-combined-tg-moderation-media-subset-member-c29944.html",
+      "metrics": {
+        "desktop": {
+          "screenshot": "png/telegram-combined-moderation-media-subset-member-desktop.png",
+          "transcript_screenshot": "png/telegram-combined-moderation-media-subset-member-desktop-transcript.png",
+          "width": 1280,
+          "height": 900,
+          "innerWidth": 1280,
+          "docScrollWidth": 1280,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 23,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg moderation media subset member — виртуальный чат"
+        },
+        "mobile360": {
+          "screenshot": "png/telegram-combined-moderation-media-subset-member-mobile360.png",
+          "transcript_screenshot": "png/telegram-combined-moderation-media-subset-member-mobile360-transcript.png",
+          "width": 360,
+          "height": 1024,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "docOverflow": 0,
+          "transcriptOverflow": 0,
+          "kbdOverflow": [],
+          "kbd_count": 23,
+          "message_count": 11,
+          "not_official_sim_badge": "СИМУЛЯЦИЯ · не реальный Telegram",
+          "title": "Lp combined tg moderation media subset member — виртуальный чат"
+        }
+      }
+    }
+  }
+}

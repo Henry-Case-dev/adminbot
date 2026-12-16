@@ -1,0 +1,27 @@
+LP-COMBINED-T01-VISUAL-RECHECK-01 — targeted rendered visual recheck on fixed candidate
+product candidate=38c24c2a34261a70b55ff36ecbf2cd6e594fa805 tree=86e4b843c1049aea39a68f60932c246d73b6ad32
+version=2.58.352 schema=v65/shop56 factory_set=1ade908a92cc
+base evidence branch head=d773e5872103d26ea50a8e57653237a86ee66b8b (product diff vs 38c24c2a excluding evidence = EMPTY)
+local isolated real-candidate Dispatcher/handlers/services/SQLite + existing virtual_telegram_sim + read-only virtual_sim_viewer; external Telegram/Stars/model boundaries simulated; NOT official Telegram / NOT production
+
+combined populated group (8 runs): checks=230 passed=230 failed=0
+shop lifecycle + T-01 refresh/edge + vote active + late result (10 runs): checks=322 passed=322 failed=0
+checkup/prompt-inheritance Telegram message (1 run): checks=36 passed=36 failed=0
+neutral fallback + delivery dedup (2 runs): checks=44 passed=44 failed=0
+Playwright viewer (21 runs, 1280x900 + 360x1024): checks=650 passed=650 failed=0 page_errors=0 console_errors=0
+Independent MCP Browser Use viewer own Chromium (21 runs, 1440x900 + 390x844): checks=692 passed=692 failed=0 page_errors=0 console_errors=0
+TOTAL checks=1974 passed=1974 failed=0; runs=21 rendered_html=21 png=125
+
+T-01 VERIFIED FIXED: Telegram private «Мои активные услуги» (sp:active) for an open media_restrict vote renders
+"Идёт голосование · до 15.12 15:00 · осталось 1 ч" (Yekaterinburg local from shop_votes.closes_at=10:00 UTC),
+matching /shop home and Web contract; no quote TTL "22.12 14:00 · осталось 7 дн".
+Verified on initial sp:active, on in-place refresh after timezone inheritance change + stopping delivered personality,
+after cancelling executing task, and after stopping indefinite directive; delivered/timed/indefinite rows and bound
+controls sp:oc:<order_id> preserved. Missing/unknown/zero-closes_at/rejected/cancelled vote rows are honest (no false
+done/expired countdown); owner-confirmation open row uses closes_at. Evidence: json/telegram_shop_lifecycle.json
+captured_views["telegram-vote-active"], ["telegram-t01-active-refresh"], ["telegram-t01-edge-votes"].
+
+No open material defects or new regressions found in the rechecked T-01/scope2 surfaces. External gaps: local
+simulation/viewer only (not official Telegram client, real Telegram/Stars, live-LLM or production); deterministic
+fallback helper and checkup copy are simulated external boundaries. No final approval; workflow task not marked;
+product/test/version/workflow/production/AGENTS untouched.

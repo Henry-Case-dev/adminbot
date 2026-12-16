@@ -1,0 +1,21 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+    "release_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "combined moderation card/preview/confirm with media_restrict subset wording and real 777 tariff; owner-free vs member payable; disabled products hidden",
+  "run_id": "vtsim-20261216T033337Z-lp-combined-tg-moderation-media-subset-owner-776fc3",
+  "scenario": "lp-combined-tg-moderation-media-subset-owner",
+  "seed": 350,
+  "started_at": "2026-12-16T03:33:37.836+00:00",
+  "version": {
+    "commit": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-T01-VISUAL-RECHECK"
+  }
+}

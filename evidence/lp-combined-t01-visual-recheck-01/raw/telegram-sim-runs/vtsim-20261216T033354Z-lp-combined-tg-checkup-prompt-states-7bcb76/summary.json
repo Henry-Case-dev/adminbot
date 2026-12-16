@@ -1,0 +1,10 @@
+{
+  "checks": 40,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T03:33:54.674+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T033354Z-lp-combined-tg-checkup-prompt-states-7bcb76",
+  "scenario": "lp-combined-tg-checkup-prompt-states",
+  "verdict": "PASS"
+}

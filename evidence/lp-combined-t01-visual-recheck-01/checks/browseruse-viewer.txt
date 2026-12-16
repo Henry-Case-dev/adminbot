@@ -1,0 +1,5 @@
+Browser Use viewer checks — LP-COMBINED-T01-VISUAL-RECHECK-01
+candidate=38c24c2a34261a70b55ff36ecbf2cd6e594fa805 tree=86e4b843c1049aea39a68f60932c246d73b6ad32
+driver=independent MCP browser_exec own Chromium (not Playwright)
+runs=21 total=692 passed=692 failed=0 page_errors=0 console_errors=0
+ALL_CHECKS_PASS

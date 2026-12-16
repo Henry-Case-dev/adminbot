@@ -1,0 +1,4 @@
+Telegram virtual simulator checks — SHOP-CHECKOUT-UX-LIFECYCLE-01
+candidate=38c24c2a34261a70b55ff36ecbf2cd6e594fa805 tree=86e4b843c1049aea39a68f60932c246d73b6ad32
+total=322 passed=322 failed=0
+ALL_CHECKS_PASS

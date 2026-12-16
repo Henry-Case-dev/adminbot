@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-16T03:34:05.028614+00:00",
+  "code_candidate": "38c24c2a34261a70b55ff36ecbf2cd6e594fa805",
+  "code_candidate_tree": "86e4b843c1049aea39a68f60932c246d73b6ad32",
+  "base": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+  "evidence_head": "d773e5872103d26ea50a8e57653237a86ee66b8b",
+  "results": {
+    "main": {
+      "run_id": "vtsim-20261216T033400Z-lp-combined-tg-neutral-fallback-7ad3a1",
+      "verdict": "PASS",
+      "checks": 34,
+      "failed": []
+    },
+    "technical": {
+      "run_id": "vtsim-20261216T033404Z-lp-combined-tg-delivery-dedup-877380",
+      "verdict": "PASS",
+      "checks": 10,
+      "failed": []
+    }
+  }
+}
