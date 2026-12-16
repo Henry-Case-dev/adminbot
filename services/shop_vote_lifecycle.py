@@ -1255,10 +1255,13 @@ class ShopVoteLifecycle:
             if not (closes_at > 0 and b.updated_at > 0
                     and b.updated_at > closes_at)
         ]
+        native_options = self._poll_option_counts(poll, fresh.result or {})
         result["native_total"] = (int(native_total)
                                   if native_total is not None else None)
         result["recorded"] = len(recorded)
         result["period_recorded"] = len(counted)
+        if native_options is not None:
+            result["native_options"] = list(native_options)
         if len(counted) != len(recorded):
             result["late_excluded"] = len(recorded) - len(counted)
         if native_total is None and conditions.is_v60(fresh):
@@ -1282,20 +1285,108 @@ class ShopVoteLifecycle:
             # total.  The durable period ballots are the authoritative result;
             # do not wait or fail for a missing aggregate.
             result["tally_source"] = "durable_period_ballots"
-        if native_total is not None and int(native_total) != len(counted):
-            # Compare against the period-counted ballots, not raw stored rows:
-            # a late answer is intentionally excluded from the tally and must
-            # not turn a valid closed result into ``incomplete_ballots``.
-            if conditions.is_v60(fresh):
+        period_yes = sum(1 for b in counted if b.choice == OPTION_YES)
+        period_no = sum(1 for b in counted if b.choice == OPTION_NO)
+        period_valid = period_yes + period_no
+        native_total_int = (int(native_total)
+                            if native_total is not None else None)
+        total_mismatch = (native_total_int is not None
+                          and native_total_int != len(counted))
+        options_conflict = False
+        if native_options is not None:
+            if (native_total_int is not None
+                    and sum(native_options) != native_total_int):
+                options_conflict = True
+            elif period_valid != len(counted):
+                options_conflict = True
+            elif (native_options[0] < period_yes
+                  or native_options[1] < period_no):
+                # Durable period ballots exceed a native option count: the
+                # two records do not describe the same closed poll.
+                options_conflict = True
+        reconcile_meta: dict[str, Any] = {}
+        if total_mismatch or options_conflict:
+            if not conditions.is_v60(fresh):
+                if total_mismatch:
+                    await self._reject(
+                        fresh, reason="incomplete_ballots", result=result)
+                    return True
+                # Legacy rows have no frozen decision contract to reconcile.
                 result["reason"] = "incomplete_ballots"
+                await self._reject(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+            document = self._verified_policy(fresh)
+            tally, tally_reason = await self._tally(fresh, counted)
+            if tally_reason == "membership_unverified":
+                result["reason"] = tally_reason
+                await self._fail_undecidable(
+                    fresh, reason=tally_reason, result=result)
+                return True
+            options_usable = (
+                native_options is not None and native_total_int is not None
+                and not options_conflict and period_valid == len(counted)
+                and sum(native_options) == native_total_int
+                and native_options[0] >= period_yes
+                and native_options[1] >= period_no
+                and (native_options[0] - period_yes
+                     + native_options[1] - period_no)
+                == native_total_int - len(counted))
+            if options_usable:
+                max_add_yes = native_options[0] - period_yes
+                max_add_no = native_options[1] - period_no
+            elif (native_options is None and native_total_int is not None
+                  and native_total_int >= len(counted)):
+                # Only the aggregate total is known: a lost ballot could be
+                # either choice, so bound both options by the unknown count.
+                missing = native_total_int - len(counted)
+                max_add_yes = max_add_no = missing
+            else:
+                result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = "native_record_inconsistent"
                 await self._fail_undecidable(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
-            await self._reject(fresh, reason="incomplete_ballots",
-                               result=result)
-            return True
-        tally, tally_reason = await self._tally(fresh, counted)
+            known_yes = int(tally.get("yes", 0) or 0)
+            known_no = int(tally.get("no", 0) or 0)
+            approve_min = self._approval_for_counts(
+                fresh, document, known_yes, known_no + max_add_no)
+            approve_max = self._approval_for_counts(
+                fresh, document, known_yes + max_add_yes, known_no)
+            reconcile_meta = {
+                "reconciled_from_native": True,
+                "native_lost_ballots": int(max_add_yes + max_add_no),
+                "tally_source": (
+                    "verified_period_ballots_with_native_options"
+                    if options_usable
+                    else "verified_period_ballots_bounded_native_total"),
+            }
+            if options_usable:
+                reconcile_meta["native_missing_yes"] = int(max_add_yes)
+                reconcile_meta["native_missing_no"] = int(max_add_no)
+            else:
+                reconcile_meta["native_missing_bound"] = int(max_add_no)
+            if approve_min and approve_max:
+                tally = dict(tally)
+                tally["approved"] = True
+                tally_reason = ""
+            elif not approve_max:
+                # Even the most favorable eligibility of lost native ballots
+                # rejects the proposal: the outcome is reliably negative.
+                pass
+            else:
+                result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = (
+                    "ambiguous_lost_ballot_eligibility")
+                result.update(reconcile_meta)
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+        else:
+            tally, tally_reason = await self._tally(fresh, counted)
         result.update(tally)
+        if reconcile_meta:
+            result.update(reconcile_meta)
         if tally_reason:
             result = dict(result)
             result["reason"] = tally_reason
@@ -1322,6 +1413,65 @@ class ShopVoteLifecycle:
         await self._store_write("record_event", fresh.vote_id, "approved", actor="system")
         await self._execute_approved(fresh, result)
         return True
+
+    @staticmethod
+    def _poll_option_counts(poll: Any, snapshot: Mapping[str, Any]
+                            ) -> tuple[int, int] | None:
+        """Extract validated Telegram option voter counts when available."""
+        raw: Any = None
+        if poll is not None:
+            if hasattr(poll, "option_counts"):
+                candidate = getattr(poll, "option_counts", None)
+                if candidate is not None:
+                    raw = candidate
+            if raw is None:
+                options = getattr(poll, "options", None)
+                if options is not None:
+                    values: list[Any] = []
+                    for item in options:
+                        if isinstance(item, Mapping):
+                            values.append(item.get("voter_count"))
+                        else:
+                            values.append(
+                                getattr(item, "voter_count", None))
+                    raw = values
+        if raw is None and isinstance(snapshot, Mapping):
+            raw = snapshot.get("native_options")
+        if raw is None or isinstance(raw, (str, bytes)):
+            return None
+        try:
+            items = list(raw)
+        except TypeError:
+            return None
+        if len(items) != 2:
+            return None
+        out: list[int] = []
+        for value in items:
+            if isinstance(value, bool):
+                return None
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                return None
+            if number < 0:
+                return None
+            out.append(number)
+        return (out[0], out[1])
+
+    def _approval_for_counts(self, vote: VoteRecord, document: Mapping[str, Any],
+                             yes: int, no: int) -> bool:
+        """Frozen-policy approval predicate for hypothetical verified counts."""
+        fixed = conditions.limits_from_policy(document)
+        single_rule = bool(vote.intent.get("single_rule"))
+        frozen_quorum = (0 if single_rule
+                         else int(fixed.get("quorum") or 0))
+        frozen_threshold = dict(fixed.get("threshold") or {})
+        if frozen_quorum <= 0:
+            return (conditions.decide_outcome(int(yes), int(no))
+                    == conditions.OUTCOME_APPROVED)
+        return bool(int(yes) + int(no) >= frozen_quorum
+                    and conditions.approval_holds(
+                        frozen_threshold, int(yes), int(no)))
 
     async def _stop_poll(self, vote: VoteRecord
                          ) -> tuple[str, Any | None, bool]:
@@ -1353,7 +1503,8 @@ class ShopVoteLifecycle:
                             vote.vote_id)
                 snapshot_total = int(snapshot.get("native_total", 0))
                 return "", SimpleNamespace(
-                    is_closed=True, total_voter_count=snapshot_total), False
+                    is_closed=True, total_voter_count=snapshot_total,
+                    option_counts=snapshot.get("native_options")), False
             closes_at = int(getattr(fresh, "closes_at", 0) or 0)
             if closes_at > 0 and int(self._now()) >= closes_at:
                 # Poll closed by its own timer; only our copy of the final
@@ -1372,24 +1523,44 @@ class ShopVoteLifecycle:
             return "poll_not_closed", None, False
         return "", poll, True
 
-    def record_poll_closed(self, poll_id: str, *, native_total: int) -> bool:
+    def record_poll_closed(self, poll_id: str, *, native_total: int,
+                           native_options: Sequence[int] | None = None
+                           ) -> bool:
         """Достоверный ``poll`` update с ``is_closed`` от Telegram.
 
         Uses the store's durable spooled path when available so a SQLite lock
         does not drop the closed snapshot or block the event loop; falls back
         to the existing lookup/write for minimal test stores.
         """
+        normalized = None
+        if native_options is not None:
+            try:
+                values = list(native_options)
+                if (len(values) == 2
+                        and all(not isinstance(v, bool) and int(v) >= 0
+                                for v in values)):
+                    normalized = [int(v) for v in values]
+            except (TypeError, ValueError):
+                normalized = None
         updater = getattr(self._store, "record_poll_closed_update", None)
         if callable(updater):
+            if normalized is None:
+                return bool(updater(
+                    str(poll_id or ""), native_total=int(native_total)))
             return bool(updater(
-                str(poll_id or ""), native_total=int(native_total)))
+                str(poll_id or ""), native_total=int(native_total),
+                native_options=normalized))
         vote = self._store.find_by_poll(str(poll_id or ""))
         if vote is None:
             return False
         if vote.state not in (VOTE_OPEN, VOTE_FINALIZING):
             return False
+        if normalized is None:
+            return self._store.record_poll_closed(
+                vote.vote_id, native_total=int(native_total))
         return self._store.record_poll_closed(
-            vote.vote_id, native_total=int(native_total))
+            vote.vote_id, native_total=int(native_total),
+            native_options=normalized)
 
     async def _tally(self, vote: VoteRecord, ballots: Sequence[votes.Ballot]
                      ) -> tuple[dict, str]:

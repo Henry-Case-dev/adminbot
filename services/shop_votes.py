@@ -37,6 +37,40 @@ from services import sqlite_write_gate as _write_gate
 
 logger = logging.getLogger(__name__)
 
+
+def _normalize_option_counts(value: Any) -> list[int] | None:
+    """Validate Telegram poll option voter counts (exactly two choices)."""
+    if value is None or isinstance(value, (str, bytes)):
+        return None
+    try:
+        items = list(value)
+    except TypeError:
+        return None
+    if len(items) != 2:
+        return None
+    out: list[int] = []
+    for item in items:
+        if isinstance(item, bool):
+            return None
+        try:
+            number = int(item)
+        except (TypeError, ValueError):
+            return None
+        if number < 0:
+            return None
+        out.append(number)
+    return out
+
+
+def _fsync_directory(path: pathlib.Path) -> None:
+    """Make a directory entry (rename/create/unlink) durable on disk."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    fd = os.open(str(path), flags)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
 #: SQLite write-contention policy.  ``busy_timeout`` is the single wait per
 #: BEGIN; a short bounded retry absorbs a transient competing writer without
 #: turning a real lock into an unbounded loop.  Final failure is logged with
@@ -1613,7 +1647,8 @@ class ShopVoteStore:
                 (int(message_id), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
 
-    def _write_poll_closed_tx(self, vote_id: str, *, native_total: int
+    def _write_poll_closed_tx(self, vote_id: str, *, native_total: int,
+                              native_options: Sequence[int] | None = None
                               ) -> bool:
         row = self._conn.execute(
             f"SELECT state, result_json FROM {SHOP_VOTES_TABLE} "
@@ -1627,25 +1662,34 @@ class ShopVoteStore:
             result = {}
         result["closed"] = True
         result["native_total"] = int(native_total)
+        normalized = _normalize_option_counts(native_options)
+        if normalized is not None:
+            result["native_options"] = normalized
         cursor = self._conn.execute(
             f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
             "WHERE vote_id=?",
             (_json(result), self._now(), str(vote_id)))
         return int(cursor.rowcount or 0) > 0
 
-    def record_poll_closed(self, vote_id: str, *, native_total: int) -> bool:
+    def record_poll_closed(self, vote_id: str, *, native_total: int,
+                           native_options: Sequence[int] | None = None
+                           ) -> bool:
         """Запомнить достоверный closed update нативного опроса.
 
         ``open_period`` закрывает опрос на стороне Telegram; если к дедлайну
         ``stopPoll`` уже не может вернуть Poll, сохранённый итог остаётся
-        единственным достоверным источником ``total_voter_count``.
+        единственным достоверным источником ``total_voter_count`` и
+        (для оценки неопределённости по потерянным голосам) распределения
+        голосов по вариантам.
         """
         with self.atomic():
             return self._write_poll_closed_tx(
-                vote_id, native_total=int(native_total))
+                vote_id, native_total=int(native_total),
+                native_options=native_options)
 
     def _record_poll_closed_update_tx(
             self, poll_id: str, *, native_total: int,
+            native_options: Sequence[int] | None = None,
             lock_wait_ms: int | None = None) -> bool:
         with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
             row = self._conn.execute(
@@ -1654,34 +1698,38 @@ class ShopVoteStore:
             if row is None:
                 return False
             return self._write_poll_closed_tx(
-                str(row["vote_id"]), native_total=int(native_total))
+                str(row["vote_id"]), native_total=int(native_total),
+                native_options=native_options)
 
     def record_poll_closed_update(
             self, poll_id: str, *, native_total: int,
+            native_options: Sequence[int] | None = None,
             received_at: int | None = None,
             retry_on_lock: bool = True,
             spool_on_lock: bool = True,
             lock_wait_ms: int | None = None) -> bool:
         """Durably persist a Telegram closed-poll snapshot off the loop.
 
-        Mirrors ballot intake: if a writer holds SQLite past its busy timeout,
-        the closed total is spooled with its original receipt instant before
-        retrying; replay before tally/finalize applies it exactly once and
-        uses a non-blocking lock probe per tick.
+        Mirrors ballot intake: the update is durably spooled before waiting
+        for SQLite (write-ahead), the original receipt instant is preserved,
+        and replay before tally/finalize applies it exactly once.
         """
         poll = str(poll_id or "")
         if not poll:
             return False
         moment = int(received_at if received_at is not None else self._now())
+        normalized = _normalize_option_counts(native_options)
         payload = {
             "kind": "poll_closed", "poll_id": poll,
             "native_total": int(native_total), "received_at": moment,
         }
+        if normalized is not None:
+            payload["native_options"] = normalized
         return bool(self._spooled_write(
             payload,
             lambda: self._record_poll_closed_update_tx(
                 poll, native_total=int(native_total),
-                lock_wait_ms=lock_wait_ms),
+                native_options=normalized, lock_wait_ms=lock_wait_ms),
             retry_on_lock=retry_on_lock, spool_on_lock=spool_on_lock,
             lock_wait_ms=lock_wait_ms))
 
@@ -2390,9 +2438,13 @@ class ShopVoteStore:
             return None
         if isinstance(payload.get("user_id"), bool):
             return None
+        temp: pathlib.Path | None = None
         try:
             with self._spool_lock:
+                created_directory = not directory.exists()
                 directory.mkdir(parents=True, exist_ok=True)
+                if created_directory:
+                    _fsync_directory(directory.parent)
                 name = f"{time.time_ns()}_{uuid.uuid4().hex}.json"
                 target = directory / name
                 temp = directory / (name + ".tmp")
@@ -2403,8 +2455,15 @@ class ShopVoteStore:
                     handle.flush()
                     os.fsync(handle.fileno())
                 os.replace(temp, target)
+                temp = None
+                _fsync_directory(directory)
             return target
-        except Exception:      # noqa: BLE001 — fallback is in-memory retry
+        except Exception:      # noqa: BLE001 — fallback is DB write
+            if temp is not None:
+                try:
+                    temp.unlink(missing_ok=True)
+                except Exception:      # noqa: BLE001
+                    pass
             logger.warning("[shop-vote-store] spool write failed — "
                            "will retry DB write", exc_info=True)
             return None
@@ -2438,7 +2497,12 @@ class ShopVoteStore:
                 path.unlink(missing_ok=True)
                 parent = path.parent
                 try:
+                    _fsync_directory(parent)
+                except OSError:
+                    pass
+                try:
                     parent.rmdir()
+                    _fsync_directory(parent.parent)
                 except OSError:
                     pass
         except Exception:      # noqa: BLE001 — replay is idempotent
@@ -2459,8 +2523,12 @@ class ShopVoteStore:
                     target = path.with_name(
                         f"{path.name}.corrupt.{uuid.uuid4().hex}")
                 os.replace(path, target)
+            try:
+                _fsync_directory(path.parent)
+            except OSError:
+                pass
             self._spool_corrupt += 1
-            logger.warning("[shop-vote-store] corrupt spool entry quarantined "
+            logger.warning("[shop-vote-store] spool entry quarantined "
                            "| file=%s | target=%s", path.name, target.name)
         except Exception:      # noqa: BLE001 — last resort keeps finalize alive
             logger.warning("[shop-vote-store] corrupt spool quarantine failed",
@@ -2475,16 +2543,27 @@ class ShopVoteStore:
                        retry_on_lock: bool = True,
                        spool_on_lock: bool = True,
                        lock_wait_ms: int | None = None):
-        """Run one write transaction with durable spooling on lock conflict.
+        """Run one write transaction with write-ahead durable spooling.
 
-        The write is attempted first.  Only an actual SQLite lock conflict
-        durably spools the received update (preserving its receipt time) and
-        enters the outer retry loop.  Replay passes ``retry_on_lock=False,
-        spool_on_lock=False, lock_wait_ms=0`` so it never creates a duplicate
-        spool file or waits on a held lock.
+        A received vote/closed-poll update is durably spooled (file + parent
+        directory fsync) BEFORE the SQLite transaction can wait on a lock or
+        block, so a crash/abrupt shutdown anywhere before commit cannot lose
+        an already-acknowledged Telegram update.  On success the spool entry
+        is removed; on restart the replay applies it exactly once.  Replay
+        passes ``retry_on_lock=False, spool_on_lock=False, lock_wait_ms=0``
+        so it never creates a duplicate spool file or waits on a held lock.
         """
         kind = str(payload.get("kind") or "ballot")
         spool_path: pathlib.Path | None = None
+        lock_contended = False
+        if spool_on_lock:
+            spool_path = self._write_spool_entry(payload)
+            if spool_path is None:
+                # Disk spool unavailable: the DB transaction remains the
+                # durability boundary; never return success without it.
+                logger.warning(
+                    "[shop-vote-store] %s write-ahead spool unavailable — "
+                    "DB write must succeed for durability", kind)
         attempt = 0
         while True:
             attempt += 1
@@ -2494,11 +2573,19 @@ class ShopVoteStore:
                 if not self._is_locked_error(exc):
                     self._remove_spooled_ballot(spool_path)
                     raise
-                if spool_on_lock and spool_path is None:
-                    spool_path = (
-                        self._spool_poll_closed(payload)
-                        if kind == "poll_closed"
-                        else self._spool_ballot(payload))
+                if spool_on_lock:
+                    if not lock_contended:
+                        lock_contended = True
+                        if spool_path is not None:
+                            if kind == "poll_closed":
+                                self._poll_closed_spooled += 1
+                            else:
+                                self._ballot_spooled += 1
+                    if spool_path is None:
+                        spool_path = (
+                            self._spool_poll_closed(payload)
+                            if kind == "poll_closed"
+                            else self._spool_ballot(payload))
                 if not retry_on_lock:
                     raise
                 if kind == "poll_closed":
@@ -2515,10 +2602,11 @@ class ShopVoteStore:
                 continue
             if spool_path is not None:
                 self._remove_spooled_ballot(spool_path)
-                if kind == "poll_closed":
-                    self._poll_closed_spool_drained += 1
-                else:
-                    self._ballot_spool_drained += 1
+                if lock_contended:
+                    if kind == "poll_closed":
+                        self._poll_closed_spool_drained += 1
+                    else:
+                        self._ballot_spool_drained += 1
             return outcome
 
     def _record_ballot_open_result_tx(
@@ -2780,6 +2868,7 @@ class ShopVoteStore:
                 try:
                     poll_id = str(data.get("poll_id") or "")
                     native_total = int(data.get("native_total"))
+                    native_options = data.get("native_options")
                     received_at = int(data.get("received_at") or time.time())
                     if not poll_id:
                         raise ValueError("missing poll_id")
@@ -2790,6 +2879,7 @@ class ShopVoteStore:
                 try:
                     self.record_poll_closed_update(
                         poll_id, native_total=native_total,
+                        native_options=native_options,
                         received_at=received_at, retry_on_lock=False,
                         spool_on_lock=False, lock_wait_ms=0)
                     self._remove_spooled_ballot(path)
