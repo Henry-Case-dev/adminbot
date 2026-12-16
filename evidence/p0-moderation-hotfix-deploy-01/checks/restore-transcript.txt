@@ -1,0 +1,27 @@
+RESTORE_OPERATION_START_UTC=2026-12-16T09:36:58Z
+HEAD=61a764dacefae578d7f222e6f70d42b568aadcee BRANCH=release/2.58.353-p0-moderation-hotfix TREE=45a070475fec25131f821ab33cbebf4b4e608049
+STOP_UTC=2026-12-16T09:37:00Z
+SYSTEMD_STOPPED=MainPID=0 NRestarts=0 ActiveState=inactive SubState=dead 
+PROCS_STOPPED=
+DISK=/dev/vda1        99G   75G   19G  80% /
+BACKUP_STAT=backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db size=12863688704 mode=640 owner=adminbot:adminbot mtime=2026-12-15 21:08:42.481425707 +0000
+BACKUP_HEADER=   S   Q   L   i   t   e       f   o   r   m   a   t       3  \0
+DBFILES_BEFORE_DRY=local_database.db 13049421824 1797413725 2026-12-16 09:35:25.612691837 +0000|local_database.db-wal 22289232 1797413819 2026-12-16 09:36:59.319215284 +0000|local_database.db-shm 32768 1797413819 2026-12-16 09:36:59.319215284 +0000|
+DRY_RUN_RC=0
+DRY_RUN_OUT={"applied": true, "changed": false, "clarification_message_id": null, "clarification_sent": false, "deferred": false, "directive_id": "", "ok": true, "order_id": "ad403a76eb6b7b47a2e2425df4504098", "reason": "dry_run_ready", "vote_id": "235506abaff844579b648dc51417decb"}
+DBFILES_AFTER_DRY=local_database.db 13049421824 1797413725 2026-12-16 09:35:25.612691837 +0000|local_database.db-wal 22289232 1797413819 2026-12-16 09:36:59.319215284 +0000|local_database.db-shm 32768 1797413820 2026-12-16 09:37:00.525209179 +0000|
+DRY_RUN_VERDICT=ok
+RESTORE_RC=0
+RESTORE_OUT={"applied": true, "changed": true, "clarification_message_id": 1284945, "clarification_sent": true, "deferred": false, "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5", "ok": true, "order_id": "ad403a76eb6b7b47a2e2425df4504098", "reason": "restored_applied", "vote_id": "235506abaff844579b648dc51417decb"}
+RESTORE_DONE_UTC=2026-12-16T09:37:07Z
+REPEAT_RESTORE_RC=0
+REPEAT_RESTORE_OUT={"applied": true, "changed": false, "clarification_message_id": 1284945, "clarification_sent": true, "deferred": false, "directive_id": "", "ok": true, "order_id": "ad403a76eb6b7b47a2e2425df4504098", "reason": "already_restored", "vote_id": "235506abaff844579b648dc51417decb"}
+REPEAT_DONE_UTC=2026-12-16T09:37:08Z
+{"utc": "2026-12-16T09:37:10Z", "member": {"status": "kicked", "raw_type": "ChatMemberBanned", "until_date": "1970-01-01 00:00:00+00:00", "is_member": null}}
+RESTORE_SERVICE_START_UTC=2026-12-16T09:37:11Z
+RESTORE_HEALTH_READY_UTC=2026-12-16T09:37:17Z ready=1 code=200 body={"status":"ok","version":"2.58.353"}
+SYSTEMD_AFTER=MainPID=513048 NRestarts=0 ExecMainStatus=0 ActiveState=active SubState=running ActiveEnterTimestamp=Wed 2026-12-16 09:37:11 UTC 
+PROCS_AFTER=513048 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py|
+HEALTH_LOCAL={"status":"ok","version":"2.58.353"} HTTP:200
+HEALTH_PUBLIC={"status":"ok","version":"2.58.353"} HTTP:200
+RESTORE_OPERATION_END_UTC=2026-12-16T09:37:17Z

@@ -1,0 +1,24 @@
+{
+ "run_utc": "2026-12-16T09:37:00Z/2026-12-16T09:37:04Z",
+ "command": "/var/www/admin_bot/venv/bin/python scripts/restore_moderation_order.py --order-id ad403a76eb6b7b47a2e2425df4504098 --dry-run",
+ "exit_code": 0,
+ "output": {
+  "applied": true,
+  "changed": false,
+  "clarification_message_id": null,
+  "clarification_sent": false,
+  "deferred": false,
+  "directive_id": "",
+  "ok": true,
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "reason": "dry_run_ready",
+  "vote_id": "235506abaff844579b648dc51417decb"
+ },
+ "verdict": "ok",
+ "db_files_stat_before": "local_database.db 13049421824 1797413725 2026-12-16 09:35:25.612691837 +0000|local_database.db-wal 22289232 1797413819 2026-12-16 09:36:59.319215284 +0000|local_database.db-shm 32768 1797413819 2026-12-16 09:36:59.319215284 +0000|",
+ "db_files_stat_after": "local_database.db 13049421824 1797413725 2026-12-16 09:35:25.612691837 +0000|local_database.db-wal 22289232 1797413819 2026-12-16 09:36:59.319215284 +0000|local_database.db-shm 32768 1797413820 2026-12-16 09:37:00.525209179 +0000|",
+ "notes": "Read-only dry-run recognized actual Telegram permanent ban (applied=true), changed=false, no clarification. Main DB size/mtime unchanged; no new sidecar files; shm mtime advanced within same stopped interval during read-only checks (no main/WAL write, no DDL).",
+ "backup_stat_at_stop": "backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db size=12863688704 mode=640 owner=adminbot:adminbot mtime=2026-12-15 21:08:42.481425707 +0000",
+ "backup_header_at_stop": "   S   Q   L   i   t   e       f   o   r   m   a   t       3  \\0",
+ "disk_at_stop": "/dev/vda1        99G   75G   19G  80% /"
+}

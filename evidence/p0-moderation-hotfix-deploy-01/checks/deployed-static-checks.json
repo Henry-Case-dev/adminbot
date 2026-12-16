@@ -1,0 +1,45 @@
+{
+ "captured_at_utc": "2026-12-16T09:35:49Z",
+ "deployed_ref": "61a764dacefae578d7f222e6f70d42b568aadcee",
+ "deployed_tree": "45a070475fec25131f821ab33cbebf4b4e608049",
+ "checks": {
+  "APP_VERSION": "2.58.353",
+  "SHOP_SCHEMA_VERSION": 56,
+  "bot_gate_import": [
+   [
+    "services.telegram_update_gate",
+    [
+     "DurableUpdateDispatcher"
+    ]
+   ]
+  ],
+  "has_DurableUpdateDispatcher_use": true,
+  "moderation_join_registered": true,
+  "moderation_join_setup_called": true,
+  "intent_seal_10": true,
+  "edit_seal_06": true,
+  "factory_487057e586e7": true,
+  "files_sha256": {
+   "bot.py": "60081615da92b198dfb4c18a7197b7075c3ab07a63ed84537436bfa92cf4b04d",
+   "config/settings.py": "06383425e72b1d425998a99d092722c0039a4f9f94a0d957c9bc34496de0061d",
+   "handlers/moderation_join.py": "1133f1797619820cec900a10228b4921e09890a6658e9e20adadd67f074c89c7",
+   "scripts/restore_moderation_order.py": "13cd26234d538d339eb0d3edca57ccd0d6fba9940247dc6817e240509cf833f4",
+   "services/moderation_restoration.py": "bca708070e3b9122a997c3f29e0cd847229b39ed3427172675174fb2d603030d",
+   "services/moderation_deferred.py": "833e5293a8b3df2bb6cd1cf4d3ad46d018d077d0bd424331c03ce1b2a3fba41c",
+   "services/telegram_update_gate.py": "3669ebdef47ddd3d7593678e3974d165b5458a37821a2241f1ba2f2ba20cdbbc"
+  },
+  "DurableUpdateDispatcher_ok": true,
+  "moderation_join_router_ok": true,
+  "setup_moderation_join_ok": true,
+  "db_user_version": 64,
+  "schema_migrations": [
+   53,
+   64
+  ],
+  "tables_indexes_triggers": [
+   171,
+   308,
+   6
+  ]
+ }
+}

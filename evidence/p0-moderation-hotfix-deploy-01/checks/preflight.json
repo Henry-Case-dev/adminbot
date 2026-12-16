@@ -1,0 +1,468 @@
+{
+ "captured_at_utc": "2026-12-16T09:33:33Z/2026-12-16T09:34:48Z",
+ "target": {
+  "host": "192.255.209.205",
+  "workdir": "/var/www/admin_bot",
+  "unit": "admin_bot"
+ },
+ "git_before": {
+  "head": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "branch": "release/2.58.352-p0-vote-hotfix",
+  "tree": "2f190aa11cf5d7e3721cb3387371b73d1d26faef",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ],
+  "tracked_dirty": []
+ },
+ "manifest_before": {
+  "deployed_at": "2026-12-16T04:29:30.632754Z",
+  "deployed_sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "7a24af11b8eb3edb348b7160ec3fe4ef75f60df7",
+  "previous_version": "2.58.351",
+  "release_branch": "release/2.58.352-p0-vote-hotfix",
+  "schema": 1,
+  "version": "2.58.352"
+ },
+ "health_local": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.352"
+  }
+ },
+ "health_public": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.352"
+  }
+ },
+ "systemd": {
+  "MainPID": "426810",
+  "NRestarts": "0",
+  "ExecMainStatus": "0",
+  "ActiveState": "active",
+  "SubState": "running",
+  "ActiveEnterTimestamp": "Wed 2026-12-16 04:29:30 UTC"
+ },
+ "bot_processes": [
+  "426810 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+ ],
+ "disk": {
+  "df_h": "/dev/vda1        99G   75G   19G  80% /",
+  "backup": "existing verified P0A backup retained; no new 12.9 GiB duplicate created"
+ },
+ "backup": {
+  "path": "/var/www/admin_bot/backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db",
+  "size_bytes": 12863688704,
+  "mode": "640",
+  "owner": "adminbot:adminbot",
+  "mtime_utc": "2026-12-15T21:08:42.481425707+00:00",
+  "header": "SQLite format 3\\0",
+  "sha256_prior_verified_from_p0a_evidence": "e810230f76e7ecb502cee163fcc5b44a084aa9df2330cf3f24f023ee4a31a980",
+  "note": "size/mtime unchanged from verified P0A backup; reused without new full duplicate"
+ },
+ "schema": {
+  "user_version": 64,
+  "schema_migrations_count": 53,
+  "schema_migrations_max": 64,
+  "objects": {
+   "table": 171,
+   "index": 308,
+   "trigger": 6
+  }
+ },
+ "vote": {
+  "vote_id": "235506abaff844579b648dc51417decb",
+  "kind": "moderation",
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+  "chat_id": -1002661910336,
+  "scope_key": "chat:-1002661910336",
+  "buyer_user_id": 5885953495,
+  "state": "failed",
+  "failure_reason": "target:target_not_member",
+  "execution_ref": "",
+  "updated_at": 1797401244,
+  "closes_at": 1797401237,
+  "created_at": 1797358037,
+  "poll_id": "5262750125029070022",
+  "message_id": 1283731,
+  "control_message_id": 1283733
+ },
+ "vote_result_before": {
+  "approved": true,
+  "yes": 11,
+  "no": 10,
+  "recorded": 22,
+  "valid": 21,
+  "eligible": 21,
+  "tally_source": "durable_period_ballots",
+  "closed_source": "self_closed",
+  "public_result_message_id": 1284361
+ },
+ "order": {
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "product_key": "moderation",
+  "buyer_user_id": 5885953495,
+  "chat_id": -1002661910336,
+  "status": "cancelled",
+  "financial_state": "admin_bypass",
+  "version": 7,
+  "execution_ref": "pending:235506abaff844579b648dc51417decb",
+  "failure_reason": "moderation_target_unavailable",
+  "payment_charge_id": null,
+  "updated_at": "2026-12-16T06:07:21.480151+00:00"
+ },
+ "grant": {
+  "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+  "kind": "moderation",
+  "state": "active",
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "chat_id": -1002661910336,
+  "scope_key": "chat:-1002661910336",
+  "capabilities": "[\"shop_moderation_action\"]",
+  "revision": 1,
+  "issued_at": 1797358036,
+  "expires_at": null,
+  "generation": 1,
+  "reason": "shop_order",
+  "authorization_source": "admin_bypass",
+  "max_uses": null,
+  "obligation_id": null
+ },
+ "grant_usages": [
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+   "used_at": 1797358036,
+   "result": "consumed"
+  },
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "action_key": "vote:235506abaff844579b648dc51417decb:execute",
+   "used_at": 1797401240,
+   "result": "consumed"
+  }
+ ],
+ "ballots": {
+  "total": 23,
+  "by_option": [
+   {
+    "option_ids": "[0]",
+    "n": 12
+   },
+   {
+    "option_ids": "[1]",
+    "n": 10
+   },
+   {
+    "option_ids": "[]",
+    "n": 1
+   }
+  ],
+  "rows_sha256": "4ad55c44835a05f406f22666825219b6bcb98e01cbb2d08a7317cb52dd9f12c7",
+  "max_updated_at": 1797379012
+ },
+ "claims_order_pre": [
+  {
+   "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+   "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "holder_user_id": 5885953495,
+   "mode": "shared",
+   "state": "released",
+   "protected": 1,
+   "holder_ref": "vote:235506abaff844579b648dc51417decb",
+   "value_json": "{\"kind\":\"collective_vote\",\"vote_id\":\"235506abaff844579b648dc51417decb\",\"vote_kind\":\"moderation\"}",
+   "bid_xtr": 0,
+   "bid_source": "zero",
+   "revision": 2,
+   "active_until": 0,
+   "release_reason": "failed",
+   "created_at": 1797358037,
+   "updated_at": 1797401241,
+   "obligation_id": null
+  }
+ ],
+ "effects_order_pre": [],
+ "directives_order_pre": [],
+ "vote_events_pre": [
+  {
+   "event_id": 289,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797358037,
+   "actor": "system",
+   "action": "poll_pinned",
+   "detail": "message=1283731"
+  },
+  {
+   "event_id": 290,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797358037,
+   "actor": "system",
+   "action": "published",
+   "detail": "poll=5262750125029070022 message=1283731"
+  },
+  {
+   "event_id": 291,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401238,
+   "actor": "system",
+   "action": "finalizing",
+   "detail": ""
+  },
+  {
+   "event_id": 292,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401240,
+   "actor": "system",
+   "action": "approved",
+   "detail": ""
+  },
+  {
+   "event_id": 293,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401240,
+   "actor": "system",
+   "action": "executing",
+   "detail": ""
+  },
+  {
+   "event_id": 294,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401241,
+   "actor": "system",
+   "action": "execution_failed",
+   "detail": "target:target_not_member"
+  },
+  {
+   "event_id": 295,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401241,
+   "actor": "system",
+   "action": "poll_unpinned",
+   "detail": "message=1283731"
+  },
+  {
+   "event_id": 296,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797401244,
+   "actor": "system",
+   "action": "public_result_sent",
+   "detail": "source=writer;message=1284361"
+  }
+ ],
+ "counts_pre": {
+  "orders_status": [
+   {
+    "status": "cancelled",
+    "n": 39
+   },
+   {
+    "status": "delivered",
+    "n": 48
+   }
+  ],
+  "orders_fin": [
+   {
+    "financial_state": "admin_bypass",
+    "n": 43
+   },
+   {
+    "financial_state": "zero_price",
+    "n": 44
+   }
+  ],
+  "job_status": [
+   {
+    "status": "cancelled",
+    "n": 59
+   },
+   {
+    "status": "completed",
+    "n": 150716
+   },
+   {
+    "status": "failed",
+    "n": 1991
+   },
+   {
+    "status": "finished",
+    "n": 643
+   },
+   {
+    "status": "interrupted",
+    "n": 43
+   },
+   {
+    "status": "paused",
+    "n": 9
+   },
+   {
+    "status": "succeeded",
+    "n": 58
+   },
+   {
+    "status": "validation_failed",
+    "n": 1
+   }
+  ],
+  "effects": [
+   {
+    "effect_kind": "directive_step",
+    "state": "applied",
+    "n": 3
+   },
+   {
+    "effect_kind": "kick",
+    "state": "applied",
+    "n": 2
+   },
+   {
+    "effect_kind": "moderation_resource",
+    "state": "superseded",
+    "n": 12
+   },
+   {
+    "effect_kind": "mute",
+    "state": "reverted",
+    "n": 3
+   },
+   {
+    "effect_kind": "mute",
+    "state": "superseded",
+    "n": 3
+   },
+   {
+    "effect_kind": "unmute",
+    "state": "reverted",
+    "n": 3
+   }
+  ],
+  "notifications_for_vote": null,
+  "notifications_total": null,
+  "rules": [
+   {
+    "n": 0
+   }
+  ]
+ },
+ "paused_jobs_pre": [
+  {
+   "job_id": "038f3909db54473c80de5165dbe864ac",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "18d6491386ce4b2bb2ba890c33f1d350",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "1fc94effedd64b1e9eef9163c358e1bc",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "20ffb43e2f0e41e683ad52c58498e8b4",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "8ac570546ceb49fa8e2b3d80a2b43517",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "9bd6afc13a9145c3aac85e4ba019ce52",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 2,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "e26382a908d64ddab78d3c1f139b697b",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "f610837c50a9430680b62a9a5468a1d8",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  }
+ ],
+ "telegram_readonly_pre": {
+  "snapshot_utc": "2026-12-16T09:33:33Z",
+  "chat_id": -1002661910336,
+  "user_id": 479167456,
+  "ok": true,
+  "read_only_get_chat_member": true,
+  "member": {
+   "status": "kicked",
+   "raw_type": "ChatMemberBanned",
+   "until_date": 0,
+   "until_date_utc": "1970-01-01T00:00:00Z",
+   "is_member": null
+  },
+  "chat": {
+   "type": "supergroup",
+   "title_present": true
+  }
+ },
+ "approved_ref_check": {
+  "approved_product_commit": "3962dfa1ba30b7f75a9b93f2bcf5f8c18c6123e3",
+  "approved_deploy_ref": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "approved_deploy_ref_tree": "45a070475fec25131f821ab33cbebf4b4e608049",
+  "base_production_ref": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "base_version": "2.58.352",
+  "branch": "release/2.58.353-p0-moderation-hotfix",
+  "remote_branch_tip_after_fetch": "f2d4de00c37601e3b377f6077b4b9ad0e5d034ea",
+  "remote_branch_note": "f2d4de00c is one evidence-only REVIEW.md update above 61a764da; no product code diff",
+  "product_code_diff_3962dfa1b_to_61a764da": [],
+  "deploy_decision": "deploy exact approved ref 61a764dac, product code identical to 3962dfa1b"
+ }
+}

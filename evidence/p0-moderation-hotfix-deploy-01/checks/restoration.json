@@ -1,0 +1,55 @@
+{
+ "operation_start_utc": "2026-12-16T09:36:58Z",
+ "operation_end_utc": "2026-12-16T09:37:17Z",
+ "stop_utc": "2026-12-16T09:37:00Z",
+ "restore_done_utc": "2026-12-16T09:37:07Z",
+ "repeat_done_utc": "2026-12-16T09:37:08Z",
+ "service_start_utc": "2026-12-16T09:37:11Z",
+ "health_ready_utc": "2026-12-16T09:37:17Z ready=1 code=200 body={\"status\":\"ok\",\"version\":\"2.58.353\"}",
+ "restore": {
+  "command": "/var/www/admin_bot/venv/bin/python scripts/restore_moderation_order.py --order-id ad403a76eb6b7b47a2e2425df4504098",
+  "exit_code": 0,
+  "output": {
+   "applied": true,
+   "changed": true,
+   "clarification_message_id": 1284945,
+   "clarification_sent": true,
+   "deferred": false,
+   "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+   "ok": true,
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "reason": "restored_applied",
+   "vote_id": "235506abaff844579b648dc51417decb"
+  }
+ },
+ "repeat_restore": {
+  "command": "/var/www/admin_bot/venv/bin/python scripts/restore_moderation_order.py --order-id ad403a76eb6b7b47a2e2425df4504098",
+  "exit_code": 0,
+  "output": {
+   "applied": true,
+   "changed": false,
+   "clarification_message_id": 1284945,
+   "clarification_sent": true,
+   "deferred": false,
+   "directive_id": "",
+   "ok": true,
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "reason": "already_restored",
+   "vote_id": "235506abaff844579b648dc51417decb"
+  }
+ },
+ "idempotency": {
+  "restore_reason": "restored_applied",
+  "repeat_reason": "already_restored",
+  "same_clarification_message_id": true,
+  "repeat_changed": false,
+  "no_duplicate_message": true
+ },
+ "service_after": {
+  "systemd": "MainPID=513048 NRestarts=0 ExecMainStatus=0 ActiveState=active SubState=running ActiveEnterTimestamp=Wed 2026-12-16 09:37:11 UTC ",
+  "procs": "513048 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py|",
+  "health_local": "{\"status\":\"ok\",\"version\":\"2.58.353\"} HTTP:200",
+  "health_public": "{\"status\":\"ok\",\"version\":\"2.58.353\"} HTTP:200",
+  "ready": "2026-12-16T09:37:17Z ready=1 code=200 body={\"status\":\"ok\",\"version\":\"2.58.353\"}"
+ }
+}

@@ -1,0 +1,689 @@
+{
+ "captured_at_utc": "2026-12-16T09:40:03.679736+00:00",
+ "git": {
+  "head": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "branch": "release/2.58.353-p0-moderation-hotfix",
+  "tree": "45a070475fec25131f821ab33cbebf4b4e608049",
+  "status": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ]
+ },
+ "manifest": {
+  "deployed_at": "2026-12-16T09:35:18.063961Z",
+  "deployed_sha": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "previous_version": "2.58.352",
+  "release_branch": "release/2.58.353-p0-moderation-hotfix",
+  "schema": 1,
+  "version": "2.58.353"
+ },
+ "systemd": {
+  "MainPID": "513048",
+  "NRestarts": "0",
+  "ExecMainStatus": "0",
+  "ActiveState": "active",
+  "SubState": "running",
+  "ActiveEnterTimestamp": "Wed 2026-12-16 09:37:11 UTC"
+ },
+ "procs": [
+  "513048 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py",
+  "514122 /bin/sh -c pgrep -af '/var/www/admin_bot/bot.py'"
+ ],
+ "health_local": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.353"
+  }
+ },
+ "health_public": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.353"
+  }
+ },
+ "schema": {
+  "user_version": 64,
+  "schema_migrations": [
+   53,
+   64
+  ],
+  "objects": [
+   171,
+   308,
+   6
+  ]
+ },
+ "vote": {
+  "vote_id": "235506abaff844579b648dc51417decb",
+  "kind": "moderation",
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+  "chat_id": -1002661910336,
+  "scope_key": "chat:-1002661910336",
+  "buyer_user_id": 5885953495,
+  "state": "executed",
+  "failure_reason": "",
+  "execution_ref": "reconciled:ban:479167456",
+  "updated_at": 1797413826,
+  "closes_at": 1797401237,
+  "created_at": 1797358037,
+  "poll_id": "5262750125029070022",
+  "message_id": 1283731,
+  "control_message_id": 1283733
+ },
+ "vote_result_summary": {
+  "approved": true,
+  "yes": 11,
+  "no": 10,
+  "recorded": 22,
+  "valid": 21,
+  "eligible": 21,
+  "tally_source": "durable_period_ballots",
+  "closed_source": "self_closed",
+  "effect_state": "applied",
+  "effect_ref": "reconciled:ban:479167456",
+  "effect_capability": "ban",
+  "effect_indefinite": true,
+  "effect_until": null,
+  "effect_applied_at": 1797413824,
+  "restoration_clarification": {
+   "claimed_at": 1797413824,
+   "message_id": 1284945,
+   "sent_at": 1797413824,
+   "state": "sent"
+  },
+  "restoration": {
+   "previous_failure_reason": "target:target_not_member",
+   "previous_order_status": "cancelled",
+   "previous_result": {
+    "approval": {
+     "comparison": "strictly_greater",
+     "denominator": 2,
+     "numerator": 1
+    },
+    "approved": true,
+    "closed_source": "self_closed",
+    "eligible": 21,
+    "native_total": null,
+    "no": 10,
+    "period_recorded": 22,
+    "poll_cleanup_done_at": 1797401241,
+    "poll_cleanup_outcome": "unpinned",
+    "public_result": {
+     "attempts": 1,
+     "claimed_at": 1797401241,
+     "message_id": 1284361,
+     "sent_at": 1797401244,
+     "state": "sent",
+     "token": "132540b936bc4683b27c8951e606fe61"
+    },
+    "reason": "",
+    "recorded": 22,
+    "stopped": false,
+    "tally_source": "durable_period_ballots",
+    "valid": 21,
+    "yes": 11
+   },
+   "previous_vote_state": "failed",
+   "source": "cli_restore",
+   "started_at": 1797413824
+  }
+ },
+ "order": {
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "product_key": "moderation",
+  "buyer_user_id": 5885953495,
+  "chat_id": -1002661910336,
+  "status": "delivered",
+  "financial_state": "admin_bypass",
+  "version": 9,
+  "execution_ref": "reconciled:ban:479167456",
+  "failure_reason": null,
+  "payment_charge_id": null,
+  "payment_json": null,
+  "refund_json": null,
+  "updated_at": "2026-12-16T09:37:05.120649+00:00"
+ },
+ "grant": [
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "kind": "moderation",
+   "state": "active",
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "chat_id": -1002661910336,
+   "scope_key": "chat:-1002661910336",
+   "capabilities": "[\"shop_moderation_action\"]",
+   "revision": 1,
+   "issued_at": 1797358036,
+   "expires_at": null,
+   "generation": 1,
+   "reason": "shop_order",
+   "authorization_source": "admin_bypass",
+   "max_uses": null,
+   "obligation_id": null
+  }
+ ],
+ "grant_usages": [
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+   "used_at": 1797358036,
+   "result": "consumed"
+  },
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "action_key": "vote:235506abaff844579b648dc51417decb:execute",
+   "used_at": 1797401240,
+   "result": "consumed"
+  }
+ ],
+ "ballots": {
+  "total": 23,
+  "by_option": [
+   [
+    "[0]",
+    12
+   ],
+   [
+    "[1]",
+    10
+   ],
+   [
+    "[]",
+    1
+   ]
+  ],
+  "rows_sha256": "4ad55c44835a05f406f22666825219b6bcb98e01cbb2d08a7317cb52dd9f12c7",
+  "max_updated_at": 1797379012
+ },
+ "effects_order": [
+  {
+   "effect_key": "moderation-claim:e8ae5b2667ea4908a6ca421519225aef",
+   "obligation_id": "vote:235506abaff844579b648dc51417decb:moderation",
+   "order_id": null,
+   "resource_key": "moderation:-1002661910336:user:479167456:execution",
+   "effect_kind": "moderation_resource",
+   "state": "superseded",
+   "provider_receipt": "",
+   "applied_at": null,
+   "expected_until": null
+  },
+  {
+   "effect_key": "restoration:235506abaff844579b648dc51417decb:moderation:-1:-1",
+   "obligation_id": "vote:235506abaff844579b648dc51417decb",
+   "order_id": null,
+   "resource_key": "moderation:-1002661910336:479167456:ban",
+   "effect_kind": "ban",
+   "state": "applied",
+   "provider_receipt": "reconciled:ban:479167456",
+   "applied_at": 1797413824,
+   "expected_until": null
+  }
+ ],
+ "directives_order": [
+  {
+   "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+   "state": "active",
+   "source_kind": "shop_order",
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "reason": "",
+   "run_count": 0,
+   "next_due_at": null,
+   "expires_at": null,
+   "obligation_id": "vote:235506abaff844579b648dc51417decb",
+   "trigger_json": "{\"chat_id\":-1002661910336,\"event\":\"moderation_target_join\",\"kind\":\"event\",\"user_id\":479167456}",
+   "targets_json": "{\"amount_xtr\":0,\"basis\":\"vote\",\"capability\":\"ban\",\"chat_id\":-1002661910336,\"currency\":\"XTR\",\"deferred_reason\":\"reconciled_applied_guard\",\"grant_capability\":\"shop_moderation_action\",\"indefinite\":true,\"kind\":\"moderation_deferred\",\"logical_end\":null,\"logical_start\":1797413824,\"match_media\":\"\",\"order_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"order_version\":8,\"plan_version\":1,\"preserved_permissions\":{},\"proposal_ref\":\"ec66492f489341fa9c7688dac676d497\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"quote_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"restricted_fields\":[],\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\",\"vote_id\":\"235506abaff844579b648dc51417decb\"}",
+   "created_at": 1797413824,
+   "updated_at": 1797413824
+  }
+ ],
+ "claims_order": [
+  {
+   "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+   "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "holder_user_id": 5885953495,
+   "mode": "shared",
+   "state": "released",
+   "protected": 1,
+   "holder_ref": "vote:235506abaff844579b648dc51417decb",
+   "revision": 2,
+   "active_until": 0,
+   "release_reason": "failed",
+   "created_at": 1797358037,
+   "updated_at": 1797401241,
+   "obligation_id": null
+  }
+ ],
+ "vote_events_after": [
+  {
+   "event_id": 297,
+   "at": 1797413825,
+   "actor": "system",
+   "action": "restoration_started",
+   "detail": "from=failed;reason=target:target_not_member"
+  },
+  {
+   "event_id": 298,
+   "at": 1797413825,
+   "actor": "system",
+   "action": "executed",
+   "detail": "reconciled:ban:479167456"
+  },
+  {
+   "event_id": 299,
+   "at": 1797413825,
+   "actor": "system",
+   "action": "poll_unpinned",
+   "detail": "message=1283731"
+  },
+  {
+   "event_id": 300,
+   "at": 1797413826,
+   "actor": "system",
+   "action": "public_result_edited",
+   "detail": "source=fallback;message=1284361"
+  },
+  {
+   "event_id": 301,
+   "at": 1797413826,
+   "actor": "system",
+   "action": "restoration_clarification_sent",
+   "detail": "message=1284945"
+  }
+ ],
+ "order_events_after": [
+  {
+   "event_id": 2998,
+   "from_status": "cancelled",
+   "to_status": "executing",
+   "at": "2026-12-16T09:37:04+00:00",
+   "reason": "approved_moderation_restoration",
+   "idempotency_key": "moderation-restore:ad403a76eb6b7b47a2e2425df4504098:235506abaff844579b648dc51417decb"
+  },
+  {
+   "event_id": 2999,
+   "from_status": "executing",
+   "to_status": "delivered",
+   "at": "2026-12-16T09:37:05.120649+00:00",
+   "reason": "delivered",
+   "idempotency_key": "shop-vote-delivered:ad403a76eb6b7b47a2e2425df4504098"
+  }
+ ],
+ "outputs_vote": [
+  {
+   "output_id": 2815,
+   "tg_message_id": 1284361,
+   "output_kind": "other",
+   "content_text": "Итоги голосования по **🌄🏞🌌 (#479167456)**: **за бессрочный бан 11 голосов, против 10** — предложение **принято**. Инициатор и покупатель услуги — **ᴛʀᴏʏ ᴋᴀᴡᴀꜱᴀᴋɪ (#5885953495)**, цель — **🌄🏞🌌 (#479167456)**, срок **бессрочно**, окончание **не установлено**. Эффект пока **не применён** — то есть чел формально ещё не в бане, ждём исполнения от бота\n\n11 на 10, конечно, триллер, но перевес есть",
+   "correlation_id": "shop-vote-result:235506abaff844579b648dc51417decb",
+   "source_feature": "shop-vote-result:235506abaff844579b648dc51417decb",
+   "delivery_status": "delivered"
+  },
+  {
+   "output_id": 2824,
+   "tg_message_id": 1284945,
+   "output_kind": "other",
+   "content_text": "Уточнение по голосованию: решение о бане принято. Telegram показывает участника заблокированным; бот сохраняет активную проверку ограничения.",
+   "correlation_id": "shop-vote-restoration:235506abaff844579b648dc51417decb",
+   "source_feature": "moderation_restoration",
+   "delivery_status": "delivered"
+  }
+ ],
+ "restoration_output_count": [
+  {
+   "n": 1
+  }
+ ],
+ "counts": {
+  "orders_total": [
+   {
+    "n": 87
+   }
+  ],
+  "orders_status": [
+   {
+    "status": "cancelled",
+    "n": 38
+   },
+   {
+    "status": "delivered",
+    "n": 49
+   }
+  ],
+  "orders_fin": [
+   {
+    "financial_state": "admin_bypass",
+    "n": 43
+   },
+   {
+    "financial_state": "zero_price",
+    "n": 44
+   }
+  ],
+  "votes_total": [
+   {
+    "n": 47
+   }
+  ],
+  "ballots_total": [
+   {
+    "n": 98
+   }
+  ],
+  "notifications_total": [
+   {
+    "n": 6
+   }
+  ],
+  "effects": [
+   {
+    "effect_kind": "ban",
+    "state": "applied",
+    "n": 1
+   },
+   {
+    "effect_kind": "directive_step",
+    "state": "applied",
+    "n": 3
+   },
+   {
+    "effect_kind": "kick",
+    "state": "applied",
+    "n": 2
+   },
+   {
+    "effect_kind": "moderation_resource",
+    "state": "superseded",
+    "n": 12
+   },
+   {
+    "effect_kind": "mute",
+    "state": "reverted",
+    "n": 3
+   },
+   {
+    "effect_kind": "mute",
+    "state": "superseded",
+    "n": 3
+   },
+   {
+    "effect_kind": "unmute",
+    "state": "reverted",
+    "n": 3
+   }
+  ],
+  "directives": [
+   {
+    "state": "active",
+    "n": 2
+   },
+   {
+    "state": "cancelled",
+    "n": 10
+   },
+   {
+    "state": "completed",
+    "n": 38
+   },
+   {
+    "state": "expired",
+    "n": 14
+   },
+   {
+    "state": "failed",
+    "n": 2
+   }
+  ],
+  "task_jobs_status": [
+   {
+    "status": "cancelled",
+    "n": 59
+   },
+   {
+    "status": "completed",
+    "n": 150724
+   },
+   {
+    "status": "failed",
+    "n": 1993
+   },
+   {
+    "status": "finished",
+    "n": 643
+   },
+   {
+    "status": "interrupted",
+    "n": 43
+   },
+   {
+    "status": "paused",
+    "n": 9
+   },
+   {
+    "status": "succeeded",
+    "n": 58
+   },
+   {
+    "status": "validation_failed",
+    "n": 1
+   }
+  ],
+  "paused_jobs": [
+   {
+    "job_id": "038f3909db54473c80de5165dbe864ac",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "18d6491386ce4b2bb2ba890c33f1d350",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "1fc94effedd64b1e9eef9163c358e1bc",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "20ffb43e2f0e41e683ad52c58498e8b4",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "8ac570546ceb49fa8e2b3d80a2b43517",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "9bd6afc13a9145c3aac85e4ba019ce52",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 2,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "e26382a908d64ddab78d3c1f139b697b",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   },
+   {
+    "job_id": "f610837c50a9430680b62a9a5468a1d8",
+    "owner": "lp11b",
+    "kind": "memory.topics.consolidate",
+    "status": "paused",
+    "reason_code": "topic_consolidation_partial",
+    "attempt": 1,
+    "max_attempts": 3
+   }
+  ],
+  "rules": [
+   {
+    "n": 0
+   }
+  ]
+ },
+ "backup": {
+  "path": "backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db",
+  "stat": "12863688704 640 adminbot:adminbot 2026-12-15 21:08:42.481425707 +0000"
+ },
+ "disk": {
+  "df": "/dev/vda1        99G   75G   19G  80% /"
+ },
+ "logs": {
+  "deploy_window": {
+   "since": "2026-12-16 09:35:18 UTC",
+   "until": "2026-12-16 09:36:58 UTC",
+   "total_lines": 322,
+   "levels": {
+    "INFO": 273,
+    "WARNING": 7,
+    "ERROR": 1
+   },
+   "key_counts": {
+    "chat/completions": 0,
+    "/v1/chat": 0,
+    "APINet": 0,
+    "embedding_only": 3,
+    "database is locked": 0,
+    "poll_answer": 0,
+    "spool": 0,
+    "loop_lag_watchdog": 1,
+    "lag_ms": 0,
+    "DurableUpdateDispatcher": 0,
+    "429": 0,
+    "402 insufficient": 0,
+    "403 insufficient": 0,
+    "circuit": 0,
+    "Traceback": 3,
+    "stopPoll": 0,
+    "reconcile metrics": 0,
+    "tick metrics": 19,
+    "moderation_deferred": 0,
+    "moderation_restoration": 0,
+    "clarification": 0,
+    "moderation-restoration": 0
+   },
+   "selected": [
+    "2026-12-16T09:35:18+00:00 vps159032-gqg systemd[1]: Started admin_bot.service - Telegram Admin Bot.",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,092 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,092 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,092 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,111 - services.database - INFO - [database] migrations: complete | user_version=64 | total 0.0s",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,720 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)",
+    "2026-12-16T09:35:22+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:22,984 - __main__ - INFO - [shop] durable service ready | migration=53",
+    "2026-12-16T09:35:24+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:24,193 - __main__ - INFO - Bot started, listening for messages...",
+    "2026-12-16T09:35:24+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:24,823 - aiogram.dispatcher - INFO - Start polling",
+    "2026-12-16T09:35:25+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:25,860 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError",
+    "2026-12-16T09:35:25+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:25,868 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797413725 | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json=<truncated>",
+    "2026-12-16T09:35:25+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:25,872 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16",
+    "2026-12-16T09:35:25+00:00 vps159032-gqg python[512249]: 2026-12-16 09:35:25,873 - services.mca_events - WARNING - mca_event=random_batch | ts=1797413725 | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=unmapped:4ad5d3b6 | stage=receive | provider=ibm_quantum | error_json=<truncated>"
+   ]
+  },
+  "post_restore_window": {
+   "since": "2026-12-16 09:37:04 UTC",
+   "until": "2026-12-16T09:40:03Z",
+   "total_lines": 391,
+   "levels": {
+    "INFO": 342,
+    "WARNING": 7,
+    "ERROR": 1
+   },
+   "key_counts": {
+    "chat/completions": 0,
+    "/v1/chat": 0,
+    "APINet": 0,
+    "embedding_only": 3,
+    "database is locked": 0,
+    "poll_answer": 0,
+    "spool": 0,
+    "loop_lag_watchdog": 1,
+    "lag_ms": 0,
+    "DurableUpdateDispatcher": 0,
+    "429": 1,
+    "402 insufficient": 0,
+    "403 insufficient": 0,
+    "circuit": 0,
+    "Traceback": 3,
+    "stopPoll": 0,
+    "reconcile metrics": 0,
+    "tick metrics": 34,
+    "moderation_deferred": 0,
+    "moderation_restoration": 0,
+    "clarification": 0,
+    "moderation-restoration": 0
+   },
+   "selected": [
+    "2026-12-16T09:37:11+00:00 vps159032-gqg systemd[1]: Started admin_bot.service - Telegram Admin Bot.",
+    "2026-12-16T09:37:14+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:14,133 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:37:14+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:14,133 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:37:14+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:14,133 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+    "2026-12-16T09:37:14+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:14,146 - services.database - INFO - [database] migrations: complete | user_version=64 | total 0.0s",
+    "2026-12-16T09:37:15+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:15,015 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)",
+    "2026-12-16T09:37:15+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:15,376 - __main__ - INFO - [shop] durable service ready | migration=53",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,281 - __main__ - INFO - Bot started, listening for messages...",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,837 - aiogram.dispatcher - INFO - Start polling",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,837 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,840 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797413836 | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json=<truncated>",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,925 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16",
+    "2026-12-16T09:37:16+00:00 vps159032-gqg python[513048]: 2026-12-16 09:37:16,925 - services.mca_events - WARNING - mca_event=random_batch | ts=1797413836 | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=unmapped:4ad5d3b6 | stage=receive | provider=ibm_quantum | error_json=<truncated>"
+   ],
+   "notes": "Single raw substring match for '429' is digits inside an INFO recover_stale metrics float (shop_lock_wait_seconds), not an HTTP 429. No 429/402/403 error entries."
+  }
+ },
+ "telegram_final": {
+  "snapshot_utc": "2026-12-16T09:40:05Z",
+  "chat_id": -1002661910336,
+  "user_id": 479167456,
+  "ok": true,
+  "member": {
+   "status": "kicked",
+   "raw_type": "ChatMemberBanned",
+   "until_date": "1970-01-01 00:00:00+00:00",
+   "is_member": null
+  }
+ },
+ "temp_production_files_cleaned": true
+}

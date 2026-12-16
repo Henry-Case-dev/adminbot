@@ -1,0 +1,38 @@
+DEPLOY_START_UTC=2026-12-16T09:35:15Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T04:29:30.632754Z", "deployed_sha": "a061aacd43d5726a987227deaac1dbf884663ced", "dirty_tracked": false, "effect": "deploy", "previous_sha": "7a24af11b8eb3edb348b7160ec3fe4ef75f60df7", "previous_version": "2.58.351", "release_branch": "release/2.58.352-p0-vote-hotfix", "schema": 1, "version": "2.58.352"}
+PRE_HEAD=a061aacd43d5726a987227deaac1dbf884663ced BR=release/2.58.352-p0-vote-hotfix TREE=2f190aa11cf5d7e3721cb3387371b73d1d26faef
+STOP_UTC=2026-12-16T09:35:17Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ActiveState=inactive SubState=dead 
+PROCS_AFTER_STOP=
+Switched to a new branch 'release/2.58.353-p0-moderation-hotfix'
+CHECKOUT_UTC=2026-12-16T09:35:17Z
+POST_HEAD=61a764dacefae578d7f222e6f70d42b568aadcee
+POST_BRANCH=release/2.58.353-p0-moderation-hotfix
+POST_TREE=45a070475fec25131f821ab33cbebf4b4e608049
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_3962=
+DIFF_VS_BASE_NAMES=CHANGELOG.md README.md bot.py config/settings.py evidence/p0-moderation-durable-hotfix-01/FIX.md evidence/p0-moderation-durable-hotfix-01/README.md evidence/p0-moderation-durable-hotfix-01/REVIEW.md evidence/p0-moderation-durable-hotfix-01/SHA256SUMS evidence/p0-moderation-durable-hotfix-01/checks/cli_help.txt evidence/p0-moderation-durable-hotfix-01/checks/compileall.txt evidence/p0-moderation-durable-hotfix-01/checks/compileall_final.txt evidence/p0-moderation-durable-hotfix-01/checks/final_targeted.txt evidence/p0-moderation-durable-hotfix-01/checks/focused.txt evidence/p0-moderation-durable-hotfix-01/checks/registry_base.txt evidence/p0-moderation-durable-hotfix-01/checks/registry_head.txt evidence/p0-moderation-durable-hotfix-01/checks/targeted.txt evidence/p0-moderation-durable-hotfix-01/checks/version_contract.txt evidence/p0-moderation-durable-hotfix-01/identity.json evidence/p0-moderation-durable-hotfix-01/tests.txt handlers/moderation_join.py plans/docs/param-registry-round1025.meta.md scripts/restore_moderation_order.py services/database.py services/managed_directives.py services/moderation_deferred.py services/moderation_interaction.py services/moderation_restoration.py services/shop_moderation_intent.py services/shop_orders.py services/shop_store.py services/shop_vote_lifecycle.py services/shop_votes.py tests/support/vote_simulation.py tests/test_moderation_durable_slice_corrective.py tests/test_p0_moderation_durable_hotfix_01.py tests/test_p0_vote_selfclose_outcome_fix_01.py tests/test_shop_moderation_intent.py tests/test_shop_vote_effects.py tests/test_shop_vote_lifecycle.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_vote_result_delivery.py tests/test_vote_simulation_acceptance.py 
+[release-manifest] wrote .deploy/release.json | sha=61a764dacefae578d7f222e6f70d42b568aadcee version=2.58.353 effect=deploy deployed_at=2026-12-16T09:35:18.063961Z
+MANIFEST_WRITTEN_UTC=2026-12-16T09:35:18Z
+POST_MANIFEST={"deployed_at": "2026-12-16T09:35:18.063961Z", "deployed_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a061aacd43d5726a987227deaac1dbf884663ced", "previous_version": "2.58.352", "release_branch": "release/2.58.353-p0-moderation-hotfix", "schema": 1, "version": "2.58.353"}
+SERVICE_START_UTC=2026-12-16T09:35:18Z
+HEALTH_READY_UTC=2026-12-16T09:35:25Z ready=1 code=200 body={"status":"ok","version":"2.58.353"}
+SYSTEMD_BEGIN
+MainPID=512249
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 09:35:18 UTC
+SYSTEMD_END
+PROCS_BEGIN
+512249 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.353"} HTTP:200
+HEALTH_PUBLIC={"status":"ok","version":"2.58.353"} HTTP:200

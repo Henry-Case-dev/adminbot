@@ -1,0 +1,28 @@
+DISK_AUDIT_BEGIN
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=12128468992 (11.3 GiB)
+  deploy_backup: count=2 bytes=23649099776 (22.0 GiB)
+  facts_export: count=1 bytes=12574554 (12.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=21 bytes=12863956914 (12.0 GiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=48654132806 (45.3 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: p0a-vote-preflight_2.58.350_20261215T210800Z.db bytes=12863688704 category=other
+  top: local_database_20261216.db bytes=12128468992 category=db_backup
+  top: pre_deploy_2.58.350_20261215T002355Z.db bytes=11839299584 category=deploy_backup
+  top: pre_deploy_2.58.349_20261214T213751Z.db bytes=11809800192 category=deploy_backup
+  top: facts_20261216.txt bytes=12574554 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  forecast: bytes_per_day=2021191889 projected_30d=60635756687 (56.5 GiB) files=20 immutable_bytes=0 span_days=24.072
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+DISK_CLEANUP_BEGIN
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+DISK_CLEANUP_END
+df_h_after=/dev/vda1        99G   75G   19G  80% /
+backup_after=12863688704 640 adminbot:adminbot 2026-12-15 21:08:42.481425707 +0000
