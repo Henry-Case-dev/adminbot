@@ -1,0 +1,20 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "release_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "member reply-chain description to the live bot prompt in populated group continues pre-L1 exactly once; foreign reply is ordinary Writer; content confirm; member payable real 500 tariff preview/invoice without owner-free label",
+  "run_id": "vtsim-20261216T110337Z-lp-combined-tg-group-personality-member-reply-c48c85",
+  "scenario": "lp-combined-tg-group-personality-member-reply",
+  "seed": 350,
+  "started_at": "2026-12-16T11:03:37.110+00:00",
+  "version": {
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587"
+  }
+}

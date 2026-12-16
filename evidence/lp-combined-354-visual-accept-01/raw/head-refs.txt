@@ -1,0 +1,13 @@
+HEAD refs:
+272a3bf9bb6b95d2b297cd9f1b824ca219b0a267 2be75db8451c9883c5a5b0c9e677688b3fa9b864 evidence(2.58.354): record review-fix off-loop deferred delivery and rollback baseline
+fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2 d2823f0f9575b642a9328a985ec8ecabbf85b587 fix(2.58.354): offload deferred delivery and correct rollback baseline
+b7af15f4d evidence(2.58.354): record hotfix integration checks, conflicts and final hotfix review
+---
+product diff fc7e8a0d..HEAD (excluding evidence):
+(empty)
+---
+product diff 272a3bf9b..HEAD (excluding evidence):
+(empty)
+---
+status:
+?? evidence/lp-combined-354-visual-accept-01/

@@ -1,0 +1,34 @@
+# Reproduction (isolated local stands; exact product candidate fc7e8a0d)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-354-VISUAL-ACCEPT-01
+# Python: /home/node/.venvs/adminbot/bin/python
+# All scripts write only under evidence/lp-combined-354-visual-accept-01/** and /tmp/opencode.
+# Re-running creates fresh run_ids/screenshots; committed artifacts bind candidate fc7e8a0d/tree d2823f0f.
+
+export ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1
+PY=/home/node/.venvs/adminbot/bin/python
+EV=evidence/lp-combined-354-visual-accept-01
+TMP=/tmp/opencode/lp-combined-354-visual-accept-01
+
+# Web/MiniApp/admin Playwright:
+$PY $EV/scripts/stand.py --worktree "$PWD" --root $TMP/pw --port 48011
+STAND_URL=http://127.0.0.1:48011 STAND_META=$TMP/pw/meta.json \
+  $PY $EV/scripts/playwright_checks.py --out $EV
+# Web/MiniApp/admin independent Browser Use (browser_exec):
+$PY $EV/scripts/stand.py --worktree "$PWD" --root $TMP/bu --port 48012
+# exec(compile(open('$PWD/$EV/scripts/browseruse_checks.py').read(), 'browseruse_checks.py', 'exec'), globals())
+# Web server probes:
+$PY $EV/scripts/stand.py --worktree "$PWD" --root $TMP/keys --port 48013
+STAND_URL=http://127.0.0.1:48013 STAND_META=$TMP/keys/meta.json $PY $EV/scripts/f01_server_probe.py
+STAND_URL=http://127.0.0.1:48013 STAND_META=$TMP/keys/meta.json $PY $EV/scripts/backend_keys_probe.py
+
+# Telegram populated simulator:
+$PY $EV/scripts/telegram_combined_simulator.py
+$PY $EV/scripts/telegram_shop_lifecycle.py       # expected exit 1: 2 checks expose M-01
+$PY $EV/scripts/checkup_telegram_simulator.py
+$PY $EV/scripts/law14_error_phrases_simulator.py
+$PY $EV/scripts/render_viewer.py
+$PY $EV/scripts/playwright_viewer_checks.py
+# Independent Telegram viewer Browser Use (browser_exec):
+# exec(compile(open('$PWD/$EV/scripts/browseruse_viewer_checks.py').read(), 'browseruse_viewer_checks.py', 'exec'), globals())
+
+cd $EV && sha256sum -c SHA256SUMS

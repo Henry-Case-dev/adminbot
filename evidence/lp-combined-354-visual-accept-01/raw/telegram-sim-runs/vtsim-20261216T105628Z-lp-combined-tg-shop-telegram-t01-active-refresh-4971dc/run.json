@@ -1,0 +1,24 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "free_all": true,
+    "member_id": 7001,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/service/SQLite + virtual Telegram transport; external LLM/planner/effect boundaries frozen; local simulation, not official Telegram client",
+    "owner_id": 9001,
+    "role": "member",
+    "surface": "telegram-shop-panel",
+    "t01_active_refresh": true,
+    "timezone_inherited": "Asia/Yekaterinburg",
+    "timezone_initial": "Europe/Moscow"
+  },
+  "expected": "SHOP-CHECKOUT-UX-LIFECYCLE-01 Telegram surfaces clarity and truthful state/history/active/cancel",
+  "run_id": "vtsim-20261216T105628Z-lp-combined-tg-shop-telegram-t01-active-refresh-4971dc",
+  "scenario": "lp-combined-tg-shop-telegram-t01-active-refresh",
+  "seed": 1234,
+  "started_at": "2026-12-16T10:56:28.809+00:00",
+  "version": {
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587"
+  }
+}

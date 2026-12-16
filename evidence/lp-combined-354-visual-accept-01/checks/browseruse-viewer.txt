@@ -1,0 +1,5 @@
+Browser Use viewer checks — LP-COMBINED-354-VISUAL-ACCEPT-01
+candidate=fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2 tree=d2823f0f9575b642a9328a985ec8ecabbf85b587
+driver=independent MCP browser_exec own Chromium (not Playwright)
+runs=25 total=846 passed=846 failed=0 page_errors=0 console_errors=0
+ALL_CHECKS_PASS

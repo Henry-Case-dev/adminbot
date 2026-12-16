@@ -1,0 +1,82 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 4,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='🧠 Личность', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:start:personality:0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='📋 Поручения', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:p:task', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='⚖️ Модерация', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:p:moderation', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='🎨 Генерации', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:p:image_generation', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='История услуг', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:hist', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои активные услуги', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:active', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": null,
+      "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Лёха",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "u5005"
+    },
+    {
+      "first_name": "Покупатель",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "buyer"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    }
+  ],
+  "virtual_time": 1797325200
+}

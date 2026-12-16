@@ -1,0 +1,15 @@
+task=LP-COMBINED-354-VISUAL-ACCEPT-01
+worktree=/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-354-VISUAL-ACCEPT-01
+branch=evidence/lp-combined-354-visual-accept-01
+head=272a3bf9bb6b95d2b297cd9f1b824ca219b0a267
+head_tree=2be75db8451c9883c5a5b0c9e677688b3fa9b864
+base_evidence_head=272a3bf9bb6b95d2b297cd9f1b824ca219b0a267
+base_evidence_head_tree=2be75db8451c9883c5a5b0c9e677688b3fa9b864
+product_candidate=fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2
+product_candidate_tree=d2823f0f9575b642a9328a985ec8ecabbf85b587
+app_version=2.58.354
+schema=global user_version 65 / shop 56
+prompt_factory_fingerprint=1ade908a92cc
+product_diff_candidate_vs_head=EMPTY
+git_status:
+?? evidence/lp-combined-354-visual-accept-01/

@@ -1,0 +1,10 @@
+{
+  "checks": 10,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T11:09:18.217+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7",
+  "scenario": "lp-combined-p0d-law14-delivery-dedup",
+  "verdict": "PASS"
+}

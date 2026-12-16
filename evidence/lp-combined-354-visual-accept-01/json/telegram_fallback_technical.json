@@ -1,0 +1,157 @@
+{
+  "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7",
+  "verdict": "PASS",
+  "summary": {
+    "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7",
+    "scenario": "lp-combined-p0d-law14-delivery-dedup",
+    "verdict": "PASS",
+    "checks": 10,
+    "failed_checks": [],
+    "errors": [],
+    "finished_at": "2026-12-16T11:09:18.217+00:00",
+    "notes": ""
+  },
+  "checks": [
+    {
+      "name": "Одновременный дубль update: ровно один ответ",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Одновременный дубль update: ровно один вызов Writer",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Одновременный дубль update: зафиксирован dedup hit",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (unexpected): ровно одно сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (unexpected): нет второй аварийной фразы",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (unexpected): текст обычного ответа",
+      "expected": "Всё в порядке, отвечаю как обычно.",
+      "actual": "Всё в порядке, отвечаю как обычно.",
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (LLMError): ровно одно сообщение",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (LLMError): нет второй аварийной фразы",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "Post-send сбой (LLMError): текст обычного ответа",
+      "expected": "Всё в порядке, отвечаю как обычно.",
+      "actual": "Всё в порядке, отвечаю как обычно.",
+      "ok": true
+    },
+    {
+      "name": "Post-send сбои: direct_fallback_delivery не отправлялся",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    }
+  ],
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "text": "Всё в порядке, отвечаю как обычно.",
+      "reply_to_message_id": null,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "text": "Всё в порядке, отвечаю как обычно.",
+      "reply_to_message_id": null,
+      "has_reply_markup": false
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1003,
+      "text": "Всё в порядке, отвечаю как обычно.",
+      "reply_to_message_id": null,
+      "has_reply_markup": false
+    }
+  ],
+  "technical_events": {
+    "direct_fallback_delivery": [],
+    "DIRECT_UPDATE_DEDUP_HIT": [
+      {
+        "schema_version": "2",
+        "ts": 1797419358,
+        "event_name": "DIRECT_UPDATE_DEDUP_HIT",
+        "outcome": "skipped",
+        "level": "INFO",
+        "component": "response_freshness",
+        "reason_code": "direct_update_dedup_hit",
+        "chat_id": "-1005778012842",
+        "message_id": "5201"
+      }
+    ],
+    "direct_turn_writer_outcomes": [
+      {
+        "event_name": "direct_turn_writer",
+        "outcome": "success",
+        "trace_id": "3d5a757604c54e2a81b56717c5e03e0c"
+      },
+      {
+        "event_name": "direct_turn_writer",
+        "outcome": "success",
+        "trace_id": "f61715874c0f4788b53ae7128833fb3d"
+      },
+      {
+        "event_name": "direct_turn_writer",
+        "outcome": "success",
+        "trace_id": "ea88fef879394a939179cb689f8b3e8b"
+      }
+    ],
+    "direct_turn_delivery_outcomes": [
+      {
+        "event_name": "direct_turn_delivery",
+        "outcome": "success",
+        "trace_id": "3d5a757604c54e2a81b56717c5e03e0c",
+        "usage_json": "{\"ops\": [{\"op\": \"reasoning_marker_strip\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"evidence_egress_guard\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"owner_style_punctuation\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"plain_render\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"egress_sanitize\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"telegram_chunk\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false, \"chunks\": 1}], \"raw_final_digest\": \"c144f489eb95964a\", \"delivered_digest\": \"c144f489eb95964a\", \"digest_match\": true, \"divergence_reason\": \"\", \"semantic_rewrite_count\": 0, \"llm_calls\": {\"planning\": 1, \"final\": 1}, \"delivery\": {\"outcome\": \"success\", \"channel\": \"plain\", \"reason\": \"\", \"chat_id\": -1005778012842, \"tg_message_ids\": [1001], \"idempotency_key\": \"direct:-1005778012842:5201:r1:u11\"}, \"idempotency_key\": \"direct:-1005778012842:5201:r1:u11\"}"
+      },
+      {
+        "event_name": "direct_turn_delivery",
+        "outcome": "success",
+        "trace_id": "f61715874c0f4788b53ae7128833fb3d",
+        "usage_json": "{\"ops\": [{\"op\": \"reasoning_marker_strip\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"evidence_egress_guard\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"owner_style_punctuation\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"plain_render\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"egress_sanitize\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"telegram_chunk\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false, \"chunks\": 1}], \"raw_final_digest\": \"c144f489eb95964a\", \"delivered_digest\": \"c144f489eb95964a\", \"digest_match\": true, \"divergence_reason\": \"\", \"semantic_rewrite_count\": 0, \"llm_calls\": {\"planning\": 1, \"final\": 1}, \"delivery\": {\"outcome\": \"success\", \"channel\": \"plain\", \"reason\": \"\", \"chat_id\": -1005778012842, \"tg_message_ids\": [1002], \"idempotency_key\": \"direct:-1005778012842:5202:r1:u12\"}, \"idempotency_key\": \"direct:-1005778012842:5202:r1:u12\"}"
+      },
+      {
+        "event_name": "direct_turn_delivery",
+        "outcome": "success",
+        "trace_id": "ea88fef879394a939179cb689f8b3e8b",
+        "usage_json": "{\"ops\": [{\"op\": \"reasoning_marker_strip\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"evidence_egress_guard\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"owner_style_punctuation\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"plain_render\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"egress_sanitize\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false}, {\"op\": \"telegram_chunk\", \"digest\": \"c144f489eb95964a\", \"chars\": 34, \"changed\": false, \"chunks\": 1}], \"raw_final_digest\": \"c144f489eb95964a\", \"delivered_digest\": \"c144f489eb95964a\", \"digest_match\": true, \"divergence_reason\": \"\", \"semantic_rewrite_count\": 0, \"llm_calls\": {\"planning\": 1, \"final\": 1}, \"delivery\": {\"outcome\": \"success\", \"channel\": \"plain\", \"reason\": \"\", \"chat_id\": -1005778012842, \"tg_message_ids\": [1003], \"idempotency_key\": \"direct:-1005778012842:5203:r1:u13\"}, \"idempotency_key\": \"direct:-1005778012842:5203:r1:u13\"}"
+      }
+    ]
+  },
+  "model_calls": {
+    "l1_calls": 3,
+    "writer_calls": 3,
+    "background_calls": 0
+  }
+}

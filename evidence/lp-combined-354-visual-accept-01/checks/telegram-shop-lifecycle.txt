@@ -1,0 +1,5 @@
+Telegram virtual simulator checks — SHOP-CHECKOUT-UX-LIFECYCLE-01
+candidate=fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2 tree=d2823f0f9575b642a9328a985ec8ecabbf85b587
+total=389 passed=387 failed=2
+FAIL moderation-restore-deferred.stale_pending_result_not_left_waiting: {'stale_message_after': {'message_id': 1003, 'chat_id': -1005778012842, 'text': 'Голосование прошло. Действие ожидает применения.', 'plain': 'Голосование прошло. Действие ожидает применения.', 'reply_to_message_id': None}, 'messages': ['Голосование прошло. Действие ожидает применения.', 'Уточнение по голосованию: решение о бане принято. Участник сейчас отсутствует, поэтому бан применится сразу после его возвращения.']}
+FAIL moderation-restore-deferred.public_result_no_stale_waiting_after_join_executed: {'message_id': 1003, 'chat_id': -1005778012842, 'text': 'Голосование прошло. Действие ожидает применения.', 'plain': 'Голосование прошло. Действие ожидает применения.', 'reply_to_message_id': None}

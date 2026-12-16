@@ -1,0 +1,10 @@
+{
+  "checks": 29,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T11:03:52.116+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T110352Z-lp-combined-tg-moderation-media-subset-owner-939012",
+  "scenario": "lp-combined-tg-moderation-media-subset-owner",
+  "verdict": "PASS"
+}

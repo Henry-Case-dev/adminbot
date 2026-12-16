@@ -1,0 +1,134 @@
+{
+  "candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+  "candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+  "chat_id": -1005778012843,
+  "key": "prompts.checkup_system_prompt",
+  "operation_ids": [
+    "op-probe-page1-1",
+    "op-probe-page2-1"
+  ],
+  "all_pass": true,
+  "checks_total": 6,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "name": "first_save_applied",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "value_len": 33,
+        "rev1": "rev:9c0be0d8d2b1"
+      }
+    },
+    {
+      "name": "same_payload_retry_idempotent",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "response_equal": true,
+        "revisions": 1,
+        "activations": 1
+      }
+    },
+    {
+      "name": "mismatched_reused_op_409_conflict",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "detail": {
+          "code": "operation_id_conflict",
+          "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+          "applied": []
+        }
+      }
+    },
+    {
+      "name": "conflict_performs_no_write",
+      "ok": true,
+      "detail": {
+        "value_len": 33,
+        "tok_same": true,
+        "revisions": 1
+      }
+    },
+    {
+      "name": "new_page_op_applies_v2",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "value_len": 46,
+        "rev1": "rev:9c0be0d8d2b1",
+        "rev2": "rev:471f7d0d326b",
+        "revisions": 2
+      }
+    },
+    {
+      "name": "global_prompt_untouched_by_chat_probe",
+      "ok": true,
+      "detail": {
+        "global_unchanged": true
+      }
+    }
+  ],
+  "responses": {
+    "save_v1": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:08:32+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:9c0be0d8d2b1",
+          "sha256_12": "a20592c33fd6"
+        }
+      ]
+    },
+    "retry_same": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:08:32+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:9c0be0d8d2b1",
+          "sha256_12": "a20592c33fd6"
+        }
+      ]
+    },
+    "reused_changed_payload": {
+      "detail": {
+        "code": "operation_id_conflict",
+        "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+        "applied": []
+      }
+    },
+    "save_v2": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:08:33+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:471f7d0d326b",
+          "sha256_12": "238765016eea"
+        }
+      ]
+    }
+  },
+  "revisions": {
+    "rev1": "rev:9c0be0d8d2b1",
+    "rev2": "rev:471f7d0d326b"
+  }
+}

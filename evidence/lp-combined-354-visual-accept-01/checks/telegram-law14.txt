@@ -1,0 +1,5 @@
+Telegram Law 14 / P0D authorial fallback simulator checks — LP-COMBINED-354-VISUAL-ACCEPT-01
+candidate=fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2 tree=d2823f0f9575b642a9328a985ec8ecabbf85b587
+[main] run_id=vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7 verdict=PASS checks=41 passed=41 failed=0
+[equal_choice] run_id=vtsim-20261216T110917Z-lp-combined-p0d-law14-equal-random-choice-e350da verdict=PASS checks=16 passed=16 failed=0
+[technical] run_id=vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7 verdict=PASS checks=10 passed=10 failed=0

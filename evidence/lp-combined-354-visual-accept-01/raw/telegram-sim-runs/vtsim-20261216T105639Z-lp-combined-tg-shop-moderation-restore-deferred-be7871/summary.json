@@ -1,0 +1,13 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [
+    "moderation-restore-deferred.stale_pending_result_not_left_waiting",
+    "moderation-restore-deferred.public_result_no_stale_waiting_after_join_executed"
+  ],
+  "finished_at": "2026-12-16T10:56:39.878+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871",
+  "scenario": "lp-combined-tg-shop-moderation-restore-deferred",
+  "verdict": "FAIL"
+}

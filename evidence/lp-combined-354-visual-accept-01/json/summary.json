@@ -1,0 +1,148 @@
+{
+  "task": "LP-COMBINED-354-VISUAL-ACCEPT-01",
+  "product_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+  "product_candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+  "version": "2.58.354",
+  "schema": "global user_version65 / shop56",
+  "prompt_fingerprint": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-354-visual-accept-01",
+  "base_evidence_head": "272a3bf9bb6b95d2b297cd9f1b824ca219b0a267",
+  "base_evidence_head_tree": "2be75db8451c9883c5a5b0c9e677688b3fa9b864",
+  "not_official_client": true,
+  "production_touched": false,
+  "workflow_marked": false,
+  "live_telegram": "unavailable; not claimed",
+  "scope": "both registered visual scopes: Web/MiniApp/admin combined (#1) and Telegram populated simulator/viewer combined (#2)",
+  "suites": {
+    "web_playwright": {
+      "checks": 922,
+      "passed": 921,
+      "failed": 1,
+      "png": 63,
+      "page_errors": 0,
+      "console_errors": 0,
+      "failed_checks": [
+        "dream.320x640.history.no_offscreen_controls"
+      ]
+    },
+    "web_browseruse": {
+      "checks": 241,
+      "passed": 241,
+      "failed": 0,
+      "png": 30,
+      "page_errors": 0,
+      "console_errors": 0
+    },
+    "web_f01_server_probe": {
+      "checks": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    "web_backend_all_27_keys": {
+      "checks": 270,
+      "passed": 270,
+      "failed": 0,
+      "keys": 27
+    },
+    "telegram_combined_sim": {
+      "checks": 230,
+      "passed": 230,
+      "failed": 0,
+      "runs": 8
+    },
+    "telegram_shop_lifecycle_and_moderation_sim": {
+      "checks": 389,
+      "passed": 387,
+      "failed": 2,
+      "runs": 13,
+      "failed_checks": [
+        "moderation-restore-deferred.stale_pending_result_not_left_waiting",
+        "moderation-restore-deferred.public_result_no_stale_waiting_after_join_executed"
+      ]
+    },
+    "telegram_checkup_sim": {
+      "checks": 36,
+      "passed": 36,
+      "failed": 0,
+      "runs": 1
+    },
+    "telegram_law14_sim": {
+      "checks": 67,
+      "passed": 67,
+      "failed": 0,
+      "runs": 3,
+      "breakdown": {
+        "outage_authorial_fallback": 41,
+        "equal_random_choice": 16,
+        "delivery_dedup": 10
+      }
+    },
+    "telegram_playwright_viewer": {
+      "checks": 796,
+      "passed": 796,
+      "failed": 0,
+      "runs": 25,
+      "viewports": [
+        "1280x900",
+        "360x1024"
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    },
+    "telegram_browseruse_viewer": {
+      "checks": 846,
+      "passed": 846,
+      "failed": 0,
+      "runs": 25,
+      "viewports": [
+        "1440x900",
+        "390x844"
+      ],
+      "page_errors": 0,
+      "console_errors": 0
+    }
+  },
+  "totals": {
+    "checks": 3803,
+    "passed": 3800,
+    "failed": 3,
+    "rendered_html": 25,
+    "raw_runs": 25,
+    "png": 241
+  },
+  "findings": [
+    {
+      "id": "M-01",
+      "severity": "High",
+      "scope": "Telegram moderation durable hotfix deferred restoration",
+      "status": "open (reported, not fixed)",
+      "summary": "restore_approved_moderation_order restored_deferred (and later join applied) leaves an already-sent stale public result 'Голосование прошло. Действие ожидает применения.' unchanged; one truthful clarification is sent and applied-restoration path edits in place correctly.",
+      "evidence": [
+        "json/telegram_shop_lifecycle.json captured_views['moderation-restore-deferred']",
+        "checks/telegram-shop-lifecycle.txt",
+        "raw/telegram-sim-runs/vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871"
+      ]
+    },
+    {
+      "id": "O-01",
+      "severity": "Low",
+      "scope": "Web admin sleep-history 320x640",
+      "status": "known residual; unchanged (not fixed)",
+      "summary": "active tab 'История' partially offscreen inside horizontal .workspace-tabs--scroll at 320px; Playwright FAIL and Browser Use confirmation; known prior F-01 residual."
+    }
+  ],
+  "verified": {
+    "T-01": "active sp:active/vote closes_at countdown + refresh/edge states PASS",
+    "F-01": "reload save op nonce/new revision + 409 operation_id_conflict no-write + rendered 409 UI PASS",
+    "Law14": "authorial CHAT_ERROR_PHRASES delivered; neutral pool calls=0; equal choice repeat allowed PASS",
+    "moderation_hotfix_deferred": "absent-target deferred approval, active services/control cancel, truthful result PASS",
+    "moderation_restore_applied": "stale pending result edited in place truthful + exactly one clarification + idempotent no duplicate PASS"
+  },
+  "gaps": [
+    "local isolated simulation/viewer only; NOT official Telegram client; real Telegram/Stars and production not tested; live Telegram unavailable",
+    "deterministic model/fallback/reader boundaries, not live LLM",
+    "checkup rich Markdown plain fallback in local virtual transport",
+    "evidence-only rendered acceptance; product pytest suites not rerun",
+    "official client touch-target sizes not measured; local viewer controls measured"
+  ]
+}

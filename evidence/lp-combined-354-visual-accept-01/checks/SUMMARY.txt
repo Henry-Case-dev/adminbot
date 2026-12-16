@@ -1,0 +1,37 @@
+LP-COMBINED-354-VISUAL-ACCEPT-01 — combined rendered visual acceptance (both registered scopes)
+product candidate=fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2 tree=d2823f0f9575b642a9328a985ec8ecabbf85b587 version=2.58.354
+base/evidence HEAD=272a3bf9bb6b95d2b297cd9f1b824ca219b0a267 tree=2be75db8451c9883c5a5b0c9e677688b3fa9b864
+schema=v65/shop56 prompt_fingerprint=1ade908a92cc; product diff vs fc7e8a0d excluding evidence = EMPTY
+local isolated real-candidate Web/MiniApp/admin stand + populated Telegram simulator/read-only viewer; NOT official Telegram / NOT production; live Telegram unavailable and not claimed
+
+WEB / MINIAPP / ADMIN (scope #1):
+  Playwright Chromium (1440x900/1280x900/390x844/320x640): checks=922 passed=921 failed=1 png=63 page_errors=0 console_errors=0
+  Independent MCP Browser Use own Chromium (same 4 widths): checks=241 passed=241 failed=0 png=30
+  F-01 server idempotency/409 probe: checks=6 passed=6 failed=0
+  All 27 supported per-chat prompt keys real HTTP: checks=270 passed=270 failed=0
+  WEB SUBTOTAL checks=1439 passed=1438 failed=1 png=93
+
+TELEGRAM POPULATED SIMULATOR / VIEWER (scope #2):
+  combined populated-group scenarios (8 runs): checks=230 passed=230 failed=0 png=32
+  shop/active/T01/moderation hotfix lifecycle (13 runs): checks=389 passed=387 failed=2 png=26
+  checkup/prompt-inheritance Telegram message (1 run): checks=36 passed=36 failed=0
+  Law 14 authorial CHAT_ERROR_PHRASES fallback/equal-choice/dedup (3 runs): checks=67 passed=67 failed=0
+  Playwright Chromium viewer (25 runs, 1280x900 + 360x1024): checks=796 passed=796 failed=0 png=50 page_errors=0 console_errors=0
+  Independent MCP Browser Use viewer (25 runs, 1440x900 + 390x844): checks=846 passed=846 failed=0 png=40 page_errors=0 console_errors=0
+  TELEGRAM SUBTOTAL checks=2364 passed=2362 failed=2 png=148
+
+GRAND TOTAL checks=3803 passed=3800 failed=3 png=241 rendered_html=25 raw_runs=25
+
+FINDINGS (NOT fixed by executor):
+  M-01 [High] Telegram moderation durable hotfix deferred restoration path: restore_approved_moderation_order of an existing failed/cancelled approved order with an already-sent stale pending result leaves the public result text
+    "Голосование прошло. Действие ожидает применения." unchanged after returning restored_deferred and after the later join applies the ban
+    (vote.result.effect_state=applied). One truthful clarification IS sent and no duplicate is created; the applied restoration path DOES edit the stale result in place and passes.
+    Failed checks: moderation-restore-deferred.stale_pending_result_not_left_waiting, moderation-restore-deferred.public_result_no_stale_waiting_after_join_executed.
+    Evidence: json/telegram_shop_lifecycle.json captured_views["moderation-restore-deferred"]; checks/telegram-shop-lifecycle.txt; raw run vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871; render HTML; png *restore-deferred*.
+  O-01 [Low, known pre-existing Web residual] at 320x640 in sleep-history active tab "История" is partially offscreen inside horizontal .workspace-tabs--scroll (button left 274 right 362 vs vw 320).
+    Failed Playwright check dream.320x640.history.no_offscreen_controls; Browser Use bu.o01.320x640.residual_unchanged confirms same geometry (docOverflow=0, parentScrollable=true). Not fixed; outside Telegram scope #2.
+
+T-01 VERIFIED FIXED on fc7e8a0d: sp:active open media_restrict vote shows closes_at countdown (15.12 15:00 · осталось 1 ч), refresh/edge states honest; /shop home/purchases/status consistent.
+Law 14 VERIFIED: actual authorial CHAT_ERROR_PHRASES delivered ("внутренняя ошибка базы, иди нахуй"; equal choice "мои мозги расплавились от твоего бреда" twice allowed); neutral pool calls=0; no roughness/neutrality failure.
+F-01/409 VERIFIED: reload save creates new revision/op nonce; mismatched reused op -> 409 operation_id_conflict no write; rendered 409 UI banner/draft preserved.
+No final approval; workflow task not marked; product/test/version/workflow/production/AGENTS untouched.

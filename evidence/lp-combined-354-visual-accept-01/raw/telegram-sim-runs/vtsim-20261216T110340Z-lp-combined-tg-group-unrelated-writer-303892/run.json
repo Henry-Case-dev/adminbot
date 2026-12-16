@@ -1,0 +1,20 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "release_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "active personality draft; unrelated same-buyer message is answered by ordinary Writer while priority draft remains; distinct shop card vs Writer bubble",
+  "run_id": "vtsim-20261216T110340Z-lp-combined-tg-group-unrelated-writer-303892",
+  "scenario": "lp-combined-tg-group-unrelated-writer",
+  "seed": 350,
+  "started_at": "2026-12-16T11:03:40.199+00:00",
+  "version": {
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "config": {
+    "candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real prompt registry/journal/CheckupService + real Dispatcher handler checkup + virtual Telegram transport; deterministic model provider and source-reader boundary; local simulation, not official Telegram",
+    "surface": "telegram-populated-group-checkup"
+  },
+  "expected": "Saved chat/global checkup prompt drives the real system context and delivered Telegram report; inherit/restore states; dream diagnostic counts truthful; no raw tool dump",
+  "run_id": "vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60",
+  "scenario": "lp-combined-tg-checkup-prompt-states",
+  "seed": 42,
+  "started_at": "2026-12-16T10:56:49.149+00:00",
+  "version": {
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "config": {
+    "chat_size": 7,
+    "mode": "deterministic",
+    "note": "combined candidate fc7e8a0dd; test-isolation flags from tests/conftest.py for the non-system2/non-asap suites; product handlers/services and virtual Telegram transport are real",
+    "product_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "provider_failure": "simulated at external model boundary",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Авторская аварийная реплика CHAT_ERROR_PHRASES при ошибке генерации, адресованная текущему сообщению/автору; ровно один ответ на ход; голосование и клавиатуры не затронуты; после восстановления — обычный ответ Writer",
+  "run_id": "vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7",
+  "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+  "seed": 7,
+  "started_at": "2026-12-16T11:09:12.531+00:00",
+  "version": {
+    "code_candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "dirty": false,
+    "note": "product code/tests identical to candidate fc7e8a0dd; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-354-VISUAL-ACCEPT-01",
+    "worktree_head": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2"
+  }
+}

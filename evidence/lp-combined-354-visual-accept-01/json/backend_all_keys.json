@@ -1,0 +1,3682 @@
+{
+  "tool": "real HTTP API probe on isolated combined stand",
+  "candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+  "candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+  "keys_count": 27,
+  "checks": 270,
+  "failed_checks": 0,
+  "failures": [],
+  "results": [
+    {
+      "key": "prompts.checkup_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:e1566c0e0b4e"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.checkup_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.checkup_system_prompt",
+                "revision_id": "rev:e1566c0e0b4e"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:08:37+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {},
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.checkup_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:e1566c0e0b4e",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:53.000000+00:00",
+            "activation_id": 8,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "checkup.base.system",
+              "pg_key": "prompts.checkup_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:e1566c0e0b4e",
+              "sha256_12": "0be0f78ae96c",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:e1566c0e0b4e",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.compress_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:0991bc2349df"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.compress_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.compress_system_prompt",
+                "revision_id": "rev:0991bc2349df"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:08:43+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.compress_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:0991bc2349df",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:54.000000+00:00",
+            "activation_id": 13,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "memory.compress",
+              "pg_key": "prompts.compress_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:0991bc2349df",
+              "sha256_12": "828d1325acc5",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:0991bc2349df",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.direct_chat_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:c6b57bb8a55c"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.direct_chat_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.direct_chat_system_prompt",
+                "revision_id": "rev:c6b57bb8a55c"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:08:49+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.direct_chat_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:c6b57bb8a55c",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:54.000000+00:00",
+            "activation_id": 18,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "direct.base.tool_phase",
+              "pg_key": "prompts.direct_chat_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:c6b57bb8a55c",
+              "sha256_12": "f1f594b44224",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:c6b57bb8a55c",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.direct_chat_verbalizer_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:7bfd363a71c8"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.direct_chat_verbalizer_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.direct_chat_verbalizer_system_prompt",
+                "revision_id": "rev:7bfd363a71c8"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:08:55+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.direct_chat_verbalizer_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:7bfd363a71c8",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:54.000000+00:00",
+            "activation_id": 23,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "direct.base.l2_writer",
+              "pg_key": "prompts.direct_chat_verbalizer_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:7bfd363a71c8",
+              "sha256_12": "6f60903407bb",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:7bfd363a71c8",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.direct_l1_planner_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:574edb10f627"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.direct_l1_planner_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.direct_l1_planner_system_prompt",
+                "revision_id": "rev:574edb10f627"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:01+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.direct_l1_planner_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:574edb10f627",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:55.000000+00:00",
+            "activation_id": 28,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "direct.base.l1_planner",
+              "pg_key": "prompts.direct_l1_planner_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:574edb10f627",
+              "sha256_12": "e57d458e32a9",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:574edb10f627",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.extract_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:bb2497c8ffb7"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.extract_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.extract_system_prompt",
+                "revision_id": "rev:bb2497c8ffb7"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:07+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.extract_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:bb2497c8ffb7",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:55.000000+00:00",
+            "activation_id": 33,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "memory.extract",
+              "pg_key": "prompts.extract_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:bb2497c8ffb7",
+              "sha256_12": "0eff0f4481cc",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:bb2497c8ffb7",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.factcheck_analyst_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:cc230477af4b"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.factcheck_analyst_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.factcheck_analyst_system_prompt",
+                "revision_id": "rev:cc230477af4b"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:13+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.factcheck_analyst_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:cc230477af4b",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:55.000000+00:00",
+            "activation_id": 38,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "factcheck.base.analyst",
+              "pg_key": "prompts.factcheck_analyst_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:cc230477af4b",
+              "sha256_12": "30e2433049bb",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:cc230477af4b",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.factcheck_critique_directive",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:6126e1d1aa5c"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.factcheck_critique_directive",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.factcheck_critique_directive",
+                "revision_id": "rev:6126e1d1aa5c"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:19+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.factcheck_critique_directive\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:6126e1d1aa5c",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:56.000000+00:00",
+            "activation_id": 43,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "factcheck.critique.directive",
+              "pg_key": "prompts.factcheck_critique_directive",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:6126e1d1aa5c",
+              "sha256_12": "41d3864c806c",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:6126e1d1aa5c",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.factcheck_subject_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:c1e68cb76a01"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.factcheck_subject_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.factcheck_subject_system_prompt",
+                "revision_id": "rev:c1e68cb76a01"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:25+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.factcheck_subject_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:c1e68cb76a01",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:56.000000+00:00",
+            "activation_id": 48,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "factcheck.subject",
+              "pg_key": "prompts.factcheck_subject_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:c1e68cb76a01",
+              "sha256_12": "5de5bef57326",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:c1e68cb76a01",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.factcheck_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:db13c978edda"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.factcheck_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.factcheck_system_prompt",
+                "revision_id": "rev:db13c978edda"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:31+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.factcheck_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:db13c978edda",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:56.000000+00:00",
+            "activation_id": 53,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "factcheck.base.single",
+              "pg_key": "prompts.factcheck_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:db13c978edda",
+              "sha256_12": "95b1ee4eca65",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:db13c978edda",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.factcheck_verbalizer_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:9fa4d4652a1e"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.factcheck_verbalizer_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.factcheck_verbalizer_system_prompt",
+                "revision_id": "rev:9fa4d4652a1e"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:37+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.factcheck_verbalizer_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:9fa4d4652a1e",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:57.000000+00:00",
+            "activation_id": 58,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "factcheck.base.verbalizer",
+              "pg_key": "prompts.factcheck_verbalizer_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:9fa4d4652a1e",
+              "sha256_12": "a8e90fb44279",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:9fa4d4652a1e",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.meme_image",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:e0e700d7f0b3"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.meme_image",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.meme_image",
+                "revision_id": "rev:e0e700d7f0b3"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:43+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.meme_image\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:e0e700d7f0b3",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:57.000000+00:00",
+            "activation_id": 63,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "initiative.meme.image",
+              "pg_key": "prompts.meme_image",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:e0e700d7f0b3",
+              "sha256_12": "d3ba37c89c47",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:e0e700d7f0b3",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.meme_joke",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:bd0c6d54af9f"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.meme_joke",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.meme_joke",
+                "revision_id": "rev:bd0c6d54af9f"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:49+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.meme_joke\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:bd0c6d54af9f",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:57.000000+00:00",
+            "activation_id": 68,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "initiative.meme.joke",
+              "pg_key": "prompts.meme_joke",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:bd0c6d54af9f",
+              "sha256_12": "9e86a1227ecd",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:bd0c6d54af9f",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.search_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:e5cc5fa6aa84"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.search_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.search_system_prompt",
+                "revision_id": "rev:e5cc5fa6aa84"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:09:55+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.search_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:e5cc5fa6aa84",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:58.000000+00:00",
+            "activation_id": 73,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "search.base.system",
+              "pg_key": "prompts.search_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:e5cc5fa6aa84",
+              "sha256_12": "4fba77d68471",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:e5cc5fa6aa84",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_cover_style",
+      "widget": "textarea",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:857b80a9a7e5"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_cover_style",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_cover_style",
+                "revision_id": "rev:857b80a9a7e5"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:01+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_cover_style\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:857b80a9a7e5",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:58.000000+00:00",
+            "activation_id": 78,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.cover.style",
+              "pg_key": "prompts.summary_cover_style",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:857b80a9a7e5",
+              "sha256_12": "2f26a71bd590",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:857b80a9a7e5",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_editor_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:5d90f2812ef3"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_editor_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_editor_system_prompt",
+                "revision_id": "rev:5d90f2812ef3"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:07+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_editor_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:5d90f2812ef3",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:58.000000+00:00",
+            "activation_id": 83,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.base.editor",
+              "pg_key": "prompts.summary_editor_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:5d90f2812ef3",
+              "sha256_12": "9f5afe4d9a5d",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:5d90f2812ef3",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_l1_clusterizer_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:8b936015688a"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_l1_clusterizer_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_l1_clusterizer_system_prompt",
+                "revision_id": "rev:8b936015688a"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:13+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_l1_clusterizer_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:8b936015688a",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:59.000000+00:00",
+            "activation_id": 88,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.base.l1_clusterizer",
+              "pg_key": "prompts.summary_l1_clusterizer_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:8b936015688a",
+              "sha256_12": "08e2b075eba6",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:8b936015688a",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_l2_writer_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:6bb0401da541"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_l2_writer_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_l2_writer_system_prompt",
+                "revision_id": "rev:6bb0401da541"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:19+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_l2_writer_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:6bb0401da541",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:59.000000+00:00",
+            "activation_id": 93,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.base.l2_writer",
+              "pg_key": "prompts.summary_l2_writer_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:6bb0401da541",
+              "sha256_12": "438e0f2285ad",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:6bb0401da541",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_narrator_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:ccc4df9345f8"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_narrator_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_narrator_system_prompt",
+                "revision_id": "rev:ccc4df9345f8"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:25+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_narrator_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:ccc4df9345f8",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:49:59.000000+00:00",
+            "activation_id": 98,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.base.narrator",
+              "pg_key": "prompts.summary_narrator_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:ccc4df9345f8",
+              "sha256_12": "95b1bda5b531",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:ccc4df9345f8",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.summary_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:15bc75817c70"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.summary_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.summary_system_prompt",
+                "revision_id": "rev:15bc75817c70"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:31+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.summary_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:15bc75817c70",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:00.000000+00:00",
+            "activation_id": 103,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "summary.base.single",
+              "pg_key": "prompts.summary_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:15bc75817c70",
+              "sha256_12": "6f2cd7fb1388",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:15bc75817c70",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.verbilizer_default_mode",
+      "widget": "select",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:3876a643d4d2"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.verbilizer_default_mode",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.verbilizer_default_mode",
+                "revision_id": "rev:3876a643d4d2"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:37+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "casual"
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:3876a643d4d2",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:00.000000+00:00",
+            "activation_id": 108,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "verbilizer.mode.default",
+              "pg_key": "prompts.verbilizer_default_mode",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:3876a643d4d2",
+              "sha256_12": "645dfcb4d1d2",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:3876a643d4d2",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.verbilizer_mode_casual",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:0115e633b4e7"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.verbilizer_mode_casual",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.verbilizer_mode_casual",
+                "revision_id": "rev:0115e633b4e7"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:43+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research"
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.verbilizer_mode_casual\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:0115e633b4e7",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:00.000000+00:00",
+            "activation_id": 113,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "verbilizer.mode.casual",
+              "pg_key": "prompts.verbilizer_mode_casual",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:0115e633b4e7",
+              "sha256_12": "eb67e17bb14e",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:0115e633b4e7",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.verbilizer_mode_deep_research",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:e92ffa4c6dcc"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.verbilizer_mode_deep_research",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.verbilizer_mode_deep_research",
+                "revision_id": "rev:e92ffa4c6dcc"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:49+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research",
+              "prompts.verbilizer_mode_casual": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_casual (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.verbilizer_mode_deep_research\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:e92ffa4c6dcc",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:00.000000+00:00",
+            "activation_id": 118,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "verbilizer.mode.deep_research",
+              "pg_key": "prompts.verbilizer_mode_deep_research",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:e92ffa4c6dcc",
+              "sha256_12": "787d1cfa6603",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:e92ffa4c6dcc",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.verbilizer_mode_serious",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:adb5aaeb832c"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.verbilizer_mode_serious",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.verbilizer_mode_serious",
+                "revision_id": "rev:adb5aaeb832c"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:10:55+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research",
+              "prompts.verbilizer_mode_casual": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_casual (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_deep_research": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_deep_research (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.verbilizer_mode_serious\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:adb5aaeb832c",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:01.000000+00:00",
+            "activation_id": 123,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "verbilizer.mode.serious",
+              "pg_key": "prompts.verbilizer_mode_serious",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:adb5aaeb832c",
+              "sha256_12": "5153200158dc",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:adb5aaeb832c",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.webpage_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:81c0e81fa452"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.webpage_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.webpage_system_prompt",
+                "revision_id": "rev:81c0e81fa452"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:11:01+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research",
+              "prompts.verbilizer_mode_casual": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_casual (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_deep_research": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_deep_research (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_serious": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_serious (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.webpage_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:81c0e81fa452",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:01.000000+00:00",
+            "activation_id": 128,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "web.base.system",
+              "pg_key": "prompts.webpage_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:81c0e81fa452",
+              "sha256_12": "c09568a75c0d",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:81c0e81fa452",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.youtube_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:af5b31bfc3bf"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.youtube_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.youtube_system_prompt",
+                "revision_id": "rev:af5b31bfc3bf"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:11:07+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research",
+              "prompts.verbilizer_mode_casual": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_casual (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_deep_research": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_deep_research (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_serious": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_serious (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.webpage_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.webpage_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.youtube_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:af5b31bfc3bf",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:01.000000+00:00",
+            "activation_id": 133,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "youtube.base.system",
+              "pg_key": "prompts.youtube_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:af5b31bfc3bf",
+              "sha256_12": "8d79b72df270",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:af5b31bfc3bf",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    },
+    {
+      "key": "prompts.youtube_video_system_prompt",
+      "widget": "",
+      "checks": [
+        {
+          "name": "local override created/active",
+          "ok": true,
+          "details": {
+            "effective_origin": "chat_override",
+            "effective_status": "matched",
+            "effective_revision_id": "rev:3b71adad5a99"
+          }
+        },
+        {
+          "name": "config item shows local value",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "DELETE inherit returns 200 canonical body",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "reset": "prompts.youtube_video_system_prompt",
+              "chat_id": -1005778012842,
+              "prompt_snapshot": {
+                "key": "prompts.youtube_video_system_prompt",
+                "revision_id": "rev:3b71adad5a99"
+              },
+              "journal": "chat_inherit_reset",
+              "inherits_global": true,
+              "updated_at": "2026-12-15T10:11:13+00:00"
+            }
+          }
+        },
+        {
+          "name": "override removed and global not copied/changed",
+          "ok": true,
+          "details": {
+            "overrides": {
+              "prompts.checkup_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.checkup_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.compress_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.compress_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_chat_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_chat_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.direct_l1_planner_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.direct_l1_planner_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.extract_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.extract_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_analyst_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_analyst_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_critique_directive": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_critique_directive (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_subject_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_subject_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.factcheck_verbalizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.factcheck_verbalizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_image": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_image (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.meme_joke": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.meme_joke (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.search_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.search_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_cover_style": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_cover_style (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_editor_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_editor_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l1_clusterizer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l1_clusterizer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_l2_writer_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_l2_writer_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_narrator_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_narrator_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.summary_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.summary_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_default_mode": "deep_research",
+              "prompts.verbilizer_mode_casual": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_casual (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_deep_research": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_deep_research (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.verbilizer_mode_serious": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.verbilizer_mode_serious (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.webpage_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.webpage_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов.",
+              "prompts.youtube_system_prompt": "ЛОКАЛЬНЫЙ ПРОМПТ ЧАТА prompts.youtube_system_prompt (2)\nОБЪЁМ: до {max_symbols} символов."
+            },
+            "global": "ГЛОБАЛЬНЫЙ ПРОМПТ prompts.youtube_video_system_prompt\nОБЪЁМ: до {max_symbols} символов."
+          }
+        },
+        {
+          "name": "inherited effective origin global + history retained",
+          "ok": true,
+          "details": {
+            "origin": "global",
+            "status": "matched"
+          }
+        },
+        {
+          "name": "inherit event label/reason/revision",
+          "ok": true,
+          "details": {
+            "kind": "chat_inherit_reset",
+            "outcome": "recorded",
+            "revision_id": "rev:3b71adad5a99",
+            "scope": "chat",
+            "chat_id": -1005778012842,
+            "release_id": "",
+            "actor": "700000001",
+            "detail_code": "chat_override_removed",
+            "created_at": "2026-12-16T10:50:02.000000+00:00",
+            "activation_id": 138,
+            "source": "restored",
+            "source_label": "переход к наследованию",
+            "status": "event",
+            "status_label": "событие",
+            "actionable": true,
+            "reason_text": "Чат перешёл к наследованию глобальной версии; собственная версия чата сохранена в истории.",
+            "body_available": true
+          }
+        },
+        {
+          "name": "restore local revision via activate returns 200 applied",
+          "ok": true,
+          "details": {
+            "status": 200,
+            "body": {
+              "applied": true,
+              "reason": "ok",
+              "block_id": "youtube.base.video",
+              "pg_key": "prompts.youtube_video_system_prompt",
+              "scope": "chat",
+              "chat_id": -1005778012842,
+              "revision_id": "rev:3b71adad5a99",
+              "sha256_12": "5930f7b41583",
+              "factory_revision_applied": "",
+              "outcome": "applied",
+              "journal_recorded": true,
+              "activated_revision": "rev:3b71adad5a99",
+              "activated_origin": "manual",
+              "activation_kind": "manual_rollback",
+              "reason_text": "Сервер подтвердил включение. Активная версия обновлена.",
+              "active_unchanged": false
+            }
+          }
+        },
+        {
+          "name": "restored override equals local, global unchanged",
+          "ok": true,
+          "details": ""
+        },
+        {
+          "name": "restore event and chat-override effective state",
+          "ok": true,
+          "details": {
+            "origin": "chat_override",
+            "event": "восстановлена сохранённая версия"
+          }
+        },
+        {
+          "name": "new own version can be saved again",
+          "ok": true,
+          "details": {
+            "origin": "chat_override"
+          }
+        }
+      ]
+    }
+  ]
+}

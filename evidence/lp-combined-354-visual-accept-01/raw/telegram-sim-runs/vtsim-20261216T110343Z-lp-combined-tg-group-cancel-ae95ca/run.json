@@ -1,0 +1,20 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "deterministic",
+    "note": "real Dispatcher/handlers/services/SQLite + virtual Telegram transport; external LLM/Stars boundary frozen; local simulation, not official client",
+    "participants": 6,
+    "product_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "release_candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "surface": "telegram-populated-group-shop"
+  },
+  "expected": "personality preview cancelled by Отмена; terminal cancelled text; no order/invoice/effect",
+  "run_id": "vtsim-20261216T110343Z-lp-combined-tg-group-cancel-ae95ca",
+  "scenario": "lp-combined-tg-group-cancel",
+  "seed": 350,
+  "started_at": "2026-12-16T11:03:43.094+00:00",
+  "version": {
+    "commit": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+    "tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587"
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "surface": "real CheckupService + prompt registry/journal + handlers.checkup Dispatcher + virtual Telegram transport + local read-only viewer (NOT official Telegram; deterministic model provider boundary)",
+  "candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+  "candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+  "version": "2.58.352",
+  "generated_at": "2026-12-16T10:56:49.345141+00:00",
+  "run_id": "vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60",
+  "verdict": "PASS",
+  "summary": {
+    "run_id": "vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60",
+    "scenario": "lp-combined-tg-checkup-prompt-states",
+    "verdict": "PASS",
+    "checks": 40,
+    "failed_checks": [],
+    "errors": [],
+    "finished_at": "2026-12-16T10:56:49.344+00:00",
+    "notes": ""
+  },
+  "checks_total": 36,
+  "checks_passed": 36,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "owner_factory_prompt_bytes_preserved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "seeded_global_prompt_equals_owner_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "dream_diagnostics_counts_truthful",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_local_prompt_saved_through_real_service",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.delivered_exact_final_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.system_starts_saved_prompt_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.no_other_layer_prompt_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.tool_schema_and_model_tool_round",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.model_saw_dream_diagnostics_facts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.chat_own.delivered_no_raw_tool_dump_or_enums",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_own_saved_local_prompt_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_inherit_true_global_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.delivered_exact_final_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.system_starts_saved_prompt_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.no_other_layer_prompt_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.tool_schema_and_model_tool_round",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.model_saw_dream_diagnostics_facts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.inherit_global.delivered_no_raw_tool_dump_or_enums",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_edit_saved_through_real_service",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.delivered_exact_final_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.system_starts_saved_prompt_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.no_other_layer_prompt_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.tool_schema_and_model_tool_round",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.model_saw_dream_diagnostics_facts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.global_edited.delivered_no_raw_tool_dump_or_enums",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "restore_local_activates_chat_override_only",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.delivered_exact_final_message",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.system_starts_saved_prompt_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.no_other_layer_prompt_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.tool_schema_and_model_tool_round",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.model_saw_dream_diagnostics_facts",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "checkup.restored_local.delivered_no_raw_tool_dump_or_enums",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "prompt_readback_effective_matches_restored_local_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner_factory_prompt_bytes_unchanged_after_states",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_prompt_exact_after_restore",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "no_telegram_prompt_history_or_409_ui_surface",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "captured": {
+    "dream_diagnostics": {
+      "dream_gate_disabled_skips": 1,
+      "dream_budget_skipped": 1,
+      "dream_legacy_gate_skips": 0,
+      "dream_skipped_by_status": {
+        "skipped:budget_skip": 1,
+        "skipped:gate_disabled": 1
+      }
+    },
+    "local_revision": "rev:1c24c8766503",
+    "chat_own": {
+      "system_head": "СОХРАНЁННЫЙ ЧАТОВЫЙ ПРОМПТ ЧЕКАПА (TELEGRAM):\nОпиши состояние коротко, по-человечески, своим тоном.\n\nОБЪЁМ: не больше 3000 символов.\n\n\n\nДИАГНОСТИЧЕСКИЕ ИНСТРУМЕНТЫ:\nВ этом запуске тебе доступны объявленные ниже read-only инструменты диагностики. Ими можно проверить факты, а не только пересказать уже собранные логи.\n- Объект и глубину исследования выбирай сам по фактическим данным. Готовой таблицы ",
+      "system_len": 3660,
+      "system_sha16": "900a3e8460224804",
+      "delivered": "Проверил состояние: критичных ошибок не видно. Сон для этого чата выключен, а один запуск пропущен по бюджету.",
+      "model_rounds": 2,
+      "reader_calls": [],
+      "user_content_has_dream_diagnostics": true,
+      "tool_len": 4704,
+      "tool_has_dream_diagnostics_counts": true,
+      "tool_has_enums": true,
+      "tool_head": "{\"schema\": \"self-diag-01/d3-bundle-v1\", \"request_id\": \"db0dd5ed42ea1da82be2e0b62f25b94c\", \"chat_scope\": \"current_chat\", \"scope\": \"current_chat\", \"runtime\": {\"service_identity\": \"unknown\", \"deployed_sha\": null, \"deploy_code\": \"unknown\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"repo_origin\": \"Henry-Case-dev/adminbot\", \"runtime_kind\": \"container\"}, \"sources\": [{\"kind\": \"memory\", \"status\": \"ok\", \"observed_at\": \"2026-12-16T10:56:49.275990+00:00\", \"source_id\": \"memory:health\", \"owner\": \"runtime\", \"scope\": \"current_chat\", \"latency_ms\": 3, \"coverage\": {\"state\": \"complete\", \"parts\": [\"memory\"], \"truncated\": false}, \"reason_code\": null, \"declared\": true, \"configured\": true, \"probe_succeeded\": true, \"healthy\": null, \"not_checked\": [\"retrieval_quality\"], \"facts\": {\"snapshot\": {\"available\": true, \"observed_at\": 1797418609, \"reason\": \"\", \"graph_facts_total\": 0, \"graph_facts_by_origin\": {}, \"graph_facts_expired\": 0, \"graph_facts_unconfirmed\": 0, \"smart_archive_facts\": 0, \"smart_messages\": 0, \"nodes\": 0, \"edges\": 0, \"embedding_cache_rows\": 0, \"throttle_state_rows\": 1, \"smart_cache_rows\": 0, \"vec_available\": false, \"vec_dim\": null, \"vec_rows\": null, \"facts_last_24h\": 0, \"compressions\"",
+      "telegram_message_ids": [
+        1001
+      ]
+    },
+    "inherit_global": {
+      "system_head": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй техническую проблему человеческим языком, сохраняя конкретику.\n\nЖАНР ОТЧЁТА:\nПиши как живой, вниматель",
+      "system_len": 6981,
+      "system_sha16": "6a5174c6753cc999",
+      "delivered": "Короткий отчёт по глобальной редакции: служба на связи, инцидентов в свежем окне нет.",
+      "model_rounds": 2,
+      "reader_calls": [],
+      "user_content_has_dream_diagnostics": true,
+      "tool_len": 4703,
+      "tool_has_dream_diagnostics_counts": true,
+      "tool_has_enums": true,
+      "tool_head": "{\"schema\": \"self-diag-01/d3-bundle-v1\", \"request_id\": \"db0dd5ed42ea1da82be2e0b62f25b94c\", \"chat_scope\": \"current_chat\", \"scope\": \"current_chat\", \"runtime\": {\"service_identity\": \"unknown\", \"deployed_sha\": null, \"deploy_code\": \"unknown\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"repo_origin\": \"Henry-Case-dev/adminbot\", \"runtime_kind\": \"container\"}, \"sources\": [{\"kind\": \"memory\", \"status\": \"ok\", \"observed_at\": \"2026-12-16T10:56:49.275990+00:00\", \"source_id\": \"memory:health\", \"owner\": \"runtime\", \"scope\": \"current_chat\", \"latency_ms\": 3, \"coverage\": {\"state\": \"complete\", \"parts\": [\"memory\"], \"truncated\": false}, \"reason_code\": null, \"declared\": true, \"configured\": true, \"probe_succeeded\": true, \"healthy\": null, \"not_checked\": [\"retrieval_quality\"], \"facts\": {\"snapshot\": {\"available\": true, \"observed_at\": 1797418609, \"reason\": \"\", \"graph_facts_total\": 0, \"graph_facts_by_origin\": {}, \"graph_facts_expired\": 0, \"graph_facts_unconfirmed\": 0, \"smart_archive_facts\": 0, \"smart_messages\": 0, \"nodes\": 0, \"edges\": 0, \"embedding_cache_rows\": 0, \"throttle_state_rows\": 1, \"smart_cache_rows\": 0, \"vec_available\": false, \"vec_dim\": null, \"vec_rows\": null, \"facts_last_24h\": 0, \"compressions\"",
+      "telegram_message_ids": [
+        1002
+      ]
+    },
+    "global_edited": {
+      "system_head": "ОБНОВЛЁННЫЙ ГЛОБАЛЬНЫЙ ПРОМПТ ЧЕКАПА (TELEGRAM):\nНовая редакция после наследования; форма и тон — из этого текста.\n\nОБЪЁМ: не больше 3000 символов.\n\n\n\nДИАГНОСТИЧЕСКИЕ ИНСТРУМЕНТЫ:\nВ этом запуске тебе доступны объявленные ниже read-only инструменты диагностики. Ими можно проверить факты, а не только пересказать уже собранные логи.\n- Объект и глубину исследования выбирай сам по фактическим данным. Г",
+      "system_len": 3675,
+      "system_sha16": "45b279f10dd9a861",
+      "delivered": "Ответ после смены глобального промпта: состояние стабильное, замечаний к памяти нет.",
+      "model_rounds": 2,
+      "reader_calls": [],
+      "user_content_has_dream_diagnostics": true,
+      "tool_len": 4703,
+      "tool_has_dream_diagnostics_counts": true,
+      "tool_has_enums": true,
+      "tool_head": "{\"schema\": \"self-diag-01/d3-bundle-v1\", \"request_id\": \"db0dd5ed42ea1da82be2e0b62f25b94c\", \"chat_scope\": \"current_chat\", \"scope\": \"current_chat\", \"runtime\": {\"service_identity\": \"unknown\", \"deployed_sha\": null, \"deploy_code\": \"unknown\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"repo_origin\": \"Henry-Case-dev/adminbot\", \"runtime_kind\": \"container\"}, \"sources\": [{\"kind\": \"memory\", \"status\": \"ok\", \"observed_at\": \"2026-12-16T10:56:49.275990+00:00\", \"source_id\": \"memory:health\", \"owner\": \"runtime\", \"scope\": \"current_chat\", \"latency_ms\": 3, \"coverage\": {\"state\": \"complete\", \"parts\": [\"memory\"], \"truncated\": false}, \"reason_code\": null, \"declared\": true, \"configured\": true, \"probe_succeeded\": true, \"healthy\": null, \"not_checked\": [\"retrieval_quality\"], \"facts\": {\"snapshot\": {\"available\": true, \"observed_at\": 1797418609, \"reason\": \"\", \"graph_facts_total\": 0, \"graph_facts_by_origin\": {}, \"graph_facts_expired\": 0, \"graph_facts_unconfirmed\": 0, \"smart_archive_facts\": 0, \"smart_messages\": 0, \"nodes\": 0, \"edges\": 0, \"embedding_cache_rows\": 0, \"throttle_state_rows\": 1, \"smart_cache_rows\": 0, \"vec_available\": false, \"vec_dim\": null, \"vec_rows\": null, \"facts_last_24h\": 0, \"compressions\"",
+      "telegram_message_ids": [
+        1003
+      ]
+    },
+    "restored_local": {
+      "system_head": "СОХРАНЁННЫЙ ЧАТОВЫЙ ПРОМПТ ЧЕКАПА (TELEGRAM):\nОпиши состояние коротко, по-человечески, своим тоном.\n\nОБЪЁМ: не больше 3000 символов.\n\n\n\nДИАГНОСТИЧЕСКИЕ ИНСТРУМЕНТЫ:\nВ этом запуске тебе доступны объявленные ниже read-only инструменты диагностики. Ими можно проверить факты, а не только пересказать уже собранные логи.\n- Объект и глубину исследования выбирай сам по фактическим данным. Готовой таблицы ",
+      "system_len": 3660,
+      "system_sha16": "900a3e8460224804",
+      "delivered": "Снова действует чатовая редакция: коротко и по-человечески, критичных проблем не найдено.",
+      "model_rounds": 2,
+      "reader_calls": [],
+      "user_content_has_dream_diagnostics": true,
+      "tool_len": 4703,
+      "tool_has_dream_diagnostics_counts": true,
+      "tool_has_enums": true,
+      "tool_head": "{\"schema\": \"self-diag-01/d3-bundle-v1\", \"request_id\": \"db0dd5ed42ea1da82be2e0b62f25b94c\", \"chat_scope\": \"current_chat\", \"scope\": \"current_chat\", \"runtime\": {\"service_identity\": \"unknown\", \"deployed_sha\": null, \"deploy_code\": \"unknown\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"repo_origin\": \"Henry-Case-dev/adminbot\", \"runtime_kind\": \"container\"}, \"sources\": [{\"kind\": \"memory\", \"status\": \"ok\", \"observed_at\": \"2026-12-16T10:56:49.275990+00:00\", \"source_id\": \"memory:health\", \"owner\": \"runtime\", \"scope\": \"current_chat\", \"latency_ms\": 3, \"coverage\": {\"state\": \"complete\", \"parts\": [\"memory\"], \"truncated\": false}, \"reason_code\": null, \"declared\": true, \"configured\": true, \"probe_succeeded\": true, \"healthy\": null, \"not_checked\": [\"retrieval_quality\"], \"facts\": {\"snapshot\": {\"available\": true, \"observed_at\": 1797418609, \"reason\": \"\", \"graph_facts_total\": 0, \"graph_facts_by_origin\": {}, \"graph_facts_expired\": 0, \"graph_facts_unconfirmed\": 0, \"smart_archive_facts\": 0, \"smart_messages\": 0, \"nodes\": 0, \"edges\": 0, \"embedding_cache_rows\": 0, \"throttle_state_rows\": 1, \"smart_cache_rows\": 0, \"vec_available\": false, \"vec_dim\": null, \"vec_rows\": null, \"facts_last_24h\": 0, \"compressions\"",
+      "telegram_message_ids": [
+        1004
+      ]
+    }
+  }
+}

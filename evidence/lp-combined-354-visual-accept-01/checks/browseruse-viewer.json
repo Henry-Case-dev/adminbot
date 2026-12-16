@@ -1,0 +1,5207 @@
+{
+  "driver": "independent MCP Browser Use browser_exec own Chromium (NOT Playwright) over local virtual_sim_viewer HTML",
+  "candidate": "fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2",
+  "candidate_tree": "d2823f0f9575b642a9328a985ec8ecabbf85b587",
+  "viewports": [
+    [
+      "desktop1440",
+      1440,
+      900
+    ],
+    [
+      "mobile390",
+      390,
+      844
+    ]
+  ],
+  "runs_total": 25,
+  "checks_total": 846,
+  "checks_passed": 846,
+  "checks_failed": [],
+  "checks": [
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.visible_probe_1783115092",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.visible_probe_1783115092",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.visible_probe_1783115092",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.visible_probe_1783115092",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-delivery-dedup.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.visible_probe_306369309",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-equal-random-choice.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.visible_probe_1378789451",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.visible_probe_2370434665",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.visible_probe_539009886",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.visible_probe_1378789451",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.visible_probe_1378789451",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.visible_probe_2370434665",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.visible_probe_539009886",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.visible_probe_1378789451",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-p0d-law14-outage-authorial-fallback.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_3804219888",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_911833467",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_1680135452",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_2197629071",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_2435690911",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_2373069931",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_1984008740",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.visible_probe_3982910775",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_3804219888",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_911833467",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_1680135452",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_2197629071",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_2435690911",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_2373069931",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_1984008740",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.visible_probe_3982910775",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-checkup-prompt-states.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.visible_probe_782771814",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.visible_probe_782771814",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-cancel.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.visible_probe_3497851257",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.visible_probe_3497851257",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-expiry.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.visible_probe_450083958",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.visible_probe_450083958",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-forum-isolation.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.visible_probe_312135078",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.visible_probe_149991836",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.visible_probe_312135078",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.visible_probe_149991836",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-member-reply.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.visible_probe_1616434417",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.visible_probe_149991836",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.visible_probe_1492868102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.visible_probe_1616434417",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.visible_probe_149991836",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-personality-owner.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.visible_probe_3356881463",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.visible_probe_694438840",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.visible_probe_3356881463",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.visible_probe_694438840",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-group-unrelated-writer.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.visible_probe_523740876",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.visible_probe_523740876",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-member.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.visible_probe_893026376",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.visible_probe_523740876",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.visible_probe_893026376",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.visible_probe_523740876",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-moderation-media-subset-owner.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_101403427",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_1663052459",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_251201038",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_1795405233",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_3026332914",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.visible_probe_925867102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_101403427",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_1663052459",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_251201038",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_1795405233",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_3026332914",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.visible_probe_925867102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-deferred.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_1589567903",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_109961712",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_828630949",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_4204531183",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_1462979926",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_1795405233",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_912437924",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.visible_probe_925867102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_1589567903",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_109961712",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_828630949",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_4204531183",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_1462979926",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_1795405233",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_912437924",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.visible_probe_925867102",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-applied.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.visible_probe_2671785277",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.visible_probe_828630949",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.visible_probe_1435664890",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.visible_probe_1526781721",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.visible_probe_2671785277",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.visible_probe_828630949",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.visible_probe_1435664890",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.visible_probe_1526781721",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-moderation-restore-deferred.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.visible_probe_2787163450",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.visible_probe_168653616",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.visible_probe_101097030",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.visible_probe_3124658731",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.visible_probe_4156674689",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.visible_probe_2787163450",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.visible_probe_168653616",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.visible_probe_101097030",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.visible_probe_3124658731",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.visible_probe_4156674689",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-active-history.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.visible_probe_3924476701",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.visible_probe_1058701388",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.visible_probe_3924476701",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.visible_probe_1058701388",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-checkout-clarify.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.visible_probe_443721504",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.visible_probe_1465266349",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.visible_probe_443721504",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.visible_probe_1465266349",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-disabled-hidden.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.visible_probe_678577023",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.visible_probe_2665656285",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.visible_probe_678577023",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.visible_probe_2665656285",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-expired-stale.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.visible_probe_3322561661",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.visible_probe_3239591817",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.visible_probe_1272766602",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.visible_probe_3322561661",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.visible_probe_3239591817",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.visible_probe_1272766602",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.visible_probe_24357229",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-image-pack.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.visible_probe_782771814",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.visible_probe_782771814",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-late-result.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.visible_probe_2799392597",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.visible_probe_3322561661",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.visible_probe_3242547135",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.visible_probe_2799392597",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.visible_probe_3322561661",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.visible_probe_3242547135",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-main-nested.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_1960879728",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_435227",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_3061280672",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_1784007810",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_2786025520",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_3753342965",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_3134746430",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_2787163450",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.visible_probe_5756179",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_1960879728",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_435227",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_3061280672",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_1784007810",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_2786025520",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_3521630112",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_3753342965",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_3134746430",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_2787163450",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.visible_probe_5756179",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-active-refresh.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_366446902",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_1059542858",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_1152263718",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_705815369",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_1912045270",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_3046120277",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_2245194880",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_1589567903",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.visible_probe_3991940502",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_366446902",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_1059542858",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_1152263718",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_705815369",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_1912045270",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_3046120277",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_2245194880",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_1589567903",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.visible_probe_3991940502",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-t01-edge-votes.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_2540151820",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_2724125750",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_2576257856",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_214358873",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_2859543574",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.visible_probe_435227",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.desktop1440.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.error_capture_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.no_transcript_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.verdict_badge_matches_run",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.transcript_nonempty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.no_internal_tokens_in_visible_text",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_2540151820",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_2724125750",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_2576257856",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_214358873",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_2859543574",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.visible_probe_435227",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.keyboard_no_overflow_or_clipping",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.keyboard_labels_and_titles",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.keyboard_readable_font",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.lp-combined-tg-shop-telegram-vote-active.mobile390.keyboard_min_touch_height",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "observations": [
+    {
+      "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7",
+      "scenario": "lp-combined-p0d-law14-delivery-dedup",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 6,
+      "check_rows": 10,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7",
+      "scenario": "lp-combined-p0d-law14-delivery-dedup",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 6,
+      "check_rows": 10,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T110917Z-lp-combined-p0d-law14-delivery-dedup-7160a7-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-equal-random-choice-e350da",
+      "scenario": "lp-combined-p0d-law14-equal-random-choice",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 4,
+      "check_rows": 16,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T110917Z-lp-combined-p0d-law14-equal-random-choice-e350da-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110917Z-lp-combined-p0d-law14-equal-random-choice-e350da",
+      "scenario": "lp-combined-p0d-law14-equal-random-choice",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 4,
+      "check_rows": 16,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T110917Z-lp-combined-p0d-law14-equal-random-choice-e350da-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7",
+      "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 41,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 1,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7",
+      "scenario": "lp-combined-p0d-law14-outage-authorial-fallback",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 41,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 1,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110912Z-lp-combined-p0d-law14-outage-authorial-fallback-8700d7-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60",
+      "scenario": "lp-combined-tg-checkup-prompt-states",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 40,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60",
+      "scenario": "lp-combined-tg-checkup-prompt-states",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 40,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 0,
+      "keyboard_min_height": null,
+      "keyboard_min_font": null,
+      "screenshot": "png/bu-viewer-vtsim-20261216T105649Z-lp-combined-tg-checkup-prompt-states-57ef60-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110343Z-lp-combined-tg-group-cancel-ae95ca",
+      "scenario": "lp-combined-tg-group-cancel",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 14,
+      "check_rows": 4,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 21,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110343Z-lp-combined-tg-group-cancel-ae95ca-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110343Z-lp-combined-tg-group-cancel-ae95ca",
+      "scenario": "lp-combined-tg-group-cancel",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 14,
+      "check_rows": 4,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 21,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110346Z-lp-combined-tg-group-expiry-296748",
+      "scenario": "lp-combined-tg-group-expiry",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 7,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 31,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110346Z-lp-combined-tg-group-expiry-296748-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110346Z-lp-combined-tg-group-expiry-296748",
+      "scenario": "lp-combined-tg-group-expiry",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 7,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 31,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110349Z-lp-combined-tg-group-forum-isolation-5b865c",
+      "scenario": "lp-combined-tg-group-forum-isolation",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 7,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 14,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110349Z-lp-combined-tg-group-forum-isolation-5b865c-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110349Z-lp-combined-tg-group-forum-isolation-5b865c",
+      "scenario": "lp-combined-tg-group-forum-isolation",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 7,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 14,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110337Z-lp-combined-tg-group-personality-member-reply-c48c85",
+      "scenario": "lp-combined-tg-group-personality-member-reply",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 19,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 24,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110337Z-lp-combined-tg-group-personality-member-reply-c48c85-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110337Z-lp-combined-tg-group-personality-member-reply-c48c85",
+      "scenario": "lp-combined-tg-group-personality-member-reply",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 19,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 24,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110329Z-lp-combined-tg-group-personality-owner-fd7654",
+      "scenario": "lp-combined-tg-group-personality-owner",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 14,
+      "check_rows": 25,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 24,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110329Z-lp-combined-tg-group-personality-owner-fd7654-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110329Z-lp-combined-tg-group-personality-owner-fd7654",
+      "scenario": "lp-combined-tg-group-personality-owner",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 14,
+      "check_rows": 25,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 24,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110329Z-lp-combined-tg-group-personality-owner-fd7654-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110340Z-lp-combined-tg-group-unrelated-writer-303892",
+      "scenario": "lp-combined-tg-group-unrelated-writer",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 7,
+      "check_rows": 5,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110340Z-lp-combined-tg-group-unrelated-writer-303892-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110340Z-lp-combined-tg-group-unrelated-writer-303892",
+      "scenario": "lp-combined-tg-group-unrelated-writer",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 7,
+      "check_rows": 5,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110355Z-lp-combined-tg-moderation-media-subset-member-fc2df8",
+      "scenario": "lp-combined-tg-moderation-media-subset-member",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 30,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110355Z-lp-combined-tg-moderation-media-subset-member-fc2df8-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110355Z-lp-combined-tg-moderation-media-subset-member-fc2df8",
+      "scenario": "lp-combined-tg-moderation-media-subset-member",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 30,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110352Z-lp-combined-tg-moderation-media-subset-owner-939012",
+      "scenario": "lp-combined-tg-moderation-media-subset-owner",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 29,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T110352Z-lp-combined-tg-moderation-media-subset-owner-939012-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T110352Z-lp-combined-tg-moderation-media-subset-owner-939012",
+      "scenario": "lp-combined-tg-moderation-media-subset-owner",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 29,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105634Z-lp-combined-tg-shop-moderation-deferred-a8a8d9",
+      "scenario": "lp-combined-tg-shop-moderation-deferred",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 16,
+      "check_rows": 16,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105634Z-lp-combined-tg-shop-moderation-deferred-a8a8d9-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105634Z-lp-combined-tg-shop-moderation-deferred-a8a8d9",
+      "scenario": "lp-combined-tg-shop-moderation-deferred",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 16,
+      "check_rows": 16,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105634Z-lp-combined-tg-shop-moderation-deferred-a8a8d9-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105637Z-lp-combined-tg-shop-moderation-restore-applied-db96e2",
+      "scenario": "lp-combined-tg-shop-moderation-restore-applied",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 13,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 29,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105637Z-lp-combined-tg-shop-moderation-restore-applied-db96e2-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105637Z-lp-combined-tg-shop-moderation-restore-applied-db96e2",
+      "scenario": "lp-combined-tg-shop-moderation-restore-applied",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 13,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 29,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105637Z-lp-combined-tg-shop-moderation-restore-applied-db96e2-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871",
+      "scenario": "lp-combined-tg-shop-moderation-restore-deferred",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 8,
+      "check_bad_rows": 2,
+      "verdict_badge": "Не пройдено",
+      "keyboard_count": 1,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871",
+      "scenario": "lp-combined-tg-shop-moderation-restore-deferred",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 11,
+      "check_rows": 8,
+      "check_bad_rows": 2,
+      "verdict_badge": "Не пройдено",
+      "keyboard_count": 1,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105639Z-lp-combined-tg-shop-moderation-restore-deferred-be7871-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105613Z-lp-combined-tg-shop-telegram-active-history-cb23c5",
+      "scenario": "lp-combined-tg-shop-telegram-active-history",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 10,
+      "check_rows": 41,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 18,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105613Z-lp-combined-tg-shop-telegram-active-history-cb23c5-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105613Z-lp-combined-tg-shop-telegram-active-history-cb23c5",
+      "scenario": "lp-combined-tg-shop-telegram-active-history",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 10,
+      "check_rows": 41,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 18,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105613Z-lp-combined-tg-shop-telegram-active-history-cb23c5-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105608Z-lp-combined-tg-shop-telegram-checkout-clarify-a73b17",
+      "scenario": "lp-combined-tg-shop-telegram-checkout-clarify",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 21,
+      "check_rows": 23,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 47,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105608Z-lp-combined-tg-shop-telegram-checkout-clarify-a73b17-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105608Z-lp-combined-tg-shop-telegram-checkout-clarify-a73b17",
+      "scenario": "lp-combined-tg-shop-telegram-checkout-clarify",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 21,
+      "check_rows": 23,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 47,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105605Z-lp-combined-tg-shop-telegram-disabled-hidden-a62edf",
+      "scenario": "lp-combined-tg-shop-telegram-disabled-hidden",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 1,
+      "check_rows": 4,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 8,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105605Z-lp-combined-tg-shop-telegram-disabled-hidden-a62edf-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105605Z-lp-combined-tg-shop-telegram-disabled-hidden-a62edf",
+      "scenario": "lp-combined-tg-shop-telegram-disabled-hidden",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 1,
+      "check_rows": 4,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 8,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105610Z-lp-combined-tg-shop-telegram-expired-stale-34b1b4",
+      "scenario": "lp-combined-tg-shop-telegram-expired-stale",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 8,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 22,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105610Z-lp-combined-tg-shop-telegram-expired-stale-34b1b4-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105610Z-lp-combined-tg-shop-telegram-expired-stale-34b1b4",
+      "scenario": "lp-combined-tg-shop-telegram-expired-stale",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 8,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 22,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105610Z-lp-combined-tg-shop-telegram-expired-stale-34b1b4-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105616Z-lp-combined-tg-shop-telegram-image-pack-e8d7c0",
+      "scenario": "lp-combined-tg-shop-telegram-image-pack",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 18,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 20,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105616Z-lp-combined-tg-shop-telegram-image-pack-e8d7c0-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105616Z-lp-combined-tg-shop-telegram-image-pack-e8d7c0",
+      "scenario": "lp-combined-tg-shop-telegram-image-pack",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 8,
+      "check_rows": 18,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 20,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105616Z-lp-combined-tg-shop-telegram-image-pack-e8d7c0-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105622Z-lp-combined-tg-shop-telegram-late-result-b38853",
+      "scenario": "lp-combined-tg-shop-telegram-late-result",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 9,
+      "check_rows": 9,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105622Z-lp-combined-tg-shop-telegram-late-result-b38853-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105622Z-lp-combined-tg-shop-telegram-late-result-b38853",
+      "scenario": "lp-combined-tg-shop-telegram-late-result",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 9,
+      "check_rows": 9,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 11,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105622Z-lp-combined-tg-shop-telegram-late-result-b38853-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105602Z-lp-combined-tg-shop-telegram-main-nested-177939",
+      "scenario": "lp-combined-tg-shop-telegram-main-nested",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 71,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 65,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105602Z-lp-combined-tg-shop-telegram-main-nested-177939-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105602Z-lp-combined-tg-shop-telegram-main-nested-177939",
+      "scenario": "lp-combined-tg-shop-telegram-main-nested",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 15,
+      "check_rows": 71,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 65,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": null,
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105628Z-lp-combined-tg-shop-telegram-t01-active-refresh-4971dc",
+      "scenario": "lp-combined-tg-shop-telegram-t01-active-refresh",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 9,
+      "check_rows": 22,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105628Z-lp-combined-tg-shop-telegram-t01-active-refresh-4971dc-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105628Z-lp-combined-tg-shop-telegram-t01-active-refresh-4971dc",
+      "scenario": "lp-combined-tg-shop-telegram-t01-active-refresh",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 9,
+      "check_rows": 22,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 23,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105628Z-lp-combined-tg-shop-telegram-t01-active-refresh-4971dc-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105631Z-lp-combined-tg-shop-telegram-t01-edge-votes-847a60",
+      "scenario": "lp-combined-tg-shop-telegram-t01-edge-votes",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 3,
+      "check_rows": 8,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 15,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105631Z-lp-combined-tg-shop-telegram-t01-edge-votes-847a60-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105631Z-lp-combined-tg-shop-telegram-t01-edge-votes-847a60",
+      "scenario": "lp-combined-tg-shop-telegram-t01-edge-votes",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 3,
+      "check_rows": 8,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 15,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105631Z-lp-combined-tg-shop-telegram-t01-edge-votes-847a60-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105619Z-lp-combined-tg-shop-telegram-vote-active-ac6009",
+      "scenario": "lp-combined-tg-shop-telegram-vote-active",
+      "viewport": "desktop1440",
+      "width": 1440,
+      "height": 900,
+      "doc_overflow": -15,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 18,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 34,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105619Z-lp-combined-tg-shop-telegram-vote-active-ac6009-desktop1440.png",
+      "page_errors": [],
+      "console_errors": []
+    },
+    {
+      "run_id": "vtsim-20261216T105619Z-lp-combined-tg-shop-telegram-vote-active-ac6009",
+      "scenario": "lp-combined-tg-shop-telegram-vote-active",
+      "viewport": "mobile390",
+      "width": 390,
+      "height": 844,
+      "doc_overflow": 0,
+      "transcript_overflow": 0,
+      "message_count": 20,
+      "check_rows": 18,
+      "check_bad_rows": 0,
+      "verdict_badge": "Пройдено",
+      "keyboard_count": 34,
+      "keyboard_min_height": 32.3,
+      "keyboard_min_font": "13px",
+      "screenshot": "png/bu-viewer-vtsim-20261216T105619Z-lp-combined-tg-shop-telegram-vote-active-ac6009-mobile390.png",
+      "page_errors": [],
+      "console_errors": []
+    }
+  ],
+  "page_errors_total": [],
+  "console_errors_total": []
+}
