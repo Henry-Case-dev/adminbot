@@ -1184,7 +1184,6 @@ async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
         calls = [c for c in stack.session.restricted
                  if int(c["user_id"]) == sim.DEFAULT_TARGET]
         assert len(calls) == 1
-        print("EVENTS", [(e.get("action"), e.get("detail")) for e in stack.vote_store.events(vote.vote_id)])
         assert _deferred_event_count(stack, vote.vote_id) == 1
         active = await md.list_directives(
             stack.db, states=(md.STATE_ACTIVE,))
