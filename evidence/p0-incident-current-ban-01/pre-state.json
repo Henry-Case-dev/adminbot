@@ -1,0 +1,244 @@
+{
+  "authorization": {
+    "chat_id": -1002661910336,
+    "owner_authorized_restoration": true,
+    "permanent_indefinite_ban": true,
+    "target_user_id": 479167456,
+    "target_username_used_for_identity_only": "ghostsofm3",
+    "until_date_supplied": false
+  },
+  "ballots_proof": {
+    "canonical_rows_sha256": "c666417aa99d65e0a972f765f0507dfad071138aa94b13e8eaddde965ded237c",
+    "comparison": "row_count and composition unchanged (23 rows: 12 for, 10 against, 1 retracted); preflight had no per-user rows stored, only counts",
+    "current_composition": {
+      "against_1": 10,
+      "empty": 1,
+      "for_0": 12,
+      "other": 0
+    },
+    "current_row_count": 23,
+    "first_cast_min_utc": "2026-12-15T18:07:19Z",
+    "last_update_max_utc": "2026-12-15T23:56:52Z",
+    "preflight_composition": {
+      "[0]": 12,
+      "[1]": 10,
+      "[]": 1
+    },
+    "preflight_first_cast_min_utc": "2026-12-15T18:07:19Z",
+    "preflight_last_update_utc": "2026-12-15T21:06:34Z",
+    "preflight_row_count": 23
+  },
+  "captured_at_utc": "2026-12-16T06:38:52Z",
+  "db_readonly_metadata": {
+    "read_mode": "sqlite3 uri mode=ro + PRAGMA query_only=ON",
+    "schema_migrations_count": 53,
+    "user_version": 64
+  },
+  "decision_proof": {
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "original_telegram_native_preflight": {
+      "native_total_voter_count": 24,
+      "native_voter_count_options_0_1": [
+        14,
+        10
+      ],
+      "note": "from preflight evidence 2026-12-15T21:23:49Z; native poll totals 14 for / 10 against also strictly greater"
+    },
+    "policy": {
+      "approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "decision_mode": "poll",
+      "effect": {
+        "cadence": 1,
+        "capability": "ban",
+        "completion_condition": "permanent",
+        "duration_seconds": null,
+        "indefinite": true,
+        "starts_at": "on_apply",
+        "target_scope": "member"
+      },
+      "frozen_intent_approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "frozen_intent_capability": "ban",
+      "frozen_intent_indefinite": true,
+      "frozen_intent_single_rule": true,
+      "frozen_intent_target_user_id": 479167456,
+      "frozen_intent_target_username": "ghostsofm3",
+      "participation": {
+        "bots_included": false,
+        "initiator_can_vote": true,
+        "target_can_vote": true
+      },
+      "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "quorum": 0,
+      "required_quorum": 0,
+      "schema": "vote_policy/v1",
+      "schema_version": 60,
+      "small_chat": {
+        "applied": false,
+        "reason": ""
+      }
+    },
+    "result": {
+      "approval": {
+        "comparison": "strictly_greater",
+        "denominator": 2,
+        "numerator": 1
+      },
+      "approved": true,
+      "closed_source": "self_closed",
+      "eligible": 21,
+      "native_total": null,
+      "no": 10,
+      "period_recorded": 22,
+      "recorded": 22,
+      "tally_source": "durable_period_ballots",
+      "valid": 21,
+      "yes": 11
+    },
+    "vote_failure_reason": "target:target_not_member",
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "vote_state": "failed"
+  },
+  "identity_and_guard_checks": {
+    "bot_admin_can_restrict_members": true,
+    "chat_matches": true,
+    "decision_approved": true,
+    "frozen_approval_strictly_greater": true,
+    "frozen_capability_ban_indefinite": true,
+    "frozen_quorum_zero": true,
+    "frozen_single_rule_true_in_intent": true,
+    "policy_hash_matches_preflight": true,
+    "policy_schema60": true,
+    "target_not_already_banned_status_before": true,
+    "target_user_id_matches": true,
+    "target_username_matches_case_insensitive": true,
+    "yes_gt_no": true
+  },
+  "order_and_authorization_proof": {
+    "created_at": "2026-12-15T18:07:16.771432+00:00",
+    "execution_ref": "pending:235506abaff844579b648dc51417decb",
+    "failure_reason": "moderation_target_unavailable",
+    "financial_state": "admin_bypass",
+    "ledger_checks": {
+      "ledger": {
+        "exists": false
+      },
+      "payment_ledger": {
+        "exists": false
+      },
+      "shop_charges": {
+        "exists": false
+      },
+      "shop_ledger": {
+        "exists": true,
+        "rows_mentioning_order": 0
+      },
+      "shop_orders": {
+        "exists": true,
+        "financial_state": "admin_bypass",
+        "payment_charge_id": null
+      },
+      "shop_payments": {
+        "exists": false
+      },
+      "shop_refunds": {
+        "exists": false
+      }
+    },
+    "obligation_id": null,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "payment_charge_id": null,
+    "payment_json": null,
+    "post_deadline_transition_note": "order cancelled at 2026-12-16T06:07:21Z after poll deadline 06:07:17Z with failure_reason=moderation_target_unavailable; vote state failed reason target:target_not_member; no payment/charge/ledger rows",
+    "preflight_order_status": "executing",
+    "preflight_order_version": 6,
+    "preflight_payment_charge_id": null,
+    "refund_json": null,
+    "status": "cancelled",
+    "updated_at": "2026-12-16T06:07:21.480151+00:00",
+    "version": 7
+  },
+  "record": "p0-incident-current-ban-01-pre-state",
+  "telegram_readonly_checks": {
+    "bot_can_delete_messages": true,
+    "bot_can_restrict_members": true,
+    "bot_id": 8802473181,
+    "bot_is_bot": true,
+    "bot_member_status": "administrator",
+    "bot_username": "PERMsoc_bot",
+    "chat_id": -1002661910336,
+    "chat_type": "supergroup",
+    "getChat_ok": true,
+    "getMe_ok": true,
+    "target_is_bot": false,
+    "target_status_before": "left",
+    "target_until_date_before": null,
+    "target_user_id": 479167456,
+    "target_username": "ghostsofm3"
+  },
+  "vote_events": [
+    {
+      "action": "poll_pinned",
+      "actor": "system",
+      "at": 1797358037,
+      "detail": "message=1283731",
+      "event_id": 289
+    },
+    {
+      "action": "published",
+      "actor": "system",
+      "at": 1797358037,
+      "detail": "poll=5262750125029070022 message=1283731",
+      "event_id": 290
+    },
+    {
+      "action": "finalizing",
+      "actor": "system",
+      "at": 1797401238,
+      "detail": "",
+      "event_id": 291
+    },
+    {
+      "action": "approved",
+      "actor": "system",
+      "at": 1797401240,
+      "detail": "",
+      "event_id": 292
+    },
+    {
+      "action": "executing",
+      "actor": "system",
+      "at": 1797401240,
+      "detail": "",
+      "event_id": 293
+    },
+    {
+      "action": "execution_failed",
+      "actor": "system",
+      "at": 1797401241,
+      "detail": "target:target_not_member",
+      "event_id": 294
+    },
+    {
+      "action": "poll_unpinned",
+      "actor": "system",
+      "at": 1797401241,
+      "detail": "message=1283731",
+      "event_id": 295
+    },
+    {
+      "action": "public_result_sent",
+      "actor": "system",
+      "at": 1797401244,
+      "detail": "source=writer;message=1284361",
+      "event_id": 296
+    }
+  ]
+}
