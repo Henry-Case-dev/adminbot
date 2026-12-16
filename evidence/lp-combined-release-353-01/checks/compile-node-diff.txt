@@ -1,0 +1,14 @@
+== node check ==
+NODE_CHECK_OK
+== JS ==
+OK prompt operation_id reload: all checks
+PVR_RELOAD_EXIT=0
+PVR-S4-CARD-OK
+PVR_CARD_EXIT=0
+SHOP-CHECKOUT-LIFECYCLE-UX-OK
+SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK
+SHOP_UX_EXIT=0
+== compileall ==
+compileall_exit=0
+== diff check ==
+diff_check_exit=0
