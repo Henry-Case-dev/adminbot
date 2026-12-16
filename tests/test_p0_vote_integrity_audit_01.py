@@ -3,10 +3,12 @@
 Exact production shape: Telegram reports 14 FOR / 10 AGAINST (total 24),
 durable store holds 12 FOR / 10 AGAINST plus one retracted empty ballot; two
 FOR poll_answers were lost before P0AB.  The frozen policy is quorum-free
-strict majority (FOR > AGAINST).  The old finalizer compared total 24 vs
-recorded 22 and failed as ``incomplete_ballots`` / refund-attention even
-though the outcome is reliably approved from verified period ballots plus
-Telegram's native option breakdown.
+strict majority (FOR > AGAINST).  Once any native/durable mismatch is
+observed, updates were lost: durable choices are not assumed retained and
+unknown native voters are not assumed eligible.  Strict-majority approval is
+feasible only when native yes > 0, so this shape fails closed honestly as
+``VOTE_FAILED incomplete_ballots`` with no moderation effect/ban; native
+yes == 0 is reliably rejected without invented vote numbers.
 
 All lifecycle tests use the real store/lifecycle/grant/order code on an
 isolated SQLite file; only the Telegram boundary is simulated.

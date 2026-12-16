@@ -1,3 +1,5 @@
+> Исторический прогон версии 2.58.352; актуальные проверки 2.58.353 — `evidence/lp-combined-release-353-01/TESTS.md`.
+
 # TESTS — LP-COMBINED-RELEASE-01 (2.58.352)
 
 Python: `/scratch/oc-abvenv312/bin/python` (3.12.16), pytest 9.2.0; Node 22.24.

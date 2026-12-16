@@ -6,15 +6,15 @@
 сбрасывались; конфликты разрешены с сохранением всех approved поведений.
 Production deploy/restart, production writes, изменения `AGENTS.md` и
 `plans/workflow.db` не выполнялись. Версия интеграционного кандидата —
-**2.58.351**; release-ветка `release/2.58.352-lp` поднимает `APP_VERSION`
-до **2.58.352** (см. `evidence/lp-combined-release-01/`).
+**2.58.351**; release-ветка `release/2.58.353-lp` поднимает `APP_VERSION`
+до **2.58.353** (см. `evidence/lp-combined-release-353-01/`; исторический пакет 2.58.352 — `evidence/lp-combined-release-01/`).
 
 | | |
 |---|---|
 | Base (production-safe universal assembly) | `03cfcb3cd0fccd06d196f52e3150c2ed5e264f48` |
 | Product candidate | **`239d43f84ac2464989c8c8cda3bcade3f0c764ae`** |
 | Branch | `integration/lp-combined-2026-12-15` |
-| APP_VERSION | **2.58.351** (integration candidate; release `2.58.352` — см. `evidence/lp-combined-release-01/`) |
+| APP_VERSION | **2.58.351** (integration candidate; release `2.58.353` — см. `evidence/lp-combined-release-353-01/`) |
 | Schema | global `PRAGMA user_version` **65** (additive `mca_incidents.job_evidence_json`), additive shop schema **56** (`shop_runtime_cursors`, `idx_shop_orders_status_order`) |
 | Prompt audit | **401 files / 96 candidates / 94 closed code_source / 2 allowlist / 0 outside registry** |
 | Prompt seals | `FACTORY_SET_SHA256_12 1ade908a92cc`, `seal_integrity {}`, `shop-moderation-intent-10`, `shop-moderation-edit-intent-06` |

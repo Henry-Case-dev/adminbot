@@ -344,6 +344,9 @@ SQLite lock contention — `services/sqlite_write_gate.py`, P0C — `services/pr
 (prompt-констант нет); библиотека промптов и чекап изменили существующие
 редакции без новой незарегистрированной константы — 401 файл / 96 кандидатов /
 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.353 добавил `services/telegram_update_gate.py` (durable
+подтверждение poll-обновлений, prompt-констант нет) — 402 файла / 96
+кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

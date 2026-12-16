@@ -1,3 +1,5 @@
+> Исторический пакет версии 2.58.352 (combined release candidate до выделения срочного hotfix 2.58.352); актуальный combined-релиз — 2.58.353 в `evidence/lp-combined-release-353-01/`. Ниже сохранены исходные проверки и идентичность того кандидата.
+
 # LP-COMBINED-RELEASE-01 — release candidate 2.58.352
 
 Release-ветка `release/2.58.352-lp` от базы

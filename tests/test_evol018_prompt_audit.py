@@ -173,7 +173,10 @@ def test_grep_audit_counts_are_stable():
     # existing functional prompt editions without adding an unregistered
     # constant. Measured on the combined candidate: 401 files / 96 candidates
     # / 94 closed / 2 allowlist / 0 outside.
-    assert files == 401, (
+    # Merged release 2.58.353 adds services/telegram_update_gate.py (durable
+    # vote-update acknowledgement gate, no prompt constants): 402 files / 96
+    # candidates / 94 closed / 2 allowlist / 0 outside.
+    assert files == 402, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

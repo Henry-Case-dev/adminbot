@@ -39,5 +39,8 @@
   "no_deploy": true,
   "workflow_untouched": true,
   "agents_untouched": true,
-  "evidence_head_note": "Evidence commit is branch HEAD after this directory; see push/ls-remote handoff."
+  "evidence_head_note": "Evidence commit is branch HEAD after this directory; see push/ls-remote handoff.",
+  "historical_package": true,
+  "superseded_by": "evidence/lp-combined-release-353-01/",
+  "current_combined_version": "2.58.353"
 }
