@@ -1,0 +1,96 @@
+{
+  "surface": "local isolated real candidate app stand; external PG/Telegram/Stars/LLM boundaries simulated; NOT official Telegram client / NOT production",
+  "not_official_client": true,
+  "product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-F01-VISUAL-RECHECK",
+  "head": "831a098c507d46acdee2a2367a01e97c7d89fdea",
+  "head_tree": "ab638c89f3267d710b480ebf6d82c48e4f72b84c",
+  "owner_id": 700000001,
+  "buyer_id": 7001,
+  "other_id": 7002,
+  "chats": [
+    {
+      "chat_id": -1005778012842,
+      "title": "Тестовая (локальный стенд)",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012843,
+      "title": "Семейный чат",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012844,
+      "title": "Рабочая группа",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012851,
+      "title": "Учебный чат 1",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012852,
+      "title": "Учебный чат 2",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012853,
+      "title": "Учебный чат 3",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012854,
+      "title": "Учебный чат 4",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012855,
+      "title": "Учебный чат 5",
+      "type": "supergroup"
+    },
+    {
+      "chat_id": -1005778012856,
+      "title": "Учебный чат 6",
+      "type": "supergroup"
+    }
+  ],
+  "titles": {
+    "-1005778012842": "Тестовая (локальный стенд)",
+    "-1005778012843": "Семейный чат",
+    "-1005778012844": "Рабочая группа",
+    "-1005778012851": "Учебный чат 1",
+    "-1005778012852": "Учебный чат 2",
+    "-1005778012853": "Учебный чат 3",
+    "-1005778012854": "Учебный чат 4",
+    "-1005778012855": "Учебный чат 5",
+    "-1005778012856": "Учебный чат 6"
+  },
+  "init_data_owner": "<redacted synthetic initData>",
+  "init_data_buyer": "<redacted synthetic initData>",
+  "init_data_other": "<redacted synthetic initData>",
+  "seeded": {
+    "personality_chat_a": "5a4615eab13d43939f2a5db77dbc37cd",
+    "personality_chat_b": "253276c3660e45b0b7ee7fcb61498cc4",
+    "task_active": "eeb6e981cd7740049c4e3c810df761be",
+    "moderation_active": "7c43ef273c65be0ab60e992006e2f262",
+    "avatar_active": "32a04943913d46998cc431ca8831b415",
+    "vote_open": "93fe33682ac29930aab61b90ae33192a",
+    "personality_expired": "9f3d418e900846efa2b92d9884fcf5d8",
+    "personality_stopped": "b23db426659f4582a492389e9ed02796",
+    "personality_chat_c": "c6e6b23924d4420da80c742f6b3872df",
+    "personality_replaced_old": "fa08a5e0f1e04ec49f6b372b80ccb0ad",
+    "personality_replaced_new": "c6e6b23924d4420da80c742f6b3872df",
+    "image_pack": "54dfcfeef3e94e65b881038f5b7c1d85"
+  },
+  "external_boundaries": [
+    "PostgreSQL in-memory StandConn (config/chat_params/access/prompt journal)",
+    "Telegram initData signed with isolated throw-away token + chat-title shim",
+    "Telegram Bot API/Stars/effect queue/grants stubs",
+    "semantic intent model fixed JSON boundary; task planner stub",
+    "controllable external effect-liveness map; transport fail/delay controls",
+    "labelled access-directory shim for non-admin member chat list (display/context only; server RBAC remains real)"
+  ],
+  "started_at": "2026-12-16T01:57:40.343388+00:00"
+}

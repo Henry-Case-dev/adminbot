@@ -1,0 +1,15 @@
+{
+  "task": "LP-COMBINED-F01-VISUAL-RECHECK-01",
+  "product_candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "app_version": "2.58.352",
+  "schema": "global PRAGMA user_version 65 / additive shop schema 56",
+  "prompt_fingerprint": "1ade908a92cc",
+  "evidence_branch": "evidence/lp-combined-f01-visual-recheck",
+  "base_evidence_head": "831a098c507d46acdee2a2367a01e97c7d89fdea",
+  "base_evidence_head_tree": "ab638c89f3267d710b480ebf6d82c48e4f72b84c",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-F01-VISUAL-RECHECK",
+  "surface": "local isolated real candidate app stand; external PostgreSQL/Telegram/Stars/LLM boundaries simulated; NOT official Telegram client / NOT production",
+  "scope": "F-01 prompt save after reload fix recheck plus representative combined rendered regression",
+  "note": "evidence-only package; product/test/version/workflow/production/AGENTS untouched"
+}

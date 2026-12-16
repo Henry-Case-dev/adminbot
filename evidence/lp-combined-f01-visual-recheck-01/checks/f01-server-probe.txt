@@ -1,0 +1,8 @@
+F-01 fixed server probe candidate=d04d56a435767df12dfc498ef97bf93f7f748251
+checks=6 failed=0 all_pass=True
+PASS first_save_applied: {"status": 200, "value_len": 33, "rev1": "rev:9c0be0d8d2b1"}
+PASS same_payload_retry_idempotent: {"status": 200, "response_equal": true, "revisions": 1, "activations": 1}
+PASS mismatched_reused_op_409_conflict: {"status": 409, "detail": {"code": "operation_id_conflict", "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.", "applied": []}}
+PASS conflict_performs_no_write: {"value_len": 33, "tok_same": true, "revisions": 1}
+PASS new_page_op_applies_v2: {"status": 200, "value_len": 46, "rev1": "rev:9c0be0d8d2b1", "rev2": "rev:471f7d0d326b", "revisions": 2}
+PASS global_prompt_untouched_by_chat_probe: {"global_unchanged": true}

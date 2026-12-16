@@ -1,0 +1,11 @@
+LP-COMBINED-F01-VISUAL-RECHECK-01 rendered visual acceptance recheck
+product candidate=d04d56a435767df12dfc498ef97bf93f7f748251 tree=b199fae45ac18f1dfc5a1cadf2341784647e5932 version=2.58.352 schema=v65/shop56 prompt_fingerprint=1ade908a92cc
+local isolated real-candidate stand; external PG/Telegram/Stars/LLM simulated; NOT official Telegram / NOT production
+playwright checks=922 passed=921 failed=1 png=63 page_errors=0 console_errors=0 findings=0
+browseruse (independent MCP browser_exec own Chromium) checks=241 passed=241 failed=0 png=30
+backend all supported per-chat prompt keys=27 checks=270 failed=0
+f01 server contract probe checks=6 passed=6 failed=0
+totals checks=1439 passed=1438 failed=1 png=93
+F-01 result=FIXED (rendered CF1: save V1 -> reload -> edit V2 -> save applies V2 len205, new revision; unique op nonce across reloads; same-payload retry idempotent; mismatched reused operation_id -> 409 operation_id_conflict explicit UI error/no false success/draft preserved; server no write)
+O-01=confirmed unchanged LOW residual (320px sleep history active tab partially offscreen in horizontally scrollable workspace-tabs strip; do not fix)
+no new findings; no final approval; workflow task not marked

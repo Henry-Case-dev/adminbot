@@ -1,0 +1,21 @@
+{
+  "task": "LP-COMBINED-F01-VISUAL-RECHECK-01",
+  "candidate": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "candidate_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "version": "2.58.352",
+  "schema": "v65/shop56",
+  "prompt_fingerprint": "1ade908a92cc",
+  "base_evidence_head": "831a098c507d46acdee2a2367a01e97c7d89fdea",
+  "not_official_client": true,
+  "production_touched": false,
+  "workflow_marked": false,
+  "playwright": {"total": 922, "passed": 921, "failed": 1, "png": 63,
+    "page_errors": 0, "console_errors": 0, "findings": 0},
+  "browseruse": {"total": 241, "passed": 241, "failed": 0, "png": 30},
+  "backend_all_prompt_keys": {"keys": 27, "checks": 270, "failed": 0},
+  "f01_server_probe": {"checks": 6, "failed": 0, "all_pass": true},
+  "totals": {"checks": 1439, "passed": 1438, "failed": 1, "png": 93},
+  "f01_result": "FIXED",
+  "o01_result": "unchanged LOW residual (nonblocking, not fixed)",
+  "new_findings": []
+}

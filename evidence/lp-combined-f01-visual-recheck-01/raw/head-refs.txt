@@ -1,0 +1,8 @@
+HEAD refs:
+831a098c507d46acdee2a2367a01e97c7d89fdea ab638c89f3267d710b480ebf6d82c48e4f72b84c evidence(f01): record operation_id reload fix proof
+d04d56a435767df12dfc498ef97bf93f7f748251 b199fae45ac18f1dfc5a1cadf2341784647e5932 fix(prompts): bind save idempotency to payload and page nonce
+---
+git diff --name-status candidate d04d56a4..HEAD (product paths):
+---
+status:
+?? evidence/lp-combined-f01-visual-recheck-01/

@@ -1,0 +1,13 @@
+worktree=/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-F01-VISUAL-RECHECK
+branch=evidence/lp-combined-f01-visual-recheck
+head=831a098c507d46acdee2a2367a01e97c7d89fdea
+head_tree=ab638c89f3267d710b480ebf6d82c48e4f72b84c
+product_candidate=d04d56a435767df12dfc498ef97bf93f7f748251
+product_candidate_tree=b199fae45ac18f1dfc5a1cadf2341784647e5932
+app_version=2.58.352
+schema_user_version=65
+prompt_fingerprint=1ade908a92cc
+product_diff_candidate_vs_head:
+worktree_status:
+## evidence/lp-combined-f01-visual-recheck
+?? evidence/lp-combined-f01-visual-recheck-01/
