@@ -1,0 +1,136 @@
+{
+ "backup_manifest_after_ensure": {
+  "compression": "none",
+  "compression_level": null,
+  "created_at": "2026-12-16T14:20:32.800538Z",
+  "created_ts": 1797430832.8005383,
+  "dataset": "sqlite_adminbot",
+  "filename": "local_database_current.db",
+  "format": "sqlite",
+  "kind": "full_snapshot",
+  "last_reused_at": "2026-12-16T19:53:02.801692Z",
+  "legacy_adopted": false,
+  "purposes": [
+   "deploy"
+  ],
+  "schema": 1,
+  "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "size_bytes": 13093765120,
+  "source": {
+   "db_bytes": 13093736448,
+   "method": "sqlite_online_backup",
+   "user_version": 65,
+   "wal_bytes": 15927952
+  },
+  "sqlite": {
+   "integrity_check": "ok",
+   "page_count": 3196720,
+   "schema_objects": 485,
+   "user_version": 65
+  },
+  "status": "verified",
+  "uncompressed_bytes": 13093765120,
+  "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "verification": {
+   "integrity_check": "ok",
+   "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+   "roundtrip": "sha256_recorded"
+  },
+  "verified_at": "2026-12-16T14:34:13.964681Z"
+ },
+ "backup_sha256_after_deploy": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f  backups/local_database_current.db",
+ "backup_stat_end": "backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 19:53:02.803674254 +0000|",
+ "backup_stat_final": "backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 19:53:02.803674254 +0000|backups/.backup.lock 0 600 adminbot:adminbot 2026-12-16 12:39:52.670076281 +0000|",
+ "captured_at_utc": "2026-12-16T19:50:21Z",
+ "db_restore_performed": false,
+ "ensure_command": "venv/bin/python manage.py backup ensure --purpose deploy --release-class code-only --old-code-schema-compatible yes --json",
+ "ensure_result": {
+  "adopted": false,
+  "compression": "none",
+  "created": false,
+  "decision": {
+   "classification": "code-only",
+   "may_create_new_snapshot": false,
+   "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup",
+   "requires_existing_verified_backup": true,
+   "requires_fresh_snapshot": false,
+   "reuse_existing_only": true
+  },
+  "filename": "local_database_current.db",
+  "format": "sqlite",
+  "reason": "code_only_release_reused_verified_snapshot",
+  "reused": true,
+  "size_bytes": 13093765120,
+  "uncompressed_bytes": 13093765120
+ },
+ "manifest_ownership_normalized": true,
+ "no_new_backup_created": true,
+ "note": "Code-only release reused the existing single verified backup snapshot; only manifest last_reused_at updated; DB restore not performed; disk cleanup deleted nothing.",
+ "postflight_full_copies": [
+  {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:20:32.800538+00:00",
+   "name": "local_database_current.db",
+   "size_bytes": 13093765120,
+   "uid": 999
+  }
+ ],
+ "preflight_backup_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f  backups/local_database_current.db",
+ "preflight_backup_status_verify": {
+  "current_verified": true,
+  "legacy_count": 0,
+  "manifest": {
+   "compression": "none",
+   "compression_level": null,
+   "created_at": "2026-12-16T14:20:32.800538Z",
+   "created_ts": 1797430832.8005383,
+   "dataset": "sqlite_adminbot",
+   "filename": "local_database_current.db",
+   "format": "sqlite",
+   "kind": "full_snapshot",
+   "last_reused_at": "2026-12-16T18:40:50.384311Z",
+   "legacy_adopted": false,
+   "purposes": [
+    "deploy"
+   ],
+   "schema": 1,
+   "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "size_bytes": 13093765120,
+   "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+   },
+   "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+   },
+   "status": "verified",
+   "uncompressed_bytes": 13093765120,
+   "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+   },
+   "verified_at": "2026-12-16T14:34:13.964681Z"
+  },
+  "rc": 0,
+  "verify_error": ""
+ },
+ "preflight_full_copies": [
+  {
+   "gid": 987,
+   "mode": "640",
+   "mtime_utc": "2026-12-16T14:20:32.800538+00:00",
+   "name": "local_database_current.db",
+   "size_bytes": 13093765120,
+   "uid": 999
+  }
+ ],
+ "stat_before_ensure_capture_note": "Stage2 backup stat echo command had a shell quoting error and printed no stat; authoritative preflight/postflight/disk stat and matching sha256 prove snapshot file unchanged (13093765120 bytes, mtime 2026-12-16T14:20:32.800538Z, owner adminbot:adminbot)."
+}

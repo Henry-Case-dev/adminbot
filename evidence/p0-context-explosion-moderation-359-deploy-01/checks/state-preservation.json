@@ -1,0 +1,124 @@
+{
+ "all_checks_unchanged": true,
+ "all_criteria_passed": true,
+ "background_note": {
+  "note": "Only natural background task_jobs completion progressed (+10 completed); all target vote/order/obligation/grant/effect/claim/ledger/membership/directive records and counters unchanged.",
+  "paused_jobs_exact_unchanged": true,
+  "task_jobs_status_post": [
+   {
+    "n": 60,
+    "status": "cancelled"
+   },
+   {
+    "n": 152001,
+    "status": "completed"
+   },
+   {
+    "n": 2007,
+    "status": "failed"
+   },
+   {
+    "n": 643,
+    "status": "finished"
+   },
+   {
+    "n": 34,
+    "status": "interrupted"
+   },
+   {
+    "n": 9,
+    "status": "paused"
+   },
+   {
+    "n": 58,
+    "status": "succeeded"
+   },
+   {
+    "n": 1,
+    "status": "validation_failed"
+   }
+  ],
+  "task_jobs_status_pre": [
+   {
+    "n": 60,
+    "status": "cancelled"
+   },
+   {
+    "n": 151991,
+    "status": "completed"
+   },
+   {
+    "n": 2007,
+    "status": "failed"
+   },
+   {
+    "n": 643,
+    "status": "finished"
+   },
+   {
+    "n": 34,
+    "status": "interrupted"
+   },
+   {
+    "n": 9,
+    "status": "paused"
+   },
+   {
+    "n": 58,
+    "status": "succeeded"
+   },
+   {
+    "n": 1,
+    "status": "validation_failed"
+   }
+  ],
+  "task_jobs_total_post": 154813,
+  "task_jobs_total_pre": 154803
+ },
+ "checks_unchanged": {
+  "ballots": true,
+  "claims": true,
+  "counts_chat_publish_claim_count": true,
+  "counts_moderation_pricing_reservation_contributions_count": true,
+  "counts_moderation_pricing_reservations_count": true,
+  "counts_moderation_rules_total": true,
+  "counts_notifications_total": true,
+  "counts_orders_fin": true,
+  "counts_orders_status": true,
+  "counts_orders_total": true,
+  "counts_paused_jobs": true,
+  "counts_paused_jobs_count": true,
+  "counts_slot_claims_count": true,
+  "counts_votes_total": true,
+  "directive": true,
+  "directive_audit": true,
+  "directive_events": true,
+  "directive_steps": true,
+  "directives_active_all": true,
+  "directives_matching_order": true,
+  "effects": true,
+  "grants": true,
+  "membership_target": true,
+  "order": true,
+  "order_events": true,
+  "outputs": true,
+  "schema": true,
+  "shop_ledger": true,
+  "task_jobs_non_completed_unchanged": true,
+  "task_jobs_test_policy": true,
+  "vote": true,
+  "vote_events": true
+ },
+ "criteria": {
+  "directive_active_indefinite_ban_target": true,
+  "membership_target_kicked_db": true,
+  "no_db_restore_performed": true,
+  "no_vote_order_obligation_or_stars_mutation_performed": true,
+  "order_delivered": true,
+  "schema_unchanged": true,
+  "vote_executed_reconciled": true,
+  "votes_orders_obligations_grants_unchanged": true
+ },
+ "poststate_captured_at_utc": "2026-12-16T19:54:34Z",
+ "prestate_captured_at_utc": "2026-12-16T19:48:31Z"
+}
