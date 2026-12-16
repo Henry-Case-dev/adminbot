@@ -23,3 +23,5 @@ Result: 43 passed, 1 warning in 29.05s. EXIT 0.
 Additional exploratory unrelated UI check:
 tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
 reported an ambiguous-roster clarification under a parallel full-file run; it is outside the changed execution/join/restoration paths and is flagged for independent review rather than claimed green.
+
+restore CLI direct invocation: `python scripts/restore_moderation_order.py --help` — PASS (exit 0).

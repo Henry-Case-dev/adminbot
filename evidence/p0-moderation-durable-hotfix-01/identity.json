@@ -6,7 +6,7 @@
   "candidate_version": "2.58.353",
   "combined_selfclose_source": "2da21ea8e4c5c1171c3223e174e96340d8fbce1a",
   "combined_selfclose_evidence": "3c98a698ec87cb8d6e20e5c07968435db1f4c7aa",
-  "candidate_commit": "66f1e1b160fa4c77f876677f42cf434696d75141",
+  "candidate_commit": "16b11c3bcf51e561f7daaa760e2ba69a4cf896ba",
   "global_schema_user_version": 64,
   "shop_schema": 56,
   "prompt_seals": {
@@ -20,5 +20,5 @@
     "no production IDs in product code/prompts/migrations",
     "no production/deploy/workflow mutation performed"
   ],
-  "product_head": "66f1e1b160fa4c77f876677f42cf434696d75141"
+  "product_head": "16b11c3bcf51e561f7daaa760e2ba69a4cf896ba"
 }
