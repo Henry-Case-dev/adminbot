@@ -84,5 +84,8 @@
   },
   "no_deploy": true,
   "workflow_untouched": true,
-  "agents_untouched": true
+  "agents_untouched": true,
+  "release_branch": "release/2.58.352-lp",
+  "release_app_version": "2.58.352",
+  "release_evidence": "evidence/lp-combined-release-01/"
 }

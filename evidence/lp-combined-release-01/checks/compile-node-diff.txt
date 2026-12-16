@@ -1,0 +1,18 @@
+== compileall ==
+compileall_exit=0
+== node check ==
+NODE_CHECK_OK
+== targeted JS ==
+SHOP-CHECKOUT-LIFECYCLE-UX-OK
+SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK
+PVR-S4-CARD-OK
+== diff check ==
+diff_check_exit=0
+== diff name-status ==
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	evidence/lp-combined-integration-01/README.md
+M	evidence/lp-combined-integration-01/SHA256SUMS
+M	evidence/lp-combined-integration-01/identity.json
+M	plans/docs/param-registry-round1025.meta.md
