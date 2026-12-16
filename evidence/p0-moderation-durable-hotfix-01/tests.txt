@@ -36,8 +36,8 @@ test_round1025_f8_registry.py: 9 failures on candidate and on base a061aacd (pre
 
 
 Второе повторное ревью (2026-12-16):
-pytest -q <17 targeted files> -> 451 passed, 2 warnings in 90.34s. EXIT 0.
-Focused hotfix file -> 24 passed (включая CLI read-only dry-run, no-op kick, true consumed rejection, finite original end, bounded long finite, contextvar isolation).
+pytest -q <17 targeted files> -> 453 passed, 2 warnings in 151.08s. EXIT 0.
+Focused hotfix file -> 26 passed (включая CLI read-only dry-run deferred/applied/present, no-op kick, true consumed rejection, finite original end, bounded long finite, integrated long-finite deferred across ticks, production-shaped long finite restoration, contextvar isolation).
 compileall изменённых модулей -> EXIT 0.
 restore CLI --help -> EXIT 0.
 version_contract -> VERSION_CONTRACT_OK.
