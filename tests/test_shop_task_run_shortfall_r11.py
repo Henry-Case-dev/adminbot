@@ -375,7 +375,7 @@ def test_failure_notice_names_the_real_money_state():
     """The buyer text never promises a refund that was not actually queued."""
     unpaid = task_failure_notice_text(paid=False, attention=False)
     assert "не выполнено" in unpaid
-    assert "звёзды не списаны" in unpaid
+    assert "звёзды не списаны" in unpaid.lower()
 
     attention = task_failure_notice_text(
         paid=True, attention=True, partial=True)
@@ -384,5 +384,5 @@ def test_failure_notice_names_the_real_money_state():
     assert "возврат звёзд оформляется" not in attention
 
     refund = task_failure_notice_text(paid=True, attention=False)
-    assert "возврат звёзд оформляется" in refund
+    assert "возврат звёзд оформляется" in refund.lower()
     assert "/paysupport" not in refund

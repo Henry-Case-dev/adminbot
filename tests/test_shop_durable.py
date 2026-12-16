@@ -884,7 +884,7 @@ async def test_payer_and_amount_mismatch_refund_the_actual_payer(tmp_path):
         assert bot.refunds == [(999, "payer-charge")]
         payer_text = await service.paysupport_text(
             order_id=awaiting.order_id, requesting_user_id=999)
-        assert "Возврат Stars подтверждён" in payer_text
+        assert "Возврат звёзд подтверждён" in payer_text
 
         second = awaiting_order(orders, catalog, product=ProductKey.AVATAR)
         wrong_amount = await service.handle_successful_payment(
@@ -1961,7 +1961,7 @@ async def test_paysupport_text_reports_refund_state(tmp_path):
             store, orders, TelegramRefundAPI(bot, store), now=NOW)
         text = await service.paysupport_text(
             order_id=awaiting.order_id, requesting_user_id=BUYER)
-        assert "Возврат Stars подтверждён" in text
+        assert "Возврат звёзд подтверждён" in text
         # A UUID holder who is not the buyer and not a global admin sees no
         # amount/status at all.
         denied_service = ShopPaymentService(
@@ -2104,7 +2104,7 @@ async def test_handler_reports_durable_refund_and_dedups_replayed_update(
             chat=SimpleNamespace(id=CHAT),
             date=NOW + timedelta(minutes=1))
         await shop_successful_payment(orphan)
-        assert "Возврат Stars поставлен в очередь" in orphan.replies[0]
+        assert "Возврат звёзд поставлен в очередь" in orphan.replies[0]
         assert store.outbox_entries()[0].charge_id == "handler-orphan"
 
         message = FakeMessage(

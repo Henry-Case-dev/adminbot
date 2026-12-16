@@ -85,7 +85,7 @@ async def test_natural_duration_draft_survives_restart_then_confirms_once(
         preview = second.by_token(token, CHAT, BUYER)
         assert preview is not None and preview.stage == "preview"
         assert preview.duration_seconds == 3600
-        assert "Характер: злым" in stack.bot.edited[-1]["text"]
+        assert "Личность: злым" in stack.bot.edited[-1]["text"]
         assert stack.store.list_by_user(BUYER) == []
 
         await panel_handler.shop_panel_callback(
@@ -142,14 +142,14 @@ async def test_superseded_awaiting_duration_resume_reoffers_terms_then_confirms(
         premature = FakeCallback(f"sp:c:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(premature)
         assert stack.bot.invoices == []
-        assert "выберите срок" in premature.answers[-1]["text"].lower()
+        assert "выбери срок" in premature.answers[-1]["text"].lower()
 
         choose = FakeCallback(f"sp:nd:{token}:3600", bot=stack.bot)
         await panel_handler.shop_panel_callback(choose)
         preview = store.by_token(token, CHAT, BUYER)
         assert preview is not None and preview.stage == "preview"
         assert preview.duration_seconds == 3600
-        assert "Срок: 1 час" in stack.bot.edited[-1]["text"]
+        assert "Срок личности: 1 час" in stack.bot.edited[-1]["text"]
         assert stack.bot.invoices == []
 
         confirm = FakeCallback(f"sp:c:{token}", bot=stack.bot)

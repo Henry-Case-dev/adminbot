@@ -239,10 +239,10 @@ async def test_owner_indefinite_ban_confirms_with_one_click(tmp_path):
         assert preview.preview["duration_seconds"] is None
         assert preview.preview["price_xtr"] == 0
         assert preview.preview["owner_privilege"] is True
-        assert "Стоимость: 5000 ★." in preview.text
-        assert "Для вас бесплатно" in preview.text
-        assert "0 ★" in preview.text
-        assert preview.text.count("Для вас бесплатно") == 1
+        assert "Бесплатно. Решает голосование." in preview.text
+        assert "5000 ★" not in preview.text
+        assert "Для вас бесплатно" not in preview.text
+        assert "0 ★" not in preview.text
         assert [b["label"] for b in preview.preview["buttons"]][0] == \
             "Начать голосование"
         _assert_no_payment_words(preview.text)
@@ -793,8 +793,9 @@ async def test_owner_free_public_price_change_requires_fresh_confirmation(
         assert refreshed.preview["effective_price_xtr"] == 9000
         assert refreshed.preview["public_price_xtr"] == 9000
         assert refreshed.preview["price_xtr"] == 0
-        assert "Стоимость: 9000 ★." in refreshed.text
-        assert "Для вас бесплатно" in refreshed.text
+        assert "Бесплатно. Решает голосование." in refreshed.text
+        assert "9000 ★" not in refreshed.text
+        assert "Для вас бесплатно" not in refreshed.text
         done = await stack.intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT_A, session_id=preview.session_id,
             expected_fingerprint=refreshed.preview["fingerprint"])
@@ -962,7 +963,9 @@ async def test_legacy_shop_buy_free_error_texts(tmp_path, monkeypatch):
             self.price = price
 
         def effective(self, product):
-            return SimpleNamespace(price_xtr=self.price)
+            return SimpleNamespace(
+                price_xtr=self.price,
+                price_state=SimpleNamespace(value="configured"))
 
     class _Svc:
         def __init__(self, exc, *, free, price):

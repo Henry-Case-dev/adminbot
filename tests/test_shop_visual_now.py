@@ -151,8 +151,9 @@ async def test_visual_home_cards_and_start_prompts(tmp_path):
         home_id = home["message_id"]
         run.check("home_has_shop_title",
                   expected=True, actual=home["text"].startswith("🛒"))
-        run.check("home_has_empty_state", expected=True,
-                  actual="Сейчас нет активных услуг." in home["text"])
+        run.check("home_has_reference_intro", expected=True,
+                  actual=("Выбери услугу, с оформлением я помогу."
+                          in home["text"]))
 
         # Ветка «Личность»: один раздел, два реальных способа.
         await _press(run, dispatcher, stack, home, "sp:per", DEFAULT_BUYER,
@@ -160,8 +161,8 @@ async def test_visual_home_cards_and_start_prompts(tmp_path):
         personality = _last_edit(stack)
         labels = [button.text for button in _buttons(personality)]
         run.check("personality_two_ways", expected=True,
-                  actual=("Изменить сразу" in labels
-                          and "Через голосование" in labels))
+                  actual=("Изменить личность" in labels
+                          and "Предложить через голосование" in labels))
         await _press(run, dispatcher, stack, personality, "sp:home",
                      DEFAULT_BUYER, home_id)
 
@@ -237,7 +238,7 @@ async def test_visual_personality_checkout_flow(tmp_path):
                          DEFAULT_BUYER, 201)
         content = _last_edit(stack)
         run.check("content_confirm_visible",
-                  expected=True, actual="Всё верно?" in content["text"])
+                  expected=True, actual="Все верно?" in content["text"])
         token = panel_handler._sessions.get(DEFAULT_CHAT, DEFAULT_BUYER).token
         await _press(run, dispatcher, stack, content, f"sp:cc:{token}",
                      DEFAULT_BUYER, home_id)
@@ -252,7 +253,7 @@ async def test_visual_personality_checkout_flow(tmp_path):
         preview = _last_edit(stack)
         run.check("preview_has_price_and_term", expected=True,
                   actual=("Стоимость:" in preview["text"]
-                          and "Срок:" in preview["text"]))
+                          and "Срок личности:" in preview["text"]))
         run.check("preview_has_confirm", expected=True,
                   actual=any(item.startswith(f"sp:c:{token}:")
                              for item in _data(preview)))
@@ -299,7 +300,7 @@ async def test_visual_personality_vote_preview(tmp_path):
         content = _last_edit(stack)
         token = panel_handler._sessions.get(DEFAULT_CHAT, DEFAULT_BUYER).token
         run.check("vote_content_confirm", expected=True,
-                  actual="Предлагаем эту личность?" in content["text"])
+                  actual="Предлагаем новую личность:" in content["text"])
         await _press(run, dispatcher, stack, content, f"sp:cc:{token}",
                      DEFAULT_BUYER, home_id)
         duration = _last_edit(stack)
@@ -364,8 +365,7 @@ async def test_visual_live_lists_and_terminal_states(tmp_path):
         home = _last_sent(stack)
         home_id = home["message_id"]
         run.check("home_shows_live_state", expected=True,
-                  actual=("Сейчас активно" in home["text"]
-                          or "В процессе" in home["text"]))
+                  actual=("Активные услуги чата" in home["text"]))
         await _press(run, dispatcher, stack, home, "sp:active", DEFAULT_BUYER,
                      home_id)
         active = _last_sent(stack)
@@ -470,13 +470,16 @@ async def test_visual_owner_free_and_moderation_preview(tmp_path):
                              (owner_offer,)),
             viewer_user_id=DEFAULT_BUYER)
         await _send_view(stack, owner_view)
-        run.check("owner_real_price_and_privilege", expected=True,
-                  actual=("Цена: Бесплатно" not in owner_view.text
-                          and f"{PRICES[ProductKey.PERSONALITY]} ★" in owner_view.text
-                          and owner_view.text.count("Для вас бесплатно") == 1))
-        run.check("owner_free_cta", expected=True,
-                  actual=any("бесплатно" in button.text.lower()
-                             for button in _buttons(_last_sent(stack))))
+        run.check("owner_actual_free_without_stale_price", expected=True,
+                  actual=("Бесплатно" in owner_view.text
+                          and f"{PRICES[ProductKey.PERSONALITY]} ★"
+                          not in owner_view.text
+                          and "Для вас бесплатно" not in owner_view.text))
+        run.check("owner_cta_not_misleading", expected=True,
+                  actual=all("★" not in button.text
+                             for button in _buttons(_last_sent(stack)))
+                  and any("Изменить личность" == button.text
+                          for button in _buttons(_last_sent(stack))))
 
         # The alternate personality product card must use the entity name,
         # not the catalog action title, so it matches navigation.

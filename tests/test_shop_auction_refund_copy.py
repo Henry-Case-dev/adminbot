@@ -40,7 +40,7 @@ def test_exclusive_refund_depends_on_previous_payment(bid, required):
             assert "возврат Stars" not in view.text
         else:
             assert "Если оплата прежней услуги подтверждена" in view.text
-            assert view.text.count("полный возврат Stars") == 1
+            assert view.text.count("полный возврат звёзд") == 1
 
 
 def _reverse(bids):
@@ -76,4 +76,4 @@ def test_reverse_discloses_only_eligible_contributions(bids, price):
             assert "возврат Stars" not in view.text
         else:
             assert "только за вклады с подтверждённой оплатой" in view.text
-            assert view.text.count("полный возврат Stars") == 1
+            assert view.text.count("полный возврат звёзд") == 1

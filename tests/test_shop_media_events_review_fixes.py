@@ -298,8 +298,8 @@ def test_b1_clarification_card_copy_allows_photo_only_for_media():
         question="Какое фото отправить?")
     media_view = panel.clarification_view(
         media_session, None, "Какое фото отправить?")
-    assert "Пришлите фотографию" in media_view.text
-    assert "Ответьте обычным сообщением" not in media_view.text
+    assert "Пришли картинку" in media_view.text
+    assert "Ответь обычным сообщением" not in media_view.text
 
     time_session = sps.PanelSession(
         token="t2", chat_id=CHAT, user_id=BUYER,
@@ -310,8 +310,8 @@ def test_b1_clarification_card_copy_allows_photo_only_for_media():
         question="На когда напомнить?")
     time_view = panel.clarification_view(
         time_session, None, "На когда напомнить?")
-    assert "Ответьте обычным сообщением" in time_view.text
-    assert "Пришлите фотографию" not in time_view.text
+    assert "Ответь обычным сообщением" in time_view.text
+    assert "Пришли картинку" not in time_view.text
 
 
 @pytest.mark.asyncio

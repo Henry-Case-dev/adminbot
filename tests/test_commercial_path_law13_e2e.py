@@ -377,17 +377,18 @@ async def test_b_paid_kick_through_shop_panel(tmp_path, monkeypatch):
         await panel_handler.shop_panel_callback(product)
         product_text = product.message.edited[-1][0]
         assert "Модерация" in product_text
-        assert "Предложи административное действие" in product_text
+        assert "Предложи замутить, кикнуть или забанить участника" in product_text
         assert "Тарифы:" in product_text
-        tariff_buttons = [
+        assert "★" in product_text
+        start_buttons = [
             button for button in _markup_buttons(
                 product.message.edited[-1][1])
-            if str(button.callback_data or "").startswith(
+            if button.text == "Предложить модерацию"
+            and str(button.callback_data or "").startswith(
                 "sp:start:moderation:")]
-        assert tariff_buttons, "no tariff button on the moderation page"
-        assert any("100" in button.text for button in tariff_buttons)
+        assert len(start_buttons) == 1, "no single moderation CTA"
 
-        start = FakeCallback(tariff_buttons[0].callback_data, bot=stack.bot)
+        start = FakeCallback(start_buttons[0].callback_data, bot=stack.bot)
         await panel_handler.shop_panel_callback(start)
         session = panel_handler._sessions.get(DEFAULT_CHAT, BUYER)
         assert session is not None

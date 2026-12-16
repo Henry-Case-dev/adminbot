@@ -140,8 +140,8 @@ async def test_unreadable_paid_task_cannot_select_another(tmp_path, monkeypatch)
             assert (await read(stack.db, _directive_id(order.execution_ref))).state == md.STATE_ACTIVE
             assert stack.store.get(order.order_id) == order
             assert order.financial_state == FinancialState.STARS_PAID
-        assert 'Попробуйте' in answer
-        assert 'Уточните' in await cancel()
+        assert 'Попробуй' in answer
+        assert 'Уточни' in await cancel()
         assert 'нет' in await cancel(user=BUYER2, addressed=True)
         assert 'нет' in await cancel(chat=CHAT2, addressed=True)
         assert (await read(stack.db, key)).state == md.STATE_ACTIVE

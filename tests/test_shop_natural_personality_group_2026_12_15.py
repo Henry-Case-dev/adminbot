@@ -368,7 +368,7 @@ async def test_group_plain_description_continues_personality_checkout_once(
         assert not stack.session.invoices
 
         prompt = _prompt_text(llm)
-        assert "Напиши обычным сообщением, каким я должен стать." in prompt
+        assert "Опиши, каким я должен стать." in prompt
         assert "услуга: personality" in prompt
         assert 'service_id="personality"' in prompt
         assert 'relation="continue"' in prompt
@@ -378,13 +378,13 @@ async def test_group_plain_description_continues_personality_checkout_once(
         cards = _recent_cards(stack)
         confirm = next(
             (item for item in reversed(cards)
-             if "Меняем личность на эту?" in item["text"]
+             if "Меняем мою личность на:" in item["text"]
              and description in item["text"]),
             None)
         assert confirm is not None, "content confirmation card was not shown"
-        assert "Всё верно?" in confirm["text"]
+        assert "Все верно?" in confirm["text"]
         labels = _card_labels(confirm)
-        assert "Да" in labels and "Отмена" in labels
+        assert "Да, изменить" in labels and "Отмена" in labels
         assert any(data.startswith("sp:cc:") for data in _card_data(confirm))
         assert any(data.startswith("sp:cx:") for data in _card_data(confirm))
 
@@ -425,7 +425,7 @@ async def test_group_reply_with_reply_chain_thread_root_continues_pre_l1_once(
         # reply chain in a non-forum supergroup; is_topic_message/is_forum stay
         # absent.  This must not be mistaken for a forum topic scope.
         bot_prompt = _bot_message(
-            prompt_id, text="Напиши обычным сообщением, каким я должен стать.",
+            prompt_id, text="Опиши, каким я должен стать.",
             bot_id=stack.bot.id)
         reply = _message(
             description, BUYER, 201, reply_to=bot_prompt,
@@ -445,7 +445,7 @@ async def test_group_reply_with_reply_chain_thread_root_continues_pre_l1_once(
         assert not stack.session.invoices
         cards = _recent_cards(stack)
         assert any(
-            "Меняем личность на эту?" in item["text"]
+            "Меняем мою личность на:" in item["text"]
             and description in item["text"]
             for item in cards)
     finally:
@@ -475,10 +475,10 @@ async def test_unrelated_buyer_text_is_answered_by_writer_and_keeps_draft(
             item.get("text") == "Норм, сам как?"
             for item in stack.session.messages)
         assert not any(
-            "Меняем личность на эту?" in str(item.get("text") or "")
+            "Меняем мою личность на:" in str(item.get("text") or "")
             for item in stack.session.messages)
         assert not any(
-            "Меняем личность на эту?" in str(item.get("text") or "")
+            "Меняем мою личность на:" in str(item.get("text") or "")
             for item in stack.session.edited_messages)
     finally:
         await stack.close()
@@ -590,7 +590,7 @@ async def test_personality_vote_group_plain_description_reaches_content_confirm(
         assert llm.l1_calls == 1
         assert "l2_writer" not in llm.steps
         prompt = _prompt_text(llm)
-        assert "Опишите предлагаемую личность" in prompt
+        assert "Опиши, какую личность предложить голосованию." in prompt
         assert "personality_vote" in prompt
         # SHOP-UNIVERSAL-AGENCY-01 exposes personality_vote as a canonical
         # natural start id, so the open vote draft keeps its own service_id
@@ -598,7 +598,7 @@ async def test_personality_vote_group_plain_description_reaches_content_confirm(
         assert 'service_id="personality_vote"' in prompt
         cards = _recent_cards(stack)
         assert any(
-            "Предлагаем эту личность?" in item["text"]
+            "Предлагаем новую личность:" in item["text"]
             and description in item["text"]
             for item in cards)
     finally:
@@ -615,8 +615,7 @@ async def test_task_and_moderation_contexts_use_canonical_questions(
             duration_seconds=0, stage="awaiting_description",
             panel_message_id=700, panel_message_from_bot=True)
         summary = panel_handler.open_checkout_summary(CHAT, BUYER)
-        assert "Опишите поручение: что сделать, когда и до какого момента." \
-            in summary
+        assert "Расскажи, что мне нужно сделать." in summary
         assert 'service_id="task"' in summary
         assert "Срок: 0 с" not in summary
 
@@ -639,8 +638,8 @@ async def test_task_and_moderation_contexts_use_canonical_questions(
             duration_seconds=None, stage="awaiting_description",
             panel_message_id=710, panel_message_from_bot=True)
         mod_summary = panel_handler.open_checkout_summary(CHAT, FOREIGN)
-        assert "Назовите участника" in mod_summary
-        assert "описать поручение" not in mod_summary.lower()
+        assert "Кого и как нужно ограничить?" in mod_summary
+        assert "расскажи, что мне нужно сделать" not in mod_summary.lower()
         assert 'service_id="moderation"' in mod_summary
         mod_reply = _message(
             "замуть @u5005 на час", FOREIGN, 711,
@@ -761,7 +760,7 @@ async def test_visual_window_expiry_keeps_draft_and_plain_answer_continues(
         assert llm.l1_calls == 1
         assert "l2_writer" not in llm.steps
         assert any(
-            "Меняем личность на эту?" in str(item.get("text") or "")
+            "Меняем мою личность на:" in str(item.get("text") or "")
             and description in str(item.get("text") or "")
             for item in stack.session.messages)
     finally:
@@ -794,7 +793,7 @@ async def test_window_lost_draft_continues_to_content_confirm(tmp_path):
         assert llm.l1_calls == 1
         assert "l2_writer" not in llm.steps
         assert any(
-            "Меняем личность на эту?" in str(item.get("text") or "")
+            "Меняем мою личность на:" in str(item.get("text") or "")
             for item in stack.session.messages)
     finally:
         await stack.close()
@@ -822,7 +821,7 @@ async def test_concurrent_duplicate_plain_update_is_processed_once(tmp_path):
         assert "l2_writer" not in llm.steps
         confirm_cards = [
             item for item in _recent_cards(stack)
-            if "Меняем личность на эту?" in item["text"]
+            if "Меняем мою личность на:" in item["text"]
             and description in item["text"]
         ]
         assert len(confirm_cards) == 1

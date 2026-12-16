@@ -347,7 +347,7 @@ async def test_owner_free_authorization_replays_without_second_effect(
 
 
 def test_owner_panel_shows_actual_free_price_and_privilege_label():
-    """The owner sees the real configured price plus one compact note."""
+    """The owner sees the actual free checkout instead of a misleading price."""
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.personality.price_xtr": 100}))
     offer = catalog.evaluate(
@@ -359,17 +359,15 @@ def test_owner_panel_shows_actual_free_price_and_privilege_label():
         ShopProductOffer(offer.product, offer.effective, (offer,)),
         viewer_user_id=OWNER_ID)
 
-    # Owner directive 2026-12-14 §2: the real effective price stays visible
-    # and the personal privilege is one compact note, not a per-tariff
-    # rewrite of the configured price.
     tariff_lines = [line for line in rendered.text.splitlines()
                     if line.startswith("• ")]
-    assert tariff_lines and all("100 ★" in line for line in tariff_lines)
-    assert rendered.text.count("Для вас бесплатно") == 1
-    assert "Цена: Бесплатно" not in rendered.text
+    assert tariff_lines and all("Бесплатно" in line for line in tariff_lines)
+    assert all("100 ★" not in line for line in tariff_lines)
+    assert rendered.text.count("Для вас бесплатно") == 0
     assert "привилегия владельца" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
-    assert any("бесплатно" in label.lower() for label in labels)
+    assert "Изменить личность" in labels
+    assert all("★" not in label for label in labels)
 
 
 @pytest.mark.parametrize("bad_price", ["abc", -5])
@@ -553,9 +551,10 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
         assert preview["free"] is True
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Начать голосование"
-        assert "Стоимость: 75 ★." in outcome.text
-        assert "Для вас бесплатно" in outcome.text
-        assert "0 ★" in outcome.text
+        assert "Бесплатно. Решает голосование." in outcome.text
+        assert "75 ★" not in outcome.text
+        assert "Для вас бесплатно" not in outcome.text
+        assert "0 ★" not in outcome.text
         assert "Публичная цена чата" not in outcome.text
         assert "привилегия владельца" not in outcome.text
 

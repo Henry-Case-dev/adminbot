@@ -48,10 +48,10 @@ FOREIGN_PAYER = 7999
 CHARGE = "charge:r11-accepted"
 ENQUEUE_FAILED_REPLY = (
     "Платёж подтверждён и записан, но запуск не начался. "
-    "Напишите /paysupport.")
+    "Напиши /paysupport.")
 PAYMENT_UNRECORDED_REPLY = (
     "Оплата получена, но подтверждение не удалось сохранить. "
-    "Напишите /paysupport — платёж нужно проверить вручную.")
+    "Напиши /paysupport — платёж нужно проверить вручную.")
 
 
 def _raw(db_path: str, sql: str, params: tuple = ()) -> list[dict]:

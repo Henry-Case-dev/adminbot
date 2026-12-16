@@ -3324,7 +3324,7 @@ def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
         assert "успевает 1 из 3" in message, message
-        assert "Подтвердите обновлённое расписание" in message, message
+        assert "Подтверди обновлённое расписание" in message, message
         assert "не списаны" in message, message
         # No invoice was created and nothing was marked as sent.
         assert h.bot.invoices == []
@@ -3359,7 +3359,7 @@ def test_web_free_checkout_refuses_an_unreachable_schedule_without_invoice(
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
         assert "успевает 1 из 3" in message, message
-        assert "Подтвердите обновлённое расписание" in message, message
+        assert "Подтверди обновлённое расписание" in message, message
         # A free run has no invoice; the unconfirmed attempt is released.
         assert h.bot.invoices == []
         order = h.store.get(body["order_id"])

@@ -371,7 +371,7 @@ async def test_free_task_copy_and_same_message_status_refresh(tmp_path):
         card = FakeCallback("sp:p:task", bot=stack.bot)
         await panel_handler.shop_panel_callback(card)
         card_text = card.message.edited[-1][0]
-        assert "Запустить поручение" in flat_labels(card.message)
+        assert "Дать поручение" in flat_labels(card.message)
         assert "Получить бесплатно" not in flat_labels(card.message)
         assert "Оплата звёздами Telegram" not in card_text
 
@@ -386,7 +386,7 @@ async def test_free_task_copy_and_same_message_status_refresh(tmp_path):
         preview_labels = [
             button.text for row in preview_edit["reply_markup"].inline_keyboard
             for button in row]
-        assert "Запустить поручение" in preview_labels
+        assert "Дать поручение" in preview_labels
         confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
         accepted_edit = stack.bot.edited[-1]

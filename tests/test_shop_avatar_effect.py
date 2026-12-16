@@ -1241,7 +1241,7 @@ async def test_shop_command_avatar_without_image_asks_for_one():
     try:
         await shop_handler.shop_command(message)
         assert message.answers
-        assert "Пришлите изображение" in message.answers[0]
+        assert "Пришли изображение" in message.answers[0]
     finally:
         shop_handler.setup_shop(None)
         avatar_handler.setup_avatar_shop(None)

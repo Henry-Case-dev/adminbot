@@ -137,7 +137,7 @@ async def shop_successful_payment(message: types.Message) -> None:
         logger.warning("[shop] successful_payment handler error",
                        exc_info=True)
         await _reply(message, "Оплата получена, но подтверждение не "
-                              "завершилось. Напишите /paysupport.")
+                              "завершилось. Напиши /paysupport.")
         return
     if result.notify:
         await _reply(message, _payment_user_text(result))
@@ -227,11 +227,11 @@ async def shop_command(message: types.Message) -> None:
         if not opened:
             await _reply(
                 message, exc.question or
-                "Уточните, пожалуйста, недостающую деталь поручения.")
+                "Уточни недостающую деталь поручения.")
         return
     except TaskPlanUnavailable:
         await _reply(message, "Не удалось собрать поручение по описанию. "
-                              "Измените формулировку.")
+                              "Измени формулировку.")
         return
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         logger.info("[shop] checkout rejected | product=%s | reason=%s",
@@ -259,8 +259,8 @@ async def _avatar_checkout(message: types.Message, *, hours: int | None,
             message, user_id=int(actor.id), chat_id=message.chat.id,
             duration_seconds=(hours * 3600 if hours else None), mode=mode)
     except AvatarSourceMissing:
-        await _reply(message, "Пришлите изображение для аватара: отправьте "
-                              "фото или ответьте им на команду.")
+        await _reply(message, "Пришли изображение для аватара: отправь "
+                              "фото или ответь им на команду.")
         return
     except AvatarBaselineUnavailable as exc:
         await _reply(message, exc.message)
@@ -342,7 +342,7 @@ def _purchase_text(result: PurchaseResult) -> str:
                 "После оплаты заказ запустится автоматически.")
     if result.free_result is not None:
         return _free_user_text(result.free_result)
-    return "Заказ создан, но запуск не подтверждён. Напишите /paysupport."
+    return "Заказ создан, но запуск не подтверждён. Напиши /paysupport."
 
 
 async def _request_is_free(service, product, *, user_id: int,
@@ -511,7 +511,7 @@ async def shop_reconcile(message: types.Message) -> None:
     except Exception:      # noqa: BLE001 — no stack trace / no secret in chat
         logger.warning("[shop] star reconciliation failed", exc_info=True)
         await _reply(message, "Сверка не удалась. Секрет/доступ Telegram "
-                              "проверьте в логах.")
+                              "проверь в логах.")
         return
     await _reply(message, report.summary_text())
 
@@ -525,35 +525,35 @@ def _payment_user_text(result: PaymentHandlingResult) -> str:
             # The outbox row is already durable; only now may we promise a
             # refund. The worker performs the actual refundStarPayment.
             return ("Оплата получена и сохранена, но заказ не активен. "
-                    "Возврат Stars поставлен в очередь; статус — /paysupport.")
+                    "Возврат звёзд поставлен в очередь; статус — /paysupport.")
         if result.durable:
             return ("Оплата сохранена, но заказ не активен. Автоматический "
-                    "возврат не создан; напишите /paysupport.")
+                    "возврат не создан; напиши /paysupport.")
         return ("Оплата получена, но подтверждение не удалось сохранить. "
-                "Напишите /paysupport — платёж нужно проверить вручную.")
+                "Напиши /paysupport — платёж нужно проверить вручную.")
     if outcome == "duplicate_replay":
         return ("Этот платёж уже привязан к другому заказу; повторно деньги "
-                "не списывались. Напишите /paysupport с ID заказа.")
+                "не списывались. Напиши /paysupport с ID заказа.")
     if outcome == "payment_unrecorded":
         return ("Оплата получена, но подтверждение не удалось сохранить. "
-                "Напишите /paysupport — платёж нужно проверить вручную.")
+                "Напиши /paysupport — платёж нужно проверить вручную.")
     if outcome == "invalid_payload":
-        return ("Не удалось подтвердить оплату. Напишите /paysupport с ID "
+        return ("Не удалось подтвердить оплату. Напиши /paysupport с ID "
                 "заказа.")
     if (result.order is not None
             and result.order.status is OrderStatus.AUTHORIZED_UNPAID):
         return "Запущено."
     if result.durable:
         return ("Платёж подтверждён и записан, но запуск не начался. "
-                "Напишите /paysupport.")
-    return ("Платёж не подтверждён. Напишите /paysupport с ID заказа.")
+                "Напиши /paysupport.")
+    return ("Платёж не подтверждён. Напиши /paysupport с ID заказа.")
 
 
 def _free_user_text(result: PaymentHandlingResult) -> str:
     if result.enqueued:
         return "Запущено."
     return ("Запуск авторизован, но исполнение не поставлено в "
-            "очередь. Напишите /paysupport.")
+            "очередь. Напиши /paysupport.")
 
 
 async def _reply(message: types.Message, text: str) -> None:
