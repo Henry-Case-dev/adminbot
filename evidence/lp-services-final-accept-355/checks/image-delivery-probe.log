@@ -1,0 +1,30 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+[worker_budget] PG down — fail-open reserve=True | scope=chat:-1005778012842 metric=image_calls
+{"probe": "lp-services-355-image-delivery", "candidate": "04a1bab1a3189611273501ade366fe0a0cafef1f", "candidate_tree": "950ab9f791ce91a0b3d92ba6cebc0c73d014b251", "timestamp_utc": "2026-12-16T14:43:34.862052+00:00", "all_passed": true, "checks_total": 26, "checks_passed": 26}
+PASS server_price_is_20_xtr 20 == 20
+PASS package_checkout_awaits_payment <OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'> == <OrderStatus.AWAITING_PAYMENT: 'awaiting_payment'>
+PASS invoice_amount_matches_server_price 20 == 20
+PASS no_credit_grant_before_payment 0 == 0
+PASS virtual_payment_enqueued True == True
+PASS worker_completed_package_effect ['completed'] == ['completed']
+PASS paid_package_order_delivered <OrderStatus.DELIVERED: 'delivered'> == <OrderStatus.DELIVERED: 'delivered'>
+PASS one_durable_pack_lot_quantity_3 3 == 3
+PASS paid_balance_after_purchase 3 == 3
+PASS duplicate_payment_not_enqueued False == False
+PASS worker_tick_after_replay_no_jobs [] == []
+PASS replay_no_extra_credit 3 == 3
+PASS simulated_provider_produced_deliverable True == True
+PASS provider_sim_called_once 1 == 1
+PASS provider_sim_marked_test_bytes True == True
+PASS durable_artifact_created True == True
+PASS credit_reserved_not_consumed_before_delivery 2 == 2
+PASS delivery_succeeded True == True
+PASS one_photo_sent 1 == 1
+PASS sent_bytes_are_artifact_bytes True == True
+PASS delivery_message_id_recorded 9001 == 9001
+PASS artifact_stored_flag True == True
+PASS artifact_file_exists True == True
+PASS artifact_file_bytes_match True == True
+PASS one_paid_credit_consumed_after_delivery 2 == 2
+PASS no_reservation_left_open 0 == 0

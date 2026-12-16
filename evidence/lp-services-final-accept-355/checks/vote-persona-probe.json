@@ -1,0 +1,71 @@
+{
+  "probe": "lp-services-355-vote-persona",
+  "candidate": "04a1bab1a3189611273501ade366fe0a0cafef1f",
+  "candidate_tree": "950ab9f791ce91a0b3d92ba6cebc0c73d014b251",
+  "timestamp_utc": "2026-12-16T14:43:40.687651+00:00",
+  "all_passed": true,
+  "checks_total": 10,
+  "checks_passed": 10,
+  "checks": [
+    {
+      "name": "native_poll_open",
+      "expected": "open",
+      "actual": "open",
+      "ok": true
+    },
+    {
+      "name": "vote_executed",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "bot_persona_override_persisted",
+      "expected": "голосованная личность",
+      "actual": "голосованная личность",
+      "ok": true
+    },
+    {
+      "name": "writer_persona_block_has_voted_character",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "writer_persona_block_keeps_name",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "vote_expired",
+      "expected": "expired",
+      "actual": "expired",
+      "ok": true
+    },
+    {
+      "name": "bot_persona_baseline_restored",
+      "expected": "исходная личность",
+      "actual": "исходная личность",
+      "ok": true
+    },
+    {
+      "name": "writer_block_restored_baseline",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "writer_block_no_voted_character_after_expiry",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    }
+  ]
+}

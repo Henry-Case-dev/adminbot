@@ -1,0 +1,171 @@
+{
+  "probe": "lp-services-355-image-delivery",
+  "candidate": "04a1bab1a3189611273501ade366fe0a0cafef1f",
+  "candidate_tree": "950ab9f791ce91a0b3d92ba6cebc0c73d014b251",
+  "timestamp_utc": "2026-12-16T14:43:34.862052+00:00",
+  "all_passed": true,
+  "checks_total": 26,
+  "checks_passed": 26,
+  "checks": [
+    {
+      "name": "server_price_is_20_xtr",
+      "expected": 20,
+      "actual": 20,
+      "ok": true
+    },
+    {
+      "name": "package_checkout_awaits_payment",
+      "expected": "awaiting_payment",
+      "actual": "awaiting_payment",
+      "ok": true
+    },
+    {
+      "name": "invoice_amount_matches_server_price",
+      "expected": 20,
+      "actual": 20,
+      "ok": true
+    },
+    {
+      "name": "no_credit_grant_before_payment",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "virtual_payment_enqueued",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "worker_completed_package_effect",
+      "expected": [
+        "completed"
+      ],
+      "actual": [
+        "completed"
+      ],
+      "ok": true
+    },
+    {
+      "name": "paid_package_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "one_durable_pack_lot_quantity_3",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "paid_balance_after_purchase",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "duplicate_payment_not_enqueued",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "worker_tick_after_replay_no_jobs",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "name": "replay_no_extra_credit",
+      "expected": 3,
+      "actual": 3,
+      "ok": true
+    },
+    {
+      "name": "simulated_provider_produced_deliverable",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "provider_sim_called_once",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "provider_sim_marked_test_bytes",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "durable_artifact_created",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "credit_reserved_not_consumed_before_delivery",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "delivery_succeeded",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "one_photo_sent",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "sent_bytes_are_artifact_bytes",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "delivery_message_id_recorded",
+      "expected": 9001,
+      "actual": 9001,
+      "ok": true
+    },
+    {
+      "name": "artifact_stored_flag",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "artifact_file_exists",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "artifact_file_bytes_match",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "one_paid_credit_consumed_after_delivery",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "no_reservation_left_open",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    }
+  ]
+}

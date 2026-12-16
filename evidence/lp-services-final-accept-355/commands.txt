@@ -1,0 +1,97 @@
+# LP-FINAL-ACCEPT-355-RECHECK-01 — exact commands / evidence binding
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-ACCEPT-355-RECHECK
+# Branch: evidence/lp-services-final-accept-355
+# Base evidence HEAD: d41a2922981147a808890fb1bec5e9128fe4cc87 (hotfix/2.58.355-shop-writegate-offload)
+# Product candidate: 04a1bab1a3189611273501ade366fe0a0cafef1f
+# Product tree: 950ab9f791ce91a0b3d92ba6cebc0c73d014b251
+# Python 3.12.16 /scratch/venvs/adminbot-sp/bin/python; Node v22.24.0
+
+# 0. Identity/delta verification
+git diff --name-status c14067c2da9160f0bd863d94dc60af9224dfd406..04a1bab1a3189611273501ade366fe0a0cafef1f
+# -> only handlers/shop_panel.py, services/sqlite_write_gate.py + version/docs/tests (+ evidence at prior ref)
+git diff --name-status 04a1bab1a3189611273501ade366fe0a0cafef1f..d41a2922981147a808890fb1bec5e9128fe4cc87
+# -> evidence/p0-shop-writegate-hotfix-2.58.355/** only (18 files)
+git diff --name-only d41a2922981147a808890fb1bec5e9128fe4cc87..HEAD -- . ':!evidence'   # empty
+
+# 1. Exact-candidate probes (adapted from exact 354 scripts)
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-355/scripts/run_image_delivery_probe.py \
+  evidence/lp-services-final-accept-355/checks/image-delivery-probe.json \
+  > evidence/lp-services-final-accept-355/checks/image-delivery-probe.log 2>&1
+# -> 26/26 PASS
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/lp-services-final-accept-355/scripts/run_vote_persona_probe.py \
+  evidence/lp-services-final-accept-355/checks/vote-persona-probe.json \
+  > evidence/lp-services-final-accept-355/checks/vote-persona-probe.log 2>&1
+# -> 10/10 PASS
+
+# 2. Fresh focused hotfix/regression pytest on exact tree
+PY=/scratch/venvs/adminbot-sp/bin/python
+$PY -m pytest -p no:cacheprovider -q --disable-warnings tests/test_sqlite_write_gate.py tests/test_shop_writegate_offload_2_58_355.py
+# -> 9 passed (logs/pytest-writegate.txt)
+$PY -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_interface_lifecycle_rev14.py tests/test_shop_window_lifecycle_02.py \
+  tests/test_shop_window_cleanup_03.py tests/test_shop_window_done_retry_05.py \
+  tests/test_shop_window_float_acceptance_01.py tests/test_shop_live_tier_rev31.py \
+  tests/test_shop_interface_lifecycle_rev8.py tests/test_moderation_tier_wait_consent_01.py \
+  tests/test_moderation_cancel_history_01.py tests/test_moderation_open_checkout_context_01.py \
+  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py tests/test_shop_panel_lifecycle_58.py
+# -> 181 passed (logs/pytest-shop-panel-focused.txt)
+$PY -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_p0_moderation_durable_hotfix_01.py tests/test_systemic_moderation_membership_01.py \
+  tests/test_p0ab_durable_moderation_recovery.py tests/test_moderation_durable_slice_corrective.py \
+  tests/test_moderation_production_fix.py tests/test_moderation_unban_banned_target_347.py
+# -> 158 passed (logs/pytest-moderation-focused.txt)
+$PY -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_shop_panel.py tests/test_shop_durable.py tests/test_shop_release_258298.py \
+  tests/test_sqlite_lock_contention_stress.py tests/test_moderation_cancel_race_01.py
+# -> 130 passed (logs/pytest-affected-smoke.txt)
+$PY -m pytest -p no:cacheprovider -q --disable-warnings \
+  tests/test_evol018_prompt_audit.py \
+  tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_app_version_recorded \
+  tests/test_database.py tests/test_lp_combined_integration_01.py \
+  tests/test_prompt_versioning_enforcement.py
+# -> 141 passed (logs/pytest-version-schema-prompt.txt)
+$PY -m pytest -p no:cacheprovider -q --disable-warnings tests/test_round1025_f8_registry.py
+# -> 20 passed, 9 failed (known base-identical catalog/screen-map drift; logs/pytest-f8-registry.txt)
+
+# 3. Local version/schema/prompt audit, compile/node/diff
+# APP_VERSION 2.58.355 / declared 2.58.355 / migration_max 65 / shop 56 / votes 55 /
+# factory 1ade908a92cc / seal {} / prompt_blocks 122 / SyncGateEventLoopBlockedError True / IMPORT_OK
+# prompt audit 405/96/94/2/0; node --check web/app.js OK; compileall exit 0; diff check exit 0
+# (checks/version-import-smoke.txt, checks/compile-node-diff.txt)
+
+# 4. Read-only production verification (SSH provided credentials inside process, never printed)
+# python3 wrapper reads /workspace/adminbot/deploy-credentials.txt -> SSHPASS env ->
+# sshpass -e ssh ... 'venv/bin/python -' < scripts/prod_readonly_check.py
+# Remote script read-only: SQLite mode=ro/query_only; PG default_transaction_read_only=on;
+# aiogram getChat/getChatMember only; systemctl/journalctl/stat/sha256sum/statvfs read-only;
+# no writes, no restarts, no secrets output. Output: production/readonly-check.json
+# captured_at_utc=2026-12-16T14:48:42.045330+00:00
+# -> 44/44 checks true:
+#    HEAD d41a2922981147a808890fb1bec5e9128fe4cc87 / hotfix/2.58.355-shop-writegate-offload /
+#    tree 7972f2d4295a0cf2f50b2ca35feaa1155051e1d0; manifest 2.58.355;
+#    active/running PID 615488 NRestarts 0 single bot worker; health HTTP 200 {"status":"ok","version":"2.58.355"};
+#    static APP_VERSION 2.58.355 / schema 65/shop56/votes55 / factory 1ade908a92cc /
+#    seal {} / audit 405/96/94/2/0 / SyncGateEventLoopBlockedError + sweep offload source present;
+#    state vote executed/reconciled, order delivered v9/admin_bypass/no charge, ban effect applied,
+#    guard directive active on moderation_target_join, clarification 1284945 once, ballots 23 [12,10,1] + old SHA,
+#    orders 87 / votes 47 / ballots 98 / ledger 0 / active directives 2 / claims 3+9 / paused jobs 9;
+#    raw Telegram getChatMember target 479167456 -> ChatMemberBanned/kicked until_date epoch 0;
+#    backup full SHA256 6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f
+#    == manifest (prefix 6a1d77de), size 13093765120 == manifest/stat, manifest status verified/integrity ok/user_version 65,
+#    one full db copy, available 55,311,536,128 bytes (~51.51 GiB; 42.5% used);
+#    journal since 14:22:31Z: 2330 lines, SyncGateEventLoopBlockedError 0, loop_lag|lag_ms 0,
+#    database is locked 0, window cleanup failed 0, APINet 0; 1 watchdog-started INFO, 2 background anticliche errors.
+# (production/readonly-check.json, production/deadlock-fixed-evidence.txt)
+
+# 5. Live Telegram gateway status (once)
+python3 -m tools.telegram_e2e.gateway_cli --mode local status \
+  > evidence/lp-services-final-accept-355/live/telegram-gateway-status.txt 2>&1
+# -> exit 5, ok=false, network_unavailable / runner_unreachable
+
+# 6. Evidence package hash/commit/push
+git add evidence/lp-services-final-accept-355
+git commit -m "evidence(accept): record LP services 2.58.355 delta recheck and post-hotfix production verification"
+git push --porcelain origin HEAD:refs/heads/evidence/lp-services-final-accept-355
+git ls-remote origin refs/heads/evidence/lp-services-final-accept-355

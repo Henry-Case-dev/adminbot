@@ -1,0 +1,711 @@
+{
+  "captured_at_utc": "2026-12-16T14:48:42.045330+00:00",
+  "target": {
+    "host": "192.255.209.205",
+    "workdir": "/var/www/admin_bot",
+    "read_only_only": true
+  },
+  "health": {
+    "url": "http://127.0.0.1:8000/healthz",
+    "http_status": 200,
+    "body": {
+      "status": "ok",
+      "version": "2.58.355"
+    }
+  },
+  "health_attempts": [
+    {
+      "url": "http://127.0.0.1:8000/healthz",
+      "http_status": 200,
+      "body": {
+        "status": "ok",
+        "version": "2.58.355"
+      }
+    }
+  ],
+  "listening_ports": [
+    22,
+    53,
+    80,
+    443,
+    953,
+    2019,
+    4416,
+    5432,
+    8000,
+    8081,
+    8100,
+    8101,
+    8201,
+    9000,
+    10808,
+    44487
+  ],
+  "systemd": {
+    "rc": 0,
+    "MainPID": "615488",
+    "NRestarts": "0",
+    "ExecMainStatus": "0",
+    "ActiveState": "active",
+    "SubState": "running",
+    "ActiveEnterTimestamp": "Wed 2026-12-16 14:22:31 UTC"
+  },
+  "bot_processes": [
+    {
+      "pid": 615488,
+      "cmd": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+    }
+  ],
+  "git": {
+    "head": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+    "branch": "hotfix/2.58.355-shop-writegate-offload",
+    "tree": "7972f2d4295a0cf2f50b2ca35feaa1155051e1d0",
+    "status_lines": [
+      "?? .cache/",
+      "?? Advanced",
+      "?? App",
+      "?? Apps"
+    ],
+    "tracked_dirty": []
+  },
+  "manifest": {
+    "deployed_at": "2026-12-16T14:21:50.732747Z",
+    "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+    "previous_version": "2.58.354",
+    "release_branch": "hotfix/2.58.355-shop-writegate-offload",
+    "schema": 1,
+    "version": "2.58.355"
+  },
+  "static_identity": {
+    "APP_VERSION": "2.58.355",
+    "SHOP_SCHEMA_VERSION": 56,
+    "SHOP_VOTES_SCHEMA_VERSION": 55,
+    "FACTORY_SET_SHA256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "moderation_seals": {
+      "shop.moderation.intent": [
+        "shop-moderation-intent-10",
+        "6191ccca6d9b"
+      ],
+      "shop.moderation.edit_intent": [
+        "shop-moderation-edit-intent-06",
+        "200455ab1dd4"
+      ]
+    },
+    "DurableUpdateDispatcher": "DurableUpdateDispatcher",
+    "bot_py_uses_durable_dispatcher": true,
+    "moderation_join_router": true,
+    "moderation_join_setup": true,
+    "has_SyncGateEventLoopBlockedError": true,
+    "sweep_uses_asyncio_to_thread": true,
+    "sweep_uses_sessions_call": true,
+    "migration_v65_step": 65,
+    "migration_v65_func": true,
+    "prompt_audit": {
+      "files": 405,
+      "candidates": 96,
+      "closed_code_source": 94,
+      "allowlist": 2,
+      "outside": 0
+    }
+  },
+  "schema": {
+    "user_version": 65,
+    "objects": {
+      "table": 171,
+      "index": 308,
+      "trigger": 6
+    },
+    "migrations": {
+      "count": 54,
+      "max": 65
+    },
+    "mca_incidents_columns": 23,
+    "job_evidence_json_present": true,
+    "shop_runtime_cursors_present": true,
+    "tg_chat_membership_rows": 86
+  },
+  "state": {
+    "vote": {
+      "vote_id": "235506abaff844579b648dc51417decb",
+      "kind": "moderation",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "state": "executed",
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": "",
+      "updated_at": 1797425746,
+      "result_selected": {
+        "approved": true,
+        "effect_state": "applied",
+        "effect_ref": "reconciled:ban:479167456",
+        "effect_applied_at": 1797413824,
+        "tally_source": "durable_period_ballots",
+        "closed_source": "self_closed",
+        "public_result": {
+          "attempts": 1,
+          "claimed_at": 1797401241,
+          "message_id": 1284361,
+          "presented_at": 1797425738,
+          "presented_effect_ref": "reconciled:ban:479167456",
+          "presented_effect_state": "applied",
+          "sent_at": 1797401244,
+          "state": "sent",
+          "token": "132540b936bc4683b27c8951e606fe61"
+        }
+      },
+      "result_keys": [
+        "approval",
+        "approved",
+        "closed_source",
+        "effect_applied_at",
+        "effect_capability",
+        "effect_indefinite",
+        "effect_periodic",
+        "effect_ref",
+        "effect_state",
+        "effect_term_seconds",
+        "effect_until",
+        "eligible",
+        "native_total",
+        "no",
+        "period_recorded",
+        "poll_cleanup_done_at",
+        "poll_cleanup_outcome",
+        "public_result",
+        "reason",
+        "recorded",
+        "restoration",
+        "restoration_clarification",
+        "stopped",
+        "tally_source",
+        "valid",
+        "yes"
+      ]
+    },
+    "order": {
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "product_key": "moderation",
+      "status": "delivered",
+      "financial_state": "admin_bypass",
+      "version": 9,
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": null,
+      "payment_json_none": true,
+      "payment_charge_id_none": true,
+      "authorization_source": "admin_bypass",
+      "actual_price_xtr": 0,
+      "list_price_xtr": 5000,
+      "updated_at": "2026-12-16T09:37:05.120649+00:00"
+    },
+    "effect": {
+      "effect_key": "restoration:235506abaff844579b648dc51417decb:moderation:-1:-1",
+      "effect_kind": "ban",
+      "state": "applied",
+      "provider_receipt": "reconciled:ban:479167456",
+      "applied_at": 1797413824,
+      "resource_key": "moderation:-1002661910336:479167456:ban",
+      "obligation_id": "vote:235506abaff844579b648dc51417decb",
+      "observed_ref": "reconciled:ban:479167456",
+      "desired_capability": "ban",
+      "desired_indefinite": true
+    },
+    "directive": {
+      "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+      "state": "active",
+      "source_kind": "shop_order",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "chat_id": -1002661910336,
+      "owner_user_id": 5885953495,
+      "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+      "obligation_id": "vote:235506abaff844579b648dc51417decb",
+      "indefinite": 1,
+      "run_count": 0,
+      "last_error": "",
+      "trigger": {
+        "chat_id": -1002661910336,
+        "event": "moderation_target_join",
+        "kind": "event",
+        "user_id": 479167456
+      },
+      "targets_selected": {
+        "kind": "moderation_deferred",
+        "capability": "ban",
+        "target_user_id": 479167456,
+        "chat_id": -1002661910336,
+        "indefinite": true,
+        "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+        "vote_id": "235506abaff844579b648dc51417decb",
+        "deferred_reason": "reconciled_applied_guard",
+        "target_label": "🌄🏞🌌",
+        "target_username": "ghostsofm3"
+      },
+      "created_at": 1797413824,
+      "updated_at": 1797413824,
+      "idempotency_key": "moderation-deferred:235506abaff844579b648dc51417decb"
+    },
+    "grants_matching": [
+      {
+        "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+        "kind": "moderation",
+        "owner_user_id": 5885953495,
+        "chat_id": -1002661910336,
+        "scope_key": "chat:-1002661910336",
+        "capabilities": "[\"shop_moderation_action\"]",
+        "state": "active",
+        "generation": 1,
+        "created_at": null
+      }
+    ],
+    "grant_usages": [
+      {
+        "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+        "action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+        "used_at": 1797358036,
+        "result": "consumed"
+      },
+      {
+        "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+        "action_key": "vote:235506abaff844579b648dc51417decb:execute",
+        "used_at": 1797401240,
+        "result": "consumed"
+      }
+    ],
+    "ballots": {
+      "total": 23,
+      "by_option_ids": {
+        "[0]": 12,
+        "[1]": 10,
+        "[]": 1
+      },
+      "max_updated_at": 1797379012,
+      "old_expected_sha256": "518c3b84f3dc18fd7b6f5bf9b6d9fa40331ea50687a4cae47325d57c467b1e9b",
+      "old_hash_reproduced_by_candidate_serialization": true,
+      "candidate_hash_count": 40,
+      "current_hash_reproduced": "0acce7f429d76468e0140063ffc695ba39f36d1ab9065ca88bce096a06abbaab"
+    },
+    "vote_events_count": 14,
+    "vote_events_max_id": 302,
+    "outputs": [
+      {
+        "output_id": 2815,
+        "tg_message_id": 1284361,
+        "output_kind": "other",
+        "delivery_status": "delivered",
+        "source_feature": "shop-vote-result:235506abaff844579b648dc51417decb",
+        "correlation_id": "shop-vote-result:235506abaff844579b648dc51417decb",
+        "content_len": 393,
+        "content_sha256_12": "1fa491a26630",
+        "says_action_applied": false,
+        "says_stale_waiting": true
+      },
+      {
+        "output_id": 2824,
+        "tg_message_id": 1284945,
+        "output_kind": "other",
+        "delivery_status": "delivered",
+        "source_feature": "moderation_restoration",
+        "correlation_id": "shop-vote-restoration:235506abaff844579b648dc51417decb",
+        "content_len": 141,
+        "content_sha256_12": "005d1cf8f8dc",
+        "says_action_applied": true,
+        "says_stale_waiting": false
+      }
+    ],
+    "clarification_msg_1284945_total_outputs": 1,
+    "vote_restoration_correlation_count": 1,
+    "counts": {
+      "orders_total": 87,
+      "orders_status": [
+        {
+          "value": "cancelled",
+          "n": 38
+        },
+        {
+          "value": "delivered",
+          "n": 49
+        }
+      ],
+      "orders_fin": [
+        {
+          "value": "admin_bypass",
+          "n": 43
+        },
+        {
+          "value": "zero_price",
+          "n": 44
+        }
+      ],
+      "votes_total": 47,
+      "ballots_total": 98,
+      "task_jobs_status": [
+        {
+          "value": "cancelled",
+          "n": 60
+        },
+        {
+          "value": "completed",
+          "n": 151092
+        },
+        {
+          "value": "failed",
+          "n": 2003
+        },
+        {
+          "value": "finished",
+          "n": 643
+        },
+        {
+          "value": "interrupted",
+          "n": 34
+        },
+        {
+          "value": "paused",
+          "n": 9
+        },
+        {
+          "value": "succeeded",
+          "n": 58
+        },
+        {
+          "value": "validation_failed",
+          "n": 1
+        }
+      ],
+      "notifications_total": 6,
+      "moderation_rules": 0,
+      "paused_jobs": [
+        {
+          "job_id": "038f3909db54473c80de5165dbe864ac",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "18d6491386ce4b2bb2ba890c33f1d350",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "1fc94effedd64b1e9eef9163c358e1bc",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "20ffb43e2f0e41e683ad52c58498e8b4",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "8ac570546ceb49fa8e2b3d80a2b43517",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "9bd6afc13a9145c3aac85e4ba019ce52",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 2,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "e26382a908d64ddab78d3c1f139b697b",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        },
+        {
+          "job_id": "f610837c50a9430680b62a9a5468a1d8",
+          "owner": "lp11b",
+          "kind": "memory.topics.consolidate",
+          "status": "paused",
+          "reason_code": "topic_consolidation_partial",
+          "attempt": 1,
+          "max_attempts": 3
+        }
+      ]
+    },
+    "active_directives": [
+      {
+        "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+        "state": "active",
+        "source_kind": "shop_order",
+        "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+        "chat_id": -1002661910336,
+        "owner_user_id": 5885953495,
+        "indefinite": 1,
+        "run_count": 0
+      },
+      {
+        "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+        "state": "active",
+        "source_kind": "shop_order",
+        "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+        "chat_id": -1002661910336,
+        "owner_user_id": 5885953495,
+        "indefinite": 0,
+        "run_count": 0
+      }
+    ],
+    "directive_states": [
+      {
+        "value": "active",
+        "n": 2
+      },
+      {
+        "value": "cancelled",
+        "n": 10
+      },
+      {
+        "value": "completed",
+        "n": 38
+      },
+      {
+        "value": "expired",
+        "n": 14
+      },
+      {
+        "value": "failed",
+        "n": 2
+      }
+    ],
+    "effects_counts": [
+      {
+        "effect_kind": "ban",
+        "state": "applied",
+        "n": 1
+      },
+      {
+        "effect_kind": "directive_step",
+        "state": "applied",
+        "n": 3
+      },
+      {
+        "effect_kind": "kick",
+        "state": "applied",
+        "n": 2
+      },
+      {
+        "effect_kind": "moderation_resource",
+        "state": "superseded",
+        "n": 12
+      },
+      {
+        "effect_kind": "mute",
+        "state": "reverted",
+        "n": 3
+      },
+      {
+        "effect_kind": "mute",
+        "state": "superseded",
+        "n": 3
+      },
+      {
+        "effect_kind": "unmute",
+        "state": "reverted",
+        "n": 3
+      }
+    ],
+    "claims_counts": [
+      {
+        "value": "held",
+        "n": 3
+      },
+      {
+        "value": "released",
+        "n": 9
+      }
+    ],
+    "shop_ledger": {
+      "total": 0,
+      "rows_order": [],
+      "max_created_at": null
+    },
+    "other_obligations": {
+      "slot_claims_count": 211,
+      "chat_publish_claim_count": 3,
+      "directive_steps_total": 106,
+      "directive_steps_nonterminal_count": 0
+    }
+  },
+  "production_checks": {
+    "schema65": true,
+    "migrations_54_max65": true,
+    "mca_incidents_23_job_evidence": true,
+    "schema_objects_171_308_6": true,
+    "tg_chat_membership_rows_86": true,
+    "orders_total_87": true,
+    "orders_status_38_cancelled_49_delivered": true,
+    "orders_fin_43_admin_bypass_44_zero_price": true,
+    "votes_total_47": true,
+    "ballots_total_98": true,
+    "moderation_rules_0": true,
+    "active_directives_2": true,
+    "claims_held_3_released_9": true,
+    "shop_ledger_total_0": true,
+    "paused_jobs_9_ids_preserved": true,
+    "slot_claims_not_below_210": true,
+    "chat_publish_claims_3": true,
+    "ballots_old_hash_reproduced": true,
+    "vote_executed_reconciled": true,
+    "order_delivered_v9_no_charge": true,
+    "effect_ban_applied_reconciled": true,
+    "directive_active_guard_target_join": true,
+    "clarification_1284945_once": true,
+    "public_result_marker_applied_once": true,
+    "ballots_23_12_10_1": true,
+    "health_200_version_2_58_355": true,
+    "deployed_head_exact": true,
+    "deployed_tree_exact": true,
+    "deployed_branch_exact": true,
+    "manifest_version_2_58_355": true,
+    "systemd_active_nrestarts0_pid615488": true,
+    "single_bot_worker": true,
+    "static_version_2_58_355": true,
+    "static_shop56_votes55": true,
+    "static_factory_and_empty_seal": true,
+    "static_moderation_seals": true,
+    "static_prompt_audit_405_96_94_2_0": true,
+    "static_durable_dispatcher_and_join": true,
+    "static_writegate_guard_and_sweep_offload": true,
+    "raw_telegram_target_kicked_until_0": true,
+    "backup_sha_size_integrity_verified": true,
+    "backup_single_full_copy": true,
+    "disk_free_about_54gib": true,
+    "logs_zero_syncgate_looplag_lock_window_apinet": true
+  },
+  "production_checks_all_passed": true,
+  "backup": {
+    "manifest_filename": "local_database_current.db",
+    "manifest_status": "verified",
+    "manifest_created_at": "2026-12-16T14:20:32.800538Z",
+    "manifest_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+    "manifest_sha_prefix": "6a1d77de",
+    "manifest_size_bytes": 13093765120,
+    "manifest_integrity_check": "ok",
+    "manifest_user_version": 65,
+    "path": "/var/www/admin_bot/backups/local_database_current.db",
+    "size_bytes": 13093765120,
+    "size_matches_manifest": true,
+    "computed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+    "computed_sha_prefix": "6a1d77de",
+    "sha_matches_manifest": true,
+    "entries": [
+      {
+        "name": ".backup.lock",
+        "size_bytes": 0
+      },
+      {
+        "name": "facts_20261216.txt",
+        "size_bytes": 12574554
+      },
+      {
+        "name": "local_database_20261128.db-journal",
+        "size_bytes": 1024
+      },
+      {
+        "name": "local_database_20261210.db-journal",
+        "size_bytes": 1024
+      },
+      {
+        "name": "local_database_20261211.db-journal",
+        "size_bytes": 1024
+      },
+      {
+        "name": "local_database_current.db",
+        "size_bytes": 13093765120
+      },
+      {
+        "name": "local_database_current.manifest.json",
+        "size_bytes": 1069
+      },
+      {
+        "name": "predeploy-258234-pg-20261122T075222Z.dump",
+        "size_bytes": 107847
+      }
+    ],
+    "full_db_copies": [
+      "local_database_current.db"
+    ],
+    "full_db_copy_count": 1,
+    "disk": {
+      "total_bytes": 105557643264,
+      "used_bytes": 44860940288,
+      "available_bytes": 55311536128,
+      "available_gib": 51.51,
+      "used_percent": 42.5
+    },
+    "ok": true
+  },
+  "journal": {
+    "since": "2026-12-16T14:22:31Z",
+    "rc": 0,
+    "total_lines": 2330,
+    "counts": {
+      "SyncGateEventLoopBlockedError": 0,
+      "loop_lag | lag_ms": 0,
+      "database is locked": 0,
+      "window cleanup failed": 0,
+      "APINet": 0,
+      "loop_lag_watchdog_started_info": 1,
+      "ERROR": 2,
+      "anticliche_source_error": 2
+    },
+    "all_deadlock_keywords_zero": true
+  },
+  "pg_settings": {
+    "ok": true,
+    "bot_settings_count": 589,
+    "chat_profiles_count": 4,
+    "chat_profiles_with_params": 4,
+    "param_permissions_count": 1,
+    "bot_settings_max_updated_at": "2026-12-16 12:53:14.078192+00"
+  },
+  "telegram_readonly": {
+    "ok": true,
+    "chat_id": -1002661910336,
+    "chat_type": "supergroup",
+    "title_present": true,
+    "user_id": 479167456,
+    "member_raw_type": "ChatMemberBanned",
+    "status": "kicked",
+    "is_member": null,
+    "until_date_utc": "1970-01-01T00:00:00+00:00",
+    "until_date_epoch": 0
+  }
+}

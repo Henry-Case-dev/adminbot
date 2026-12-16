@@ -1,0 +1,20 @@
+== version/schema/prompt/import smoke ==
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+APP_VERSION 2.58.355
+declared 2.58.355
+VERSION_CONTRACT_OK
+migration_max 65
+shop_schema 56
+votes_schema 55
+factory_set 1ade908a92cc
+seal_integrity {}
+prompt_blocks 122
+SyncGateEventLoopBlockedError True
+IMPORT_OK
+== prompt audit counts ==
+audit_files 405
+candidates 96
+closed_code_source 94
+allowlist 2
+outside 0

@@ -1,0 +1,50 @@
+# Production read-only verification — exact 2.58.355 (14:48:42Z)
+
+Host 192.255.209.205:/var/www/admin_bot; read-only only (SQLite mode=ro/query_only, asyncpg read-only tx, Telegram getChat/getChatMember, systemctl/journalctl/stat/hash; no writes).
+
+## Identity / process / health
+git_head=d41a2922981147a808890fb1bec5e9128fe4cc87 branch=hotfix/2.58.355-shop-writegate-offload tree=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+manifest={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+systemd={"rc": 0, "MainPID": "615488", "NRestarts": "0", "ExecMainStatus": "0", "ActiveState": "active", "SubState": "running", "ActiveEnterTimestamp": "Wed 2026-12-16 14:22:31 UTC"}
+bot_processes=[{"pid": 615488, "cmd": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"}]
+health={"url": "http://127.0.0.1:8000/healthz", "http_status": 200, "body": {"status": "ok", "version": "2.58.355"}} captured_at=2026-12-16T14:48:42.045330+00:00
+static={"APP_VERSION": "2.58.355", "SHOP_SCHEMA_VERSION": 56, "SHOP_VOTES_SCHEMA_VERSION": 55, "FACTORY_SET_SHA256_12": "1ade908a92cc", "seal_integrity": {}, "moderation_seals": {"shop.moderation.intent": ["shop-moderation-intent-10", "6191ccca6d9b"], "shop.moderation.edit_intent": ["shop-moderation-edit-intent-06", "200455ab1dd4"]}, "DurableUpdateDispatcher": "DurableUpdateDispatcher", "bot_py_uses_durable_dispatcher": true, "moderation_join_router": true, "moderation_join_setup": true, "has_SyncGateEventLoopBlockedError": true, "sweep_uses_asyncio_to_thread": true, "sweep_uses_sessions_call": true, "migration_v65_step": 65, "migration_v65_func": true, "prompt_audit": {"files": 405, "candidates": 96, "closed_code_source": 94, "allowlist": 2, "outside": 0}}
+
+## Persisted state preserved
+vote_executed_reconciled=True
+order_delivered_v9_no_charge=True
+effect_ban_applied_reconciled=True
+directive_active_guard_target_join=True
+clarification_1284945_once=True
+public_result_marker_applied_once=True
+ballots_23_12_10_1=True
+ballots_old_hash_reproduced=True
+schema65=True
+migrations_54_max65=True
+mca_incidents_23_job_evidence=True
+active_directives_2=True
+paused_jobs_9_ids_preserved=True
+orders_total_87=True
+orders_status_38_cancelled_49_delivered=True
+orders_fin_43_admin_bypass_44_zero_price=True
+votes_total_47=True
+ballots_total_98=True
+moderation_rules_0=True
+claims_held_3_released_9=True
+shop_ledger_total_0=True
+
+## Raw Telegram target
+{"ok": true, "chat_id": -1002661910336, "chat_type": "supergroup", "title_present": true, "user_id": 479167456, "member_raw_type": "ChatMemberBanned", "status": "kicked", "is_member": null, "until_date_utc": "1970-01-01T00:00:00+00:00", "until_date_epoch": 0}
+
+## Backup / disk
+manifest_sha256=6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f
+computed_sha256=6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f sha_matches_manifest=True
+size_bytes=13093765120 size_matches_manifest=True manifest_status=verified manifest_integrity_check=ok manifest_user_version=65 manifest_created_at=2026-12-16T14:20:32.800538Z
+full_db_copies=['local_database_current.db'] entries=[{"name": ".backup.lock", "size_bytes": 0}, {"name": "facts_20261216.txt", "size_bytes": 12574554}, {"name": "local_database_20261128.db-journal", "size_bytes": 1024}, {"name": "local_database_20261210.db-journal", "size_bytes": 1024}, {"name": "local_database_20261211.db-journal", "size_bytes": 1024}, {"name": "local_database_current.db", "size_bytes": 13093765120}, {"name": "local_database_current.manifest.json", "size_bytes": 1069}, {"name": "predeploy-258234-pg-20261122T075222Z.dump", "size_bytes": 107847}]
+disk={"total_bytes": 105557643264, "used_bytes": 44860940288, "available_bytes": 55311536128, "available_gib": 51.51, "used_percent": 42.5}
+
+## Logs since 2026-12-16T14:22:31Z
+{"since": "2026-12-16T14:22:31Z", "rc": 0, "total_lines": 2330, "counts": {"SyncGateEventLoopBlockedError": 0, "loop_lag | lag_ms": 0, "database is locked": 0, "window cleanup failed": 0, "APINet": 0, "loop_lag_watchdog_started_info": 1, "ERROR": 2, "anticliche_source_error": 2}, "all_deadlock_keywords_zero": true}
+
+production_checks=44/44 passed; all_passed=True
+Note: the only 2 ERROR lines are background services.anticliche_worker Wikipedia/source refresh failures (pre-existing external source unavailability), not write-gate/loop/lock/APINet errors.

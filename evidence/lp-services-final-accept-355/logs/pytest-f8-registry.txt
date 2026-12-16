@@ -1,0 +1,252 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F.FFF...FF....F....FF........                                            [100%]
+=================================== FAILURES ===================================
+__________ TestFrozenInvariants.test_param_catalog_identity_contract ___________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7426cea100b0>
+
+    def test_param_catalog_identity_contract(self):
+        # Вместо sha256 файла: состав каталога объявлен baseline-фикстурой
+        # (ключи) и счётчиками; описания/типы/секретность контролирует
+        # переэмиссия артефактов (`gen.run_check`). Любое необъявленное
+        # добавление/удаление ключа падает здесь и в TestGenerator.
+>       assert set(pc.REGISTRY) == set(CATALOG_BASELINE["registry_keys"])
+E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
+E         
+E         Extra items in the left set:
+E         'shop.auction.moderation_actions'
+E         'shop.moderation.actions.unban.pricing_mode'
+E         'shop.moderation.actions.media_allow.tiers'
+E         'shop.moderation.actions.unmute.tiers'
+E         'shop.moderation.actions.unban.free_upto_seconds'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:89: AssertionError
+_______________ TestFrozenInvariants.test_routes_contract_intact _______________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7426cb0388f0>
+
+    def test_routes_contract_intact(self):
+        # Вместо sha256 routes.py: контракт путей/методов/initData/RBAC
+        # (tests/routes_contract.py). Падает при удалении маршрута, смене
+        # метода, снятии проверки прав, появлении необъявленного маршрута.
+        from tests.routes_contract import assert_routes_contract_intact
+>       assert_routes_contract_intact()
+
+tests/test_round1025_f8_registry.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def assert_routes_contract_intact() -> None:
+        """Главная проверка: живой routes.py соответствует объявленному контракту."""
+        expected = load_manifest()["routes"]
+        assert_routes_unique(expected, "манифест tests/fixtures/routes_contract.json")
+        actual = collect_routes()
+        exp_map = {(r["path"], tuple(r["methods"])): r for r in expected}
+        act_map = {(r["path"], tuple(r["methods"])): r for r in actual}
+        missing = sorted(set(exp_map) - set(act_map))
+        unexpected = sorted(set(act_map) - set(exp_map))
+        assert not missing, "маршруты контракта отсутствуют в routes.py: %r" % (
+            missing,)
+        assert not unexpected, "необъявленные маршруты в routes.py: %r" % (
+            unexpected,)
+        for key in sorted(exp_map):
+            exp, act = exp_map[key], act_map[key]
+            assert exp["init_data"] == act["init_data"], (
+                "изменена auth-модель %s %s: init_data %r -> %r"
+                % (key[0], key[1], exp["init_data"], act["init_data"]))
+>           assert exp["direct_checks"] == act["direct_checks"], (
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                "изменены прямые проверки прав %s %s: %r -> %r"
+                % (key[0], key[1], exp["direct_checks"], act["direct_checks"]))
+E           AssertionError: изменены прямые проверки прав /config/chat/{key} ('DELETE',): ['get_tma_user'] -> ['_prompt_require_edit', 'get_tma_user']
+
+tests/routes_contract.py:476: AssertionError
+___________________ TestFrozenInvariants.test_counts_frozen ____________________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7426cb038d70>
+
+    def test_counts_frozen(self):
+        # ASAP-2.1 (ADR-1028-1 D1, контракт (i)): санкционированная
+        # ОТРИЦАТЕЛЬНАЯ Δ каталога — -8 ключей summary_filter_* и -2 группы;
+        # TAB_RULES 21 in-place (счётчик не менялся). 489→481 / 107→105 /
+        # 105→103; delta 78→70 (8 удалённых ключей были частью Δ round1026).
+        # ASAP-3 (round 1028, ADR-1028-2 D12, санкция spec §6): +2 ключа
+        # (flags.chat_autonomous_reply_enabled — Settings-поле CHAT_
+        # AUTONOMOUS_REPLY_ENABLED; flags.chat_silent_ack_enabled — PG-only)
+        # в существующую группу flags_decision_making → 481→483; delta
+        # 70→72. GROUPS/_TAB_BY_GROUP/TAB_RULES — in-place (105/103/21).
+        # ASAP-3.1 (round 1028, ADR-1028-3, санкция spec 10.1): +1 ключ
+        # models.chat_context_window_override (Settings-поле CHAT_MODEL_
+        # CONTEXT_WINDOW; первая каталогизация ClassVar → Settings 423→424)
+        # + 6 переименований labels/группы → 483→484; delta 72→73.
+        # ASAP 4.4 (T-4880, §5.3): +1 non-secret ключ
+        # keys.embedding_quota_group_labels (hot; ClassVar
+        # EMBEDDING_QUOTA_GROUP_LABELS) → 488→489; delta 77→78.
+        # MCA-10a (ADR-1028-14 D8/D12, санкция §13.2): +13 ключей / +2 группы
+        # (memory_random/keys_random) / +2 tab-маппинга; TAB_RULES 21 in-place;
+        # delta 78→91 → 502/107/105/21.
+        # v6.3 B01 (W1-CHAT-INTEL): +10 ключей INITIATIVE_* (2 flags_intent,
+        # 8 limits_intent), группы/табы in-place → 571/120/118/23.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 PG-only промпт-ключ
+        # prompts.direct_l1_planner_system_prompt → 572/120/118/23
+        # (группа/вкладка/Settings/secret/hidden без изменений).
+        # P0-FACTCHECK §6.3 (FC-06C, round 10.48): −2 мёртвых TTL-ключа
+        # TEMPORAL_FRESHNESS_* (кеш вердиктов удалён) → 586/121/119/23.
+        # EVOL-031 (30.10.2026): −5 ключей Exact Match Cache / direct_dedup
+        # (replay готовых ответов удалён; вкладка smart_cache снята) →
+        # 581/119/117/22 (ключи/группы/табы каталога).
+        # PIN-SWEEP-695 (02.12.2026, shop enablement slice): +16 EPIC-SHOP-01
+        # union (15 shop.products.* + SHOP_PAYLOAD_SECRET) → 692; +3
+        # shop.products.image_generation.* → 695; GROUPS/табы in-place
+        # (123/121/23). FIXTURE переснят тем же reissue.
+>       assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 762 == 703
+E        +  where 762 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...e, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation='', permsoc_owner=''), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...e, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation='', permsoc_owner=''), ...} = pc.REGISTRY
+
+tests/test_round1025_f8_registry.py:169: AssertionError
+________ TestFrozenInvariants.test_registry_keys_match_catalog_baseline ________
+
+self = <tests.test_round1025_f8_registry.TestFrozenInvariants object at 0x7426cb0391f0>
+
+    def test_registry_keys_match_catalog_baseline(self):
+        # F1-baseline фиксирует ключи REGISTRY (settings_field/env), не pg_key.
+>       assert set(pc.REGISTRY.keys()) == set(CATALOG_BASELINE["registry_keys"])
+E       AssertionError: assert {'ADMIN_USER_...NTERVAL', ...} == {'ADMIN_USER_...NTERVAL', ...}
+E         
+E         Extra items in the left set:
+E         'shop.auction.moderation_actions'
+E         'shop.moderation.actions.unban.pricing_mode'
+E         'shop.moderation.actions.media_allow.tiers'
+E         'shop.moderation.actions.unmute.tiers'
+E         'shop.moderation.actions.unban.free_upto_seconds'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:177: AssertionError
+___________________ TestRegistry.test_rows_complete_no_empty ___________________
+
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x7426cb038350>
+
+    def test_rows_complete_no_empty(self):
+        rows = _read_registry_rows()
+        # ASAP-2.1 (ADR-1028-1 D1): санкционированная Δ −8 → 481.
+        # ASAP-3 (ADR-1028-2 D12): санкционированная Δ +2 → 483.
+        # ASAP-3.1 (ADR-1028-3): санкционированная Δ +1 → 484.
+        # ASAP 4.4 (T-4880): санкционированная Δ +1 → 489.
+        # MCA-10a (ADR-1028-14 D8/D12, санкция §13.2): санкционированная
+        # Δ +13 (memory.random_* ×4 + keys.random_quantum_* ×9) → 502.
+        # ASAP 7 F2 (§1.6): +9 (L1 Planner); параллельный F4 in-flight — снято
+        # фактом на момент reissue (560).
+        # v6.3 B01 (W1-CHAT-INTEL): +10 (INITIATIVE_*) → 571.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 (L1 Planner) → 572.
+        # P0-FACTCHECK §6.3 (FC-06C): −2 (TEMPORAL_FRESHNESS_*) → 586.
+        # EVOL-031 (30.10.2026): −5 (Exact Match Cache / direct_dedup) → 581.
+        assert len(rows) == pc.EXPECTED_REGISTRY_SIZE
+>       assert [r["internal_key"] for r in rows] == sorted(_registry_keys())
+E       AssertionError: assert ['api_token',...enabled', ...] == ['api_token',...enabled', ...]
+E         
+E         At index 103 diff: 'flags.slavik_enabled' != 'flags.slavik_catchall_enabled'
+E         Right contains 59 more items, first extra item: 'shop.moderation.actions.mute.enabled'
+E         Use -v to get more diff
+
+tests/test_round1025_f8_registry.py:222: AssertionError
+_______________________ TestRegistry.test_delta_explicit _______________________
+
+self = <tests.test_round1025_f8_registry.TestRegistry object at 0x7426cb039940>
+
+    def test_delta_explicit(self):
+        # round1026 S1 (ADR-1026-1 D1): санкционированная Δ +8 → дельта 56.
+        # round1026 A5 (ADR-1026-17 D9): санкционированная Δ +1 → дельта 59.
+        # ASAP-2.1 (ADR-1028-1 D1): санкционированная ОТРИЦАТЕЛЬНАЯ Δ −8
+        # (все 8 были частью Δ round1026 S1) → дельта 70.
+        # ASAP-3 (ADR-1028-2 D12): санкционированная Δ +2 → дельта 72.
+        # ASAP-3.1 (ADR-1028-3): санкционированная Δ +1 → дельта 73.
+        # ASAP 4.4 (T-4880): санкционированная Δ +1 → дельта 78.
+        # MCA-10a (ADR-1028-14 D8/D12): санкционированная Δ +13 → дельта 91.
+        # v6.3 B01 (W1-CHAT-INTEL): санкционированная Δ +10 → дельта 160.
+        # SOUL-1 mobile-prompts (2026-10-16): +1 → дельта 161.
+        delta = _registry_keys() - _inventory_keys()
+        # ASAP 7 F2 (§1.10): дельта 127→149 (+9 F2; F4 in-flight — фактом).
+        # P0-FACTCHECK §6.3 (FC-06C): −2 → дельта 175.
+        # EVOL-031 (30.10.2026): снятые 5 ключей — исторические (Epic 51,
+        # до инвентаря round1014), в delta-набор не входили → дельта 175
+        # без изменений (FIXTURE см. tools/_evol031_reissue_f8.py).
+        # FIXTURE-дельта переснята PIN-SWEEP-695 (было 267 → 294): к дельте
+        # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
+        # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
+        # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
+>       assert len(delta) == 302
+E       AssertionError: assert 361 == 302
+E        +  where 361 = len({'api_token', 'betterstack_host', 'billing.image_pack_price_xtr', 'billing.image_paid_pack_size', 'billing.image_resume_pending_request', 'billing.image_stars_enabled', ...})
+
+tests/test_round1025_f8_registry.py:247: AssertionError
+__________________ TestScreenMap.test_all_params_have_a_place __________________
+
+self = <tests.test_round1025_f8_registry.TestScreenMap object at 0x7426cb03a780>
+
+    def test_all_params_have_a_place(self):
+        keys = _parse_screen_keys()
+>       assert keys == _registry_keys()  # ⊇ и == (каталог — источник)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'api_token',...enabled', ...} == {'api_token',...enabled', ...}
+E         
+E         Extra items in the right set:
+E         'shop.auction.moderation_actions'
+E         'shop.moderation.actions.unban.pricing_mode'
+E         'shop.moderation.actions.media_allow.tiers'
+E         'shop.moderation.actions.unmute.tiers'
+E         'shop.moderation.actions.unban.free_upto_seconds'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_round1025_f8_registry.py:359: AssertionError
+___________ TestGeneratorIdempotency.test_check_passes_on_committed ____________
+
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x7426cb03ad80>
+
+    def test_check_passes_on_committed(self):
+>       assert gen.run_check() == 0
+E       assert 1 == 0
+E        +  where 1 = <function run_check at 0x7426cb0c36a0>()
+E        +    where <function run_check at 0x7426cb0c36a0> = gen.run_check
+
+tests/test_round1025_f8_registry.py:413: AssertionError
+----------------------------- Captured stdout call -----------------------------
+CHECK FAILED:
+  - TSV расходится с каталогом (устарел/правлен вручную)
+  - screen-map расходится с каталогом
+  - параметры без нового места: 59 (пример: ['flags.slavik_catchall_enabled', 'shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled'])
+___________ TestGeneratorIdempotency.test_check_subprocess_exit_zero ___________
+
+self = <tests.test_round1025_f8_registry.TestGeneratorIdempotency object at 0x7426cb039d00>
+
+    def test_check_subprocess_exit_zero(self):
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "tools/gen_param_registry_round1025.py"),
+             "--check"], cwd=str(ROOT), capture_output=True, text=True)
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: CHECK FAILED:
+E           - TSV расходится с каталогом (устарел/правлен вручную)
+E           - screen-map расходится с каталогом
+E           - параметры без нового места: 59 (пример: ['flags.slavik_catchall_enabled', 'shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled'])
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['/scratch/venvs/adminbot-sp/bin/python', '/scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-ACCEPT-3...catchall_enabled', 'shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled'])\n", stderr='').returncode
+
+tests/test_round1025_f8_registry.py:419: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_param_catalog_identity_contract
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_routes_contract_intact
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_counts_frozen
+FAILED tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_registry_keys_match_catalog_baseline
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_rows_complete_no_empty
+FAILED tests/test_round1025_f8_registry.py::TestRegistry::test_delta_explicit
+FAILED tests/test_round1025_f8_registry.py::TestScreenMap::test_all_params_have_a_place
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_passes_on_committed
+FAILED tests/test_round1025_f8_registry.py::TestGeneratorIdempotency::test_check_subprocess_exit_zero
+9 failed, 20 passed, 1 warning in 3.01s

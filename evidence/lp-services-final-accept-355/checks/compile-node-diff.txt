@@ -1,0 +1,36 @@
+== node check ==
+NODE_CHECK_OK
+== compileall ==
+compileall_exit:0
+== diff check ==
+diff_check_exit:0
+== product diff c140..04a1 ==
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	handlers/shop_panel.py
+M	plans/docs/param-registry-round1025.meta.md
+M	services/sqlite_write_gate.py
+A	tests/test_shop_writegate_offload_2_58_355.py
+M	tests/test_sqlite_write_gate.py
+== deployed evidence delta 04a1..d41a ==
+A	evidence/p0-shop-writegate-hotfix-2.58.355/FIX.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/GAPS.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/README.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/REVIEW.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/ROOTCAUSE.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/SHA256SUMS
+A	evidence/p0-shop-writegate-hotfix-2.58.355/TESTS.md
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/SUMMARY.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/affected-smoke.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/commands.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/f8-registry-known-base-drift.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/identity.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/moderation-focused.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/shop-panel-focused.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/static.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/version-schema-prompt.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/checks/writegate.txt
+A	evidence/p0-shop-writegate-hotfix-2.58.355/identity.json
+== product diff vs deployed ref outside evidence ==
+(empty above)
