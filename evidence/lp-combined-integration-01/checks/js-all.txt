@@ -1,0 +1,792 @@
+=== tests/js/app_methods_dup_keys_guard_test.js rc=0 ===
+METHODS-DUP-KEYS-OK blocks=10 keys=2347 duplicate-problems=0 behavioral=ok
+  WARN: мёртвый дубль (тела идентичны, известен в HEAD): `_prefersReducedMotion` ×2 @ 56436, 56455
+=== tests/js/asap31_oversight_render_test.js rc=0 ===
+ASAP31-OVERSIGHT-RENDER-OK
+=== tests/js/asap41_zone_g_inspector_test.js rc=0 ===
+ZONE-G-INSPECTOR-OK
+=== tests/js/asap42_step2c2_layout_test.js rc=0 ===
+ASAP42-STEP2C2-LAYOUT-OK
+=== tests/js/asap43_cover_style_surgical_test.js rc=0 ===
+ASAP43-COVER-STYLE-SURGICAL-OK
+=== tests/js/asap44_cover_final_closure_test.js rc=0 ===
+asap44 cover final closure JS: OK
+=== tests/js/asap5_cover_manifest_test.js rc=0 ===
+ASAP5-COVER-MANIFEST-OK
+=== tests/js/asap5_decision_trace_test.js rc=0 ===
+ASAP5-DECISION-TRACE-OK
+=== tests/js/asap6_embedding_profiles_ui_test.js rc=0 ===
+EMBEDDING-PROFILES-UI-OK
+=== tests/js/asap6_wave2_ux_tabs_test.js rc=0 ===
+WAVE2-UX-TABS-OK
+=== tests/js/asap7_f2_direct_ui_test.js rc=0 ===
+ASAP7-F2-DIRECT-UI-OK
+=== tests/js/asap7_f7_cover_compile_test.js rc=0 ===
+ASAP7-F7-COVER-COMPILE-OK
+=== tests/js/asap7_f8_cover_prompts_test.js rc=0 ===
+ASAP7-F8-COVER-PROMPTS-OK
+=== tests/js/asap8_d1213_save_contract_test.js rc=0 ===
+ASAP8-D1213-SAVE-CONTRACT-OK
+=== tests/js/asap8_f9_youtube_proxy_health_test.js rc=0 ===
+F9-PROXY-UI-OK
+=== tests/js/asap8_u084d_mini_lens_binding_test.js rc=0 ===
+MINI-LENS-BINDING-OK
+=== tests/js/asap8_v63_w3_analytics_test.js rc=0 ===
+W3-ANALYTICS-UNIT-OK: 93 checks passed
+=== tests/js/asap8_v63_w3_modules_ui_test.js rc=0 ===
+W3-MODULES-UI-OK
+=== tests/js/asap8_v63_w3_status_logs_test.js rc=0 ===
+W3-STATUS-UNIT-OK
+=== tests/js/asap8_v6_d05_experience_ui_test.js rc=0 ===
+D05-EXPERIENCE-UI-OK
+=== tests/js/asap8_v6_d07_override_stack_test.js rc=0 ===
+D07-OVERRIDE-STACK-OK
+=== tests/js/asap8_v6_p1_d09_panels_test.js rc=0 ===
+P1-D09-PANELS-UNIT-OK
+=== tests/js/asap8_v6_wa2_dossier_guard_test.js rc=0 ===
+DOSSIER-GUARD-UNIT-OK
+=== tests/js/asap8_w2_fullscreen_policy_test.js rc=0 ===
+1. decideOffer-матрица OK (tdesktop — обычный клиент)
+2.1 request→ack→exit OK
+2.2 no-inversion без SDK-boolean OK
+2.3 UNSUPPORTED OK
+2.4 ALREADY_FULLSCREEN OK
+2.5 Launch Mode=Fullscreen OK
+2.6 tdesktop: рабочий переключатель без авто-выхода OK
+2.7 pending-guard OK
+2.8 ack-таймаут OK
+2.9 rotation без конфликтов OK
+2.10 stand-alone браузер OK
+2.11 subscribe OK
+3. структурные проверки OK
+4.1 explain() без «голых» кодов и без выдуманных причин OK
+4.2 diagnostics() — факты, launch params (F1), без секретов OK
+4.3 clickResult/негативы (UNSUPPORTED/ALREADY/tdesktop/pending) OK
+4.4 trace/warnings (init, DOUBLE_INIT, ACK_TIMEOUT) OK
+4.5 UI-заглушек нет, dev-API сохранён OK
+4.6 admin-диагностика геометрии (§8) OK
+dev-API политики (объяснение + диагностика) OK
+FS-POLICY-OK
+=== tests/js/asap8_w2_shell_mobile_nav_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: ASAP-UI-02: резерв 58px под рейл удалён
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/asap8_w2_shell_mobile_nav_test.js:161:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/asap_ui02_delta_test.js rc=0 ===
+ASAP-UI02-DELTA-OK
+=== tests/js/asap_ui02_status_ribbons_test.js rc=0 ===
+ASAP-UI02-RIBBONS-OK
+=== tests/js/cfg04_forms_contract_test.js rc=0 ===
+CFG04-FORMS-OK
+=== tests/js/evol001_005_widgets_test.js rc=0 ===
+EVOL-001-005-OK
+=== tests/js/evol032_health_glass_test.js rc=0 ===
+EVOL032-OK
+=== tests/js/evol_cmv_d_fullscreen_test.js rc=0 ===
+EVOL-CMV-D-OK checks=119
+=== tests/js/evol_cog_map_card_focus_test.js rc=0 ===
+EVOL-COG-MAP-CARD-FOCUS-OK checks=41
+=== tests/js/evol_cog_scene_test.js rc=1 ===
+/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:54570
+          if (!this._cogBlitLabel(ctx, scene, label.text, labelFont, fontPx,
+                    ^
+
+TypeError: this._cogBlitLabel is not a function
+    at Object._cogPaintLabels (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:54570:21)
+    at Object.drawLabels (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:54247:43)
+    at Object.paint (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/static/cog-visual.js:1697:59)
+    at Object._cogPaintFx (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:54049:30)
+    at Object._cogPaintStatic (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:54019:14)
+    at Object.graphApplySelectionLabels (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/web/app.js:55931:14)
+    at cycles (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/evol_cog_scene_test.js:692:37)
+
+Node.js v22.24.0
+=== tests/js/evol_cog_visual_test.js rc=0 ===
+EVOL-CMV-C-VISUAL-OK checks=333
+EVOL-CMV-B-VISUAL-OK checks=333
+=== tests/js/evol_cognitive_map_test.js rc=0 ===
+EVOL-COG-MAP-S1-OK checks=202
+EVOL-COG-MAP-S2-OK checks=108
+EVOL-CMV-C-LOD-MAP-OK checks=124
+EVOL-COG-MAP-S3-OK checks=84
+=== tests/js/evol_glass_seam_test.js rc=0 ===
+EVOL-GLASS-SEAM-OK
+=== tests/js/evol_w11_controls_test.js rc=0 ===
+EVOL-W11-CONTROLS-OK
+=== tests/js/evol_w12_internals_test.js rc=0 ===
+EVOL-W12-INTERNALS-OK
+=== tests/js/evol_w4_diagnostics_ui_test.js rc=0 ===
+EVOL-W4-UI-OK
+=== tests/js/evol_w7_nav_test.js rc=0 ===
+JS-UNIT-OK
+=== tests/js/evol_w9_responsive_test.js rc=0 ===
+EVOL-W9-RESPONSIVE-OK
+=== tests/js/glass_probe_test.js rc=0 ===
+JS-UNIT-OK glass-probe
+=== tests/js/glass_refraction_test.js rc=0 ===
+JS-UNIT-OK glass-refraction
+=== tests/js/initiative_ui_rework_test.js rc=0 ===
+INITIATIVE-UI-OK
+=== tests/js/m4b3_experience_feed_test.js rc=0 ===
+MOD-ACL-UX-M4B3-EXPERIENCE-OK
+=== tests/js/m4b_lastcall_test.js rc=0 ===
+MOD-ACL-UX-M4B-B2-LASTCALL-OK
+=== tests/js/m4b_observer_test.js rc=0 ===
+MOD-ACL-UX-M4B-B2-OBSERVER-OK
+=== tests/js/mca23_response_pipeline_test.js rc=1 ===
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: d: 6 плановых узлов §34
+
+7 !== 6
+
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mca23_response_pipeline_test.js:129:8)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 7,
+  expected: 6,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/mem08_omnibox_test.js rc=0 ===
+MEM-08-S3-OK checks=103
+=== tests/js/meme_ui_fields_test.js rc=0 ===
+MEME-UI-FIELDS-OK
+=== tests/js/mod_acl_ux_m1c_ui_states_test.js rc=0 ===
+MOD-ACL-M1C-UI-OK
+=== tests/js/mod_acl_ux_m3_module_routes_test.js rc=0 ===
+MOD-ACL-UX-01 M3 MODULE ROUTES OK — 235 проверок, модулей в реестре: 21
+=== tests/js/mod_acl_ux_m4_catalog_test.js rc=0 ===
+MOD-ACL-UX-01 M4A CATALOG OK — 207 проверок
+=== tests/js/mod_acl_ux_m4_module_params_test.js rc=0 ===
+MOD-ACL-UX-01 M4 MODULE PARAMS OK — 64 проверок; групп объявлено: 2; параметров у админа: 25
+=== tests/js/mod_acl_ux_m4_review_fixes_test.js rc=1 ===
+AssertionError [ERR_ASSERTION]: D1: нет правила hit-area для tri-state в карточке
+    at ok (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mod_acl_ux_m4_review_fixes_test.js:71:10)
+    at run (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mod_acl_ux_m4_review_fixes_test.js:136:7)
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mod_acl_ux_m4_review_fixes_test.js:447:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+=== tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js rc=0 ===
+MOD-ACL-UX-M4A-W2A-TABS-FRESHNESS-OK — 142 проверок
+=== tests/js/mod_acl_ux_m4a_w2b_history_test.js rc=1 ===
+AssertionError [ERR_ASSERTION]: B3 не-админ: ни одного запроса к oversight API
+
+1 !== 0
+
+    at eq (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mod_acl_ux_m4a_w2b_history_test.js:247:10)
+    at run (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/mod_acl_ux_m4a_w2b_history_test.js:1509:5)
+=== tests/js/mod_acl_ux_m4a_w2c_navigation_layout_test.js rc=0 ===
+OK mod-acl W2c navigation/layout: 84 checks
+=== tests/js/mod_acl_ux_m4b_feeds_test.js rc=0 ===
+MOD-ACL-UX-M4B-B1-FEEDS-OK
+=== tests/js/mod_acl_ux_m4c1_editor_preserve_test.js rc=0 ===
+MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK
+=== tests/js/mod_acl_ux_m4c1_roles_page_test.js rc=0 ===
+MOD-ACL-UX-M4C1-ROLES-PAGE-OK
+=== tests/js/mod_acl_ux_m4c2_admins_seed_test.js rc=0 ===
+MOD-ACL-UX-M4C2-ADMINS-SEED-OK
+=== tests/js/mod_acl_ux_m4c2_preview_test.js rc=0 ===
+MOD-ACL-UX-M4C2-PREVIEW-OK
+=== tests/js/mod_acl_ux_m4c3_write_test.js rc=0 ===
+MOD-ACL-UX-M4C3-WRITE-OK
+=== tests/js/mod_acl_ux_m5c_corrective_test.js rc=0 ===
+MOD-ACL-UX-01 CORRECTIVE D1/D2/D4/D5 unit: 54 checks OK
+MODACL-CORRECTIVE-UNIT-OK
+=== tests/js/moderation_preview_selector_test.js rc=0 ===
+MODERATION-PREVIEW-SELECTOR-OK
+=== tests/js/moderation_timers_preview_race_test.js rc=0 ===
+MODERATION-TIMERS-PREVIEW-RACE-OK
+=== tests/js/module_fixture.js rc=0 ===
+
+=== tests/js/p0_disk_status_thresholds_test.js rc=0 ===
+P0-DISK-STATUS-OK
+=== tests/js/p0_stories_no_chat_render_test.js rc=0 ===
+P0-STORIES-NO-CHAT-RENDER-OK
+=== tests/js/p0_vision_ui_test.js rc=0 ===
+P0V-UI-OK
+=== tests/js/p0im_ov_honesty_test.js rc=0 ===
+P0IM-OV-HONESTY-OK
+=== tests/js/prompt_version_card_test.js rc=0 ===
+PVR-S4-CARD-OK
+=== tests/js/pvr_ui_state_test.js rc=0 ===
+PVR-UI-STATE-OK
+=== tests/js/qrng_p4_random_ui_test.js rc=0 ===
+QRNG-P4-UI-OK
+=== tests/js/qrng_p5b_ibm_fields_test.js rc=0 ===
+QRNG-P5B-OK
+=== tests/js/qrng_ui07_provider_block_test.js rc=0 ===
+QRNG-UI07-OK
+=== tests/js/qrng_ui08_main_screen_test.js rc=0 ===
+QRNG-UI08-10-OK
+=== tests/js/qrng_ui_state_test.js rc=0 ===
+QRNG-UI06-OK
+=== tests/js/round1020_ui_rework_test.js rc=1 ===
+AssertionError [ERR_ASSERTION]: меню: состав/порядок вкладок не изменён
++ actual - expected
+... Skipped lines
+
+  [
+    'llm_providers',
+    'prompts',
+    'mod_summary',
+    'mod_direct',
+...
+    'chat_lore',
++   'shop',
+    'status',
+    'info',
+    'oversight'
+  ]
+
+    at main (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1020_ui_rework_test.js:130:12)
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1020_ui_rework_test.js:496:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+=== tests/js/round1020_ui_test.js rc=1 ===
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: T-1903: состав/порядок вкладок (меню) не изменился
++ actual - expected
+... Skipped lines
+
+  [
+    'llm_providers',
+    'prompts',
+    'mod_summary',
+    'mod_direct',
+...
+    'chat_lore',
++   'shop',
+    'status',
+    'info',
+    'oversight'
+  ]
+
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1020_ui_test.js:106:10
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1020_ui_test.js:124:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'llm_providers',      'prompts',
+    'mod_summary',        'mod_direct',
+    'mod_factcheck',      'mod_search',
+    'mod_transcribe',     'mod_video_summary',
+    'mod_media_download', 'mod_web',
+    'mod_checkup',        'mod_sleep',
+    'mod_nostalgia',      'mod_budgets',
+    'mod_images',         'mod_vision',
+    'mod_initiative',     'mod_random',
+    'mod_time',           'modules',
+    'memory_rag',         'people_names',
+    'relations',          'permsoc',
+    'access',             'chat_lore',
+    'shop',               'status',
+    'info',               'oversight'
+  ],
+  expected: [
+    'llm_providers',      'prompts',
+    'mod_summary',        'mod_direct',
+    'mod_factcheck',      'mod_search',
+    'mod_transcribe',     'mod_video_summary',
+    'mod_media_download', 'mod_web',
+    'mod_checkup',        'mod_sleep',
+    'mod_nostalgia',      'mod_budgets',
+    'mod_images',         'mod_vision',
+    'mod_initiative',     'mod_random',
+    'mod_time',           'modules',
+    'memory_rag',         'people_names',
+    'relations',          'permsoc',
+    'access',             'chat_lore',
+    'status',             'info',
+    'oversight'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1021_ui_audit_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: grid: ветка «ИИ» использует prov-grid
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1021_ui_audit_test.js:152:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1022_aliases_test.js rc=0 ===
+ALIASES-UNIT-OK
+=== tests/js/round1022_dossier_rebuild_test.js rc=0 ===
+DOSSIER-REBUILD-UNIT-OK
+=== tests/js/round1022_help_test.js rc=0 ===
+round1022 help-ui JS gate: OK
+=== tests/js/round1023_verbilizer_tabs_test.js rc=0 ===
+VERBILIZER-UNIT-OK
+=== tests/js/round1024_aliases_render_test.js rc=0 ===
+ALIASES-RENDER-OK
+=== tests/js/round1024_budget_toggle_test.js rc=0 ===
+BUDGET-TOGGLE-OK
+=== tests/js/round1024_dossier_feed_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: без внешних ресурсов (CSP): https://
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1024_dossier_feed_test.js:356:5
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1024_dossier_feed_test.js:358:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1024_image_key_test.js rc=0 ===
+IMAGE-KEY-OK
+=== tests/js/round1024_image_module_test.js rc=0 ===
+IMAGE-MODULE-OK
+=== tests/js/round1024_nodeflow_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(INDEX.indexOf('http://') === -1 && INDEX.indexOf('https://') === -1)
+
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1024_nodeflow_test.js:295:3
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1024_nodeflow_test.js:296:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1024_prompts_ui_test.js rc=0 ===
+PROMPTS-UI-UNIT-OK
+=== tests/js/round1024_providers_fullscreen_test.js rc=0 ===
+PROVIDERS-FS-OK
+=== tests/js/round1025_cliche_ui_test.js rc=0 ===
+ROUND1025-CLICHE-UI-OK
+=== tests/js/round1025_design_tokens_test.js rc=0 ===
+JS-UNIT-OK
+=== tests/js/round1025_f11_log_counts_test.js rc=0 ===
+F11-LOG-COUNTS-OK
+=== tests/js/round1025_f11_status_grid_test.js rc=0 ===
+F11-STATUS-GRID-OK
+F11-HEARTBEAT-OK
+=== tests/js/round1025_f4_catalog_ui_test.js rc=0 ===
+MODULE-CATALOG-OK
+=== tests/js/round1025_f4_module_store_test.js rc=0 ===
+MODULE-STORE-OK
+=== tests/js/round1025_f5_models_test.js rc=1 ===
+AssertionError [ERR_ASSERTION]: a: 7 групп витрины (§49 + политика)
+
+9 !== 7
+
+    at run (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_f5_models_test.js:96:12)
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_f5_models_test.js:342:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+=== tests/js/round1025_f5_prompts_single_source_test.js rc=0 ===
+PROMPTS-SINGLE-SOURCE-OK
+=== tests/js/round1025_f5_workspace_route_test.js rc=0 ===
+MODULE-WORKSPACE-OK
+=== tests/js/round1025_f6_analytics_memory_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(INDEX.indexOf('http://') === -1 && INDEX.indexOf('https://') === -1)
+
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_f6_analytics_memory_test.js:249:3
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_f6_analytics_memory_test.js:258:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_f6_execution_graph_test.js rc=0 ===
+F6-EXECGRAPH-OK
+=== tests/js/round1025_f7_permsoc_local_test.js rc=0 ===
+F7-PERMSOC-LOCAL-UNIT-OK
+=== tests/js/round1025_f9_savebar_visual_test.js rc=0 ===
+F9-SAVEBAR-OK
+=== tests/js/round1025_f9_secret_field_test.js rc=0 ===
+F9-SECRET-OK
+=== tests/js/round1025_hotfix10_glass_geometry_bg_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: G: APP_VERSION 2.58.34
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_hotfix10_glass_geometry_bg_test.js:282:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_hotfix3_cliche_report_test.js rc=0 ===
+ROUND1025-HOTFIX3-CLICHE-REPORT-OK
+=== tests/js/round1025_hotfix4_shell_test.js rc=0 ===
+JS-UNIT-OK round1025_hotfix4_shell_test
+=== tests/js/round1025_hotfix6_lens_heartbeat_shell_test.js rc=0 ===
+HOTFIX6-LENS-HEARTBEAT-SHELL-OK
+=== tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js:316:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_hotfix8_shell_aurora_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: C: без data-URI ассетов
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_hotfix8_shell_aurora_test.js:202:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: D: APP_VERSION 2.58.34
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js:215:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_ia_routing_test.js rc=1 ===
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: M-1: алиас #/ai/persona не имеет отдельной подписи
++ actual - expected
+
++ 'Речь и характер'
+- '#/ai/persona'
+
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/round1025_ia_routing_test.js:210:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'Речь и характер',
+  expected: '#/ai/persona',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/round1025_save_state_test.js rc=0 ===
+ROUND1025-SAVE-STATE-OK
+=== tests/js/round1025_scope_selector_test.js rc=0 ===
+SCOPE-SELECTOR-OK
+=== tests/js/round1025_shell_breakpoints_test.js rc=0 ===
+JS-UNIT-OK round1025_shell_breakpoints_test
+=== tests/js/round1026_polygon_background_test.js rc=0 ===
+POLYGON-LUMINESCENCE-OK
+=== tests/js/round1026_s6_publish_test.js rc=0 ===
+S6-PUBLISH-OK
+=== tests/js/round1026_s7_log_summary_filter_test.js rc=0 ===
+S7-LOG-SUMMARY-OK
+=== tests/js/round1026_s8_execution_graph_test.js rc=0 ===
+S8-EXECGRAPH-OK
+=== tests/js/round1026_s9_testing_test.js rc=0 ===
+SUMMARY-TESTING-UI-OK
+=== tests/js/round1027_asap2_summary_sections_test.js rc=0 ===
+ASAP2-SUMMARY-SECTIONS-OK
+=== tests/js/round1027_mca17a_observability_ui_test.js rc=0 ===
+MCA17A-OBSERVABILITY-UI-OK
+=== tests/js/round1028_anu_taxonomy_p0_test.js rc=0 ===
+ANU-TAXONOMY-OK
+=== tests/js/round1028_asap3_direct_context_test.js rc=0 ===
+ASAP3-DIRECT-CONTEXT-OK
+=== tests/js/round1029_extra_cover_styles_test.js rc=0 ===
+EXTRA-COVER-STYLES-UI-OK
+=== tests/js/round1030_pipeline_inspector_test.js rc=0 ===
+PIPELINE-INSPECTOR-STATIC-OK
+PIPELINE-INSPECTOR-OK
+=== tests/js/round1037_random_source_test.js rc=0 ===
+MCA10A-RANDOM-OK
+=== tests/js/round1039_experience_lessons_test.js rc=0 ===
+MCA16-EXP-OK
+=== tests/js/round1044_temporal_factcheck_ui_test.js rc=0 ===
+MCA20-TEMPORAL-UI-OK
+=== tests/js/round1046_mca12_stories_ui_test.js rc=0 ===
+MCA12-STORIES-UI-OK
+=== tests/js/round1047_mca17c_ui_test.js rc=0 ===
+MCA17C-UI-OK
+=== tests/js/routing_test.js rc=1 ===
+[adminbot] DOMPurify недоступен — текст без HTML
+AssertionError [ERR_ASSERTION]: 2.2/F5: шаблон итерирует computed providerGrouped (политика + 6 групп)
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/routing_test.js:1042:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+=== tests/js/self_diag_hard_rules_text_test.js rc=0 ===
+SELF-DIAG-HARD-RULES-TEXT-OK
+=== tests/js/shop_chat_config_web_test.js rc=0 ===
+SHOP-CHAT-CONFIG-WEB-OK
+=== tests/js/shop_checkout_escape_test.js rc=0 ===
+SHOP-CHECKOUT-ESCAPE-OK
+=== tests/js/shop_checkout_lifecycle_ux_test.js rc=0 ===
+SHOP-CHECKOUT-LIFECYCLE-UX-OK
+SHOP-CHECKOUT-LIFECYCLE-CANCEL-OK
+=== tests/js/shop_checkout_offer_summary_test.js rc=0 ===
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+=== tests/js/shop_duration_selection_test.js rc=0 ===
+SHOP-DURATION-SELECTION-OK
+=== tests/js/shop_offer_presentation_ux_test.js rc=0 ===
+SHOP-OFFER-PRESENTATION-UX-OK
+=== tests/js/shop_task_scope_ui_test.js rc=0 ===
+SHOP-TASK-SCOPE-UI-OK
+=== tests/js/shop_ui_test.js rc=0 ===
+SHOP-UI-OK
+SHOP-UI-OK
+=== tests/js/soul1_w5_initiative_panel_test.js rc=0 ===
+SOUL1-W5-PANEL-OK
+=== tests/js/speech_core_scope_ctx_test.js rc=0 ===
+SPEECH-CORE-SCOPE-CTX-OK
+=== tests/js/ui_false_403_toast_test.js rc=0 ===
+UI-FALSE-403-TOAST-OK
+=== tests/js/unified_ui21_test.js rc=0 ===
+UNIFIED-UI21-OK
+=== tests/js/ur_ban08_ui_test.js rc=0 ===
+UR-BAN-08: три уровня, порядок, подписи, раскладка групп и read-only legacy проверены на реальном web/app.js
+UR-BAN08-UI-OK
+=== tests/js/ur_f_inspector_step3_test.js rc=1 ===
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: ни одного truncate на id/датах в инспекторе
+    at /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/ur_f_inspector_step3_test.js:358:3
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/ur_f_inspector_step3_test.js:367:3)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+=== tests/js/ur_ui_settings_test.js rc=0 ===
+UR-F-UI-OK
+=== tests/js/vmq_time09_year_coverage_ui_test.js rc=0 ===
+VMQ-TIME09-UNIT-OK
+=== tests/js/vue_mount_test.js rc=1 ===
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: внешний https:// ресурс
+
+396383 !== -1
+
+    at Object.<anonymous> (/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/js/vue_mount_test.js:79:8)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 396383,
+  expected: -1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.24.0
+JS_PASSED=134 JS_FAILED=20
+FAILED_JS: tests/js/asap8_w2_shell_mobile_nav_test.js
+FAILED_JS: tests/js/evol_cog_scene_test.js
+FAILED_JS: tests/js/mca23_response_pipeline_test.js
+FAILED_JS: tests/js/mod_acl_ux_m4_review_fixes_test.js
+FAILED_JS: tests/js/mod_acl_ux_m4a_w2b_history_test.js
+FAILED_JS: tests/js/round1020_ui_rework_test.js
+FAILED_JS: tests/js/round1020_ui_test.js
+FAILED_JS: tests/js/round1021_ui_audit_test.js
+FAILED_JS: tests/js/round1024_dossier_feed_test.js
+FAILED_JS: tests/js/round1024_nodeflow_test.js
+FAILED_JS: tests/js/round1025_f5_models_test.js
+FAILED_JS: tests/js/round1025_f6_analytics_memory_test.js
+FAILED_JS: tests/js/round1025_hotfix10_glass_geometry_bg_test.js
+FAILED_JS: tests/js/round1025_hotfix7_shell_glass_heartbeat_test.js
+FAILED_JS: tests/js/round1025_hotfix8_shell_aurora_test.js
+FAILED_JS: tests/js/round1025_hotfix9_shell_flex_glass_aurora_test.js
+FAILED_JS: tests/js/round1025_ia_routing_test.js
+FAILED_JS: tests/js/routing_test.js
+FAILED_JS: tests/js/ur_f_inspector_step3_test.js
+FAILED_JS: tests/js/vue_mount_test.js

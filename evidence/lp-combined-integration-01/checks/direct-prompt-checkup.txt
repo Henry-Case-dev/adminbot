@@ -1,0 +1,2773 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+....................................................F................... [ 44%]
+..........................FFF..FF....................F..F............... [ 50%]
+........................F.................................F............. [ 56%]
+..........................................................F............. [ 62%]
+.........................................................F.............. [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+..................................FFF................................... [ 88%]
+........................................................................ [ 94%]
+.................................................................        [100%]
+=================================== FAILURES ===================================
+___________ TestStaleSummary.test_lag400_middle_topk_under_pressure ____________
+
+self = <tests.test_direct_context_scenarios_asap3.TestStaleSummary object at 0x77f3c7be70b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bc927980>
+
+    @pytest.mark.asyncio
+    async def test_lag400_middle_topk_under_pressure(self, monkeypatch):
+        # H1/D5 (rework round 1): реальный путь композера, lag=400.
+        # Сплит: fresh tail = последние 20 строк (floor, P1), middle top-K ≤
+        # CHAT_MIDDLE_MAX_MESSAGES из непокрытого диапазона. Бюджет-кап
+        # создаёт давление: middle поджимается (P3 эвикция первая), НО
+        # присутствует в payload; tail стоит на floor; clamp-событие.
+        async def fake_param(chat_id, key, default=None):
+            if key == "limits.chat_context_budget_tokens":
+                return 2600         # давление: floor tail (~940) + P0 (~90)
+                #   влезают, middle (P3) поджимается с 3059 до ~1500
+            return default
+    
+        monkeypatch.setattr("services.chat_params.get_chat_param", fake_param)
+        tail_rows = [_row(7000 + i, NOW - 30 + i,
+                          f"ХВОСТ-МАРКЕР-{i} свежее сообщение хвоста диалога "
+                          f"с наполнением {i}")
+                     for i in range(20)]
+        middle_rows = [_row(6500 + i, NOW - 5000 + i,
+                            f"СЕРЕДИНА-МАРКЕР-{i} середина отставшего "
+                            f"диапазона с содержательным контекстом {i}")
+                       for i in range(400)]
+        window = middle_rows + tail_rows
+        db = Asap3FakeDB(window_rows=window,
+                         summary=_summary_row(watermark=NOW - 5000,
+                                              raw_count=500))
+    
+        async def _run_once():
+            # Свежий FakeLLM на прогон: фоновый running-summary
+            # (fire_and_forget из get_window_messages) пишет в общий llm.calls
+            # и гонкой ломает снятие payload'а (не продуктовый дефект).
+            memory = FakeMemory(window=window)
+            svc = _make_service(memory, db, FakeLLM())
+            with patch("services.direct_context_composer."
+                       "emit_agentic_event") as emit:
+                await svc.handle(_bot(), _message("бот, что там было?",
+                                                  message_id=2400),
+                                 _message("бот, что там было?",
+                                          message_id=2400).from_user)
+            events = {}
+            for c in emit.call_args_list:
+                events.setdefault(c.args[0], []).append(c.kwargs)
+            payload = "\n".join(str(m) for m in svc.llm.calls[-1])
+            return events, payload
+    
+        events1, payload1 = await _run_once()
+        # (а) middle ПРИСУТСТВУЕТ в payload (dead code устранён):
+        assert "СЕРЕДИНА-МАРКЕР-" in payload1, \
+            "middle top-K обязан отбираться из непокрытого хвостом диапазона"
+        # (б) fresh tail (floor 20, keep-end) вербатим — весь:
+        assert "ХВОСТ-МАРКЕР-19" in payload1
+        assert "ХВОСТ-МАРКЕР-0" in payload1
+        # (в) капы: middle_selected_messages > 0 и ≤ 60 (§3.7);
+        selects = [e for e in events1.get("CONTEXT_SELECT", [])]
+        assert selects and selects[0]["middle_selected_messages"] > 0
+>       assert selects[0]["middle_selected_messages"] <= 60
+E       assert 74 <= 60
+
+tests/test_direct_context_scenarios_asap3.py:415: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2400
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:1776 [mca05] legacy facade read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 1762, in list_stories_for_retrieval
+    cursor = await db.db.execute(
+                   ^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:14321 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 14317, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.direct_chat_service:direct_chat_service.py:10438 [direct] l1 leg exhausted | chat=-1001234567890 | source=main | failure=- | finish_reason=unknown
+WARNING  services.direct_chat_service:direct_chat_service.py:10498 [direct] l1 planner outage — deterministic fallback | chat=-1001234567890 | trigger=direct | last_error=invalid
+WARNING  services.mca_events:mca_events.py:703 mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+WARNING  services.direct_chat_service:direct_chat_service.py:6296 direct: bot_replies persist failed | chat=-1001234567890 msg=999
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 6292, in remember_bot_reply
+    await self.db.upsert_bot_reply(chat_id, tg_message_id, text, time.time())
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'upsert_bot_reply'. Did you mean: 'get_bot_reply'?
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18570 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 18563, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'Asap3FakeDB' object has no attribute 'db'
+_ TestGenerateChatRecompose.test_chat_recomposed_under_fallback_budget_tools_kept _
+
+path = '/chat/completions'
+payload = {'model': 'mystery-large-1m', 'messages': [{'role': 'system', 'content': 'Ты Летописец. Системный канон.'}, {'role': '...писанием контракта. ', 'parameters': {'type': 'object', 'properties': {'query': {...}}}}}, ...], 'tool_choice': 'auto'}
+kwargs = {'chat_id': 1, 'key': 'k-primary', 'sent': [], 'module': None, ...}
+
+    async def fail_primary(path, payload, **kwargs):
+        seen["primary"] = payload
+>       raise LLMError("primary down")
+E       services.llm_client.LLMError: primary down
+
+tests/test_direct_fallback_recompose_asap32.py:141: LLMError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.test_direct_fallback_recompose_asap32.TestGenerateChatRecompose object at 0x77f3c78c0d70>
+
+    @pytest.mark.asyncio
+    async def test_chat_recomposed_under_fallback_budget_tools_kept(self):
+        """§46 (generate_chat): primary 1M fails → recomposed ≤ fallback
+        budget, tool schemas preserved, no oversized payload."""
+        client = _client()
+        seen = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            seen["primary"] = payload
+            raise LLMError("primary down")
+    
+        async def fb_retries(payload):
+            seen["fallback"] = payload
+            return _ok_response()
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+        adapter = _recompose_adapter(FB_WINDOW_TOKENS)
+>       result = await client.generate_chat(
+            _big_messages(600_000), tools=_tools(), chat_id=1,
+            fallback_payload_adapter=adapter)
+
+tests/test_direct_fallback_recompose_asap32.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.llm_client.LLMClient object at 0x77f3bceee030>
+messages = [{'role': 'system', 'content': 'Ты Летописец. Системный канон.'}, {'role': 'user', 'content': 'сообщение контекста с д...ие контекста с достаточным наполнением сообщение контекста с достаточным наполнением сообщение контекста с дост'}, ...]
+temperature = None
+tools = [{'type': 'function', 'function': {'name': 'tool_0', 'description': 'Инструмент с длинным описанием контракта. Инструм...{'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'поисковый запрос пользователя'}}}}}, ...]
+tool_choice = 'auto', chat_id = 1, module = None, step = None
+correlation_id = None, tool_name = ''
+fallback_payload_adapter = <function _recompose_adapter.<locals>._adapt at 0x77f3bcb8a660>
+max_output_tokens = None, role = None, profiles_override = None
+transport_stats = None
+
+    @_instrument_logical_call
+    async def generate_chat(self, messages, *, temperature: float | None = None,
+                            tools: list[dict] | None = None,
+                            tool_choice: str | dict = "auto",
+                            chat_id: int | None = None,
+                            module: str | None = None,
+                            step: str | None = None,
+                            correlation_id: str | None = None,
+                            tool_name: str = "",
+                            fallback_payload_adapter=None,
+                            max_output_tokens: int | None = None,
+                            role: str | None = None,
+                            profiles_override=None,
+                            transport_stats: dict | None = None
+                            ) -> "LLMChatResult":
+        """POST /chat/completions с tools/tool_choice (Эпик 04.09.2026, 3.3).
+    
+        Контракт {model, messages}: температура — как в generate (None →
+        ключа нет); tools/tool_choice добавляются в payload ТОЛЬКО когда
+        tools передан. Ретраи/фоллбэк _post/_fallback_with_retries — как в
+        generate (payload сквозной). Парсинг: content (может быть None при
+        tool_calls) + tool_calls + finish_reason. Легаси generate() НЕ
+        меняется (0 регрессий, FR-10/AC-2.1).
+    
+        MCA-23 фаза 2 (§Model slots): ``max_output_tokens`` — тот же
+        контракт, что в generate(): None/<=0 → ключ ``max_tokens`` в
+        payload НЕ добавляется (байт-паритет всех прежних tool-вызовов);
+        передаётся только явно longform-планами (services/response_extent).
+        Ключ переживает fallback-recompose (адаптер меняет только messages).
+        Раунд 10 (F-7 §5.2): chat_id — BYOK-слой (см. generate). ФИКС R6:
+        key/source — per-call локалы.
+    
+        ASAP-3.2 (ADR-1028-5 D10, §44–§46): ``fallback_payload_adapter`` —
+        тот же контракт, что в ``generate()``: callable ``(payload) ->
+        payload``; вызывается РОВНО ОДИН раз при переключении на fallback
+        ДО отправки — recompose ПОЛНОГО logical context (messages +
+        tool schemas + tool state) под окно fallback-модели. Tool
+        schemas входят в fallback budget (§45) — recompose обязан их
+        учитывать (адаптер получает payload с ``tools``/``tool_choice``).
+        None/ошибка адаптера → payload байт-в-байт прежний (fail-open с
+        громкой oversized-risk диагностикой, паритет generate()).
+        """
+        if str(role or "").strip().lower() in {"answers", "service"}:
+            return await self._generate_role_chat(
+                str(role).strip().lower(), messages, temperature=temperature,
+                tools=tools, tool_choice=tool_choice, chat_id=chat_id,
+                module=module, step=step, correlation_id=correlation_id,
+                tool_name=tool_name,
+                fallback_payload_adapter=fallback_payload_adapter,
+                max_output_tokens=max_output_tokens,
+                profiles_override=profiles_override,
+                transport_stats=transport_stats)
+    
+        # P0 SMART transport: hot-apply модели/адреса/политики на входе.
+        self._refresh_chat_model()
+        self._refresh_transport_policy()
+        key, source = await self._resolve_api_key_and_source(chat_id)
+        payload = {"model": self._chat_model, "messages": messages}
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if tools is not None:
+            payload["tools"] = tools
+            payload["tool_choice"] = tool_choice
+        # MCA-23 фаза 2 (§Model slots): модельный слот длины — тот же
+        # контракт, что в generate(); None → ключа нет (паритет).
+        if max_output_tokens is not None:
+            try:
+                _max_out = int(max_output_tokens)
+            except (TypeError, ValueError):
+                _max_out = 0
+            if _max_out > 0:
+                payload["max_tokens"] = _max_out
+        # F7 (review iter1): фактически использованная модель (фоллбэк).
+        used_model = self._chat_model
+        # INS-EXACT/INS-TRACE: тот же bounded-журнал, что у generate().
+        sent: list = []
+        try:
+            response = await self._post_with_key(
+                "/chat/completions", payload, chat_id=chat_id, key=key,
+                sent=sent, module=module, step=step,
+                transport_stats=transport_stats)
+        except NoApiKeyForChat:
+            raise
+        except LLMError as exc:
+            # INS-TRACE: все фактические попытки primary (ретраи видны),
+            # а не только последнее тело — как в generate().
+            self._record_sent_attempts(
+                sent, payload=payload, messages=messages, module=module,
+                step=step, correlation_id=correlation_id, chat_id=chat_id,
+                status="error", error=type(exc).__name__)
+            fb_allowed, fb_denied = self._fallback_chat_allowed()
+            if (not fb_allowed or isinstance(exc, LLMBadResponseError)):
+                if self._fallback_active and fb_denied:
+                    logger.warning(
+                        "LLM fallback skipped | provider=%s | model=%s | "
+                        "category=%s | reason=%s",
+                        _provider_host(self._fallback_base_url),
+                        self._fallback_model,
+                        routing.CATEGORY_UNSUPPORTED, fb_denied)
+                raise
+            _LLM_STATS["fallbacks"] += 1
+            logger.warning(
+                "LLM fallback attempt | primary_error=%s | provider=%s | "
+                "category=%s | error_code=%s | retry_after=%s | circuit=%s",
+                exc, _provider_host(self._fallback_base_url),
+                getattr(exc, "error_category", "") or classify_llm_failure(exc),
+                getattr(exc, "error_code", "") or "-",
+                getattr(exc, "retry_after_seconds", None),
+                bool(getattr(exc, "circuit_open", False)))
+            if fallback_payload_adapter is not None:
+                adapter_failed = False
+                try:
+                    adapted = fallback_payload_adapter(payload)
+                    if isinstance(adapted, tuple) and len(adapted) == 2:
+                        # UR-F шаг 1 (Q6): адаптер возвращает (body,
+                        # prepared-вариант); вариант держит сервис, здесь нужен
+                        # только body.
+                        adapted = adapted[0]
+                    if isinstance(adapted, dict) and adapted.get("messages"):
+                        payload = adapted
+                        logger.info(
+                            "LLM fallback recompose | blocks_ok=1 | "
+                            "tools=%s",
+                            "kept" if adapted.get("tools") else "none")
+                    else:
+                        # UR-11b: непригодная форма — fallback-транспорт
+                        # получать primary payload НЕ должен (honest refusal).
+                        logger.warning(
+                            "LLM fallback recompose invalid (shape) — "
+                            "fallback skipped | capacity_error=1 | "
+                            "adapted_type=%s", type(adapted).__name__)
+                        adapter_failed = True
+                except Exception:
+                    # UR-11b: recompose failure — fallback skipped, исходная
+                    # primary-ошибка пробрасывается; primary as-is запрещён.
+                    logger.warning(
+                        "LLM fallback recompose FAILED — fallback skipped | "
+                        "capacity_error=1 | tools_in_payload=%s",
+                        bool(payload.get("tools")), exc_info=True)
+                    adapter_failed = True
+                if adapter_failed:
+                    raise exc
+            _latency_counter("fallback_calls", 1)
+>           fb_response = await self._fallback_with_retries(
+                payload, sent=sent, transport_stats=transport_stats)
+E           TypeError: TestGenerateChatRecompose.test_chat_recomposed_under_fallback_budget_tools_kept.<locals>.fb_retries() got an unexpected keyword argument 'sent'
+
+services/llm_client.py:4687: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:4645 LLM fallback attempt | primary_error=primary down | provider=fallback.example | category=unknown | error_code=- | retry_after=None | circuit=False
+_ TestGenerateChatRecompose.test_chat_no_adapter_primary_sized_payload_fallback _
+
+path = '/chat/completions'
+payload = {'model': 'mystery-large-1m', 'messages': [{'role': 'system', 'content': 'Ты Летописец. Системный канон.'}, {'role': '...е контекста с достаточным наполнением сообщение контекста с достаточным наполнением сообщение контекста с дост'}, ...]}
+kwargs = {'chat_id': 1, 'key': 'k-primary', 'sent': [], 'module': None, ...}
+
+    async def fail_primary(path, payload, **kwargs):
+>       raise LLMError("primary down")
+E       services.llm_client.LLMError: primary down
+
+tests/test_direct_fallback_recompose_asap32.py:179: LLMError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.test_direct_fallback_recompose_asap32.TestGenerateChatRecompose object at 0x77f3c78c01d0>
+
+    @pytest.mark.asyncio
+    async def test_chat_no_adapter_primary_sized_payload_fallback(self):
+        """Без адаптера — прежнее поведение (payload сквозной)."""
+        client = _client()
+        seen = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("primary down")
+    
+        async def fb_retries(payload):
+            seen["p"] = payload
+            return _ok_response()
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+>       await client.generate_chat(_big_messages(10_000), chat_id=1)
+
+tests/test_direct_fallback_recompose_asap32.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.llm_client.LLMClient object at 0x77f3bceef320>
+messages = [{'role': 'system', 'content': 'Ты Летописец. Системный канон.'}, {'role': 'user', 'content': 'сообщение контекста с д...ие контекста с достаточным наполнением сообщение контекста с достаточным наполнением сообщение контекста с дост'}, ...]
+temperature = None, tools = None, tool_choice = 'auto', chat_id = 1
+module = None, step = None, correlation_id = None, tool_name = ''
+fallback_payload_adapter = None, max_output_tokens = None, role = None
+profiles_override = None, transport_stats = None
+
+    @_instrument_logical_call
+    async def generate_chat(self, messages, *, temperature: float | None = None,
+                            tools: list[dict] | None = None,
+                            tool_choice: str | dict = "auto",
+                            chat_id: int | None = None,
+                            module: str | None = None,
+                            step: str | None = None,
+                            correlation_id: str | None = None,
+                            tool_name: str = "",
+                            fallback_payload_adapter=None,
+                            max_output_tokens: int | None = None,
+                            role: str | None = None,
+                            profiles_override=None,
+                            transport_stats: dict | None = None
+                            ) -> "LLMChatResult":
+        """POST /chat/completions с tools/tool_choice (Эпик 04.09.2026, 3.3).
+    
+        Контракт {model, messages}: температура — как в generate (None →
+        ключа нет); tools/tool_choice добавляются в payload ТОЛЬКО когда
+        tools передан. Ретраи/фоллбэк _post/_fallback_with_retries — как в
+        generate (payload сквозной). Парсинг: content (может быть None при
+        tool_calls) + tool_calls + finish_reason. Легаси generate() НЕ
+        меняется (0 регрессий, FR-10/AC-2.1).
+    
+        MCA-23 фаза 2 (§Model slots): ``max_output_tokens`` — тот же
+        контракт, что в generate(): None/<=0 → ключ ``max_tokens`` в
+        payload НЕ добавляется (байт-паритет всех прежних tool-вызовов);
+        передаётся только явно longform-планами (services/response_extent).
+        Ключ переживает fallback-recompose (адаптер меняет только messages).
+        Раунд 10 (F-7 §5.2): chat_id — BYOK-слой (см. generate). ФИКС R6:
+        key/source — per-call локалы.
+    
+        ASAP-3.2 (ADR-1028-5 D10, §44–§46): ``fallback_payload_adapter`` —
+        тот же контракт, что в ``generate()``: callable ``(payload) ->
+        payload``; вызывается РОВНО ОДИН раз при переключении на fallback
+        ДО отправки — recompose ПОЛНОГО logical context (messages +
+        tool schemas + tool state) под окно fallback-модели. Tool
+        schemas входят в fallback budget (§45) — recompose обязан их
+        учитывать (адаптер получает payload с ``tools``/``tool_choice``).
+        None/ошибка адаптера → payload байт-в-байт прежний (fail-open с
+        громкой oversized-risk диагностикой, паритет generate()).
+        """
+        if str(role or "").strip().lower() in {"answers", "service"}:
+            return await self._generate_role_chat(
+                str(role).strip().lower(), messages, temperature=temperature,
+                tools=tools, tool_choice=tool_choice, chat_id=chat_id,
+                module=module, step=step, correlation_id=correlation_id,
+                tool_name=tool_name,
+                fallback_payload_adapter=fallback_payload_adapter,
+                max_output_tokens=max_output_tokens,
+                profiles_override=profiles_override,
+                transport_stats=transport_stats)
+    
+        # P0 SMART transport: hot-apply модели/адреса/политики на входе.
+        self._refresh_chat_model()
+        self._refresh_transport_policy()
+        key, source = await self._resolve_api_key_and_source(chat_id)
+        payload = {"model": self._chat_model, "messages": messages}
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if tools is not None:
+            payload["tools"] = tools
+            payload["tool_choice"] = tool_choice
+        # MCA-23 фаза 2 (§Model slots): модельный слот длины — тот же
+        # контракт, что в generate(); None → ключа нет (паритет).
+        if max_output_tokens is not None:
+            try:
+                _max_out = int(max_output_tokens)
+            except (TypeError, ValueError):
+                _max_out = 0
+            if _max_out > 0:
+                payload["max_tokens"] = _max_out
+        # F7 (review iter1): фактически использованная модель (фоллбэк).
+        used_model = self._chat_model
+        # INS-EXACT/INS-TRACE: тот же bounded-журнал, что у generate().
+        sent: list = []
+        try:
+            response = await self._post_with_key(
+                "/chat/completions", payload, chat_id=chat_id, key=key,
+                sent=sent, module=module, step=step,
+                transport_stats=transport_stats)
+        except NoApiKeyForChat:
+            raise
+        except LLMError as exc:
+            # INS-TRACE: все фактические попытки primary (ретраи видны),
+            # а не только последнее тело — как в generate().
+            self._record_sent_attempts(
+                sent, payload=payload, messages=messages, module=module,
+                step=step, correlation_id=correlation_id, chat_id=chat_id,
+                status="error", error=type(exc).__name__)
+            fb_allowed, fb_denied = self._fallback_chat_allowed()
+            if (not fb_allowed or isinstance(exc, LLMBadResponseError)):
+                if self._fallback_active and fb_denied:
+                    logger.warning(
+                        "LLM fallback skipped | provider=%s | model=%s | "
+                        "category=%s | reason=%s",
+                        _provider_host(self._fallback_base_url),
+                        self._fallback_model,
+                        routing.CATEGORY_UNSUPPORTED, fb_denied)
+                raise
+            _LLM_STATS["fallbacks"] += 1
+            logger.warning(
+                "LLM fallback attempt | primary_error=%s | provider=%s | "
+                "category=%s | error_code=%s | retry_after=%s | circuit=%s",
+                exc, _provider_host(self._fallback_base_url),
+                getattr(exc, "error_category", "") or classify_llm_failure(exc),
+                getattr(exc, "error_code", "") or "-",
+                getattr(exc, "retry_after_seconds", None),
+                bool(getattr(exc, "circuit_open", False)))
+            if fallback_payload_adapter is not None:
+                adapter_failed = False
+                try:
+                    adapted = fallback_payload_adapter(payload)
+                    if isinstance(adapted, tuple) and len(adapted) == 2:
+                        # UR-F шаг 1 (Q6): адаптер возвращает (body,
+                        # prepared-вариант); вариант держит сервис, здесь нужен
+                        # только body.
+                        adapted = adapted[0]
+                    if isinstance(adapted, dict) and adapted.get("messages"):
+                        payload = adapted
+                        logger.info(
+                            "LLM fallback recompose | blocks_ok=1 | "
+                            "tools=%s",
+                            "kept" if adapted.get("tools") else "none")
+                    else:
+                        # UR-11b: непригодная форма — fallback-транспорт
+                        # получать primary payload НЕ должен (honest refusal).
+                        logger.warning(
+                            "LLM fallback recompose invalid (shape) — "
+                            "fallback skipped | capacity_error=1 | "
+                            "adapted_type=%s", type(adapted).__name__)
+                        adapter_failed = True
+                except Exception:
+                    # UR-11b: recompose failure — fallback skipped, исходная
+                    # primary-ошибка пробрасывается; primary as-is запрещён.
+                    logger.warning(
+                        "LLM fallback recompose FAILED — fallback skipped | "
+                        "capacity_error=1 | tools_in_payload=%s",
+                        bool(payload.get("tools")), exc_info=True)
+                    adapter_failed = True
+                if adapter_failed:
+                    raise exc
+            _latency_counter("fallback_calls", 1)
+>           fb_response = await self._fallback_with_retries(
+                payload, sent=sent, transport_stats=transport_stats)
+E           TypeError: TestGenerateChatRecompose.test_chat_no_adapter_primary_sized_payload_fallback.<locals>.fb_retries() got an unexpected keyword argument 'sent'
+
+services/llm_client.py:4687: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:4645 LLM fallback attempt | primary_error=primary down | provider=fallback.example | category=unknown | error_code=- | retry_after=None | circuit=False
+_ TestGenerateChatRecompose.test_chat_adapter_failure_loud_oversized_diagnostic _
+
+self = <tests.test_direct_fallback_recompose_asap32.TestGenerateChatRecompose object at 0x77f3c7be7d40>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77f3bc9e1dc0>
+
+    @pytest.mark.asyncio
+    async def test_chat_adapter_failure_loud_oversized_diagnostic(
+            self, caplog):
+        """D10 усиление: ошибка адаптера → fail-open, но oversized-risk
+        диагностика ВИДИМА (не тихая отправка)."""
+        client = _client()
+        seen = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("primary down")
+    
+        async def fb_retries(payload):
+            seen["p"] = payload
+            return _ok_response()
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+    
+        def bad_adapter(payload):
+            raise RuntimeError("boom")
+    
+        import logging
+        with caplog.at_level(logging.WARNING, logger="services.llm_client"):
+>           await client.generate_chat(_big_messages(1_000), chat_id=1,
+                                       fallback_payload_adapter=bad_adapter)
+
+tests/test_direct_fallback_recompose_asap32.py:213: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/llm_client.py:4685: in generate_chat
+    raise exc
+services/llm_client.py:4621: in generate_chat
+    response = await self._post_with_key(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/chat/completions'
+payload = {'model': 'mystery-large-1m', 'messages': [{'role': 'system', 'content': 'Ты Летописец. Системный канон.'}, {'role': '...екста с достаточным наполнением сообщение контекста с дост'}, {'role': 'user', 'content': 'бот, ответь на вопрос P0'}]}
+kwargs = {'chat_id': 1, 'key': 'k-primary', 'sent': [], 'module': None, ...}
+
+    async def fail_primary(path, payload, **kwargs):
+>       raise LLMError("primary down")
+E       services.llm_client.LLMError: primary down
+
+tests/test_direct_fallback_recompose_asap32.py:199: LLMError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:4645 LLM fallback attempt | primary_error=primary down | provider=fallback.example | category=unknown | error_code=- | retry_after=None | circuit=False
+WARNING  services.llm_client:llm_client.py:4679 LLM fallback recompose FAILED — fallback skipped | capacity_error=1 | tools_in_payload=False
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/llm_client.py", line 4621, in generate_chat
+    response = await self._post_with_key(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/test_direct_fallback_recompose_asap32.py", line 199, in fail_primary
+    raise LLMError("primary down")
+services.llm_client.LLMError: primary down
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/llm_client.py", line 4656, in generate_chat
+    adapted = fallback_payload_adapter(payload)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/test_direct_fallback_recompose_asap32.py", line 209, in bad_adapter
+    raise RuntimeError("boom")
+RuntimeError: boom
+_ TestGenerateStrengthenedDiagnostics.test_generate_adapter_error_loud_and_payload_intact _
+
+self = <tests.test_direct_fallback_recompose_asap32.TestGenerateStrengthenedDiagnostics object at 0x77f3c7beac00>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77f3bfbd9dc0>
+
+    @pytest.mark.asyncio
+    async def test_generate_adapter_error_loud_and_payload_intact(
+            self, caplog):
+        """generate(): якорь ASAP-3.1 (payload прежний) + D10 (громкий лог)."""
+        client = _client()
+        seen = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("down")
+    
+        async def fb_retries(payload):
+            seen["p"] = payload
+            return _ok_response("done")
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+    
+        def bad_adapter(payload):
+            raise RuntimeError("boom")
+    
+        import logging
+        with caplog.at_level(logging.WARNING, logger="services.llm_client"):
+>           out = await client.generate(
+                [{"role": "user", "content": "hi"}], chat_id=1,
+                fallback_payload_adapter=bad_adapter)
+
+tests/test_direct_fallback_recompose_asap32.py:293: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:3857: in generate
+    completion = await self.generate_with_metadata(
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/llm_client.py:4072: in generate_with_metadata
+    raise exc
+services/llm_client.py:3998: in generate_with_metadata
+    response = await self._post_with_key(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/chat/completions'
+payload = {'model': 'mystery-large-1m', 'messages': [{'role': 'user', 'content': 'hi'}]}
+kwargs = {'chat_id': 1, 'key': 'k-primary', 'sent': [], 'module': None, ...}
+
+    async def fail_primary(path, payload, **kwargs):
+>       raise LLMError("down")
+E       services.llm_client.LLMError: down
+
+tests/test_direct_fallback_recompose_asap32.py:279: LLMError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:4034 LLM fallback attempt | primary_error=down | provider=fallback.example | category=unknown | error_code=- | retry_after=None | circuit=False
+WARNING  services.llm_client:llm_client.py:4066 LLM fallback recompose FAILED — fallback skipped | capacity_error=1 | fallback_window=mystery-small-16k
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/llm_client.py", line 3998, in generate_with_metadata
+    response = await self._post_with_key(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/test_direct_fallback_recompose_asap32.py", line 279, in fail_primary
+    raise LLMError("down")
+services.llm_client.LLMError: down
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/llm_client.py", line 4045, in generate_with_metadata
+    adapted = fallback_payload_adapter(payload)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/tests/test_direct_fallback_recompose_asap32.py", line 289, in bad_adapter
+    raise RuntimeError("boom")
+RuntimeError: boom
+_ TestGenerateStrengthenedDiagnostics.test_generate_adapter_invalid_shape_loud _
+
+self = <tests.test_direct_fallback_recompose_asap32.TestGenerateStrengthenedDiagnostics object at 0x77f3c7be8cb0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77f3bc9e0380>
+
+    @pytest.mark.asyncio
+    async def test_generate_adapter_invalid_shape_loud(self, caplog):
+        client = _client()
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("down")
+    
+        async def fb_retries(payload):
+            return _ok_response("done")
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+        import logging
+        with caplog.at_level(logging.WARNING, logger="services.llm_client"):
+>           await client.generate(
+                [{"role": "user", "content": "hi"}], chat_id=1,
+                fallback_payload_adapter=lambda p: {"no": "messages"})
+
+tests/test_direct_fallback_recompose_asap32.py:314: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/llm_client.py:3857: in generate
+    completion = await self.generate_with_metadata(
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/llm_client.py:4072: in generate_with_metadata
+    raise exc
+services/llm_client.py:3998: in generate_with_metadata
+    response = await self._post_with_key(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/chat/completions'
+payload = {'model': 'mystery-large-1m', 'messages': [{'role': 'user', 'content': 'hi'}]}
+kwargs = {'chat_id': 1, 'key': 'k-primary', 'sent': [], 'module': None, ...}
+
+    async def fail_primary(path, payload, **kwargs):
+>       raise LLMError("down")
+E       services.llm_client.LLMError: down
+
+tests/test_direct_fallback_recompose_asap32.py:305: LLMError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:4034 LLM fallback attempt | primary_error=down | provider=fallback.example | category=unknown | error_code=- | retry_after=None | circuit=False
+WARNING  services.llm_client:llm_client.py:4058 LLM fallback recompose invalid (shape) — fallback skipped | capacity_error=1 | adapted_type=dict
+____________________ test_canon_schema_has_delivery_fields _____________________
+
+    def test_canon_schema_has_delivery_fields():
+        """§3: delivery/target_message_id/target_user_id в схеме; action-enum
+        и правила 1-7 прежние (совместимость с L1Plan и маршрутами).
+        ASAP 2 (§4.1 asap2 source): между секцией участия и ПРАВИЛАМИ вставлен
+        контракт «УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА» (текст владельца)."""
+        canon = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # POST-ASAP5 W1: активный канон = прежние байты + секция понимания
+        # POST-ASAP5 W2: правило 4 — ред. PA5W2 (семантика своевременного поиска)
+        # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5): + секция «ВНЕШНИЕ УТВЕРЖДЕНИЯ»
+        # и optional-поле external_claims в схеме (слепок EVR0 — байты PA5W2).
+        # EVOL W17: к тем же байтам добавлен контракт двух фаз (EVR2).
+        # ASAP-FC-VOICE-01 / B: + одно правило статуса секции [ПРОФИЛЬ РЕШЕНИЙ]
+        # (EVR3); байты EVR2 не тронуты.
+        # UNIFIED-REPLY UR-06/UR-03: к байтам EVR3 добавлена ось поиска
+        # (knowledge_origin/search_intent) — суффикс + две строки в схеме.
+        # RLR-03.3: поверх EVR4 — поле preserve_source_facts (суффикс + строка).
+        # VMQ-MEM-TIME (§2): поверх EVR5 — поле memory_scope (суффикс + строка).
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR4 == (
+            (cp.PREV_DIRECT_L1_PLANNER_EVR0
+             + cp._DIRECT_L1_EXTERNAL_CLAIMS_EVR1).replace(
+            ' "confidence": 0.0,\n "future_intent": null}',
+            ' "confidence": 0.0,\n "future_intent": null,\n'
+            ' "external_claims": [],\n'
+            ' "recheck": false}', 1)
+            + cp._DIRECT_L1_TWO_PHASE_EVR2
+            + cp._DIRECT_L1_DECISION_PROFILE_EVR3).replace(
+            ' "recheck": false}',
+            ' "recheck": false,\n'
+            ' "knowledge_origin": "",\n'
+            ' "search_intent": ""}', 1) + cp._DIRECT_L1_SEARCH_AXIS_EVR4
+        evr5 = cp.PREV_DIRECT_L1_PLANNER_EVR4.replace(
+            ' "search_intent": ""}',
+            ' "search_intent": "",\n'
+            ' "preserve_source_facts": false}', 1) \
+            + cp._DIRECT_L1_SOURCE_FACTS_EVR5
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR5 == evr5
+        # VMQ-MEM-TIME (§2): слепок EVR6 = EVR5 + поле memory_scope;
+        # P0-GOAL-MEDIA (25.11.2026): активный канон = EVR6 + редакция правил P0GM
+        # (правило 7: конечный результат vs материал) + final_goal + абзацы.
+        evr6 = evr5.replace(
+            ' "preserve_source_facts": false}',
+            ' "preserve_source_facts": false,\n'
+            ' "memory_scope": "auto"}', 1) \
+            + cp._DIRECT_L1_MEMORY_SCOPE_EVR6
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR6 == evr6
+        # P0T-REPLY-01 (28.11.2026): активный канон = слепок P0GM с РОВНО одной
+        # точечной заменой секции участия R3 → R4 (область Direct + источник цели
+        # «окно или сообщение текущего хода»); прочие байты P0GM неизменны.
+        p0gm = (
+            evr6.replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
+                         cp._DIRECT_L1_PLANNER_RULES_P0GM)
+            .replace(' "memory_scope": "auto"}',
+                     ' "memory_scope": "auto",\n "final_goal": ""}', 1)
+            + cp._DIRECT_L1_FINAL_GOAL_P0GM
+            + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM)
+        assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm
+        # LP-12-B (01.12.2026, §12.1): активный канон = R4 с РОВНО одной заменой
+        # ПРАВИЛ P0GM → SC12 (правило 4: пять смысловых приоритетов источников).
+        assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm.replace(
+            cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+        assert cp.PREV_DIRECT_L1_PLANNER_SC13 == (
+            cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+                cp._DIRECT_L1_PLANNER_RULES_P0GM,
+                cp._DIRECT_L1_PLANNER_RULES_SC12)
+            .replace(' "final_goal": ""}',
+                     ' "final_goal": "",\n'
+                     ' "delivery_shape": "single|multi",\n'
+                     ' "reply_to_part": "first|each"}', 1)
+            + cp._DIRECT_L1_DELIVERY_SHAPE)
+        sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+            .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                     cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+            + cp._DIRECT_L1_SERVICE_PARAMS)
+        assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+>       assert canon == (
+            sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                         cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
+E       assert 'СИСТЕМНАЯ РО...вия в ответе.' == 'СИСТЕМНАЯ РО...ем без чисел.'
+E         
+E         Skipping 1626 identical leading characters in diff, use -v to show
+E           ": "",
+E         +   "relation": "",
+E             "indefinite": false, "schedule": null, "match_media": "", "effect_duration_seconds": null},
+E            "topic_ranking": false}
+E           ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_l1_l1d_contract.py:135: AssertionError
+______________ test_migration_ladder_leads_prod_109_to_new_canon _______________
+
+    def test_migration_ladder_leads_prod_109_to_new_canon():
+        steps = PROMPT_MIGRATIONS["prompts.direct_l1_planner_system_prompt"]
+        targets = {src: dst for src, dst in steps}
+        assert targets[PREV_DIRECT_L1_PLANNER_1022] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_1021,
+                                           PREV_DIRECT_L1_PLANNER_BASE,
+                                           PREV_DIRECT_L1_PLANNER_L1D)
+        assert targets[PREV_DIRECT_L1_PLANNER_1021] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_BASE] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # W1 (§3.7): прод-канон 2.58.110 (ace6246bd360) ведёт на секцию
+        # «ВЫБОР УЧАСТИЯ»; прежний канон заморожен байт-в-байт.
+        assert targets[PREV_DIRECT_L1_PLANNER_L1D] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_L1D == (
+            _DIRECT_L1_PLANNER_BASE_L1D + _DIRECT_L1_PLANNER_RULES_W1)
+        assert "ФОРМА УЧАСТИЯ" in PREV_DIRECT_L1_PLANNER_L1D
+        assert "ФОРМА УЧАСТИЯ" not in DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert "ВЫБОР УЧАСТИЯ" in DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # ASAP 2 (§4.1): прод-канон 2.58.111 (f8ab20121c0265e0, канон W1)
+        # ведёт на контракт уточнений; байты слепка точны.
+        assert targets[PREV_DIRECT_L1_PLANNER_W1] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_W1 == (
+            _DIRECT_L1_PLANNER_BASE + _DIRECT_L1_PLANNER_RULES_W1)
+        assert hashlib.sha256(
+            PREV_DIRECT_L1_PLANNER_W1.encode("utf-8")).hexdigest()[:16] == \
+            "f8ab20121c0265e0"
+        assert "УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА" in \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert "УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА" not in PREV_DIRECT_L1_PLANNER_W1
+        # SPEECH-INIT-FIX R3: прод-канон 2.58.113 (W1 + контракт уточнений)
+        # ведёт на усиленную секцию участия; слепок точен.
+        # SPEECH-CANON R3b: R3-канон ведёт на канон с усилением продолжения;
+        # откат снимает только ступень R3b (на слепок R3).
+        from services.chat_prompts import PREV_DIRECT_L1_PLANNER_R3
+        assert targets[PREV_DIRECT_L1_PLANNER_CLAR] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_CLAR == (
+            _DIRECT_L1_PLANNER_BASE + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_PLANNER_RULES_R3B)
+        assert targets[PREV_DIRECT_L1_PLANNER_R3] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_R3 == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_PLANNER_RULES_R3B)
+        assert PREV_DIRECT_L1_PLANNER_R3 not in targets.values()
+        from services.chat_prompts import PREV_DIRECT_L1_PLANNER_R3B
+        assert targets[PREV_DIRECT_L1_PLANNER_R3B] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_R3B == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_CONTINUATION_R3B + _DIRECT_L1_PLANNER_RULES_R3B)
+        # P0-CORRECTIVE: верхняя ступень — текущие активные байты до правки
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_P0CS,
+                                           PREV_DIRECT_L1_PLANNER_P0CS2,
+                                           PREV_DIRECT_L1_PLANNER_P0CINT,
+                                           PREV_DIRECT_L1_PLANNER_P0CINTR2,
+                                           _DIRECT_L1_PLANNER_RULES_P0CS)
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CS] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CS2] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CINT] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CINTR2] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_P0CS == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_CONTINUATION_R3B + _DIRECT_L1_PLANNER_RULES_P0CS)
+        assert PREV_DIRECT_L1_PLANNER_P0CS != DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # ступени-источники не являются целями прямого маппинга (нет циклов)
+        assert PREV_DIRECT_L1_PLANNER_P0CS not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CS2 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CINT not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CINTR2 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_R3B not in targets.values()
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_PA5W1,
+                                           PREV_DIRECT_L1_PLANNER_PA5W2)
+        assert PREV_DIRECT_L1_PLANNER_PA5W1 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_PA5W2 not in targets.values()
+        from services.prompt_migrations import ROLLBACK_MIGRATIONS
+        # ADR-1013-3: цепочка отката L1 —
+        # active→SC13→SC12→SC0→P0GM→EVR6→…→2.58.113
+>       assert ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] == [
+            (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+             cp.PREV_DIRECT_L1_PLANNER_SC17),
+            (cp.PREV_DIRECT_L1_PLANNER_SC17,
+             cp.PREV_DIRECT_L1_PLANNER_SC16),
+            (cp.PREV_DIRECT_L1_PLANNER_SC16,
+             cp.PREV_DIRECT_L1_PLANNER_SC15),
+            (cp.PREV_DIRECT_L1_PLANNER_SC15,
+             cp.PREV_DIRECT_L1_PLANNER_SC14),
+            (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
+            (cp.PREV_DIRECT_L1_PLANNER_SC13, cp.PREV_DIRECT_L1_PLANNER_SC12),
+            (cp.PREV_DIRECT_L1_PLANNER_SC12, cp.PREV_DIRECT_L1_PLANNER_SC0),
+            (cp.PREV_DIRECT_L1_PLANNER_SC0, cp.PREV_DIRECT_L1_PLANNER_P0GM),
+            (cp.PREV_DIRECT_L1_PLANNER_P0GM, cp.PREV_DIRECT_L1_PLANNER_EVR6),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR6, cp.PREV_DIRECT_L1_PLANNER_EVR5),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR5, cp.PREV_DIRECT_L1_PLANNER_EVR4),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR4, cp.PREV_DIRECT_L1_PLANNER_EVR3),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR3, cp.PREV_DIRECT_L1_PLANNER_EVR2),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR2, cp.PREV_DIRECT_L1_PLANNER_EVR1),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR1, cp.PREV_DIRECT_L1_PLANNER_EVR0),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR0, PREV_DIRECT_L1_PLANNER_PA5W2),
+            (PREV_DIRECT_L1_PLANNER_PA5W2, PREV_DIRECT_L1_PLANNER_PA5W1),
+            (PREV_DIRECT_L1_PLANNER_PA5W1, PREV_DIRECT_L1_PLANNER_P0CINTR2),
+            (PREV_DIRECT_L1_PLANNER_P0CINTR2, PREV_DIRECT_L1_PLANNER_P0CINT),
+            (PREV_DIRECT_L1_PLANNER_P0CINT, PREV_DIRECT_L1_PLANNER_P0CS2),
+            (PREV_DIRECT_L1_PLANNER_P0CS2, PREV_DIRECT_L1_PLANNER_P0CS),
+            (PREV_DIRECT_L1_PLANNER_P0CS, PREV_DIRECT_L1_PLANNER_R3B),
+            (PREV_DIRECT_L1_PLANNER_R3B, PREV_DIRECT_L1_PLANNER_R3),
+            (PREV_DIRECT_L1_PLANNER_R3, PREV_DIRECT_L1_PLANNER_CLAR)]
+E       assert [('СИСТЕМНАЯ ...дывай.'), ...] == [('СИСТЕМНАЯ ...мента.'), ...]
+E         
+E         At index 0 diff: ('СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в групповом чате. Ты НЕ пишешь ответ\nпользователю. Ты анализируешь сообщение и контекст разговора и возвращаешь\nплан ответа строго одной JSON-строкой, без пояснений и без markdown.\n\nСХЕМА JSON (все поля обязательны):\n{"action": "reply|react|silent", "reaction": "<эмодзи или null>",\n "delivery": "chat|reply|null", "target_message_id": null,\n "target_user_id": null,\n "response_act": "answer|agreement|disagreement|banter|tease|hostile_rebuff|emotional_reply|support|clarification|explanation|research|c...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_l1_l1d_contract.py:308: AssertionError
+___________ test_r0815_provider_fallback_same_stage_protected_blocks ___________
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:394: in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:256: in handle_async_request
+    raise exc from None
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:236: in handle_async_request
+    response = await connection.handle_async_request(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:101: in handle_async_request
+    raise exc
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:78: in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:124: in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_backends/auto.py:31: in connect_tcp
+    return await self._backend.connect_tcp(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_backends/anyio.py:113: in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ConnectTimeout'>, <class 'OSError'>: <class 'httpcore.ConnectError'>, <class 'anyio.BrokenResourceError'>: <class 'httpcore.ConnectError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ConnectError: [Errno -3] Temporary failure in name resolution
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_exceptions.py:14: ConnectError
+
+The above exception was the direct cause of the following exception:
+
+self = <services.llm_client.LLMClient object at 0x77f3bd49d760>
+path = '/chat/completions'
+payload = {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в око...ute_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'}
+api_key = 'k-fb', base_url = 'https://fallback.example/v1', channel = 'chat'
+budget = None, max_retries = None, retry_statuses = None, timeout = None
+budget_reason_label = None
+sent = [('primary', {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план...e_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'})]
+module = 'direct_chat', step = 'l2_writer'
+retry_observer = <function LLMClient._post.<locals>._retry_observer at 0x77f3bc5e13a0>
+transport_stats = {'attempts': 3, 'retries': 2, 'queue_ms': 3.7238129880279303, 'request_ms': 24008.708463050425, ...}
+
+    async def _post_transport(self, path: str, payload: dict,
+                              api_key: str | None = None,
+                              base_url: str | None = None,
+                              channel: str = "chat",
+                              budget: float | None = None,
+                              max_retries: int | None = None,
+                              retry_statuses: tuple[int, ...] | None = None,
+                              timeout: float | None = None,
+                              budget_reason_label: str | None = None,
+                              sent: list | None = None,
+                              module: str | None = None,
+                              step: str | None = None,
+                              retry_observer=None,
+                              transport_stats: dict | None = None
+                              ) -> httpx.Response:
+        """POST with retry on all transient errors; auth errors raised immediately.
+    
+        Единственный владелец LLM-ретраев (56.4, D187). Жёсткий дедлайн всей
+        _post — asyncio.timeout(LLM_TOTAL_BUDGET) (56.4).
+        Раунд 10 (F-7 §5.2): api_key — BYOK-результат резолва (None →
+        глобальный слой).
+        Раунд 10.12 (ADR-1012-1 D1): base_url — per-call override (embed-путь
+        ходит на `_embed_base_url`, chat — на `_base_url`).
+        Раунд 10.24 (F1, ADR-1024-6 D1): `budget`/`max_retries` — опциональные
+        per-call override для фонового канала. ``None`` → ровно прежнее
+        поведение (self._budget/self._max_retries), не смещая других
+        потребителей (байт-в-байт).
+        ASAP-4 (spec §1 A.2, ADR-1028-7 D1.2): ``retry_statuses`` — allowlist
+        нижнеуровневых статус-ретраев. ``None`` (default) → бит-в-бит прежнее
+        поведение (ретраятся 408/425/429/5xx); кортеж → ретраится ТОЛЬКО
+        явно перечисленное, остальное уходит наверх немедленно (``()`` → ни
+        одного статус-ретрая: 429/5xx отдаются наверх сразу — quota-retry
+        исключительно EmbeddingExecutor, нижнему слою остаётся только
+        transport retry, который от параметра не зависит).
+        Fix H-ASAP4-1 (review round 1): прежняя blocklist-семантика
+        (``status in retry_statuses`` = «не ретраить») при ``()`` была
+        всегда-ложной → 429 уходил в legacy-ветку и ретраился (2 HTTP-вызова
+        на вызов адаптера, первый ретрай спал min(Retry-After, cap) —
+        анти-паттерн §9/Q4).
+    
+        ASAP 4.1 волна 4 (spec §4 D.1/D.5, ADR-1028-8 D5; scope = Summary
+        только): ``timeout`` — per-request transport-окно (None → прежний
+        клиентский timeout, байт-в-бит); ``budget_reason_label`` — метка
+        supervised-канала: при ``"summary_supervised"`` две time-budget
+        точки эмиссии ниже переименованы (§30 ТЗ: ``total_budget_exceeded``
+        → ``execution_deadline_exceeded`` (fuse-ветка) / ``budget_exhausted``
+        → ``retry_time_budget_exhausted`` (исчерпание попыток по времени)).
+        Для всех остальных потребителей (None) — прежние строки байт-в-бит.
+    
+        P0 SMART transport (2.58.206): на входе вызова политика обновляется
+        из горячего конфига и СНИМАЕТСЯ в локалы (in-flight изменения не
+        влияют на текущую попытку). Per-request `httpx.Timeout` передаётся
+        ВСЕГДА: `timeout` (если задан) либо действующий `LLM_TIMEOUT`
+        (для channel='embed' — min(…, 60с)). Клиент берётся из per-key pool
+        под блокировкой; транспортный сбой/закрытый клиент ретраится на
+        СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
+        `module`/`step` — только R17-safe поля логов.
+        """
+        # SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические фазы вызова.
+        call_started_lat = _latency_clock()
+        local_stats = _new_transport_stats()
+        # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
+        # значений. Всё, что ниже, читает локалы — изменение настроек
+        # посреди in-flight запроса не меняет текущую попытку.
+        self._refresh_transport_policy()
+        # HOTFIX 2.58.289: acquire a reference-counted client from the
+        # channel pool for THIS credential.  Another coroutine switching to a
+        # different key can no longer close the client this call will retry
+        # with; retirement happens only after the last reference is released.
+        if channel == "embed":
+            key = (api_key if api_key is not None
+                   else self._current_embed_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_embed_client") else getattr(self, "_embed_pool", None))
+        else:
+            key = (api_key if api_key is not None
+                   else self._current_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_client") else getattr(self, "_chat_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_embed_client(api_key)
+                      if channel == "embed" else self._get_client(api_key))
+        entry_broken = False
+        base = (base_url or self._base_url).rstrip("/")
+        url = f"{base}{path}"
+        request_len = len(str(payload))
+        model = str(payload.get("model") or self._chat_model) \
+            if isinstance(payload, dict) else str(self._chat_model)
+        tools_count = len(payload.get("tools") or []) \
+            if isinstance(payload, dict) else 0
+        effective_timeout = self._effective_timeout(channel=channel,
+                                                    timeout=timeout)
+        timeout_source = self._config_source("models.llm_timeout")
+        budget_source = self._config_source("models.llm_total_budget")
+        # Кэшированный httpx-клиент НЕ пересоздаётся: окно — per-request.
+        post_kwargs: dict = {
+            "timeout": httpx.Timeout(effective_timeout, connect=10.0),
+        }
+        # F1: per-call override (None = снимок политики этого вызова).
+        # Явный per-call бюджет НЕ clamp-ится до 1с: sub-second дедлайны
+        # supervised-канала легитимны (паритет байт-в-бит).
+        if budget is None:
+            # self._budget уже действующее (конфиг clamp-ится ≥1 при refresh);
+            # ручные/тестовые переопределения (0.05с) сохраняются.
+            call_budget = _policy_float(self._budget,
+                                        settings.LLM_TOTAL_BUDGET, 0.0)
+            if call_budget <= 0:
+                call_budget = _policy_float(settings.LLM_TOTAL_BUDGET, 360.0,
+                                            1.0)
+        else:
+            call_budget = _policy_float(budget, self._budget, 0.0)
+        call_retries = _policy_int(
+            self._max_retries if max_retries is None else max_retries,
+            self._max_retries, 0)
+        snapshot_backoff = self.backoff_base
+        snapshot_cap = self._backoff_cap
+        snapshot_jitter = self._jitter_max
+        total_attempts = call_retries + 1
+        # R17-safe контекст диаг-логов: провайдер-хост, модель, канал, шаг и
+        # действующие лимиты. Промптов/ключей/тел здесь нет.
+        log_ctx = (
+            f"provider={_provider_host(base)} | model={model} | "
+            f"channel={channel} | module={module or '-'} | "
+            f"step={step or '-'} | effective_timeout={effective_timeout:.1f} | "
+            f"effective_budget={call_budget:.1f} | "
+            f"timeout_source={timeout_source} | budget_source={budget_source} | "
+            f"request_chars={request_len} | tools_count={tools_count} | "
+            f"streaming=False"
+        )
+        # ASAP-4 / H-ASAP4-1: allowlist статус-ретраев (см. docstring).
+        if retry_statuses is None:
+    
+            def _retryable(status: int) -> bool:
+                # Бит-в-бит прежний сет нижнеуровневых ретраев.
+                return status in (408, 425, 429) or 500 <= status < 600
+        else:
+            _allowed = frozenset(retry_statuses)
+    
+            def _retryable(status: int) -> bool:
+                # Ретраится ТОЛЬКО явно перечисленное; остальные статусы —
+                # наверх немедленно (() → ни одного статус-ретрая).
+                return status in _allowed
+        started_total = time.monotonic()
+        budget_exceeded = False
+        _LLM_STATS["requests"] += 1
+        try:
+            async with asyncio.timeout(call_budget):
+                for attempt in range(total_attempts):
+                    if attempt > 0 and (time.monotonic() - started_total) >= call_budget:
+                        budget_exceeded = True
+                        break                   # попытка не стартует (56.4)
+                    started = time.monotonic()
+                    attempt_started_lat = _latency_clock()
+                    if local_stats.get("queue_ms") is None:
+                        local_stats["queue_ms"] = max(
+                            0.0, (attempt_started_lat - call_started_lat)
+                            * 1000.0)
+                    try:
+                        # INS-TRACE: каждая фактическая HTTP-попытка — в
+                        # per-call список (ретраи не схлопываются в одну).
+                        if sent is not None:
+                            sent.append(("primary", payload))
+                        # Окно ответа провайдера (`LLM_TIMEOUT` / per-call
+                        # supervised deadline) — предел ВСЕГО HTTP-ответа, а
+                        # не только паузы между чтениями: медленно
+                        # «капающий» chunked-ответ больше не растягивает
+                        # один request за пределы настроенного окна.
+                        try:
+                            async with asyncio.timeout(effective_timeout):
+>                               response = await client.post(
+                                    url, json=payload, **post_kwargs)
+
+services/llm_client.py:2778: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:393: in handle_async_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ConnectError: [Errno -3] Temporary failure in name resolution
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:118: ConnectError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bd28de20>
+
+    @pytest.mark.asyncio
+    async def test_r0815_provider_fallback_same_stage_protected_blocks(monkeypatch):
+        """Отказ primary → fallback в ТОЙ ЖЕ стадии Writer'а.
+    
+        Реальный `LLMClient` (fallback-нога активна) + реальный
+        `_l2_write_answer` с адаптером: перепакованный payload обязан сохранить
+        system/роль, текущий вопрос и обязательный tool evidence; литературный
+        вызов остаётся один, legacy-маршрута (`СПРАВКА (JSON)` Stage-1) нет.
+        """
+        import services.direct_chat_service as dcs
+    
+        client = _fallback_client()
+        seen: dict = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("primary down")
+    
+        async def fb_retries(payload, sent=None):
+            seen["fallback"] = payload
+            return _OkResponse("Завтра дождь, зонт бери.")
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+    
+        stats_seen: list = []
+        real_verbalize = dcs.verbalize_validated
+    
+        async def _verbalize(*args, **kwargs):
+            text, stats = await real_verbalize(*args, **kwargs)
+            stats_seen.append(stats)
+            return text, stats
+    
+        monkeypatch.setattr(dcs, "verbalize_validated", _verbalize)
+    
+        svc = _make_service(llm=client)
+        evidence = ("[ИСТОЧНИК 1 | execute_web_search | ok]\n"
+                    "завтра дождь, 12 градусов")
+>       result = await svc._l2_write_answer(
+            CHAT_ID, "какая завтра погода?",
+            temperature=0.5,
+            plan_block="<Plan>ответить кратко</Plan>",
+            user_blocks=["<Current_Question>какая завтра погода?</Current_Question>"],
+            evidence=evidence,
+            fallback_budget_tokens=8000)
+
+tests/test_rlr_acceptance_rows.py:810: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/direct_chat_service.py:12804: in _l2_write_answer
+    return await DirectChatService._l2_write_answer_impl(
+services/direct_chat_service.py:13433: in _l2_write_answer_impl
+    text, stats = await verbalize_validated(
+tests/test_rlr_acceptance_rows.py:801: in _verbalize
+    text, stats = await real_verbalize(*args, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/negative_constraints.py:1035: in verbalize_validated
+    text = await _author_generate(base_messages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/negative_constraints.py:995: in _author_generate
+    return await generate_call(messages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/direct_chat_service.py:13375: in _generate
+    completion = await _call_l2(messages, step="l2_writer")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/direct_chat_service.py:13297: in _call_l2
+    return await _meta_method(
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/llm_client.py:3941: in generate_with_metadata
+    return await self._generate_role_with_metadata(
+services/llm_client.py:4375: in _generate_role_with_metadata
+    raise previous_error
+services/llm_client.py:4279: in _generate_role_with_metadata
+    response = await self._post(
+services/llm_client.py:2555: in _post
+    response = await self._post_transport(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.llm_client.LLMClient object at 0x77f3bd49d760>
+path = '/chat/completions'
+payload = {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в око...ute_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'}
+api_key = 'k-fb', base_url = 'https://fallback.example/v1', channel = 'chat'
+budget = None, max_retries = None, retry_statuses = None, timeout = None
+budget_reason_label = None
+sent = [('primary', {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план...e_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'})]
+module = 'direct_chat', step = 'l2_writer'
+retry_observer = <function LLMClient._post.<locals>._retry_observer at 0x77f3bc5e13a0>
+transport_stats = {'attempts': 3, 'retries': 2, 'queue_ms': 3.7238129880279303, 'request_ms': 24008.708463050425, ...}
+
+    async def _post_transport(self, path: str, payload: dict,
+                              api_key: str | None = None,
+                              base_url: str | None = None,
+                              channel: str = "chat",
+                              budget: float | None = None,
+                              max_retries: int | None = None,
+                              retry_statuses: tuple[int, ...] | None = None,
+                              timeout: float | None = None,
+                              budget_reason_label: str | None = None,
+                              sent: list | None = None,
+                              module: str | None = None,
+                              step: str | None = None,
+                              retry_observer=None,
+                              transport_stats: dict | None = None
+                              ) -> httpx.Response:
+        """POST with retry on all transient errors; auth errors raised immediately.
+    
+        Единственный владелец LLM-ретраев (56.4, D187). Жёсткий дедлайн всей
+        _post — asyncio.timeout(LLM_TOTAL_BUDGET) (56.4).
+        Раунд 10 (F-7 §5.2): api_key — BYOK-результат резолва (None →
+        глобальный слой).
+        Раунд 10.12 (ADR-1012-1 D1): base_url — per-call override (embed-путь
+        ходит на `_embed_base_url`, chat — на `_base_url`).
+        Раунд 10.24 (F1, ADR-1024-6 D1): `budget`/`max_retries` — опциональные
+        per-call override для фонового канала. ``None`` → ровно прежнее
+        поведение (self._budget/self._max_retries), не смещая других
+        потребителей (байт-в-байт).
+        ASAP-4 (spec §1 A.2, ADR-1028-7 D1.2): ``retry_statuses`` — allowlist
+        нижнеуровневых статус-ретраев. ``None`` (default) → бит-в-бит прежнее
+        поведение (ретраятся 408/425/429/5xx); кортеж → ретраится ТОЛЬКО
+        явно перечисленное, остальное уходит наверх немедленно (``()`` → ни
+        одного статус-ретрая: 429/5xx отдаются наверх сразу — quota-retry
+        исключительно EmbeddingExecutor, нижнему слою остаётся только
+        transport retry, который от параметра не зависит).
+        Fix H-ASAP4-1 (review round 1): прежняя blocklist-семантика
+        (``status in retry_statuses`` = «не ретраить») при ``()`` была
+        всегда-ложной → 429 уходил в legacy-ветку и ретраился (2 HTTP-вызова
+        на вызов адаптера, первый ретрай спал min(Retry-After, cap) —
+        анти-паттерн §9/Q4).
+    
+        ASAP 4.1 волна 4 (spec §4 D.1/D.5, ADR-1028-8 D5; scope = Summary
+        только): ``timeout`` — per-request transport-окно (None → прежний
+        клиентский timeout, байт-в-бит); ``budget_reason_label`` — метка
+        supervised-канала: при ``"summary_supervised"`` две time-budget
+        точки эмиссии ниже переименованы (§30 ТЗ: ``total_budget_exceeded``
+        → ``execution_deadline_exceeded`` (fuse-ветка) / ``budget_exhausted``
+        → ``retry_time_budget_exhausted`` (исчерпание попыток по времени)).
+        Для всех остальных потребителей (None) — прежние строки байт-в-бит.
+    
+        P0 SMART transport (2.58.206): на входе вызова политика обновляется
+        из горячего конфига и СНИМАЕТСЯ в локалы (in-flight изменения не
+        влияют на текущую попытку). Per-request `httpx.Timeout` передаётся
+        ВСЕГДА: `timeout` (если задан) либо действующий `LLM_TIMEOUT`
+        (для channel='embed' — min(…, 60с)). Клиент берётся из per-key pool
+        под блокировкой; транспортный сбой/закрытый клиент ретраится на
+        СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
+        `module`/`step` — только R17-safe поля логов.
+        """
+        # SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические фазы вызова.
+        call_started_lat = _latency_clock()
+        local_stats = _new_transport_stats()
+        # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
+        # значений. Всё, что ниже, читает локалы — изменение настроек
+        # посреди in-flight запроса не меняет текущую попытку.
+        self._refresh_transport_policy()
+        # HOTFIX 2.58.289: acquire a reference-counted client from the
+        # channel pool for THIS credential.  Another coroutine switching to a
+        # different key can no longer close the client this call will retry
+        # with; retirement happens only after the last reference is released.
+        if channel == "embed":
+            key = (api_key if api_key is not None
+                   else self._current_embed_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_embed_client") else getattr(self, "_embed_pool", None))
+        else:
+            key = (api_key if api_key is not None
+                   else self._current_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_client") else getattr(self, "_chat_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_embed_client(api_key)
+                      if channel == "embed" else self._get_client(api_key))
+        entry_broken = False
+        base = (base_url or self._base_url).rstrip("/")
+        url = f"{base}{path}"
+        request_len = len(str(payload))
+        model = str(payload.get("model") or self._chat_model) \
+            if isinstance(payload, dict) else str(self._chat_model)
+        tools_count = len(payload.get("tools") or []) \
+            if isinstance(payload, dict) else 0
+        effective_timeout = self._effective_timeout(channel=channel,
+                                                    timeout=timeout)
+        timeout_source = self._config_source("models.llm_timeout")
+        budget_source = self._config_source("models.llm_total_budget")
+        # Кэшированный httpx-клиент НЕ пересоздаётся: окно — per-request.
+        post_kwargs: dict = {
+            "timeout": httpx.Timeout(effective_timeout, connect=10.0),
+        }
+        # F1: per-call override (None = снимок политики этого вызова).
+        # Явный per-call бюджет НЕ clamp-ится до 1с: sub-second дедлайны
+        # supervised-канала легитимны (паритет байт-в-бит).
+        if budget is None:
+            # self._budget уже действующее (конфиг clamp-ится ≥1 при refresh);
+            # ручные/тестовые переопределения (0.05с) сохраняются.
+            call_budget = _policy_float(self._budget,
+                                        settings.LLM_TOTAL_BUDGET, 0.0)
+            if call_budget <= 0:
+                call_budget = _policy_float(settings.LLM_TOTAL_BUDGET, 360.0,
+                                            1.0)
+        else:
+            call_budget = _policy_float(budget, self._budget, 0.0)
+        call_retries = _policy_int(
+            self._max_retries if max_retries is None else max_retries,
+            self._max_retries, 0)
+        snapshot_backoff = self.backoff_base
+        snapshot_cap = self._backoff_cap
+        snapshot_jitter = self._jitter_max
+        total_attempts = call_retries + 1
+        # R17-safe контекст диаг-логов: провайдер-хост, модель, канал, шаг и
+        # действующие лимиты. Промптов/ключей/тел здесь нет.
+        log_ctx = (
+            f"provider={_provider_host(base)} | model={model} | "
+            f"channel={channel} | module={module or '-'} | "
+            f"step={step or '-'} | effective_timeout={effective_timeout:.1f} | "
+            f"effective_budget={call_budget:.1f} | "
+            f"timeout_source={timeout_source} | budget_source={budget_source} | "
+            f"request_chars={request_len} | tools_count={tools_count} | "
+            f"streaming=False"
+        )
+        # ASAP-4 / H-ASAP4-1: allowlist статус-ретраев (см. docstring).
+        if retry_statuses is None:
+    
+            def _retryable(status: int) -> bool:
+                # Бит-в-бит прежний сет нижнеуровневых ретраев.
+                return status in (408, 425, 429) or 500 <= status < 600
+        else:
+            _allowed = frozenset(retry_statuses)
+    
+            def _retryable(status: int) -> bool:
+                # Ретраится ТОЛЬКО явно перечисленное; остальные статусы —
+                # наверх немедленно (() → ни одного статус-ретрая).
+                return status in _allowed
+        started_total = time.monotonic()
+        budget_exceeded = False
+        _LLM_STATS["requests"] += 1
+        try:
+            async with asyncio.timeout(call_budget):
+                for attempt in range(total_attempts):
+                    if attempt > 0 and (time.monotonic() - started_total) >= call_budget:
+                        budget_exceeded = True
+                        break                   # попытка не стартует (56.4)
+                    started = time.monotonic()
+                    attempt_started_lat = _latency_clock()
+                    if local_stats.get("queue_ms") is None:
+                        local_stats["queue_ms"] = max(
+                            0.0, (attempt_started_lat - call_started_lat)
+                            * 1000.0)
+                    try:
+                        # INS-TRACE: каждая фактическая HTTP-попытка — в
+                        # per-call список (ретраи не схлопываются в одну).
+                        if sent is not None:
+                            sent.append(("primary", payload))
+                        # Окно ответа провайдера (`LLM_TIMEOUT` / per-call
+                        # supervised deadline) — предел ВСЕГО HTTP-ответа, а
+                        # не только паузы между чтениями: медленно
+                        # «капающий» chunked-ответ больше не растягивает
+                        # один request за пределы настроенного окна.
+                        try:
+                            async with asyncio.timeout(effective_timeout):
+                                response = await client.post(
+                                    url, json=payload, **post_kwargs)
+                        except TimeoutError:
+                            raise httpx.ReadTimeout(
+                                "LLM response window exceeded "
+                                f"({effective_timeout:.1f}s)"
+                            ) from None
+                    except (httpx.TransportError, RuntimeError) as exc:
+                        # Transport failures and the httpx "client has been
+                        # closed" RuntimeError are retryable on a FRESH client.
+                        # The old retry reused the same (possibly retired)
+                        # client; after a concurrent key switch it was already
+                        # closed and every retry raised RuntimeError instead
+                        # of reaching the provider.
+                        closed_client = _is_closed_client_error(exc)
+                        if not closed_client and not isinstance(
+                                exc, httpx.TransportError):
+                            raise
+                        # Для transport-ошибки замеряем длительность попытки
+                        # тем же каноническим таймером (R17-safe число).
+                        transport_elapsed_ms = max(
+                            0.0, (_latency_clock() - attempt_started_lat)
+                            * 1000.0)
+                        _record_transport_duration(
+                            local_stats, elapsed_ms=transport_elapsed_ms)
+                        if attempt < call_retries:
+                            sleep = self._sleep_seconds(
+                                attempt, base=snapshot_backoff,
+                                cap=snapshot_cap, jitter=snapshot_jitter)
+                            _record_retry_sleep(local_stats, sleep)
+                            logger.warning(
+                                "LLM request retry | url=%s | attempt=%d/%d | "
+                                "sleep=%.1fs | reason=%s | category=%s",
+                                url, attempt + 1, total_attempts, sleep,
+                                f"{type(exc).__name__}: {exc}",
+                                (routing.CATEGORY_TIMEOUT
+                                 if isinstance(exc, httpx.TimeoutException)
+                                 else routing.CATEGORY_TRANSPORT),
+                            )
+                            if retry_observer is not None:
+                                try:
+                                    retry_observer(
+                                        category=(routing.CATEGORY_TIMEOUT
+                                                  if isinstance(
+                                                      exc,
+                                                      httpx.TimeoutException)
+                                                  else routing.CATEGORY_TRANSPORT),
+                                        error=LLMTimeoutError(
+                                            f"LLM timeout: {url}")
+                                        if isinstance(exc, httpx.TimeoutException)
+                                        else LLMTransportError(
+                                            f"LLM transport error: {exc}: {url}"),
+                                        account_wide=False)
+                                except Exception:
+                                    pass
+                            # Retire the failed client and continue on a
+                            # newly acquired one (never reuse a closed or
+                            # transport-broken client).
+                            if pool is not None:
+                                await pool.release(entry, broken=True)
+                                entry = None
+                                entry = await pool.acquire(key)
+                                client = entry.client
+                            else:
+                                client = (self._get_embed_client(api_key)
+                                          if channel == "embed"
+                                          else self._get_client(api_key))
+                            await asyncio.sleep(sleep)
+                            continue
+                        entry_broken = True
+                        if isinstance(exc, httpx.TimeoutException):
+                            # T-2500 (ADR-1025-7 D4): R17-safe причина
+                            # (класс: ReadTimeout/ConnectTimeout/…) + провайдер.
+                            _LLM_STATS["timeouts"] += 1
+                            if isinstance(exc, httpx.ReadTimeout):
+                                _LLM_STATS["read_timeouts"] += 1
+                            logger.error(
+                                "LLM timeout | url=%s | attempt=%d/%d | "
+                                "elapsed_ms=%.0f | reason=%s | cause_class=%s | "
+                                "request_ms=%.0f | retries=%d | %s",
+                                url, attempt + 1, total_attempts,
+                                transport_elapsed_ms,
+                                type(exc).__name__, type(exc).__name__,
+                                transport_elapsed_ms,
+                                int(local_stats.get("retries") or 0), log_ctx)
+                            err_to = LLMTimeoutError(
+                                f"LLM request timed out after {total_attempts} attempts: {url}",
+                                cause_class=type(exc).__name__,
+                            )
+                            err_to.retryable = True
+                            raise err_to from exc
+                        err_tr = LLMTransportError(
+                            f"LLM transport error after {total_attempts} attempts: {exc}: {url}",
+                            cause_class=type(exc).__name__,
+                        )
+                        err_tr.retryable = True
+>                       raise err_tr from exc
+E                       services.llm_client.LLMTransportError: LLM transport error after 3 attempts: [Errno -3] Temporary failure in name resolution: https://fallback.example/v1/chat/completions
+
+services/llm_client.py:2874: LLMTransportError
+------------------------------ Captured log call -------------------------------
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=mystery-large-1m | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1001234567890
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1001234567890
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://primary.example/v1/chat/completions | attempt=1/3 | sleep=1.3s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.4s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://primary.example/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.6s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=60.3s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:4317 LLM role leg failed | role=answers | channel=answers.primary | provider=primary.example | model=mystery-large-1m | category=transient_transport | error_code=- | error_type=LLMTransportError | retry_after=None | circuit=False | latency_ms=28229 | correlation_id=- | step=l2_writer
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://fallback.example/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.6s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://fallback.example/v1/chat/completions | attempt=2/3 | sleep=3.7s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=60.8s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.6s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:4317 LLM role leg failed | role=answers | channel=answers.reserve | provider=fallback.example | model=mystery-small-16k | category=transient_transport | error_code=- | error_type=LLMTransportError | retry_after=None | circuit=False | latency_ms=29892 | correlation_id=- | step=l2_writer
+_ test_table_and_list_delivered_without_new_generation[\u0412\u043e\u0442 \u0440\u0430\u0441\u043a\u043b\u0430\u0434:\n| \u043c\u0435\u0441\u044f\u0446 | \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 |\n|---|---|\n| \u043c\u0430\u0439 | 5 |-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bcf703b0>
+text = 'Вот расклад:\n| месяц | сообщений |\n|---|---|\n| май | 5 |'
+expect_html = False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("text", "expect_html"), [
+        # Таблица не входит в закрытый C1-набор: остаётся plain байт-в-байт.
+        ("Вот расклад:\n| месяц | сообщений |\n|---|---|\n| май | 5 |", False),
+        # Список — Tier 2: тот же смысл, поддерживаемая HTML-разметка.
+        ("Итоги:\n- пункт один\n- пункт два\n- пункт три", True),
+    ])
+    async def test_table_and_list_delivered_without_new_generation(
+            monkeypatch, text, expect_html):
+        """Список/таблица: один вызов Writer'а, доставлен тот же текст."""
+        _set_l1(monkeypatch, False)
+        llm = StepLLM(text=text)
+        service = _make_service(memory=FakeMemory(window=[]), llm=llm,
+                                db=RecentDB())
+        bot = _bot()
+        msg = _message(text="сделай список", message_id=801, chat_id=-1009881)
+        await service.handle(bot, msg, msg.from_user)
+    
+        assert llm.call_count == 1
+        assert FORBIDDEN_REROLL_STEPS.isdisjoint(set(llm.steps))
+        call = bot.send_message.await_args
+        delivered = call.args[1]
+        # C2: канал определён содержимым, без повторной генерации.
+>       assert (call.kwargs.get("parse_mode") == "HTML") is expect_html
+E       AssertionError: assert ('HTML' == 'HTML'
+E         
+E           HTML) is False
+
+tests/test_rlr_dcs_postprocess.py:237: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.direct_chat_service:direct_chat_service.py:19525 direct: active participants failed — window only | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6319 direct: bot_replies read failed | chat=-1009881 msg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 6317, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:21591 direct: running summary read failed | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 21571, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1009881
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1009881 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:6296 direct: bot_replies persist failed | chat=-1009881 msg=999
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 6292, in remember_bot_reply
+    await self.db.upsert_bot_reply(chat_id, tg_message_id, text, time.time())
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_bot_reply'
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18570 direct: fact batch bound failed — reassign skipped | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 18563, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+_______ test_search_unavailable_honest_evidence_and_no_sentence_dropped ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bd216a50>
+events = [{'event_name': 'quote_resolver_step', 'outcome': 'success', 'component': 'quote_resolver', 'reason_code': 'quote_unre...h_evidence', 'outcome': 'failed', 'chat_id': -1001234567890, 'trace_id': '1cc3947e5d14477d9709ba14dad9ff8f', ...}, ...]
+
+    @pytest.mark.asyncio
+    async def test_search_unavailable_honest_evidence_and_no_sentence_dropped(
+            monkeypatch, events):
+        """(г) Поиск недоступен → честный статус ДО генерации, ответ не режется.
+    
+        Проверяется реальный L1-путь: `run_tool_phase` с падающим поиском даёт
+        `search_status=unavailable` и честные «ОГРАНИЧЕНИЯ» в payload Writer'а;
+        затем egress-наблюдение (`evidence_policy.guard_egress`) фиксирует
+        неподтверждённое утверждение, но доставленный текст остаётся прежним.
+        """
+        assert evp.egress_guard_enabled() is True          # реальный рубильник ON
+        assert mca_gates.response_freshness_guard_enabled() is True
+    
+        # Наблюдаем сам egress-шов: вход/выход guard'а (правка текста видна).
+        import services.direct_chat_service as dcs
+    
+        seam: list = []
+        real_guard = dcs._run_evidence_egress_guard
+    
+        async def spy_guard(**kwargs):
+            out = await real_guard(**kwargs)
+            seam.append((kwargs.get("answer"), out[0]))
+            return out
+    
+        monkeypatch.setattr(dcs, "_run_evidence_egress_guard", spy_guard)
+    
+        router = _FakeRouter(fail={"execute_web_search"})
+        llm = StepLLM(
+            l1=_plan_json(tool_policy="auto",
+                          capabilities_needed=["web_search"]),
+            l2=UNCONFIRMED_CLAIM)
+        svc, _react, bot, msg, user = _drive(
+            monkeypatch, "проверь в интернете, есть ли RTX 9090",
+            tool_router=router, llm=llm)
+        await svc.handle(bot, msg, user)
+    
+        # Поиск реально пытались выполнить и он упал — статус честный.
+        assert router.dispatched, router.dispatched
+        assert "reply_search_evidence" in [e["event_name"] for e in events]
+        search_events = [e for e in events
+                         if e["event_name"] == "reply_search_evidence"]
+        assert search_events[0]["source_ref_json"]["search_status"] == \
+            "unavailable"
+        assert search_events[0]["outcome"] == "failed"
+    
+        # Честный статус evidence дошёл до Writer'а ДО генерации.
+        payload = "".join(str(m.get("content"))
+                          for m in llm.last_messages("l2_writer"))
+        assert "<Tool_Evidence>" in payload
+        assert "СТАТУС ИНСТРУМЕНТОВ" in payload
+        assert "не выполнился" in payload          # без «всё проверил, всё ок»
+        assert "честно скажи, что эта часть недоступна" in payload
+    
+        # Утверждение доставлено КАК НАПИСАНО: ни одного вырезанного предложения.
+        assert _delivered(svc) == UNCONFIRMED_CLAIM
+        # ...и сам guard вернул РОВНО свой вход (никакой смысловой постцензуры).
+        assert seam == [(UNCONFIRMED_CLAIM, UNCONFIRMED_CLAIM)], seam
+        _no_reroll(llm)
+>       assert len(llm.calls) == 2, llm.stages()   # planner + writer, без второго
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['l1_planner', 'orchestrator', 'l2_writer']
+E       assert 3 == 2
+E        +  where 3 = len([{'step': 'l1_planner', 'messages': [{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в гр...pter': None, 'max_output_tokens': None, 'role': 'answers'}, 'correlation_id': '1cc3947e5d14477d9709ba14dad9ff8f', ...}])
+E        +    where [{'step': 'l1_planner', 'messages': [{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в гр...pter': None, 'max_output_tokens': None, 'role': 'answers'}, 'correlation_id': '1cc3947e5d14477d9709ba14dad9ff8f', ...}] = <tests.test_rlr_negative_matrix.StepLLM object at 0x77f3bce66030>.calls
+
+tests/test_rlr_negative_matrix.py:377: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:14321 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 14317, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.direct_execution:direct_execution.py:1385 [direct-exec] step failed | tool=execute_web_search | error=RuntimeError: execute_web_search exploded
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.direct_chat_service:direct_chat_service.py:9054 [direct] tool-loop degraded | chat=-1001234567890 | reason=partial | rounds_used=1
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.turn_trace:turn_trace.py:537 [turn_trace] context event not accepted by mca-13 | outcome=success | chat=-1001234567890
+WARNING  services.direct_chat_service:direct_chat_service.py:18570 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-INTEGRATION-01/services/direct_chat_service.py", line 18563, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+_______________ test_every_editable_prompt_has_reachable_surface _______________
+
+app_paths = {'/api/access/audit', '/api/access/chats', '/api/access/chats/{chat_id}/admins', '/api/access/chats/{chat_id}/admins/{...}', '/api/access/chats/{chat_id}/diagnostic_policy/{capability}', '/api/access/chats/{chat_id}/param_permissions', ...}
+
+    def test_every_editable_prompt_has_reachable_surface(app_paths):
+        """PG-блок без видимой поверхности редактирования — регрессия (§1)."""
+        uncovered: list[str] = []
+        for spec in _editable_blocks():
+            key = spec.pg_key
+            if _catalog_visible(key):
+                continue
+            if key in SPECIALIZED_ROUTES or key in NON_CATALOG_SURFACES \
+                    or key in VALUE_SLOT_ROUTES:
+                continue
+            uncovered.append(f"{spec.block_id} ({key}, ui={spec.ui})")
+>       assert uncovered == [], (
+            "промпты, которые нельзя отредактировать в админке: %s" % uncovered)
+E       AssertionError: промпты, которые нельзя отредактировать в админке: ['direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)']
+E       assert ['direct.base... ui=catalog)'] == []
+E         
+E         Left contains one more item: 'direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)'
+E         Use -v to get more diff
+
+tests/test_prompt_field_audit.py:160: AssertionError
+___ TestB1PromptTelemetry.test_hash_matches_final_system_and_default_source ____
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77f3c6c91520>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bceed370>
+
+    @pytest.mark.asyncio
+    async def test_hash_matches_final_system_and_default_source(
+            self, monkeypatch):
+        svc, llm = _service(monkeypatch)
+        telemetry: dict = {}
+>       await svc.checkup("логи", True, chat_id=None, telemetry=telemetry)
+
+tests/test_checkup_contract.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x77f3bceed7c0>
+logs_text = 'логи', used_fallback = True, chat_id = None
+telemetry = {'prompt_source': 'default', 'prompt_hash': 'b2e12ad2951cdb35', 'prompt_version_used': 'default:b2e12ad2951c', 'prompt_chars': 3794, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+__________ TestB1PromptTelemetry.test_global_source_follows_resolver ___________
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77f3c6c91e20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bceed160>
+
+    @pytest.mark.asyncio
+    async def test_global_source_follows_resolver(self, monkeypatch):
+        svc, llm = _service(monkeypatch)
+        monkeypatch.setattr(
+            "services.checkup_service.resolve_prompt_with_source",
+            lambda key, default: ("effective", "global"))
+        telemetry: dict = {}
+>       await svc.checkup("логи", False, chat_id=None, telemetry=telemetry)
+
+tests/test_checkup_contract.py:593: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x77f3bca347d0>
+logs_text = 'логи', used_fallback = False, chat_id = None
+telemetry = {'prompt_source': 'global', 'prompt_hash': '46e0876178516073', 'prompt_version_used': 'global:46e087617851', 'prompt_chars': 9, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+____ TestB1PromptTelemetry.test_two_concurrent_chats_do_not_share_telemetry ____
+
+self = <tests.test_checkup_contract.TestB1PromptTelemetry object at 0x77f3c6c82d50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3bceed010>
+
+    @pytest.mark.asyncio
+    async def test_two_concurrent_chats_do_not_share_telemetry(
+            self, monkeypatch):
+        import asyncio
+    
+        svc, llm = _service(monkeypatch, owner=lambda chat_id:
+                            f"OWNER-{chat_id}")
+        t1: dict = {}
+        t2: dict = {}
+>       await asyncio.gather(
+            svc.checkup("логи-1", False, chat_id=1, telemetry=t1),
+            svc.checkup("логи-2", False, chat_id=2, telemetry=t2))
+
+tests/test_checkup_contract.py:607: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.checkup_service.CheckupService object at 0x77f3bca35130>
+logs_text = 'логи-1', used_fallback = False, chat_id = 1
+telemetry = {'prompt_source': 'default', 'prompt_hash': 'cca512564c411689', 'prompt_version_used': 'default:cca512564c41', 'prompt_chars': 3462, ...}
+tool_runtime = None, research_requested = False
+
+    async def checkup(self, logs_text: str, used_fallback: bool,
+                      chat_id: int | None = None, *,
+                      telemetry: dict | None = None,
+                      tool_runtime: dict | None = None,
+                      research_requested: bool = False) -> str:
+        """logs_text = результат fetcher.fetch(); used_fallback → скрытая
+        приписка CHECKUP_FALLBACK_NOTICE в КОНЕЦ system-сообщения (51.4).
+    
+        UNIFIED-CORE (P0, 20.10.2026): ``chat_id`` (пользовательская команда
+        в чате) → после канона идут Core + Expression владельца; без ``chat_id``
+        (внутренний tool-loop ``get_bot_health`` — отчёт вербализует Direct
+        Writer) блок не передаётся: внутренние данные остаются нейтральными.
+    
+        SELF-DIAG-01 D6 B1 (`SD1-D6-05`): ``telemetry`` — per-run словарь
+        вызывающего. Сервис заполняет ЕГО, а не общий mutable-атрибут:
+        одновременные чекапы разных чатов не видят чужую телеметрию. Hash
+        считается по ФИНАЛЬНОМУ system (ровно те байты, что уходят в LLM).
+    
+        SELF-DIAG-01 corrective (§3 owner input): ``tool_runtime`` —
+        СУЩЕСТВУЮЩИЙ tool-loop контур, подготовленный handler'ом
+        (``{"router","ctx","schemas","correlation_id"}``). Передан → чекап
+        идёт через ``tool_loop.chat_with_tools`` с объявленными read-only
+        диагностическими инструментами; модель сама решает, читать ли код и
+        runtime, а результаты возвращаются ей для синтеза. None/пустой набор
+        → прежний одиночный ``generate`` (паритет и офлайн-тесты).
+    
+        SMART-CORRECTIVE-01 §4: для чекапа явно включается политика
+        завершения исследования (``ensure_research_completion``) — при
+        структурном пробеле модель получает продолжение в том же цикле, а
+        если продолжение невозможно/исчерпано, ответ помечается как
+        частичный с конкретной причиной. Здоровый чекап без инструментальных
+        попыток остаётся одним вызовом модели.
+    
+        F1/F1b (review 16.11.2026): ``research_requested`` — явный маркер
+        того, что вызывающий запросил инструментальное исследование
+        (handler запрашивает его всегда, даже когда runtime не собрался).
+        Запрошенный чекап с ``loop_ready=False`` получает в отчёте
+        нейтральную пометку «инструментальное исследование не выполнялось»,
+        а телеметрия — причину ``diagnostic_runtime_unavailable`` (не
+        ``tools_unavailable``: провайдер модель tools не отвергал).
+        Легаси-вызов без маркера (внутренний tool-loop) остаётся без пометки."""
+        # T-619: промпт/лимиты/флаг метрик — горячие точки (фолбек settings)
+        # SMART-CORRECTIVE-01 §8.2 (S6-PROMPT): база — chat override → global
+        # → factory существующим резолвером реестра; без chat_id — прежний
+        # global-резолв (`prompt_source` = global/default).
+        system_prompt, prompt_source, prompt_meta = \
+            await _resolve_checkup_base_prompt(chat_id)
+        prompt_base_text = str(system_prompt or "")
+        max_symbols = hot.get("limits.checkup_max_symbols",
+                              settings.CHECKUP_MAX_SYMBOLS)
+        max_input = hot.get("limits.checkup_max_input_symbols",
+                            settings.CHECKUP_MAX_INPUT_SYMBOLS)
+        metrics_enabled = hot.get("flags.checkup_memory_metrics_enabled",
+                                  self.metrics_enabled)
+        system = system_prompt.replace("{max_symbols}", str(max_symbols))
+        # UNIFIED-CORE: слои владельца речи — ДО служебной приписки
+        # (CHECKUP_FALLBACK_NOTICE остаётся последним абзацем system).
+        owner_block = await speech_owner_block(chat_id)
+        if owner_block:
+            system = f"{system}\n\n{owner_block}"
+        # SELF-DIAG-01 corrective (§3): функциональная операционная директива
+        # подключается только при реально переданном tool-loop; базовый
+        # owner-канон/характер остаются байт-в-байт. Стоит ДО служебной
+        # приписки — CHECKUP_FALLBACK_NOTICE остаётся последним абзацем.
+        _tool_schemas = ()
+        if isinstance(tool_runtime, dict):
+            _tool_schemas = tuple(tool_runtime.get("schemas") or ())
+        if _tool_schemas:
+            system += "\n\n" + CHECKUP_DIAGNOSTIC_TOOLS_ADDENDUM
+        if used_fallback:
+            system += "\n\n" + CHECKUP_FALLBACK_NOTICE     # R42-2: ровно 1 раз
+        _router = (tool_runtime or {}).get("router") \
+            if isinstance(tool_runtime, dict) else None
+        _tool_ctx = (tool_runtime or {}).get("ctx") \
+            if isinstance(tool_runtime, dict) else None
+        # Реальный tool-loop (не только объявленные схемы) — условие, при
+        # котором обещание «остаток доступен инструментом» правдиво; для
+        # маршрута продолжения нужен именно существующий runtime-инструмент.
+        loop_ready = bool(_tool_schemas and _router is not None
+                          and _tool_ctx is not None)
+        continuation_ready = bool(loop_ready
+                                  and _has_runtime_tool(_tool_schemas))
+        # F1: запрос исследования — явный маркер вызывающего либо фактически
+        # переданный runtime (даже непригодный). Только легаси-вызов без
+        # обоих признаков не получает пометку в отчёте.
+        research_requested_now = bool(research_requested
+                                      or tool_runtime is not None)
+        # Epic 49 (57.5, D196): scrub C0 (гипотеза (б) — невалидные управляющие
+        # символы raw-логов). Единая точка — здесь, ДО escape_xml_text.
+        user_content = _CONTROL_CHARS_RE.sub(" ", logs_text)
+        metrics = ""
+        if metrics_enabled and self.db is not None:
+            try:
+                metrics = await collect_metrics(self.db, self.memory)
+            except Exception:
+                logger.warning("[checkup] memory metrics failed", exc_info=True)
+                metrics = ""
+        # SMART-CORRECTIVE-01 §7 (S3B-INPUT): ёмкость входа — ФИЗИЧЕСКОЕ окно
+        # модели (минус system, tool schemas, раунд tool-результатов и ответ)
+        # плюс операторский предел `limits.checkup_max_input_symbols` ТОЛЬКО
+        # при effective budgets ON. Желаемый объём отчёта (`{max_symbols}`)
+        # здесь не участвует: длина отчёта не ограничивает исследование.
+        input_budget = await _resolve_input_budget(
+            llm=self.llm, system=system, tool_schemas=_tool_schemas,
+            operator_chars=max_input, chat_id=chat_id)
+        user_content, metrics, input_info = _assemble_input(
+            logs_text=user_content, metrics=metrics,
+            budget=input_budget,
+            continuation_ready=continuation_ready)
+        input_truncated = bool(input_info["truncated"])
+        if input_truncated:
+            logger.warning(
+                "[checkup] input truncated | chars=%d -> %d | omitted_lines=%d "
+                "| basis=%s | window=%d/%s",
+                input_info["logs_chars"],
+                len(user_content),
+                int(input_info["logs_omitted_lines"])
+                + int(input_info["metrics_omitted_lines"]),
+                input_info["budget_basis"], input_info["budget_window"],
+                input_info["budget_window_source"] or "-")
+        # БЕЗ предварительного escape (escape РОВНО ОДИН на обёртке ниже).
+        metrics_section = _metrics_section(metrics)
+        body = user_content + metrics_section
+        user = f"<system_logs>{escape_xml_text(body)}</system_logs>"
+        # SELF-DIAG-01 D6 B1: телеметрия ФИНАЛЬНОГО system — сразу перед
+        # вызовом LLM (после {max_symbols}/owner-block/fallback-notice).
+        # S6 (§8.2): additive-ключи базы (слой/hash/chars/удержание) — без
+        # текста промпта, только машинные значения.
+        prompt_telemetry = self._prompt_telemetry(
+            system, prompt_source, base_text=prompt_base_text,
+            meta=prompt_meta)
+        if telemetry is not None:
+            telemetry.update(prompt_telemetry)
+        started = time.monotonic()
+        # S2/S3: статус исследования и честная пометка неполноты — из
+        # существующего tool-loop (константы/заметка), без второго механизма.
+        from services.tool_loop import (
+            RESEARCH_CAUSE_RUNTIME_UNAVAILABLE as _RUNTIME_UNAVAILABLE,
+            RESEARCH_COMPLETE as _RESEARCH_COMPLETE,
+            RESEARCH_NOT_EXECUTED as _RESEARCH_NOT_EXECUTED,
+            research_not_executed_note,
+            research_partial_note,
+        )
+        # SMART-CORRECTIVE-01 §4: честная пометка частичного исследования
+        # ('' — исследование завершено содержательно либо ответ уже
+        # деградирован финальной фазой tool-loop с собственной причиной).
+        research_note = ""
+        if loop_ready:
+            # SELF-DIAG-01 corrective (§3): ОДИН существующий tool-loop.
+            # Рантайм-факты/логи уже в сообщениях; модель решает, какие
+            # инструменты вызвать; результаты возвращаются ей же.
+            # SMART-CORRECTIVE-01 §4: чекап — диагностическое исследование,
+            # поэтому потребитель явно включает политику завершения: модель,
+            # остановившаяся текстом при структурном пробеле, получает
+            # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
+            from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
+            loop_result = await chat_with_tools(
+                self.llm,
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user}],
+                tools=list(_tool_schemas), router=_router, ctx=_tool_ctx,
+                chat_id=chat_id, module="checkup",
+                correlation_id=str(
+                    (tool_runtime or {}).get("correlation_id") or ""),
+                ensure_research_completion=True, **_checkup_kwargs)
+            raw = str(loop_result)
+            research_state = (getattr(loop_result, "research_state", None)
+                              or {})
+            if telemetry is not None:
+                research_tools = [
+                    str(entry.get("tool") or "")
+                    for entry in (loop_result.tool_results or ())
+                    if isinstance(entry, dict)]
+                continuation = research_state.get("continuation") or {}
+                telemetry.update({
+                    "research_rounds": int(loop_result.rounds_used or 0),
+                    "research_calls": len(loop_result.tool_results or ()),
+                    "research_tools": ",".join(
+                        sorted({name for name in research_tools if name})),
+                    "research_degraded": bool(loop_result.degraded),
+                    "research_reason": str(loop_result.reason or "ok"),
+                    "research_status": str(research_state.get("status") or ""),
+                    "research_cause": str(research_state.get("cause") or ""),
+                    "research_continuations": int(
+                        getattr(loop_result, "continuation_offers", 0) or 0),
+                    "research_confirmed": int(
+                        research_state.get("confirmed") or 0),
+                    "research_unresolved": len(
+                        research_state.get("gaps") or ()),
+                    "research_evidence_ref_count": len(
+                        research_state.get("evidence_refs") or ()),
+                    "research_continuation_available": bool(
+                        continuation.get("available")),
+                })
+            # Честный частичный результат: статус исследования решает, а не
+            # только флаг деградации. Ответ, сформированный финальной фазой
+            # как детерминированный partial, уже несёт причину внутри текста
+            # (не дублируем); LLM-финализация по evidence — помечается.
+            state_status = str(research_state.get("status") or "")
+            if state_status and state_status != _RESEARCH_COMPLETE:
+                finalize_mode = str(
+                    getattr(loop_result, "finalize_mode", "") or "")
+                if finalize_mode not in ("no_generative_path",
+                                         "delivered_artifact"):
+                    research_note = research_partial_note(research_state)
+        else:
+            from services.model_slots import task_call_kwargs
+>           raw = await self.llm.generate(
+                [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ], **task_call_kwargs("checkup.research")
+            )
+E           TypeError: _FakeLLM.generate() got an unexpected keyword argument 'role'
+
+services/checkup_service.py:770: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=1
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=2
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=2 | enabled=True | source=default
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_direct_context_scenarios_asap3.py::TestStaleSummary::test_lag400_middle_topk_under_pressure
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_recomposed_under_fallback_budget_tools_kept
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_no_adapter_primary_sized_payload_fallback
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_adapter_failure_loud_oversized_diagnostic
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_error_loud_and_payload_intact
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_invalid_shape_loud
+FAILED tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
+FAILED tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
+FAILED tests/test_rlr_acceptance_rows.py::test_r0815_provider_fallback_same_stage_protected_blocks
+FAILED tests/test_rlr_dcs_postprocess.py::test_table_and_list_delivered_without_new_generation[\u0412\u043e\u0442 \u0440\u0430\u0441\u043a\u043b\u0430\u0434:\n| \u043c\u0435\u0441\u044f\u0446 | \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 |\n|---|---|\n| \u043c\u0430\u0439 | 5 |-False]
+FAILED tests/test_rlr_negative_matrix.py::test_search_unavailable_honest_evidence_and_no_sentence_dropped
+FAILED tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_hash_matches_final_system_and_default_source
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_global_source_follows_resolver
+FAILED tests/test_checkup_contract.py::TestB1PromptTelemetry::test_two_concurrent_chats_do_not_share_telemetry
+15 failed, 1130 passed, 2 warnings in 121.86s (0:02:01)
