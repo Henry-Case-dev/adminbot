@@ -1,0 +1,1632 @@
+{
+ "captured_at_utc": "2026-12-16T16:26:17Z",
+ "target": {
+  "host": "192.255.209.205",
+  "workdir": "/var/www/admin_bot",
+  "unit": "admin_bot"
+ },
+ "git": {
+  "head": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+  "branch": "hotfix/2.58.355-shop-writegate-offload",
+  "tree": "7972f2d4295a0cf2f50b2ca35feaa1155051e1d0",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ],
+  "tracked_dirty": [],
+  "untracked": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ]
+ },
+ "manifest": {
+  "deployed_at": "2026-12-16T14:21:50.732747Z",
+  "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+  "previous_version": "2.58.354",
+  "release_branch": "hotfix/2.58.355-shop-writegate-offload",
+  "schema": 1,
+  "version": "2.58.355"
+ },
+ "health_local": {
+  "http_status": 200,
+  "rc": 0,
+  "body": {
+   "status": "ok",
+   "version": "2.58.355"
+  },
+  "out": "{\"status\":\"ok\",\"version\":\"2.58.355\"}",
+  "err": ""
+ },
+ "systemd": {
+  "MainPID": "615488",
+  "NRestarts": "0",
+  "ExecMainStatus": "0",
+  "ActiveState": "active",
+  "SubState": "running",
+  "ActiveEnterTimestamp": "Wed 2026-12-16 14:22:31 UTC"
+ },
+ "bot_processes": [
+  "615488 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+ ],
+ "disk": {
+  "df_P": [
+   "Filesystem     1024-blocks     Used Available Capacity Mounted on",
+   "/dev/vda1        103083636 43816364  54008320      45% /"
+  ],
+  "filesystem": "/dev/vda1",
+  "blocks_1k": 103083636,
+  "used_1k": 43816364,
+  "available_1k": 54008320,
+  "use_pct": "45%"
+ },
+ "backups": {
+  "dir": "/var/www/admin_bot/backups",
+  "entries": [
+   {
+    "name": "facts_20261216.txt",
+    "size_bytes": 12574554,
+    "mode": "644",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-12-16T00:07:13.947932+00:00"
+   },
+   {
+    "name": "local_database_20261128.db-journal",
+    "size_bytes": 1024,
+    "mode": "644",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-11-28T00:00:00.087316+00:00"
+   },
+   {
+    "name": "local_database_20261210.db-journal",
+    "size_bytes": 1024,
+    "mode": "644",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-12-10T00:00:00.102252+00:00"
+   },
+   {
+    "name": "local_database_20261211.db-journal",
+    "size_bytes": 1024,
+    "mode": "644",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-12-11T00:00:00.095690+00:00"
+   },
+   {
+    "name": "local_database_current.db",
+    "size_bytes": 13093765120,
+    "mode": "640",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-12-16T14:20:32.800538+00:00"
+   },
+   {
+    "name": "local_database_current.manifest.json",
+    "size_bytes": 1069,
+    "mode": "640",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-12-16T14:34:13.993410+00:00"
+   },
+   {
+    "name": "predeploy-258234-pg-20261122T075222Z.dump",
+    "size_bytes": 107847,
+    "mode": "644",
+    "uid": 999,
+    "gid": 987,
+    "mtime_utc": "2026-11-22T07:54:36.782212+00:00"
+   }
+  ],
+  "total_file_bytes": 13106451662,
+  "hidden": [
+   {
+    "name": ".backup.lock",
+    "size": 0,
+    "mtime_utc": "2026-12-16T12:39:52.670076+00:00"
+   }
+  ],
+  "tmp_staging_copies": [],
+  "root_lock_files": []
+ },
+ "static_identity": {
+  "APP_VERSION_file": "2.58.355",
+  "SHOP_SCHEMA_VERSION_file": 56,
+  "SHOP_VOTES_SCHEMA_VERSION_file": 55,
+  "FACTORY_SET_SHA256_12_file": "1ade908a92cc",
+  "intent_seal_10": true,
+  "edit_seal_06": true,
+  "intent_registry_match": [
+   "\"shop.moderation.intent\": (\"shop-moderation-intent-10\""
+  ],
+  "edit_registry_match": [
+   "\"shop.moderation.edit_intent\": (\"shop-moderation-edit-intent-06\""
+  ]
+ },
+ "state": {
+  "schema": {
+   "user_version": 65,
+   "schema_migrations_count": 54,
+   "schema_migrations_max": 65,
+   "objects": {
+    "table": 171,
+    "index": 308,
+    "trigger": 6
+   },
+   "mca_incidents_columns_count": 23,
+   "mca_incidents_job_evidence_json_present": true,
+   "shop_runtime_cursors_present": true,
+   "tg_chat_membership_rows": 86
+  },
+  "vote": {
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "kind": "moderation",
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "chat_id": -1002661910336,
+   "scope_key": "chat:-1002661910336",
+   "buyer_user_id": 5885953495,
+   "revision": 1,
+   "state": "executed",
+   "intent_json": "{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"cadence\":1,\"capability\":\"ban\",\"decision_mode\":\"poll\",\"duration_seconds\":null,\"early_completion\":false,\"indefinite\":true,\"initiator_is_owner\":false,\"initiator_user_id\":5885953495,\"minimum_open_seconds\":0,\"owner_user_id\":468142125,\"policy_id\":\"sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"proposal_text\":\"забанить ghostsofm3 навсегда\",\"proposal_validity_seconds\":0,\"single_rule\":true,\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\"}",
+   "question": "Забанить 🌄🏞🌌 бессрочно?",
+   "description": "",
+   "proposal_text": "забанить ghostsofm3 навсегда",
+   "poll_id": "5262750125029070022",
+   "message_id": 1283731,
+   "control_message_id": 1283733,
+   "closes_at": 1797401237,
+   "created_at": 1797358037,
+   "updated_at": 1797425746,
+   "result_json": "{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"approved\":true,\"closed_source\":\"self_closed\",\"effect_applied_at\":1797413824,\"effect_capability\":\"ban\",\"effect_indefinite\":true,\"effect_periodic\":false,\"effect_ref\":\"reconciled:ban:479167456\",\"effect_state\":\"applied\",\"effect_term_seconds\":null,\"effect_until\":null,\"eligible\":21,\"native_total\":null,\"no\":10,\"period_recorded\":22,\"poll_cleanup_done_at\":1797413825,\"poll_cleanup_outcome\":\"unpinned\",\"public_result\":{\"attempts\":1,\"claimed_at\":1797401241,\"message_id\":1284361,\"presented_at\":1797425738,\"presented_effect_ref\":\"reconciled:ban:479167456\",\"presented_effect_state\":\"applied\",\"sent_at\":1797401244,\"state\":\"sent\",\"token\":\"132540b936bc4683b27c8951e606fe61\"},\"reason\":\"\",\"recorded\":22,\"restoration\":{\"previous_failure_reason\":\"target:target_not_member\",\"previous_order_status\":\"cancelled\",\"previous_result\":{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"approved\":true,\"closed_source\":\"self_closed\",\"eligible\":21,\"native_total\":null,\"no\":10,\"period_recorded\":22,\"poll_cleanup_done_at\":1797401241,\"poll_cleanup_outcome\":\"unpinned\",\"public_result\":{\"attempts\":1,\"claimed_at\":1797401241,\"message_id\":1284361,\"sent_at\":1797401244,\"state\":\"sent\",\"token\":\"132540b936bc4683b27c8951e606fe61\"},\"reason\":\"\",\"recorded\":22,\"stopped\":false,\"tally_source\":\"durable_period_ballots\",\"valid\":21,\"yes\":11},\"previous_vote_state\":\"failed\",\"source\":\"cli_restore\",\"started_at\":1797413824},\"restoration_clarification\":{\"claimed_at\":1797413824,\"message_id\":1284945,\"sent_at\":1797413824,\"state\":\"sent\"},\"stopped\":false,\"tally_source\":\"durable_period_ballots\",\"valid\":21,\"yes\":11}",
+   "execution_ref": "reconciled:ban:479167456",
+   "failure_reason": "",
+   "baseline_json": "{}",
+   "role_until": null,
+   "notification_json": "{}",
+   "notified_at": null,
+   "reminded_at": null,
+   "pinned_message_id": 1283731,
+   "policy_json": "{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"decision_mode\":\"poll\",\"effect\":{\"cadence\":1,\"capability\":\"ban\",\"completion_condition\":\"permanent\",\"duration_seconds\":null,\"indefinite\":true,\"starts_at\":\"on_apply\",\"target_scope\":\"member\"},\"initiator_user_id\":5885953495,\"order_ref\":{\"grant_id\":\"ag1_6c83de8559a340239259d6f0d2496ae9\",\"order_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"quote_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"quote_revision\":1},\"participation\":{\"bots_included\":false,\"initiator_can_vote\":true,\"target_can_vote\":true},\"planner\":{\"attempts\":0,\"fallback_used\":false,\"issues\":[],\"mode\":\"server_deterministic\",\"repaired\":false},\"policy_id\":\"sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8\",\"poll\":{\"duration_seconds\":43200,\"early_completion\":false,\"minimum_open_seconds\":0},\"proposal_id\":\"235506abaff844579b648dc51417decb\",\"quorum\":0,\"rationale\":\"\",\"required_quorum\":0,\"revision\":1,\"schema\":\"vote_policy/v1\",\"small_chat\":{\"applied\":false,\"reason\":\"\"},\"target\":{\"label\":\"🌄🏞🌌\",\"message_id\":null,\"scope\":\"member\",\"user_id\":479167456,\"username\":\"ghostsofm3\"},\"validity_seconds\":0}",
+   "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+   "policy_schema_version": 60,
+   "opens_at": 1797358037,
+   "valid_until": null,
+   "obligation_id": null
+  },
+  "order": {
+   "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "product_key": "moderation",
+   "buyer_user_id": 5885953495,
+   "chat_id": -1002661910336,
+   "origin_chat_id": -1002661910336,
+   "status": "delivered",
+   "financial_state": "admin_bypass",
+   "draft_revision": 1,
+   "version": 9,
+   "quote_json": "{\"actual_price_xtr\":0,\"authorization_source\":\"admin_bypass\",\"chat_id\":-1002661910336,\"currency\":\"XTR\",\"directives\":[],\"duration_seconds\":0,\"frozen_at\":\"2026-12-15T18:07:16.771432+00:00\",\"indefinite\":true,\"list_price_xtr\":5000,\"nonce\":\"n7gXr8zdaDnX131m\",\"origin_chat_id\":-1002661910336,\"pricing_revision\":\"fe2da8c2ada900e8\",\"product_key\":\"moderation\",\"quote_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"revision\":1,\"scope\":\"chat\",\"terms\":{\"claims\":[{\"active_until\":1797358036,\"bid_source\":\"stars\",\"bid_xtr\":0,\"holder_ref\":\"\",\"mode\":\"exclusive\",\"protected\":true,\"resource_key\":\"moderation.decision:chat:-1002661910336:target:479167456\",\"value\":{}}],\"commerce_chat_id\":-1002661910336,\"currency\":\"XTR\",\"duration_seconds\":0,\"indefinite\":true,\"params\":{\"capability\":\"ban\",\"chat_id\":-1002661910336,\"indefinite\":true,\"proposal_ref\":\"ec66492f489341fa9c7688dac676d497\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\"},\"pricing\":{\"action_kind\":\"duration\",\"active_restriction_seconds\":0,\"base_price_xtr\":5000,\"config_revision\":\"fe2da8c2ada900e8\",\"effective_price_xtr\":5000,\"enabled\":true,\"free_reason\":\"\",\"free_upto_seconds\":null,\"mode\":\"tiers\",\"payable_price_xtr\":0,\"price_xtr\":0,\"projected_restriction_seconds\":null,\"restriction_revision\":0,\"source\":\"chat_action\",\"tier\":{\"available\":true,\"description\":\"\",\"duration_seconds\":null,\"enabled\":true,\"free\":false,\"id\":\"tier-1-mxc11mkn\",\"indefinite\":true,\"inherit\":false,\"label\":\"Ликвидировать\",\"name\":\"Ликвидировать\",\"order\":4,\"price_xtr\":5000,\"tier_id\":\"tier-1-mxc11mkn\"}},\"refund_policy\":\"voluntary_cancel_after_start_no_refund\",\"scope\":\"chat\",\"scope_label\":\"В выбранном чате\",\"tier_duration_seconds\":null,\"tier_id\":\"tier-1-mxc11mkn\",\"tier_label\":\"Ликвидировать\",\"vote_policy\":\"vote_loss_or_no_quorum_no_refund_after_publication\",\"vote_policy_snapshot\":{\"approval\":{\"comparison\":\"strictly_greater\",\"denominator\":2,\"numerator\":1},\"decision_mode\":\"poll\",\"effect\":{\"cadence\":1,\"capability\":\"ban\",\"completion_condition\":\"permanent\",\"duration_seconds\":null,\"indefinite\":true,\"starts_at\":\"on_apply\",\"target_scope\":\"member\"},\"initiator_user_id\":5885953495,\"participation\":{\"bots_included\":false,\"initiator_can_vote\":true,\"target_can_vote\":true},\"planner\":{\"attempts\":0,\"fallback_used\":false,\"issues\":[],\"mode\":\"server_deterministic\",\"repaired\":false},\"policy_id\":\"sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8\",\"poll\":{\"duration_seconds\":43200,\"early_completion\":false,\"minimum_open_seconds\":0},\"proposal_id\":\"\",\"quorum\":0,\"rationale\":\"\",\"required_quorum\":0,\"revision\":1,\"schema\":\"vote_policy/v1\",\"small_chat\":{\"applied\":false,\"reason\":\"\"},\"target\":{\"label\":\"🌄🏞🌌\",\"message_id\":null,\"scope\":\"member\",\"user_id\":479167456,\"username\":\"ghostsofm3\"},\"validity_seconds\":0},\"zero_price_means\":\"free\"},\"tier_label\":\"Ликвидировать\"}",
+   "payment_json": null,
+   "payment_charge_id": null,
+   "refund_json": null,
+   "authorization_ref": "admin_bypass:n7gXr8zdaDnX131m",
+   "execution_ref": "reconciled:ban:479167456",
+   "failure_reason": null,
+   "reservation_until": null,
+   "created_at": "2026-12-15T18:07:16.771432+00:00",
+   "updated_at": "2026-12-16T09:37:05.120649+00:00",
+   "obligation_id": null
+  },
+  "grants": [
+   {
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "kind": "moderation",
+    "owner_user_id": 5885953495,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "capabilities": "[\"shop_moderation_action\"]",
+    "scope_json": "{\"params\":{\"capability\":\"ban\",\"chat_id\":-1002661910336,\"indefinite\":true,\"proposal_ref\":\"ec66492f489341fa9c7688dac676d497\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\"}}",
+    "source_kind": "admin_free",
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "issued_at": 1797358036,
+    "expires_at": null,
+    "generation": 1,
+    "state": "active",
+    "reason": "shop_order",
+    "idempotency_key": "shop-order:ad403a76eb6b7b47a2e2425df4504098:r1",
+    "authorization_source": "admin_bypass",
+    "created_by": 5885953495,
+    "max_uses": null,
+    "obligation_id": null
+   }
+  ],
+  "grant_usages": [
+   {
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+    "used_at": 1797358036,
+    "result": "consumed"
+   },
+   {
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "action_key": "vote:235506abaff844579b648dc51417decb:execute",
+    "used_at": 1797401240,
+    "result": "consumed"
+   }
+  ],
+  "ballots": {
+   "total": 23,
+   "by_option_ids": [
+    [
+     "[0]",
+     12
+    ],
+    [
+     "[1]",
+     10
+    ],
+    [
+     "[]",
+     1
+    ]
+   ],
+   "rows_sha256": "518c3b84f3dc18fd7b6f5bf9b6d9fa40331ea50687a4cae47325d57c467b1e9b",
+   "max_updated_at": 1797379012
+  },
+  "vote_events": [
+   {
+    "event_id": 289,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797358037,
+    "actor": "system",
+    "action": "poll_pinned",
+    "detail": "message=1283731"
+   },
+   {
+    "event_id": 290,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797358037,
+    "actor": "system",
+    "action": "published",
+    "detail": "poll=5262750125029070022 message=1283731"
+   },
+   {
+    "event_id": 291,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401238,
+    "actor": "system",
+    "action": "finalizing",
+    "detail": ""
+   },
+   {
+    "event_id": 292,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401240,
+    "actor": "system",
+    "action": "approved",
+    "detail": ""
+   },
+   {
+    "event_id": 293,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401240,
+    "actor": "system",
+    "action": "executing",
+    "detail": ""
+   },
+   {
+    "event_id": 294,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401241,
+    "actor": "system",
+    "action": "execution_failed",
+    "detail": "target:target_not_member"
+   },
+   {
+    "event_id": 295,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401241,
+    "actor": "system",
+    "action": "poll_unpinned",
+    "detail": "message=1283731"
+   },
+   {
+    "event_id": 296,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797401244,
+    "actor": "system",
+    "action": "public_result_sent",
+    "detail": "source=writer;message=1284361"
+   },
+   {
+    "event_id": 297,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797413825,
+    "actor": "system",
+    "action": "restoration_started",
+    "detail": "from=failed;reason=target:target_not_member"
+   },
+   {
+    "event_id": 298,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797413825,
+    "actor": "system",
+    "action": "executed",
+    "detail": "reconciled:ban:479167456"
+   },
+   {
+    "event_id": 299,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797413825,
+    "actor": "system",
+    "action": "poll_unpinned",
+    "detail": "message=1283731"
+   },
+   {
+    "event_id": 300,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797413826,
+    "actor": "system",
+    "action": "public_result_edited",
+    "detail": "source=fallback;message=1284361"
+   },
+   {
+    "event_id": 301,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797413826,
+    "actor": "system",
+    "action": "restoration_clarification_sent",
+    "detail": "message=1284945"
+   },
+   {
+    "event_id": 302,
+    "vote_id": "235506abaff844579b648dc51417decb",
+    "at": 1797425746,
+    "actor": "system",
+    "action": "public_result_edited",
+    "detail": "source=writer;message=1284361"
+   }
+  ],
+  "order_events": [
+   {
+    "event_id": 2969,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "draft",
+    "to_status": "draft",
+    "at": "2026-12-15T18:07:16.771432+00:00",
+    "reason": "created",
+    "idempotency_key": null
+   },
+   {
+    "event_id": 2971,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "draft",
+    "to_status": "quoted",
+    "at": "2026-12-15T18:07:16.771432+00:00",
+    "reason": "quote_frozen",
+    "idempotency_key": "shop-quote:ad403a76eb6b7b47a2e2425df4504098"
+   },
+   {
+    "event_id": 2974,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "quoted",
+    "to_status": "awaiting_payment",
+    "at": "2026-12-15T18:07:16.771432+00:00",
+    "reason": "checkout_started",
+    "idempotency_key": "shop-checkout:ad403a76eb6b7b47a2e2425df4504098"
+   },
+   {
+    "event_id": 2978,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "awaiting_payment",
+    "to_status": "authorized_unpaid",
+    "at": "2026-12-15T18:07:16.771432+00:00",
+    "reason": "free_authorization:admin_bypass",
+    "idempotency_key": "shop-free:ad403a76eb6b7b47a2e2425df4504098"
+   },
+   {
+    "event_id": 2983,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "authorized_unpaid",
+    "to_status": "authorized_unpaid",
+    "at": "2026-12-15T18:07:16.790753+00:00",
+    "reason": "execution_enqueued",
+    "idempotency_key": "execution:fe91ae25817d45fab89b6dd6cf50e0f3"
+   },
+   {
+    "event_id": 2989,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "authorized_unpaid",
+    "to_status": "executing",
+    "at": "2026-12-15T18:07:16.930795+00:00",
+    "reason": "execution_started",
+    "idempotency_key": "shop-exec-start:ad403a76eb6b7b47a2e2425df4504098:fe91ae25817d45fab89b6dd6cf50e0f3"
+   },
+   {
+    "event_id": 2996,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "executing",
+    "to_status": "executing",
+    "at": "2026-12-15T18:07:17.580964+00:00",
+    "reason": "execution_enqueued",
+    "idempotency_key": "shop-pending:ad403a76eb6b7b47a2e2425df4504098"
+   },
+   {
+    "event_id": 2997,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "executing",
+    "to_status": "cancelled",
+    "at": "2026-12-16T06:07:21.480151+00:00",
+    "reason": "moderation_target_unavailable",
+    "idempotency_key": "shop-vote-cancel:ad403a76eb6b7b47a2e2425df4504098"
+   },
+   {
+    "event_id": 2998,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "cancelled",
+    "to_status": "executing",
+    "at": "2026-12-16T09:37:04+00:00",
+    "reason": "approved_moderation_restoration",
+    "idempotency_key": "moderation-restore:ad403a76eb6b7b47a2e2425df4504098:235506abaff844579b648dc51417decb"
+   },
+   {
+    "event_id": 2999,
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "from_status": "executing",
+    "to_status": "delivered",
+    "at": "2026-12-16T09:37:05.120649+00:00",
+    "reason": "delivered",
+    "idempotency_key": "shop-vote-delivered:ad403a76eb6b7b47a2e2425df4504098"
+   }
+  ],
+  "effects_matching": [
+   {
+    "effect_key": "moderation-claim:8841f394687f461ab70d9bfbf0b24818",
+    "obligation_id": "vote:21ad363a56524d4a8283224526edfe88:moderation",
+    "order_id": null,
+    "logical_run_key": "moderation-claim:8841f394687f461ab70d9bfbf0b24818",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:user:42115912:execution",
+    "effect_kind": "moderation_resource",
+    "desired_json": "{\"operation_key\":\"vote:21ad363a56524d4a8283224526edfe88:moderation\"}",
+    "observed_json": "{}",
+    "state": "superseded",
+    "provider_receipt": "",
+    "applied_at": null,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1796817039,
+    "updated_at": 1796817048,
+    "resource_seq": null
+   },
+   {
+    "effect_key": "moderation-claim:baeabe56679444c484b5d6be46428e2d",
+    "obligation_id": "vote:32d49ba54c3345ab87c82fbaf7bde8ae:moderation",
+    "order_id": null,
+    "logical_run_key": "moderation-claim:baeabe56679444c484b5d6be46428e2d",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:user:9191771888:execution",
+    "effect_kind": "moderation_resource",
+    "desired_json": "{\"operation_key\":\"vote:32d49ba54c3345ab87c82fbaf7bde8ae:moderation\"}",
+    "observed_json": "{}",
+    "state": "superseded",
+    "provider_receipt": "",
+    "applied_at": null,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1796808024,
+    "updated_at": 1796808037,
+    "resource_seq": null
+   },
+   {
+    "effect_key": "moderation-claim:e8ae5b2667ea4908a6ca421519225aef",
+    "obligation_id": "vote:235506abaff844579b648dc51417decb:moderation",
+    "order_id": null,
+    "logical_run_key": "moderation-claim:e8ae5b2667ea4908a6ca421519225aef",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:user:479167456:execution",
+    "effect_kind": "moderation_resource",
+    "desired_json": "{\"operation_key\":\"vote:235506abaff844579b648dc51417decb:moderation\"}",
+    "observed_json": "{}",
+    "state": "superseded",
+    "provider_receipt": "",
+    "applied_at": null,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1797401240,
+    "updated_at": 1797401244,
+    "resource_seq": null
+   },
+   {
+    "effect_key": "restoration:235506abaff844579b648dc51417decb:moderation:-1:-1",
+    "obligation_id": "vote:235506abaff844579b648dc51417decb",
+    "order_id": null,
+    "logical_run_key": "vote:235506abaff844579b648dc51417decb:moderation",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:479167456:ban",
+    "effect_kind": "ban",
+    "desired_json": "{\"admin_demotion_required\":false,\"admin_rights_snapshot\":{},\"capability\":\"ban\",\"contributions\":[\"restoration:235506abaff844579b648dc51417decb:moderation:-1:-1\"],\"expected_until\":null,\"indefinite\":true,\"logical_end\":null,\"logical_start\":null,\"match_media\":\"\",\"message_id\":null,\"plan_hash\":\"\",\"preserved_permissions\":{},\"restricted_fields\":[],\"sub_index\":null,\"target_user_id\":479167456}",
+    "observed_json": "{\"ref\": \"reconciled:ban:479167456\", \"resource_settled\": true, \"until\": null}",
+    "state": "applied",
+    "provider_receipt": "reconciled:ban:479167456",
+    "applied_at": 1797413824,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1797413824,
+    "updated_at": 1797413824,
+    "resource_seq": 15
+   },
+   {
+    "effect_key": "vote:21ad363a56524d4a8283224526edfe88:moderation:-1:-1",
+    "obligation_id": "",
+    "order_id": null,
+    "logical_run_key": "vote:21ad363a56524d4a8283224526edfe88:moderation",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:42115912:kick",
+    "effect_kind": "kick",
+    "desired_json": "{\"capability\":\"kick\",\"contributions\":[\"vote:21ad363a56524d4a8283224526edfe88:moderation:-1:-1\"],\"expected_until\":null,\"indefinite\":false,\"logical_end\":null,\"logical_start\":null,\"message_id\":null,\"plan_hash\":\"\",\"preserved_permissions\":{},\"sub_index\":null,\"target_user_id\":42115912}",
+    "observed_json": "{\"ref\": \"kick:42115912\", \"resource_settled\": true, \"until\": null}",
+    "state": "applied",
+    "provider_receipt": "kick:42115912",
+    "applied_at": 1796817039,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1796817039,
+    "updated_at": 1796817039,
+    "resource_seq": 10
+   },
+   {
+    "effect_key": "vote:32d49ba54c3345ab87c82fbaf7bde8ae:moderation:-1:-1",
+    "obligation_id": "",
+    "order_id": null,
+    "logical_run_key": "vote:32d49ba54c3345ab87c82fbaf7bde8ae:moderation",
+    "occurrence_index": -1,
+    "step_index": -1,
+    "resource_key": "moderation:-1002661910336:9191771888:kick",
+    "effect_kind": "kick",
+    "desired_json": "{\"capability\":\"kick\",\"contributions\":[\"vote:32d49ba54c3345ab87c82fbaf7bde8ae:moderation:-1:-1\"],\"expected_until\":null,\"indefinite\":false,\"logical_end\":null,\"logical_start\":null,\"message_id\":null,\"plan_hash\":\"\",\"preserved_permissions\":{},\"sub_index\":null,\"target_user_id\":9191771888}",
+    "observed_json": "{\"ref\": \"kick:9191771888\", \"resource_settled\": true, \"until\": null}",
+    "state": "applied",
+    "provider_receipt": "kick:9191771888",
+    "applied_at": 1796808024,
+    "expected_until": null,
+    "reconciled_at": null,
+    "created_at": 1796808024,
+    "updated_at": 1796808024,
+    "resource_seq": 9
+   }
+  ],
+  "effects_counts": [
+   {
+    "effect_kind": "ban",
+    "state": "applied",
+    "n": 1
+   },
+   {
+    "effect_kind": "directive_step",
+    "state": "applied",
+    "n": 3
+   },
+   {
+    "effect_kind": "kick",
+    "state": "applied",
+    "n": 2
+   },
+   {
+    "effect_kind": "moderation_resource",
+    "state": "superseded",
+    "n": 12
+   },
+   {
+    "effect_kind": "mute",
+    "state": "reverted",
+    "n": 3
+   },
+   {
+    "effect_kind": "mute",
+    "state": "superseded",
+    "n": 3
+   },
+   {
+    "effect_kind": "unmute",
+    "state": "reverted",
+    "n": 3
+   }
+  ],
+  "directives_matching": [
+   {
+    "directive_id": "md1_4a1e3c9e6eac4e2bb2719417fb24bbaa",
+    "owner_user_id": 112416962,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "Бот, что было в конфе с утра?",
+    "source_kind": "free",
+    "order_id": null,
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 2,
+    "state": "completed",
+    "reason": "",
+    "trigger_json": "{\"at\":1796535600,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"loop\",\"goal\":\"собрать утренние сообщения чата и сделать краткий пересказ: кто, что обсуждал и чем закончилось\",\"tools\":[\"get_recent_history\"]}]",
+    "limits_json": "{\"_delivery_confirmed\":true,\"_runs_completed\":1}",
+    "targets_json": "{}",
+    "grant_id": "",
+    "grant_generation": 0,
+    "run_count": 1,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": null,
+    "expires_at": 1796535900,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1796535600,
+    "updated_at": 1796535600,
+    "idempotency_key": "free1:47f4b745a4d156b6d0435fbdc049867e68959100678ed356d23fc178528fb7bb",
+    "obligation_id": "ob1_6f0bcdd5d3e4279b1e9009386cd1578d",
+    "indefinite": 0,
+    "terms_version": 0,
+    "plan_hash": "",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_9062b75c781b4d0ca92847e601c838ea",
+    "owner_user_id": 1313107079,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "зашкаливающая ненависть и ничего кроме нее, без слезливых речей о преданном доверии",
+    "source_kind": "shop_order",
+    "order_id": "b28ed629b8f3483b886ac5f8449beb7d",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 2,
+    "state": "expired",
+    "reason": "expired",
+    "trigger_json": "{\"at\":1796491324,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"noop\"}]",
+    "limits_json": "{}",
+    "targets_json": "{\"core_text\":\"зашкаливающая ненависть и ничего кроме нее, без слезливых речей о преданном доверии\",\"kind\":\"shop_personality\",\"order_id\":\"b28ed629b8f3483b886ac5f8449beb7d\",\"preview\":{\"character\":\"зашкаливающая ненависть и ничего кроме нее, без слезливых речей о преданном доверии\",\"conditions\":\"Действует только оплаченный срок; по окончании автоматически возвращается обычная личность. Отмена доступна администратору.\",\"price_xtr\":0,\"product\":\"personality\",\"scope\":\"В выбранном чате\",\"term_label\":\"24 ч\",\"term_seconds\":86400,\"what\":\"Временная смена характера и манеры речи бота\"},\"rules\":[]}",
+    "grant_id": "ag1_6b3b63604c7d41058f5e96c7b0ecf7c7",
+    "grant_generation": 1,
+    "run_count": 0,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": null,
+    "expires_at": 1796491324,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1796404924,
+    "updated_at": 1796491328,
+    "idempotency_key": "shop-personality:b28ed629b8f3483b886ac5f8449beb7d:1",
+    "obligation_id": "ob1_80d31cd2ea931e48ee09f7980de6524f",
+    "indefinite": 0,
+    "terms_version": 0,
+    "plan_hash": "",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+    "owner_user_id": 5885953495,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "",
+    "source_kind": "shop_order",
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 1,
+    "state": "active",
+    "reason": "",
+    "trigger_json": "{\"chat_id\":-1002661910336,\"event\":\"moderation_target_join\",\"kind\":\"event\",\"user_id\":479167456}",
+    "steps_json": "[{\"action\":\"moderation\"}]",
+    "limits_json": "{}",
+    "targets_json": "{\"amount_xtr\":0,\"basis\":\"vote\",\"capability\":\"ban\",\"chat_id\":-1002661910336,\"currency\":\"XTR\",\"deferred_reason\":\"reconciled_applied_guard\",\"grant_capability\":\"shop_moderation_action\",\"indefinite\":true,\"kind\":\"moderation_deferred\",\"logical_end\":null,\"logical_start\":1797413824,\"match_media\":\"\",\"order_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"order_version\":8,\"plan_version\":1,\"preserved_permissions\":{},\"proposal_ref\":\"ec66492f489341fa9c7688dac676d497\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"quote_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"restricted_fields\":[],\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\",\"vote_id\":\"235506abaff844579b648dc51417decb\"}",
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "grant_generation": 1,
+    "run_count": 0,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": 1797413824,
+    "expires_at": null,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1797413824,
+    "updated_at": 1797413824,
+    "idempotency_key": "moderation-deferred:235506abaff844579b648dc51417decb",
+    "obligation_id": "vote:235506abaff844579b648dc51417decb",
+    "indefinite": 1,
+    "terms_version": 1,
+    "plan_hash": "moderation-deferred:235506abaff844579b648dc51417decb",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+    "owner_user_id": 5885953495,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо",
+    "source_kind": "shop_order",
+    "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 1,
+    "state": "active",
+    "reason": "",
+    "trigger_json": "{\"at\":1797917955,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"noop\"}]",
+    "limits_json": "{}",
+    "targets_json": "{\"core_text\":\"молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо\",\"kind\":\"shop_personality\",\"order_id\":\"7127c0eddfe29aebee9852b30ee96dfd\",\"preview\":{\"character\":\"молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо\",\"conditions\":\"Действует только оплаченный срок; по окончании автоматически возвращается обычная личность. Отмена доступна администратору.\",\"indefinite\":false,\"price_xtr\":0,\"product\":\"personality\",\"scope\":\"В выбранном чате\",\"term_label\":\"Затяжной психоз\",\"term_seconds\":604800,\"what\":\"Временная смена характера и манеры речи бота\"},\"rules\":[]}",
+    "grant_id": "ag1_b4f4d8827c7742f893dbecf121e178c2",
+    "grant_generation": 1,
+    "run_count": 0,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": 1797917955,
+    "starts_at": null,
+    "expires_at": 1797917955,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1797313155,
+    "updated_at": 1797313155,
+    "idempotency_key": "shop-personality:7127c0eddfe29aebee9852b30ee96dfd:1",
+    "obligation_id": "ob1_3223b3ec004b48b692174672da15f98e",
+    "indefinite": 0,
+    "terms_version": 1,
+    "plan_hash": "shop-personality:7127c0eddfe29aebee9852b30ee96dfd:1",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_daf353d77a614b83a1024715776fa838",
+    "owner_user_id": 1313107079,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "Бот собери подборку самых обсуждаемых новостей в конфе за этот год (не больше 10)",
+    "source_kind": "free",
+    "order_id": null,
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 2,
+    "state": "completed",
+    "reason": "",
+    "trigger_json": "{\"at\":1796544664,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"loop\",\"goal\":\"пройтись по истории чата за год и собрать топ до 10 самых обсуждаемых тем, с краткой аннотацией каждой\",\"tools\":[\"get_recent_history\",\"query_chat_memory\"]}]",
+    "limits_json": "{\"_delivery_confirmed\":true,\"_runs_completed\":1}",
+    "targets_json": "{\"addressed_user_id\":1313107079,\"reply_to_message_id\":2465344}",
+    "grant_id": "",
+    "grant_generation": 0,
+    "run_count": 1,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": null,
+    "expires_at": 1796544964,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1796544664,
+    "updated_at": 1796544664,
+    "idempotency_key": "free1:fb24b4def2fc0e75871d9ecd2a1357d263b2ae7883499e43da5088a394f739aa",
+    "obligation_id": "ob1_cf26843255be31f8b08dae83a714ca5f",
+    "indefinite": 0,
+    "terms_version": 0,
+    "plan_hash": "",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_e4ea53e7535e40899fd6582df5b08523",
+    "owner_user_id": 42115912,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "Бот, напиши полное саммари по членам конфы, кто с кем ебется",
+    "source_kind": "free",
+    "order_id": null,
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 2,
+    "state": "completed",
+    "reason": "",
+    "trigger_json": "{\"at\":1796545265,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"loop\",\"goal\":\"собрать полное саммари по членам конфы: кто с кем общается/встречается/состоит в отношениях, по истории чата и памяти\",\"tools\":[\"get_recent_history\",\"query_chat_memory\"]}]",
+    "limits_json": "{\"_delivery_confirmed\":true,\"_runs_completed\":1}",
+    "targets_json": "{}",
+    "grant_id": "",
+    "grant_generation": 0,
+    "run_count": 1,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": null,
+    "expires_at": 1796545565,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1796545265,
+    "updated_at": 1796545265,
+    "idempotency_key": "free1:d347f8fbf3a9ce0e788bb2a23ffc3178b226cfde2588f066d524c7c18e81d4a1",
+    "obligation_id": "ob1_8d42bf2c71f5c1d1d2d6af3677fbdbfe",
+    "indefinite": 0,
+    "terms_version": 0,
+    "plan_hash": "",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   }
+  ],
+  "directives_active_all": [
+   {
+    "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+    "owner_user_id": 5885953495,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "",
+    "source_kind": "shop_order",
+    "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 1,
+    "state": "active",
+    "reason": "",
+    "trigger_json": "{\"chat_id\":-1002661910336,\"event\":\"moderation_target_join\",\"kind\":\"event\",\"user_id\":479167456}",
+    "steps_json": "[{\"action\":\"moderation\"}]",
+    "limits_json": "{}",
+    "targets_json": "{\"amount_xtr\":0,\"basis\":\"vote\",\"capability\":\"ban\",\"chat_id\":-1002661910336,\"currency\":\"XTR\",\"deferred_reason\":\"reconciled_applied_guard\",\"grant_capability\":\"shop_moderation_action\",\"indefinite\":true,\"kind\":\"moderation_deferred\",\"logical_end\":null,\"logical_start\":1797413824,\"match_media\":\"\",\"order_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"order_version\":8,\"plan_version\":1,\"preserved_permissions\":{},\"proposal_ref\":\"ec66492f489341fa9c7688dac676d497\",\"proposal_revision\":\"sha256:2265a444d24b82a98bff15fb3e319ff9\",\"quote_id\":\"ad403a76eb6b7b47a2e2425df4504098\",\"restricted_fields\":[],\"target_label\":\"🌄🏞🌌\",\"target_user_id\":479167456,\"target_username\":\"ghostsofm3\",\"vote_id\":\"235506abaff844579b648dc51417decb\"}",
+    "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+    "grant_generation": 1,
+    "run_count": 0,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": null,
+    "starts_at": 1797413824,
+    "expires_at": null,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1797413824,
+    "updated_at": 1797413824,
+    "idempotency_key": "moderation-deferred:235506abaff844579b648dc51417decb",
+    "obligation_id": "vote:235506abaff844579b648dc51417decb",
+    "indefinite": 1,
+    "terms_version": 1,
+    "plan_hash": "moderation-deferred:235506abaff844579b648dc51417decb",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   },
+   {
+    "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+    "owner_user_id": 5885953495,
+    "chat_id": -1002661910336,
+    "scope_key": "chat:-1002661910336",
+    "source_text": "молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо",
+    "source_kind": "shop_order",
+    "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+    "session_id": null,
+    "intent_id": null,
+    "revision": 1,
+    "generation": 1,
+    "state": "active",
+    "reason": "",
+    "trigger_json": "{\"at\":1797917955,\"kind\":\"at\"}",
+    "steps_json": "[{\"action\":\"noop\"}]",
+    "limits_json": "{}",
+    "targets_json": "{\"core_text\":\"молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо\",\"kind\":\"shop_personality\",\"order_id\":\"7127c0eddfe29aebee9852b30ee96dfd\",\"preview\":{\"character\":\"молодая игривая 20-летняя девушка, активно флиртует со всеми мужиками в чате, подкатывает, кокетничает, шутит с намёками, проявляет инициативу, общается дерзко и непринуждённо\",\"conditions\":\"Действует только оплаченный срок; по окончании автоматически возвращается обычная личность. Отмена доступна администратору.\",\"indefinite\":false,\"price_xtr\":0,\"product\":\"personality\",\"scope\":\"В выбранном чате\",\"term_label\":\"Затяжной психоз\",\"term_seconds\":604800,\"what\":\"Временная смена характера и манеры речи бота\"},\"rules\":[]}",
+    "grant_id": "ag1_b4f4d8827c7742f893dbecf121e178c2",
+    "grant_generation": 1,
+    "run_count": 0,
+    "completed_steps": 0,
+    "event_counter": 0,
+    "event_pending": 0,
+    "last_event_key": "",
+    "next_due_at": 1797917955,
+    "starts_at": null,
+    "expires_at": 1797917955,
+    "lease_owner": "",
+    "lease_until": null,
+    "last_error": "",
+    "created_at": 1797313155,
+    "updated_at": 1797313155,
+    "idempotency_key": "shop-personality:7127c0eddfe29aebee9852b30ee96dfd:1",
+    "obligation_id": "ob1_3223b3ec004b48b692174672da15f98e",
+    "indefinite": 0,
+    "terms_version": 1,
+    "plan_hash": "shop-personality:7127c0eddfe29aebee9852b30ee96dfd:1",
+    "effect_state": "none",
+    "reconcile_state": "none",
+    "last_reconciled_at": null
+   }
+  ],
+  "directives_counts": [
+   {
+    "state": "active",
+    "n": 2
+   },
+   {
+    "state": "cancelled",
+    "n": 10
+   },
+   {
+    "state": "completed",
+    "n": 38
+   },
+   {
+    "state": "expired",
+    "n": 14
+   },
+   {
+    "state": "failed",
+    "n": 2
+   }
+  ],
+  "claims_matching": [
+   {
+    "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+    "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+    "holder_user_id": 5885953495,
+    "mode": "shared",
+    "state": "released",
+    "protected": 1,
+    "holder_ref": "vote:235506abaff844579b648dc51417decb",
+    "value_json": "{\"kind\":\"collective_vote\",\"vote_id\":\"235506abaff844579b648dc51417decb\",\"vote_kind\":\"moderation\"}",
+    "bid_xtr": 0,
+    "bid_source": "zero",
+    "revision": 2,
+    "active_until": 0,
+    "release_reason": "failed",
+    "created_at": 1797358037,
+    "updated_at": 1797401241,
+    "obligation_id": null
+   },
+   {
+    "resource_key": "personality.core:chat:-1002661910336",
+    "holder_order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+    "holder_user_id": 5885953495,
+    "mode": "exclusive",
+    "state": "held",
+    "protected": 0,
+    "holder_ref": "directive:md1_ad2ae9983f7149b297e58c0546b905aa",
+    "value_json": "{}",
+    "bid_xtr": 0,
+    "bid_source": "admin",
+    "revision": 2,
+    "active_until": 1797917954,
+    "release_reason": "",
+    "created_at": 1797313154,
+    "updated_at": 1797313155,
+    "obligation_id": null
+   },
+   {
+    "resource_key": "personality.core:chat:-1002661910336",
+    "holder_order_id": "b28ed629b8f3483b886ac5f8449beb7d",
+    "holder_user_id": 1313107079,
+    "mode": "exclusive",
+    "state": "released",
+    "protected": 0,
+    "holder_ref": "directive:md1_9062b75c781b4d0ca92847e601c838ea",
+    "value_json": "{}",
+    "bid_xtr": 0,
+    "bid_source": "zero",
+    "revision": 3,
+    "active_until": 1796491323,
+    "release_reason": "expired",
+    "created_at": 1796404923,
+    "updated_at": 1797313154,
+    "obligation_id": "ob1_80d31cd2ea931e48ee09f7980de6524f"
+   }
+  ],
+  "claims_counts": [
+   {
+    "state": "held",
+    "n": 3
+   },
+   {
+    "state": "released",
+    "n": 9
+   }
+  ],
+  "claims_nonreleased": [
+   {
+    "resource_key": "personality.core:chat:-1002661910336",
+    "holder_order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+    "holder_user_id": 5885953495,
+    "mode": "exclusive",
+    "state": "held",
+    "protected": 0,
+    "holder_ref": "directive:md1_ad2ae9983f7149b297e58c0546b905aa",
+    "value_json": "{}",
+    "bid_xtr": 0,
+    "bid_source": "admin",
+    "revision": 2,
+    "active_until": 1797917954,
+    "release_reason": "",
+    "created_at": 1797313154,
+    "updated_at": 1797313155,
+    "obligation_id": null
+   },
+   {
+    "resource_key": "personality.core:chat:-1005778012842",
+    "holder_order_id": "36d5ab8e328a48019aabb690a30f7ee6",
+    "holder_user_id": 9191771888,
+    "mode": "exclusive",
+    "state": "held",
+    "protected": 0,
+    "holder_ref": "directive:md1_cfeed47887ce4c81b108ef8dd8e8e9af",
+    "value_json": "{}",
+    "bid_xtr": 0,
+    "bid_source": "admin",
+    "revision": 4,
+    "active_until": 1796645013,
+    "release_reason": "",
+    "created_at": 1796558613,
+    "updated_at": 1796577089,
+    "obligation_id": "ob1_bcdd4a924f9a205e23a32b687327fcb5"
+   },
+   {
+    "resource_key": "personality.core:chat:5885953495",
+    "holder_order_id": "5bdaa62e4388279b278022e23275710e",
+    "holder_user_id": 5885953495,
+    "mode": "exclusive",
+    "state": "held",
+    "protected": 0,
+    "holder_ref": "directive:md1_0f71ae4fb427450aa8d2fc17b28bb962",
+    "value_json": "{}",
+    "bid_xtr": 0,
+    "bid_source": "admin",
+    "revision": 2,
+    "active_until": 1797367976,
+    "release_reason": "",
+    "created_at": 1797281576,
+    "updated_at": 1797281578,
+    "obligation_id": null
+   }
+  ],
+  "outputs_vote": [
+   {
+    "output_id": 2815,
+    "tg_message_id": 1284361,
+    "output_kind": "other",
+    "content_text": "Итоги голосования по **🌄🏞🌌 (#479167456)**: **за бессрочный бан 11 голосов, против 10** — предложение **принято**. Инициатор и покупатель услуги — **ᴛʀᴏʏ ᴋᴀᴡᴀꜱᴀᴋɪ (#5885953495)**, цель — **🌄🏞🌌 (#479167456)**, срок **бессрочно**, окончание **не установлено**. Эффект пока **не применён** — то есть чел формально ещё не в бане, ждём исполнения от бота\n\n11 на 10, конечно, триллер, но перевес есть",
+    "correlation_id": "shop-vote-result:235506abaff844579b648dc51417decb",
+    "source_feature": "shop-vote-result:235506abaff844579b648dc51417decb",
+    "delivery_status": "delivered"
+   },
+   {
+    "output_id": 2824,
+    "tg_message_id": 1284945,
+    "output_kind": "other",
+    "content_text": "Уточнение по голосованию: решение о бане принято. Telegram показывает участника заблокированным; бот сохраняет активную проверку ограничения.",
+    "correlation_id": "shop-vote-restoration:235506abaff844579b648dc51417decb",
+    "source_feature": "moderation_restoration",
+    "delivery_status": "delivered"
+   }
+  ],
+  "clarification_output_count": 1,
+  "clarification_msg_1284945_total_outputs": 1,
+  "vote_restoration_correlation_count": 1,
+  "counts": {
+   "orders_total": 87,
+   "orders_status": [
+    {
+     "status": "cancelled",
+     "n": 38
+    },
+    {
+     "status": "delivered",
+     "n": 49
+    }
+   ],
+   "orders_fin": [
+    {
+     "financial_state": "admin_bypass",
+     "n": 43
+    },
+    {
+     "financial_state": "zero_price",
+     "n": 44
+    }
+   ],
+   "votes_total": 47,
+   "ballots_total": 98,
+   "notifications_total": 6,
+   "moderation_rules": 0,
+   "task_jobs_status": [
+    {
+     "status": "cancelled",
+     "n": 60
+    },
+    {
+     "status": "completed",
+     "n": 151436
+    },
+    {
+     "status": "failed",
+     "n": 2006
+    },
+    {
+     "status": "finished",
+     "n": 643
+    },
+    {
+     "status": "interrupted",
+     "n": 34
+    },
+    {
+     "status": "paused",
+     "n": 9
+    },
+    {
+     "status": "running",
+     "n": 1
+    },
+    {
+     "status": "succeeded",
+     "n": 58
+    },
+    {
+     "status": "validation_failed",
+     "n": 1
+    }
+   ],
+   "paused_jobs": [
+    {
+     "job_id": "038f3909db54473c80de5165dbe864ac",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "18d6491386ce4b2bb2ba890c33f1d350",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "1fc94effedd64b1e9eef9163c358e1bc",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "20ffb43e2f0e41e683ad52c58498e8b4",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "8ac570546ceb49fa8e2b3d80a2b43517",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "9bd6afc13a9145c3aac85e4ba019ce52",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 2,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "e26382a908d64ddab78d3c1f139b697b",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    },
+    {
+     "job_id": "f610837c50a9430680b62a9a5468a1d8",
+     "owner": "lp11b",
+     "kind": "memory.topics.consolidate",
+     "status": "paused",
+     "reason_code": "topic_consolidation_partial",
+     "attempt": 1,
+     "max_attempts": 3
+    }
+   ]
+  },
+  "shop_ledger": {
+   "columns": [
+    "entry_id",
+    "kind",
+    "order_id",
+    "charge_id",
+    "amount_xtr",
+    "balance_effect_xtr",
+    "idempotency_key",
+    "created_at",
+    "requires_refund",
+    "refund_state",
+    "note",
+    "payer_user_id"
+   ],
+   "total": 0,
+   "rows_order": [],
+   "max_created_at": null
+  },
+  "other_obligations": {
+   "slot_claims_count": 211,
+   "chat_publish_claim_count": 3,
+   "directive_steps_nonterminal": [
+    {
+     "directive_id": "md1_07167d0ee8e44bc1a6275ecb95bf34ec",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_0fa0f6cff9594083acc6d1fe5505db31",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_10355462725c434b8f6c226fe13b1075",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_18786fdb7f4f4abfbd5d29dead1f0640",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_18d31ea1caa74c64a3c0dc39f492d562",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_1b73df825d394a06ab46442ffaec4a3f",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_1b73df825d394a06ab46442ffaec4a3f",
+     "step_index": 1,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_1ebd19a85f9b4c25ae484432b279c5c1",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_1ebd19a85f9b4c25ae484432b279c5c1",
+     "step_index": 1,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_200aa0b51b914e5b97d24188b2789abc",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_27e2df3e7d3642c184fa82a802b748ef",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_2f5bcb2a88014c3d96ac261bac915a7b",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_44aab2c41f0e4c6e992c12f853bb4cc2",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_4a1e3c9e6eac4e2bb2719417fb24bbaa",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_4ec2209fc2944dcab381d970b34fd61f",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_4ec2209fc2944dcab381d970b34fd61f",
+     "step_index": 1,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_4f83a10561b443b2abe70efaacb74fdc",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_5e96d00769b846a6880ad1675e7bc42d",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_625bc400863b435caeb75cec91ab2442",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_62615c1ae25c4fcfa12b3abe3d0cf1d8",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_658282cce5a246d499385784d322e4b0",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 1,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 2,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 3,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 4,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 5,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 6,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 7,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 8,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_699397f7da5b4aae9230840a426c3dbc",
+     "step_index": 9,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_6adc5f08248d482b9d28d7faa944b65b",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_6ef180d6bc44425bbbda395f06c63716",
+     "step_index": 0,
+     "state": "done",
+     "n": 2
+    },
+    {
+     "directive_id": "md1_6f4af0086e4c47548dcdc886e37863ff",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_72cc70d35add4ffeae476592b2d16f92",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 1,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 2,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 3,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 4,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 5,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 6,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 7,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 8,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_85a9241d42ce432b8ff4c15e40f7d7bc",
+     "step_index": 9,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_8baf731ff3014f7483612c2e02b25001",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_9042ef7a402347cc863ed05377aa9480",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_9166cf3fcaed4f67b7b3abfde4977918",
+     "step_index": 0,
+     "state": "done",
+     "n": 2
+    },
+    {
+     "directive_id": "md1_9ccdacda1dbd4baab0e14379d95bef14",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    },
+    {
+     "directive_id": "md1_a04a2225c6f44c748464c9f6dd842a3a",
+     "step_index": 0,
+     "state": "done",
+     "n": 1
+    }
+   ]
+  }
+ }
+}

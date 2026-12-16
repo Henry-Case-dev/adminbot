@@ -1,0 +1,72 @@
+{
+ "generated_at_utc": "2026-12-16T16:32:53Z",
+ "since": "2026-12-16 16:27:31",
+ "until": null,
+ "total_lines": 675,
+ "levels": {
+  "INFO": 662,
+  "WARNING": 10,
+  "ERROR": 2
+ },
+ "key_counts": {
+  "chat/completions": 0,
+  "/v1/chat": 0,
+  "APINet": 0,
+  "database is locked": 0,
+  "OperationalError": 0,
+  "SyncGateEventLoopBlockedError": 0,
+  "WriteGate": 0,
+  "window cleanup failed": 0,
+  "[shop] window cleanup": 0,
+  "sweep_shop_windows": 0,
+  "loop_lag": 1,
+  "lag_ms": 0,
+  "slow": 2,
+  "tick slow": 1,
+  "recover_stale": 114,
+  "Traceback": 0,
+  "429": 3,
+  "402 insufficient": 0,
+  "403 insufficient": 0,
+  "ERROR": 2,
+  "WARNING": 10,
+  "MemoryBackup scheduler": 1,
+  "durable service ready": 1,
+  "Start polling": 1,
+  "Bot started": 1,
+  "migrations: complete": 1
+ },
+ "selected": [
+  "2026-12-16T16:27:31+00:00 vps159032-gqg systemd[1]: Started admin_bot.service - Telegram Admin Bot.",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,419 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,419 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,420 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,420 - services.loop_lag_watchdog - INFO - [loop_lag] watchdog started | warn_s=5.000 tick_s=1.000 min_interval_s=60.000",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,452 - services.database - INFO - [database] migrations: start | current user_version=65 | pending=[]",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,454 - services.database - INFO - [database] migrations: complete | user_version=65 | total 0.0s",
+  "2026-12-16T16:27:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:48,111 - services.memory_backup - INFO - MemoryBackup scheduler started (daily 05:00 Asia/Yekaterinburg)",
+  "2026-12-16T16:27:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:48,512 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)",
+  "2026-12-16T16:27:49+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:49,089 - __main__ - INFO - [shop] durable service ready | migration=53",
+  "2026-12-16T16:27:49+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:49,875 - __main__ - INFO - Bot started, listening for messages...",
+  "2026-12-16T16:27:50+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:50,543 - aiogram.dispatcher - INFO - Start polling"
+ ],
+ "error_line_count": 2,
+ "error_lines_sample": [
+  "2026-12-16T16:32:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:32:48,132 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=fetch status=error reason=sources_unavailable problems=0 version=11",
+  "2026-12-16T16:32:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:32:48,137 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=refresh status=fetch_error reason=wikipedia count=0 version=11 next_run_time=2026-12-23 22:04:31.523550+05:00"
+ ],
+ "warning_line_count": 10,
+ "warning_lines_sample": [
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,419 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,419 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:36+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:36,420 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+  "2026-12-16T16:27:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:27:48,512 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)",
+  "2026-12-16T16:28:15+00:00 vps159032-gqg python[652470]: 2026-12-16 16:28:15,621 - services.betterstack_handler - WARNING - [betterstack] send failed | reason=transport: OSError | failed=2",
+  "2026-12-16T16:28:21+00:00 vps159032-gqg python[652470]: 2026-12-16 16:28:21,935 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=18.01s",
+  "2026-12-16T16:28:22+00:00 vps159032-gqg python[652470]: 2026-12-16 16:28:22,030 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=17714.15 | stages={'flush_ballots': 0.391, 'finalize_due': 0.357, 'recover_stale': 17712.822, 'cancel_stopped': 0.024, 'expire_roles': 0.011, 'expire_rules': 0.008, 'resolve_stale_publishing'",
+  "2026-12-16T16:28:28+00:00 vps159032-gqg python[652470]: 2026-12-16 16:28:28,074 - services.mca_events - WARNING - mca_event=vision_adapt | ts=1797438508 | event_name=vision_adapt | outcome=failed | level=WARN | component=vision.media | stage=original | reason_code=vision_failed | chat_id=-1002661910336 | error_json={\"strategy\": \"original\", \"reason\"",
+  "2026-12-16T16:28:28+00:00 vps159032-gqg python[652470]: 2026-12-16 16:28:28,077 - services.mca_events - WARNING - mca_event=vision_media | ts=1797438508 | event_name=vision_media | outcome=failed | level=WARN | component=vision.media | stage=vision | reason_code=vision_failed | chat_id=-1002661910336 | operation_id=758573a97641daf2f0aff10a35b15bb5 ",
+  "2026-12-16T16:32:48+00:00 vps159032-gqg python[652470]: 2026-12-16 16:32:48,132 - services.anticliche_worker - WARNING - [anticliche] no usable source | problems=0"
+ ],
+ "note": "Raw substring match for '429' may include numeric digits/timestamps inside INFO lines; inspect error_lines_sample for real HTTP failures. '[shop] window cleanup' is logged only when sweep has non-zero retired/deferred/retried/done results; absence is not proof of failure when sweep returns zeros, so rely on health continuity, no loop_lag/freeze, and no error lines across the 300s boundary."
+}

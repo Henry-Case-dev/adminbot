@@ -1,0 +1,119 @@
+{
+ "all_checks_passed": true,
+ "captured_at_utc": "2026-12-16T16:31:04Z",
+ "checks": {
+  "APP_VERSION_2_58_356": true,
+  "SHOP_SCHEMA_VERSION_56": true,
+  "SHOP_VOTES_SCHEMA_VERSION_55": true,
+  "activity_card_admin_only": true,
+  "avatar_index_label_upload": true,
+  "avatar_internal_asset_id_preserved": true,
+  "avatar_no_raw_avat_in_ui": true,
+  "avatar_note_present": true,
+  "avatar_old_instruction_absent": true,
+  "canonical_star_in_ui": true,
+  "db_user_version_65": true,
+  "edit_seal_06": true,
+  "factory_1ade908a92cc": true,
+  "footer_copy_present": true,
+  "intent_seal_10": true,
+  "legacy_skip_origin_api": true,
+  "legacy_skip_origin_ui": true,
+  "loader_activity_gate": true,
+  "loader_adjacent_gate": true,
+  "loader_dossier_gate": true,
+  "loader_polling_gate": true,
+  "loader_scope_guard": true,
+  "old_star_absent_in_ui": true,
+  "served_page_or_js_contains_new_copy": true,
+  "skip_origin_pure_probe_ok": true,
+  "static_css_200": true
+ },
+ "http_probe": {
+  "http://127.0.0.1:8000/static/app.css": {
+   "bytes": 578694,
+   "check": {
+    "avatar_label": false,
+    "canonical_star": false,
+    "footer_copy": false,
+    "legacy_skip_origin": false,
+    "old_instruction_absent": true,
+    "old_star_absent": true
+   },
+   "content_type": "text/css; charset=utf-8",
+   "final_url": "http://127.0.0.1:8000/static/app.css",
+   "sha256": "6d60cde179e16c43aea0a58c0474ee3bc0cc5114cd44fcf61e035a5a72241791",
+   "status": 200
+  },
+  "http://127.0.0.1:8000/web/": {
+   "bytes": 1798173,
+   "check": {
+    "avatar_label": true,
+    "canonical_star": true,
+    "footer_copy": false,
+    "legacy_skip_origin": false,
+    "old_instruction_absent": true,
+    "old_star_absent": true
+   },
+   "content_type": "text/html; charset=utf-8",
+   "final_url": "http://127.0.0.1:8000/web/",
+   "sha256": "64f1d483cff66a92010ef6008874c905f6aa5055bfac4be190b03b5ae4214e1b",
+   "status": 200
+  },
+  "http://127.0.0.1:8000/web/app.js": {
+   "bytes": 3187986,
+   "check": {
+    "avatar_label": false,
+    "canonical_star": true,
+    "footer_copy": true,
+    "legacy_skip_origin": true,
+    "old_instruction_absent": true,
+    "old_star_absent": true
+   },
+   "content_type": "text/javascript; charset=utf-8",
+   "final_url": "http://127.0.0.1:8000/web/app.js",
+   "sha256": "33be3892dd37d9dc7cc82767e3de032792c1d0818680badc842031d5a86cfa7c",
+   "status": 200
+  },
+  "http://127.0.0.1:8000/web/index.html": {
+   "bytes": 1798173,
+   "check": {
+    "avatar_label": true,
+    "canonical_star": true,
+    "footer_copy": false,
+    "legacy_skip_origin": false,
+    "old_instruction_absent": true,
+    "old_star_absent": true
+   },
+   "content_type": "text/html; charset=utf-8",
+   "final_url": "http://127.0.0.1:8000/web/index.html",
+   "sha256": "64f1d483cff66a92010ef6008874c905f6aa5055bfac4be190b03b5ae4214e1b",
+   "status": 200
+  }
+ },
+ "import_probe": {
+  "parsed": {
+   "cases": [
+    [
+     "legacy_gate_skip",
+     "legacy_gate_skip"
+    ],
+    [
+     "budget",
+     "budget"
+    ],
+    [
+     "gate_disabled",
+     "gate_disabled"
+    ]
+   ],
+   "ok": true,
+   "row_has_asset": false,
+   "row_skip_origin": "legacy_gate_skip"
+  },
+  "rc": 0,
+  "stderr": "",
+  "stdout": "{\"ok\": true, \"cases\": [[\"legacy_gate_skip\", \"legacy_gate_skip\"], [\"budget\", \"budget\"], [\"gate_disabled\", \"gate_disabled\"]], \"row_skip_origin\": \"legacy_gate_skip\", \"row_has_asset\": false}"
+ },
+ "note": "Targeted changed-contract smoke only: owner avatar copy, canonical ★ vs legacy ⭐, member boot admin-loader gating, legacy dream skip_origin API+UI; no full LP audit/retest was performed."
+}

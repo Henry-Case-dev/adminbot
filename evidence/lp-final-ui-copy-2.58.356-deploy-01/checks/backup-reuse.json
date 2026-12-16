@@ -1,0 +1,140 @@
+{
+ "code_only_ensure_result": {
+  "adopted": false,
+  "compression": "none",
+  "created": false,
+  "decision": {
+   "classification": "code-only",
+   "may_create_new_snapshot": false,
+   "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup",
+   "requires_existing_verified_backup": true,
+   "requires_fresh_snapshot": false,
+   "reuse_existing_only": true
+  },
+  "filename": "local_database_current.db",
+  "format": "sqlite",
+  "reason": "code_only_release_reused_verified_snapshot",
+  "reused": true,
+  "size_bytes": 13093765120,
+  "uncompressed_bytes": 13093765120
+ },
+ "note": "Owner policy for proven code-only release: no new 13GB full backup. Existing verified single snapshot was checked with backup status --verify and reused via manage.py backup ensure --purpose deploy --release-class code-only --old-code-schema-compatible yes (created=false, reused=true). Main snapshot bytes/mtime/size unchanged; only manifest reuse marker was updated; exactly one full copy remains.",
+ "post_deploy_backup_status": {
+  "current_filename": "local_database_current.db",
+  "current_verified": true,
+  "dir": "backups",
+  "free_bytes": 55248330752,
+  "legacy_count": 0,
+  "legacy_full_copies": [],
+  "manifest": {
+   "compression": "none",
+   "compression_level": null,
+   "created_at": "2026-12-16T14:20:32.800538Z",
+   "created_ts": 1797430832.8005383,
+   "dataset": "sqlite_adminbot",
+   "filename": "local_database_current.db",
+   "format": "sqlite",
+   "kind": "full_snapshot",
+   "last_reused_at": "2026-12-16T16:27:31.681775Z",
+   "legacy_adopted": false,
+   "purposes": [
+    "deploy"
+   ],
+   "schema": 1,
+   "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "size_bytes": 13093765120,
+   "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+   },
+   "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+   },
+   "status": "verified",
+   "uncompressed_bytes": 13093765120,
+   "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+   },
+   "verified_at": "2026-12-16T14:34:13.964681Z"
+  },
+  "verify_error": ""
+ },
+ "post_deploy_full_copies": "local_database_current.db 13093765120|",
+ "post_deploy_sha256_line": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f  backups/local_database_current.db",
+ "post_deploy_stat": "backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 16:27:31.682679839 +0000|backups/.backup.lock 0 600 adminbot:adminbot 2026-12-16 12:39:52.670076281 +0000|",
+ "post_ensure_full_copies": "local_database_current.db 13093765120|",
+ "post_ensure_stat": "backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 16:27:31.682679839 +0000|",
+ "pre_deploy_backup_status_verify": {
+  "current_filename": "local_database_current.db",
+  "current_verified": true,
+  "dir": "backups",
+  "free_bytes": 55304261632,
+  "legacy_count": 0,
+  "legacy_full_copies": [],
+  "manifest": {
+   "compression": "none",
+   "compression_level": null,
+   "created_at": "2026-12-16T14:20:32.800538Z",
+   "created_ts": 1797430832.8005383,
+   "dataset": "sqlite_adminbot",
+   "filename": "local_database_current.db",
+   "format": "sqlite",
+   "kind": "full_snapshot",
+   "legacy_adopted": false,
+   "purposes": [
+    "deploy"
+   ],
+   "schema": 1,
+   "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "size_bytes": 13093765120,
+   "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+   },
+   "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+   },
+   "status": "verified",
+   "uncompressed_bytes": 13093765120,
+   "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+   "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+   },
+   "verified_at": "2026-12-16T14:34:13.964681Z"
+  },
+  "verify_error": ""
+ },
+ "pre_deploy_sha256_line": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f  backups/local_database_current.db",
+ "pre_deploy_stat_before": "backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1069 640 adminbot:adminbot 2026-12-16 14:34:13.993410120 +0000|backups/.backup.lock 0 600 adminbot:adminbot 2026-12-16 12:39:52.670076281 +0000|",
+ "verdict": {
+  "canonical_filename": "local_database_current.db",
+  "canonical_mtime_unchanged": true,
+  "canonical_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "canonical_size_bytes": 13093765120,
+  "classification": "code-only",
+  "created": false,
+  "decision_reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup",
+  "manifest_last_reused_at": "2026-12-16T16:27:31.681775Z",
+  "manifest_updated_by_ensure": true,
+  "new_full_backup_created": false,
+  "pre_sha_matches_post_sha": true,
+  "result_reason": "code_only_release_reused_verified_snapshot",
+  "reused": true,
+  "single_full_copy": true
+ }
+}

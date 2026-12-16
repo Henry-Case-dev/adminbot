@@ -1,0 +1,18 @@
+FINAL_CHECK_UTC=2026-12-16T16:32:56Z
+SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 16:27:31 UTC ActiveState=active ExecMainStatus=0 MainPID=652470 NRestarts=0 SubState=running 
+PROCS=652470 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+HEALTH={"status":"ok","version":"2.58.356"} HTTP:200
+HEALTH_POLL=200 200 200 
+HEAD=864e7a2bda60e493f7b03e5531f6545375727e6b BR=evidence/lp-final-ui-visual-2.58.356 TREE=bc2b26bcf67a69a5ee35faa6aab59163f9d70d02
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T16:27:19.833523Z", "deployed_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "previous_version": "2.58.355", "release_branch": "evidence/lp-final-ui-visual-2.58.356", "schema": 1, "version": "2.58.356"}
+DF=/dev/vda1        103083636 43871612  53953072      45% /
+BACKUP_STAT=backups/local_database_current.db 13093765120 640 adminbot:adminbot|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot|backups/.backup.lock 0 600 adminbot:adminbot|
+TMP_STAGING=
+OTHER_OPS=
+FINAL_CHECK_DONE_UTC=2026-12-16T16:33:00Z

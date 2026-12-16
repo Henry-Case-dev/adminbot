@@ -1,0 +1,88 @@
+DEPLOY_START_UTC=2026-12-16T16:27:13Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T14:21:50.732747Z", "deployed_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "dirty_tracked": false, "effect": "deploy", "previous_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "previous_version": "2.58.354", "release_branch": "hotfix/2.58.355-shop-writegate-offload", "schema": 1, "version": "2.58.355"}
+PRE_HEAD=d41a2922981147a808890fb1bec5e9128fe4cc87 PRE_BR=hotfix/2.58.355-shop-writegate-offload PRE_TREE=7972f2d4295a0cf2f50b2ca35feaa1155051e1d0
+PRE_HEALTH={"status":"ok","version":"2.58.355"} HTTP:200
+STOP_UTC=2026-12-16T16:27:16Z
+SYSTEMD_AFTER_STOP=ActiveState=inactive MainPID=0 NRestarts=0 SubState=dead 
+PROCS_AFTER_STOP=
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                evidence/lp-final-ui-visual-2.58.356 -> FETCH_HEAD
+ * [new branch]          evidence/lp-final-ui-visual-2.58.356 -> origin/evidence/lp-final-ui-visual-2.58.356
+REMOTE_FETCHED=864e7a2bda60e493f7b03e5531f6545375727e6b
+864e7a2bda60e493f7b03e5531f6545375727e6b	refs/heads/evidence/lp-final-ui-visual-2.58.356
+Switched to a new branch 'evidence/lp-final-ui-visual-2.58.356'
+CHECKOUT_UTC=2026-12-16T16:27:19Z
+POST_HEAD=864e7a2bda60e493f7b03e5531f6545375727e6b
+POST_BRANCH=evidence/lp-final-ui-visual-2.58.356
+POST_TREE=bc2b26bcf67a69a5ee35faa6aab59163f9d70d02
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/lp-final-ui-copy-2.58.356/FINDINGS.md evidence/lp-final-ui-copy-2.58.356/README.md evidence/lp-final-ui-copy-2.58.356/RESULTS.md evidence/lp-final-ui-copy-2.58.356/SHA256SUMS evidence/lp-final-ui-copy-2.58.356/TESTS.md 
+APP_VERSION=2.58.356
+[release-manifest] wrote .deploy/release.json | sha=864e7a2bda60e493f7b03e5531f6545375727e6b version=2.58.356 effect=deploy deployed_at=2026-12-16T16:27:19.833523Z
+MANIFEST_WRITTEN_UTC=2026-12-16T16:27:19Z
+POST_MANIFEST={"deployed_at": "2026-12-16T16:27:19.833523Z", "deployed_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "previous_version": "2.58.355", "release_branch": "evidence/lp-final-ui-visual-2.58.356", "schema": 1, "version": "2.58.356"}
+BACKUP_STAT_BEFORE_ENSURE=backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1069 640 adminbot:adminbot 2026-12-16 14:34:13.993410120 +0000|
+BACKUP_ENSURE_CODE_ONLY={"adopted": false, "compression": "none", "created": false, "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "filename": "local_database_current.db", "format": "sqlite", "reason": "code_only_release_reused_verified_snapshot", "reused": true, "size_bytes": 13093765120, "uncompressed_bytes": 13093765120}
+BACKUP_STAT_AFTER_ENSURE=backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 16:27:31.682679839 +0000|
+BACKUP_MANIFEST_AFTER={
+  "compression": "none",
+  "compression_level": null,
+  "created_at": "2026-12-16T14:20:32.800538Z",
+  "created_ts": 1797430832.8005383,
+  "dataset": "sqlite_adminbot",
+  "filename": "local_database_current.db",
+  "format": "sqlite",
+  "kind": "full_snapshot",
+  "last_reused_at": "2026-12-16T16:27:31.681775Z",
+  "legacy_adopted": false,
+  "purposes": [
+    "deploy"
+  ],
+  "schema": 1,
+  "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "size_bytes": 13093765120,
+  "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+  },
+  "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+  },
+  "status": "verified",
+  "uncompressed_bytes": 13093765120,
+  "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+  },
+  "verified_at": "2026-12-16T14:34:13.964681Z"
+}
+BACKUP_FULL_COPIES=local_database_current.db 13093765120|
+SERVICE_START_UTC=2026-12-16T16:27:31Z
+HEALTH_READY_UTC=2026-12-16T16:27:51Z ready=1 code=200 body={"status":"ok","version":"2.58.356"}
+SYSTEMD_BEGIN
+ActiveEnterTimestamp=Wed 2026-12-16 16:27:31 UTC
+ActiveState=active
+ExecMainStatus=0
+MainPID=652470
+NRestarts=0
+SubState=running
+SYSTEMD_END
+PROCS_BEGIN
+652470 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.356"} HTTP:200
+CORE_DONE_UTC=2026-12-16T16:27:53Z

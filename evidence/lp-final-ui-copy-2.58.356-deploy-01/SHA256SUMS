@@ -1,0 +1,16 @@
+e3e976a53268644c21191dc62a660be93b2e9142ef5e241714d1b7f11f16de51  ./DEPLOY.md
+7df0ddb0f7e76e15f584e6c66432cb74453b786a53816f83a4d2e6facc602cd1  ./checks/backup-preflight.txt
+3f79dda68ec73c264d43bc3ce019041a74805d3944a8a64e29c78b9531e706af  ./checks/backup-reuse.json
+8a37a4df6da085a48641f913e70eca076af3385f1d7e41d511c98fd7aee6684e  ./checks/deploy-core.txt
+e42d6388be0fd49f0019471eecc7944a85fb200e81cf624ebe0347042986269c  ./checks/deploy-transcript.txt
+44f6f289d4b108adfc05ba3ab8be87192d0f4ac5d3487b0eb416f02c6c96c236  ./checks/deployed-static-checks.json
+c51a254b6c0822668f816659216daf866a9e9262a65906d84bbad03f60be386e  ./checks/disk-and-cleanup.txt
+6f72bf89148628e1e6bd7db94e3372f4281b0d33b2240f73b7fea388c116f5e4  ./checks/final-check.txt
+883ac2aae43436a97d072f0453220ea3bb6f97944a050a480ef7b524ba9b1efc  ./checks/logs-summary.json
+aba9808957fdb1308add4cd1f82682f1530317c7f84bf1b9e110cce3f02664b2  ./checks/logs-summary.txt
+08f6b8a17bc68379d4ac980dc29de9feca99b354c3c89b22af159b7a246668d2  ./checks/postflight.json
+729e0ce6985919e51ab0b8e516d7c0c22dcb556e40afce4fe097c776ac1524f7  ./checks/preflight.json
+a9b41e7cddd80d18b3296c2de637e8e1a5a8eb21237f8072f79da036bf34a58b  ./checks/smoke-356.json
+66dc4b025c2a801cf37a8dc76f7274d0d81ec23ff2e6a840c401fe900f34e5ec  ./checks/state-preservation.json
+58b2bcf43b82e6cc89d107e137cd082501b71f23cc2976ed6f173563bdf87135  ./checks/telegram-readonly.json
+ed7ea51b55812db4f07de61cb3726b9a43440d88da3ac0f6a3373b6aec92e8eb  ./checks/telegram_post.json
