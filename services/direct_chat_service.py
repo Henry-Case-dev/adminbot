@@ -6973,27 +6973,14 @@ class DirectChatService:
         # фактический текст, а не маркер «[медиа: voice]».
         _voice_bundle = await self._prepare_turn_voice_evidence(
             chat_id, message, query=query)
-        # Durable multimodal media references (current/reply/saved chat
-        # resources) are exposed as data to L1/Writer/tools. No raw file ids
-        # or bytes enter the prompt; ambiguity is resolved by the model or
-        # reported honestly by tool handlers, never by random substitution.
+        # Durable multimodal media references (current/reply/context
+        # resources) are exposed as data to L1/Writer/tools after the turn
+        # window is known, so the registry is scoped to the visible context.
+        # No raw file ids or bytes enter the prompt; ambiguity is resolved by
+        # the model or reported honestly by tool handlers, never by random
+        # substitution.
         _media_candidates: list = []
         _media_refs_block = ""
-        try:
-            from services import media_references as _media_references
-            try:
-                await _media_references.register_message_media_registry(
-                    getattr(self, "db", None), chat_id, message)
-            except Exception:
-                pass
-            _media_candidates = (
-                await _media_references.collect_turn_media_candidates_async(
-                    chat_id, message, db=getattr(self, "db", None)))
-            _media_refs_block = _media_references.render_media_references_block(
-                _media_candidates)
-        except Exception:
-            _media_candidates = []
-            _media_refs_block = ""
         # Epic 60 (63.2, T-461) — раунд N (T-840): слот пула ПОСЛЕ
         # throttle/CB-веток (мгновенные, не стоят в очереди); таймаут
         # ожидания → CHAT_LOCK_BUSY_PHRASES. Текст лога сохранён
@@ -7177,6 +7164,7 @@ class DirectChatService:
             # пересборки запоминается, чтобы после плана отдать блоку
             # политику охвата, не повторяя остальную сборку.
             _rag_ctx: dict = {}
+            _turn_window: dict = {}
             user_blocks = await self._build_user_content(
                 chat_id, message, target_name,
                 target_user_id=(user_id or None),
@@ -7187,7 +7175,42 @@ class DirectChatService:
                 projection=_speech_projection,
                 correlation_id=correlation_id,
                 out_prepared=_delivery,
-                out_rag_ctx=_rag_ctx)
+                out_rag_ctx=_rag_ctx,
+                out_window=_turn_window)
+            try:
+                from services import media_references as _media_references
+                try:
+                    await _media_references.register_message_media_registry(
+                        getattr(self, "db", None), chat_id, message)
+                except Exception:
+                    pass
+                _context_media_ids: set = set()
+                for _row in (_turn_window.get("rows") or ()):
+                    try:
+                        _mid = row_get(_row, "tg_message_id")
+                        if _mid not in (None, "", 0):
+                            _context_media_ids.add(int(_mid))
+                    except (TypeError, ValueError):
+                        continue
+                _cur_mid = getattr(message, "message_id", None)
+                try:
+                    if _cur_mid not in (None, "", 0):
+                        _context_media_ids.add(int(_cur_mid))
+                except (TypeError, ValueError):
+                    pass
+                _reply_mid = _replied_message_id(message)
+                if _reply_mid is not None:
+                    _context_media_ids.add(int(_reply_mid))
+                _media_candidates = (
+                    await _media_references.collect_turn_media_candidates_async(
+                        chat_id, message, db=getattr(self, "db", None),
+                        context_message_ids=_context_media_ids))
+                _media_refs_block = (
+                    _media_references.render_media_references_block(
+                        _media_candidates))
+            except Exception:
+                _media_candidates = []
+                _media_refs_block = ""
             user_blocks = self._insert_media_references(
                 user_blocks, _media_refs_block)
             # Медиа-свидетельство актуальной ревизии — отдельным блоком payload
@@ -10108,7 +10131,8 @@ class DirectChatService:
                             message_id: int | None = None,
                             meta: dict | None = None,
                             started_monotonic: float | None = None,
-                            structural_grant=None) -> tuple:
+                            structural_grant=None,
+                            l1_context_rebuild=None) -> tuple:
         """§2.1: единственный исполнитель планирующей стадии хода.
 
         Резолвит тип хода (слот/схема/repair — одна таблица), пишет ход в
@@ -10296,6 +10320,7 @@ class DirectChatService:
         last_known_finish = ""
         failure_reason_last = ""
         prior_leg_attempted = False
+        l1_context_recovered = False
         for leg_index, label in enumerate(legs):
             route = routes.get(label)
             if route is None or not route.usable:
@@ -10342,6 +10367,54 @@ class DirectChatService:
                     meta["l1_aborted"] = True
                     raise
                 except Exception as exc:      # LLMError/TimeoutError → ladder
+                    if (isinstance(exc, LLMContextOverflowError)
+                            and l1_context_rebuild is not None
+                            and not l1_context_recovered):
+                        _recovery_plan = getattr(
+                            exc, "context_recovery", None)
+                        try:
+                            recovery_budget = int(
+                                getattr(_recovery_plan, "budget_tokens", 0)
+                                or 0)
+                        except (TypeError, ValueError):
+                            recovery_budget = 0
+                        if recovery_budget > 0:
+                            try:
+                                rebuilt = l1_context_rebuild(recovery_budget)
+                            except Exception:
+                                rebuilt = None
+                                logger.warning(
+                                    "[direct] l1 context-overflow recovery "
+                                    "failed — rebuild skipped | chat=%s",
+                                    chat_id, exc_info=True)
+                            if rebuilt is not None:
+                                _new_msgs, _new_chars, _updates = rebuilt
+                                _old_len = sum(
+                                    len(str(m.get("content") or ""))
+                                    for m in l1_messages)
+                                _new_len = sum(
+                                    len(str(m.get("content") or ""))
+                                    for m in _new_msgs)
+                                if _new_len < _old_len:
+                                    l1_messages = list(_new_msgs)
+                                    input_chars = int(_new_chars)
+                                    l1_context_recovered = True
+                                    if isinstance(_updates, dict):
+                                        meta.update(_updates)
+                                    meta["l1_context_recovered"] = True
+                                    meta["l1_context_recovery_tokens"] = int(
+                                        recovery_budget)
+                                    _info = getattr(
+                                        exc, "context_info", None)
+                                    logger.warning(
+                                        "[direct] l1 context-overflow "
+                                        "recovery | chat=%s | source=%s | "
+                                        "proven_limit=%s | budget=%d | "
+                                        "chars=%d -> %d | attempt=1",
+                                        chat_id, label,
+                                        getattr(_info, "limit_tokens", None),
+                                        recovery_budget, _old_len, _new_len)
+                                    continue
                     last_error = f"{type(exc).__name__}"
                     failure_reason_last = _l1.classify_l1_failure(exc)
                     finish_reason_last = str(getattr(
@@ -10823,52 +10896,60 @@ class DirectChatService:
             # stage/product/question/missing data, so do not render the same
             # section twice with a parallel cue.
             _pending_checkout = ""
-        context_text = _l1.build_l1_context(
-            query=query,
-            # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
-            # Writer (расхождение L1/Writer устранено). Режет только
-            # `_cap_context` при фактическом переполнении бюджета L1.
-            current_question=self._render_current_question(
-                message, extra_markers=extra_media_markers),
-            reply_block=_l1_reply_text,
-            window=window, line_chars=0,
-            # P0T-REPLY-01 (owner §190/192): Direct-L1 получает окно с тем же
-            # идентифицирующим диалектом, что инициатива ([msg:N]/[user:UID]) —
-            # без него модель не может назвать корректную цель reply. P0-
-            # сообщения (триггер/цитируемое) получают тот же префикс
-            # `[msg:id]` внутри своих секций (`build_l1_context`).
-            with_ids=True,
-            trigger_message_id=getattr(message, "message_id", None),
-            reply_to_message_id=_replied_message_id(message),
-            preallocated=True, out_status=_l1_status,
-            speaker=target_name,
-            addressee=(getattr(bundle, "addressee", None) or "чат"),
-            social_frame=_social_line,
-            memory_hints=_bundle_scoped_slice(bundle),
-            speech_hints=self._l1_speech_hints(message, query, bundle),
-            capabilities=available_caps,
-            force_line="; ".join(p for p in _l1_condition_parts if p),
-            decision_profile=_decision_profile,
-            bot_replies=tuple(bot_replies or ()),
-            bot_replies_partial=bool(bot_replies_partial),
-            bot_replies_reason=str(bot_replies_reason or ""),
-            diagnostic_report=_diagnostic_report,
-            # SHOP-CANCEL-INTENT-01: structured action contract of the same
-            # L1 call, present only when a shop executor is wired. It is data,
-            # not a rewrite of the canonical planner prompt.
-            service_actions=(DIRECT_L1_SERVICE_ACTION_ADDENDUM
-                             if getattr(self, "service_request", None)
-                             is not None else ""),
-            active_obligations=_active_obligations,
-            pending_checkout=_pending_checkout,
-            media_references=media_references,
-            current_state=str(state_block or ""),
-            open_checkout=_open_checkout,
-            history_partial=history_partial,
-            history_range_note=history_range_note,
-            alias_resolver=self.aliases,
-            budget_tokens=_l1_budget,
-            time_context=_l1_time_context)
+        def _build_l1_context_for_budget(budget_tokens, status_out,
+                                         media_references_text=None):
+            _media_for_build = (media_references
+                                if media_references_text is None
+                                else media_references_text)
+            return _l1.build_l1_context(
+                query=query,
+                # SXR-C2-01: L1 получает ПОЛНЫЙ текст вопроса — тот же, что
+                # Writer (расхождение L1/Writer устранено). Режет только
+                # `_cap_context` при фактическом переполнении бюджета L1.
+                current_question=self._render_current_question(
+                    message, extra_markers=extra_media_markers),
+                reply_block=_l1_reply_text,
+                window=window, line_chars=0,
+                # P0T-REPLY-01 (owner §190/192): Direct-L1 получает окно с тем
+                # же идентифицирующим диалектом, что инициатива
+                # ([msg:N]/[user:UID]) — без него модель не может назвать
+                # корректную цель reply. P0-сообщения (триггер/цитируемое)
+                # получают тот же префикс `[msg:id]` внутри своих секций
+                # (`build_l1_context`).
+                with_ids=True,
+                trigger_message_id=getattr(message, "message_id", None),
+                reply_to_message_id=_replied_message_id(message),
+                preallocated=True, out_status=status_out,
+                speaker=target_name,
+                addressee=(getattr(bundle, "addressee", None) or "чат"),
+                social_frame=_social_line,
+                memory_hints=_bundle_scoped_slice(bundle),
+                speech_hints=self._l1_speech_hints(message, query, bundle),
+                capabilities=available_caps,
+                force_line="; ".join(p for p in _l1_condition_parts if p),
+                decision_profile=_decision_profile,
+                bot_replies=tuple(bot_replies or ()),
+                bot_replies_partial=bool(bot_replies_partial),
+                bot_replies_reason=str(bot_replies_reason or ""),
+                diagnostic_report=_diagnostic_report,
+                # SHOP-CANCEL-INTENT-01: structured action contract of the same
+                # L1 call, present only when a shop executor is wired. It is
+                # data, not a rewrite of the canonical planner prompt.
+                service_actions=(DIRECT_L1_SERVICE_ACTION_ADDENDUM
+                                 if getattr(self, "service_request", None)
+                                 is not None else ""),
+                active_obligations=_active_obligations,
+                pending_checkout=_pending_checkout,
+                media_references=_media_for_build,
+                current_state=str(state_block or ""),
+                open_checkout=_open_checkout,
+                history_partial=history_partial,
+                history_range_note=history_range_note,
+                alias_resolver=self.aliases,
+                budget_tokens=budget_tokens,
+                time_context=_l1_time_context)
+
+        context_text = _build_l1_context_for_budget(_l1_budget, _l1_status)
         input_chars = len(context_text)
         meta["l1_context_chars"] = int(input_chars)
         meta["l1_context_overflow"] = bool(_l1_status.get("overflow"))
@@ -10911,6 +10992,95 @@ class DirectChatService:
             {"role": "user", "content": context_text},
         ]
         meta["input_chars"] = input_chars
+
+        def _rebuild_l1_context(recovery_budget_tokens):
+            """Rebuild the SAME L1 payload under a proven provider limit.
+
+            Uses the existing model_capacity recovery budget (limit minus
+            reserves, system prompt accounted separately) and the same context
+            builder/allocator. No second context source, no arbitrary local cap.
+            """
+            from services.token_counter import count_tokens as _ct
+            try:
+                _system_tokens = int(_ct(system_prompt_l1))
+            except Exception:
+                _system_tokens = max(0, len(system_prompt_l1) // 4)
+            _context_budget = max(
+                1, int(recovery_budget_tokens) - max(0, _system_tokens))
+            _status: dict = {}
+            _text = _build_l1_context_for_budget(_context_budget, _status)
+            if (_ct(_text) > int(_context_budget)
+                    and str(media_references or "").strip()):
+                # The provider disclosed a smaller hard limit than the
+                # planning estimate.  Fit the media candidate list into that
+                # proven budget by keeping the longest leading candidate set
+                # that fits (the same ordered lines, no invented cap); if even
+                # the full fixed package cannot fit, drop the media section.
+                _media_lines = str(media_references).splitlines()
+                _media_idx = [
+                    i for i, line in enumerate(_media_lines)
+                    if line.lstrip().startswith("- ")]
+
+                def _media_with_count(count):
+                    keep = set(_media_idx[:max(0, int(count))])
+                    return "\n".join(
+                        line for i, line in enumerate(_media_lines)
+                        if i not in _media_idx or i in keep)
+
+                _empty_status: dict = {}
+                _empty_text = _build_l1_context_for_budget(
+                    _context_budget, _empty_status, media_references_text="")
+                _best_text, _best_status = _empty_text, _empty_status
+                _lo, _hi = 0, len(_media_idx)
+                while _lo <= _hi:
+                    _mid = (_lo + _hi) // 2
+                    _try_status: dict = {}
+                    _try_text = _build_l1_context_for_budget(
+                        _context_budget, _try_status,
+                        media_references_text=_media_with_count(_mid))
+                    if int(_ct(_try_text)) <= int(_context_budget):
+                        _best_text, _best_status = _try_text, _try_status
+                        _lo = _mid + 1
+                    else:
+                        _hi = _mid - 1
+                _text, _status = _best_text, _best_status
+            _msgs = [
+                {"role": "system", "content": system_prompt_l1},
+                {"role": "user", "content": _text},
+            ]
+            try:
+                _reply_stats = _l1.reply_delivery_stats(
+                    _text, _context_budget, total_chars=_l1_reply_total)
+            except Exception:
+                _reply_stats = dict(_l1_reply_stats)
+            _updates = {
+                "l1_context_budget": int(_context_budget),
+                "l1_context_chars": int(len(_text)),
+                "l1_context_overflow": bool(_status.get("overflow")),
+                "l1_context_used_tokens": int(
+                    _status.get("used_tokens") or 0),
+                "l1_context_recovered": True,
+                "l1_context_recovery_tokens": int(recovery_budget_tokens),
+                "l1_reply_chars_cap": int(
+                    _reply_stats.get("chars_cap") or 0),
+                "l1_reply_total_chars": int(
+                    _reply_stats.get("total_chars") or 0),
+                "l1_reply_delivered_chars": int(
+                    _reply_stats.get("delivered_chars") or 0),
+                "l1_reply_truncated": bool(
+                    _reply_stats.get("truncated")),
+                "l1_kept_mid": bool(_reply_stats.get("kept_mid")),
+                "input_chars": int(len(_text)),
+            }
+            for _key in ("window_rows_raw", "window_rows_selected",
+                         "window_rows_excluded_p0", "window_budget",
+                         "window_render_overhead", "fixed_tokens"):
+                if _key in _status:
+                    _updates["l1_" + _key] = int(_status.get(_key) or 0)
+            _updates["l1_window_preserved"] = bool(
+                _status.get("window_preserved"))
+            return _msgs, len(_text), _updates
+
         # ── UR-A (§2.1): единственный исполнитель планирующей стадии хода.
         # Тип хода/слот/схема/repair/учёт usage — одна копия кода на оба
         # триггера; адаптер отдаёт собранный контекст и TurnRequest.
@@ -10924,7 +11094,8 @@ class DirectChatService:
                 l1_input_chars=input_chars,
                 message_id=getattr(message, "message_id", None),
                 meta=meta, started_monotonic=started,
-                structural_grant=_structural_grant)
+                structural_grant=_structural_grant,
+                l1_context_rebuild=_rebuild_l1_context)
         except BaseException:
             if checkout_binding and callable(finish_checkout_processing):
                 try:
@@ -13319,6 +13490,23 @@ class DirectChatService:
                 budget = int(getattr(plan, "budget_tokens", 0) or 0)
             except (TypeError, ValueError):
                 budget = 0
+            _budget_source = "proven_limit" if budget > 0 else ""
+            if budget <= 0:
+                # Some providers reject an oversized prompt without disclosing
+                # a numeric limit.  The stage's own resolved input budget is
+                # still authoritative: repack under it once through the same
+                # fallback adapter instead of resending the oversized body.
+                try:
+                    budget = int(primary_budget_tokens or 0)
+                except (TypeError, ValueError):
+                    budget = 0
+                if budget <= 0:
+                    try:
+                        budget = int(fallback_budget_tokens or 0)
+                    except (TypeError, ValueError):
+                        budget = 0
+                if budget > 0:
+                    _budget_source = "resolved_stage_budget"
             if budget <= 0:
                 return None
             try:
@@ -13352,8 +13540,9 @@ class DirectChatService:
                                  exc_info=True)
                 logger.warning(
                     "direct: L2 context-overflow recovery | chat=%s | "
-                    "proven_limit=%s | budget=%d | attempt=1",
-                    chat_id, getattr(_info, "limit_tokens", None), budget)
+                    "source=%s | proven_limit=%s | budget=%d | attempt=1",
+                    chat_id, _budget_source,
+                    getattr(_info, "limit_tokens", None), budget)
                 _l1.record_l1_diagnostics(
                     chat_id, l2_context_recovery_tokens=int(budget))
                 return await _call_l2(recovered_messages,
@@ -13936,7 +14125,8 @@ class DirectChatService:
                                   memory_scope: str | None = None,
                                   out_rag_ctx: dict | None = None,
                                   correlation_id: str | None = None,
-                                  out_prepared: dict | None = None
+                                  out_prepared: dict | None = None,
+                                  out_window: dict | None = None
                                   ) -> list[str]:
         """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
         «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
@@ -13959,6 +14149,11 @@ class DirectChatService:
         ответам бота снято (UR-14); реплики бота остаются обычными
         фрагментами истории."""
         window = await self.memory.get_window_messages(chat_id)
+        if out_window is not None:
+            try:
+                out_window["rows"] = list(window or ())
+            except Exception:
+                pass
         # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
         # Ключи дословного слоя текущего хода сбрасываются на входе хода:
         # иначе прошлый ход мог бы отфильтровать оригиналы этого

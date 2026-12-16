@@ -3030,6 +3030,12 @@ class DatabaseService:
                 result = await op(self.db)
                 if commit_if is None or commit_if(result):
                     await self.db.commit()
+                else:
+                    # commit_if=False: op мог выполнить DML, открыв неявную
+                    # transaction на общем соединении. Её обязательно закрыть
+                    # rollback'ом, иначе SQLite write-lock удерживается после
+                    # возврата (чужие соединения получают database is locked).
+                    await self._best_effort_rollback(op_name)
                 return result
             except BaseException:
                 # M-1 (ревью): BaseException (в т.ч. CancelledError) — тоже
@@ -3043,6 +3049,8 @@ class DatabaseService:
                     result = await op(self.db)
                     if commit_if is None or commit_if(result):
                         await self.db.commit()
+                    else:
+                        await self._best_effort_rollback(op_name)
                     return result
             except BaseException as exc:
                 # F0.5 (ревью): rollback на ЛЮБОЕ исключение (в т.ч.
@@ -3094,6 +3102,22 @@ class DatabaseService:
                     result = await op(self.db)
                     if commit_if is None or commit_if(result):
                         await self._commit_locked(op_name)
+                    else:
+                        # No-op transaction (e.g. touch_graph_facts matched
+                        # zero rows): close it inside the lock so the shared
+                        # connection never leaks SQLite's write-lock after
+                        # WriteGate is released for the next writer.
+                        degraded = not await self._safe_rollback_locked(
+                            op_name, "commit-skipped")
+                        if degraded:
+                            self._connection_degraded = True
+                            logger.error(
+                                "database: rollback failed — connection marked "
+                                "unrecoverable | event=database_connection_"
+                                "unrecoverable | op=%s", op_name)
+                            raise RuntimeError(
+                                "database: rollback failed after skipped "
+                                "commit | op=%s" % op_name)
                     return result
                 except BaseException as exc:
                     last_exc = exc

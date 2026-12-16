@@ -1,0 +1,3 @@
+Command: /scratch/oc-abvenv312/bin/python -m pytest -q <13 files: db_lock_resilience, shop_universal_media_events_01, shop_media_events_review_fixes, shop_natural_purchase, moderation_duration_handoff_01, moderation_natural_target_resolution, moderation_open_checkout_context_01, shop_moderation_intake, moderation_numeric_target_plain_2026_12_14, ur_d_writer, asap7_direct_l1, direct_context_capacity_asap3, capacity_stage_d_smart>
+Result: 1 failed, 435 passed, 2 warnings in 42.87s
+Only failure (pre-existing, unrelated initiative path, also fails in isolation): tests/test_ur_d_writer.py::TestUnifiedWriterPath::test_initiative_window_from_shared_selection_no_hard_cap

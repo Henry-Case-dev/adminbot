@@ -1915,6 +1915,75 @@ class ShopModerationIntake:
                 target_username=(str(candidate.username or "").lstrip("@")
                                  if candidate is not None else ""),
                 target_resolution=resolution)
+        if parsed is None and isinstance(established_params, Mapping):
+            # The L1 plan is the first semantic read of this turn.  When it
+            # already carries a canonical moderation action and a target that
+            # the server can verify (explicit name/ref, reply, or the open
+            # draft's addressee), do not run the specialized parser again:
+            # it only repeats the same semantic read and asks for data already
+            # established.  Missing duration/conditions are still resolved by
+            # the canonical server builder/clarification below.
+            plan_action = moderation.canonical_checkout_action(
+                str(established_params.get("action")
+                    or established_params.get("capability") or ""))
+            plan_ref = str(
+                established_params.get("target_ref") or "").strip()
+            structured_target = bool(
+                l1_names_target
+                or (l1_ref_candidate is not None
+                    and l1_ref_candidate.user_id is not None
+                    and not l1_ref_candidate.is_bot)
+                or (reply is not None and not bool(
+                    getattr(reply, "is_bot", False)))
+                or (established is not None
+                    and established.user_id is not None
+                    and not stored_target_absent))
+            plan_duration = conditions.int_or_none(
+                established_params.get("duration_seconds"))
+            plan_indefinite = bool(established_params.get("indefinite"))
+            _plan_schedule = established_params.get("schedule")
+            plan_schedule = (dict(_plan_schedule)
+                             if isinstance(_plan_schedule, Mapping) else None)
+            plan_effect = conditions.int_or_none(
+                established_params.get("effect_duration_seconds"))
+            _plan_meta = moderation.MODERATION_CAPABILITIES.get(plan_action)
+            # Only a fresh request uses the structured plan directly.  An
+            # already open checkout keeps the specialized parser for edits:
+            # free text may carry the changed field (and a technical failure
+            # must preserve the existing preview).  A fresh reply to a human
+            # may omit the term: the server then asks for it through the
+            # canonical missing-field question instead of spending another
+            # model call on the same semantic read.
+            _has_human_reply = bool(
+                reply is not None and not bool(getattr(reply, "is_bot", False)))
+            plan_complete = bool(
+                existing is None
+                and not plan_schedule
+                and (
+                    not _plan_meta
+                    or not _plan_meta.needs_duration
+                    or plan_duration is not None
+                    or plan_indefinite
+                    or _has_human_reply)
+            )
+            if plan_schedule:
+                plan_complete = bool(
+                    existing is None and plan_effect is not None)
+            if (plan_action in moderation.MODERATION_CAPABILITIES
+                    and structured_target and plan_complete):
+                parsed = moderation.ParsedIntent(
+                    capability=plan_action,
+                    duration_seconds=plan_duration,
+                    indefinite=plan_indefinite,
+                    cadence=conditions.int_or_none(
+                        established_params.get("cadence")),
+                    match_media=str(
+                        established_params.get("match_media") or ""),
+                    schedule=plan_schedule,
+                    effect_duration_seconds=plan_effect,
+                    reason=str(established_params.get("reason") or ""),
+                    action_named=True,
+                )
         if parsed is None:
             try:
                 parsed = await moderation.parse_intent(
@@ -2031,9 +2100,26 @@ class ShopModerationIntake:
                     and l1_resolution.target_user_id is not None
                     and int(stored_addressee.user_id)
                     == int(l1_resolution.target_user_id))
+                # A real reply to a human participant is itself current-turn
+                # target evidence (the model may express it only as
+                # target_ref="reply"); it must not be treated as an echoed
+                # inherited identity.
+                l1_reply_evidence = bool(
+                    reply is not None
+                    and not bool(getattr(reply, "is_bot", False))
+                    and (
+                        str(getattr(l1_target, "ref", "") or "").casefold()
+                        == "reply"
+                        or str(established_params.get("target_ref") or ""
+                               ).strip().casefold() == "reply"
+                        or (l1_ref_candidate is not None
+                            and l1_ref_candidate.user_id is not None
+                            and int(l1_ref_candidate.user_id)
+                            == int(reply.user_id or 0))))
                 l1_current_target = bool(
                     l1_resolution.target_user_id is not None
                     and (already_established
+                         or l1_reply_evidence
                          or moderation.target_named_in_text(
                              l1_target, current_text, roster=roster, bot=bot)
                          or moderation.candidate_named_in_text(

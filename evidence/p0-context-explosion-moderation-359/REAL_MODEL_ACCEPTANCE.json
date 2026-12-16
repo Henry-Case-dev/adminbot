@@ -1,0 +1,678 @@
+{
+  "kind": "p0-2026-12-16-populated-virtual-telegram-real-model",
+  "started_at": "2026-12-16T19:22:16.077602+00:00",
+  "candidate_commit": "",
+  "product_commit": "",
+  "checks": [
+    {
+      "name": "short_dialog_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "short_dialog_l2_or_answer",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "short_dialog_reply_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_no_specialized_parser_second_call",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_no_writer",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "reply_bot_question_sent",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_panel_or_intake_open",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_preview_card",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_confirm_button",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_order_created",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_paid_invoice_amount",
+      "expected": 75,
+      "actual": 75,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_payment_enqueued",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_poll_published",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "reply_ban_vote_executed",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "reply_ban_target_banned",
+      "expected": "kicked",
+      "actual": "kicked",
+      "ok": true
+    },
+    {
+      "name": "reply_ban_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "reply_ban_charge_once",
+      "expected": 75,
+      "actual": 75,
+      "ok": true
+    },
+    {
+      "name": "owner_free_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "owner_free_no_specialized_parser",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "owner_free_preview_card",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "owner_free_order_created",
+      "expected": 1,
+      "actual": 1,
+      "ok": true
+    },
+    {
+      "name": "owner_free_no_invoice",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "owner_free_admin_bypass",
+      "expected": "admin_bypass",
+      "actual": "admin_bypass",
+      "ok": true
+    },
+    {
+      "name": "owner_free_vote_executed",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "owner_free_target_muted",
+      "expected": false,
+      "actual": false,
+      "ok": true
+    },
+    {
+      "name": "owner_free_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "owner_free_zero_ledger",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "name": "unban_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_preview_card",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "unban_free_order_created",
+      "expected": 2,
+      "actual": 2,
+      "ok": true
+    },
+    {
+      "name": "unban_vote_executed",
+      "expected": "executed",
+      "actual": "executed",
+      "ok": true
+    },
+    {
+      "name": "unban_effect_applied",
+      "expected": "unban",
+      "actual": "unban",
+      "ok": true
+    },
+    {
+      "name": "unban_target_member",
+      "expected": "member",
+      "actual": "member",
+      "ok": true
+    },
+    {
+      "name": "unban_order_delivered",
+      "expected": "delivered",
+      "actual": "delivered",
+      "ok": true
+    },
+    {
+      "name": "kick_l1_called",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "kick_preview_card",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "kick_free_vote_label",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "background_writer_no_errors",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "name": "background_writer_progressed",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "background_writer_no_lost_ops",
+      "expected": 4438,
+      "actual": 4438,
+      "ok": true
+    }
+  ],
+  "scenarios": {
+    "short_dialog": {
+      "llm_calls": [
+        {
+          "scenario": "short_dialog",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            65668
+          ],
+          "total_chars": 101618,
+          "purpose": "post",
+          "response_chars": 825
+        },
+        {
+          "scenario": "short_dialog",
+          "step": "l2_writer",
+          "messages_chars": [
+            20212,
+            47589
+          ],
+          "total_chars": 67801,
+          "purpose": "",
+          "response_chars": 131
+        }
+      ],
+      "messages": [
+        "Привет, Ирина. Дела нормально - жив, полон сил, сижу на дешёвом VPS и никого не трогаю\n\nА у тебя как? Чего в такую темень не спится"
+      ],
+      "errors": []
+    },
+    "reply_ban_open": {
+      "messages": [
+        "На какой срок? Например: «на день» или «на 2 часа».\n\nВыберите срок кнопкой или назовите его ответом."
+      ],
+      "cards": [
+        {
+          "text": "На какой срок? Например: «на день» или «на 2 часа».\n\nВыберите срок кнопкой или назовите его ответом.",
+          "buttons": [
+            "1 час — 75 ★",
+            "1 день — 150 ★",
+            "7 дней — 300 ★",
+            "бессрочно — 1000 ★",
+            "← Назад",
+            "Отмена"
+          ]
+        }
+      ],
+      "llm_calls": [
+        {
+          "scenario": "reply_ban_missing_duration",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            65996
+          ],
+          "total_chars": 101946,
+          "purpose": "post",
+          "response_chars": 1036
+        }
+      ],
+      "background_parser_calls": 0,
+      "l1_calls": 1,
+      "l2_calls": 0,
+      "panel_stage": "awaiting_edit_duration",
+      "intake_state": "collecting",
+      "intake_intent": {
+        "addressee": {
+          "is_bot": false,
+          "message_id": null,
+          "name": "",
+          "ref": "u5005",
+          "source": "реестр",
+          "user_id": 5005,
+          "username": "violator"
+        },
+        "cadence": 1,
+        "capability": "ban",
+        "duration_seconds": null,
+        "indefinite": false,
+        "match_media": "",
+        "params": {
+          "action": "ban",
+          "capability": "ban",
+          "target_user_id": 5005,
+          "target_username": "violator"
+        },
+        "target_label": "",
+        "target_user_id": 5005,
+        "target_username": "violator"
+      },
+      "intake_missing": [
+        "duration"
+      ],
+      "intake_revision": 1,
+      "panel_intake_id": "f092cea35848442492a98a2746505783"
+    },
+    "reply_ban_continue": {
+      "llm_calls": [
+        {
+          "scenario": "reply_ban_missing_duration",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            65996
+          ],
+          "total_chars": 101946,
+          "purpose": "post",
+          "response_chars": 1036
+        },
+        {
+          "scenario": "reply_ban_continue",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            67602
+          ],
+          "total_chars": 103552,
+          "purpose": "post",
+          "response_chars": 1008
+        },
+        {
+          "scenario": "reply_ban_continue",
+          "step": "background:shop_moderation_intent",
+          "messages_chars": [
+            4797,
+            5999
+          ],
+          "total_chars": 10796,
+          "purpose": "shop_moderation_intent",
+          "response_chars": 298
+        }
+      ],
+      "panel_stage": "intake_preview",
+      "cards": [
+        {
+          "text": "Забанить @violator на 1 час?\n\n75 ★. При отклонении голосования — возврат.",
+          "buttons": [
+            "Оплатить 75 ★",
+            "Изменить",
+            "Отмена"
+          ]
+        }
+      ]
+    },
+    "reply_ban_checkout": {
+      "order_id": "14941a7d1b478583602f3792214ec3cd",
+      "invoice_amount": 75,
+      "invoice_sent": true,
+      "order_status": "awaiting_payment",
+      "financial_state": "awaiting_payment",
+      "orders": 1
+    },
+    "reply_ban_payment": {
+      "enqueued": true,
+      "reason": "None"
+    },
+    "reply_ban_vote": {
+      "vote_found": true,
+      "vote_id": "bce5688f473940c2930ac451056e1e4f",
+      "poll_id": "poll-1",
+      "order_status": "executing",
+      "worker_batches": [
+        [
+          {
+            "status": "completed",
+            "reason": "effect_pending",
+            "ref": ""
+          }
+        ]
+      ],
+      "poll_question": "Забанить Нарушитель на 1 час?",
+      "state_before": "open"
+    },
+    "reply_ban_result": {
+      "vote_state": "executed",
+      "vote_result": {
+        "approval": {
+          "comparison": "strictly_greater",
+          "denominator": 2,
+          "numerator": 1
+        },
+        "approved": true,
+        "closed_source": "stop_poll",
+        "effect_applied_at": 1797450737,
+        "effect_capability": "ban",
+        "effect_indefinite": false,
+        "effect_periodic": false,
+        "effect_ref": "ban:5005:1797454337",
+        "effect_state": "applied",
+        "effect_term_seconds": 3600,
+        "effect_until": 1797454337,
+        "eligible": 3,
+        "excluded_joined_after_start": 0,
+        "native_options": [
+          3,
+          0
+        ],
+        "native_total": 3,
+        "no": 0,
+        "period_recorded": 3,
+        "poll_cleanup_done_at": 1797450737,
+        "poll_cleanup_outcome": "unpinned",
+        "public_result": {
+          "attempts": 1,
+          "claimed_at": 1797450737,
+          "message_id": 1006,
+          "presented_effect_ref": "ban:5005:1797454337",
+          "presented_effect_state": "applied",
+          "sent_at": 1797450737,
+          "state": "sent",
+          "token": "310e24f2fa734570b4b2921c66f60f50"
+        },
+        "reason": "",
+        "recorded": 3,
+        "stopped": true,
+        "valid": 3,
+        "yes": 3
+      },
+      "target_status": "kicked",
+      "target_until_date": 1797454337,
+      "order_status": "delivered",
+      "ledger_entries": 1,
+      "ledger_credit_xtr": 75
+    },
+    "owner_free_mute_open": {
+      "llm_calls": [
+        {
+          "scenario": "owner_free_mute_username",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            66460
+          ],
+          "total_chars": 102410,
+          "purpose": "post",
+          "response_chars": 1008
+        }
+      ],
+      "panel_stage": "intake_preview",
+      "cards": [
+        {
+          "text": "Ожидаю оплату. Счёт отправлен в чат.",
+          "buttons": [
+            "Проверить статус",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        {
+          "text": "Замутить @u5006 на 1 час?\n\nСтоимость: 75 ★. Для вас бесплатно · 0 ★. Решает голосование.",
+          "buttons": [
+            "Начать голосование",
+            "Изменить",
+            "Отмена"
+          ]
+        }
+      ]
+    },
+    "owner_free_checkout": {
+      "orders": 1,
+      "invoices_before": 1,
+      "invoices_after": 1,
+      "order_id": "6f826ead316b9e9d0970d899ffefaa8f",
+      "order_status": "authorized_unpaid",
+      "financial_state": "admin_bypass",
+      "authorization_source": "AuthorizationSource.ADMIN_BYPASS"
+    },
+    "owner_free_vote": {
+      "vote_found": true,
+      "vote_id": "3e9f1f7de5ac44a8ba26d1573b52166d",
+      "worker_batches": [
+        [
+          {
+            "status": "completed",
+            "reason": "effect_pending",
+            "ref": ""
+          }
+        ]
+      ]
+    },
+    "owner_free_mute_result": {
+      "vote_state": "executed",
+      "target_status": "restricted",
+      "target_permissions": {
+        "can_send_messages": false,
+        "can_send_audios": false,
+        "can_send_documents": false,
+        "can_send_photos": false,
+        "can_send_videos": false,
+        "can_send_video_notes": false,
+        "can_send_voice_notes": false,
+        "can_send_polls": false,
+        "can_send_other_messages": false,
+        "can_add_web_page_previews": false
+      },
+      "order_status": "delivered",
+      "ledger_entries": 0
+    },
+    "unban_preview": {
+      "llm_calls": [
+        {
+          "scenario": "unban",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            66890
+          ],
+          "total_chars": 102840,
+          "purpose": "post",
+          "response_chars": 982
+        }
+      ],
+      "panel_stage": "intake_preview",
+      "cards": [
+        {
+          "text": "Запускаю голосование.",
+          "buttons": [
+            "Проверить статус",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        {
+          "text": "Разбанить @violator?\n\nБесплатно. Решает голосование.",
+          "buttons": [
+            "Начать голосование",
+            "Изменить",
+            "Отмена"
+          ]
+        }
+      ]
+    },
+    "unban_checkout": {
+      "orders": 2,
+      "invoices_delta": 0,
+      "order_status": "authorized_unpaid",
+      "financial_state": "admin_bypass"
+    },
+    "unban_vote": {
+      "vote_found": true,
+      "worker_batches": [
+        [
+          {
+            "status": "completed",
+            "reason": "effect_pending",
+            "ref": ""
+          }
+        ]
+      ]
+    },
+    "unban_result": {
+      "vote_state": "executed",
+      "effect_capability": "unban",
+      "effect_state": "applied",
+      "target_status": "member",
+      "order_status": "delivered"
+    },
+    "kick_preview": {
+      "llm_calls": [
+        {
+          "scenario": "kick",
+          "step": "l1_planner",
+          "messages_chars": [
+            35950,
+            66982
+          ],
+          "total_chars": 102932,
+          "purpose": "post",
+          "response_chars": 987
+        }
+      ],
+      "panel_stage": "intake_preview",
+      "cards": [
+        {
+          "text": "Запускаю голосование.",
+          "buttons": [
+            "Проверить статус",
+            "Мои покупки",
+            "Закрыть"
+          ]
+        },
+        {
+          "text": "Кикнуть @u5007?\n\nСтоимость: 75 ★. Для вас бесплатно · 0 ★. Решает голосование.",
+          "buttons": [
+            "Начать голосование",
+            "Изменить",
+            "Отмена"
+          ]
+        }
+      ],
+      "buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    }
+  },
+  "populated_data": {
+    "history_messages": 50000,
+    "media_assets": 21708,
+    "window_messages_seeded": 500,
+    "window_media_seeded": 203,
+    "old_full_registry_media_block_chars": 3430130,
+    "new_scoped_media_block_chars": 32340,
+    "old_media_candidates": 21708,
+    "new_media_candidates": 203
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "context_size": {
+    "l1_system_chars": 35950,
+    "l1_user_content_chars": 65668,
+    "l1_total_chars": 101618
+  },
+  "background_writer": {
+    "completed_ops": 4438,
+    "errors": []
+  },
+  "failed_checks": [],
+  "verdict": "PASS",
+  "duration_sec": 47.28
+}

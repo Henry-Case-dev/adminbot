@@ -26,6 +26,7 @@ import logging
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Iterable, Mapping
@@ -376,44 +377,175 @@ def _artifact_candidate(artifact, *, source: str) -> dict:
     return candidate
 
 
-async def _db_media_candidates_async(chat_id: int, db=None) -> list[dict]:
+def _as_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+async def _context_window_message_ids(
+        db, chat_id: int, *, anchor_ts: int | None = None,
+        anchor_id: int | None = None) -> set[int]:
+    """Message ids of the chat's configured conversation window.
+
+    The media registry contains every attachment ever ingested for a chat.
+    A model prompt must only receive the media references that belong to the
+    conversation context it can actually see.  Reuse the existing Direct
+    window configuration/query (the same source as ``get_window_messages``)
+    instead of inventing a separate history/asset cap.  When the message
+    table has no rows for a minimal/synthetic chat, fall back to the newest
+    registry message ids within the same configured row window.
+    """
+    try:
+        from config.settings import settings
+        from services import hot_config as hot
+        hours = float(hot.get(
+            "limits.summary_window_hours", settings.SUMMARY_WINDOW_HOURS)
+            or 0)
+        max_rows = int(hot.get(
+            "limits.summary_max_window_messages",
+            settings.SUMMARY_MAX_WINDOW_MESSAGES) or 0)
+    except Exception:
+        hours, max_rows = 6.0, 500
+    max_rows = max(1, int(max_rows or 1))
+    moment = int(anchor_ts if anchor_ts is not None else time.time())
+    since = int(moment - max(0.0, hours) * 3600)
+    ids: set[int] = set()
+    rows = []
+    getter = getattr(db, "get_smart_window", None)
+    try:
+        if callable(getter):
+            rows = await getter(int(chat_id), since, max_rows)
+        else:
+            conn = getattr(db, "db", None)
+            if conn is not None:
+                cursor = await conn.execute(
+                    "SELECT tg_message_id FROM smart_messages "
+                    "WHERE chat_id=? AND timestamp>=? "
+                    "ORDER BY timestamp DESC LIMIT ?",
+                    (int(chat_id), since, max_rows))
+                rows = await cursor.fetchall()
+    except Exception:
+        rows = []
+    for row in rows or ():
+        try:
+            value = (row.get("tg_message_id") if isinstance(row, Mapping)
+                     else (row["tg_message_id"] if hasattr(row, "keys")
+                           else row[0]))
+        except Exception:
+            continue
+        mid = _as_int(value)
+        if mid:
+            ids.add(mid)
+    if ids:
+        if anchor_id is not None:
+            mid = _as_int(anchor_id)
+            if mid:
+                ids.add(mid)
+        return ids
+    # Minimal/synthetic chats may not have smart_messages rows yet.  Stay
+    # within the same configured number of recent message ids, anchored by
+    # the current message when known, and never enumerate all history.
+    conn = getattr(db, "db", None)
+    if conn is None:
+        if anchor_id is not None:
+            mid = _as_int(anchor_id)
+            if mid:
+                ids.add(mid)
+        return ids
+    try:
+        params: list = [int(chat_id)]
+        sql = ("SELECT DISTINCT tg_message_id FROM mca_media_assets "
+               "WHERE chat_id=? AND file_id IS NOT NULL "
+               "AND tg_message_id IS NOT NULL")
+        if anchor_id is not None:
+            aid = _as_int(anchor_id)
+            if aid is not None:
+                sql += " AND tg_message_id <= ?"
+                params.append(aid)
+        sql += " ORDER BY tg_message_id DESC LIMIT ?"
+        params.append(max_rows)
+        cursor = await conn.execute(sql, tuple(params))
+        for row in await cursor.fetchall():
+            try:
+                value = (row["tg_message_id"] if hasattr(row, "keys")
+                         else row[0])
+            except Exception:
+                continue
+            mid = _as_int(value)
+            if mid:
+                ids.add(mid)
+    except Exception:
+        if anchor_id is not None:
+            mid = _as_int(anchor_id)
+            if mid:
+                ids.add(mid)
+        return ids
+    if anchor_id is not None:
+        mid = _as_int(anchor_id)
+        if mid:
+            ids.add(mid)
+    return ids
+
+
+async def _db_media_candidates_async(chat_id: int, db=None, *,
+                                     message_ids=None) -> list[dict]:
     conn = getattr(db, "db", None) if db is not None else None
     if conn is None:
         return []
+    if message_ids is None:
+        message_ids = await _context_window_message_ids(db, chat_id)
+    ids = sorted({int(x) for x in (message_ids or ()) if _as_int(x)})
+    if not ids:
+        return []
     out: list[dict] = []
+    seen: set[str] = set()
     try:
-        cursor = await conn.execute(
-            "SELECT file_id, file_unique_id, asset_kind, mime, "
-            "tg_message_id, byte_size FROM mca_media_assets "
-            "WHERE chat_id=? AND file_id IS NOT NULL "
-            "ORDER BY created_at DESC, asset_id ASC", (int(chat_id),))
-        rows = await cursor.fetchall()
-        for row in rows or ():
-            try:
-                if hasattr(row, "keys"):
-                    file_id = str(row["file_id"] or "")
-                    unique_id = str(row["file_unique_id"] or "")
-                    asset_kind = str(row["asset_kind"] or "")
-                    mime = str(row["mime"] or "")
-                    mid = row["tg_message_id"]
-                    size = row["byte_size"]
-                else:
-                    file_id, unique_id, asset_kind, mime, mid, size = row
-            except Exception:
-                continue
-            if not file_id:
-                continue
-            kind = asset_kind if asset_kind in SUPPORTED_KINDS else (
-                _store.kind_for_mime(mime) if mime else "photo")
-            desc = {
-                "kind": kind, "file_id": file_id,
-                "file_unique_id": unique_id or "", "mime": mime or "",
-                "filename": f"{kind}.bin",
-                "message_id": _int_attr(mid),
-                "byte_size": _int_attr(size),
-            }
-            out.append(_internal_candidate(
-                desc, source=SOURCE_CONTEXT, chat_id=chat_id, stored=False))
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            marks = ",".join("?" for _ in chunk)
+            cursor = await conn.execute(
+                "SELECT file_id, file_unique_id, asset_kind, mime, "
+                "tg_message_id, byte_size FROM mca_media_assets "
+                "WHERE chat_id=? AND file_id IS NOT NULL "
+                "AND tg_message_id IN (" + marks + ") "
+                "ORDER BY created_at DESC, asset_id ASC",
+                (int(chat_id), *chunk))
+            rows = await cursor.fetchall()
+            for row in rows or ():
+                try:
+                    if hasattr(row, "keys"):
+                        file_id = str(row["file_id"] or "")
+                        unique_id = str(row["file_unique_id"] or "")
+                        asset_kind = str(row["asset_kind"] or "")
+                        mime = str(row["mime"] or "")
+                        mid = row["tg_message_id"]
+                        size = row["byte_size"]
+                    else:
+                        file_id, unique_id, asset_kind, mime, mid, size = row
+                except Exception:
+                    continue
+                if not file_id:
+                    continue
+                kind = asset_kind if asset_kind in SUPPORTED_KINDS else (
+                    _store.kind_for_mime(mime) if mime else "photo")
+                desc = {
+                    "kind": kind, "file_id": file_id,
+                    "file_unique_id": unique_id or "", "mime": mime or "",
+                    "filename": f"{kind}.bin",
+                    "message_id": _int_attr(mid),
+                    "byte_size": _int_attr(size),
+                }
+                candidate = _internal_candidate(
+                    desc, source=SOURCE_CONTEXT, chat_id=chat_id,
+                    stored=False)
+                asset_id = str(candidate.get("asset_id") or "")
+                if asset_id and asset_id in seen:
+                    continue
+                if asset_id:
+                    seen.add(asset_id)
+                out.append(candidate)
     except Exception:
         return out
     return out
@@ -435,12 +567,13 @@ def collect_saved_candidates(chat_id: int, *, db=None) -> list[dict]:
     return out
 
 
-async def collect_saved_candidates_async(chat_id: int, *, db=None
-                                         ) -> list[dict]:
-    """Saved artifacts plus the existing MCA media registry for this chat."""
+async def collect_saved_candidates_async(
+        chat_id: int, *, db=None, context_message_ids=None) -> list[dict]:
+    """Saved artifacts plus context-window registry media for this chat."""
     out = collect_saved_candidates(int(chat_id), db=db)
     seen = {str(item.get("asset_id") or "") for item in out}
-    for candidate in await _db_media_candidates_async(int(chat_id), db=db):
+    for candidate in await _db_media_candidates_async(
+            int(chat_id), db=db, message_ids=context_message_ids):
         asset_id = str(candidate.get("asset_id") or "")
         if asset_id and asset_id not in seen:
             seen.add(asset_id)
@@ -495,7 +628,8 @@ async def register_message_media_registry(db, chat_id: int, message
 
 
 def collect_turn_media_candidates(chat_id: int, message, *, db=None,
-                                  include_saved: bool = True) -> list[dict]:
+                                  include_saved: bool = True,
+                                  context_message_ids=None) -> list[dict]:
     """All model-visible media candidates for one direct-chat turn."""
     chat = _int_attr(chat_id)
     if chat is None:
@@ -520,7 +654,8 @@ def collect_turn_media_candidates(chat_id: int, message, *, db=None,
 
 
 async def collect_turn_media_candidates_async(
-        chat_id: int, message, *, db=None, include_saved: bool = True
+        chat_id: int, message, *, db=None, include_saved: bool = True,
+        context_message_ids=None
 ) -> list[dict]:
     out = collect_turn_media_candidates(
         chat_id, message, db=db, include_saved=include_saved)
@@ -528,7 +663,28 @@ async def collect_turn_media_candidates_async(
         return out
     chat = _int_attr(chat_id)
     seen = {str(item.get("asset_id") or "") for item in out}
-    for candidate in await _db_media_candidates_async(chat, db=db):
+    mid = _as_int(getattr(message, "message_id", None))
+    reply = getattr(message, "reply_to_message", None)
+    rid = _as_int(getattr(reply, "message_id", None)) if reply is not None else None
+    anchor_ts = None
+    date = getattr(message, "date", None)
+    try:
+        anchor_ts = int(date.timestamp()) if date is not None else None
+    except Exception:
+        anchor_ts = None
+    if context_message_ids:
+        # Direct passes the ids of the already-built conversation window;
+        # only add the current/replied message, which may sit outside it.
+        ids = {int(x) for x in context_message_ids if _as_int(x)}
+    else:
+        ids = await _context_window_message_ids(
+            db, chat, anchor_ts=anchor_ts, anchor_id=mid)
+    if mid:
+        ids.add(mid)
+    if rid:
+        ids.add(rid)
+    for candidate in await _db_media_candidates_async(
+            chat, db=db, message_ids=ids):
         asset_id = str(candidate.get("asset_id") or "")
         if asset_id and asset_id not in seen:
             seen.add(asset_id)

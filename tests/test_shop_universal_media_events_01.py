@@ -1046,3 +1046,63 @@ def test_direct_l1_media_context_is_data_and_empty_is_unchanged():
         media_references="<MediaReferences>\n- asset_id=med_x\n</MediaReferences>")
     assert "[МЕДИА]" not in empty
     assert "[МЕДИА]" in added and "med_x" in added
+
+
+@pytest.mark.asyncio
+async def test_media_context_is_scoped_to_conversation_window(db):
+    """P0 2026-12-16: old registry media must not enter every prompt.
+
+    The media registry holds all attachments ever ingested for a chat.  The
+    model-visible candidate list is limited to the actual conversation window
+    (plus the current/replied message), not the entire chat history.
+    """
+    anchor = int(time.time())
+    old_ts = anchor - 30 * 24 * 3600
+    smart_rows = []
+    asset_rows = []
+    for index in range(1, 301):
+        mid = 1000 + index
+        smart_rows.append((USER, CHAT, f"old {index}", old_ts + index,
+                           "photo", mid))
+        asset_rows.append((
+            f"old-asset-{index}", f"old-key-{index}", CHAT, mid, "photo",
+            f"old-file-{index}", f"old-unique-{index}", "", f"old-hash-{index}",
+            "image/jpeg", 100, 1, old_ts + index, old_ts + index))
+    smart_rows.append((USER, CHAT, "recent photo", anchor, "photo", 5000))
+    asset_rows.append((
+        "recent-asset", "recent-key", CHAT, 5000, "photo",
+        "recent-file-id", "recent-unique", "", "recent-hash",
+        "image/jpeg", 100, 1, anchor, anchor))
+    smart_rows.append((USER, CHAT, "current text", anchor + 1, "text", 5001))
+    await db.db.executemany(
+        "INSERT INTO smart_messages "
+        "(user_id, chat_id, text, timestamp, media_type, tg_message_id) "
+        "VALUES (?,?,?,?,?,?)", smart_rows)
+    await db.db.executemany(
+        "INSERT INTO mca_media_assets "
+        "(asset_id, message_key, chat_id, tg_message_id, asset_kind, file_id, "
+        "file_unique_id, size_variant, content_hash, mime, byte_size, "
+        "revision, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", asset_rows)
+    await db.db.commit()
+    current = Message(
+        message_id=5001,
+        date=datetime.fromtimestamp(anchor + 1, tz=timezone.utc),
+        chat=Chat(id=CHAT, type="supergroup", title="Тестовая"),
+        from_user=User(id=USER, is_bot=False, first_name="П"),
+        text="что на фото?")
+    candidates = await mr.collect_turn_media_candidates_async(
+        CHAT, current, db=db)
+    context = [item for item in candidates if item.get("source") == "context"]
+    assert len(context) == 1, context
+    assert context[0]["_descriptor"]["file_id"] == "recent-file-id"
+    block = mr.render_media_references_block(candidates)
+    assert len(block) < 2000
+    assert "old-file-" not in block
+    # The Direct path passes the already-built window ids explicitly.
+    explicit = await mr.collect_turn_media_candidates_async(
+        CHAT, current, db=db, context_message_ids={5000, 5001})
+    explicit_context = [
+        item for item in explicit if item.get("source") == "context"]
+    assert [item["_descriptor"]["file_id"]
+            for item in explicit_context] == ["recent-file-id"]

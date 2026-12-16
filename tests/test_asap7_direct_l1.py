@@ -845,3 +845,48 @@ class TestL1PlanUnit:
             ["image_generation"], set())
         assert resolved == []
         assert rejected == [("image_generation", "tool_not_active")]
+
+
+class TestL1ContextOverflowRecovery:
+    @pytest.mark.asyncio
+    async def test_oversized_media_block_is_refit_under_proven_limit(
+            self, monkeypatch):
+        """P0 2026-12-16: provider context-overflow rebuilds L1 under the
+        proven limit instead of resending the oversized payload."""
+        from types import SimpleNamespace
+        from services import media_references as mr
+        from services.llm_client import LLMContextOverflowError
+
+        huge = "<MediaReferences>\n" + "\n".join(
+            f"- asset_id=med_{i:05d} kind=photo (message {i})"
+            for i in range(2000)) + "\n</MediaReferences>"
+
+        async def fake_collect(*args, **kwargs):
+            return [{"asset_id": "med_0"}]
+
+        async def fake_register(*args, **kwargs):
+            return []
+
+        monkeypatch.setattr(mr, "collect_turn_media_candidates_async",
+                            fake_collect)
+        monkeypatch.setattr(mr, "register_message_media_registry",
+                            fake_register)
+        monkeypatch.setattr(mr, "render_media_references_block",
+                            lambda candidates: huge)
+        err = LLMContextOverflowError("LLM context overflow (400)")
+        err.context_recovery = SimpleNamespace(
+            budget_tokens=20000, limit_tokens=24576)
+        err.context_info = SimpleNamespace(limit_tokens=24576)
+        llm = _FakeLLM(l1=[err, _plan_json(extent="micro")], l2="ok")
+        svc, react, bot, msg, user = _drive(
+            monkeypatch, "привет, что на фото?", llm=llm)
+        await svc.handle(bot, msg, user)
+        calls = llm.calls_of("l1_planner")
+        assert len(calls) == 2
+        first_size = sum(len(str(m.get("content") or ""))
+                         for m in calls[0]["messages"])
+        second_size = sum(len(str(m.get("content") or ""))
+                          for m in calls[1]["messages"])
+        assert second_size < first_size
+        second_user = str(calls[1]["messages"][-1].get("content") or "")
+        assert "<MediaReferences>" in second_user
