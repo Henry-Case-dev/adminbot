@@ -1,0 +1,33 @@
+DEPLOY_START_UTC=2026-12-16T04:29:30Z
+PRE state=inactive pid=0 procs=[]
+HEAD=a061aacd43d5726a987227deaac1dbf884663ced TREE=2f190aa11cf5d7e3721cb3387371b73d1d26faef BR=release/2.58.352-p0-vote-hotfix
+---STATUS---
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+---PRODUCT_VS_C943---
+evidence/p0-vote-hotfix-2.58.352/README.md
+evidence/p0-vote-hotfix-2.58.352/REVIEW.md
+evidence/p0-vote-hotfix-2.58.352/SHA256SUMS
+evidence/p0-vote-hotfix-2.58.352/identity.txt
+evidence/p0-vote-hotfix-2.58.352/rollback.md
+evidence/p0-vote-hotfix-2.58.352/tests.json
+---PRODUCT_CODE_DIFF_VS_C943---
+[release-manifest] wrote .deploy/release.json | sha=a061aacd43d5726a987227deaac1dbf884663ced version=2.58.352 effect=deploy deployed_at=2026-12-16T04:29:30.632754Z
+MANIFEST_WRITTEN_UTC=2026-12-16T04:29:30Z
+{"deployed_at": "2026-12-16T04:29:30.632754Z", "deployed_sha": "a061aacd43d5726a987227deaac1dbf884663ced", "dirty_tracked": false, "effect": "deploy", "previous_sha": "7a24af11b8eb3edb348b7160ec3fe4ef75f60df7", "previous_version": "2.58.351", "release_branch": "release/2.58.352-p0-vote-hotfix", "schema": 1, "version": "2.58.352"}
+
+SERVICE_START_UTC=2026-12-16T04:29:30Z
+HEALTH_READY_UTC=2026-12-16T04:29:38Z
+ready=1
+MainPID=426810
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 04:29:30 UTC
+{"status":"ok","version":"2.58.352"}
+LOCAL_HTTP:200
+{"status":"ok","version":"2.58.352"}
+PUBLIC_HTTP:200

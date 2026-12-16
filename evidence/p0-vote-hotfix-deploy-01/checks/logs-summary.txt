@@ -1,0 +1,30 @@
+Post-deploy log summary (sanitized; production journald)
+Window: 2026-12-16T04:29:30Z .. 2026-12-16T04:33:04Z (service start -> final postflight)
+Total lines: 513 | levels: {'INFO': 462, 'WARNING': 9, 'ERROR': 1}
+Term counts: {"chat/completions": 0, "/v1/chat": 0, "APINet": 0, "embedding_only": 3, "database is locked": 0, "poll_answer": 0, "spool": 0, "loop_lag_watchdog": 1, "lag_ms": 0, "DurableUpdateDispatcher": 0, "429": 0, "402 insufficient": 0, "403 insufficient": 0, "circuit": 0, "Traceback": 3, "ERROR": 1, "WARNING": 10, "stopPoll": 0, "reconcile metrics": 42, "tick metrics": 40}
+Reconcile stats: {"ticks": 42, "dur_ms_min": 0.22, "dur_ms_max": 2.78, "lock_wait_ms_max": 0.0, "sql_counts": [5], "settled_total": 0, "scanned_values": [1]}
+Tick metrics stats: {"count": 40, "min": 2.81, "max": 121.5}
+
+Startup/selected lines:
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,046 - __main__ - INFO - [shop-migration] startup report | state=applied
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,047 - __main__ - INFO - [moderation-pricing-migration] startup report | state=applied
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,049 - services.loop_lag_watchdog - INFO - [loop_lag] watchdog started | warn_s=5.000 tick_s=1.000 min_interval_s=60.000
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,068 - services.database - INFO - [database] migrations: start | current user_version=64 | pending=[]
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,070 - services.database - INFO - [database] migrations: complete | user_version=64 | total 0.0s
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,390 - __main__ - INFO - [shutdown] startup recovery: нетерминальных Summary-ранов без живого владельца нет
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,967 - __main__ - INFO - [shop] durable service ready | migration=53
+2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,968 - __main__ - INFO - Bot started, listening for messages...
+2026-12-16T04:29:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:37,702 - aiogram.dispatcher - INFO - Start polling
+
+Warnings (all sample sanitized; no tokens/secrets):
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,642 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,693 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError
+2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,708 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16
+2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,709 - services.mca_events - WARNING - mca_event=random_batch | ts=1797395379 | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=unmapped:4ad5d3b6 | stage=receive | provider=ibm_quantum | error_json={"type": "IbmError", "code": "invalid_
+2026-12-16T04:31:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:31:37,746 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=1202.30 | stages={'flush_ballots': 0.403, 'finalize_due': 0.252, 'recover_stale': 3.611, 'cancel_stopped': 1197.398, 'expire_roles': 0.04, 'expire_rules': 0.011, 'resolve_stale_publishing': 0
+2026-12-16T04:32:38+00:00 vps159032-gqg python[426810]: 2026-12-16 04:32:38,899 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=1103.05 | stages={'flush_ballots': 0.277, 'finalize_due': 0.158, 'recover_stale': 2.462, 'cancel_stopped': 1099.561, 'expire_roles': 0.03, 'expire_rules': 0.01, 'resolve_stale_publishing': 0.
+
+Error summary: 1 ERROR - external IBM Quantum random.source task failure (IbmError invalid_instance); pre-existing/unrelated, raw traceback with external details excluded. No startup error. No database is locked / APINet chat / 429 / 402 / 403 storm.

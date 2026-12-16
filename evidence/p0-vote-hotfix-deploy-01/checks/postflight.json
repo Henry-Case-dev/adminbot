@@ -1,0 +1,638 @@
+{
+ "captured_at_utc": "2026-12-16T04:33:04Z",
+ "target": {
+  "host": "192.255.209.205",
+  "workdir": "/var/www/admin_bot",
+  "unit": "admin_bot"
+ },
+ "git": {
+  "head": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "branch": "release/2.58.352-p0-vote-hotfix",
+  "tree": "2f190aa11cf5d7e3721cb3387371b73d1d26faef",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ]
+ },
+ "deployed": {
+  "sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "version": "2.58.352",
+  "branch": "release/2.58.352-p0-vote-hotfix",
+  "tree": "2f190aa11cf5d7e3721cb3387371b73d1d26faef",
+  "product_commit": "c943afe93"
+ },
+ "manifest": {
+  "deployed_at": "2026-12-16T04:29:30.632754Z",
+  "deployed_sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "7a24af11b8eb3edb348b7160ec3fe4ef75f60df7",
+  "previous_version": "2.58.351",
+  "release_branch": "release/2.58.352-p0-vote-hotfix",
+  "schema": 1,
+  "version": "2.58.352"
+ },
+ "app_version_prefix": "APP_VERSION = \"2.58.352\"   # (16.12.2026",
+ "shop_schema_version_code": "SHOP_SCHEMA_VERSION = 56",
+ "prompt_seals": {
+  "shop.moderation.intent": {
+   "seal": "shop-moderation-intent-10",
+   "line": 454
+  },
+  "shop.moderation.edit_intent": {
+   "seal": "shop-moderation-edit-intent-06",
+   "line": 456
+  },
+  "FACTORY_SET_SHA256_12": {
+   "value": "487057e586e7",
+   "line": 3439
+  },
+  "source": "services/prompt_registry.py in deployed checkout a061aacd4"
+ },
+ "update_gate": {
+  "class": "DurableUpdateDispatcher",
+  "critical_events": [
+   "poll",
+   "poll_answer"
+  ],
+  "code_lines": [
+   "bot.py:30:from services.telegram_update_gate import DurableUpdateDispatcher",
+   "bot.py:290:dp = DurableUpdateDispatcher(storage=MemoryStorage())",
+   "services/telegram_update_gate.py:62:class DurableUpdateDispatcher(Dispatcher):",
+   "services/telegram_update_gate.py:89:    \"DurableUpdateDispatcher\", \"arm\", \"confirm\", \"wait_durable\","
+  ],
+  "module_sha256": "3669ebdef47ddd3d7593678e3974d165b5458a37821a2241f1ba2f2ba20cdbbc",
+  "import_verification": "venv/bin/python: DurableUpdateDispatcher ['poll', 'poll_answer']",
+  "single_worker": true
+ },
+ "health_local": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.352"
+  }
+ },
+ "health_public": {
+  "http_status": 200,
+  "body": {
+   "status": "ok",
+   "version": "2.58.352"
+  }
+ },
+ "health_api": {
+  "http_status": 200,
+  "body": {
+   "status": "ok"
+  }
+ },
+ "systemd": {
+  "MainPID": "426810",
+  "NRestarts": "0",
+  "ExecMainStatus": "0",
+  "ExecStart": "{ path=/var/www/admin_bot/venv/bin/python ; argv[]=/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py ; ignore_errors=no ; start_time=[Wed 2026-12-16 04:29:30 UTC] ; stop_time=[n/a] ; pid=426810 ; code=(null) ; status=0/0 }",
+  "ActiveState": "active",
+  "SubState": "running",
+  "ActiveEnterTimestamp": "Wed 2026-12-16 04:29:30 UTC"
+ },
+ "bot_processes": [
+  "426810       1 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+ ],
+ "listen_8000": [
+  "LISTEN 0      2048         127.0.0.1:8000       0.0.0.0:*    users:((\"python\",pid=426810,fd=27))"
+ ],
+ "disk_df_h": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        99G   75G   20G  80% /",
+ "disk_statvfs": {
+  "free_bytes": 20443316224,
+  "total_bytes": 105557643264,
+  "used_bytes": 79729160192
+ },
+ "backups_listing": [
+  "dossier_jobs",
+  "facts_20261216.txt",
+  "local_database_20261128.db-journal",
+  "local_database_20261210.db-journal",
+  "local_database_20261211.db-journal",
+  "local_database_20261216.db",
+  "m0-acl-config-2.58.205-20261116T040424Z",
+  "p0a-vote-preflight_2.58.350_20261215T210800Z.db",
+  "pre_deploy_2.58.349_20261214T213751Z.db",
+  "pre_deploy_2.58.350_20261215T002355Z.db",
+  "predeploy-258234-pg-20261122T075222Z.dump",
+  "shop-2.58.314-preflight-20261206T104831Z"
+ ],
+ "spool_exists": false,
+ "schema": {
+  "user_version": 64,
+  "schema_migrations_count": 53,
+  "schema_migrations_max": 64,
+  "objects": {
+   "table": 171,
+   "index": 308,
+   "trigger": 6
+  },
+  "shop_runtime_cursors_exists": true,
+  "idx_shop_orders_status_order_exists": true
+ },
+ "vote": {
+  "vote_id": "235506abaff844579b648dc51417decb",
+  "state": "open",
+  "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+  "poll_id": "5262750125029070022",
+  "message_id": 1283731,
+  "control_message_id": 1283733,
+  "closes_at": 1797401237,
+  "opens_at": 1797358037,
+  "updated_at": 1797358037,
+  "result_json": "{}",
+  "execution_ref": "",
+  "failure_reason": "",
+  "role_until": null,
+  "notified_at": null,
+  "reminded_at": null,
+  "pinned_message_id": 1283731,
+  "revision": 1,
+  "policy_schema_version": 60
+ },
+ "ballots": {
+  "total": 23,
+  "by_option": [
+   {
+    "option_ids": "[0]",
+    "n": 12,
+    "max_updated_at": 1797368794
+   },
+   {
+    "option_ids": "[1]",
+    "n": 10,
+    "max_updated_at": 1797364542
+   },
+   {
+    "option_ids": "[]",
+    "n": 1,
+    "max_updated_at": 1797379012
+   }
+  ],
+  "rows_sha256": "fe6fdc0ae6781b43f1a6294255e71a0f2088ba43f3b65e1eb1a0ff71b1f10e48",
+  "equals_preflight": true
+ },
+ "order": {
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "product_key": "moderation",
+  "buyer_user_id": 5885953495,
+  "chat_id": -1002661910336,
+  "status": "executing",
+  "financial_state": "admin_bypass",
+  "draft_revision": 1,
+  "version": 6,
+  "execution_ref": "pending:235506abaff844579b648dc51417decb",
+  "failure_reason": null,
+  "reservation_until": null,
+  "payment_charge_id": null,
+  "obligation_id": null,
+  "updated_at": "2026-12-15T18:07:17.580964+00:00"
+ },
+ "grant": {
+  "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+  "kind": "moderation",
+  "state": "active",
+  "owner_user_id": 5885953495,
+  "chat_id": -1002661910336,
+  "scope_key": "chat:-1002661910336",
+  "capabilities": "[\"shop_moderation_action\"]",
+  "source_kind": "admin_free",
+  "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+  "revision": 1,
+  "issued_at": 1797358036,
+  "expires_at": null,
+  "generation": 1,
+  "reason": "shop_order",
+  "authorization_source": "admin_bypass",
+  "max_uses": null,
+  "obligation_id": null
+ },
+ "grant_usages": [
+  {
+   "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+   "action_key": "shop:ad403a76eb6b7b47a2e2425df4504098:ag1_6c83de8559a340239259d6f0d2496ae9",
+   "used_at": 1797358036,
+   "result": "consumed"
+  }
+ ],
+ "active_directives": [
+  {
+   "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+   "owner_user_id": 5885953495,
+   "chat_id": -1002661910336,
+   "scope_key": "chat:-1002661910336",
+   "source_kind": "shop_order",
+   "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+   "state": "active",
+   "reason": "",
+   "revision": 1,
+   "generation": 1,
+   "run_count": 0,
+   "completed_steps": 0,
+   "next_due_at": 1797917955,
+   "expires_at": 1797917955,
+   "lease_owner": "",
+   "lease_until": null,
+   "obligation_id": "ob1_3223b3ec004b48b692174672da15f98e"
+  }
+ ],
+ "claims_active_pending": [
+  {
+   "resource_key": "moderation.decision:chat:-1002661910336:target:479167456",
+   "holder_order_id": "ad403a76eb6b7b47a2e2425df4504098",
+   "holder_user_id": 5885953495,
+   "mode": "shared",
+   "state": "pending",
+   "protected": 1,
+   "holder_ref": "vote:235506abaff844579b648dc51417decb",
+   "revision": 1,
+   "active_until": 0,
+   "release_reason": "",
+   "obligation_id": null
+  },
+  {
+   "resource_key": "personality.core:chat:-1002661910336",
+   "holder_order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+   "holder_user_id": 5885953495,
+   "mode": "exclusive",
+   "state": "held",
+   "protected": 0,
+   "holder_ref": "directive:md1_ad2ae9983f7149b297e58c0546b905aa",
+   "revision": 2,
+   "active_until": 1797917954,
+   "release_reason": "",
+   "obligation_id": null
+  },
+  {
+   "resource_key": "personality.core:chat:-1005778012842",
+   "holder_order_id": "36d5ab8e328a48019aabb690a30f7ee6",
+   "holder_user_id": 9191771888,
+   "mode": "exclusive",
+   "state": "held",
+   "protected": 0,
+   "holder_ref": "directive:md1_cfeed47887ce4c81b108ef8dd8e8e9af",
+   "revision": 4,
+   "active_until": 1796645013,
+   "release_reason": "",
+   "obligation_id": "ob1_bcdd4a924f9a205e23a32b687327fcb5"
+  },
+  {
+   "resource_key": "personality.core:chat:5885953495",
+   "holder_order_id": "5bdaa62e4388279b278022e23275710e",
+   "holder_user_id": 5885953495,
+   "mode": "exclusive",
+   "state": "held",
+   "protected": 0,
+   "holder_ref": "directive:md1_0f71ae4fb427450aa8d2fc17b28bb962",
+   "revision": 2,
+   "active_until": 1797367976,
+   "release_reason": "",
+   "obligation_id": null
+  }
+ ],
+ "task_jobs_status": [
+  {
+   "status": "cancelled",
+   "n": 58
+  },
+  {
+   "status": "completed",
+   "n": 149338
+  },
+  {
+   "status": "failed",
+   "n": 1984
+  },
+  {
+   "status": "finished",
+   "n": 643
+  },
+  {
+   "status": "interrupted",
+   "n": 43
+  },
+  {
+   "status": "paused",
+   "n": 9
+  },
+  {
+   "status": "succeeded",
+   "n": 58
+  },
+  {
+   "status": "validation_failed",
+   "n": 1
+  }
+ ],
+ "paused_jobs": [
+  {
+   "job_id": "038f3909db54473c80de5165dbe864ac",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "18d6491386ce4b2bb2ba890c33f1d350",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "1fc94effedd64b1e9eef9163c358e1bc",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "20ffb43e2f0e41e683ad52c58498e8b4",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "8ac570546ceb49fa8e2b3d80a2b43517",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "9bd6afc13a9145c3aac85e4ba019ce52",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "afaf93e7f1a741399221fc7cb9b9c349",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 2,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "e26382a908d64ddab78d3c1f139b697b",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  },
+  {
+   "job_id": "f610837c50a9430680b62a9a5468a1d8",
+   "owner": "lp11b",
+   "kind": "memory.topics.consolidate",
+   "status": "paused",
+   "reason_code": "topic_consolidation_partial",
+   "attempt": 1,
+   "max_attempts": 3
+  }
+ ],
+ "order_status": [
+  {
+   "status": "cancelled",
+   "n": 38
+  },
+  {
+   "status": "delivered",
+   "n": 48
+  },
+  {
+   "status": "executing",
+   "n": 1
+  }
+ ],
+ "order_financial": [
+  {
+   "financial_state": "admin_bypass",
+   "n": 43
+  },
+  {
+   "financial_state": "zero_price",
+   "n": 44
+  }
+ ],
+ "effects": [
+  {
+   "effect_kind": "directive_step",
+   "state": "applied",
+   "n": 3
+  },
+  {
+   "effect_kind": "kick",
+   "state": "applied",
+   "n": 2
+  },
+  {
+   "effect_kind": "moderation_resource",
+   "state": "superseded",
+   "n": 11
+  },
+  {
+   "effect_kind": "mute",
+   "state": "reverted",
+   "n": 3
+  },
+  {
+   "effect_kind": "mute",
+   "state": "superseded",
+   "n": 3
+  },
+  {
+   "effect_kind": "unmute",
+   "state": "reverted",
+   "n": 3
+  }
+ ],
+ "unsettled_effects": [],
+ "counts": {
+  "shop_moderation_rules": 0,
+  "action_control_state": 0
+ },
+ "vote_notifications_active": 0,
+ "vote_notifications_total": 6,
+ "vote_events_recent": [
+  {
+   "event_id": 290,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797358037,
+   "actor": "system",
+   "action": "published",
+   "detail": "poll=5262750125029070022 message=1283731"
+  },
+  {
+   "event_id": 289,
+   "vote_id": "235506abaff844579b648dc51417decb",
+   "at": 1797358037,
+   "actor": "system",
+   "action": "poll_pinned",
+   "detail": "message=1283731"
+  }
+ ],
+ "telegram_readonly": {
+  "snapshot_utc": "2026-12-16T04:33:04Z",
+  "chat_id": -1002661910336,
+  "ok": true,
+  "chat_type": "supergroup",
+  "chat_title_present": true,
+  "pinned_message_id": 1283731,
+  "poll_id": "5262750125029070022",
+  "poll_is_closed": false,
+  "poll_type": "regular",
+  "poll_allows_multiple_answers": false,
+  "poll_total_voter_count": 25,
+  "poll_options": [
+   {
+    "text": "За",
+    "voter_count": 15
+   },
+   {
+    "text": "Против",
+    "voter_count": 10
+   }
+  ],
+  "pinned_date": 1797358037
+ },
+ "logs_summary": {
+  "since_utc": "2026-12-16T04:29:30Z",
+  "captured_at_utc": "2026-12-16T04:33:04Z",
+  "total_lines": 513,
+  "levels": {
+   "INFO": 462,
+   "WARNING": 9,
+   "ERROR": 1
+  },
+  "term_counts": {
+   "chat/completions": 0,
+   "/v1/chat": 0,
+   "APINet": 0,
+   "embedding_only": 3,
+   "database is locked": 0,
+   "poll_answer": 0,
+   "spool": 0,
+   "loop_lag_watchdog": 1,
+   "lag_ms": 0,
+   "DurableUpdateDispatcher": 0,
+   "429": 0,
+   "402 insufficient": 0,
+   "403 insufficient": 0,
+   "circuit": 0,
+   "Traceback": 3,
+   "ERROR": 1,
+   "WARNING": 10,
+   "stopPoll": 0,
+   "reconcile metrics": 42,
+   "tick metrics": 40
+  },
+  "error_lines_sample": [
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: Traceback (most recent call last):",
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: Traceback (most recent call last):",
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,704 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797395379 | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=task_supervisor | operation_id=random.source | error_json={\"type\": \"IbmError\", \"stack\": \"Traceback (most recent call last):\\n  File \\\"/var/www/admin_bot/services/mca_random_source.py"
+  ],
+  "warning_lines_sample": [
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,048 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,642 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)",
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,693 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError",
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,708 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16",
+   "2026-12-16T04:29:39+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:39,709 - services.mca_events - WARNING - mca_event=random_batch | ts=1797395379 | event_name=random_batch | outcome=failed | level=WARN | component=random | reason_code=unmapped:4ad5d3b6 | stage=receive | provider=ibm_quantum | error_json={\"type\": \"IbmError\", \"code\": \"invalid_",
+   "2026-12-16T04:31:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:31:37,746 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=1202.30 | stages={'flush_ballots': 0.403, 'finalize_due': 0.252, 'recover_stale': 3.611, 'cancel_stopped': 1197.398, 'expire_roles': 0.04, 'expire_rules': 0.011, 'resolve_stale_publishing': 0",
+   "2026-12-16T04:32:38+00:00 vps159032-gqg python[426810]: 2026-12-16 04:32:38,899 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=1103.05 | stages={'flush_ballots': 0.277, 'finalize_due': 0.158, 'recover_stale': 2.462, 'cancel_stopped': 1099.561, 'expire_roles': 0.03, 'expire_rules': 0.01, 'resolve_stale_publishing': 0."
+  ],
+  "startup_selected": [
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,046 - __main__ - INFO - [shop-migration] startup report | state=applied",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,047 - __main__ - INFO - [moderation-pricing-migration] startup report | state=applied",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,049 - services.loop_lag_watchdog - INFO - [loop_lag] watchdog started | warn_s=5.000 tick_s=1.000 min_interval_s=60.000",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,068 - services.database - INFO - [database] migrations: start | current user_version=64 | pending=[]",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,070 - services.database - INFO - [database] migrations: complete | user_version=64 | total 0.0s",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,151 - __main__ - INFO - [random_source] startup | {'status': 'scheduled', 'provider': 'ibm_quantum', 'remaining': 0}",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,214 - __main__ - INFO - [chat_lore] startup ensure | {'inserted': 0, 'skipped': 2}",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,318 - services.summary_memory - INFO - SmartModule: sqlite-vec loaded (dim=3072, int8=True)",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,390 - __main__ - INFO - [shutdown] startup recovery: нетерминальных Summary-ранов без живого владельца нет",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,784 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797395375 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={\"stale\": 0, \"progress_stalled\": 0, \"incidents\": 0, \"takeover\": {\"discovered\": 0, \"attempte",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,792 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797395375 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={\"stale\": 0, \"progress_stalled\": 0, \"incidents\": 0, \"takeover\": {\"discovered\": 0, \"attempte",
+   "2026-12-16T04:29:35+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:35,967 - __main__ - INFO - [shop] durable service ready | migration=53",
+   "2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,289 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.93 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,297 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=1.51 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.931, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,299 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=17.26 | stages={'flush_ballots': 1.777, 'finalize_due': 3.354, 'recover_stale': 9.749, 'cancel_stopped': 0.565, 'expire_roles': 0.054, 'expire_rules': 1.044, 'resolve_stale_publishing': 0.047",
+   "2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,967 - services.mtproto_identity - INFO - [mtproto] client ready | bot_id=8802473181",
+   "2026-12-16T04:29:36+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:36,968 - __main__ - INFO - [identity] participant directory ready | mtproto=ready",
+   "2026-12-16T04:29:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:37,693 - __main__ - INFO - [shutdown] signal handlers installed | signals=(2, 15)",
+   "2026-12-16T04:29:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:37,702 - aiogram.dispatcher - INFO - Start polling",
+   "2026-12-16T04:29:37+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:37,703 - aiogram.dispatcher - INFO - Run polling for bot @PERMsoc_bot id=8802473181 - 'Базовичок'",
+   "2026-12-16T04:29:41+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:41,301 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.31 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:29:41+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:41,303 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.67 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.307, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:29:41+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:41,304 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=4.25 | stages={'flush_ballots': 0.263, 'finalize_due': 0.233, 'recover_stale': 2.791, 'cancel_stopped': 0.401, 'expire_roles': 0.031, 'expire_rules': 0.012, 'resolve_stale_publishing': 0.013,",
+   "2026-12-16T04:29:46+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:46,306 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.34 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:29:46+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:46,308 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.84 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.338, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:29:46+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:46,309 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.64 | stages={'flush_ballots': 0.232, 'finalize_due': 0.274, 'recover_stale': 2.194, 'cancel_stopped': 0.347, 'expire_roles': 0.022, 'expire_rules': 0.01, 'resolve_stale_publishing': 0.012, ",
+   "2026-12-16T04:29:51+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:51,311 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.40 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:29:51+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:51,312 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.79 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.402, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:29:51+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:51,313 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.66 | stages={'flush_ballots': 0.234, 'finalize_due': 0.255, 'recover_stale': 1.892, 'cancel_stopped': 0.354, 'expire_roles': 0.027, 'expire_rules': 0.03, 'resolve_stale_publishing': 0.023, ",
+   "2026-12-16T04:29:56+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:56,315 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.30 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:29:56+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:56,316 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.60 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.296, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:29:56+00:00 vps159032-gqg python[426810]: 2026-12-16 04:29:56,317 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.14 | stages={'flush_ballots': 0.371, 'finalize_due': 0.211, 'recover_stale': 1.789, 'cancel_stopped': 0.242, 'expire_roles': 0.016, 'expire_rules': 0.009, 'resolve_stale_publishing': 0.011,",
+   "2026-12-16T04:30:01+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:01,320 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.38 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:01+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:01,321 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.78 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.381, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:01+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:01,323 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=4.60 | stages={'flush_ballots': 0.379, 'finalize_due': 0.227, 'recover_stale': 2.627, 'cancel_stopped': 0.383, 'expire_roles': 0.027, 'expire_rules': 0.019, 'resolve_stale_publishing': 0.023,",
+   "2026-12-16T04:30:06+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:06,325 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.31 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:06+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:06,327 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.86 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.315, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:06+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:06,445 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=121.50 | stages={'flush_ballots': 0.367, 'finalize_due': 0.228, 'recover_stale': 2.854, 'cancel_stopped': 117.431, 'expire_roles': 0.042, 'expire_rules': 0.01, 'resolve_stale_publishing': 0.0",
+   "2026-12-16T04:30:11+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:11,447 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.28 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:11+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:11,448 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.61 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.284, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:11+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:11,450 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=4.16 | stages={'flush_ballots': 0.345, 'finalize_due': 0.194, 'recover_stale': 2.228, 'cancel_stopped': 0.437, 'expire_roles': 0.028, 'expire_rules': 0.018, 'resolve_stale_publishing': 0.022,",
+   "2026-12-16T04:30:16+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:16,452 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.26 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:16+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:16,453 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.55 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.261, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:16+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:16,454 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.59 | stages={'flush_ballots': 0.303, 'finalize_due': 0.244, 'recover_stale': 1.868, 'cancel_stopped': 0.403, 'expire_roles': 0.025, 'expire_rules': 0.013, 'resolve_stale_publishing': 0.015,",
+   "2026-12-16T04:30:21+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:21,457 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.36 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:21+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:21,458 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.90 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.359, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:21+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:21,459 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.45 | stages={'flush_ballots': 0.386, 'finalize_due': 0.255, 'recover_stale': 2.002, 'cancel_stopped': 0.27, 'expire_roles': 0.016, 'expire_rules': 0.009, 'resolve_stale_publishing': 0.01, '",
+   "2026-12-16T04:30:26+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:26,462 - services.shop_vote_lifecycle - INFO - [shop-vote] reconcile metrics | duration_ms=0.35 | scanned=1 | settled=0 | sql=5 | lock_wait_ms=0.00",
+   "2026-12-16T04:30:26+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:26,464 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.92 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.351, 'limit': 10, 'scanned': 1, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 5, 'sh",
+   "2026-12-16T04:30:26+00:00 vps159032-gqg python[426810]: 2026-12-16 04:30:26,466 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=5.86 | stages={'flush_ballots': 0.333, 'finalize_due': 0.223, 'recover_stale': 3.585, 'cancel_stopped': 0.644, 'expire_roles': 0.028, 'expire_rules': 0.019, 'resolve_stale_publishing': 0.021,"
+  ],
+  "reconcile": {
+   "ticks": 42,
+   "dur_ms_min": 0.22,
+   "dur_ms_max": 2.78,
+   "lock_wait_ms_max": 0.0,
+   "sql_counts": [
+    5
+   ],
+   "settled_total": 0,
+   "scanned_values": [
+    1
+   ]
+  },
+  "tick": {
+   "count": 40,
+   "min": 2.81,
+   "max": 121.5
+  }
+ }
+}

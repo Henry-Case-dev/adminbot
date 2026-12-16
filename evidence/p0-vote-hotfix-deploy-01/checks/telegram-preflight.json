@@ -1,0 +1,24 @@
+{
+ "snapshot_utc": "2026-12-16T04:25:16Z",
+ "chat_id": -1002661910336,
+ "ok": true,
+ "chat_type": "supergroup",
+ "chat_title_present": true,
+ "pinned_message_id": 1283731,
+ "poll_id": "5262750125029070022",
+ "poll_is_closed": false,
+ "poll_type": "regular",
+ "poll_allows_multiple_answers": false,
+ "poll_total_voter_count": 25,
+ "poll_options": [
+  {
+   "text": "За",
+   "voter_count": 15
+  },
+  {
+   "text": "Против",
+   "voter_count": 10
+  }
+ ],
+ "pinned_date": 1797358037
+}
