@@ -1,8 +1,8 @@
 {
   "kind": "p0-2026-12-16-populated-virtual-telegram-real-model",
-  "started_at": "2026-12-16T19:22:16.077602+00:00",
-  "candidate_commit": "",
-  "product_commit": "",
+  "started_at": "2026-12-16T19:40:39.394276+00:00",
+  "candidate_commit": "580729cb1487d11f8f3234623e0cd477882098fd",
+  "product_commit": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa",
   "checks": [
     {
       "name": "short_dialog_l1_called",
@@ -246,8 +246,8 @@
     },
     {
       "name": "background_writer_no_lost_ops",
-      "expected": 4438,
-      "actual": 4438,
+      "expected": 5482,
+      "actual": 5482,
       "ok": true
     }
   ],
@@ -263,22 +263,22 @@
           ],
           "total_chars": 101618,
           "purpose": "post",
-          "response_chars": 825
+          "response_chars": 1037
         },
         {
           "scenario": "short_dialog",
           "step": "l2_writer",
           "messages_chars": [
-            20212,
-            47589
+            20217,
+            47578
           ],
-          "total_chars": 67801,
+          "total_chars": 67795,
           "purpose": "",
-          "response_chars": 131
+          "response_chars": 83
         }
       ],
       "messages": [
-        "Привет, Ирина. Дела нормально - жив, полон сил, сижу на дешёвом VPS и никого не трогаю\n\nА у тебя как? Чего в такую темень не спится"
+        "Привет. Нормально, жив-полон сил, сижу на дешёвом VPS и никого не трогаю. А ты как?"
       ],
       "errors": []
     },
@@ -305,11 +305,11 @@
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            65996
+            65948
           ],
-          "total_chars": 101946,
+          "total_chars": 101898,
           "purpose": "post",
-          "response_chars": 1036
+          "response_chars": 1026
         }
       ],
       "background_parser_calls": 0,
@@ -346,7 +346,7 @@
         "duration"
       ],
       "intake_revision": 1,
-      "panel_intake_id": "f092cea35848442492a98a2746505783"
+      "panel_intake_id": "222c924c5f7941c0ab8f8337d5f3829f"
     },
     "reply_ban_continue": {
       "llm_calls": [
@@ -355,33 +355,33 @@
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            65996
+            65948
           ],
-          "total_chars": 101946,
+          "total_chars": 101898,
           "purpose": "post",
-          "response_chars": 1036
+          "response_chars": 1026
         },
         {
           "scenario": "reply_ban_continue",
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            67602
+            67554
           ],
-          "total_chars": 103552,
+          "total_chars": 103504,
           "purpose": "post",
-          "response_chars": 1008
+          "response_chars": 1108
         },
         {
           "scenario": "reply_ban_continue",
           "step": "background:shop_moderation_intent",
           "messages_chars": [
             4797,
-            5999
+            6003
           ],
-          "total_chars": 10796,
+          "total_chars": 10800,
           "purpose": "shop_moderation_intent",
-          "response_chars": 298
+          "response_chars": 317
         }
       ],
       "panel_stage": "intake_preview",
@@ -397,7 +397,7 @@
       ]
     },
     "reply_ban_checkout": {
-      "order_id": "14941a7d1b478583602f3792214ec3cd",
+      "order_id": "3a4e538d3449832d15400bd818041557",
       "invoice_amount": 75,
       "invoice_sent": true,
       "order_status": "awaiting_payment",
@@ -410,7 +410,7 @@
     },
     "reply_ban_vote": {
       "vote_found": true,
-      "vote_id": "bce5688f473940c2930ac451056e1e4f",
+      "vote_id": "8bab173aa05d438ca4ab7294b782a9ed",
       "poll_id": "poll-1",
       "order_status": "executing",
       "worker_batches": [
@@ -435,14 +435,14 @@
         },
         "approved": true,
         "closed_source": "stop_poll",
-        "effect_applied_at": 1797450737,
+        "effect_applied_at": 1797451840,
         "effect_capability": "ban",
         "effect_indefinite": false,
         "effect_periodic": false,
-        "effect_ref": "ban:5005:1797454337",
+        "effect_ref": "ban:5005:1797455440",
         "effect_state": "applied",
         "effect_term_seconds": 3600,
-        "effect_until": 1797454337,
+        "effect_until": 1797455440,
         "eligible": 3,
         "excluded_joined_after_start": 0,
         "native_options": [
@@ -452,17 +452,17 @@
         "native_total": 3,
         "no": 0,
         "period_recorded": 3,
-        "poll_cleanup_done_at": 1797450737,
+        "poll_cleanup_done_at": 1797451840,
         "poll_cleanup_outcome": "unpinned",
         "public_result": {
           "attempts": 1,
-          "claimed_at": 1797450737,
+          "claimed_at": 1797451840,
           "message_id": 1006,
-          "presented_effect_ref": "ban:5005:1797454337",
+          "presented_effect_ref": "ban:5005:1797455440",
           "presented_effect_state": "applied",
-          "sent_at": 1797450737,
+          "sent_at": 1797451840,
           "state": "sent",
-          "token": "310e24f2fa734570b4b2921c66f60f50"
+          "token": "a604081c58f9484299228c422141e72d"
         },
         "reason": "",
         "recorded": 3,
@@ -471,7 +471,7 @@
         "yes": 3
       },
       "target_status": "kicked",
-      "target_until_date": 1797454337,
+      "target_until_date": 1797455440,
       "order_status": "delivered",
       "ledger_entries": 1,
       "ledger_credit_xtr": 75
@@ -483,11 +483,11 @@
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            66460
+            66516
           ],
-          "total_chars": 102410,
+          "total_chars": 102466,
           "purpose": "post",
-          "response_chars": 1008
+          "response_chars": 1064
         }
       ],
       "panel_stage": "intake_preview",
@@ -514,14 +514,14 @@
       "orders": 1,
       "invoices_before": 1,
       "invoices_after": 1,
-      "order_id": "6f826ead316b9e9d0970d899ffefaa8f",
+      "order_id": "685f6f4b1438396e90f240ea21e00930",
       "order_status": "authorized_unpaid",
       "financial_state": "admin_bypass",
       "authorization_source": "AuthorizationSource.ADMIN_BYPASS"
     },
     "owner_free_vote": {
       "vote_found": true,
-      "vote_id": "3e9f1f7de5ac44a8ba26d1573b52166d",
+      "vote_id": "e0a8ea64f547466e853355b6e386af73",
       "worker_batches": [
         [
           {
@@ -557,11 +557,11 @@
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            66890
+            66972
           ],
-          "total_chars": 102840,
+          "total_chars": 102922,
           "purpose": "post",
-          "response_chars": 982
+          "response_chars": 991
         }
       ],
       "panel_stage": "intake_preview",
@@ -616,11 +616,11 @@
           "step": "l1_planner",
           "messages_chars": [
             35950,
-            66982
+            66987
           ],
-          "total_chars": 102932,
+          "total_chars": 102937,
           "purpose": "post",
-          "response_chars": 987
+          "response_chars": 984
         }
       ],
       "panel_stage": "intake_preview",
@@ -669,10 +669,10 @@
     "l1_total_chars": 101618
   },
   "background_writer": {
-    "completed_ops": 4438,
+    "completed_ops": 5482,
     "errors": []
   },
   "failed_checks": [],
   "verdict": "PASS",
-  "duration_sec": 47.28
+  "duration_sec": 59.19
 }
