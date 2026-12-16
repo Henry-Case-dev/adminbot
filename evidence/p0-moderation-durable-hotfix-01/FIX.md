@@ -46,3 +46,11 @@ python scripts/restore_moderation_order.py --order-id <existing_order_id>
 - A true `consumed` grant is rejected in validation before order/vote transitions; the production-shaped active grant with consumed usage remains supported and restoration is idempotent. A negative test proves no `EXECUTING` residue, event, message or effect is written on rejection.
 - `moderation_deferred` confirmation context is a `contextvars.ContextVar` set/reset per execution, so concurrent join and recovery tasks cannot read each other's target/term. The pre-check and callback compare the actual bounded `until_date`; a long finite term confirms its first window and schedules the existing renewal instead of re-sending the first window forever.
 - Restoration derives the original approved finite end from `effect_until`/baseline/original time and passes it as `until_override`; `_apply_moderation` preserves that end instead of extending it from the restoration moment. Already-applied finite restrictions are reconciled with the same end without a new Telegram call.
+
+## Final re-review fixes (2026-12-16)
+
+- `_mark_vote_deferred_applied` writes at most one `deferred_applied` event per vote; repeated ticks, re-confirmation and renewal no longer duplicate the event.
+- `execute_deferred_step` builds the window chain from the original `logical_start` and passes the matching `plan`/`sub_index`. `reconcile_deferred_obligations` checks planned bounded windows, excluding elapsed ones. A long 400-day deferred term confirms the first window, schedules renewal, and the renewal is executed through the existing `DirectiveRunner`/`moderation_renewal` route; exactly one native call per window, no shift/extension.
+- Restoration of an already-applied finite term uses the original bounded window and preserves the original `logical_start` in the durable guard. The applied branch now also schedules the renewal chain for remaining sub-intervals; a later join/reconcile sees the still-active original window and makes no new native call.
+- Production-shaped failed rows without `effect_until` derive the original start/end from `closes_at`/`created_at` + duration and are covered by a 400-day regression test.
+- CLI dry-run, kick absence, true consumed rejection, active-grant-consumed usage and task-local context behavior remain unchanged.
