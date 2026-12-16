@@ -1,0 +1,40 @@
+DEPLOY_START=2026-12-16T21:02:53Z
+PRE_HEAD=f3e2fc6d58eb4196cd4d00b29619bc3d44ff1bf1
+PRE_BR=fix/2.58.359-context-overflow-moderation
+PRE_TREE=cf050206c2ccd38856115f24c1db5074febbb430
+PRE_HEALTH={"status":"ok","version":"2.58.359"}
+STOP_UTC=2026-12-16T21:03:53Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ExecMainStatus=9 ActiveState=failed SubState=failed
+PROCS_AFTER_STOP=
+FETCHED=a3c7e7641ddd110d395b39735b710d465ee09b4e
+CHECKOUT_UTC=2026-12-16T21:03:54Z
+POST_HEAD=a3c7e7641ddd110d395b39735b710d465ee09b4e
+POST_BR=fix/2.58.360-moderation-authority-priority
+POST_TREE=9e8f0ae5dc8ed902a883cf1edf52564dcee98957
+ANCESTOR_OK
+STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+STATUS_END
+APP_VERSION=2.58.360
+[release-manifest] wrote .deploy/release.json | sha=a3c7e7641ddd110d395b39735b710d465ee09b4e version=2.58.360 effect=deploy deployed_at=2026-12-16T21:03:55.002480Z
+MANIFEST_WRITTEN_UTC=2026-12-16T21:03:55Z
+BACKUP_ENSURE={"created": false, "reused": true, "reason": "code_only_release_reused_verified_snapshot", "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "size_bytes": 13093765120}
+MANIFEST={"deployed_at": "2026-12-16T21:03:55.002480Z", "deployed_sha": "a3c7e7641ddd110d395b39735b710d465ee09b4e", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "f3e2fc6d58eb4196cd4d00b29619bc3d44ff1bf1", "previous_version": "2.58.359", "release_branch": "fix/2.58.360-moderation-authority-priority", "schema": 1, "version": "2.58.360"}
+SERVICE_START_UTC=2026-12-16T21:04:07Z
+HEALTH_READY=1 BODY={"status":"ok","version":"2.58.360"}
+HEALTH_UTС=2026-12-16T21:04:29Z
+SYSTEMD_BEGIN
+MainPID=744452
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 21:04:07 UTC
+SYSTEMD_END
+PROCS_BEGIN
+744452 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+DEPLOY_DONE=2026-12-16T21:04:29Z

@@ -1,0 +1,56 @@
+POSTFLIGHT_UTC=2026-12-16T21:05:04Z
+HEAD=a3c7e7641ddd110d395b39735b710d465ee09b4e BR=fix/2.58.360-moderation-authority-priority TREE=9e8f0ae5dc8ed902a883cf1edf52564dcee98957
+TRACKED_DIFF_COUNT=0
+STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T21:03:55.002480Z", "deployed_sha": "a3c7e7641ddd110d395b39735b710d465ee09b4e", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "f3e2fc6d58eb4196cd4d00b29619bc3d44ff1bf1", "previous_version": "2.58.359", "release_branch": "fix/2.58.360-moderation-authority-priority", "schema": 1, "version": "2.58.360"}
+HEALTH_LOCAL={"status":"ok","version":"2.58.360"}
+HEALTH_PUBLIC={"status":"ok","version":"2.58.360"}
+UI_LABEL_COUNT=1
+SYSTEMD_BEGIN
+MainPID=744452
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 21:04:07 UTC
+SYSTEMD_END
+PROCS_BEGIN
+744452 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+APP_VERSION=2.58.360
+CHANGED_FILE_SHA_BEGIN
+056d202b52bf7d0f58aa5841b8af11eb47efecf0ea1c56646d6334fc8f79311b  handlers/moderation_join.py
+94dbf5149f1bec08cf82704079a4e04d4fdc0fce6bfddb47bef1802a6f353637  services/access.py
+783e4adfb4f52faf7893186410bf7f7125185d516bd6f6b0855a5fbcba8af0af  services/moderation_deferred.py
+0cfda7a900bf3eb5c91f3bb7d89d55b9d49cdd72f9ae04d67f511e27676c24d3  services/shop_catalog.py
+54b700653f4bfcb458d114e797572620bc847e49e185f274bb2103ff38477b8b  services/shop_config.py
+afccdbad129139f9a8a2cacab37ea92a39df5e1c9ff39b62e129837c98d2ae3a  web/api/shop.py
+ae8cd6c70f955d645a83d4cf8a2c39489ec0695a0189851eabe14a4e12d1780d  web/app.js
+7c7e78d3e2bec208534f7ed72df43578720a0815f62126e2480517e727b91a6d  web/index.html
+9a2894c1a8af3713e36acde1719060092b47814f77a50247ec597eb407f2c043  config/settings.py
+2cbee74437e76c1d738fabf60681f3636d1c443525e46f672c350bfc037a028b  CHANGELOG.md
+CHANGED_FILE_SHA_END
+LOGS_BEGIN
+Dec 16 21:04:12 vps159032-gqg python[744452]: 2026-12-16 21:04:12,501 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+Dec 16 21:04:12 vps159032-gqg python[744452]: 2026-12-16 21:04:12,501 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint
+Dec 16 21:04:12 vps159032-gqg python[744452]: 2026-12-16 21:04:12,501 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+Dec 16 21:04:12 vps159032-gqg python[744452]: 2026-12-16 21:04:12,523 - services.database - INFO - [database] migrations: start | current user_version=65 | pending=[]
+Dec 16 21:04:12 vps159032-gqg python[744452]: 2026-12-16 21:04:12,524 - services.database - INFO - [database] migrations: complete | user_version=65 | total 0.0s
+Dec 16 21:04:26 vps159032-gqg python[744452]: 2026-12-16 21:04:26,155 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+Dec 16 21:04:26 vps159032-gqg python[744452]: 2026-12-16 21:04:26,656 - __main__ - INFO - [shop] durable service ready | migration=53
+Dec 16 21:04:27 vps159032-gqg python[744452]: 2026-12-16 21:04:27,443 - __main__ - INFO - Bot started, listening for messages...
+Dec 16 21:04:28 vps159032-gqg python[744452]: 2026-12-16 21:04:28,117 - aiogram.dispatcher - INFO - Start polling
+LOGS_COUNTS=INFO=203 WARNING=4 ERROR=0
+LOGS_END
+DISK_BEGIN
+disk_audit_parse_error JSONDecodeError
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+FULL_COPIES=local_database_current.db 13093765120|
+DF=/dev/vda1 103083636 44142516 53682168 46% /
+TMP_LEFT=
+DISK_END

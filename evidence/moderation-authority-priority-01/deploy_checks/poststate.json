@@ -1,0 +1,98 @@
+{
+  "app_version": "2.58.360",
+  "captured_at_utc": "2026-12-16T21:04:42Z",
+  "counts": {
+    "ballots": 98,
+    "directives_active": 2,
+    "directives_total": 66,
+    "orders": 87,
+    "votes": 47
+  },
+  "directives_moderation": [
+    {
+      "capability": "ban",
+      "chat_id": -1002661910336,
+      "deferred_reason": "reconciled_applied_guard",
+      "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+      "event_counter": 2,
+      "expires_at": null,
+      "generation": 3,
+      "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+      "indefinite": true,
+      "kind": "moderation_deferred",
+      "logical_end": null,
+      "next_due_at": null,
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "owner_user_id": 5885953495,
+      "reason": "",
+      "revision": 1,
+      "run_count": 2,
+      "state": "active",
+      "target_user_id": 479167456,
+      "target_username": "ghostsofm3",
+      "updated_at": 1797442113,
+      "vote_id": "235506abaff844579b648dc51417decb"
+    }
+  ],
+  "orders_related": [
+    {
+      "buyer_user_id": 5885953495,
+      "chat_id": -1002661910336,
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": null,
+      "financial_state": "admin_bypass",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "payment_charge_id": null,
+      "product_key": "moderation",
+      "status": "delivered",
+      "updated_at": "2026-12-16T09:37:05.120649+00:00",
+      "version": 9
+    }
+  ],
+  "prompts": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "factory_set_sha256_full": "1ade908a92cc",
+    "seal_integrity": {}
+  },
+  "schema": {
+    "mca_incidents_columns": 23,
+    "schema_migrations_count": 54,
+    "schema_migrations_max": 65,
+    "shop_runtime_cursors": true,
+    "shop_schema_version_const": 56,
+    "shop_votes_schema_version_const": 55,
+    "tg_chat_membership_rows": 86,
+    "user_version": 65
+  },
+  "settings": [],
+  "telegram_readonly": [
+    {
+      "chat_id": -1002661910336,
+      "chat_type": "supergroup",
+      "status": "kicked",
+      "until_date": 0,
+      "user_id": 479167456
+    }
+  ],
+  "votes_related": [
+    {
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": "",
+      "intent_sha": "8a97beef611afb2b",
+      "kind": "moderation",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "result_summary": {
+        "approved": true,
+        "deferred_applied_at": 1797442113,
+        "effect_capability": "ban",
+        "effect_ref": "window:0:0",
+        "effect_state": "applied",
+        "reason": ""
+      },
+      "state": "executed",
+      "updated_at": 1797442113,
+      "vote_id": "235506abaff844579b648dc51417decb"
+    }
+  ]
+}
