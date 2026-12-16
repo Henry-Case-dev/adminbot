@@ -1,0 +1,76 @@
+{
+  "task": "LP-COMBINED-354-SYSTEMIC-MERGE-01",
+  "base_sha": "7ae4f3dcea52a1f6a7975ade21719289396d436f",
+  "branch": "release/2.58.354-lp",
+  "product_candidate_sha": "c14067c2da9160f0bd863d94dc60af9224dfd406",
+  "merge_parents": [
+    "7ae4f3dcea52a1f6a7975ade21719289396d436f",
+    "42a35bae0c9e62e883675f2032008b59fe72ed91"
+  ],
+  "merge_base_sha": "b7af15f4dfa8b43f67c1960cb0a29d1b41f72018",
+  "systemic_branch": "fix/20261216-systemic-moderation-membership",
+  "systemic_branch_tip": "42a35bae0c9e62e883675f2032008b59fe72ed91",
+  "systemic_product": "a3f783bec2b82caa349a7efda86272402006ecfd",
+  "systemic_review": "evidence/systemic-moderation-membership-20261216/REVIEW.md",
+  "app_version": "2.58.354",
+  "previous_combined_product": "39b94cda02825c3648b6e909a3858ddb9750bbde",
+  "current_production_baseline": "2.58.353 moderation durable hotfix product 3962dfa1b / ref 61a764dac (on 2.58.352); 2.58.351 older history only",
+  "schema": {
+    "global_user_version": 65,
+    "shop_schema_version": 56,
+    "shop_votes_schema_version": 55,
+    "rollback": "code-only rollback to current production baseline 2.58.353 moderation hotfix (product 3962dfa1b / ref 61a764dac on 2.58.352) after writer quiesce is schema-safe because additive v65 is ignored by old 2.58.353 code; no DB restore over accepted votes/orders and no vote/moderation state rollback without forward-fix; 2.58.351 older history only"
+  },
+  "prompt_identity": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "audit_files": 405,
+    "audit_candidates": 96,
+    "audit_closed": 94,
+    "audit_allowlist": 2,
+    "audit_outside": 0,
+    "changed": false
+  },
+  "conflicts_resolved": [
+    "services/moderation_deferred.py (signature limit=None kept + lifecycle reconciliation param kept)",
+    "services/shop_vote_lifecycle.py (recover_stale limit=None + lifecycle=self; off-loop deferred complete_delivery and M-01 edit seam preserved)"
+  ],
+  "auto_merged_preserved": [
+    "services/shop_votes.py (public-result presented tracking + member_join spool/replay)",
+    "tests/test_p0_moderation_durable_hotfix_01.py (34 combined tests + systemic now=None signature)",
+    "README.md systemic feature bullet",
+    "CHANGELOG.md/settings APP_VERSION systemic note with version 2.58.354/rollback baseline preserved",
+    "evidence/systemic-moderation-membership-20261216 imported"
+  ],
+  "preserved_features": [
+    "combined LP/universal/shop/T01/F01/P0D+Law14/selfclose/vote fail-closed/memory/backup/watchdog/vision/dream/latency/checkup/sqlite",
+    "hotfix 3962dfa1b universal getChatMember confirmation/deferred/join/restoration",
+    "fc7 off-loop _complete_delivery + rollback baseline 2.58.353 hotfix 3962dfa1b/ref 61a764dac",
+    "M-01 public result edit/tracking (announce_terminal, presented_effect_state, deferred/restoration reconcile)",
+    "systemic 12+4 fixes (unified guards, absence-preserving terms/reverse cancellation, publication integrity, kick/delete/warn/reverse absent, renewal/periodic windows/transient rights recovery, durable off-loop join evidence/joined_after_start, canonical facts)"
+  ],
+  "tests": {
+    "systemic_focused": "26 passed",
+    "focused_with_hotfix": "97 passed (systemic 94 + combined off-loop 1 + M-01 2)",
+    "hotfix_focused": "34 passed",
+    "m01_regressions": "2 passed",
+    "hotfix_affected": "160 passed",
+    "vote_selfclose_t01": "35 passed",
+    "moderation_suite_clean": "741 passed, 4 known base-identical UI deselected",
+    "moderation_suite_raw": "741 passed, 2 failed (known base-identical live_230), 2 deselected",
+    "vote_suite": "340 passed",
+    "contracts_suite": "146 passed",
+    "current_state": "33 passed",
+    "handlers": "9 passed",
+    "version_schema_factory": "2.58.354 / v65 / shop56 / votes55 / factory 1ade908a92cc / seal {}",
+    "prompt_audit": "12 passed (405/96/94/2/0)",
+    "compileall": "exit 0",
+    "node_check": "OK",
+    "diff_check": "exit 0",
+    "known_preexisting_ui": "2 failed base-identical (live_01/live_220); live_230 pair known base-identical"
+  },
+  "no_deploy": true,
+  "production_untouched": true,
+  "workflow_untouched": true,
+  "evidence_head_note": "Product candidate is merge commit c14067c2da9160f0bd863d94dc60af9224dfd406 (parents 7ae4f3dce, 42a35bae0); this evidence directory follows it on release/2.58.354-lp."
+}
