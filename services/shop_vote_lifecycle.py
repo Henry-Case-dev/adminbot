@@ -1290,103 +1290,111 @@ class ShopVoteLifecycle:
         period_valid = period_yes + period_no
         native_total_int = (int(native_total)
                             if native_total is not None else None)
-        total_mismatch = (native_total_int is not None
-                          and native_total_int != len(counted))
-        options_conflict = False
-        if native_options is not None:
-            if (native_total_int is not None
-                    and sum(native_options) != native_total_int):
-                options_conflict = True
+        native_data_invalid = False
+        native_options_valid = False
+        if native_total_int is not None:
+            if native_total_int < 0:
+                native_data_invalid = True
             elif period_valid != len(counted):
-                options_conflict = True
-            elif (native_options[0] < period_yes
-                  or native_options[1] < period_no):
-                # Durable period ballots exceed a native option count: the
-                # two records do not describe the same closed poll.
-                options_conflict = True
-        reconcile_meta: dict[str, Any] = {}
-        if total_mismatch or options_conflict:
+                native_data_invalid = True
+            elif native_options is not None:
+                if sum(native_options) != native_total_int:
+                    native_data_invalid = True
+                else:
+                    native_options_valid = True
+        elif native_options is not None:
+            # Option counts without a total cannot define a closed poll state.
+            native_data_invalid = True
+        observed_mismatch = False
+        if native_total_int is not None or native_options is not None:
+            if native_data_invalid:
+                observed_mismatch = True
+            elif native_total_int != len(counted):
+                observed_mismatch = True
+            elif native_options_valid and (
+                    int(native_options[0]) != period_yes
+                    or int(native_options[1]) != period_no):
+                observed_mismatch = True
+        if observed_mismatch:
             if not conditions.is_v60(fresh):
-                if total_mismatch:
-                    await self._reject(
-                        fresh, reason="incomplete_ballots", result=result)
-                    return True
-                # Legacy rows have no frozen decision contract to reconcile.
                 result["reason"] = "incomplete_ballots"
                 await self._reject(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
             document = self._verified_policy(fresh)
-            tally, tally_reason = await self._tally(fresh, counted)
-            if tally_reason == "membership_unverified":
-                result["reason"] = tally_reason
+            if document is None:
+                result["reason"] = "policy_unavailable"
                 await self._fail_undecidable(
-                    fresh, reason=tally_reason, result=result)
+                    fresh, reason="policy_unavailable", result=result)
                 return True
-            options_usable = (
-                native_options is not None and native_total_int is not None
-                and not options_conflict and period_valid == len(counted)
-                and sum(native_options) == native_total_int
-                and native_options[0] >= period_yes
-                and native_options[1] >= period_no
-                and (native_options[0] - period_yes
-                     + native_options[1] - period_no)
-                == native_total_int - len(counted))
-            if options_usable:
-                max_add_yes = native_options[0] - period_yes
-                max_add_no = native_options[1] - period_no
-            elif (native_options is None and native_total_int is not None
-                  and native_total_int >= len(counted)):
-                # Only the aggregate total is known: a lost ballot could be
-                # either choice, so bound both options by the unknown count.
-                missing = native_total_int - len(counted)
-                max_add_yes = max_add_no = missing
-            else:
+            fixed = conditions.limits_from_policy(document)
+            single_rule = bool(fresh.intent.get("single_rule"))
+            frozen_quorum = (0 if single_rule
+                             else int(fixed.get("quorum") or 0))
+            strict_majority = frozen_quorum <= 0
+            if native_data_invalid:
                 result["reason"] = "incomplete_ballots"
                 result["reconciliation"] = "native_record_inconsistent"
                 await self._fail_undecidable(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
-            known_yes = int(tally.get("yes", 0) or 0)
-            known_no = int(tally.get("no", 0) or 0)
-            approve_min = self._approval_for_counts(
-                fresh, document, known_yes, known_no + max_add_no)
-            approve_max = self._approval_for_counts(
-                fresh, document, known_yes + max_add_yes, known_no)
-            reconcile_meta = {
-                "reconciled_from_native": True,
-                "native_lost_ballots": int(max_add_yes + max_add_no),
-                "tally_source": (
-                    "verified_period_ballots_with_native_options"
-                    if options_usable
-                    else "verified_period_ballots_bounded_native_total"),
-            }
-            if options_usable:
-                reconcile_meta["native_missing_yes"] = int(max_add_yes)
-                reconcile_meta["native_missing_no"] = int(max_add_no)
-            else:
-                reconcile_meta["native_missing_bound"] = int(max_add_no)
-            if approve_min and approve_max:
-                tally = dict(tally)
-                tally["approved"] = True
-                tally_reason = ""
-            elif not approve_max:
-                # Even the most favorable eligibility of lost native ballots
-                # rejects the proposal: the outcome is reliably negative.
-                pass
-            else:
+            if not strict_majority:
+                # Legacy frozen quorum/threshold rows: lost updates can move
+                # quorum participation and majority in opposite directions,
+                # so aggregate native counts cannot prove an invariant.
                 result["reason"] = "incomplete_ballots"
                 result["reconciliation"] = (
-                    "ambiguous_lost_ballot_eligibility")
-                result.update(reconcile_meta)
+                    "legacy_quorum_mismatch_fail_closed")
                 await self._fail_undecidable(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
-        else:
-            tally, tally_reason = await self._tally(fresh, counted)
+            # Once any native/durable mismatch is observed, updates were lost.
+            # Do not assume a recorded durable voter kept that choice (a lost
+            # revote/retraction can change it), and do not assume unknown
+            # native voters are eligible.  Feasible eligible counts are any
+            # subset of current native votes:
+            #   0 <= eligible_yes <= native_yes,
+            #   0 <= eligible_no  <= native_no
+            # (or 0 <= y, n and y+n <= native_total when only total is known).
+            # For strict majority (yes > no), (0,0) is always feasible and
+            # rejects; approval is feasible iff at least one native yes vote
+            # can be eligible.  Hence invariant approval is impossible once
+            # native_yes > 0; invariant reject holds only when eligible yes=0.
+            result["native_missing_updates_observed"] = True
+            result["reconciled_from_native"] = True
+            if native_options_valid:
+                feasible_yes_max = int(native_options[0])
+                feasible_no_max = int(native_options[1])
+            else:
+                feasible_yes_max = int(native_total_int)
+                feasible_no_max = int(native_total_int)
+            result["feasible_eligible_yes_max"] = feasible_yes_max
+            result["feasible_eligible_no_max"] = feasible_no_max
+            if feasible_yes_max > 0:
+                result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = "ambiguous_after_lost_updates"
+                result["tally_source"] = "native_mismatch_no_verified_tally"
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+            # No feasible eligible yes vote: outcome is reliably rejected.
+            exact_zero_native = (native_total_int == 0)
+            reject_reason = ("no_votes" if exact_zero_native
+                             else "vote_not_passed")
+            result.update({
+                "reason": reject_reason,
+                "approved": False,
+                "yes": 0,
+                "no": None,
+                "tally_verified": False,
+                "outcome_verified": True,
+                "tally_source": "native_mismatch_invariant_reject",
+                "reconciliation": "invariant_reject_zero_possible_yes",
+            })
+            await self._reject(fresh, reason=reject_reason, result=result)
+            return True
+        tally, tally_reason = await self._tally(fresh, counted)
         result.update(tally)
-        if reconcile_meta:
-            result.update(reconcile_meta)
         if tally_reason:
             result = dict(result)
             result["reason"] = tally_reason
@@ -1457,21 +1465,6 @@ class ShopVoteLifecycle:
                 return None
             out.append(number)
         return (out[0], out[1])
-
-    def _approval_for_counts(self, vote: VoteRecord, document: Mapping[str, Any],
-                             yes: int, no: int) -> bool:
-        """Frozen-policy approval predicate for hypothetical verified counts."""
-        fixed = conditions.limits_from_policy(document)
-        single_rule = bool(vote.intent.get("single_rule"))
-        frozen_quorum = (0 if single_rule
-                         else int(fixed.get("quorum") or 0))
-        frozen_threshold = dict(fixed.get("threshold") or {})
-        if frozen_quorum <= 0:
-            return (conditions.decide_outcome(int(yes), int(no))
-                    == conditions.OUTCOME_APPROVED)
-        return bool(int(yes) + int(no) >= frozen_quorum
-                    and conditions.approval_holds(
-                        frozen_threshold, int(yes), int(no)))
 
     async def _stop_poll(self, vote: VoteRecord
                          ) -> tuple[str, Any | None, bool]:
@@ -1789,8 +1782,12 @@ class ShopVoteLifecycle:
         # Only a real tally may be announced as numbers. When the outcome
         # could not be determined (poll state unknown, incomplete ballots,
         # unverifiable membership) recorded ballots must never be reported as
-        # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).
-        tallied = "approved" in result
+        # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).  A
+        # mismatch-invariant reject has a proven outcome but no verified
+        # eligible vote split, so it also must not print invented numbers.
+        tallied = ("approved" in result
+                   and bool(result.get("tally_verified", True)))
+        outcome_only = bool(result.get("outcome_verified"))
         if order is not None:
             free = (order.payment is None and order.quote is not None
                     and int(order.quote.actual_price_xtr) <= 0)
@@ -1828,6 +1825,9 @@ class ShopVoteLifecycle:
                         await self._announce(
                             vote, f"{self._vote_outcome_lead(yes, no, result)} "
                                   f"{tail}")
+                    elif outcome_only:
+                        await self._announce(
+                            vote, f"Голосование не прошло. {tail}")
                     else:
                         await self._announce(
                             vote, "Не удалось достоверно определить итог "
@@ -1856,6 +1856,9 @@ class ShopVoteLifecycle:
                         await self._announce(
                             vote, f"{self._vote_outcome_lead(yes, no, result)} "
                                   f"{tail}")
+                    elif outcome_only:
+                        await self._announce(
+                            vote, f"Голосование не прошло. {tail}")
                     else:
                         await self._announce(
                             vote, "Не удалось достоверно определить итог "
@@ -4342,7 +4345,9 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, fresh.order_id)
         yes = result.get("yes")
         no = result.get("no")
-        tallied = "approved" in result
+        tallied = ("approved" in result
+                   and bool(result.get("tally_verified", True)))
+        outcome_verified = bool(result.get("outcome_verified"))
         reason = str(result.get("reason")
                      or result.get("failure_reason")
                      or fresh.failure_reason or "")
@@ -4358,8 +4363,9 @@ class ShopVoteLifecycle:
         if not tallied:
             # Owner confirmation/direct approval has no poll tally, but it is
             # still a proven positive decision.  A proved negative decision
-            # (active rejection or timeout) stays rejected; anything else
-            # without a tally remains a technical failure.
+            # (active rejection or timeout) stays rejected; a mismatch-
+            # invariant reject is a proven negative outcome without verified
+            # vote split; anything else remains a technical failure.
             if owner_confirmed:
                 outcome = "approved"
             elif owner_mode and (
@@ -4368,6 +4374,13 @@ class ShopVoteLifecycle:
                     or str(fresh.failure_reason or "")
                     == "owner_confirmation_missing"):
                 outcome = "rejected"
+            elif outcome_verified and approved is False:
+                if reason == "no_votes":
+                    outcome = "no_votes"
+                elif reason == "tie":
+                    outcome = "tie"
+                else:
+                    outcome = "rejected"
             else:
                 outcome = "failed"
         elif approved is True:
@@ -4499,6 +4512,7 @@ class ShopVoteLifecycle:
             "yes": int(yes) if isinstance(yes, int) else None,
             "no": int(no) if isinstance(no, int) else None,
             "tallied": bool(tallied),
+            "outcome_verified": outcome_verified,
             "capability": capability,
             "duration": int(duration) if duration else None,
             "indefinite": indefinite,
@@ -4768,6 +4782,8 @@ class ShopVoteLifecycle:
             lead = "В голосовании никто не участвовал."
         elif facts.get("tallied"):
             lead = f"Голосование не прошло: {yes} за, {no} против."
+        elif outcome == "rejected" and facts.get("outcome_verified"):
+            lead = "Голосование не прошло."
         else:
             lead = "Не удалось достоверно определить итог голосования."
         if kind == KIND_PERSONALITY:

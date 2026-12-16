@@ -107,38 +107,39 @@ async def _finalize_at_deadline(stack, vote):
 
 
 @pytest.mark.asyncio
-async def test_production_shape_lost_two_yes_still_executes_approved(tmp_path):
+async def test_production_shape_lost_two_yes_fails_closed_no_effect(tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=30, members=_members())
     try:
         order, vote = await _production_shape(stack)
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED, (
-            row.failure_reason, dict(row.result or {}))
-        assert row.result["approved"] is True
-        assert row.result["yes"] == 12 and row.result["no"] == 10
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["reason"] == "incomplete_ballots"
+        assert "approved" not in row.result
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert row.result["native_missing_updates_observed"] is True
         assert row.result["native_total"] == 24
         assert row.result["native_options"] == [14, 10]
-        assert row.result["native_missing_yes"] == 2
-        assert row.result["native_missing_no"] == 0
+        assert row.result["feasible_eligible_yes_max"] == 14
+        assert row.result["feasible_eligible_no_max"] == 10
         assert row.result["reconciled_from_native"] is True
         assert row.result["recorded"] == 22
         assert row.result["period_recorded"] == 22
-        assert [r["user_id"] for r in stack.session.restricted] \
-            == [sim.DEFAULT_TARGET]
+        assert stack.session.restricted == []
         assert stack.shop_store.get(order.order_id).status \
-            is OrderStatus.DELIVERED
-        # Restart after execution never repeats the moderation effect.
+            is not OrderStatus.DELIVERED
+        assert not any("Голосование прошло" in str(m.get("text", ""))
+                       for m in stack.session.messages)
         restarted = await sim.restart(stack)
         stack = restarted
         await stack.run_vote_worker()
-        assert stack.vote_store.get(vote.vote_id).state == (
-            votes.VOTE_EXECUTED)
-        assert len(stack.session.restricted) == 1
+        await stack.lifecycle.recover_stale()
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_FAILED
+        assert stack.session.restricted == []
     finally:
         await stack.close()
-
 
 @pytest.mark.asyncio
 async def test_lost_no_votes_could_flip_outcome_fails_honestly(tmp_path):
@@ -151,17 +152,16 @@ async def test_lost_no_votes_could_flip_outcome_fails_honestly(tmp_path):
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "incomplete_ballots"
         assert row.result["reason"] == "incomplete_ballots"
-        assert row.result["reconciliation"] == (
-            "ambiguous_lost_ballot_eligibility")
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
         assert row.result["native_options"] == [12, 12]
-        assert row.result["native_missing_no"] == 2
+        assert row.result["feasible_eligible_yes_max"] == 12
+        assert row.result["feasible_eligible_no_max"] == 12
         assert stack.session.restricted == []
     finally:
         await stack.close()
 
-
 @pytest.mark.asyncio
-async def test_lost_yes_reliably_rejected_when_even_best_case_fails(tmp_path):
+async def test_lost_yes_with_positive_native_yes_fails_ambiguous(tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=20, members=_members())
     try:
@@ -173,16 +173,13 @@ async def test_lost_yes_reliably_rejected_when_even_best_case_fails(tmp_path):
         _add_native_ballots(stack, vote, lost_yes=2)
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_REJECTED
-        assert row.failure_reason == "vote_not_passed"
-        assert row.result["approved"] is False
-        assert row.result["yes"] == 2 and row.result["no"] == 10
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
         assert row.result["native_options"] == [4, 10]
-        assert row.result["reconciled_from_native"] is True
         assert stack.session.restricted == []
     finally:
         await stack.close()
-
 
 @pytest.mark.asyncio
 async def test_native_option_contradiction_fails_closed(tmp_path):
@@ -190,13 +187,8 @@ async def test_native_option_contradiction_fails_closed(tmp_path):
         tmp_path, price=0, member_count=30, members=_members())
     try:
         order, vote = await _production_shape(stack, lost_yes=0, lost_no=0)
-        # Same 24 total, but native says 11 FOR while durable has 12 FOR:
-        # the two records cannot describe the same closed poll.
         poll = stack.session.polls[vote.poll_id]
-        # Remove one recorded yes from Telegram and add two lost no's so the
-        # native totals become 11 FOR / 13 AGAINST (24).
-        first_yes = VOTER_IDS[0]
-        poll["ballots"].pop(first_yes, None)
+        poll["ballots"].pop(VOTER_IDS[0], None)
         for index in range(2):
             poll["ballots"][LOST_A if index == 0 else LOST_B] = (
                 votes.OPTION_NO,)
@@ -204,15 +196,16 @@ async def test_native_option_contradiction_fails_closed(tmp_path):
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "incomplete_ballots"
-        assert row.result["reconciliation"] == "native_record_inconsistent"
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert row.result["native_options"] == [11, 12]
+        assert row.result["native_total"] == 23
         assert stack.session.restricted == []
     finally:
         await stack.close()
 
 
 @pytest.mark.asyncio
-async def test_closed_update_snapshot_options_survive_failed_stop_poll(
-        tmp_path):
+async def test_closed_update_snapshot_options_persist_and_fail_closed(tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=30, members=_members())
     try:
@@ -226,16 +219,14 @@ async def test_closed_update_snapshot_options_survive_failed_stop_poll(
         stack.session.stop_poll_raises = True
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED, (
-            row.failure_reason, dict(row.result or {}))
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
         assert row.result["closed_source"] == "closed_update"
         assert row.result["native_options"] == [14, 10]
-        assert row.result["yes"] == 12 and row.result["no"] == 10
-        assert [r["user_id"] for r in stack.session.restricted] \
-            == [sim.DEFAULT_TARGET]
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert stack.session.restricted == []
     finally:
         await stack.close()
-
 
 @pytest.mark.asyncio
 async def test_total_only_snapshot_production_shape_is_ambiguous(tmp_path):
@@ -243,9 +234,6 @@ async def test_total_only_snapshot_production_shape_is_ambiguous(tmp_path):
         tmp_path, price=0, member_count=30, members=_members())
     try:
         order, vote = await _production_shape(stack)
-        # An old/partial closed snapshot knows only total 24, not the option
-        # split; with 12:10 durable the two lost ballots could be 2 NO and
-        # change the outcome, so honest non-execution is required.
         assert stack.lifecycle.record_poll_closed(
             vote.poll_id, native_total=24)
         stack.session.stop_poll_raises = True
@@ -253,16 +241,16 @@ async def test_total_only_snapshot_production_shape_is_ambiguous(tmp_path):
         row = stack.vote_store.get(vote.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "incomplete_ballots"
-        assert row.result["reconciliation"] == (
-            "ambiguous_lost_ballot_eligibility")
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
         assert "native_options" not in row.result
+        assert row.result["feasible_eligible_yes_max"] == 24
         assert stack.session.restricted == []
     finally:
         await stack.close()
 
-
 @pytest.mark.asyncio
-async def test_total_only_clear_margin_still_confirms_via_bounds(tmp_path):
+async def test_total_only_positive_total_fails_closed_under_adversarial_model(
+        tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=11, members=_members())
     try:
@@ -275,36 +263,37 @@ async def test_total_only_clear_margin_still_confirms_via_bounds(tmp_path):
         stack.session.stop_poll_raises = True
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED
-        assert row.result["yes"] == 2 and row.result["no"] == 0
-        assert row.result["native_missing_bound"] == 1
-        assert row.result["tally_source"] == (
-            "verified_period_ballots_bounded_native_total")
-        assert [r["user_id"] for r in stack.session.restricted] \
-            == [sim.DEFAULT_TARGET]
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert row.result["native_total"] == 3
+        assert row.result["feasible_eligible_yes_max"] == 3
+        assert stack.session.restricted == []
     finally:
         await stack.close()
 
-
 @pytest.mark.asyncio
-async def test_restart_immediately_before_deadline_executes_once(tmp_path):
+async def test_restart_immediately_before_deadline_matching_tally_executes_once(
+        tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=30, members=_members())
     try:
-        order, vote = await _production_shape(stack)
+        order, vote = await _production_shape(
+            stack, lost_yes=0, lost_no=0)
         stack.advance(int(vote.closes_at) - int(stack.clock["now"]) - 1)
         restarted = await sim.restart(stack)
         stack = restarted
         assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_OPEN
-        # Existing votes and Telegram's lost native ballots survive restart.
         assert len([b for b in stack.vote_store.ballots(vote.vote_id)
                     if not b.retracted]) == 22
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED
+        assert row.state == votes.VOTE_EXECUTED, (
+            row.failure_reason, dict(row.result or {}))
         assert row.result["yes"] == 12 and row.result["no"] == 10
+        assert row.result["native_total"] == 22
+        assert "reconciled_from_native" not in row.result
         assert len(stack.session.restricted) == 1
-        # Second restart/tick is idempotent.
         restarted2 = await sim.restart(stack)
         stack = restarted2
         await stack.lifecycle.finalize_due()
@@ -315,15 +304,43 @@ async def test_restart_immediately_before_deadline_executes_once(tmp_path):
     finally:
         await stack.close()
 
-
 @pytest.mark.asyncio
-async def test_revote_retract_and_lost_ballot_combination(tmp_path):
+async def test_revote_retract_matching_native_tally_executes(tmp_path):
     stack = await sim.build_stack(
         tmp_path, price=0, member_count=10, members=_members())
     try:
         order, vote = await _open_vote(stack, poll_seconds=43200)
         # V0 changes FOR -> AGAINST -> FOR; V1 votes then retracts; V2 AGAINST;
-        # V3 FOR; one lost native FOR.
+        # V3 FOR. Native poll reflects the same final state -> normal tally.
+        v0, v1, v2, v3 = VOTER_IDS[:4]
+        await stack.cast(vote.vote_id, v0, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, v0, votes.OPTION_NO)
+        await stack.cast(vote.vote_id, v0, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, v1, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, v1, None)
+        await stack.cast(vote.vote_id, v2, votes.OPTION_NO)
+        await stack.cast(vote.vote_id, v3, votes.OPTION_YES)
+        await _finalize_at_deadline(stack, vote)
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_EXECUTED, (
+            row.failure_reason, dict(row.result or {}))
+        assert row.result["yes"] == 2 and row.result["no"] == 1
+        assert row.result["native_options"] == [2, 1]
+        assert row.result["native_total"] == 3
+        assert "reconciled_from_native" not in row.result
+        stored = stack.vote_store.ballots(vote.vote_id)
+        assert [b.user_id for b in stored if b.retracted] == [v1]
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_revote_retract_with_lost_ballot_mismatch_fails_closed(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=10, members=_members())
+    try:
+        order, vote = await _open_vote(stack, poll_seconds=43200)
         v0, v1, v2, v3 = VOTER_IDS[:4]
         await stack.cast(vote.vote_id, v0, votes.OPTION_YES)
         await stack.cast(vote.vote_id, v0, votes.OPTION_NO)
@@ -333,17 +350,123 @@ async def test_revote_retract_and_lost_ballot_combination(tmp_path):
         await stack.cast(vote.vote_id, v2, votes.OPTION_NO)
         await stack.cast(vote.vote_id, v3, votes.OPTION_YES)
         _add_native_ballots(stack, vote, lost_yes=1)
-        # Known 2 FOR / 1 AGAINST + 1 lost FOR = native 3 FOR / 1 AGAINST.
         await _finalize_at_deadline(stack, vote)
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED, (
-            row.failure_reason, dict(row.result or {}))
-        assert row.result["yes"] == 2 and row.result["no"] == 1
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
         assert row.result["native_options"] == [3, 1]
-        assert row.result["native_missing_yes"] == 1
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
         stored = stack.vote_store.ballots(vote.vote_id)
         assert [b.user_id for b in stored if b.retracted] == [v1]
-        assert len(stack.session.restricted) == 1
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+@pytest.mark.asyncio
+async def test_reviewer_counterexample_revote_masked_by_lost_ballot_fails_closed(
+        tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=30, members=_members())
+    try:
+        order, vote = await _open_vote(stack, poll_seconds=43200)
+        for uid in VOTER_IDS[:11]:
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        for uid in VOTER_IDS[11:20]:
+            await stack.cast(vote.vote_id, uid, votes.OPTION_NO)
+        poll = stack.session.polls[vote.poll_id]
+        poll["ballots"][VOTER_IDS[0]] = (votes.OPTION_NO,)
+        poll["ballots"][LOST_A] = (votes.OPTION_YES,)
+        assert stack.lifecycle.record_poll_closed(
+            vote.poll_id, native_total=21, native_options=[11, 10]) is True
+        stack.session.stop_poll_raises = True
+        await _finalize_at_deadline(stack, vote)
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert row.result["native_options"] == [11, 10]
+        assert row.result["feasible_eligible_yes_max"] == 11
+        assert row.result["feasible_eligible_no_max"] == 10
+        assert "approved" not in row.result
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_mismatch_with_zero_native_yes_is_reliably_rejected(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=20, members=_members())
+    try:
+        order, vote = await _open_vote(stack, poll_seconds=43200)
+        for uid in VOTER_IDS[:2]:
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        for uid in VOTER_IDS[2:12]:
+            await stack.cast(vote.vote_id, uid, votes.OPTION_NO)
+        poll = stack.session.polls[vote.poll_id]
+        for uid in VOTER_IDS[:2]:
+            poll["ballots"].pop(uid, None)
+        poll["ballots"][LOST_A] = (votes.OPTION_NO,)
+        poll["ballots"][LOST_B] = (votes.OPTION_NO,)
+        await _finalize_at_deadline(stack, vote)
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.failure_reason == "vote_not_passed"
+        assert row.result["approved"] is False
+        assert row.result["tally_verified"] is False
+        assert row.result["outcome_verified"] is True
+        assert row.result["reconciliation"] == (
+            "invariant_reject_zero_possible_yes")
+        assert row.result["native_options"] == [0, 12]
+        assert row.result["yes"] == 0 and row.result["no"] is None
+        assert stack.session.restricted == []
+        assert not any("0 за" in str(m.get("text", "")) or
+                       "0 против" in str(m.get("text", ""))
+                       for m in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_mismatch_with_zero_native_total_is_reliably_no_votes(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=10, members=_members())
+    try:
+        order, vote = await _open_vote(stack, poll_seconds=43200)
+        await stack.cast(vote.vote_id, VOTER_IDS[0], votes.OPTION_YES)
+        poll = stack.session.polls[vote.poll_id]
+        poll["ballots"].clear()
+        assert stack.lifecycle.record_poll_closed(
+            vote.poll_id, native_total=0, native_options=[0, 0]) is True
+        stack.session.stop_poll_raises = True
+        await _finalize_at_deadline(stack, vote)
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.failure_reason == "no_votes"
+        assert row.result["reason"] == "no_votes"
+        assert row.result["approved"] is False
+        assert row.result["outcome_verified"] is True
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_native_options_sum_mismatch_is_inconsistent_not_reconciled(
+        tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, price=0, member_count=30, members=_members())
+    try:
+        order, vote = await _production_shape(stack)
+        assert stack.lifecycle.record_poll_closed(
+            vote.poll_id, native_total=24, native_options=[14, 9]) is True
+        stack.session.stop_poll_raises = True
+        await _finalize_at_deadline(stack, vote)
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["reconciliation"] == "native_record_inconsistent"
+        assert stack.session.restricted == []
     finally:
         await stack.close()
 
@@ -550,7 +673,6 @@ async def test_poll_closed_spool_preserves_option_counts_across_restart(
     try:
         for uid in VOTER_IDS[:2]:
             await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
-        # Total 3 / FOR 3: one lost native FOR; outcome remains approved.
         poll = stack.session.polls[vote.poll_id]
         poll["ballots"][LOST_A] = (votes.OPTION_YES,)
         store = stack.vote_store
@@ -586,13 +708,14 @@ async def test_poll_closed_spool_preserves_option_counts_across_restart(
         stack.advance(601)
         await stack.run_vote_worker()
         row = stack.vote_store.get(vote.vote_id)
-        assert row.state == votes.VOTE_EXECUTED, (
-            row.failure_reason, dict(row.result or {}))
-        assert row.result["yes"] == 2 and row.result["no"] == 0
-        assert row.result["native_missing_yes"] == 1
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "incomplete_ballots"
+        assert row.result["closed_source"] == "closed_update"
+        assert row.result["native_options"] == [3, 0]
+        assert row.result["reconciliation"] == "ambiguous_after_lost_updates"
+        assert stack.session.restricted == []
     finally:
         await stack.close()
-
 
 # ── polling acknowledgement gate ───────────────────────────────────────────
 @pytest.mark.asyncio
