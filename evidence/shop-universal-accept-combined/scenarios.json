@@ -1,0 +1,223 @@
+{
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "version": "2.58.352"
+  },
+  "combined_seams": {
+    "alias_consumers": {
+      "checks_total": 28,
+      "checks_passed": 28,
+      "checks_failed": 0
+    },
+    "photo_repeat": {
+      "checks_total": 25,
+      "checks_passed": 25,
+      "checks_failed": 0
+    },
+    "prompt_checkup_http": {
+      "checks_total": 17,
+      "checks_passed": 17,
+      "checks_failed": 0
+    },
+    "provider_selfcode_backup_residual": {
+      "checks_total": 11,
+      "checks_passed": 11,
+      "checks_failed": 0
+    },
+    "checkout_lifecycle": {
+      "checks_total": 12,
+      "checks_passed": 12,
+      "checks_failed": 0
+    }
+  },
+  "deterministic_reused": {
+    "identity_aliases": {
+      "checks_total": 22,
+      "checks_passed": 22,
+      "checks_failed": 0
+    },
+    "params_seams": {
+      "checks_total": 60,
+      "checks_passed": 60,
+      "checks_failed": 0
+    },
+    "directives_media_events": {
+      "checks_total": 39,
+      "checks_passed": 39,
+      "checks_failed": 0
+    },
+    "scope_pricing": {
+      "checks_total": 29,
+      "checks_passed": 29,
+      "checks_failed": 0
+    }
+  },
+  "pytest": {
+    "universal": {
+      "passed": 322,
+      "failed": 0,
+      "log": "checks/pytest-universal.log"
+    },
+    "prompt_checkup": {
+      "passed": 251,
+      "failed": 4,
+      "failed_base_identical": true,
+      "base_log": "checks/prompt-failures-base.log",
+      "log": "checks/pytest-prompt-checkup.log"
+    },
+    "shop_p0": {
+      "passed": 352,
+      "failed": 0,
+      "log": "checks/pytest-shop-p0.log"
+    },
+    "alias_moderation_source": {
+      "passed": 367,
+      "failed": 0,
+      "log": "checks/pytest-alias-moderation-source.log"
+    },
+    "prompt_audit_migrations": {
+      "passed": 52,
+      "failed": 0,
+      "log": "checks/prompt-audit-migrations.log"
+    },
+    "named": {
+      "p0ab_durable_moderation_recovery": {
+        "passed": 37,
+        "log": "checks/p0ab-named.log"
+      },
+      "p0c_provider_routing_recovery": {
+        "passed": 26,
+        "log": "checks/p0c-named.log"
+      },
+      "prompt_library_inheritance": {
+        "passed": 8,
+        "log": "checks/prompt-inheritance-named.log"
+      },
+      "checkout_lifecycle_ux": {
+        "passed": 23,
+        "log": "checks/checkout-lifecycle-named.log"
+      },
+      "media_events_and_self_code": {
+        "passed": 73,
+        "log": "checks/media-selfcode-named.log"
+      },
+      "residual_limits_and_backup": {
+        "passed": 44,
+        "log": "checks/residual-backup-named.log"
+      }
+    }
+  },
+  "journeys": [
+    {
+      "id": "alias_identity_matrix",
+      "natural_inputs": [
+        "Заткнуть Лёху на день",
+        "Забань его навсегда? → на час",
+        "нет, Алину",
+        "замьютить @nobody_here на час",
+        "замьютить 5005 на час",
+        "кто Лёш",
+        "кто Алексей Петров"
+      ],
+      "observable": "global+chat alias merge, duplicate/ambiguous, renamed username, moderation preview/clarify/edit/refuse, task event author, resolve_participants",
+      "oracle": "resolved uid/status/no order/no plan; checks combined_seams alias_consumers",
+      "verdict": "PASS",
+      "boundary": "LLM parser deterministic fixture; server contracts real"
+    },
+    {
+      "id": "photo_repeat_7d_universal",
+      "natural_inputs": [
+        "Бот, теперь ты 7 дней отправляешь эту фотографию в ответ на каждое сообщение указанного участника"
+      ],
+      "observable": "attached photo persisted med_...; plan validates alias author; deliveries only to target messages with exact PNG reply_to; duplicate dedupe; restart continues; expiry stops; no hardcoded handler",
+      "oracle": "virtual Telegram media_sent replies/bytes; directive state expired; static phrase scan",
+      "verdict": "PASS",
+      "boundary": "LLM plan deterministic fixture; runtime/directive/media real"
+    },
+    {
+      "id": "universal_params_directives_scope",
+      "natural_inputs": [
+        "временные/условные/overlapping параметры",
+        "одно/отложенное/периодическое/бессрочное поручение",
+        "fetch/send media chain",
+        "scope/pricing"
+      ],
+      "observable": "real ToolRouter/chat_params/modules/directives scope/pricing effects",
+      "oracle": "150 deterministic checks",
+      "verdict": "PASS",
+      "boundary": "external HTTP/media simulated; product code real"
+    },
+    {
+      "id": "moderation_vote_payment_indefinite_reconcile",
+      "natural_inputs": [
+        "durable vote stack A01-A14/F01 (simulated Telegram boundary)",
+        "payment/idempotency/reconcile/crash/restart"
+      ],
+      "observable": "ballots/orders/grants/effects/reconcile/refunds/indefinite ban",
+      "oracle": "real StatefulBot + SQLite grants/votes/effects; 37 tests",
+      "verdict": "PASS",
+      "boundary": "Telegram external stateful fake; product lifecycle real"
+    },
+    {
+      "id": "checkout_lifecycle_timezone_services",
+      "natural_inputs": [
+        "/shop personality checkout; plain/foreign text; unusable answers; stale callback; late result; restart"
+      ],
+      "observable": "180s TTL, sweep expiry, no order/invoice, guard reset/close, isolation, metadata requires_prompt False, active/status/timezone views",
+      "oracle": "store stages, orders, invoices, UI texts/payloads; 12 independent + 23 tests",
+      "verdict": "PASS",
+      "boundary": "model/Telegram fake boundaries; store/handlers real"
+    },
+    {
+      "id": "prompt_library_inheritance_checkup",
+      "natural_inputs": [
+        "save global/chat prompt via HTTP; inherit; restore history; conflict stale token; checkup request"
+      ],
+      "observable": "override removed/journal chat_inherit_reset/history kept/global applied/409 no write/restart persisted; checkup system starts saved prompt verbatim, final model text unchanged",
+      "oracle": "HTTP responses/versions/overrides/history/checkup captured messages+result; 17 independent + 8 tests",
+      "verdict": "PASS",
+      "boundary": "PG fake boundary; FastAPI/registry/checkup service real"
+    },
+    {
+      "id": "p0_provider_routing_recovery",
+      "natural_inputs": [
+        "APINet embedding-only fallback + chat roles; 402/403/429/5xx; provider outage/recovery; semantic batch"
+      ],
+      "observable": "no chat HTTP to embedding-only endpoint; taxonomy; circuits/cooldown; auto recovery; durable semantic retry single call",
+      "oracle": "MockTransport request counts + state; 26 named tests + independent checks",
+      "verdict": "PASS",
+      "boundary": "HTTP provider boundary mocked; LLMClient/routing real"
+    },
+    {
+      "id": "self_code_residual_backup",
+      "natural_inputs": [
+        "Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи",
+        "long goal 30-step chain",
+        "code-only deploy backup decision"
+      ],
+      "observable": "local snapshot verified/no network/.env denied; long goal/caps preserved; 30/30 steps delivered; single backup reused/live DB unchanged",
+      "oracle": "payload fields/bytes/delivery count/hash; independent checks + 73/44 tests",
+      "verdict": "PASS",
+      "boundary": "LLM answer not run; deterministic tool call/plan; SQLite backup isolated"
+    },
+    {
+      "id": "live_telegram_short_check",
+      "natural_inputs": [
+        "gateway_cli --mode local status"
+      ],
+      "observable": "network_unavailable/runner_unreachable",
+      "oracle": "gateway status JSON",
+      "verdict": "BLOCKED",
+      "boundary": "UNAVAILABLE_PLATFORM_BLOCKER; no live actions"
+    }
+  ],
+  "material_findings": [],
+  "gaps": [
+    "real LLM/provider semantic run unavailable (no credentials, SSH auth denied)",
+    "live Telegram unavailable (runner_unreachable)",
+    "combined rendered visual handled by sibling non-author visual executor",
+    "4 base-identical prompt-checkup test failures",
+    "no production deploy/reals Stars/workflow edits"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "independent non-author acceptance executor evidence",
+  "date_utc": "2026-12-16",
+  "worktree_branch": "evidence/shop-universal-accept-combined",
+  "evidence_base_commit": "f1d0d07d0df9f3d9406e91385a1535d82d8003dc",
+  "evidence_base_tree": "bf0a2f1f6f1a19ab3c57836fccc55213232402d8",
+  "product_candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "version": "2.58.352",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "prompt_blocks": 122,
+    "product_paths_diff_vs_candidate": []
+  },
+  "product_candidate_diff_note": "git diff --name-only ddf0d602..HEAD -- . ':!evidence' is empty; only evidence/shop-universal-accept-combined/** is added by this evidence commit",
+  "checks": {
+    "combined_seams_independent": {
+      "sections": 5,
+      "checks_total": 93,
+      "checks_passed": 93,
+      "checks_failed": 0,
+      "failed_checks": [],
+      "command": "python evidence/shop-universal-accept-combined/scripts/run_combined_seams.py ... --output checks/combined-seams.json",
+      "raw": "checks/combined-seams.json"
+    },
+    "deterministic_combined_seams_reused_harness": {
+      "sections": 4,
+      "checks_total": 150,
+      "checks_passed": 150,
+      "checks_failed": 0,
+      "failed_checks": [],
+      "raw": "checks/deterministic-acceptance.json"
+    },
+    "pytest_universal_combined": "322 passed, 0 failed",
+    "pytest_prompt_checkup": "251 passed, 4 failed (all 4 reproduce identically on base 03cfcb3cd0fccd06d196f52e3150c2ed5e264f48; checks/prompt-failures-base.log)",
+    "pytest_shop_p0": "352 passed, 0 failed",
+    "pytest_alias_moderation_source": "367 passed, 0 failed",
+    "pytest_prompt_audit_migrations": "52 passed, 0 failed",
+    "named_supplementary": {
+      "p0ab_durable_moderation_recovery": "37 passed",
+      "p0c_provider_routing_recovery": "26 passed",
+      "prompt_library_inheritance": "8 passed",
+      "checkout_lifecycle_ux": "23 passed",
+      "media_events_and_self_code": "73 passed",
+      "residual_limits_and_backup": "44 passed"
+    },
+    "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli status network_unavailable/runner_unreachable)"
+  },
+  "model_runtime": {
+    "available": false,
+    "classification": "UNAVAILABLE_PLATFORM_BLOCKER",
+    "reason": "no .env or provider credentials in this isolated container/settings; single VPS SSH recon failed authentication without retry; no paid provider calls made",
+    "raw": "checks/model-availability.json"
+  },
+  "material_findings": [],
+  "verdict_scope": "No material product defect was found in the executed deterministic/real-code acceptance scope. Live Telegram, real configured LLM/embedding providers and combined rendered visual acceptance are not proven here; this is not final approval and the workflow task was not modified.",
+  "no_production_writes": true,
+  "no_real_stars": true,
+  "no_deploy_or_version_or_workflow_or_agents_edits": true
+}

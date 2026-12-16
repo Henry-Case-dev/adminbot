@@ -1,0 +1,26 @@
+{
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "version": "2.58.352"
+  },
+  "sources": {
+    "combined_seams": "checks/combined-seams.json",
+    "deterministic_acceptance": "checks/deterministic-acceptance.json",
+    "pytest_logs": [
+      "checks/pytest-universal.log",
+      "checks/pytest-prompt-checkup.log",
+      "checks/pytest-shop-p0.log",
+      "checks/pytest-alias-moderation-source.log",
+      "checks/pytest-prompt-audit-migrations.log",
+      "checks/p0ab-named.log",
+      "checks/p0c-named.log",
+      "checks/prompt-inheritance-named.log",
+      "checks/checkout-lifecycle-named.log",
+      "checks/media-selfcode-named.log",
+      "checks/residual-backup-named.log"
+    ],
+    "live": "live/telegram-gateway-status.json",
+    "model_availability": "checks/model-availability.json"
+  }
+}

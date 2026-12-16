@@ -1,0 +1,1252 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "independent-combined-seams-acceptance",
+  "started_at": "2026-12-16T00:29:42.228718+00:00",
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "base_commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "product_code_version": "2.58.352"
+  },
+  "sections": [
+    {
+      "section": "alias_consumers",
+      "checks": [
+        {
+          "name": "alias_global_chat_merge_chat1",
+          "expected": {
+            "5005": "Лёш",
+            "6003": "Лёха",
+            "55001": "Слава",
+            "55002": "Костик",
+            "55003": "Оленька"
+          },
+          "actual": {
+            "5005": "Лёш",
+            "6003": "Лёха",
+            "55001": "Слава",
+            "55002": "Костик",
+            "55003": "Оленька"
+          },
+          "ok": true
+        },
+        {
+          "name": "alias_chat2_isolated",
+          "expected": {
+            "5005": "Лёха",
+            "6003": "Лёха",
+            "55001": "Славик",
+            "55002": "Костик",
+            "55003": "Оля",
+            "7001": "Ирочка"
+          },
+          "actual": {
+            "5005": "Лёха",
+            "6003": "Лёха",
+            "55001": "Славик",
+            "55002": "Костик",
+            "55003": "Оля",
+            "7001": "Ирочка"
+          },
+          "ok": true
+        },
+        {
+          "name": "alias_empty_chat_override_inherits_global",
+          "expected": "Лёха",
+          "actual": "Лёха",
+          "ok": true
+        },
+        {
+          "name": "alias_scope_report_merged",
+          "expected": "merged",
+          "actual": "merged",
+          "ok": true
+        },
+        {
+          "name": "alias_runtime_config_addition_applied",
+          "expected": "Новичок",
+          "actual": "Новичок",
+          "ok": true
+        },
+        {
+          "name": "alias_unique_lesh_5005",
+          "expected": [
+            5005
+          ],
+          "actual": [
+            5005
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_chat_shadows_global_lyoha",
+          "expected": [
+            6003
+          ],
+          "actual": [
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_duplicate_display_name_ambiguous",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_username_current",
+          "expected": [
+            5005
+          ],
+          "actual": [
+            5005
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_renamed_username_new",
+          "expected": [
+            55001
+          ],
+          "actual": [
+            55001
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_renamed_username_old_gone",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "alias_chat2_ambiguous_global_alias",
+          "expected": [
+            5005,
+            6003
+          ],
+          "actual": [
+            5005,
+            6003
+          ],
+          "ok": true
+        },
+        {
+          "name": "alias_chat2_no_chat1_alias",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "tool_alias_resolves_uid",
+          "expected": 5005,
+          "actual": 5005,
+          "ok": true
+        },
+        {
+          "name": "tool_duplicate_name_ambiguous",
+          "expected": "ambiguous",
+          "actual": "ambiguous",
+          "ok": true
+        },
+        {
+          "name": "tool_numeric_id_resolves",
+          "expected": 55001,
+          "actual": 55001,
+          "ok": true
+        },
+        {
+          "name": "task_plan_event_author_chat_alias_resolves",
+          "expected": [
+            true,
+            6003
+          ],
+          "actual": [
+            true,
+            6003
+          ],
+          "ok": true,
+          "detail": {
+            "detail": ""
+          }
+        },
+        {
+          "name": "task_plan_event_author_ambiguous_refused",
+          "expected": [
+            false,
+            "trigger_invalid"
+          ],
+          "actual": [
+            false,
+            "trigger_invalid"
+          ],
+          "ok": true
+        },
+        {
+          "name": "task_plan_event_author_unresolved_refused",
+          "expected": [
+            false,
+            "trigger_invalid"
+          ],
+          "actual": [
+            false,
+            "trigger_invalid"
+          ],
+          "ok": true
+        },
+        {
+          "name": "moderation_alias_target_confirmed",
+          "expected": [
+            "preview",
+            6003,
+            86400
+          ],
+          "actual": [
+            "preview",
+            6003,
+            86400
+          ],
+          "ok": true,
+          "detail": {
+            "text": "Замутить @u6003 на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.",
+            "reason": ""
+          }
+        },
+        {
+          "name": "moderation_alias_no_order_before_confirm",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "moderation_without_alias_does_not_invent_target",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "moderation_ambiguous_alias_clarifies_no_order",
+          "expected": [
+            "clarification",
+            []
+          ],
+          "actual": [
+            "clarification",
+            []
+          ],
+          "ok": true,
+          "detail": {
+            "text": "Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.",
+            "reason": ""
+          }
+        },
+        {
+          "name": "moderation_seq_clarification_requested",
+          "expected": "clarification",
+          "actual": "clarification",
+          "ok": true,
+          "detail": {
+            "question": "На какой срок? На какой срок? Например: «на день» или «на 2 часа»."
+          }
+        },
+        {
+          "name": "moderation_seq_answer_keeps_ban_3600_target",
+          "expected": [
+            "preview",
+            "ban",
+            3600,
+            6003,
+            []
+          ],
+          "actual": [
+            "preview",
+            "ban",
+            3600,
+            6003,
+            []
+          ],
+          "ok": true,
+          "detail": {
+            "text": "Забанить @u6003 на 1 час?\n\n75 ⭐. При отклонении голосования — возврат.",
+            "reason": ""
+          }
+        },
+        {
+          "name": "moderation_edit_target_keeps_action_term_session",
+          "expected": [
+            "preview",
+            "d12310096ddb499c9b447c3c00dde8dd",
+            "mute",
+            86400,
+            6003,
+            []
+          ],
+          "actual": [
+            "preview",
+            "d12310096ddb499c9b447c3c00dde8dd",
+            "mute",
+            86400,
+            6003,
+            []
+          ],
+          "ok": true,
+          "detail": {
+            "text": "Замутить @alina на 1 день?\n\n75 ⭐. При отклонении голосования — возврат.",
+            "reason": ""
+          }
+        },
+        {
+          "name": "moderation_unresolved_username_clarifies",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "question": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@nobody_here». Или ответь на его сообщение.",
+            "text": "Сейчас не удалось проверить участника. Попробуй позже. Ты назвал: «@nobody_here». Или ответь на его сообщение.",
+            "reason": ""
+          }
+        },
+        {
+          "name": "moderation_numeric_id_resolves_target",
+          "expected": [
+            "preview",
+            5005
+          ],
+          "actual": [
+            "preview",
+            5005
+          ],
+          "ok": true,
+          "detail": {
+            "text": "Замутить @alex_petrov на 1 час?\n\n75 ⭐. При отклонении голосования — возврат.",
+            "reason": ""
+          }
+        }
+      ]
+    },
+    {
+      "section": "photo_repeat",
+      "checks": [
+        {
+          "name": "attached_photo_persisted_durable_public_ref",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": [
+            {
+              "asset_id": "med_7054b46f34911a955066efd8cb5cff9e",
+              "kind": "photo",
+              "mime": "image/jpeg",
+              "filename": "photo.jpg",
+              "source": "current",
+              "message_id": 500,
+              "stored": true
+            }
+          ]
+        },
+        {
+          "name": "attached_photo_bytes_roundtrip",
+          "expected": "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'",
+          "actual": "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'",
+          "ok": true
+        },
+        {
+          "name": "photo_plan_validates_alias_author_and_asset",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "reason": "",
+            "detail": ""
+          }
+        },
+        {
+          "name": "photo_plan_rejects_invented_asset",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "photo_plan_rejects_unknown_author",
+          "expected": [
+            null,
+            "trigger_invalid"
+          ],
+          "actual": [
+            null,
+            "trigger_invalid"
+          ],
+          "ok": true
+        },
+        {
+          "name": "no_hardcoded_photo_repeat_phrase_handler",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "photo_repeat_directive_created",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "reason": ""
+          }
+        },
+        {
+          "name": "photo_delivered_only_to_target_messages_once",
+          "expected": [
+            2001,
+            2003
+          ],
+          "actual": [
+            2001,
+            2003
+          ],
+          "ok": true,
+          "detail": [
+            {
+              "reply": 2001,
+              "kind": "photo",
+              "sha": "e332523fc8f67f978d0a27fb0ad948b9f3c8ae3d1af4aca18eb818142522fc69"
+            },
+            {
+              "reply": 2003,
+              "kind": "photo",
+              "sha": "e332523fc8f67f978d0a27fb0ad948b9f3c8ae3d1af4aca18eb818142522fc69"
+            }
+          ]
+        },
+        {
+          "name": "photo_deliveries_are_exact_attached_bytes",
+          "expected": [
+            "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'",
+            "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'"
+          ],
+          "actual": [
+            "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'",
+            "b'\\x89PNG\\r\\n\\x1a\\nSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNGSHOP-UNIVERSAL-ACCEPT-COMBINED-DETERMINISTIC-PNG'"
+          ],
+          "ok": true
+        },
+        {
+          "name": "other_member_message_no_delivery",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "photo_repeat_resumes_after_restart_on_target",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "photo_repeat_stops_after_seven_days",
+          "expected": [
+            3,
+            "expired"
+          ],
+          "actual": [
+            3,
+            "expired"
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_photo",
+          "expected": [
+            1,
+            "photo",
+            777
+          ],
+          "actual": [
+            1,
+            "photo",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_document",
+          "expected": [
+            1,
+            "document",
+            777
+          ],
+          "actual": [
+            1,
+            "document",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_animation",
+          "expected": [
+            1,
+            "animation",
+            777
+          ],
+          "actual": [
+            1,
+            "animation",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_voice",
+          "expected": [
+            1,
+            "voice",
+            777
+          ],
+          "actual": [
+            1,
+            "voice",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_video_note",
+          "expected": [
+            1,
+            "video_note",
+            777
+          ],
+          "actual": [
+            1,
+            "video_note",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_audio",
+          "expected": [
+            1,
+            "audio",
+            777
+          ],
+          "actual": [
+            1,
+            "audio",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_kind_first_video",
+          "expected": [
+            1,
+            "video",
+            777
+          ],
+          "actual": [
+            1,
+            "video",
+            777
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_photo_public_no_file_id",
+          "expected": [
+            "photo",
+            true
+          ],
+          "actual": [
+            "photo",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_video_public_no_file_id",
+          "expected": [
+            "video",
+            true
+          ],
+          "actual": [
+            "video",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_voice_public_no_file_id",
+          "expected": [
+            "voice",
+            true
+          ],
+          "actual": [
+            "voice",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_video_note_public_no_file_id",
+          "expected": [
+            "video_note",
+            true
+          ],
+          "actual": [
+            "video_note",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_audio_public_no_file_id",
+          "expected": [
+            "audio",
+            true
+          ],
+          "actual": [
+            "audio",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "media_descriptor_document_public_no_file_id",
+          "expected": [
+            "document",
+            true
+          ],
+          "actual": [
+            "document",
+            true
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "section": "prompt_checkup_http",
+      "checks": [
+        {
+          "name": "prompt_http_save_global",
+          "expected": 200,
+          "actual": 200,
+          "ok": true,
+          "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:a37810cdbfbb\",\"sha256_12\":\"f7efdea116c0\"}]}"
+        },
+        {
+          "name": "prompt_http_save_chat_override",
+          "expected": [
+            200,
+            "ЛОКАЛЬНАЯ A (combined acceptance): своя версия.\n"
+          ],
+          "actual": [
+            200,
+            "ЛОКАЛЬНАЯ A (combined acceptance): своя версия.\n"
+          ],
+          "ok": true,
+          "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"inherit\":[],\"chat_id\":-1009101,\"revalidated\":false,\"updated_at\":\"2026-12-15T00:00:01+00:00\",\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:37471ced019f\",\"sha256_12\":\"063bdaff3fa0\"}]}"
+        },
+        {
+          "name": "prompt_http_versions_chat_override_source",
+          "expected": [
+            "chat_override",
+            "matched"
+          ],
+          "actual": [
+            "chat_override",
+            "matched"
+          ],
+          "ok": true
+        },
+        {
+          "name": "prompt_http_inherit_global_removes_override",
+          "expected": [
+            200,
+            "chat_inherit_reset",
+            true,
+            null
+          ],
+          "actual": [
+            200,
+            "chat_inherit_reset",
+            true,
+            null
+          ],
+          "ok": true,
+          "detail": "{\"reset\":\"prompts.summary_narrator_system_prompt\",\"chat_id\":-1009101,\"prompt_snapshot\":{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:37471ced019f\"},\"journal\":\"chat_inherit_reset\",\"inherits_global\":true,\"updated_at\":\"2026-12-15T00:00:02+00:00\"}"
+        },
+        {
+          "name": "prompt_http_inherit_effective_global_history_kept",
+          "expected": [
+            true,
+            true
+          ],
+          "actual": [
+            true,
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "prompt_http_inherit_follows_new_global",
+          "expected": [
+            200,
+            "global",
+            "ГЛОБАЛЬНАЯ 2 (combined acceptance): обновлено.\n",
+            null
+          ],
+          "actual": [
+            200,
+            "global",
+            "ГЛОБАЛЬНАЯ 2 (combined acceptance): обновлено.\n",
+            null
+          ],
+          "ok": true
+        },
+        {
+          "name": "prompt_http_restore_history_local_only",
+          "expected": [
+            200,
+            true,
+            "ЛОКАЛЬНАЯ A (combined acceptance): своя версия.\n",
+            "ГЛОБАЛЬНАЯ 2 (combined acceptance): обновлено.\n"
+          ],
+          "actual": [
+            200,
+            true,
+            "ЛОКАЛЬНАЯ A (combined acceptance): своя версия.\n",
+            "ГЛОБАЛЬНАЯ 2 (combined acceptance): обновлено.\n"
+          ],
+          "ok": true,
+          "detail": "{\"applied\":true,\"reason\":\"ok\",\"block_id\":\"summary.base.narrator\",\"pg_key\":\"prompts.summary_narrator_system_prompt\",\"scope\":\"chat\",\"chat_id\":-1009101,\"revision_id\":\"rev:37471ced019f\",\"sha256_12\":\"063bdaff3fa0\",\"factory_revision_applied\":\"\",\"outcome\":\"applied\",\"journal_recorded\":true,\"activated_revision\":\"rev:37471ced019f\",\"activated_origin\":\"manual\",\"activation_kind\":\"manual_rollback\",\"reason_text\""
+        },
+        {
+          "name": "prompt_http_restored_origin_chat_override",
+          "expected": [
+            "chat_override",
+            "matched"
+          ],
+          "actual": [
+            "chat_override",
+            "matched"
+          ],
+          "ok": true
+        },
+        {
+          "name": "prompt_http_conflict_409_preserves_newer_override",
+          "expected": [
+            200,
+            409,
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "actual": [
+            200,
+            409,
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "ok": true,
+          "detail": "{\"detail\":{\"code\":\"conflict\",\"message\":\"переопределение чата изменено в другом окне — обновите данные\",\"current_updated_at\":\"2026-12-15T00:00:04+00:00\",\"conflicting\":[{\"key\":\"prompts.summary_narrator_system_prompt\"}],\"applied\":[]}}"
+        },
+        {
+          "name": "prompt_http_chat_b_isolated",
+          "expected": [
+            200,
+            "chat_override",
+            "ЛОКАЛЬНАЯ B.",
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "actual": [
+            200,
+            "chat_override",
+            "ЛОКАЛЬНАЯ B.",
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "ok": true
+        },
+        {
+          "name": "prompt_http_reopen_restart_state_persisted",
+          "expected": [
+            200,
+            "chat_override",
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "actual": [
+            200,
+            "chat_override",
+            "ЛОКАЛЬНАЯ A2 (combined acceptance): вторая.\n"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkup_prompt_http_saved_global_and_chat",
+          "expected": [
+            200,
+            200,
+            "ЧАТОВЫЙ ЧЕКАП COMBINED.\nОБЪЁМ: не больше {max_symbols} символов."
+          ],
+          "actual": [
+            200,
+            200,
+            "ЧАТОВЫЙ ЧЕКАП COMBINED.\nОБЪЁМ: не больше {max_symbols} символов."
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkup_chat_saved_prompt_used_verbatim",
+          "expected": [
+            true,
+            "chat",
+            "chat",
+            true
+          ],
+          "actual": [
+            true,
+            "chat",
+            "chat",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkup_after_inherit_uses_global_not_stale_cache",
+          "expected": [
+            200,
+            true,
+            "global",
+            true
+          ],
+          "actual": [
+            200,
+            true,
+            "global",
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkup_new_global_applies_after_inherit",
+          "expected": [
+            200,
+            true,
+            "global"
+          ],
+          "actual": [
+            200,
+            true,
+            "global"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkup_restore_local_version_reapplied",
+          "expected": [
+            200,
+            true,
+            "chat"
+          ],
+          "actual": [
+            200,
+            true,
+            "chat"
+          ],
+          "ok": true,
+          "detail": "{\"applied\":true,\"reason\":\"ok\",\"block_id\":\"checkup.base.system\",\"pg_key\":\"prompts.checkup_system_prompt\",\"scope\":\"chat\",\"chat_id\":-1009101,\"revision_id\":\"rev:1f9a46d65761\",\"sha256_12\":\"7231340cbe01\",\"factory_revision_applied\":\"\",\"outcome\":\"applied\",\"journal_recorded\":true,\"activated_revision\":\"rev:1f"
+        },
+        {
+          "name": "checkup_tool_loop_keeps_saved_prompt_and_authorial_text",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "result": "Финальный текст по-своему: причина названа.",
+            "calls": [
+              [
+                "inspect_runtime",
+                {
+                  "probe": "logs.window"
+                }
+              ]
+            ],
+            "telemetry": {
+              "research_calls": 1,
+              "research_status": "complete",
+              "prompt_source": "chat",
+              "prompt_layer": "chat"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "section": "provider_selfcode_backup_residual",
+      "checks": [
+        {
+          "name": "self_code_natural_own_query_reads_real_repo",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": "ok",
+            "reason": null,
+            "path": "evidence/epic-lp-final-release/source-review/critical/services/database.py",
+            "provider": "local_snapshot",
+            "verified": true,
+            "network_calls": 0,
+            "line_range": [
+              7243,
+              11099
+            ]
+          }
+        },
+        {
+          "name": "self_code_named_symbol_local_verified",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": "ok",
+            "reason": null,
+            "path": "evidence/epic-lp-final-release/source-review/critical/services/database.py",
+            "verified": true,
+            "network_calls": 0
+          }
+        },
+        {
+          "name": "self_code_denied_env_not_read",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": "error",
+            "reason": "path_denied",
+            "path": "",
+            "provider": "local_snapshot"
+          }
+        },
+        {
+          "name": "p0_embedding_only_apinet_classified",
+          "expected": [
+            true,
+            "embedding_only_endpoint"
+          ],
+          "actual": [
+            true,
+            "embedding_only_endpoint"
+          ],
+          "ok": true
+        },
+        {
+          "name": "p0_explicit_chat_endpoint_allowed",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "name": "p0_error_taxonomy_402_403_429",
+          "expected": {
+            "402": [
+              "insufficient_balance",
+              false
+            ],
+            "403quota": [
+              "insufficient_user_quota",
+              false
+            ],
+            "403auth": [
+              "auth",
+              false
+            ],
+            "429": [
+              "rate_limit",
+              true
+            ]
+          },
+          "actual": {
+            "402": [
+              "insufficient_balance",
+              false
+            ],
+            "403quota": [
+              "insufficient_user_quota",
+              false
+            ],
+            "403auth": [
+              "auth",
+              false
+            ],
+            "429": [
+              "rate_limit",
+              true
+            ]
+          },
+          "ok": true
+        },
+        {
+          "name": "p0_retry_after_honored",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "retry_after": 30.0
+          }
+        },
+        {
+          "name": "backup_code_only_reuses_existing_single_copy",
+          "expected": [
+            false,
+            true,
+            true,
+            true,
+            [
+              "local_database_current.db"
+            ],
+            "03cd3f4da09559a3cbd4be9165f75760b20405b933b2673bdeb7645cb70524fa"
+          ],
+          "actual": [
+            false,
+            true,
+            true,
+            true,
+            [
+              "local_database_current.db"
+            ],
+            "03cd3f4da09559a3cbd4be9165f75760b20405b933b2673bdeb7645cb70524fa"
+          ],
+          "ok": true
+        },
+        {
+          "name": "backup_code_only_without_snapshot_refuses_new_copy",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "residual_long_goal_and_capability_list_not_capped",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "goal_len": 739,
+            "caps": 25
+          }
+        },
+        {
+          "name": "residual_30_distinct_steps_all_delivered",
+          "expected": [
+            true,
+            30
+          ],
+          "actual": [
+            true,
+            30
+          ],
+          "ok": true,
+          "detail": {
+            "state": [
+              "completed"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "section": "checkout_lifecycle",
+      "checks": [
+        {
+          "name": "checkout_default_wait_180s_shared_setting",
+          "expected": [
+            180,
+            "0:03:00"
+          ],
+          "actual": [
+            180,
+            "0:03:00"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_session_created_with_180s_deadline",
+          "expected": "2026-12-02 12:03:00+00:00",
+          "actual": "2026-12-02 12:03:00+00:00",
+          "ok": true
+        },
+        {
+          "name": "checkout_plain_and_foreign_do_not_extend",
+          "expected": [
+            false,
+            false,
+            "2026-12-02 12:03:00+00:00"
+          ],
+          "actual": [
+            false,
+            false,
+            "2026-12-02 12:03:00+00:00"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_buyer_answer_renews_wait",
+          "expected": [
+            true,
+            "awaiting_content_confirm",
+            "2026-12-02 12:05:00+00:00"
+          ],
+          "actual": [
+            true,
+            "awaiting_content_confirm",
+            "2026-12-02 12:05:00+00:00"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_sweep_expires_terminal_no_order",
+          "expected": [
+            "expired",
+            [],
+            []
+          ],
+          "actual": [
+            "expired",
+            [],
+            []
+          ],
+          "ok": true,
+          "detail": {
+            "sweep": {
+              "windows": 0,
+              "drafts": 0,
+              "stale": 0,
+              "panels": 0,
+              "done": 0,
+              "tiers": 0,
+              "retired": 0,
+              "deferred": 0,
+              "retried": 0,
+              "expired": 0,
+              "timed_out": 1
+            }
+          }
+        },
+        {
+          "name": "checkout_stale_callback_never_revives",
+          "expected": [
+            "expired",
+            [],
+            []
+          ],
+          "actual": [
+            "expired",
+            [],
+            []
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_new_start_fresh_token",
+          "expected": [
+            true,
+            true
+          ],
+          "actual": [
+            true,
+            true
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_late_result_after_cancel_ignored",
+          "expected": [
+            true,
+            [],
+            [],
+            []
+          ],
+          "actual": [
+            true,
+            [],
+            [],
+            []
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_unusable_reasks_without_order",
+          "expected": [
+            "awaiting_description",
+            1,
+            [],
+            []
+          ],
+          "actual": [
+            "awaiting_description",
+            1,
+            [],
+            []
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_useful_answer_resets_unusable_guard",
+          "expected": [
+            "awaiting_content_confirm",
+            null,
+            "Будь строгим экскурсоводом"
+          ],
+          "actual": [
+            "awaiting_content_confirm",
+            null,
+            "Будь строгим экскурсоводом"
+          ],
+          "ok": true
+        },
+        {
+          "name": "checkout_three_unusable_closes_no_charge",
+          "expected": [
+            "cancelled",
+            [],
+            []
+          ],
+          "actual": [
+            "cancelled",
+            [],
+            []
+          ],
+          "ok": true
+        },
+        {
+          "name": "shop_metadata_generations_package_no_prompt",
+          "expected": [
+            false,
+            false
+          ],
+          "actual": [
+            false,
+            false
+          ],
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "No configured model provider credential/runtime in this isolated container (no .env; VPS SSH authentication unavailable), so no real LLM semantic run was executed here. LLM boundary is a deterministic fixture where a plan/answer is needed; deterministic fixtures do not prove free-language understanding.",
+    "No authorized Telegram Web/CDP runner reachable; live Telegram check recorded separately."
+  ],
+  "summary": {
+    "sections": 5,
+    "checks_total": 93,
+    "checks_passed": 93,
+    "checks_failed": 0,
+    "failed_checks": []
+  },
+  "finished_at": "2026-12-16T00:29:47.273931+00:00"
+}
