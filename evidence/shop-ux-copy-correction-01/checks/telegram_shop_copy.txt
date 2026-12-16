@@ -30,8 +30,13 @@ PASS shop-visual-shopux-active-history:home_active_chat_services
 PASS shop-visual-shopux-active-history:my_active_services
 PASS shop-visual-shopux-active-history:my_purchases
 PASS shop-visual-shopux-active-history:my_purchases.completed_task_terminal
+PASS shop-visual-shopux-active-history:my_purchases.replaced_service_label
 PASS shop-visual-shopux-active-history:service_history
 PASS shop-visual-shopux-active-history:free_task_card
 PASS shop-visual-shopux-clarification:moderation_clarification_target
 PASS shop-visual-shopux-clarification:moderation_clarification_cancel
-verdict=PASS runs=5 checks=36 failed=0
+PASS shop-visual-shopux-vote-publication:published_moderation_owner_free
+PASS shop-visual-shopux-vote-publication:published_personality_vote_owner_free
+PASS shop-visual-shopux-avatar-owner-free:legacy_avatar_preview_owner_free
+PASS shop-visual-shopux-avatar-owner-free:panel_avatar_preview_owner_free
+verdict=PASS runs=7 checks=41 failed=0
