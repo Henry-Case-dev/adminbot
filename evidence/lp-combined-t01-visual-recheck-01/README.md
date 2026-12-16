@@ -171,7 +171,7 @@ T-01 на кандидате **подтверждён исправленным**
   21 run × 2 viewport, 0 page/console errors, независимый Chromium Browser Use.
 - `json/rendered_runs.json`, `raw/render/*.html`, `raw/telegram-sim-runs/` —
   21 run-каталог и 21 отрендеренный HTML (реальные записи прогонов).
-- `raw/run-*.log` — логи финальных прогонов/viewer.
+- Логи прогонов/viewer не коммитились (`.gitignore` игнорирует `*.log`); их итоговые строки и проверки — в `checks/` и `json/`.
 - `png/` — 125 скриншотов (32 combined, 20 shop simulator, 42 Playwright
   viewer, 31 Browser Use viewer) на desktop + mobile.
 - `scripts/` — воспроизводимые evidence-скрипты (не продуктовый код);
