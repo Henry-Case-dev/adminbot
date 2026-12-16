@@ -1,4 +1,4 @@
-00f8bb9c43d3751d6a746c700d5871061eda9fd417f8d950f58eb5df4afea18e  ./DEPLOY.md
+10600b0d1b5f43f70caec8f5b31eca13f25c4e4f7251b281f86f5552787e927b  ./DEPLOY.md
 e8e0d848ddc8d98dcc0fb30659d48d29f8b414446b813d65a499fbc196abca42  ./checks/adopt-result.json
 d36a389bb5b73e2808b021ff063be5cfd05cb0f8e7cb760fec6c96d9395c7c3e  ./checks/backup-verification.json
 4b7d5f30f4992769e9a6812f09d0e995f8a814cd455cf07c6df1a17957f65fff  ./checks/deploy-checkout.txt
@@ -6,6 +6,7 @@ d36a389bb5b73e2808b021ff063be5cfd05cb0f8e7cb760fec6c96d9395c7c3e  ./checks/backu
 919b7470cf2396e42da063746db446d171c54fcf9e03f41ba00ceddd33be67ca  ./checks/deploy-transcript.txt
 4cfd50649eed7d07716627420e73e1f8af44ef6e2cabc8bea604ede8a3ba8484  ./checks/deployed-static-checks.json
 7bafd6f90ea754398f4725e6f0b326cdd3e7f611d0cd21bfb6f03da9c17af948  ./checks/disk-and-cleanup.txt
+082d2d55c3d25dd373c68a52a0dda982750438ea1d2053290f2015d73fe1c40e  ./checks/final-check-2.txt
 4b51eb40103997a8a6aaf51310d399694a1d65008e39a66f4ab5f66eb8cf24dc  ./checks/final-check.txt
 2f9098e5baf77ac0a02d507282a2b15cb6500972edb7615d5d7b88155ce69415  ./checks/fresh-copy-meta.json
 0d303f41bb5638952d1becf85fefcd7131597875e35d304fdd93d4e3dd0a4a09  ./checks/health-monitor.txt

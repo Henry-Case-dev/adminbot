@@ -86,6 +86,11 @@
   health 200 `2.58.355`, tracked clean, temp staging/фоновых процессов нет.
   `14:36:17Z` — raw Telegram final: target по-прежнему
   `kicked`/`ChatMemberBanned`, `until_date=0`.
+- `14:39:33Z` — post-evidence final check после ещё одной 300s-границы
+  (~`14:37:31Z`): PID `615488`, NRestarts `0`, health 200 `2.58.355`
+  (3/3 последовательных опроса 200), с `14:36:12Z` 420 строк логов,
+  ERROR/lock/SyncGate/cleanup-failed/loop_lag/APINet = 0; temp/фоновых
+  процессов нет.
 
 ## 3. Preflight, fresh backup и диск
 
