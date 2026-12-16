@@ -540,7 +540,8 @@ def test_authority_priority_reset_is_chat_only_and_independent():
                 authority_priority=True, authority_priority_reset=True),
             chat_id=sim.DEFAULT_CHAT, catalog=catalog)
     # Combined price-reset flags must be rejected before deleting prices.
-    for extra in ({"mode": "inherit"}, {"reset": True}):
+    for extra in ({"mode": "inherit"}, {"reset": True},
+                  {"enabled": False}, {"price_xtr": 0}):
         with pytest.raises(HTTPException) as exc:
             shop_api._pricing_write_plan(
                 spec, shop_api.CatalogUpdateRequest(
@@ -938,5 +939,165 @@ async def test_legacy_indefinite_ban_absent_is_migrated_and_attempted(
             user_id=sim.DEFAULT_TARGET,
             event_key="legacy-ban-return", now=now + 50)
         assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_absent_applied_ban_reconcile_and_join_retire(
+        tmp_path, monkeypatch):
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        await _open_and_approve(stack, capability="ban", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        bans_before = len(stack.session.banned)
+        # Manual admin unban happened while bot was offline: target left.
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 30)
+        directive = await md.get_directive(stack.db, guard.directive_id)
+        assert directive is not None
+        assert directive.state == md.STATE_CANCELLED
+        assert directive.reason == "external_admin_change"
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+        # Returning must not re-apply the retired ban.
+        stack.session.join_chat(sim.DEFAULT_TARGET)
+        await moderation_deferred.trigger_deferred_for_target(
+            stack.db, stack.bot, chat_id=sim.DEFAULT_CHAT,
+            user_id=sim.DEFAULT_TARGET, event_key="off-ban-return",
+            now=int(stack.clock["now"]) + 40)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.banned) == bans_before
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_join_trigger_retires_applied_ban_without_reban(
+        tmp_path, monkeypatch):
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        await _open_and_approve(stack, capability="ban", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        bans_before = len(stack.session.banned)
+        # Admin unban is missed and the participant rejoins before the
+        # periodic reconciliation tick; join trigger must accept OFF state.
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        stack.session.join_chat(sim.DEFAULT_TARGET)
+        await moderation_deferred.trigger_deferred_for_target(
+            stack.db, stack.bot, chat_id=sim.DEFAULT_CHAT,
+            user_id=sim.DEFAULT_TARGET, event_key="off-ban-direct-return",
+            now=int(stack.clock["now"]) + 40)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.banned) == bans_before
+        assert (await md.get_directive(
+            stack.db, guard.directive_id)).state == md.STATE_CANCELLED
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_legacy_absent_ban_retires_without_migration(
+        tmp_path, monkeypatch):
+    import json
+
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="ban", indefinite=True)
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        guard = _active_guards(active)[0]
+        conn = getattr(stack.db, "db", stack.db)
+        targets = dict(guard.targets)
+        targets["kind"] = "moderation_indefinite"
+        now = int(stack.clock["now"])
+        await conn.execute(
+            "DELETE FROM action_directives WHERE directive_id=?",
+            (guard.directive_id,))
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, owner_user_id, chat_id, scope_key, source_kind, "
+            "state, trigger_json, steps_json, targets_json, grant_id, "
+            "grant_generation, order_id, revision, generation, created_at, "
+            "updated_at, idempotency_key, indefinite) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("legacy-ban-off", guard.owner_user_id, guard.chat_id,
+             guard.scope_key, guard.source_kind, "active",
+             json.dumps({"kind": "event",
+                         "event": f"moderation-indefinite:{vote.vote_id}"}),
+             json.dumps([{"action": "moderation"}]), json.dumps(targets),
+             guard.grant_id, guard.grant_generation, guard.order_id, 1, 1,
+             now, now, "legacy-ban-off-key", 1))
+        await conn.commit()
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=now + 30)
+        legacy = await md.get_directive(stack.db, "legacy-ban-off")
+        assert legacy is not None and legacy.state == md.STATE_CANCELLED
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_missed_exit_return_preserves_and_restores_mute(
+        tmp_path, monkeypatch):
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        await _open_and_approve(stack, capability="mute", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        original_end = int(stack.session.member_until[sim.DEFAULT_TARGET])
+        # Real voluntary leave event records absence; restart then return
+        # while offline (no join event) -> §6 preservation under OFF.
+        await stack.membership_transition(
+            sim.DEFAULT_TARGET, joined=False)
+        stack = await sim.restart(stack)
+        stack.clock["now"] += 60
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
+        stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]))
+        assert stack.session.members[sim.DEFAULT_TARGET] == "restricted"
+        assert int(stack.session.member_until[sim.DEFAULT_TARGET]) \
+            == original_end
+        assert (await md.get_directive(
+            stack.db, guard.directive_id)).state == md.STATE_ACTIVE
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_priority_off_event_lift_with_live_absent_cancels_mute(
+        tmp_path, monkeypatch):
+    await _priority_off(monkeypatch)
+    stack = await _make_stack(tmp_path)
+    try:
+        await _open_and_approve(stack, capability="mute", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        old = stack.session._member(sim.DEFAULT_TARGET, status="restricted")
+        new_member = stack.session._member(sim.DEFAULT_TARGET, status="member")
+        # Event proves admin lifted the mute; target then left before the live
+        # read, so live state is absent (not matching). The event proof wins.
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        cancelled = await moderation_deferred.observe_external_admin_change(
+            stack.db, chat_id=sim.DEFAULT_CHAT,
+            user_id=sim.DEFAULT_TARGET, actor_user_id=9001,
+            old_member=old, new_member=new_member,
+            now=int(stack.clock["now"]) + 5, bot=stack.bot)
+        assert cancelled == 1
+        assert (await md.get_directive(
+            stack.db, guard.directive_id)).state == md.STATE_CANCELLED
     finally:
         await stack.close()

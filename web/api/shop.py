@@ -5803,7 +5803,7 @@ def _moderation_write_plan(
             "allow_admin_moderation",
         }
         if any(name in body.model_fields_set
-               and getattr(body, name, None) not in (None, False, {})
+               and getattr(body, name, None) is not None
                for name in conflicting):
             raise HTTPException(
                 status_code=422,
