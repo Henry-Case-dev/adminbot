@@ -45,6 +45,7 @@ import re
 import time
 import uuid
 
+from services import budget_gate
 from services import mca_gates
 from services import mca_experience as me
 from services.task_supervisor import (
@@ -1172,7 +1173,10 @@ def _monotonic() -> float:
 
 
 def archive_per_run_max() -> int:
-    """Бюджет строк архива за прогон (§4.2; default 200)."""
+    """Бюджет строк архива за прогон (§4.2; default 200).
+
+    Enforcement is suppressed completely when the master budget switch
+    ``flags.budgets_enabled`` is OFF (see async call sites)."""
     return _hot_int_first(("memory.experience_archive_per_run_max",),
                           ARCHIVE_PER_RUN_MAX, 1, 5000)
 
@@ -2814,7 +2818,10 @@ class ExperienceReviewRunner:
         # отдельный ограниченный бюджет на прогон. Свежие события важнее:
         # они получают батчи первыми и столько, сколько нужно до пустого
         # fresh-бэклога/бюджета, а история не выжигает проход и баланс.
-        history_budget = int(semantic_history_rows_per_run())
+        # Master switch OFF removes this artificial cap completely (§0).
+        history_budget: int | None = (
+            max(1, int(semantic_history_rows_per_run()))
+            if await budget_gate.budgets_enabled(None) else None)
         history_used = 0
         history_capped = False
         self._ensure_active()
@@ -2890,7 +2897,7 @@ class ExperienceReviewRunner:
                     break
                 lane = self._semantic_fresh_lane(payload, cid)
                 is_history = lane is not None
-                if is_history:
+                if is_history and history_budget is not None:
                     history_left = history_budget - history_used
                     if history_left <= 0:
                         history_capped = True
@@ -2911,7 +2918,8 @@ class ExperienceReviewRunner:
                         counters["semantic_history_rows"] = int(
                             counters.get("semantic_history_rows") or 0
                         ) + read_now
-                        if history_used > history_budget:
+                        if (history_budget is not None
+                                and history_used > history_budget):
                             history_capped = True
                 state = str(window.get("state") or "")
                 if state == "disabled":
@@ -4809,7 +4817,9 @@ class ExperienceReviewRunner:
             counters["archive_llm_unavailable"] = int(
                 counters.get("archive_llm_unavailable") or 0) + 1
             return result
-        budget = archive_per_run_max()
+        budget: int | None = (
+            archive_per_run_max()
+            if await budget_gate.budgets_enabled(None) else None)
         candidates = await self._archive_candidates(payload, now=now)
         if not candidates:
             return result
@@ -4819,9 +4829,10 @@ class ExperienceReviewRunner:
         result["directions"] = 1
         processed = 0
         chunk_rows = 40
-        while processed < budget:
-            window = await self._archive_window(
-                direction, limit=min(budget - processed, chunk_rows))
+        while budget is None or processed < budget:
+            limit = (chunk_rows if budget is None
+                     else min(budget - processed, chunk_rows))
+            window = await self._archive_window(direction, limit=limit)
             if window.get("state") == "error":
                 counters["archive_write_failures"] = int(
                     counters.get("archive_write_failures") or 0) + 1
