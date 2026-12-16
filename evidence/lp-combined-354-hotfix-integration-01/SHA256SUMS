@@ -1,7 +1,7 @@
 a49aa8059ca92f502d4ffba3f07bb60f0b99fd8a04c5211203c84d34347ad9e8  ./CONFLICTS.md
 616fc86979e579674b3f8b03ec88a0677d860a5d0203f249a140ea869ae168de  ./GAPS.md
-d01d36ec9abd032a9862ff069608d8f1cab279f0a2574b137fe2ea5aec47f587  ./README.md
-58025ea71cbd470aef856f9706dd16fdc3a99a75eba0403d402b4f189e8c25bc  ./TESTS.md
+1ba8317fc1c8aea9891b56d8aa30488065030fccadb6c2ec34b1d4dac54b27d4  ./README.md
+2cd8ac34858bf2bacd0debe8e8c00ba94c892cd513be5902ee2abf637e4145c1  ./TESTS.md
 73ceda7b14eda8ae6dce51a2ee6bb89900f92913413b032880b1a19260e71524  ./checks/combined-slices.txt
 194ff5bca66278888f0f00be5c7ca523d15098ece958b14952533811089f6106  ./checks/compileall.txt
 417e5b88be4abcfdeca644889e4504593616f6c813817b8d941b1b7304a5afbd  ./checks/f01-prompt-with-base-known.txt
@@ -12,8 +12,10 @@ d4d700bb466692561cbb3689c0c60e01f6bcff335c5226f561b85a54cab3f15f  ./checks/f8-re
 c873a57a2ec0a5ca8324e07b5ec30def29135a6ed38b831b0dabaf48c0438ed3  ./checks/memory-lp.txt
 1288adc9c05777075bf15a6a1d3069e8c663ab5451528a1b4ef0691159d3ac82  ./checks/p0d-focused-with-base-known.txt
 c66e1fe6e3a39a556b9aa02dad3fe910ef769bfb3981c2683f7d9b37e006886c  ./checks/p0d-focused.txt
-a16412bd25133173c663a3e6430294f1d1f67803a01ed81328383d9357c7ee80  ./checks/prompt-audit.txt
-471cee7e8bbaea2d27b3c9510c14cedc38127f74cbf2c495a1a849e0fd03fe2d  ./checks/version-import-cli-node-diff.txt
+f4b044d7a6fc58fb41ccab3ac76fbfd840cbf421595e62f6507fa0aaea1e7da3  ./checks/prompt-audit.txt
+ac15a7563bd4011596a526767f278288a49accc132ea1313dead7d3b123d8610  ./checks/review-fixes-affected.txt
+22afee819cd2847de6e4c9a2d34688dd3e710826e1adeded6a3e025df51e70bd  ./checks/review-fixes-focused.txt
+1104c5e25b4d5c91734ad32908899739f6eb760860da4b9772e0bdc3e70dd67f  ./checks/version-import-cli-node-diff.txt
 48eaa9b456a64d45adbb834aed4ef8735d5b32b703feee4c0658fb086cd741a4  ./checks/vote-broad.txt
 5d48a8bcf714b613a315fd5f645cf05f53f422f8f71e837c75d7b173076a5b86  ./checks/vote-t01.txt
-caff0465d8febd3019eea57c8a3e9c7018aba708026981b571097ebe9a4e5a21  ./identity.json
+2ef0b5bcfb6d4ca526485366bb453b0c6ffbc3b0b8f9ded1f3fada495ccc0de2  ./identity.json

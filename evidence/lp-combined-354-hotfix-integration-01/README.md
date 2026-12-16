@@ -15,17 +15,18 @@ deploy/restart/writes, `plans/workflow.db` и очередь не изменял
 | | |
 |---|---|
 | Base branch HEAD | `b298047d296e0b82c4c42266c4f85e1f3895f298` |
-| Product candidate (merge) | **`05ddaf5ea6d2eb276c28f85896b03751762a6e82`** |
+| Product candidate (review-fix) | **`fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2`** |
+| Integration merge commit | `05ddaf5ea6d2eb276c28f85896b03751762a6e82` |
 | Merge parents | `b298047d296e0b82c4c42266c4f85e1f3895f298`, `3962dfa1ba30b7f75a9b93f2bcf5f8c18c6123e3` |
 | Source hotfix branch | `release/2.58.353-p0-moderation-hotfix` |
 | Source hotfix product | **`3962dfa1ba30b7f75a9b93f2bcf5f8c18c6123e3`** |
 | Source hotfix branch tip (evidence/REVIEW) | `f2d4de00c37601e3b377f6077b4b9ad0e5d034ea` |
 | Release branch | `release/2.58.354-lp` |
 | APP_VERSION | **2.58.354** |
-| Previous deployed | 2.58.353 — moderation durable hotfix (`3962dfa1b`) на 2.58.352; до него 2.58.351 P0 recovery |
+| Current production baseline | 2.58.353 — moderation durable hotfix (продукт `3962dfa1b`, ref `61a764dac`) на 2.58.352; 2.58.351 — более ранняя история P0 recovery |
 | Schema | global `PRAGMA user_version` **65** (additive `mca_incidents.job_evidence_json`), additive shop schema **56** |
 | Prompt identity | `FACTORY_SET_SHA256_12 1ade908a92cc`, `seal_integrity {}`, `shop-moderation-intent-10`, `shop-moderation-edit-intent-06`; prompt audit **405 / 96 / 94 / 2 / 0** |
-| Rollback | code-only на 2.58.351 после остановки писателей безопасен по схеме (старый код не читает nullable `job_evidence_json` и additive shop-объекты); БД поверх принятых голосов/заказов не откатывать, голосования и модерацию без forward-fix не откатывать |
+| Rollback | откат только кода на текущую production-базу 2.58.353 (продукт `3962dfa1b`, ref `61a764dac`, на 2.58.352) после остановки писателей безопасен по схеме, так как аддитивная v65 игнорируется старым 2.58.353 кодом (он не читает `mca_incidents.job_evidence_json` и additive shop-объекты); БД поверх принятых голосов/заказов не восстанавливать, состояние голосований/модерации без forward-fix не откатывать — использовать forward-fix; 2.58.351 остаётся только более ранней историей |
 
 ## Интеграция и разрешение конфликтов
 
@@ -85,16 +86,34 @@ gate/off-loop изменения. Полный список конфликтов
   `f2d4de00c` (`evidence/p0-moderation-durable-hotfix-01/REVIEW.md` и др.);
   продуктовая часть соответствует `3962dfa1b`.
 
+## Исправления по ревью NEEDS_FIXES
+
+- `services/shop_vote_lifecycle.py`: `_finish_moderation_deferred` переведён на
+  `await asyncio.to_thread(self._complete_delivery, vote, f"deferred:{directive_id}")`,
+  как applied/personality/recovery пути. Sync запись заказа/ledger через
+  write gate больше не блокирует event loop в deferred/join/recovery.
+  Добавлен регрессионный тест
+  `test_deferred_completion_offloads_blocking_write_off_event_loop`
+  (проверяет worker-thread и тики event loop во время блокирующей записи;
+  до исправления падает).
+- Rollback/forward-заметки в `CHANGELOG.md`, `config/settings.py`, этом
+  README и `identity.json` исправлены на фактическую production-базу
+  **2.58.353 moderation durable hotfix (продукт `3962dfa1b`, ref `61a764dac`,
+  на 2.58.352)**; 2.58.351 оставлен только более ранней историей. Схема v65
+  аддитивна и игнорируется старым 2.58.353 кодом; БД поверх принятых
+  голосов/заказов не восстанавливать, состояние голосований/модерации без
+  forward-fix не откатывать.
+
 ## Проверки
 
 Кратко; команды/результаты/логи — `TESTS.md` и `checks/`.
 
-- version contract / import / schema / factory smoke: **2.58.354,
+- version contract / import / schema / factory smoke (review-fix): **2.58.354,
   migration_max 65, incident_job_evidence 65, shop schema 56, factory
   1ade908a92cc, seal_integrity {}, IMPORT_OK**; CLI `--help` exit 0;
   `node --check web/app.js` OK; `git diff --check` exit 0.
-- prompt audit/pin: **12 passed**; **405/96/94/2/0**.
-- hotfix focused: **31 passed**; hotfix targeted (17 файлов): **497 passed**.
+- prompt audit/pin (review-fix): **12 passed**; **405/96/94/2/0**.
+- hotfix focused (review-fix): **32 passed** (включая новый regression test off-loop deferred delivery); affected vote/lifecycle suite: **160 passed**; hotfix targeted (17 файлов): **497 passed** на integration candidate `05ddaf5ea` (незатронутые review-fix пути; сохранённый лог).
 - vote integrity/selfclose/T01: **35 passed**; vote broad: **290 passed**;
   memory/LP integration/residual: **23 passed**.
 - P0D focused clean: **645 passed**; F01 prompt/checkup clean: **328 passed**;

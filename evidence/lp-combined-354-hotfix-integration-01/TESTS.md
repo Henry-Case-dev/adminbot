@@ -1,6 +1,7 @@
 # TESTS — LP-COMBINED-354-HOTFIX-INTEGRATION-01 (2.58.354)
 
-Product candidate: `05ddaf5ea6d2eb276c28f85896b03751762a6e82`.
+Product candidate (review-fix): `fc7e8a0dc0d3cd88e33092bc01a28fb0c8255ad2`
+(integration candidate до review-fix: `05ddaf5ea6d2eb276c28f85896b03751762a6e82`).
 Python 3.12.16: `/scratch/oc-abvenv312/bin/python`, pytest 9.2.0; Node 22.24.
 Логи — в `checks/`. Все прогоны выполнены на дереве product candidate
 (до evidence-коммита; продуктовые файлы не менялись).
@@ -20,6 +21,26 @@ Python 3.12.16: `/scratch/oc-abvenv312/bin/python`, pytest 9.2.0; Node 22.24.
 | combined LP slices | universal agency/followup/media-events/params/integration/scope/self-code, checkup tools continuation, dream budgets off, model latency, vision sweep timeout, watchdog reconcile, backup single-copy, sqlite write gate/stress | **295 passed** | `checks/combined-slices.txt` |
 | F8 registry | `pytest -q tests/test_round1025_f8_registry.py` + meta-provenance | **20 passed, 9 failed** (те же pre-existing расхождения каталога, что в 2.58.353; входные артефакты merge не менял); **meta-provenance 1 passed** | `checks/f8-registry.txt` |
 | compileall | `python -m compileall -q services handlers config web tools scripts tests` | **exit 0** | `checks/compileall.txt` |
+
+## Review-fix прогоны (product fc7e8a0dc)
+
+| Срез | Команда/объём | Результат | Лог |
+|---|---|---|---|
+| review-fix hotfix focused | `pytest -q tests/test_p0_moderation_durable_hotfix_01.py` (включая новый regression test off-loop deferred delivery) | **32 passed** | `checks/review-fixes-focused.txt` |
+| review-fix affected vote/lifecycle | adaptive lifecycle, self-close/outcome, result delivery, vote integrity, lifecycle, effects, write contention, store | **160 passed** | `checks/review-fixes-affected.txt` |
+| review-fix version/import/schema/factory + CLI/node/diff | `tests.version_contract`, imports, `restore_moderation_order.py --help`, `node --check web/app.js`, `git diff --check` | **APP_VERSION 2.58.354 / v65 / shop56 / factory 1ade908a92cc / seal {} / OK; CLI_HELP_OK; NODE_CHECK_OK; DIFF_CHECK_EXIT:0** | `checks/version-import-cli-node-diff.txt` |
+| review-fix prompt audit | `pytest -q tests/test_evol018_prompt_audit.py` | **12 passed**; 405/96/94/2/0 | `checks/prompt-audit.txt` |
+| review-fix compileall | `python -m compileall -q services handlers config web tools scripts tests` | **exit 0** | `checks/compileall.txt` |
+
+Предыдущие широкие логи (`hotfix-targeted.txt` 497 passed, `vote-*`,
+`p0d-focused*`, `f01-prompt*`, `combined-slices.txt`, `memory-lp.txt`,
+`f8-registry.txt`) относятся к integration candidate `05ddaf5ea` и
+сохранены; регрессионный фикс меняет только offload `_complete_delivery`
+в deferred-пути и rollback-документацию, затронутые контракты перепроверены
+на `fc7e8a0dc` выше. Регрессионный тест подтверждён как падающий до
+исправления (событие `deferred _complete_delivery ran on the event-loop
+thread`).
+
 
 ## Честные base-identical / raw наблюдения
 
