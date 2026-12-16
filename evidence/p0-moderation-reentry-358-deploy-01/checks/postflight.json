@@ -1,0 +1,179 @@
+{
+ "backups": {
+  "dir": "/var/www/admin_bot/backups",
+  "entries": [
+   {
+    "gid": 987,
+    "mode": "600",
+    "mtime_utc": "2026-12-16T12:39:52.670076+00:00",
+    "name": ".backup.lock",
+    "size_bytes": 0,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "755",
+    "mtime_utc": "2026-09-22T19:12:37.766761+00:00",
+    "name": "dossier_jobs",
+    "size_bytes": 4096,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-12-16T00:07:13.947932+00:00",
+    "name": "facts_20261216.txt",
+    "size_bytes": 12574554,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-11-28T00:00:00.087316+00:00",
+    "name": "local_database_20261128.db-journal",
+    "size_bytes": 1024,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-12-10T00:00:00.102252+00:00",
+    "name": "local_database_20261210.db-journal",
+    "size_bytes": 1024,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-12-11T00:00:00.095690+00:00",
+    "name": "local_database_20261211.db-journal",
+    "size_bytes": 1024,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "640",
+    "mtime_utc": "2026-12-16T14:20:32.800538+00:00",
+    "name": "local_database_current.db",
+    "size_bytes": 13093765120,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-12-16T18:40:50.384411+00:00",
+    "name": "local_database_current.manifest.json",
+    "size_bytes": 1120,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "755",
+    "mtime_utc": "2026-11-16T04:25:50.570255+00:00",
+    "name": "m0-acl-config-2.58.205-20261116T040424Z",
+    "size_bytes": 4096,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "644",
+    "mtime_utc": "2026-11-22T07:54:36.782212+00:00",
+    "name": "predeploy-258234-pg-20261122T075222Z.dump",
+    "size_bytes": 107847,
+    "uid": 999
+   },
+   {
+    "gid": 987,
+    "mode": "700",
+    "mtime_utc": "2026-12-06T10:52:07.987898+00:00",
+    "name": "shop-2.58.314-preflight-20261206T104831Z",
+    "size_bytes": 4096,
+    "uid": 999
+   }
+  ],
+  "full_copies": [
+   {
+    "gid": 987,
+    "mode": "640",
+    "mtime_utc": "2026-12-16T14:20:32.800538+00:00",
+    "name": "local_database_current.db",
+    "size_bytes": 13093765120,
+    "uid": 999
+   }
+  ]
+ },
+ "bot_processes": [
+  "693016 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"
+ ],
+ "captured_at_utc": "2026-12-16T18:47:35Z",
+ "disk": {
+  "available_1k": 53646000,
+  "blocks_1k": 103083636,
+  "df_P": [
+   "Filesystem     1024-blocks     Used Available Capacity Mounted on",
+   "/dev/vda1        103083636 44178684  53646000      46% /"
+  ],
+  "filesystem": "/dev/vda1",
+  "use_pct": "46%",
+  "used_1k": 44178684
+ },
+ "git": {
+  "branch": "fix/2.58.358-p0-moderation-reentry",
+  "head": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ],
+  "tracked_dirty": [],
+  "tree": "8f23681b91374614373daf6398c200a5546fbb58"
+ },
+ "health_local": {
+  "body": {
+   "status": "ok",
+   "version": "2.58.358"
+  },
+  "http_status": 200,
+  "out": "{\"status\":\"ok\",\"version\":\"2.58.358\"}"
+ },
+ "manifest": {
+  "deployed_at": "2026-12-16T18:40:37.971451Z",
+  "deployed_sha": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "previous_version": "2.58.356",
+  "release_branch": "fix/2.58.358-p0-moderation-reentry",
+  "schema": 1,
+  "version": "2.58.358"
+ },
+ "static_identity": {
+  "APP_VERSION_file": "2.58.358",
+  "FACTORY_SET_SHA256_12_file": "1ade908a92cc",
+  "SHOP_SCHEMA_VERSION_file": 56,
+  "SHOP_VOTES_SCHEMA_VERSION_file": 55,
+  "edit_registry_match": [
+   "\"shop.moderation.edit_intent\": (\"shop-moderation-edit-intent-06\","
+  ],
+  "edit_seal_06": true,
+  "intent_registry_match": [
+   "\"shop.moderation.intent\": (\"shop-moderation-intent-10\", \"6191ccca6d9b\"),"
+  ],
+  "intent_seal_10": true
+ },
+ "systemd": {
+  "ActiveEnterTimestamp": "Wed 2026-12-16 18:40:50 UTC",
+  "ActiveState": "active",
+  "ExecMainStatus": "0",
+  "MainPID": "693016",
+  "NRestarts": "0",
+  "SubState": "running"
+ },
+ "target": {
+  "host": "192.255.209.205",
+  "service_user": "adminbot",
+  "unit": "admin_bot",
+  "workdir": "/var/www/admin_bot"
+ }
+}

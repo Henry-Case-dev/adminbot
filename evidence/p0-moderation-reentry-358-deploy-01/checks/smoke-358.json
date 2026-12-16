@@ -1,0 +1,92 @@
+{
+ "all_checks_passed": true,
+ "captured_at_utc": "2026-12-16T18:43:17Z",
+ "checks": {
+  "APP_VERSION_2_58_358": true,
+  "FACTORY_SET_SHA256_12_1ade908a92cc": true,
+  "SHOP_SCHEMA_VERSION_56": true,
+  "SHOP_VOTES_SCHEMA_VERSION_55": true,
+  "db_user_version_65": true,
+  "edit_seal_06": true,
+  "external_admin_lift_pure_probe": true,
+  "intent_seal_10": true,
+  "mca_incidents_job_evidence_json": true,
+  "moderation_deferred_applied_guard_removed": true,
+  "moderation_deferred_lift_capabilities_symbol": true,
+  "moderation_deferred_lift_reason_present": true,
+  "moderation_deferred_observe_symbol": true,
+  "moderation_join_chat_join_request_handler": true,
+  "moderation_join_chat_member_handler": true,
+  "moderation_join_decorators_present": true,
+  "moderation_join_import": true,
+  "moderation_join_live_obligation_guard_present": true,
+  "moderation_join_new_chat_members_handler": true,
+  "moderation_join_observe_call_present": true,
+  "moderation_join_observe_symbol": true,
+  "moderation_join_router_present": true,
+  "moderation_join_unified_join_event_key": true,
+  "prompt_audit_no_problems": true,
+  "schema_migrations_54_max_65": true,
+  "schema_objects_171_308_6": true,
+  "seal_integrity_empty": true
+ },
+ "db_schema": {
+  "mca_incidents_columns_count": 23,
+  "mca_incidents_job_evidence_json_present": true,
+  "objects": {
+   "index": 308,
+   "table": 171,
+   "trigger": 6
+  },
+  "schema_migrations_count": 54,
+  "schema_migrations_max": 65,
+  "user_version": 65
+ },
+ "deployed_branch": "fix/2.58.358-p0-moderation-reentry",
+ "deployed_ref": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa",
+ "deployed_tree": "8f23681b91374614373daf6398c200a5546fbb58",
+ "files_sha256": {
+  "config/settings.py": "8c3b81e9bbeee2ea68c05bc0375bc59ef33396904df72bb6fa3ce34017274e71",
+  "handlers/moderation_join.py": "9015e27d2b972624f09404f7ccfaa5290d0b604a278e8a00e97273c8e4b05698",
+  "services/moderation_deferred.py": "250c5c01143914d9e4dd083ff7980f3edc4bb59d4ba0d00eb8ddb0b2d701e466",
+  "tests/test_p0_moderation_reentry_join_01.py": "60e6973a91bbb3bd337c3578b77c7ce2f48915a6fce2059a31d44b16870e0fb2",
+  "tests/test_systemic_moderation_membership_01.py": "162caa11886850502d021c1c473bed435393474fb6fa7a67ce7ab9e42aa78a61"
+ },
+ "note": "Targeted deployed smoke for changed 2.58.358 contracts only: version/schema/prompt identity, import/routes/symbols, pure external-admin lift capability derivation; no full LP suite, no Telegram mutation, no DB write.",
+ "pure_lift_probe": {
+  "all_pass": true,
+  "ban_lift": [
+   "ban"
+  ],
+  "media_fields": [
+   "can_send_audios",
+   "can_send_documents",
+   "can_send_photos",
+   "can_send_videos",
+   "can_send_video_notes",
+   "can_send_voice_notes",
+   "can_send_other_messages"
+  ],
+  "media_lift": [
+   "media_restrict"
+  ],
+  "mute_lift": [
+   "mute"
+  ],
+  "no_change": []
+ },
+ "version_prompt": {
+  "APP_VERSION": "2.58.358",
+  "FACTORY_SET_SHA256_12": "1ade908a92cc",
+  "SHOP_SCHEMA_VERSION": 56,
+  "SHOP_VOTES_SCHEMA_VERSION": 55,
+  "audit_unregistered_prompt_constants": [],
+  "edit_label": "shop-moderation-edit-intent-06",
+  "edit_seal_present": true,
+  "factory_set_fingerprint": "1ade908a92cc",
+  "intent_label": "shop-moderation-intent-10",
+  "intent_seal_present": true,
+  "prompt_audit_expected": "405/96/94/2/0",
+  "seal_integrity": {}
+ }
+}

@@ -1,0 +1,28 @@
+FINAL_CHECK_UTC=2026-12-16T18:47:09Z
+SYSTEMD=
+SYSTEMD_FIELDS_BEGIN
+MainPID=693016
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 18:40:50 UTC
+SYSTEMD_FIELDS_END
+PROCS=693016 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+BOT_PROC_COUNT=1
+HEALTH_POLL_1={"status":"ok","version":"2.58.358"} 200
+HEALTH_POLL_2={"status":"ok","version":"2.58.358"} 200
+HEALTH_POLL_3={"status":"ok","version":"2.58.358"} 200
+HEAD=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa BR=fix/2.58.358-p0-moderation-reentry TREE=8f23681b91374614373daf6398c200a5546fbb58
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T18:40:37.971451Z", "deployed_sha": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa", "dirty_tracked": false, "effect": "deploy", "previous_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "previous_version": "2.58.356", "release_branch": "fix/2.58.358-p0-moderation-reentry", "schema": 1, "version": "2.58.358"}
+DF=/dev/vda1        103083636 44187820  53636864      46% /
+BACKUP_STAT=backups/local_database_current.db 13093765120 640 adminbot:adminbot|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot|backups/.backup.lock 0 600 adminbot:adminbot|
+FULL_COPIES=local_database_current.db 13093765120|
+TMP_STAGING=
+FINAL_CHECK_DONE_UTC=2026-12-16T18:47:09Z

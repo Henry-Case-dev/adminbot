@@ -1,0 +1,139 @@
+===== STAGE 1: stop / fetch / checkout exact ref (18:39:49Z) =====
+# NOTE: local orchestration script exited after GIT_STATUS_END because grep -v under pipefail returned 1 for zero tracked changes; service remained cleanly stopped, checkout was complete exact fba06461e; continued forward (no rollback needed).
+DEPLOY_START_UTC=2026-12-16T18:39:49Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T16:27:19.833523Z", "deployed_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "previous_version": "2.58.355", "release_branch": "evidence/lp-final-ui-visual-2.58.356", "schema": 1, "version": "2.58.356"}
+PRE_HEAD=864e7a2bda60e493f7b03e5531f6545375727e6b PRE_BR=evidence/lp-final-ui-visual-2.58.356 PRE_TREE=bc2b26bcf67a69a5ee35faa6aab59163f9d70d02
+PRE_HEALTH={"status":"ok","version":"2.58.356"} HTTP:200
+PRE_REMOTE_REF=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa	refs/heads/fix/2.58.358-p0-moderation-reentry
+STOP_UTC=2026-12-16T18:39:49Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ActiveState=inactive SubState=dead 
+PROCS_AFTER_STOP=
+REMOTE_FETCHED=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+fba06461e00110b9a4b4969ac9ebfc4eb214c8fa refs/remotes/origin/fix/2.58.358-p0-moderation-reentry
+branch 'fix/2.58.358-p0-moderation-reentry' set up to track 'origin/fix/2.58.358-p0-moderation-reentry'.
+CHECKOUT_UTC=2026-12-16T18:39:54Z
+POST_HEAD=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+POST_BRANCH=fix/2.58.358-p0-moderation-reentry
+POST_TREE=8f23681b91374614373daf6398c200a5546fbb58
+ANCESTOR_OK 864e7a2bda60e493f7b03e5531f6545375727e6b -> fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+--- local stderr (ssh/git fetch messages):
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                fix/2.58.358-p0-moderation-reentry -> FETCH_HEAD
+ * [new branch]          fix/2.58.358-p0-moderation-reentry -> origin/fix/2.58.358-p0-moderation-reentry
+Switched to a new branch 'fix/2.58.358-p0-moderation-reentry'
+
+===== STAGE 2: continuation verification (18:40:26Z) =====
+# NOTE: local continuation exited before manifest/backup ensure/start because ast.parse read config/settings.py UTF-8 BOM without utf-8-sig; service remained cleanly stopped; no manifest/DB changes yet; continued forward with corrected AST read.
+CONTINUE_START_UTC=2026-12-16T18:40:26Z
+PRE_MANIFEST_CURRENT={"deployed_at": "2026-12-16T16:27:19.833523Z", "deployed_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "previous_version": "2.58.355", "release_branch": "evidence/lp-final-ui-visual-2.58.356", "schema": 1, "version": "2.58.356"}
+POST_HEAD=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+POST_BRANCH=fix/2.58.358-p0-moderation-reentry
+POST_TREE=8f23681b91374614373daf6398c200a5546fbb58
+ANCESTOR_OK 864e7a2bda60e493f7b03e5531f6545375727e6b -> fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/p0-moderation-reentry-fix-2.58.358/REVIEW.md evidence/p0-moderation-reentry-fix-2.58.358/SHA256SUMS 
+--- local stderr (BOM AST error):
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/usr/lib/python3.12/ast.py", line 52, in parse
+    return compile(source, filename, mode, flags,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<unknown>", line 1
+    ﻿import logging
+    ^
+SyntaxError: invalid non-printable character U+FEFF
+
+===== STAGE 3: manifest / code-only backup ensure / start / health (18:40:37Z) =====
+CONTINUE_START_UTC=2026-12-16T18:40:37Z
+PRE_MANIFEST_CURRENT={"deployed_at": "2026-12-16T16:27:19.833523Z", "deployed_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "dirty_tracked": false, "effect": "deploy", "previous_sha": "d41a2922981147a808890fb1bec5e9128fe4cc87", "previous_version": "2.58.355", "release_branch": "evidence/lp-final-ui-visual-2.58.356", "schema": 1, "version": "2.58.356"}
+POST_HEAD=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+POST_BRANCH=fix/2.58.358-p0-moderation-reentry
+POST_TREE=8f23681b91374614373daf6398c200a5546fbb58
+ANCESTOR_OK 864e7a2bda60e493f7b03e5531f6545375727e6b -> fba06461e00110b9a4b4969ac9ebfc4eb214c8fa
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/p0-moderation-reentry-fix-2.58.358/REVIEW.md evidence/p0-moderation-reentry-fix-2.58.358/SHA256SUMS 
+APP_VERSION=2.58.358
+[release-manifest] wrote .deploy/release.json | sha=fba06461e00110b9a4b4969ac9ebfc4eb214c8fa version=2.58.358 effect=deploy deployed_at=2026-12-16T18:40:37.971451Z
+MANIFEST_WRITTEN_UTC=2026-12-16T18:40:37Z
+POST_MANIFEST={"deployed_at": "2026-12-16T18:40:37.971451Z", "deployed_sha": "fba06461e00110b9a4b4969ac9ebfc4eb214c8fa", "dirty_tracked": false, "effect": "deploy", "previous_sha": "864e7a2bda60e493f7b03e5531f6545375727e6b", "previous_version": "2.58.356", "release_branch": "fix/2.58.358-p0-moderation-reentry", "schema": 1, "version": "2.58.358"}
+BACKUP_STAT_BEFORE_ENSURE=backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 16:27:31.682679839 +0000|
+BACKUP_ENSURE_CODE_ONLY={"adopted": false, "compression": "none", "created": false, "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "filename": "local_database_current.db", "format": "sqlite", "reason": "code_only_release_reused_verified_snapshot", "reused": true, "size_bytes": 13093765120, "uncompressed_bytes": 13093765120}
+BACKUP_STAT_AFTER_ENSURE=backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000|backups/local_database_current.manifest.json 1120 644 root:root 2026-12-16 18:40:50.384411381 +0000|
+BACKUP_MANIFEST_AFTER={
+  "compression": "none",
+  "compression_level": null,
+  "created_at": "2026-12-16T14:20:32.800538Z",
+  "created_ts": 1797430832.8005383,
+  "dataset": "sqlite_adminbot",
+  "filename": "local_database_current.db",
+  "format": "sqlite",
+  "kind": "full_snapshot",
+  "last_reused_at": "2026-12-16T18:40:50.384311Z",
+  "legacy_adopted": false,
+  "purposes": [
+    "deploy"
+  ],
+  "schema": 1,
+  "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "size_bytes": 13093765120,
+  "source": {
+    "db_bytes": 13093736448,
+    "method": "sqlite_online_backup",
+    "user_version": 65,
+    "wal_bytes": 15927952
+  },
+  "sqlite": {
+    "integrity_check": "ok",
+    "page_count": 3196720,
+    "schema_objects": 485,
+    "user_version": 65
+  },
+  "status": "verified",
+  "uncompressed_bytes": 13093765120,
+  "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f",
+  "verification": {
+    "integrity_check": "ok",
+    "reason": "fresh_predeploy_stopped_source_full_integrity_check",
+    "roundtrip": "sha256_recorded"
+  },
+  "verified_at": "2026-12-16T14:34:13.964681Z"
+}
+BACKUP_FULL_COPIES=local_database_current.db 13093765120|
+SERVICE_START_UTC=2026-12-16T18:40:50Z
+HEALTH_READY_UTC=2026-12-16T18:41:18Z ready=1 code=200 body={"status":"ok","version":"2.58.358"}
+SYSTEMD_BEGIN
+MainPID=693016
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 18:40:50 UTC
+SYSTEMD_END
+PROCS_BEGIN
+693016 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.358"} HTTP:200
+CORE_DONE_UTC=2026-12-16T18:41:18Z
+
+===== OWNERSHIP NORMALIZATION =====
+backups/local_database_current.manifest.json owner root:root -> adminbot:adminbot (content byte-identical; mtime unchanged; chown adminbot:adminbot at 18:40Z to keep service user able to update manifest).
