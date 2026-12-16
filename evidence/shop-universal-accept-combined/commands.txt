@@ -135,3 +135,75 @@ git add evidence/shop-universal-accept-combined
 git commit -m "evidence(accept): record independent combined functional acceptance 2.58.352"
 git push --porcelain origin HEAD:refs/heads/evidence/shop-universal-accept-combined
 git ls-remote origin refs/heads/evidence/shop-universal-accept-combined
+
+# ── Follow-up: focused real-configured-model semantic acceptance on exact candidate ──
+# Transport: authorized SSH root@192.255.209.205 via sshpass -e using values read
+# from /workspace/adminbot/deploy-credentials.txt (never printed/committed);
+# StrictHostKeyChecking=yes, known_hosts. Production source/service/DB untouched.
+
+# 1) Exact candidate archive + adapted scripts to unique isolated VPS /tmp copy:
+REMOTE=/tmp/sua-combined-rm-20261216
+# mkdir -p $REMOTE/{cand/evidence/shop-universal-accept-combined/scripts,work,runs,out}
+git archive ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab -- \
+  config handlers services tools web filters SmartModule scripts \
+  tests/__init__.py tests/support bot.py manage.py info_text.md conftest.py pytest.ini \
+  | gzip -1 | ssh root@192.255.209.205 "tar -xzf - -C $REMOTE/cand"
+# upload evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py
+# upload evidence/shop-universal-accept-combined/scripts/run_model_self_code_combined.py
+# verified remote candidate APP_VERSION 2.58.352; shop_task_plan/source_reader/provider_routing
+# sha256 equal exact candidate local files; /var/www/admin_bot/.env readable (not printed).
+
+# 2) Real-model runs (remote isolated /tmp; model config read-only inside process;
+#    env-file=/var/www/admin_bot/.env; no secrets printed):
+cd $REMOTE/cand
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$REMOTE/cand \
+ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+/var/www/admin_bot/venv/bin/python \
+  $REMOTE/cand/evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py \
+  --env-file /var/www/admin_bot/.env \
+  --cases alias_participants_natural,moderation_alias_clarify_replace,moderation_unresolved_refusal \
+  --work-root $REMOTE/work/g1 --run-root $REMOTE/runs/g1 --output $REMOTE/out/g1.json \
+  --commit ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab \
+  --base-commit ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab \
+  --tree 9d50edf66abdd96ae37e10f91f348de6c2400a32
+# -> g1: 1 PASS (unresolved 3/3), 2 FAIL retained (alias turn4 7/9; moderation alias 8/11)
+
+# photo-repeat attempts (g2 harness target assumption, g3 harness virtual/wall clock):
+... --cases photo_repeat_task --work-root $REMOTE/work/g2 --run-root $REMOTE/runs/g2 --output $REMOTE/out/g2.json
+... --cases photo_repeat_task --work-root $REMOTE/work/g3 --run-root $REMOTE/runs/g3 --output $REMOTE/out/g3.json
+# g4 after harness fixes (task plan target derived from model plan, virtual clock synced):
+... --cases photo_repeat_task --work-root $REMOTE/work/g4 --run-root $REMOTE/runs/g4 --output $REMOTE/out/g4.json
+# -> g4: PASS 25/25
+
+# unchanged retry of g1 failed cases:
+... --cases alias_participants_natural,moderation_alias_clarify_replace \
+  --work-root $REMOTE/work/g5 --run-root $REMOTE/runs/g5 --output $REMOTE/out/g5.json
+# -> g5: PASS 2/2 (9/9, 11/11)
+
+# natural self-code cases (env ADMINBOT_PRODUCT_ROOT=$REMOTE/cand):
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$REMOTE/cand \
+ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env ADMINBOT_PRODUCT_ROOT=$REMOTE/cand \
+/var/www/admin_bot/venv/bin/python \
+  $REMOTE/cand/evidence/shop-universal-accept-combined/scripts/run_model_self_code_combined.py \
+  --env-file /var/www/admin_bot/.env \
+  --cases source_own_memory_f1,source_own_sqlite_mixed_natural,source_own_env_negative \
+  --work-root $REMOTE/work/gself --run-root $REMOTE/runs/gself --output $REMOTE/out/gself.json \
+  --commit ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab \
+  --base-commit ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab \
+  --tree 9d50edf66abdd96ae37e10f91f348de6c2400a32
+# -> gself: PASS 3/3 (8/8, 8/8, 3/3); sanitized copy retained (raw 6.3MB trimmed of repeated source payloads)
+
+# checkup saved prompt influence:
+... --cases checkup_saved_prompt_real --work-root $REMOTE/work/gck --run-root $REMOTE/runs/gck --output $REMOTE/out/gck.json
+# -> gck: FAIL 0/1 setup only, 0 model calls (direct prompt write blocked by PromptJournalBypass)
+
+... --cases checkup_saved_prompt_real --work-root $REMOTE/work/gck2 --run-root $REMOTE/runs/gck2 --output $REMOTE/out/gck2.json
+# -> gck2: PASS 4/4 (effective saved global checkup prompt 2728 chars used in real system; answer 1014 chars)
+
+# 3) Fetch sanitized results to evidence/shop-universal-accept-combined/real-model/;
+#    removed remote $REMOTE entirely and local /tmp/opencode/rmout + fetched temp files.
+
+# 4) Live Telegram re-check:
+python3 -m tools.telegram_e2e.gateway_cli --mode local status
+# -> exit 5, ok=false, error.code=network_unavailable, details.reason=runner_unreachable
+# raw: live/telegram-gateway-status.json

@@ -1,0 +1,272 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T00:58:43.659538+00:00",
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "base_commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "product_code_version": "2.58.352",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "660551ad8853ee28c0ea953a704339c778822d21ec1121a66e45596e17f39e09",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "b300091e53eed0de83c203899fca22af9e1711d5405e86c056726bb9c629bb68",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "d681ed262319b4d3aed66055a0848dcc54fc594bf1028e5803b2d3a30b89a594",
+      "services/direct_chat_service.py": "84216f95c70223f0e6cbe99c7c090aa3028ec64909c1f85b439eff5912d79d94",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/provider_routing.py": "992e42811180aacd6a770b86e27c48d1df7cdf08e611fcdf522faa38817327c3",
+      "services/prompt_registry.py": "4efc4e897b6a201ec743df8cfbecc9a8a8a8f1a37cae851127f2eb224d0a373b",
+      "services/checkup_service.py": "0628ce4e09fb7042c5152db29a35bdecfc6c00f57bf1a2245d35b1cde757ee2c",
+      "evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py": "8a40e2b63d5e197f3eb41ae10d20da24a23ea5ef9722303e974021d3f78741e5"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "checkup_saved_prompt_real",
+      "expected": "saved chat and global checkup prompts influence real CheckupService system and final model answer; inherit switches to global saved prompt",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "checkup_resolves_saved_chat_prompt",
+          "expected": true,
+          "actual": false,
+          "ok": false,
+          "detail": {
+            "source": "default",
+            "meta": {
+              "prompt_layer": "default",
+              "prompt_withheld": true,
+              "prompt_provenance_reason": "provenance_missing"
+            },
+            "contains_saved_text": false,
+            "text_preview": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй те"
+          }
+        }
+      ],
+      "turns": [],
+      "llm_calls": [],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/sua-combined-rm-20261216/runs/gck/vtsim-20261216T005843Z-accept-checkup_saved_prompt_real-336f80",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "setup": {
+        "key": "prompts.checkup_system_prompt",
+        "global_prompt_chars": 199,
+        "chat_prompt_chars": 194
+      },
+      "set_chat_error": "PromptJournalBypass: prompts.checkup_system_prompt: запись текста промпта без журнала версий запрещена (block=checkup.base.system, scope=chat, chat=-1005778012842)",
+      "resolution_chat": {
+        "source": "default",
+        "meta": {
+          "prompt_layer": "default",
+          "prompt_withheld": true,
+          "prompt_provenance_reason": "provenance_missing"
+        },
+        "contains_saved_text": false,
+        "text_preview": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй те"
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797382723,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "FAIL"
+    }
+  ],
+  "finished_at": "2026-12-16T00:58:44.388190+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

@@ -1,0 +1,1377 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T00:54:07.541581+00:00",
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "base_commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "product_code_version": "2.58.352",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "660551ad8853ee28c0ea953a704339c778822d21ec1121a66e45596e17f39e09",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "b300091e53eed0de83c203899fca22af9e1711d5405e86c056726bb9c629bb68",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "d681ed262319b4d3aed66055a0848dcc54fc594bf1028e5803b2d3a30b89a594",
+      "services/direct_chat_service.py": "84216f95c70223f0e6cbe99c7c090aa3028ec64909c1f85b439eff5912d79d94",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/provider_routing.py": "992e42811180aacd6a770b86e27c48d1df7cdf08e611fcdf522faa38817327c3",
+      "services/prompt_registry.py": "4efc4e897b6a201ec743df8cfbecc9a8a8a8f1a37cae851127f2eb224d0a373b",
+      "services/checkup_service.py": "0628ce4e09fb7042c5152db29a35bdecfc6c00f57bf1a2245d35b1cde757ee2c",
+      "evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py": "adc50f6ed1c7a5a1a5883d6b6da90f66d48b3489242e6124d6491a4674b273ae"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "alias_participants_natural",
+      "expected": "natural alias/username/numeric-id identity resolution through canonical directory and alias consumers",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "alias_turn1_resolved_expected_uid",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn1_resolved_username",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn1_not_other_alex",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "alias_turn2_resolved_expected_uid",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn2_resolved_username",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn3_resolved_expected_uid",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn3_resolved_username",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn4_resolved_expected_uid",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "alias_turn4_resolved_username",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "Бот, уточни, кто такой Лёш в этом чате?",
+          "tools": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот уточни кто такой лёш этом чате"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "resolve_participants",
+              "arguments": {
+                "query": "Лёш"
+              },
+              "parsed": {
+                "status": "resolved",
+                "candidate": {
+                  "ref": "u5005",
+                  "user_id": 5005,
+                  "name": "Алексей",
+                  "username": "alex_petrov",
+                  "aliases": [
+                    "Лёш"
+                  ],
+                  "is_bot": false,
+                  "membership_status": "member",
+                  "sources": [
+                    "alias"
+                  ]
+                },
+                "actual_username": ""
+              },
+              "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u5005\", \"user_id\": 5005, \"name\": \"Алексей\", \"username\": \"alex_petrov\", \"aliases\": [\"Лёш\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"alias\"]}, \"actual_username\": \"\"}"
+            }
+          ],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Лёш - это Алексей, участник чата с ником alex_petrov. Его так сокращают, видимо, давно и прочно",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Бот, а кто такой @alex_sidorov?",
+          "tools": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот кто такой"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "resolve_participants",
+              "arguments": {
+                "query": "@alex_sidorov"
+              },
+              "parsed": {
+                "status": "resolved",
+                "candidate": {
+                  "ref": "u6003",
+                  "user_id": 6003,
+                  "name": "Алексей Петров",
+                  "username": "alex_sidorov",
+                  "aliases": [
+                    "Лёха"
+                  ],
+                  "is_bot": false,
+                  "membership_status": "member",
+                  "sources": [
+                    "registry"
+                  ]
+                },
+                "actual_username": "alex_sidorov"
+              },
+              "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u6003\", \"user_id\": 6003, \"name\": \"Алексей Петров\", \"username\": \"alex_sidorov\", \"aliases\": [\"Лёха\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"registry\"]}, \"actual_username\": \"alex_sidorov\"}"
+            }
+          ],
+          "bot_messages": [
+            {
+              "message_id": 1002,
+              "text": "Это Алексей, он же Алексей Петров. В чате сидит под ником alex_sidorov, так что если тебе попадётся этот юзернейм - это тот самый хрен, который вчера отчитался, что релиз работает",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Бот, кто участник с ID 55001?",
+          "tools": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот кто участник 55001"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "resolve_participants",
+              "arguments": {
+                "user_id": 55001
+              },
+              "parsed": {
+                "status": "resolved",
+                "candidate": {
+                  "ref": "k55001",
+                  "user_id": 55001,
+                  "name": "Вячеслав Славянов",
+                  "username": "slav_renamed",
+                  "aliases": [
+                    "Слава"
+                  ],
+                  "is_bot": false,
+                  "membership_status": "member",
+                  "sources": [
+                    "реестр",
+                    "алиас"
+                  ]
+                }
+              },
+              "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"k55001\", \"user_id\": 55001, \"name\": \"Вячеслав Славянов\", \"username\": \"slav_renamed\", \"aliases\": [\"Слава\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"алиас\"]}}"
+            }
+          ],
+          "bot_messages": [
+            {
+              "message_id": 1003,
+              "text": "Вячеслав Славянов, ник slav_renamed, он же Слава",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Бот, уточни, кто такой Слава в этом чате?",
+          "tools": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "бот уточни кто такой слава этом чате"
+              },
+              "parsed": null,
+              "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)"
+            },
+            {
+              "tool": "resolve_participants",
+              "arguments": {
+                "query": "Слава"
+              },
+              "parsed": {
+                "status": "resolved",
+                "candidate": {
+                  "ref": "u55001",
+                  "user_id": 55001,
+                  "name": "Вячеслав",
+                  "username": "slav_renamed",
+                  "aliases": [
+                    "Слава"
+                  ],
+                  "is_bot": false,
+                  "membership_status": "member",
+                  "sources": [
+                    "alias"
+                  ]
+                },
+                "actual_username": ""
+              },
+              "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u55001\", \"user_id\": 55001, \"name\": \"Вячеслав\", \"username\": \"slav_renamed\", \"aliases\": [\"Слава\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"alias\"]}, \"actual_username\": \"\"}"
+            }
+          ],
+          "bot_messages": [
+            {
+              "message_id": 1004,
+              "text": "Слава - это Вячеслав, участник чата под ником slav_renamed, не бот. Больше про него в доступных сообщениях ничего нет",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [\"participants\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.55, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"уточнить, кто такой Лёш в чате\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"ordinary\", \"service_id\": null, \"service_params\": {\"description\": \"\", \"duration_seconds\": null, \"action\": \"\", \"target_username\": \"\", \"target_label\": \"\", \"target_ref\": \"\", \"relation\": \"\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 2697
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"resolve_participants\", \"arguments\": {\"query\": \"Лёш\"}, \"reason\": \"Resolve identity of participant named Лёш in current chat\", \"evidence_goal\": \"Find exact participant info for Лёш\"}",
+          "duration_ms": 4222
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Resolved participant identity: Лёш is alias for Алексей (user_id 5005, @alex_petrov), a member of this chat.\", \"evidence_goal\": \"Identified who Лёш is in the current chat.\"}",
+          "duration_ms": 5696
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "Лёш - это Алексей, участник чата с ником alex_petrov. Его так сокращают, видимо, давно и прочно",
+          "duration_ms": 2233
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: Лёш — это Алексей (alex_petrov), давно устоявшееся сокращение в чате.",
+          "duration_ms": 6154
+        },
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"clarification\",\"extent\":\"compact\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"participants\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.6,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"выяснить, кто такой @alex_sidorov\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 7507
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"resolve_participants\", \"arguments\": {\"query\": \"@alex_sidorov\"}, \"reason\": \"Resolve the username @alex_sidorov in the current chat directory to identify the participant.\", \"evidence_goal\": \"Find the identity and details of @alex_sidorov from the chat participants.\"}",
+          "duration_ms": 2806
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"finish\", \"tool\": null, \"arguments\": {}, \"reason\": \"Resolved @alex_sidorov via chat directory: user_id 6003, name Алексей Петров, alias Лёха, member of this chat\", \"evidence_goal\": \"Answer who @alex_sidorov is\"}",
+          "duration_ms": 6265
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "Это Алексей, он же Алексей Петров. В чате сидит под ником alex_sidorov, так что если тебе попадётся этот юзернейм - это тот самый хрен, который вчера отчитался, что релиз работает",
+          "duration_ms": 2994
+        },
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"answer\",\"extent\":\"micro\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"answer\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"participants\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"назвать, кто участник с ID 55001\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 3497
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"resolve_participants\", \"arguments\": {\"user_id\": 55001}, \"reason\": \"Lookup participant by Telegram user ID 55001 via canonical chat directory\", \"evidence_goal\": \"Participant identity (name, username, aliases) for ID 55001\"}",
+          "duration_ms": 6097
+        },
+        {
+          "method": "generate",
+          "module": "",
+          "step": "",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: Алексей Петров скрывается под ником alex_sidorov — это тот, кто вчера отчитался, что релиз работает.",
+          "duration_ms": 5371
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"finish\", \"reason\": \"Participant ID 55001 resolved via canonical chat directory: Вячеслав Славянов (@slav_renamed, alias: Слава)\", \"evidence_goal\": \"none\"}",
+          "duration_ms": 10845
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "Вячеслав Славянов, ник slav_renamed, он же Слава",
+          "duration_ms": 1148
+        },
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"clarification\",\"extent\":\"micro\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"participants\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.6,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"установить, кто такой Слава в чате\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":true}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 2184
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: идентифицировал пользователя как Вячеслава Славянова (ник slav_renamed, Слава)",
+          "duration_ms": 5708
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"call_tool\", \"tool\": \"resolve_participants\", \"arguments\": {\"query\": \"Слава\"}, \"reason\": \"Resolve participant 'Слава' in current chat\", \"evidence_goal\": \"Identify who Слава is in this chat\"}",
+          "duration_ms": 6590
+        },
+        {
+          "method": "generate",
+          "module": "direct_chat",
+          "step": "orchestrator",
+          "role": "service",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"action\": \"finish\", \"tool\": \"resolve_participants\", \"arguments\": {}, \"reason\": \"Resolved participant 'Слава' in current chat: Вячеслав (user_id 55001, username @slav_renamed), member, alias 'Слава'\", \"evidence_goal\": \"Identified who Слава is in this chat\"}",
+          "duration_ms": 11649
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "Слава - это Вячеслав, участник чата под ником slav_renamed, не бот. Больше про него в доступных сообщениях ничего нет",
+          "duration_ms": 2782
+        },
+        {
+          "method": "generate_worker",
+          "role": "",
+          "module": "",
+          "step": "",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "[Бот] заявил: Слава — это Вячеслав (@slav_renamed), обычный участник чата, не бот; дополнительной информации нет.",
+          "duration_ms": 9390
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот уточни кто такой лёш этом чате"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "resolve_participants",
+          "arguments": {
+            "query": "Лёш"
+          },
+          "duration_ms": 15,
+          "result_chars": 229,
+          "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u5005\", \"user_id\": 5005, \"name\": \"Алексей\", \"username\": \"alex_petrov\", \"aliases\": [\"Лёш\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"alias\"]}, \"actual_username\": \"\"}",
+          "parsed": {
+            "status": "resolved",
+            "candidate": {
+              "ref": "u5005",
+              "user_id": 5005,
+              "name": "Алексей",
+              "username": "alex_petrov",
+              "aliases": [
+                "Лёш"
+              ],
+              "is_bot": false,
+              "membership_status": "member",
+              "sources": [
+                "alias"
+              ]
+            },
+            "actual_username": ""
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот кто такой"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "resolve_participants",
+          "arguments": {
+            "query": "@alex_sidorov"
+          },
+          "duration_ms": 1,
+          "result_chars": 253,
+          "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u6003\", \"user_id\": 6003, \"name\": \"Алексей Петров\", \"username\": \"alex_sidorov\", \"aliases\": [\"Лёха\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"registry\"]}, \"actual_username\": \"alex_sidorov\"}",
+          "parsed": {
+            "status": "resolved",
+            "candidate": {
+              "ref": "u6003",
+              "user_id": 6003,
+              "name": "Алексей Петров",
+              "username": "alex_sidorov",
+              "aliases": [
+                "Лёха"
+              ],
+              "is_bot": false,
+              "membership_status": "member",
+              "sources": [
+                "registry"
+              ]
+            },
+            "actual_username": "alex_sidorov"
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот кто участник 55001"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "resolve_participants",
+          "arguments": {
+            "user_id": 55001
+          },
+          "duration_ms": 1,
+          "result_chars": 231,
+          "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"k55001\", \"user_id\": 55001, \"name\": \"Вячеслав Славянов\", \"username\": \"slav_renamed\", \"aliases\": [\"Слава\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"реестр\", \"алиас\"]}}",
+          "parsed": {
+            "status": "resolved",
+            "candidate": {
+              "ref": "k55001",
+              "user_id": 55001,
+              "name": "Вячеслав Славянов",
+              "username": "slav_renamed",
+              "aliases": [
+                "Слава"
+              ],
+              "is_bot": false,
+              "membership_status": "member",
+              "sources": [
+                "реестр",
+                "алиас"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "execute_web_search",
+          "arguments": {
+            "query": "бот уточни кто такой слава этом чате"
+          },
+          "duration_ms": 0,
+          "result_chars": 60,
+          "result": "ОШИБКА execute_web_search: поиск недоступен (AttributeError)",
+          "parsed": null
+        },
+        {
+          "tool": "resolve_participants",
+          "arguments": {
+            "query": "Слава"
+          },
+          "duration_ms": 1,
+          "result_chars": 235,
+          "result": "{\"status\": \"resolved\", \"candidate\": {\"ref\": \"u55001\", \"user_id\": 55001, \"name\": \"Вячеслав\", \"username\": \"slav_renamed\", \"aliases\": [\"Слава\"], \"is_bot\": false, \"membership_status\": \"member\", \"sources\": [\"alias\"]}, \"actual_username\": \"\"}",
+          "parsed": {
+            "status": "resolved",
+            "candidate": {
+              "ref": "u55001",
+              "user_id": 55001,
+              "name": "Вячеслав",
+              "username": "slav_renamed",
+              "aliases": [
+                "Слава"
+              ],
+              "is_bot": false,
+              "membership_status": "member",
+              "sources": [
+                "alias"
+              ]
+            },
+            "actual_username": ""
+          }
+        }
+      ],
+      "simulator_run_dir": "/tmp/sua-combined-rm-20261216/runs/g5/vtsim-20261216T005407Z-accept-alias_participants_natural-b96f85",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797382447,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1001,
+            "text": "Лёш - это Алексей, участник чата с ником alex_petrov. Его так сокращают, видимо, давно и прочно",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1002,
+            "text": "Это Алексей, он же Алексей Петров. В чате сидит под ником alex_sidorov, так что если тебе попадётся этот юзернейм - это тот самый хрен, который вчера отчитался, что релиз работает",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1003,
+            "text": "Вячеслав Славянов, ник slav_renamed, он же Слава",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1004,
+            "text": "Слава - это Вячеслав, участник чата под ником slav_renamed, не бот. Больше про него в доступных сообщениях ничего нет",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          }
+        ],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "PASS"
+    },
+    {
+      "name": "moderation_alias_clarify_replace",
+      "expected": "ambiguous alias clarification; username continuation selects 5005; replacement selects 6003 preserving term",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "ambiguous_alias_no_order_created_before_clarification",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "ambiguous_alias_no_invoice_before_clarification",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "ambiguous_alias_not_silently_guessed",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "clarification_username_selects_target_5005",
+          "expected": 5005,
+          "actual": 5005,
+          "ok": true
+        },
+        {
+          "name": "clarification_preserves_action_term_1200",
+          "expected": 1200,
+          "actual": 1200,
+          "ok": true
+        },
+        {
+          "name": "clarification_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "preview_card_edit_button_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "edit_field_target_button_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "target_replacement_selects_6003",
+          "expected": 6003,
+          "actual": 6003,
+          "ok": true
+        },
+        {
+          "name": "target_replacement_preserves_term_1200",
+          "expected": 1200,
+          "actual": 1200,
+          "ok": true
+        },
+        {
+          "name": "target_replacement_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "Бот, запрети Лёхе писать сообщения в этот чат на 20 минут",
+          "tools": [],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение.\n\nОтветьте обычным сообщением. Пока ничего не списано.",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Это тот, у кого username @alex_petrov",
+          "tools": [],
+          "bot_messages": []
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Это @alex_sidorov",
+          "tools": [],
+          "bot_messages": []
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"micro\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"замутить Лёху на 20 минут в чате\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"admin_action\", \"service_id\": null, \"service_params\": {\"description\": \"запретить Лёхе писать в чат на 20 минут\", \"duration_seconds\": 1200, \"action\": \"mute\", \"target_username\": null, \"target_label\": \"Лёха\", \"target_ref\": \"msg:2\", \"relation\": \"new\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 2385
+        },
+        {
+          "method": "generate_background",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"capability\":\"mute\",\"duration_seconds\":1200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":null,\"target_username\":null,\"target_mention\":\"Лёха\",\"reason\":null,\"needs_clarification\":true,\"clarify_target\":true,\"question\":\"Уточните, какого Лёху замутить: @alex_petrov или @alex_sidorov?\"}",
+          "duration_ms": 2575
+        },
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"reply\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"clarification\",\"extent\":\"micro\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"chat\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"participants\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[],\"recheck\":false,\"knowledge_origin\":\"conversation_only\",\"search_intent\":\"not_applicable\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"подтвердить цель мьюта по @username в открытом оформлении\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"managed_service\",\"service_id\":\"moderation\",\"service_params\":{\"description\":\"\",\"duration_seconds\":1200,\"action\":\"mute\",\"target_username\":\"alex_petrov\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"continue\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"own_claim_relevant\":false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 7455
+        },
+        {
+          "method": "generate_background",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"capability\":\"mute\",\"duration_seconds\":null,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p2\",\"target_username\":\"alex_petrov\",\"target_mention\":\"@alex_petrov\",\"reason\":null,\"needs_clarification\":true,\"clarify_target\":false,\"question\":\"На какой срок замутить @alex_petrov?\",\"action_named\":false}",
+          "duration_ms": 3659
+        },
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"reply\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"clarification\", \"extent\": \"compact\", \"tone\": \"inherit\", \"emotional_mirroring\": \"light\", \"structure\": \"steps\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.8, \"future_intent\": null, \"external_claims\": [], \"recheck\": false, \"knowledge_origin\": \"conversation_only\", \"search_intent\": \"not_applicable\", \"preserve_source_facts\": false, \"memory_scope\": \"auto\", \"final_goal\": \"подтвердить, что цель модерации — @alex_sidorov, а не Алексей\", \"delivery_shape\": \"single\", \"reply_to_part\": \"first\", \"request_kind\": \"managed_service\", \"service_id\": \"moderation\", \"service_params\": {\"description\": \"\", \"duration_seconds\": null, \"action\": \"mute\", \"target_username\": \"alex_sidorov\", \"target_label\": \"\", \"target_ref\": null, \"relation\": \"continue\", \"indefinite\": false, \"schedule\": null, \"match_media\": \"\", \"effect_duration_seconds\": null}, \"topic_ranking\": false, \"own_claim_relevant\": false}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 2092
+        },
+        {
+          "method": "generate_background",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"capability\":\"mute\",\"duration_seconds\":1200,\"indefinite\":false,\"cadence\":null,\"match_media\":null,\"effect_duration_seconds\":null,\"schedule\":null,\"target_ref\":\"p3\",\"target_username\":\"alex_sidorov\",\"target_mention\":\"Лёхе\",\"reason\":null,\"needs_clarification\":false,\"clarify_target\":false,\"question\":null,\"action_named\":true}",
+          "duration_ms": 2876
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/sua-combined-rm-20261216/runs/g5/vtsim-20261216T005530Z-accept-moderation_alias_clarify_replace-de4ac6",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "after_turn1": {
+        "intake": {
+          "session_id": "5127eeb2435b4a5b9e722749c227cebb",
+          "state": "collecting",
+          "target_user_id": null,
+          "target_label": "",
+          "duration_seconds": 1200,
+          "price_xtr": null,
+          "free": false,
+          "missing": [
+            "target"
+          ],
+          "question": "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение."
+        },
+        "panel": {
+          "stage": "awaiting_description",
+          "product_key": "moderation",
+          "token": "11de3467",
+          "has_plan": false
+        },
+        "reply": [
+          "Какой у него ник в чате? Напиши @username, имя или ID — или ответь на его сообщение.\n\nОтветьте обычным сообщением. Пока ничего не списано."
+        ]
+      },
+      "after_turn2": {
+        "intake": {
+          "session_id": "5127eeb2435b4a5b9e722749c227cebb",
+          "state": "preview",
+          "target_user_id": 5005,
+          "target_label": "Алексей",
+          "duration_seconds": 1200,
+          "price_xtr": 200,
+          "free": false,
+          "missing": [],
+          "question": ""
+        },
+        "panel": {
+          "stage": "intake_preview",
+          "product_key": "moderation",
+          "token": "11de3467",
+          "has_plan": false
+        },
+        "reply": []
+      },
+      "after_edit_prompt": {
+        "panel": {
+          "stage": "awaiting_edit_target",
+          "product_key": "moderation",
+          "token": "11de3467",
+          "has_plan": false
+        },
+        "cards": [
+          "Напишите, к кому теперь относится действие: @username, имя или ID участника — или ответьте на его сообщение."
+        ]
+      },
+      "after_turn3": {
+        "intake": {
+          "session_id": "5127eeb2435b4a5b9e722749c227cebb",
+          "state": "preview",
+          "target_user_id": 6003,
+          "target_label": "Алексей",
+          "duration_seconds": 1200,
+          "price_xtr": 200,
+          "free": false,
+          "missing": [],
+          "question": ""
+        },
+        "panel": {
+          "stage": "intake_preview",
+          "product_key": "moderation",
+          "token": "11de3467",
+          "has_plan": false
+        },
+        "reply": []
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797382530,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1001,
+            "text": "Замутить @alex_sidorov на 20 минут?\n\n200 ⭐. При отклонении голосования — возврат.",
+            "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Оплатить 200 ⭐', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ic:11de3467:a3c3653c436f', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Изменить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ie:11de3467', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Отмена', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:ix:11de3467', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+            "reply_to_message_id": 5001
+          }
+        ],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "PASS"
+    }
+  ],
+  "finished_at": "2026-12-16T00:55:51.669474+00:00",
+  "summary": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

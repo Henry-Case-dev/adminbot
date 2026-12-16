@@ -47,16 +47,32 @@
       "media_events_and_self_code": "73 passed",
       "residual_limits_and_backup": "44 passed"
     },
-    "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli status network_unavailable/runner_unreachable)"
+    "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli status network_unavailable/runner_unreachable)",
+    "real_model_semantic": {
+      "accepted_cases": "8/8 PASS",
+      "accepted_checks": "71/71 PASS",
+      "accepted_llm_call_events": 38,
+      "all_attempt_llm_call_events": 65,
+      "failed_attempts_preserved": 4,
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "execution": "VPS 192.255.209.205 isolated /tmp exact-candidate git-archive copy; production worktree/service/DB untouched; credentials read-only inside process; temps removed",
+      "raw": "real-model/acceptance-summary.json",
+      "attempts": "real-model/attempts/"
+    }
   },
   "model_runtime": {
-    "available": false,
-    "classification": "UNAVAILABLE_PLATFORM_BLOCKER",
-    "reason": "no .env or provider credentials in this isolated container/settings; single VPS SSH recon failed authentication without retry; no paid provider calls made",
-    "raw": "checks/model-availability.json"
+    "available": true,
+    "classification": "REAL_MODEL_ACCEPTANCE_EXECUTED",
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+    "reason": "Local container has no credentials, but follow-up executed on authorized VPS isolated /tmp copy using production venv and read-only /var/www/admin_bot/.env; no secrets printed/stored.",
+    "raw": "real-model/identity.json"
   },
   "material_findings": [],
-  "verdict_scope": "No material product defect was found in the executed deterministic/real-code acceptance scope. Live Telegram, real configured LLM/embedding providers and combined rendered visual acceptance are not proven here; this is not final approval and the workflow task was not modified.",
+  "verdict_scope": "No material product defect was found in the executed deterministic/real-code (93/93 + 150/150 + pytest) and focused real-configured-model (8/8 cases, 71/71 checks) acceptance scope. Live Telegram and combined rendered visual acceptance remain unproven here; this is not final approval and the workflow task was not modified.",
   "no_production_writes": true,
   "no_real_stars": true,
   "no_deploy_or_version_or_workflow_or_agents_edits": true

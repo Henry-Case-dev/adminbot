@@ -20,5 +20,12 @@
   },
   "vps_ssh_access": "single read-only recon attempt failed authentication (permission denied); no retry, no secrets printed",
   "classification": "UNAVAILABLE_PLATFORM_BLOCKER",
-  "consequence": "No real configured LLM/embedding provider calls were made in this isolated container; semantic free-language scenarios use deterministic inputs/fixtures at the provider boundary and are labeled accordingly."
+  "consequence": "No real configured LLM/embedding provider calls were made in this isolated container; semantic free-language scenarios use deterministic inputs/fixtures at the provider boundary and are labeled accordingly.",
+  "followup_real_model": {
+    "executed": true,
+    "host": "VPS 192.255.209.205 isolated /tmp exact-candidate git-archive copy",
+    "credentials": "read-only /var/www/admin_bot/.env loaded inside process; values never printed/stored",
+    "summary": "real-model/acceptance-summary.json",
+    "result": "8/8 accepted cases PASS, 71/71 checks"
+  }
 }

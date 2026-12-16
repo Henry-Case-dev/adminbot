@@ -1,0 +1,812 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T00:51:45.893094+00:00",
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "base_commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "product_code_version": "2.58.352",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "660551ad8853ee28c0ea953a704339c778822d21ec1121a66e45596e17f39e09",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "b300091e53eed0de83c203899fca22af9e1711d5405e86c056726bb9c629bb68",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "d681ed262319b4d3aed66055a0848dcc54fc594bf1028e5803b2d3a30b89a594",
+      "services/direct_chat_service.py": "84216f95c70223f0e6cbe99c7c090aa3028ec64909c1f85b439eff5912d79d94",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/provider_routing.py": "992e42811180aacd6a770b86e27c48d1df7cdf08e611fcdf522faa38817327c3",
+      "services/prompt_registry.py": "4efc4e897b6a201ec743df8cfbecc9a8a8a8f1a37cae851127f2eb224d0a373b",
+      "services/checkup_service.py": "0628ce4e09fb7042c5152db29a35bdecfc6c00f57bf1a2245d35b1cde757ee2c",
+      "evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py": "0f3196688ffcae83479745cd60cd2fc104fd8a8e7518e86a81ba710e1a12dda5"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "photo_repeat_task",
+      "expected": "owner exact natural photo-repeat phrase with attached photo -> clarification/target -> real planner -> preview -> purchase/payment -> durable directive -> repeated photo deliveries on target participant messages with restart and expiry",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "shop_panel_has_task_product_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "task_product_card_has_start_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "task_checkout_opens_description_prompt",
+          "expected": "task",
+          "actual": "task",
+          "ok": true
+        },
+        {
+          "name": "photo_attachment_captured_as_durable_asset",
+          "expected": [
+            true,
+            true,
+            true
+          ],
+          "actual": [
+            true,
+            true,
+            true
+          ],
+          "ok": true,
+          "detail": {
+            "media_refs": [
+              {
+                "asset_id": "med_1881faed3d6f040b3eec0e10d839269b",
+                "kind": "photo",
+                "mime": "image/jpeg",
+                "filename": "photo.jpg",
+                "source": "current",
+                "message_id": 5002,
+                "stored": true
+              }
+            ]
+          }
+        },
+        {
+          "name": "photo_media_ref_has_no_raw_file_id",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        {
+          "name": "natural_photo_repeat_preview_compiled",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "stage": "preview",
+            "error": null
+          }
+        },
+        {
+          "name": "preview_no_order_or_invoice",
+          "expected": [
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0
+          ],
+          "ok": true
+        },
+        {
+          "name": "plan_trigger_event_author_confirmed_participant",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "trigger": {
+              "kind": "event",
+              "event": "message",
+              "user_id": 5005
+            },
+            "target_uid": 5005
+          }
+        },
+        {
+          "name": "plan_has_photo_delivery_step",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "plan_asset_ids": [
+              "med_1881faed3d6f040b3eec0e10d839269b"
+            ],
+            "asset_ids": [
+              "med_1881faed3d6f040b3eec0e10d839269b"
+            ]
+          }
+        },
+        {
+          "name": "plan_expires_about_seven_days",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "expires_at": 1797987126,
+            "now": 1797382305
+          }
+        },
+        {
+          "name": "plan_delivery_replies_to_event_message",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "no_hardcoded_photo_phrase_handler",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        },
+        {
+          "name": "preview_card_confirm_button",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "invoice_amount_matches_independent_price",
+          "expected": 500,
+          "actual": 500,
+          "ok": true
+        },
+        {
+          "name": "task_confirm_creates_order_and_invoice",
+          "expected": [
+            1,
+            1
+          ],
+          "actual": [
+            1,
+            1
+          ],
+          "ok": true
+        },
+        {
+          "name": "task_payment_ledger_credit_500",
+          "expected": 500,
+          "actual": 500,
+          "ok": true
+        },
+        {
+          "name": "task_materialized_durable_directive",
+          "expected": 1,
+          "actual": 1,
+          "ok": true
+        },
+        {
+          "name": "materialized_directive_keeps_photo_and_target",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "trigger": {
+              "event": "message",
+              "kind": "event",
+              "user_id": 5005
+            },
+            "asset_ids": [
+              "med_1881faed3d6f040b3eec0e10d839269b"
+            ],
+            "expires_at": 1797987126
+          }
+        },
+        {
+          "name": "plan_creation_is_not_delivery",
+          "expected": "executing",
+          "actual": "executing",
+          "ok": true
+        },
+        {
+          "name": "first_target_message_gets_reply_photo",
+          "expected": [
+            1,
+            5004,
+            "photo",
+            "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+          ],
+          "actual": [
+            0,
+            null,
+            null,
+            null
+          ],
+          "ok": false
+        },
+        {
+          "name": "other_member_message_gets_no_photo",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "second_target_message_gets_reply_photo",
+          "expected": [
+            1,
+            5006,
+            "photo"
+          ],
+          "actual": [
+            0,
+            null,
+            null
+          ],
+          "ok": false
+        },
+        {
+          "name": "restart_continues_reply_photo_on_target",
+          "expected": [
+            1,
+            5007,
+            "photo",
+            "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+          ],
+          "actual": [
+            3,
+            5004,
+            "photo",
+            "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+          ],
+          "ok": false
+        },
+        {
+          "name": "expired_task_stops_delivering",
+          "expected": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "name": "directive_terminal_after_seven_days",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "state": "expired",
+            "run_count": 3
+          }
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "/shop",
+          "tools": [],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        },
+        {
+          "user_id": 7001,
+          "phrase": "Бот, теперь ты 7 дней отправляешь эту фотографию в ответ на каждое сообщение указанного участника",
+          "media_kind": "photo",
+          "message_id": 5002,
+          "tools": [],
+          "bot_messages": []
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "generate",
+          "module": "shop_task",
+          "step": "plan",
+          "role": "",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "{\"steps\":[{\"action\":\"deliver\",\"text\":\"\",\"media\":{\"asset_id\":\"med_1881faed3d6f040b3eec0e10d839269b\"},\"reply_to\":{\"$ref\":\"event.message_id\"}}],\"trigger\":{\"kind\":\"event\",\"event\":\"message\",\"author\":\"p2\"},\"expires_at\":1797987126,\"targets\":{\"addressed_ref\":\"p2\"},\"preview\":{\"what\":\"Отправка фотографии в ответ на каждое сообщение участника\",\"who\":\"@alex_petrov\",\"when\":\"на каждое его сообщение\",\"end\":\"через 7 дней\"}}",
+          "duration_ms": 2342
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/sua-combined-rm-20261216/runs/g3/vtsim-20261216T005145Z-accept-photo_repeat_task-d5d90e",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "task_prompt_panel": {
+        "stage": "awaiting_description",
+        "product_key": "task",
+        "token": "c3588777",
+        "has_plan": false
+      },
+      "after_photo_turn": {
+        "panel": {
+          "stage": "preview",
+          "product_key": "task",
+          "token": "c3588777",
+          "has_plan": true
+        },
+        "stage": "preview",
+        "task_plan_error": null,
+        "media_refs": [
+          {
+            "asset_id": "med_1881faed3d6f040b3eec0e10d839269b",
+            "kind": "photo",
+            "mime": "image/jpeg",
+            "filename": "photo.jpg",
+            "source": "current",
+            "message_id": 5002,
+            "stored": true
+          }
+        ]
+      },
+      "media_refs": [
+        {
+          "asset_id": "med_1881faed3d6f040b3eec0e10d839269b",
+          "kind": "photo",
+          "mime": "image/jpeg",
+          "filename": "photo.jpg",
+          "source": "current",
+          "message_id": 5002,
+          "stored": true
+        }
+      ],
+      "clarifications": [],
+      "preview_panel": {
+        "stage": "preview",
+        "product_key": "task",
+        "token": "c3588777",
+        "has_plan": true
+      },
+      "plan": {
+        "steps": [
+          {
+            "action": "deliver",
+            "text": "",
+            "media": {
+              "asset_id": "med_1881faed3d6f040b3eec0e10d839269b"
+            },
+            "reply_to": {
+              "$ref": "event.message_id"
+            }
+          }
+        ],
+        "trigger": {
+          "kind": "event",
+          "event": "message",
+          "user_id": 5005
+        },
+        "limits": {},
+        "expires_at": 1797987126,
+        "starts_at": null,
+        "targets": {
+          "addressed_user_id": 5005
+        },
+        "preview": {
+          "what": "Отправка фотографии в ответ на каждое сообщение участника",
+          "who": "@alex_petrov",
+          "when": "на каждое его сообщение",
+          "end": "через 7 дней"
+        }
+      },
+      "task_plan_error": null,
+      "media_refs_after_plan": [
+        {
+          "asset_id": "med_1881faed3d6f040b3eec0e10d839269b",
+          "kind": "photo",
+          "mime": "image/jpeg",
+          "filename": "photo.jpg",
+          "source": "current",
+          "message_id": 5002,
+          "stored": true
+        }
+      ],
+      "plan_summary": {
+        "trigger": {
+          "kind": "event",
+          "event": "message",
+          "user_id": 5005
+        },
+        "expires_at": 1797987126,
+        "steps": [
+          {
+            "action": "deliver",
+            "text": "",
+            "media": {
+              "asset_id": "med_1881faed3d6f040b3eec0e10d839269b"
+            },
+            "reply_to": {
+              "$ref": "event.message_id"
+            }
+          }
+        ],
+        "plan_asset_ids": [
+          "med_1881faed3d6f040b3eec0e10d839269b"
+        ],
+        "now": 1797382305
+      },
+      "plan_target_user_id": 5005,
+      "purchase": {
+        "confirm_callback": {
+          "message_id": 1004,
+          "data_redacted_kind": "c",
+          "label": "Подтвердить и оплатить",
+          "orders_before": 0,
+          "orders_after": 1,
+          "invoices": [
+            {
+              "amount": 500,
+              "payload_len": 79
+            }
+          ]
+        }
+      },
+      "directives": [
+        {
+          "directive_id": "md1_a61fd3702437474e9bc930111c63f879",
+          "state": "active",
+          "trigger": {
+            "event": "message",
+            "kind": "event",
+            "user_id": 5005
+          },
+          "steps": [
+            {
+              "action": "deliver",
+              "media": {
+                "asset_id": "med_1881faed3d6f040b3eec0e10d839269b"
+              },
+              "reply_to": {
+                "$ref": "event.message_id"
+              },
+              "text": ""
+            }
+          ],
+          "expires_at": 1797987126,
+          "run_count": 0
+        }
+      ],
+      "deliveries_after_target_1": [],
+      "deliveries_after_other_member": [],
+      "deliveries_after_target_2": [],
+      "deliveries_after_restart": [
+        {
+          "kind": "photo",
+          "method": "SendPhoto",
+          "chat_id": -1005778012842,
+          "message_id": 1006,
+          "reply_to_message_id": 5004,
+          "caption": "",
+          "size": 488,
+          "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+        },
+        {
+          "kind": "photo",
+          "method": "SendPhoto",
+          "chat_id": -1005778012842,
+          "message_id": 1007,
+          "reply_to_message_id": 5006,
+          "caption": "",
+          "size": 488,
+          "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+        },
+        {
+          "kind": "photo",
+          "method": "SendPhoto",
+          "chat_id": -1005778012842,
+          "message_id": 1008,
+          "reply_to_message_id": 5007,
+          "caption": "",
+          "size": 488,
+          "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+        }
+      ],
+      "directive_final": {
+        "state": "expired",
+        "run_count": 3
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797987246,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1004,
+            "text": "📋 <b>Поручение</b>\nОжидаю оплату.\nСчёт отправлен в этот чат — оплатите его звёздами Telegram. После подтверждения оплаты заказ запустится автоматически.",
+            "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Обновить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:o:0bd4c4f8ac63fe274d4b91fa448a9557', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+            "reply_to_message_id": 1002
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1006,
+            "text": "[photo]",
+            "media_kind": "photo",
+            "reply_markup": null
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1007,
+            "text": "[photo]",
+            "media_kind": "photo",
+            "reply_markup": null
+          },
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1008,
+            "text": "[photo]",
+            "media_kind": "photo",
+            "reply_markup": null
+          }
+        ],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [
+          {
+            "kind": "photo",
+            "chat_id": -1005778012842,
+            "message_id": 1006,
+            "filename": "med_1881faed3d6f040b3eec0e10d839269b@-1005778012842.png",
+            "caption": "",
+            "reply_to_message_id": 5004,
+            "size": 488,
+            "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187",
+            "data": {
+              "bytes_len": 488,
+              "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+            },
+            "method": "SendPhoto"
+          },
+          {
+            "kind": "photo",
+            "chat_id": -1005778012842,
+            "message_id": 1007,
+            "filename": "med_1881faed3d6f040b3eec0e10d839269b@-1005778012842.png",
+            "caption": "",
+            "reply_to_message_id": 5006,
+            "size": 488,
+            "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187",
+            "data": {
+              "bytes_len": 488,
+              "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+            },
+            "method": "SendPhoto"
+          },
+          {
+            "kind": "photo",
+            "chat_id": -1005778012842,
+            "message_id": 1008,
+            "filename": "med_1881faed3d6f040b3eec0e10d839269b@-1005778012842.png",
+            "caption": "",
+            "reply_to_message_id": 5007,
+            "size": 488,
+            "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187",
+            "data": {
+              "bytes_len": 488,
+              "sha256": "33dcad3aa9b382554165f206d9e300716acac7d8eee0a976f9da8f1113238187"
+            },
+            "method": "SendPhoto"
+          }
+        ],
+        "files": [
+          {
+            "file_id": "fid-combined-photo-real",
+            "file_path": "photos/fid-combined-photo-real.png",
+            "size": 488,
+            "mime": "image/png"
+          }
+        ],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [
+            [
+              -1005778012842,
+              1001
+            ],
+            [
+              -1005778012842,
+              1002
+            ],
+            [
+              -1005778012842,
+              1003
+            ]
+          ],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "FAIL"
+    }
+  ],
+  "finished_at": "2026-12-16T00:52:08.923511+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

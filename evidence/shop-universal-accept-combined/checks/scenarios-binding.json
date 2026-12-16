@@ -21,6 +21,8 @@
       "checks/residual-backup-named.log"
     ],
     "live": "live/telegram-gateway-status.json",
-    "model_availability": "checks/model-availability.json"
+    "model_availability": "checks/model-availability.json",
+    "real_model": "real-model/acceptance-summary.json",
+    "real_model_attempts": "real-model/attempts/"
   }
 }

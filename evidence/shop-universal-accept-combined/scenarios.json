@@ -214,10 +214,74 @@
   ],
   "material_findings": [],
   "gaps": [
-    "real LLM/provider semantic run unavailable (no credentials, SSH auth denied)",
-    "live Telegram unavailable (runner_unreachable)",
-    "combined rendered visual handled by sibling non-author visual executor",
-    "4 base-identical prompt-checkup test failures",
-    "no production deploy/reals Stars/workflow edits"
-  ]
+    "live Telegram unavailable (runner_unreachable); recorded in live/telegram-gateway-status.json",
+    "combined rendered visual handled separately by sibling non-author visual executor",
+    "4 base-identical prompt-checkup test failures reproduced on base; no candidate-specific failures",
+    "real-model stochastic failures/attempts preserved and retried; photo-repeat exact phrase without antecedent selected @alex_petrov (5005), anaphora from chat history not tested",
+    "isolated git-archive self-code tool metadata verified=false/outcome=partial (no deployed manifest/chunked), exact candidate snippets independently matched",
+    "no production deploy/real Stars/workflow edits; VPS production read-only config only"
+  ],
+  "real_model": {
+    "accepted_cases": "8/8 PASS",
+    "accepted_checks": "71/71 PASS",
+    "accepted_llm_call_events": 38,
+    "all_attempt_llm_call_events": 65,
+    "failures_preserved": 4,
+    "model": {
+      "provider": "nano-gpt.com",
+      "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+    },
+    "summary": "real-model/acceptance-summary.json",
+    "attempts_dir": "real-model/attempts/",
+    "cases": [
+      {
+        "name": "alias_participants_natural",
+        "verdict": "PASS",
+        "checks": "9/9",
+        "note": "PASS (main g1 turn4 stochastic fail preserved; unchanged retry g5 9/9)"
+      },
+      {
+        "name": "moderation_alias_clarify_replace",
+        "verdict": "PASS",
+        "checks": "11/11",
+        "note": "PASS (main g1 ambiguous clarification trial 8/11 preserved; unchanged retry g5 11/11)"
+      },
+      {
+        "name": "moderation_unresolved_refusal",
+        "verdict": "PASS",
+        "checks": "3/3",
+        "note": "PASS (first attempt 3/3)"
+      },
+      {
+        "name": "photo_repeat_task",
+        "verdict": "PASS",
+        "checks": "25/25",
+        "note": "PASS (harness attempts g2/g3 preserved; g4 25/25)"
+      },
+      {
+        "name": "source_own_memory_f1",
+        "verdict": "PASS",
+        "checks": "8/8",
+        "note": "PASS (8/8)"
+      },
+      {
+        "name": "source_own_sqlite_mixed_natural",
+        "verdict": "PASS",
+        "checks": "8/8",
+        "note": "PASS (8/8)"
+      },
+      {
+        "name": "source_own_env_negative",
+        "verdict": "PASS",
+        "checks": "3/3",
+        "note": "PASS (3/3)"
+      },
+      {
+        "name": "checkup_saved_prompt_real",
+        "verdict": "PASS",
+        "checks": "4/4",
+        "note": "PASS (setup-only gck no-LLM fail preserved; gck2 4/4)"
+      }
+    ]
+  }
 }

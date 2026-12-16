@@ -1,0 +1,48 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-COMBINED",
+  "kind": "focused real-configured-model semantic acceptance identity",
+  "date_utc": "2026-12-16",
+  "candidate": {
+    "commit": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+    "version": "2.58.352"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "execution_host": "VPS 192.255.209.205 (vps159032-gqg), isolated /tmp/sua-combined-rm-20261216/cand from exact candidate git archive; production worktree/service/DB untouched",
+  "python": "/var/www/admin_bot/venv/bin/python (3.12.3)",
+  "scripts": {
+    "evidence/shop-universal-accept-combined/scripts/run_model_combined_acceptance.py": "1a5cf756df676e0a53c96558490dbe8b8e972aa0d4585959a7b03bc2bddf37d1",
+    "evidence/shop-universal-accept-combined/scripts/run_model_self_code_combined.py": "c1f6f59a79dc609bb6e45c47ea4f0a2b26ff1dd40b624e7ad92f8da1b798b737"
+  },
+  "product_file_sha256_sample": {
+    "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+    "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+    "services/provider_routing.py": "992e42811180aacd6a770b86e27c48d1df7cdf08e611fcdf522faa38817327c3",
+    "services/managed_directives.py": "660551ad8853ee28c0ea953a704339c778822d21ec1121a66e45596e17f39e09",
+    "services/shop_panel.py": "1f2ae87c120dec00d1f0234f6ba24be0c69b1135327c4777c2a7bab2c26239fc",
+    "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+    "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942"
+  },
+  "attempt_files": {
+    "2026-12-16-g1-alias-moderation-first.json": "f2d90fcf2e4a6e12b84ea6d70051b06b503a10baf56dd339c3f36fcac029a34f",
+    "2026-12-16-g2-photo-attempt1.json": "30ae6ba97e68485f0ff6ee2cff2dc2dd9a4d6965bf9954bfe885d3fa1f902e51",
+    "2026-12-16-g3-photo-attempt2.json": "73618f81edf3bb345aaafa8e97720acf838d571edf2b6ec37ad463cc50a0c82c",
+    "2026-12-16-g4-photo-pass.json": "5a9315a666f2f1e1c34e52cbf6698ed99d8a5f447c29627ddb7ab45dd252b73c",
+    "2026-12-16-g5-alias-moderation-retry.json": "f8c48d20483226c6ab562ab54404e6e5f1d8e7f76bd91e73764302d93eaa2026",
+    "2026-12-16-gck-checkup-setup-fail.json": "cc75f9a06c0d927e7ff1f9373fd0c85f0bc79b0f95d3ac2f629e37ecc6051468",
+    "2026-12-16-gck2-checkup-pass.json": "9767fbd43ebe3160f5ee09e87e437c043a8ed94c1d782cf44995e9d17dda95df",
+    "2026-12-16-gself-selfcode-sanitized.json": "9325e725f31c3ffd0d102286ab367c8e624abd5e3fb83d19b34ba86e2da7dce6"
+  },
+  "result": {
+    "accepted_cases": "8/8 PASS",
+    "accepted_checks": "71/71 PASS",
+    "accepted_llm_call_events": 38,
+    "all_attempt_llm_call_events": 65,
+    "failures_preserved": 4,
+    "material_product_defects": []
+  },
+  "secrets": "Product credentials loaded read-only inside process from /var/www/admin_bot/.env; values never printed or stored. Output scan checked exact deploy credential values absent; only common word \"root\" appears in source snippets."
+}

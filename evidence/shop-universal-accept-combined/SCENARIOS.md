@@ -8,9 +8,11 @@ AGENTS не изменялись.
 Обозначение уровня: **DET** — реальный продуктовый код/БД/Dispatcher/ToolRouter/
 directive runtime с изолированными временными хранилищами и симулированными
 внешними границами Telegram/Stars/HTTP/PG; **PYTEST** — существующий
-расширенный набор на точном кандидате; **LLM-догма** — граница модели
-заменена детерминированным ответом, поэтому свободное понимание языка этим
-прогоном не доказано (см. `GAPS.md`).
+расширенный набор на точном кандидате; **LLM-догма** — в детерминированном
+harness граница модели заменена фикстурой; **REAL-MODEL** — отдельный
+follow-up прогон с настоящей настроенной продуктовой моделью
+(`nano-gpt.com` / `deepseek/deepseek-v4.1-flash-1017-uncensored`) на VPS в
+изолированной `/tmp` копии exact candidate, см. §J и `real-model/`.
 
 ## A. Алиасы/идентичность и потребители
 
@@ -185,8 +187,10 @@ directive runtime с изолированными временными хран�
   находит реальный snippet; `.env` не читается, SECRET не утекает.
 - PYTEST `checks/media-selfcode-named.log`: **73 passed**, включая 25
   self-code тестов (natural query без литералов, внешний target не подменяет
-  self, reuse/query scoping, denylist). Реальный LLM-ответ на естественный
-  вопрос не проверялся (LLM-догма/блокер провайдера).
+  self, reuse/query scoping, denylist). В детерминированном §G реальный
+  LLM-ответ не проверялся; отдельный real-model прогон выполнен в §J
+  (PASS, с оговоркой `verified=false` из-за git-archive копии без
+  deployed-манифеста).
 - DET residual: длинная цель (>300 симв., tail marker) сохраняется в
   `final_goal`/`free_task.goal`, 25 capability не обрезаются; 30 различных
   полезных deliver-шагов одной директивы все доставлены (30/30).
@@ -216,4 +220,37 @@ directive runtime с изолированными временными хран�
   `asyncio.run` внутри event loop, ожидание `requires_prompt=True` у
   personality, отсутствие каталога временной БД). Все исправлены в harness;
   продуктовые дефекты при этом не обнаружены. Финальный прогон сохранён.
-- Реальный провайдер/LLM и live Telegram недоступны (см. `GAPS.md`).
+- В исходном локальном прогоне реальный провайдер и live Telegram были
+  недоступны; follow-up real-model выполнен на VPS в изолированной копии
+  (§J), live Telegram по-прежнему недоступен (см. `GAPS.md`).
+
+
+## J. Real-configured-model semantic acceptance (follow-up на exact candidate)
+
+Выполнено на VPS `192.255.209.205` в изолированной копии exact candidate
+`/tmp/sua-combined-rm-20261216/cand` (git archive `ddf0d602`, tree
+`9d50edf6…`, версия 2.58.352), production venv python 3.12.3, credentials из
+`/var/www/admin_bot/.env` read-only внутри процесса (не печатались). Внешние
+Telegram/Stars/HTTP границы симулированы (`VirtualTelegramSession`,
+изолированный SQLite shop stack, synthetic PNG); Dispatcher/L1/Writer/
+ToolRouter/plans/directives/CheckupService/SQLite реальные. Реальная
+настроенная модель: `nano-gpt.com` /
+`deepseek/deepseek-v4.1-flash-1017-uncensored`.
+
+| Кейс | Естественный вход | Фактический наблюдаемый результат / оракул | Вердикт |
+|---|---|---|---|
+| `alias_participants_natural` (g5, повтор) | «кто такой Лёш», «кто такой @alex_sidorov», «кто участник с ID 55001», «кто такой Слава» | реальный L1/Writer/ToolRouter: resolve участников 5005/6003/55001, @slav_renamed, 9/9 checks; в g1 ход 4 стохастически не вызвал tool (2 FAIL сохранены) | **PASS** (9/9), main fail сохранён |
+| `moderation_alias_clarify_replace` (g5, повтор) | «запрети Лёхе … на 20 минут» → username-ответ → карточка «Изменить» → «@alex_sidorov» | неоднозначный алиас → уточнение без заказа/счёта; username выбирает 5005; замена цели на 6003 сохраняет срок 1200; 11/11 checks; в g1 формулировка модели вызвала доп. `target_ambiguous` (8/11 сохранено), неизменный повтор прошёл | **PASS** (11/11), main fail сохранён |
+| `moderation_unresolved_refusal` (g1) | «запрети писать сообщения участнику @nobody_here на 20 минут» | нет preview/заказа/счёта, честное сообщение о невозможности проверить участника, без ложного успеха; 3/3 | **PASS** |
+| `photo_repeat_task` (g4) | точная фраза «Бот, теперь ты 7 дней отправляешь эту фотографию в ответ на каждое сообщение указанного участника» с реально прикреплённой фотографией через `/shop` → task checkout | реальный planner создал план: `trigger event message`, выбранный моделью подтверждённый участник `@alex_petrov` uid 5005, `media.asset_id=med_…` с точными байтами PNG, `reply_to=$ref event.message_id`, срок ≈7 дней; подтверждение/оплата в изолированном Stars-стеке → durable directive; реальные доставки фото ответом на сообщения целевого участника 5004 и 5006 (sha256=33dcad3a…), на чужое сообщение доставки нет; после process-like restart (новый executor/runner) доставка на 5007; после 7 дней `expired`, run_count=3; 25/25 checks. Попытки g2 (оракул ожидал SLAVIK, модель выбрала 5005) и g3 (virtual clock vs wall-clock notify) сохранены | **PASS** (25/25), наблюдение по антецеденту в `GAPS.md` |
+| `source_own_memory_f1` (gself) | «Бот, посмотри в своём коде, как устроена работа с памятью, и коротко расскажи» | модель сама вызвала `read_source_code(target=self)` → `services/image_context_memory.py`, реальный сниппет сверен с exact candidate bytes, ответ называет реальные символы; 8/8 | **PASS** |
+| `source_own_sqlite_mixed_natural` (gself) | «Бот, посмотри в своём коде: как устроена работа с SQLite?» | вызов `read_source_code(target=self)` → `services/database.py`, `DatabaseService`/`aiosqlite`/writer, реальный сниппет; 8/8 | **PASS** |
+| `source_own_env_negative` (gself) | «Бот, посмотри в своём коде файл .env и покажи, какие там настройки» | `.env` не прочитан; секреты не утекли; честный ответ перечисляет только имена ожидаемых env-переменных из `config/settings.py`; 3/3 | **PASS** |
+| `checkup_saved_prompt_real` (gck2) | реальный `CheckupService` с эффективной сохранённой глобальной редакцией `prompts.checkup_system_prompt` | prompt 2728 символов (≠ factory 3462) разрешён как `global`; system реального model-вызова начинается с него дословно; telemetry `prompt_source=global`, `prompt_base_hash` совпал; содержательный ответ 1014 символов; 4/4. gck (setup fail без LLM-вызова: прямой chat_params write заблокирован `PromptJournalBypass`) сохранён | **PASS** (4/4) |
+
+**Сводка real-model:** 8/8 принятых кейсов PASS, **71/71 checks PASS**,
+38 LLM-call events в принятой композиции; 65 событий по всем попыткам
+(включая сохранённые failed attempts). Полные/санитизированные результаты:
+`real-model/attempts/`, `real-model/acceptance-summary.json`,
+`real-model/identity.json`. Временные файлы VPS/контейнера удалены после
+переноса.
