@@ -9,6 +9,10 @@ Python (асинхронно для event loop и в worker-thread для sync-s
 в ``busy_timeout`` SQLite и не с блокировкой event loop.
 
 Gate поддерживает reentrancy по владельцу: asyncio-задача или поток.
+Contended ``acquire_sync`` из потока с запущенным asyncio event loop
+fail-fast бросает ``SyncGateEventLoopBlockedError`` (диагностика key/owner),
+чтобы ошибочный синхронный вызов не мог навечно заблокировать loop;
+worker-потоки сохраняют обычное блокирующее ожидание.
 Счётчики ``lock retry`` / ``lock exhausted`` — единые для всех подсистем
 (``database_lock_retry_total`` / ``database_lock_exhausted_total`` в
 ``services.database`` читают их отсюда). Внешний процесс (CLI) gate не
@@ -34,6 +38,40 @@ LOCK_RETRIES = 3
 LOCK_BACKOFF = 0.1
 #: Стандартные паузы bounded-retry sync-хранилищ (3 попытки всего).
 SYNC_BACKOFFS = (0.05, 0.10, 0.20)
+
+
+class SyncGateEventLoopBlockedError(RuntimeError):
+    """Синхронная заявка на contended gate из event-loop потока отклонена.
+
+    A sync SQLite store called directly on a running asyncio event-loop thread
+    can wait forever on ``Condition.wait`` while the owner task (which owns the
+    same gate across ``await``) can never resume to release it.  This fail-fast
+    diagnostic turns that permanent deadlock into an actionable exception.
+    Worker threads keep their normal blocking wait contract.
+    """
+
+    def __init__(self, key: str, owner: Any) -> None:
+        self.key = str(key)
+        self.owner = _gate_owner_label(owner)
+        super().__init__(
+            "sqlite write gate contended on event-loop thread; synchronous "
+            "store/SQLite call would block the asyncio loop forever | "
+            f"key={self.key} | owner={self.owner} | "
+            "fix=offload via asyncio.to_thread or store.run_async")
+
+
+def _gate_owner_label(owner: Any) -> str:
+    """Safe short owner identity for diagnostics (no values/credentials)."""
+    if isinstance(owner, tuple) and len(owner) == 2 \
+            and owner[0] == "thread":
+        return f"thread:{owner[1]}"
+    name_getter = getattr(owner, "get_name", None)
+    if callable(name_getter):
+        try:
+            return f"task:{name_getter()}"[:120]
+        except Exception:      # noqa: BLE001 - diagnostics never mask error
+            pass
+    return type(owner).__name__[:120]
 
 _lock_exhausted_total = 0
 _lock_retry_total = 0
@@ -128,6 +166,8 @@ class WriteGate:
     Ожидающие asyncio-задачи не блокируют event loop; sync-потоки ждут на
     ``threading.Condition``. Владелец — объект-токен (Task или tuple потока),
     поэтому gate безопасно захватывать и освобождать из разных потоков.
+    Contended ``acquire_sync`` из потока с запущенным asyncio-loop fail-fast
+    бросает ``SyncGateEventLoopBlockedError`` вместо вечного ожидания.
     """
 
     def __init__(self, key: str) -> None:
@@ -147,8 +187,27 @@ class WriteGate:
 
     def acquire_sync(self, token: Any) -> None:
         with self._cond:
-            while self._owner is not None and self._owner != token:
-                self._cond.wait()
+            if self._owner is not None and self._owner != token:
+                # A sync waiter on a running event-loop thread would freeze
+                # the owner task (or another loop task) forever.  Fail fast
+                # instead of waiting; worker threads keep blocking normally.
+                try:
+                    asyncio.get_running_loop()
+                except RuntimeError:
+                    on_event_loop_thread = False
+                else:
+                    on_event_loop_thread = True
+                if on_event_loop_thread:
+                    error = SyncGateEventLoopBlockedError(
+                        self.key, self._owner)
+                    logger.error(
+                        "sqlite write gate: refused sync wait on event-loop "
+                        "thread | key=%s | owner=%s | fix=offload via "
+                        "asyncio.to_thread or store.run_async",
+                        error.key, error.owner)
+                    raise error
+                while self._owner is not None and self._owner != token:
+                    self._cond.wait()
             self._owner = token
             self._depth += 1
 
@@ -232,7 +291,12 @@ async def async_token() -> asyncio.Task:
 
 @contextlib.contextmanager
 def sync_write_guard(path: Any):
-    """Синхронный захват канонического single-writer gate (reentrant)."""
+    """Синхронный захват канонического single-writer gate (reentrant).
+
+    Contended acquisition on a running event-loop thread raises
+    ``SyncGateEventLoopBlockedError``; offload blocking stores via
+    ``asyncio.to_thread``/``run_async``. Worker threads block normally.
+    """
     gate = get_write_gate(path)
     token = sync_token()
     gate.acquire_sync(token)

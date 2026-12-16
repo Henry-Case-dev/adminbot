@@ -4346,7 +4346,8 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     if deadline and int(deadline) <= int(_store_now().timestamp()):
         expire = getattr(_sessions, "expire_tariff_selection", None)
         if callable(expire):
-            expire(session.token, _store_now())
+            await _sessions_call(
+                "expire_tariff_selection", session.token, _store_now())
         await _deactivate_message(callback.bot, session.chat_id,
                                   session.session_message_id)
         await _answer(callback, "Время выбора тарифа истекло. Оформите заново.",
@@ -4905,7 +4906,8 @@ async def _discard_session_window(bot, session: panel.PanelSession,
                            "token=%s | message=%s", session.token, message_id)
         else:
             await _retire_message(bot, session.chat_id, message_id)
-    _detach_session_window(session, message_id, clear_panel_anchor=True)
+    await _detach_session_window_async(
+        session, message_id, clear_panel_anchor=True)
     return delivered
 
 
@@ -5025,8 +5027,9 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
             await _answer(callback, str(payload), alert=True)
             return
         cancel = getattr(_sessions, "cancel_tier_wait", None)
-        cancelled = cancel(session.token, _store_now()) if callable(cancel) \
-            else None
+        cancelled = (await _sessions_call(
+            "cancel_tier_wait", session.token, _store_now())
+            if callable(cancel) else None)
         if cancelled is None:
             await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                           alert=True)
@@ -5092,9 +5095,10 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
     clearer = getattr(_sessions, "clear_session_window", None)
     if callable(clearer):
         try:
-            clearer(session.token, surface_id)
+            await _sessions_call(
+                "clear_session_window", session.token, surface_id)
         except TypeError:
-            clearer(session.token)
+            await _sessions_call("clear_session_window", session.token)
         except Exception:      # noqa: BLE001
             logger.info("[shop-panel] session window detach failed",
                         exc_info=True)
@@ -5885,8 +5889,9 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
             await _answer(callback, str(payload), alert=True)
             return
         cancel = getattr(_sessions, "cancel_tier_wait", None)
-        cancelled = cancel(session.token, _store_now()) if callable(cancel) \
-            else None
+        cancelled = (await _sessions_call(
+            "cancel_tier_wait", session.token, _store_now())
+            if callable(cancel) else None)
         if cancelled is None:
             await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
                           alert=True)
@@ -6003,7 +6008,8 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         deadline = getattr(session, "tariff_deadline_epoch", None)
         if deadline and callable(expire) \
                 and int(deadline) <= int(_store_now().timestamp()):
-            expired = expire(session.token, _store_now())
+            expired = await _sessions_call(
+                "expire_tariff_selection", session.token, _store_now())
             if expired is not None:
                 session = expired
         if session.stage == "awaiting_content_confirm":
@@ -6431,10 +6437,10 @@ async def _handle_close(callback) -> None:
                     and int(session.session_message_id) != int(message_id)):
                 session_id = session.session_message_id
                 await _retire_message(bot, chat_id, session_id)
-                _detach_session_window(session, session_id)
+                await _detach_session_window_async(session, session_id)
         elif is_checkout:
             await _retire_message(bot, chat_id, message_id)
-            _detach_session_window(session, message_id)
+            await _detach_session_window_async(session, message_id)
         else:
             await _answer(callback, "Кнопка устарела. Откройте /shop заново.",
                           alert=True)
@@ -6456,6 +6462,34 @@ def _detach_session_window(session, message_id: int | None, *,
         except TypeError:
             try:
                 clearer(session.token)
+            except Exception:      # noqa: BLE001 — draft row stays untouched
+                logger.info("[shop-panel] session window detach failed",
+                            exc_info=True)
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] session window detach failed",
+                        exc_info=True)
+    except Exception:      # noqa: BLE001
+        logger.info("[shop-panel] session window detach failed", exc_info=True)
+
+
+async def _detach_session_window_async(session, message_id: int | None, *,
+                                       clear_panel_anchor: bool = False
+                                       ) -> None:
+    """Offloaded window detach: never acquire the write gate on the loop."""
+    clearer = getattr(_sessions, "clear_session_window", None)
+    if not callable(clearer):
+        return
+    try:
+        await _sessions_call(
+            "clear_session_window", session.token, message_id,
+            clear_panel_anchor=clear_panel_anchor)
+    except TypeError:
+        try:
+            await _sessions_call(
+                "clear_session_window", session.token, message_id)
+        except TypeError:
+            try:
+                await _sessions_call("clear_session_window", session.token)
             except Exception:      # noqa: BLE001 — draft row stays untouched
                 logger.info("[shop-panel] session window detach failed",
                             exc_info=True)
@@ -7011,26 +7045,26 @@ async def _show_main_panel(callback, chat_id: int, user_id: int,
                     and (previous_id is None
                          or int(previous_id) != int(message_id))):
                 await _retire_message(_bot_of(callback), chat_id, message_id)
-        _release_checkout_surface(chat_id, user_id, new_id, message_id)
+        await _release_checkout_surface(chat_id, user_id, new_id, message_id)
         return True
 
 
-def _release_checkout_surface(chat_id: int, user_id: int,
-                              new_id: int | None,
-                              old_id: int | None) -> None:
+async def _release_checkout_surface(chat_id: int, user_id: int,
+                                    new_id: int | None,
+                                    old_id: int | None) -> None:
     """Detach a checkout pointer once its message became the main surface.
 
     The draft row is untouched (still resumable from /shop); this only stops
     the idle-window sweep from treating the now-main message as disposable
     checkout UI.
     """
-    session = _sessions.get(chat_id, user_id)
+    session = await _sessions_call("get", chat_id, user_id)
     if session is None or session.session_message_id is None:
         return
     sid = session.session_message_id
     if (new_id is not None and int(sid) == int(new_id)) or (
             old_id is not None and int(sid) == int(old_id)):
-        _detach_session_window(session, sid)
+        await _detach_session_window_async(session, sid)
 
 
 async def _edit_message(message, view: panel.PanelView, *,
@@ -7152,14 +7186,14 @@ async def _send_session_message_locked(callback, session: panel.PanelSession,
     bot = _bot_of(callback)
     if bot is None:
         return SendOutcome(False, "transport_error")
-    fresh = _sessions.by_token_any(session.token)
+    fresh = await _sessions_call("by_token_any", session.token)
     if fresh is None:
         return SendOutcome(False, "superseded")
     if fresh.superseded and fresh.stage not in _TERMINAL_DRAFT_STAGES:
         logger.info("[shop-panel] stale session send ignored | token=%s",
                     session.token)
         return SendOutcome(False, "superseded")
-    active = _sessions.get(session.chat_id, session.user_id)
+    active = await _sessions_call("get", session.chat_id, session.user_id)
     if active is not None and active.token != session.token:
         logger.info("[shop-panel] superseded session send ignored | token=%s",
                     session.token)
@@ -7200,8 +7234,9 @@ async def _send_session_message_locked(callback, session: panel.PanelSession,
         # Another start/save won the CAS while the message was in flight.
         # Never leave a second interactive checkout behind.  Distinguish a
         # real supersede from a legitimate concurrent save of this same draft.
-        current = _sessions.by_token_any(session.token)
-        active_after = _sessions.get(session.chat_id, session.user_id)
+        current = await _sessions_call("by_token_any", session.token)
+        active_after = await _sessions_call(
+            "get", session.chat_id, session.user_id)
         superseded = bool(
             session.superseded
             or (current is not None and current.superseded)
@@ -7239,10 +7274,10 @@ async def _edit_session_message(target, session: panel.PanelSession,
         # A late render for a superseded draft must never recreate or overwrite
         # the newer checkout window.  Terminal states still render their final
         # view once (done/cancelled).
-        fresh = _sessions.by_token_any(session.token)
+        fresh = await _sessions_call("by_token_any", session.token)
         if fresh is None:
             return False
-        active = _sessions.get(session.chat_id, session.user_id)
+        active = await _sessions_call("get", session.chat_id, session.user_id)
         if active is not None and active.token != session.token:
             # Another draft owns the current window: a late result for this old
             # draft may be recorded durably but must not render over it.
@@ -7276,8 +7311,10 @@ async def _edit_session_message(target, session: panel.PanelSession,
             kwargs["reply_markup"] = _keyboard(view)
             try:
                 await bot.edit_message_text(**kwargs)
-                current = _sessions.by_token_any(session.token)
-                active_after = _sessions.get(session.chat_id, session.user_id)
+                current = await _sessions_call(
+                    "by_token_any", session.token)
+                active_after = await _sessions_call(
+                    "get", session.chat_id, session.user_id)
                 stage_after = (current.stage if current is not None
                                else session.stage)
                 # Terminal cards (done/purchase/refund confirmation) are never
@@ -7324,15 +7361,7 @@ async def _edit_session_message(target, session: panel.PanelSession,
         # its keyboard, and detach the durable id with revision+1 so /shop
         # offers the saved draft again.
         await _deactivate_message(bot, session.chat_id, old_id)
-        clearer = getattr(_sessions, "clear_session_window", None)
-        if callable(clearer):
-            try:
-                clearer(session.token, old_id)
-            except TypeError:
-                clearer(session.token)
-            except Exception:      # noqa: BLE001 — resume flag is best-effort
-                logger.info("[shop-panel] window detach after edit failure "
-                            "failed", exc_info=True)
+        await _detach_session_window_async(session, old_id)
         session.session_message_id = None
         session.window_lost = True
         await _notify_resume(target)
@@ -7408,8 +7437,8 @@ async def _render_session_preview_outcome(
         target, session: panel.PanelSession, *,
         mention: bool) -> SendOutcome:
     service = get_shop_panel_service()
-    fresh = _sessions.by_token_any(session.token)
-    active = _sessions.get(session.chat_id, session.user_id)
+    fresh = await _sessions_call("by_token_any", session.token)
+    active = await _sessions_call("get", session.chat_id, session.user_id)
     if fresh is None or fresh.superseded \
             or (active is not None and active.token != session.token):
         logger.info("[shop-panel] stale preview ignored | token=%s",
@@ -7614,13 +7643,15 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
         return result
     # Abandoned checkout clarification timeout: terminal expiry, never a
     # delayed model/action cancellation while a real operation is in flight.
-    skip_tokens = _active_checkout_processing(moment)
+    skip_tokens = await asyncio.to_thread(_active_checkout_processing, moment)
     expire_reader = getattr(_sessions, "expire_due_drafts", None)
     if callable(expire_reader):
         try:
-            timed_out = tuple(expire_reader(moment, skip_tokens=skip_tokens))
+            timed_out = tuple(await _sessions_call(
+                "expire_due_drafts", moment, skip_tokens=skip_tokens))
         except TypeError:
-            timed_out = tuple(expire_reader(moment))
+            timed_out = tuple(await _sessions_call(
+                "expire_due_drafts", moment))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] checkout expiry sweep read failed",
                         exc_info=True)
@@ -7629,7 +7660,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             intake = _get_intake()
             if intake is not None and expired.intake_session_id:
                 try:
-                    snapshot = intake.session_snapshot(
+                    snapshot = await asyncio.to_thread(
+                        intake.session_snapshot,
                         user_id=expired.user_id, chat_id=expired.chat_id,
                         session_id=expired.intake_session_id)
                 except Exception:      # noqa: BLE001
@@ -7664,8 +7696,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                                        expired.thread_id)
                 await _edit_session_message(source, expired,
                                             panel.expired_view(expired))
-                _detach_session_window(expired, message_id,
-                                       clear_panel_anchor=True)
+                await _detach_session_window_async(
+                    expired, message_id, clear_panel_anchor=True)
             result["timed_out"] += 1
     # Owner 2026-12-08: the editable nearest-term warning continues on the
     # existing maintenance loop.  The CAS claim is the single winner; a paid
@@ -7674,7 +7706,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     tier_resolver = getattr(_sessions, "resolve_tier_wait", None)
     if callable(tier_reader) and callable(tier_resolver):
         try:
-            due_waits = tuple(tier_reader(moment))
+            due_waits = tuple(await _sessions_call("tier_waits_due", moment))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] tier wait read failed", exc_info=True)
             due_waits = ()
@@ -7707,7 +7739,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     expire_tariff = getattr(_sessions, "expire_tariff_selection", None)
     if callable(tariff_reader) and callable(expire_tariff):
         try:
-            tariff_due = tuple(tariff_reader(moment))
+            tariff_due = tuple(await _sessions_call("tariff_selections_due", moment))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] tariff deadline read failed",
                         exc_info=True)
@@ -7736,7 +7768,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     claim_panel = getattr(_sessions, "claim_stale_main_panel", None)
     if callable(panel_reader) and callable(claim_panel):
         try:
-            panels = tuple(panel_reader(moment))
+            panels = tuple(await _sessions_call("stale_main_panels_due", moment))
         except Exception:      # noqa: BLE001
             logger.info("[shop-panel] stale panel sweep read failed",
                         exc_info=True)
@@ -7763,7 +7795,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     finish_window = getattr(_sessions, "finish_expired_window", None)
     if callable(windows_reader):
         try:
-            windows = tuple(windows_reader(moment))
+            windows = tuple(await _sessions_call("expired_windows", moment))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] window sweep read failed", exc_info=True)
             windows = ()
@@ -7822,7 +7854,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     clearer = getattr(_sessions, "clear_session_window", None)
     if callable(drafts_reader) and (callable(claim_draft) or callable(clearer)):
         try:
-            drafts = tuple(drafts_reader(moment))
+            drafts = tuple(await _sessions_call("draft_windows_due", moment))
         except Exception:      # noqa: BLE001
             logger.info("[shop-panel] draft sweep read failed", exc_info=True)
             drafts = ()
@@ -7880,7 +7912,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                            "finish_session_window_retirement", None)
     if callable(stale_reader) and callable(claim_stale):
         try:
-            stale = tuple(stale_reader(moment))
+            stale = tuple(await _sessions_call("stale_session_windows_due", moment))
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.info("[shop-panel] stale window sweep read failed",
                         exc_info=True)
@@ -7926,7 +7958,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                           "finish_session_window_retirement", None)
     if callable(done_reader) and callable(claim_done):
         try:
-            done = tuple(done_reader(moment))
+            done = tuple(await _sessions_call("done_session_windows_due", moment))
         except Exception:      # noqa: BLE001
             logger.info("[shop-panel] done window sweep read failed",
                         exc_info=True)

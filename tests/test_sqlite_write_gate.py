@@ -213,3 +213,49 @@ def test_sync_gate_serializes_real_threads(tmp_path):
     assert errors == []
     assert active["max"] == 1
     assert not gate.get_write_gate(path).is_locked()
+
+
+@pytest.mark.asyncio
+async def test_event_loop_sync_acquire_fails_fast_on_contended_gate(tmp_path):
+    """A misused sync guard on a running loop must never wait forever.
+
+    The owner task holds the shared gate across ``await``; a synchronous
+    acquisition on the same event-loop thread now raises a specific diagnostic
+    exception immediately instead of blocking Condition.wait forever.
+    """
+    path = tmp_path / "loop-contended.db"
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def owner():
+        async with gate.async_write_guard(path):
+            entered.set()
+            await release.wait()
+
+    owner_task = asyncio.create_task(owner())
+    try:
+        await entered.wait()
+        started = time.monotonic()
+        with pytest.raises(gate.SyncGateEventLoopBlockedError) as caught:
+            with gate.sync_write_guard(path):
+                pass  # pragma: no cover - must fail fast
+        elapsed = time.monotonic() - started
+        assert elapsed < 1.0, (
+            f"event-loop sync gate wait took {elapsed:.3f}s instead of failing")
+        message = str(caught.value)
+        assert "event-loop thread" in message
+        assert "key=" in message and gate.canonical_path_key(path) in message
+        assert "owner=task:" in message
+        assert "asyncio.to_thread" in message
+        # The event loop remained responsive after the diagnostic failure.
+        await asyncio.sleep(0)
+        assert not owner_task.done()
+    finally:
+        release.set()
+        await asyncio.wait_for(owner_task, timeout=5.0)
+    # Once uncontended, a sync guard on the loop thread remains fast and
+    # reentrant (no artificial ban on the API, only on contended waiting).
+    with gate.sync_write_guard(path):
+        with gate.sync_write_guard(path):
+            assert gate.get_write_gate(path).is_locked()
+    assert not gate.get_write_gate(path).is_locked()
