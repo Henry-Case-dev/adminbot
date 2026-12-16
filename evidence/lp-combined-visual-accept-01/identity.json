@@ -1,0 +1,18 @@
+{
+  "product_candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "product_candidate_tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+  "app_version": "2.58.352",
+  "evidence_branch": "evidence/lp-combined-visual-accept-01",
+  "evidence_head": "f1d0d07d0df9f3d9406e91385a1535d82d8003dc",
+  "evidence_head_tree": "bf0a2f1f6f1a19ab3c57836fccc55213232402d8",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-VISUAL-ACCEPT-01",
+  "surface": "local isolated real candidate app stand; external PostgreSQL/Telegram/Stars/LLM boundaries simulated; NOT official Telegram client / NOT production",
+  "slices_merged": [
+    "shop checkout UX lifecycle",
+    "prompt library inheritance/checkup",
+    "PERMsoc/task-scope/settings",
+    "dream status/diagnostics",
+    "combined seam"
+  ],
+  "identity_note": "evidence commit only added under evidence/lp-combined-visual-accept-01/**; product/test/workflow/version/AGENTS untouched"
+}

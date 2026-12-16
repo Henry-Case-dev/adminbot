@@ -1,0 +1,24 @@
+# Reproduction commands (isolated local stands; exact combined candidate)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-VISUAL-ACCEPT-01
+# Playwright stand:
+python evidence/lp-combined-visual-accept-01/scripts/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-combined-visual-accept-01/pw --port 47991
+STAND_URL=http://127.0.0.1:47991 \
+STAND_META=/tmp/opencode/lp-combined-visual-accept-01/pw/meta.json \
+python evidence/lp-combined-visual-accept-01/scripts/playwright_checks.py \
+  --out evidence/lp-combined-visual-accept-01
+# Independent MCP Browser Use stand:
+python evidence/lp-combined-visual-accept-01/scripts/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-combined-visual-accept-01/bu --port 47992
+# in MCP browser_exec:
+# exec(compile(open('evidence/lp-combined-visual-accept-01/scripts/browseruse_checks.py').read(), 'browseruse_checks.py', 'exec'), globals())
+# Real HTTP all-keys probe stand:
+python evidence/lp-combined-visual-accept-01/scripts/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-combined-visual-accept-01/keys --port 47993
+STAND_URL=http://127.0.0.1:47993 \
+STAND_META=/tmp/opencode/lp-combined-visual-accept-01/keys/meta.json \
+python evidence/lp-combined-visual-accept-01/scripts/backend_keys_probe.py
+STAND_URL=http://127.0.0.1:47993 \
+STAND_META=/tmp/opencode/lp-combined-visual-accept-01/keys/meta.json \
+python evidence/lp-combined-visual-accept-01/scripts/reload_idempotency_probe.py
+sha256sum -c SHA256SUMS

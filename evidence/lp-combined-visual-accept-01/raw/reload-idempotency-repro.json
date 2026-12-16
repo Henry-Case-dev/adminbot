@@ -1,0 +1,64 @@
+{
+  "candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "candidate_tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+  "post1": {
+    "status": 200,
+    "response": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:11:14+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:91a7d7b66bf7",
+          "sha256_12": "3f5604bbc726"
+        }
+      ]
+    }
+  },
+  "post2_reload_same_op": {
+    "status": 200,
+    "response": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:11:14+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:91a7d7b66bf7",
+          "sha256_12": "3f5604bbc726"
+        }
+      ]
+    },
+    "value_matches_v2": false,
+    "value_len": 38
+  },
+  "post3_unique_op": {
+    "status": 200,
+    "response": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:11:15+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:c02176d20921",
+          "sha256_12": "3e8bcac5f9cf"
+        }
+      ]
+    },
+    "value_matches_v2": true
+  }
+}

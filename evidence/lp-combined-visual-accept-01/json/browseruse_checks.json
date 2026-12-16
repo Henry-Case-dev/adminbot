@@ -1,0 +1,1110 @@
+{
+  "tool": "independent MCP Browser Use browser_exec, own Chromium (not Playwright), local isolated real candidate app stand",
+  "not_official_client": true,
+  "candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "candidate_tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+  "version": "2.58.352",
+  "viewports": [
+    "1440x900",
+    "1280x900",
+    "390x844",
+    "320x640"
+  ],
+  "checked_at": "2026-12-16T01:25:08Z",
+  "checks_total": 208,
+  "checks_passed": 208,
+  "checks_failed": [],
+  "screenshots": [
+    "bu-shop-web-1440x900-active-orders.png",
+    "bu-shop-miniapp-1440x900-storefront.png",
+    "bu-shop-web-390x844-active-orders.png",
+    "bu-shop-miniapp-390x844-storefront.png",
+    "bu-shop-error-orders-390x844.png",
+    "bu-prompt-1440x900-own-save.png",
+    "bu-prompt-1440x900-history.png",
+    "bu-prompt-1440x900-global.png",
+    "bu-prompt-390x844-own-save.png",
+    "bu-prompt-390x844-history.png",
+    "bu-prompt-390x844-global.png",
+    "bu-prompt409-1440x900-inline.png",
+    "bu-prompt409-390x844-inline.png",
+    "bu-permsoc-1440x900-empty-search.png",
+    "bu-permsoc-1440x900-search.png",
+    "bu-permsoc-390x844-empty-search.png",
+    "bu-permsoc-390x844-search.png",
+    "bu-task-scope-global-tools-1440x900.png",
+    "bu-task-scope-chat-override-1440x900.png",
+    "bu-task-scope-390x844-tools.png",
+    "bu-task-scope-320x640-tools.png",
+    "bu-dream-1440x900-history.png",
+    "bu-memory-diagnostics-1440x900.png",
+    "bu-dream-390x844-history.png",
+    "bu-memory-diagnostics-390x844.png",
+    "bu-combined-seam-prompt-p1.png"
+  ],
+  "screenshots_count": 26,
+  "observations": {
+    "identity": {
+      "candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+      "tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+      "version": "2.58.352"
+    },
+    "shop_seeded": {
+      "personality_chat_a": "6bc304969dd34a109cee9257cf365559",
+      "personality_chat_b": "15b0f2b7e15a4f379fd99fd6190ef72e",
+      "task_active": "32c27cb6ad58460f9774328c00c1e713",
+      "moderation_active": "ebefece0decceed6e30e78591a0b9f77",
+      "avatar_active": "ccfb91f5230848a98e816542de6d5194",
+      "vote_open": "91a3133fa86bc42ea16564fc9745eb36",
+      "personality_expired": "ba0709e15baf43cc8b4f941c6ab0f989",
+      "personality_stopped": "a6449b4abf924bb499e031b87cb86f60",
+      "personality_chat_c": "9fd8a58984324a119de1c63d72b90665",
+      "personality_replaced_old": "5f7b8326350e4ef3adaf2dfa4c062816",
+      "personality_replaced_new": "9fd8a58984324a119de1c63d72b90665",
+      "image_pack": "c8874dda01b14d0bbf5e3599aac2fcc5"
+    },
+    "console_errors": []
+  },
+  "checks": [
+    {
+      "check": "bu.stand_candidate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.stand_tree",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.stand_version",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt_checkup_global_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc_catchall_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop_seeded_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.image_modal_no_prompt",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.image_modal_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.active_rows_match_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.active_truthful_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.cancel_bound",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.active_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1440x900.orders_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1440x900.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1440x900.no_admin_shell",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1440x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1440x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1440x900.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.image_modal_no_prompt",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.image_modal_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.active_rows_match_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.active_truthful_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.cancel_bound",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.active_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.1280x900.orders_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1280x900.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1280x900.no_admin_shell",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1280x900.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1280x900.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.1280x900.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.image_modal_no_prompt",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.image_modal_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.active_rows_match_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.active_truthful_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.cancel_bound",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.active_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.390x844.orders_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.390x844.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.390x844.no_admin_shell",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.390x844.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.390x844.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.390x844.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.intro",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.no_clipped_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.image_modal_no_prompt",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.image_modal_cta",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.active_rows_match_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.active_truthful_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.cancel_bound",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.active_no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.web.320x640.orders_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.320x640.six_products",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.320x640.no_admin_shell",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.320x640.no_forbidden",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.miniapp.320x640.no_offscreen_controls",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.empty_orders",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.empty_active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.shop.error_orders_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.editor_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.inherited_initial",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.draft_dirty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.own_save_immediate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.history_active_own",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.history_detail_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.inherit_global_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.restore_local_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.global_scope_no_inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1440x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.editor_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.inherited_initial",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.draft_dirty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.own_save_immediate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.history_active_own",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.history_detail_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.inherit_global_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.restore_local_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.global_scope_no_inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.editor_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.inherited_initial",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.draft_dirty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.own_save_immediate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.history_active_own",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.history_detail_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.inherit_global_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.restore_local_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.global_scope_no_inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.editor_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.inherited_initial",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.draft_dirty",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.own_save_immediate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.history_active_own",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.history_detail_bytes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.inherit_global_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.restore_local_ok",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.global_scope_no_inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt.320x640.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.save_conflict_feedback",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.draft_preserved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.server_not_overwritten",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.inline_alert_role",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.inline_keeps_draft_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.server_override_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.1440x900.dismiss_hides_keeps_draft",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.save_conflict_feedback",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.draft_preserved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.server_not_overwritten",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.inline_alert_role",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.inline_keeps_draft_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.server_override_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.prompt409.390x844.dismiss_hides_keeps_draft",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1440x900.visible_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1440x900.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1440x900.search_finds",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1440x900.empty_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1440x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1280x900.visible_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1280x900.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1280x900.search_finds",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1280x900.empty_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.390x844.visible_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.390x844.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.390x844.search_finds",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.390x844.empty_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.320x640.visible_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.320x640.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.320x640.search_finds",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.320x640.empty_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.permsoc.320x640.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.global.loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.global.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.global.critical_lock",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.global.empty_search",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.global.saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.chat.inherited_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.chat.override_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.chat.reopen_override",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.chat.reset_removed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.member_403_no_leak",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.api_422_safe",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.390x844.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.task_scope.320x640.layout",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.fixture_seeded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.status_panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.history_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.history_filter_options",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.history_filter_narrows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.memory_diagnostics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1440x900.no_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.status_panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.history_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.history_filter_options",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.history_filter_narrows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.memory_diagnostics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.1280x900.no_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.status_panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.history_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.history_filter_options",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.history_filter_narrows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.memory_diagnostics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.390x844.no_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.status_panel",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.history_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.history_filter_options",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.history_filter_narrows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.memory_diagnostics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.dream.320x640.no_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.prompt_hub",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.prompt_editor",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.route_#/permsoc",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.route_#/modules/sleep/history",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.route_#/memory",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.route_#/",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.route_#/shop",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.back_shop_no_overlay",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.reload_shop",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.scope_switch_p1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.seam.no_page_errors",
+      "ok": true,
+      "detail": null
+    }
+  ]
+}

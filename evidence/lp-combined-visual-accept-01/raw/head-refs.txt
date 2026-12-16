@@ -1,0 +1,8 @@
+HEAD refs:
+f1d0d07d0df9f3d9406e91385a1535d82d8003dc bf0a2f1f6f1a19ab3c57836fccc55213232402d8 evidence(release): record 2.58.352 combined release verification
+ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab 9d50edf66abdd96ae37e10f91f348de6c2400a32 release(2.58.352): bump combined release version and changelog
+---
+git diff --name-status candidate ddf0d602..HEAD (product paths):
+---
+evidence-only change:
+?? evidence/lp-combined-visual-accept-01/

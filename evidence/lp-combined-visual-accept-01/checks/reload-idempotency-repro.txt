@@ -1,0 +1,7 @@
+F-01 reproduction: same operation_id 'op-1' after page reload (frontend _opSeq resets to 0)
+chat_id=-1005778012843 key=prompts.checkup_system_prompt
+initial chat_source=''
+POST#1 op-1 status=200 response={"updated": ["prompts.checkup_system_prompt"], "inherit": [], "chat_id": -1005778012843, "revalidated": false, "updated_at": "2026-12-15T10:11:14+00:00", "prompt_snapshots": [{"key": "prompts.checkup_system_prompt", "revision_id": "rev:91a7d7b66bf7", "sha256_12": "3f5604bbc726"}]} value_matches_v1=True
+POST#2 op-1 (reload) status=200 response={"updated": ["prompts.checkup_system_prompt"], "inherit": [], "chat_id": -1005778012843, "revalidated": false, "updated_at": "2026-12-15T10:11:14+00:00", "prompt_snapshots": [{"key": "prompts.checkup_system_prompt", "revision_id": "rev:91a7d7b66bf7", "sha256_12": "3f5604bbc726"}]} value_matches_v2=False value_len=38
+POST#3 op-2-unique status=200 response={"updated": ["prompts.checkup_system_prompt"], "inherit": [], "chat_id": -1005778012843, "revalidated": false, "updated_at": "2026-12-15T10:11:15+00:00", "prompt_snapshots": [{"key": "prompts.checkup_system_prompt", "revision_id": "rev:c02176d20921", "sha256_12": "3e8bcac5f9cf"}]} value_matches_v2=True
+OBSERVED: second_reload_save_persisted=False; unique_op_persisted=True

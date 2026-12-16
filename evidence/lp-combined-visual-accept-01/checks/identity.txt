@@ -1,0 +1,11 @@
+worktree=/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-VISUAL-ACCEPT-01
+branch=evidence/lp-combined-visual-accept-01
+head=f1d0d07d0df9f3d9406e91385a1535d82d8003dc
+head_tree=bf0a2f1f6f1a19ab3c57836fccc55213232402d8
+product_candidate=ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab
+product_candidate_tree=9d50edf66abdd96ae37e10f91f348de6c2400a32
+app_version=2.58.352
+candidate_vs_head_product_diff:
+worktree_status:
+## evidence/lp-combined-visual-accept-01
+?? evidence/lp-combined-visual-accept-01/

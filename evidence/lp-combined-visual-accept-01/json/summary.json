@@ -1,0 +1,23 @@
+{
+  "task": "LP-COMBINED-VISUAL-ACCEPT-01",
+  "candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "candidate_tree": "9d50edf66abdd96ae37e10f91f348de6c2400a32",
+  "version": "2.58.352",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-VISUAL-ACCEPT-01",
+  "branch": "evidence/lp-combined-visual-accept-01",
+  "base_evidence_head": "f1d0d07d0df9f3d9406e91385a1535d82d8003dc",
+  "not_official_client": true,
+  "production_touched": false,
+  "workflow_marked": false,
+  "playwright": {"total": 909, "passed": 907, "failed": 2, "png": 61,
+    "page_errors": 0, "console_errors": 0, "findings": 1,
+    "viewports": ["1440x900", "1280x900", "390x844", "320x640"]},
+  "browseruse": {"total": 208, "passed": 208, "failed": 0, "png": 26,
+    "viewports": ["1440x900", "1280x900", "390x844", "320x640"]},
+  "backend_all_prompt_keys": {"keys": 27, "checks": 270, "failed": 0},
+  "totals": {"checks": 1387, "passed": 1385, "failed": 2, "png": 87},
+  "findings": [
+    {"id": "F-01", "severity": "high", "status": "open", "summary": "Prompt library save after page reload silently not persisted: operation_id 'op-1' collision returns cached result"},
+    {"id": "O-01", "severity": "low", "status": "observation", "summary": "320px sleep history active workspace tab partially offscreen in horizontally scrollable tab strip"}
+  ]
+}

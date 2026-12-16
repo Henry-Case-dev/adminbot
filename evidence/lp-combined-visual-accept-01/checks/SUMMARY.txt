@@ -1,0 +1,10 @@
+LP-COMBINED-VISUAL-ACCEPT-01 combined rendered visual acceptance
+candidate=ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab tree=9d50edf66abdd96ae37e10f91f348de6c2400a32 version=2.58.352
+local isolated real-candidate stand; external PG/Telegram/Stars/LLM simulated; NOT official Telegram / NOT production
+playwright checks=909 passed=907 failed=2 png=61 page_errors=0 console_errors=0 findings=1 (F-01)
+browseruse (independent MCP browser_exec own Chromium) checks=208 passed=208 failed=0 png=26
+backend all supported per-chat prompt keys=27 checks=270 failed=0
+totals checks=1387 passed=1385 failed=2 png=87
+findings: F-01 high open (prompt save after page reload silently dropped via op-1 idempotency cache replay; pre-existing base/candidate); O-01 low residual (320px sleep history active tab partially offscreen in scrollable tab strip)
+prior closed slice findings: no regression; pre-existing residuals (prompt F-3, sys-dream 320 filter select) remain base/shared debt
+no final approval; workflow task not marked
