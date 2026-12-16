@@ -172,7 +172,16 @@ def select_scope(page, title):
     for option in page.query_selector_all("#scope-panel .scope-option"):
         if title in (option.inner_text() or ""):
             option.click()
-            page.wait_for_timeout(700)
+            page.wait_for_function(
+                "(t) => { const el = document.querySelector('.scope-trigger');"
+                " return !!el && (((el.getAttribute('title') || '') + ' ' +"
+                " (el.textContent || '')).includes(t)); }",
+                arg=title, timeout=10000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=10000)
+            except Exception:
+                pass
+            page.wait_for_timeout(600)
             return
     raise AssertionError("scope option missing: %s" % title)
 

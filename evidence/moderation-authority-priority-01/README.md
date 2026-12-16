@@ -17,7 +17,7 @@
 - Ранее созданные legacy-обязательства (`moderation_indefinite`/`moderation_renewal`) с отсутствующей целью-баном при включённом приоритете мигрируют в канонический guard и восстанавливаются через существующий runner; набор applied-guard причин дополнен `legacy_join_guard`/`periodic_occurrence_guard`.
 - OFF-ветка live-события сверяет фактическое состояние Telegram: устаревшее/переставленное событие при живом соответствии обязательству не отменяет его; при недоступности чтения состояния обязательство сохраняется.
 - `authority_priority_reset` обрабатывается до reset-ветки цен и отклоняет совмещённые `mode=inherit`/`reset=true`, исключая случайное удаление цен модерации.
-- Тесты дополнены проверками OFF+reconciliation/startup, OFF+global reconcile с chat override, stale live event, legacy absent ban migration/restore и reset ambiguity. Отрисованный отчёт привязан к коду кандидата `f02c90f254bdc6f428f617db33fbf4217c6ff3a9`.
+- Тесты дополнены проверками OFF+reconciliation/startup, OFF+global reconcile с chat override, stale live event, legacy absent ban migration/restore и reset ambiguity. Отрисованный отчёт привязан к коду кандидата `7801de0a954b710b857df875de9c56899e4b99e4`.
 
 ## Закрытие остаточных замечаний повторного ревью
 
@@ -25,7 +25,7 @@
 - OFF-reconcile различает пропущенный добровольный выход/возврат (по сохранённой записи отсутствия в каноническом membership) и ручное административное снятие: при пропущенном цикле обязательство сохраняется и восстанавливается даже при OFF, без ложной отмены.
 - OFF live-событие при отсутствующей цели использует доказательство события о снятии mute/media как fallback, если live-состояние не может подтвердить соответствие; устаревшее событие при живом соответствии по-прежнему игнорируется.
 - Reset-валидация отклоняет любые явные совмещённые поля (включая `enabled:false`/`price_xtr:0`/`mode=inherit`/`reset=true`) до изменения цен.
-- Тесты: **306 passed** в focused-наборе; отрисованный отчёт перепривязан к коду кандидата $CODE_SHA (см. `visual_report.json`).
+- Тесты: **306 passed** в focused-наборе; отрисованный отчёт перепривязан к коду кандидата 7801de0a954b710b857df875de9c56899e4b99e4 (см. `visual_report.json`).
 
 ## Проверки
 
