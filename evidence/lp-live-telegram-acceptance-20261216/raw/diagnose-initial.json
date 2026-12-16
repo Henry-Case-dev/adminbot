@@ -1,0 +1,52 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "diagnose",
+  "request_id": "f32f552cda61433d9ef41956daae79de",
+  "result": {
+    "state": "authenticated",
+    "lifecycle": "authenticated",
+    "reason": "composer_visible",
+    "profile_persistence": "persisted",
+    "chat_title": null,
+    "page_url": "https://web.telegram.org/a/",
+    "page_peer_id": -1005778012842,
+    "has_composer": true,
+    "telegram_tab_count": 1,
+    "bot_identity": {
+      "verified": false,
+      "reason": "unverified",
+      "source": "none",
+      "expected_bot_id": 8802473181,
+      "bot_id_present": false,
+      "bot_id_matches": null,
+      "username_present": false,
+      "username_matches": null
+    },
+    "identity": {
+      "verified": true,
+      "reason": "verified",
+      "source": "user_auth",
+      "expected_user_id": 9191771888,
+      "user_id_present": true,
+      "user_id_matches": true,
+      "username_present": false,
+      "username_matches": null
+    },
+    "failure": null,
+    "transport": "browser",
+    "mode": "launch",
+    "cdp": null,
+    "profile_present": true,
+    "playwright_available": true,
+    "launch": {
+      "channel": "none",
+      "executable": "/usr/bin/chromium"
+    },
+    "note": "The browser runner never resets, clears or deletes the durable profile; a login screen is not proof of server-side revocation, and a network error is never a logout. In attach mode the browser is started outside the gateway by the prepared shortcut; the runner only connects to a loopback CDP endpoint and never launches a fallback browser."
+  },
+  "error": null,
+  "duration_ms": 27,
+  "gateway_pid": 3878259,
+  "produced_at": "2026-12-16T16:53:32.075671+00:00"
+}

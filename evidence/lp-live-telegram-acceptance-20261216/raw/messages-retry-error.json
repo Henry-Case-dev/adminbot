@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": "messages",
+  "request_id": "1bea9b08a82a4a63b6e29c740dc48345",
+  "result": null,
+  "error": {
+    "code": "network_unavailable",
+    "message": "the browser transport is unavailable; this is not a logout",
+    "retryable": true,
+    "details": {
+      "reason": "transport_unavailable"
+    }
+  },
+  "duration_ms": 20309,
+  "gateway_pid": 3878259,
+  "produced_at": "2026-12-16T17:06:47.554517+00:00"
+}

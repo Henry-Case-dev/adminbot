@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": "member_state",
+  "request_id": "1ddd92c975de4cb3a9a1ee88cf18e1df",
+  "result": null,
+  "error": {
+    "code": "ui_automation_error",
+    "message": "member permissions are not available through Telegram Web",
+    "retryable": false,
+    "details": {
+      "reason": "ui_automation_error"
+    }
+  },
+  "duration_ms": 0,
+  "gateway_pid": 3878259,
+  "produced_at": "2026-12-16T17:19:25.767783+00:00"
+}

@@ -1,0 +1,33 @@
+2026-12-16 16:50:52,000 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=26
+2026-12-16 16:50:52,249 INFO tools.telegram_e2e.browser_gateway request op=auth_status ok=True duration_ms=25
+2026-12-16 16:52:54,637 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=89
+2026-12-16 16:53:26,160 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=46
+2026-12-16 16:53:31,804 INFO tools.telegram_e2e.browser_gateway request op=auth_status ok=True duration_ms=28
+2026-12-16 16:53:32,075 INFO tools.telegram_e2e.browser_gateway request op=diagnose ok=True duration_ms=27
+2026-12-16 16:53:54,468 WARNING tools.telegram_e2e.browser_gateway op failed op=messages request_id=c7957c7e9bf04ae4afaaa2e06524569d code=ui_automation_error error=BrowserUiError
+2026-12-16 16:53:54,469 INFO tools.telegram_e2e.browser_gateway request op=messages ok=False duration_ms=15327
+2026-12-16 16:54:23,787 WARNING tools.telegram_e2e.browser_gateway op failed op=messages request_id=e29e966315b84c449896ff63dbd4f193 code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 16:54:23,787 INFO tools.telegram_e2e.browser_gateway request op=messages ok=False duration_ms=20305
+2026-12-16 16:54:50,880 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20297
+2026-12-16 16:55:11,547 INFO tools.telegram_e2e.browser_gateway request op=auth_status ok=True duration_ms=20392
+2026-12-16 16:55:55,238 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20364
+2026-12-16 16:56:33,036 WARNING tools.telegram_e2e.browser_gateway op failed op=member_state request_id=f787d9b68a604b64ba98d3735612b5d8 code=ui_automation_error error=BrowserUiError
+2026-12-16 16:56:33,036 INFO tools.telegram_e2e.browser_gateway request op=member_state ok=False duration_ms=0
+2026-12-16 16:56:54,469 WARNING tools.telegram_e2e.browser_gateway op failed op=screenshot request_id=50121324f4ff456296c2080621e0360b code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 16:56:54,470 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=False duration_ms=20382
+2026-12-16 16:59:43,064 WARNING tools.telegram_e2e.browser_gateway op failed op=messages request_id=0c24f4fd9a7c48ad934678c5c63f5414 code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 16:59:43,064 INFO tools.telegram_e2e.browser_gateway request op=messages ok=False duration_ms=20406
+2026-12-16 17:00:31,009 WARNING tools.telegram_e2e.browser_gateway op failed op=screenshot request_id=9c4150f84788494fba7da22019f9d5f1 code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 17:00:31,010 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=False duration_ms=20288
+2026-12-16 17:02:37,340 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20456
+2026-12-16 17:03:28,098 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20314
+2026-12-16 17:06:47,554 WARNING tools.telegram_e2e.browser_gateway op failed op=messages request_id=1bea9b08a82a4a63b6e29c740dc48345 code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 17:06:47,554 INFO tools.telegram_e2e.browser_gateway request op=messages ok=False duration_ms=20309
+2026-12-16 17:08:53,218 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20281
+2026-12-16 17:16:48,086 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=20456
+2026-12-16 17:19:25,517 INFO tools.telegram_e2e.browser_gateway request op=diagnose ok=True duration_ms=20378
+2026-12-16 17:19:25,767 WARNING tools.telegram_e2e.browser_gateway op failed op=member_state request_id=1ddd92c975de4cb3a9a1ee88cf18e1df code=ui_automation_error error=BrowserUiError
+2026-12-16 17:19:25,767 INFO tools.telegram_e2e.browser_gateway request op=member_state ok=False duration_ms=0
+2026-12-16 17:19:47,023 WARNING tools.telegram_e2e.browser_gateway op failed op=screenshot request_id=13e405ced84048129406168dc88e6302 code=network_unavailable error=BrowserTransportUnavailable
+2026-12-16 17:19:47,023 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=False duration_ms=20252
+2026-12-16 17:20:08,359 INFO tools.telegram_e2e.browser_gateway request op=auth_status ok=True duration_ms=20276

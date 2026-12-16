@@ -1,0 +1,8 @@
+Observed 2026-12-16 (UTC) during evidence-only live acceptance attempt.
+- Gateway process 3878259 is still running (not stopped/restarted by this task).
+- Chromium process 3878274 and its renderer remain running on the durable profile path.
+- Durable profile directory exists and was not cleared, copied or modified directly.
+- No mutating gateway operations were issued: only status, auth-status, diagnose, messages, member, screenshot were requested.
+- No Telegram messages were sent, edited, deleted, voted on, clicked, pinned, moderated or purchased.
+- No test chat messages were deleted or cleaned up.
+- Evidence worktree contains only files under evidence/lp-live-telegram-acceptance-20261216/.

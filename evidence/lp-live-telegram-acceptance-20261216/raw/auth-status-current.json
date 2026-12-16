@@ -1,0 +1,58 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "auth_status",
+  "request_id": "1d4c41029a45457ea4c29b7a42e8bb92",
+  "result": {
+    "authorized": false,
+    "page_authenticated": false,
+    "state": "unknown",
+    "lifecycle": "page_loading",
+    "telegram_tab_count": 1,
+    "tab_conflict": false,
+    "reason": "unrecognized_page",
+    "transport": "browser",
+    "mode": "launch",
+    "cdp": null,
+    "page_url": "https://web.telegram.org/a/",
+    "page_peer_id": null,
+    "launch": {
+      "channel": "none",
+      "executable": "/usr/bin/chromium"
+    },
+    "profile_persistence": "persisted",
+    "profile_present": true,
+    "identity": {
+      "verified": true,
+      "reason": "verified",
+      "source": "user_auth",
+      "expected_user_id": 9191771888,
+      "user_id_present": true,
+      "user_id_matches": true,
+      "username_present": false,
+      "username_matches": null
+    },
+    "bot_identity": {
+      "verified": false,
+      "reason": "unverified",
+      "source": "none",
+      "expected_bot_id": 8802473181,
+      "bot_id_present": false,
+      "bot_id_matches": null,
+      "username_present": false,
+      "username_matches": null
+    },
+    "failure": {
+      "reason": "page_loading",
+      "detail": "unrecognized_page",
+      "state": "unknown",
+      "profile_persistence": "persisted",
+      "next_action": "wait_for_telegram_web_to_load"
+    },
+    "next_action": "wait_for_telegram_web_to_load"
+  },
+  "error": null,
+  "duration_ms": 20276,
+  "gateway_pid": 3878259,
+  "produced_at": "2026-12-16T17:20:08.359726+00:00"
+}

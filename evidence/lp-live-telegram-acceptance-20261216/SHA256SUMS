@@ -1,0 +1,17 @@
+40f1ca0e65fd691bb83804c9034e0b1813442a51e04a5e29e5ccfb24c16909e6  ./README.md
+c35ec0e1dad9f98c3e291090ce3589e431df57c08314b54b919137000258b223  ./RESULTS.md
+c83d7c8f3fafccf0a73addeb610b5514d8e0f65524a9ba3810291c37614c9b20  ./commands.md
+af1db6cd0e2b8096dfd2a989a9628da21aac5fb12f3143431ddf7296f07957ea  ./gaps.md
+37814542723f298e1a807b4be11514e1c3f2ed8394881243ec55d1f5e06dca00  ./identity.json
+ae24a07c9d37f1c0485138ec5ef709a1be3e51640ea18f58c26c1a0f62c72f85  ./raw/auth-status-current.json
+156ffa665d0b53b33ab4daf724c9f849c52c30582900be0307e8251f1c2dff0b  ./raw/auth-status-initial.json
+fbfbbe4dee67a4f45ac77c6b56b0f7b3e6b55f0c3437c20fe4aa617b7fefd41b  ./raw/diagnose-current.json
+e2c873130f153740d823a7d97366b7f0778d8b908c26551adb2e4e207c9be118  ./raw/diagnose-initial.json
+65b8e0f948703a91de8b67f0bc333b8f297fb7cba318fbb2d217bc40dad89cc5  ./raw/gateway-request-log.txt
+d13cbb694d12119d71b09062c5265ad962211065750b5a0cc3bfb600aa35cd24  ./raw/member-error.json
+93ed384d7598145c524c61b9a9f73d2308c90c1421a4a2f7ba9e20c9e19e3fa2  ./raw/messages-initial-error.json
+66e4448fe98e5d3e446e14203ec9c0f3ffc8d3dec792bb1acdad0b925a05fb0f  ./raw/messages-retry-error.json
+890c8c71faded465032d443063a48b7f1122f13f41a91c953f7257f7309e1b1d  ./raw/process-safety.txt
+5d38f716527eb41fdfebf3e5990d637e72bfdf2c580e889d92815961a4758705  ./raw/screenshot-error.json
+5cdfdcc57678fc69334de07386187ca2239b1528d93504c03c3a6c121c0346dd  ./raw/status-after-wait.json
+91dc62390ff0bda0cb48d736da91dca5355e3bceb79d347f2f8a98e33c4e94e6  ./raw/status-first.json

@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": "messages",
+  "request_id": "c7957c7e9bf04ae4afaaa2e06524569d",
+  "result": null,
+  "error": {
+    "code": "ui_automation_error",
+    "message": "Telegram Web page is not recognizable as a logged-in chat (unrecognized_page)",
+    "retryable": false,
+    "details": {
+      "reason": "ui_automation_error"
+    }
+  },
+  "duration_ms": 15327,
+  "gateway_pid": 3878259,
+  "produced_at": "2026-12-16T16:53:54.469007+00:00"
+}
