@@ -1,0 +1,217 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [
+      [
+        -1005778012842,
+        1001
+      ]
+    ],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 12,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1002,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Проверить статус', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:st:1aae3dcd800f06fe6cfcde72489f07cc', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 1001,
+      "text": "Запускаю голосование."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1004,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Отменить предложение', icon_custom_emoji_id=None, style=None, url=None, callback_data='shopmod:cancel:3e8051479c2f45168cd00dc7e243d311', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": null,
+      "text": "Бесплатно. Одобрено, если «За» больше «Против»."
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1005,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Обновить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:o:376f340246dbcc9731bc0ad692a0f4cf', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Мои покупки', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:mine', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Закрыть', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:close', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 301,
+      "text": "🧠 <b>Личность</b>\nЗапущено"
+    },
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1006,
+      "reply_markup": "inline_keyboard=[[InlineKeyboardButton(text='Получить бесплатно', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:c:b30ac0b0:0:937ae81bc26b', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='← Назад', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:bk:b30ac0b0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None), InlineKeyboardButton(text='Изменить', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:e:b30ac0b0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)], [InlineKeyboardButton(text='Отмена', icon_custom_emoji_id=None, style=None, url=None, callback_data='sp:x:b30ac0b0', web_app=None, login_url=None, switch_inline_query=None, switch_inline_query_current_chat=None, switch_inline_query_chosen_chat=None, copy_text=None, callback_game=None, pay=None, disabled=None)]] force_reply=None",
+      "reply_to_message_id": 311,
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу."
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [
+    [
+      -1005778012842,
+      1003
+    ]
+  ],
+  "polls": [
+    {
+      "ballots": {},
+      "chat_id": -1005778012842,
+      "closed_at": 0,
+      "closes_at": 1797457479,
+      "deleted": false,
+      "is_closed": false,
+      "message_id": 1003,
+      "poll_id": "poll-1",
+      "question": "Замутить Лёха на 15 минут?",
+      "total_voter_count": 0
+    }
+  ],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Лёха",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "u5005"
+    },
+    {
+      "first_name": "Покупатель",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "buyer"
+    },
+    {
+      "first_name": "U7002",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "u7002"
+    },
+    {
+      "first_name": "U7003",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7003,
+      "username": "u7003"
+    },
+    {
+      "first_name": "U8101",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8101,
+      "username": "u8101"
+    },
+    {
+      "first_name": "U8102",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8102,
+      "username": "u8102"
+    },
+    {
+      "first_name": "U8103",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8103,
+      "username": "u8103"
+    },
+    {
+      "first_name": "U8104",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8104,
+      "username": "u8104"
+    },
+    {
+      "first_name": "U8105",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8105,
+      "username": "u8105"
+    },
+    {
+      "first_name": "U8106",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 8106,
+      "username": "u8106"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner"
+    }
+  ],
+  "virtual_time": 1797456879
+}

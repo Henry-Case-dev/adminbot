@@ -341,12 +341,12 @@
     "health": {
       "ok": true,
       "surface": "local isolated real candidate app stand; external PG/Telegram/Stars/LLM boundaries simulated; NOT official Telegram / NOT production",
-      "candidate": "96f92e765174deb84292bee04f6b3e2ea149b6b1",
-      "candidate_tree": "24576efde6b51aac202ca4a89a413947703c86a1",
+      "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+      "candidate_tree": "6def6d1384293ecd582b5cc36fff1e97dd1468ff",
       "version": "2.58.359",
       "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-CONFIG-SIMPLIFICATION-359",
-      "head": "96f92e765174deb84292bee04f6b3e2ea149b6b1",
-      "tree": "24576efde6b51aac202ca4a89a413947703c86a1",
+      "head": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+      "tree": "6def6d1384293ecd582b5cc36fff1e97dd1468ff",
       "owner_id": 700000001,
       "buyer_id": 7001,
       "other_id": 7002,
@@ -421,7 +421,7 @@
     "free_order": {
       "orders": [
         {
-          "order_id": "1cea42d80770d32a46fa586b828aee82",
+          "order_id": "3a4921534781c4db27cda92b250a0248",
           "product_key": "moderation",
           "product_title": "Модерация",
           "detail": "мут — U5006",
@@ -432,7 +432,7 @@
           "display_status": "authorized_unpaid",
           "active": true,
           "active_state": "pending",
-          "active_until": "2026-12-16T21:33:18.815983+00:00",
+          "active_until": "2026-12-16T21:50:17.009723+00:00",
           "indefinite": false,
           "can_cancel": true,
           "cancel_kind": "cancel",
@@ -451,20 +451,20 @@
           "is_free_authorization": true,
           "duration_seconds": 900,
           "tier_label": null,
-          "created_at": "2026-12-16T21:18:18.815983+00:00",
-          "updated_at": "2026-12-16T21:18:18.818693+00:00",
+          "created_at": "2026-12-16T21:35:17.009723+00:00",
+          "updated_at": "2026-12-16T21:35:17.012809+00:00",
           "refund": {
             "state": "none",
             "amount_xtr": null
           },
           "support": {
-            "command": "/paysupport 1cea42d80770d32a46fa586b828aee82",
-            "text": "Заказ 1cea42d80770d32a46fa586b828aee82: Запущено. Это бесплатный запуск: Stars не списывались.",
+            "command": "/paysupport 3a4921534781c4db27cda92b250a0248",
+            "text": "Заказ 3a4921534781c4db27cda92b250a0248: Запущено. Это бесплатный запуск: Stars не списывались.",
             "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
           }
         },
         {
-          "order_id": "7ec8a0a95451b3422b5671189985613a",
+          "order_id": "dba5c9f96b86c26a58586f77a9aac277",
           "product_key": "moderation",
           "product_title": "Модерация",
           "detail": "мут — Лёха",
@@ -475,12 +475,12 @@
           "display_status": "delivered",
           "active": true,
           "active_state": "active",
-          "active_until": "2026-12-17T21:17:55.624122+00:00",
+          "active_until": "2026-12-17T21:34:55.184821+00:00",
           "indefinite": false,
           "can_cancel": true,
           "cancel_kind": "stop",
           "cancel_label": "Остановить",
-          "status_label": "Действует до 18.12 02:17",
+          "status_label": "Действует до 18.12 02:34",
           "status_tone": "ok",
           "amount_xtr": null,
           "currency": null,
@@ -494,33 +494,33 @@
           "is_free_authorization": true,
           "duration_seconds": 86400,
           "tier_label": "День",
-          "created_at": "2026-12-16T21:17:55.624122+00:00",
-          "updated_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.184821+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
           "refund": {
             "state": "none",
             "amount_xtr": null
           },
           "support": {
-            "command": "/paysupport 7ec8a0a95451b3422b5671189985613a",
-            "text": "Заказ 7ec8a0a95451b3422b5671189985613a: Заказ выполнен. Это бесплатный запуск: Stars не списывались.",
+            "command": "/paysupport dba5c9f96b86c26a58586f77a9aac277",
+            "text": "Заказ dba5c9f96b86c26a58586f77a9aac277: Заказ выполнен. Это бесплатный запуск: Stars не списывались.",
             "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
           }
         }
       ],
       "stand_moderation": [
         {
-          "order_id": "1cea42d80770d32a46fa586b828aee82",
+          "order_id": "3a4921534781c4db27cda92b250a0248",
           "product_key": "moderation",
           "status": "authorized_unpaid",
           "financial_state": "zero_price",
           "scope": "chat",
           "chat_id": -1005778012842,
-          "created_at": "2026-12-16T21:18:18.815983+00:00",
+          "created_at": "2026-12-16T21:35:17.009723+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455898,
+                "active_until": 1797456917,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -538,7 +538,7 @@
               "capability": "mute",
               "chat_id": -1005778012842,
               "duration_seconds": 900,
-              "proposal_ref": "ee43d8751dc54b30a246531db23bd4df",
+              "proposal_ref": "73babb00eee7427dbc5c3f469d8605e1",
               "proposal_revision": "sha256:2a66c55f997a738a02a7b87a3d84637d",
               "target_label": "U5006",
               "target_user_id": 5006,
@@ -626,18 +626,18 @@
           "quote_duration_seconds": 900
         },
         {
-          "order_id": "7ec8a0a95451b3422b5671189985613a",
+          "order_id": "dba5c9f96b86c26a58586f77a9aac277",
           "product_key": "moderation",
           "status": "delivered",
           "financial_state": "zero_price",
           "scope": "chat",
           "chat_id": -1005778012842,
-          "created_at": "2026-12-16T21:17:55.624122+00:00",
+          "created_at": "2026-12-16T21:34:55.184821+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455875,
+                "active_until": 1797456895,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -655,7 +655,7 @@
               "capability": "mute",
               "chat_id": -1005778012842,
               "duration_seconds": 86400,
-              "proposal_ref": "43f2be44a0d84d4cb4f69dfb93f12d56",
+              "proposal_ref": "fa656397cb9340f08dc8cae9636f1b1f",
               "proposal_revision": "sha256:ec99f66a389fb1174ab295188447d88d",
               "target_label": "Лёха",
               "target_user_id": 5005,
@@ -761,7 +761,7 @@
     "free_personality_order": {
       "orders": [
         {
-          "order_id": "9bd80255c0e84906ab17c4bec2cd4d62",
+          "order_id": "e1ad74e2d7a14d80a7ec355552fa28a8",
           "product_key": "personality",
           "product_title": "Переписать личность",
           "detail": "Спокойнее и добрее",
@@ -772,7 +772,7 @@
           "display_status": "authorized_unpaid",
           "active": true,
           "active_state": "pending",
-          "active_until": "2026-12-16T22:03:24.481813+00:00",
+          "active_until": "2026-12-16T22:20:22.619060+00:00",
           "indefinite": false,
           "can_cancel": true,
           "cancel_kind": "cancel",
@@ -791,20 +791,20 @@
           "is_free_authorization": true,
           "duration_seconds": 2700,
           "tier_label": null,
-          "created_at": "2026-12-16T21:18:24.481111+00:00",
-          "updated_at": "2026-12-16T21:18:24.484101+00:00",
+          "created_at": "2026-12-16T21:35:22.618466+00:00",
+          "updated_at": "2026-12-16T21:35:22.620586+00:00",
           "refund": {
             "state": "none",
             "amount_xtr": null
           },
           "support": {
-            "command": "/paysupport 9bd80255c0e84906ab17c4bec2cd4d62",
-            "text": "Заказ 9bd80255c0e84906ab17c4bec2cd4d62: Запущено. Это бесплатный запуск: Stars не списывались.",
+            "command": "/paysupport e1ad74e2d7a14d80a7ec355552fa28a8",
+            "text": "Заказ e1ad74e2d7a14d80a7ec355552fa28a8: Запущено. Это бесплатный запуск: Stars не списывались.",
             "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
           }
         },
         {
-          "order_id": "c6eb25fb67484e4a9e71e7a6e4e7504e",
+          "order_id": "e560294c00c74e8a8d1fd11662441ae5",
           "product_key": "personality",
           "product_title": "Переписать личность",
           "detail": "Космонавт-экскурсовод",
@@ -815,12 +815,12 @@
           "display_status": "delivered",
           "active": true,
           "active_state": "active",
-          "active_until": "2026-12-23T21:17:55.607746+00:00",
+          "active_until": "2026-12-23T21:34:55.170122+00:00",
           "indefinite": false,
           "can_cancel": true,
           "cancel_kind": "stop",
           "cancel_label": "Остановить",
-          "status_label": "Действует до 24.12 02:17",
+          "status_label": "Действует до 24.12 02:34",
           "status_tone": "ok",
           "amount_xtr": 50,
           "currency": "XTR",
@@ -834,36 +834,36 @@
           "is_free_authorization": false,
           "duration_seconds": 604800,
           "tier_label": "7 дней",
-          "created_at": "2026-12-16T21:17:55.607746+00:00",
-          "updated_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
           "refund": {
             "state": "none",
             "amount_xtr": null
           },
           "support": {
-            "command": "/paysupport c6eb25fb67484e4a9e71e7a6e4e7504e",
-            "text": "Заказ c6eb25fb67484e4a9e71e7a6e4e7504e: Заказ выполнен. Подтверждено Stars: 50 ★.",
+            "command": "/paysupport e560294c00c74e8a8d1fd11662441ae5",
+            "text": "Заказ e560294c00c74e8a8d1fd11662441ae5: Заказ выполнен. Подтверждено Stars: 50 ★.",
             "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
           }
         },
         {
-          "order_id": "69e7b7ad98d642aca6650897f40718e0",
+          "order_id": "da025ba981234bb7b43181114a91dfe4",
           "product_key": "personality",
           "product_title": "Переписать личность",
-          "detail": "Новый капитан",
+          "detail": "Доисторический человек",
           "scope": "chat",
-          "chat_id": -1005778012844,
+          "chat_id": -1005778012842,
           "status": "delivered",
           "financial_state": "stars_paid",
           "display_status": "delivered",
           "active": true,
           "active_state": "active",
-          "active_until": "2026-12-23T21:17:55.607746+00:00",
+          "active_until": "2026-12-23T21:34:55.170122+00:00",
           "indefinite": false,
           "can_cancel": true,
           "cancel_kind": "stop",
           "cancel_label": "Остановить",
-          "status_label": "Действует до 24.12 02:17",
+          "status_label": "Действует до 24.12 02:34",
           "status_tone": "ok",
           "amount_xtr": 50,
           "currency": "XTR",
@@ -877,33 +877,33 @@
           "is_free_authorization": false,
           "duration_seconds": 604800,
           "tier_label": "7 дней",
-          "created_at": "2026-12-16T21:17:55.607746+00:00",
-          "updated_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
           "refund": {
             "state": "none",
             "amount_xtr": null
           },
           "support": {
-            "command": "/paysupport 69e7b7ad98d642aca6650897f40718e0",
-            "text": "Заказ 69e7b7ad98d642aca6650897f40718e0: Заказ выполнен. Подтверждено Stars: 50 ★.",
+            "command": "/paysupport da025ba981234bb7b43181114a91dfe4",
+            "text": "Заказ da025ba981234bb7b43181114a91dfe4: Заказ выполнен. Подтверждено Stars: 50 ★.",
             "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
           }
         }
       ],
       "stand_personality": [
         {
-          "order_id": "9bd80255c0e84906ab17c4bec2cd4d62",
+          "order_id": "e1ad74e2d7a14d80a7ec355552fa28a8",
           "product_key": "personality",
           "status": "authorized_unpaid",
           "financial_state": "zero_price",
           "scope": "chat",
           "chat_id": -1005778012842,
-          "created_at": "2026-12-16T21:18:24.481111+00:00",
+          "created_at": "2026-12-16T21:35:22.618466+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455904,
+                "active_until": 1797456922,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -951,18 +951,18 @@
           "quote_duration_seconds": 2700
         },
         {
-          "order_id": "69e7b7ad98d642aca6650897f40718e0",
+          "order_id": "592a3da76ceb4d78b6e88394c2c03acd",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012844,
-          "created_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455875,
+                "active_until": 1797456895,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1024,18 +1024,18 @@
           "quote_duration_seconds": 604800
         },
         {
-          "order_id": "c6eb25fb67484e4a9e71e7a6e4e7504e",
+          "order_id": "e560294c00c74e8a8d1fd11662441ae5",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012843,
-          "created_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455875,
+                "active_until": 1797456895,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1097,18 +1097,18 @@
           "quote_duration_seconds": 604800
         },
         {
-          "order_id": "482ef56198a24e8cb31152d87b9d31c2",
+          "order_id": "da025ba981234bb7b43181114a91dfe4",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012842,
-          "created_at": "2026-12-16T21:17:55.607746+00:00",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797455875,
+                "active_until": 1797456895,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1170,18 +1170,18 @@
           "quote_duration_seconds": 604800
         },
         {
-          "order_id": "dd4308bf525544bf9b4a0f9591361358",
+          "order_id": "7e0738af7fbf459fba79d808fd71f2d6",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012842,
-          "created_at": "2026-12-16T18:17:55.607746+00:00",
+          "created_at": "2026-12-16T18:34:55.170122+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797445075,
+                "active_until": 1797446095,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1243,18 +1243,18 @@
           "quote_duration_seconds": 3600
         },
         {
-          "order_id": "6da9db80e1cd404abe610e802636d24a",
+          "order_id": "e2e0a54b15954d189cdf391c3a484bf2",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012844,
-          "created_at": "2026-12-15T21:17:55.607746+00:00",
+          "created_at": "2026-12-15T21:34:55.170122+00:00",
           "failure_reason": null,
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797369475,
+                "active_until": 1797370495,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1316,18 +1316,18 @@
           "quote_duration_seconds": 604800
         },
         {
-          "order_id": "d6384c7939114aa69b951baa03a5c372",
+          "order_id": "967b1b4b176944578e141d2a918f2d11",
           "product_key": "personality",
           "status": "delivered",
           "financial_state": "stars_paid",
           "scope": "chat",
           "chat_id": -1005778012843,
-          "created_at": "2026-12-15T21:17:55.607746+00:00",
+          "created_at": "2026-12-15T21:34:55.170122+00:00",
           "failure_reason": "buyer_cancelled_active_session",
           "quote_terms": {
             "claims": [
               {
-                "active_until": 1797369475,
+                "active_until": 1797370495,
                 "bid_source": "stars",
                 "bid_xtr": 0,
                 "holder_ref": "",
@@ -1391,7 +1391,7 @@
       ]
     }
   },
-  "base": "http://127.0.0.1:48041",
-  "candidate": "96f92e765174deb84292bee04f6b3e2ea149b6b1",
+  "base": "http://127.0.0.1:48042",
+  "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
   "version": "2.58.359"
 }

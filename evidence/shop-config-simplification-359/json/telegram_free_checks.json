@@ -1,5 +1,5 @@
 {
-  "run_id": "vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8",
+  "run_id": "vtsim-20261216T213439Z-shop-visual-shop-cfg359-tg-free-moderation-285754",
   "scenario": "shop-cfg359-tg-free-moderation",
   "verdict": "PASS",
   "checks": [
@@ -65,13 +65,13 @@
       "check": "telegram.free_order_created",
       "ok": true,
       "orders": [
-        "ad5f2cd2027055c472d762dbeb7d4110"
+        "1aae3dcd800f06fe6cfcde72489f07cc"
       ]
     },
     {
       "check": "telegram.free_order_zero_price_and_15m",
       "ok": true,
-      "order_id": "ad5f2cd2027055c472d762dbeb7d4110",
+      "order_id": "1aae3dcd800f06fe6cfcde72489f07cc",
       "status": "OrderStatus.AUTHORIZED_UNPAID",
       "financial_state": "FinancialState.ZERO_PRICE",
       "list_price_xtr": 0,
@@ -97,17 +97,55 @@
           "ballots": {},
           "poll_id": "poll-1",
           "open_period": 600,
-          "closes_at": 1797456458,
+          "closes_at": 1797457479,
           "is_closed": false,
           "closed_at": 0,
           "deleted": false
         }
       },
       "votes": [
-        "fcf1e9306aff4a92b6ab9d2a194a3f13"
+        "3e8051479c2f45168cd00dc7e243d311"
       ],
       "polls": 1,
       "vote_state": "open"
+    },
+    {
+      "check": "telegram.natural_personality_dispatcher_15m_free",
+      "ok": true,
+      "text": "🧠 <b>Личность</b>\nХарактер: Будь пиратом\nОбласть действия: эта беседа\nСрок: 15 минут\nСтоимость: Бесплатно\n\nПосле нажатия кнопки ниже личность изменится.",
+      "buttons": [
+        "Получить бесплатно",
+        "Изменить",
+        "Отмена"
+      ],
+      "l1_calls": 1
+    },
+    {
+      "check": "telegram.natural_personality_session_keeps_900s",
+      "ok": true,
+      "stage": "preview",
+      "duration_seconds": 900
+    },
+    {
+      "check": "telegram.natural_personality_free_order_900s",
+      "ok": true,
+      "orders": 1,
+      "duration_seconds": 900,
+      "actual_price_xtr": 0
+    },
+    {
+      "check": "telegram.natural_avatar_dispatcher_15m_free",
+      "ok": true,
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "buttons": [
+        "Получить бесплатно",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "stage": "preview",
+      "duration_seconds": 900,
+      "prompt_text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу."
     }
   ],
   "views": {
@@ -155,12 +193,29 @@
         "Мои покупки",
         "Закрыть"
       ]
+    },
+    "natural_personality_free_15m": {
+      "text": "🧠 <b>Личность</b>\nХарактер: Будь пиратом\nОбласть действия: эта беседа\nСрок: 15 минут\nСтоимость: Бесплатно\n\nПосле нажатия кнопки ниже личность изменится.",
+      "buttons": [
+        "Получить бесплатно",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "natural_avatar_free_15m": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "buttons": [
+        "Получить бесплатно",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
     }
   },
-  "html": "raw/telegram-render/vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8.html",
+  "html": "raw/telegram-render/vtsim-20261216T213439Z-shop-visual-shop-cfg359-tg-free-moderation-285754.html",
   "simulator": "tests/support/virtual_telegram_sim.py + tests/support/virtual_telegram_log.py",
   "viewer": "tools/virtual_sim_viewer/render.py",
-  "candidate": "96f92e765174deb84292bee04f6b3e2ea149b6b1",
+  "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
   "candidate_dirty": false,
   "semantic_boundary": "FrozenIntentLLM deterministic labelled fixture (no live LLM)",
   "note": "Local isolated virtual Telegram simulator; NOT official Telegram / NOT production. External Telegram updates/state and the LLM semantic response are simulated; real handlers, catalog, free checkout, orders and vote publication are product code."
