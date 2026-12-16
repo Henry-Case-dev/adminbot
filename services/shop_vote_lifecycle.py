@@ -2422,7 +2422,9 @@ class ShopVoteLifecycle:
                 self._bot, chat_id=int(vote.chat_id), intent=exec_intent,
                 until_ts=until_ts, authority=authority, db=self._db,
                 now=int(send_now), resource_key=res_key,
-                plan=(decision.plan if decision.plan is not None else None),
+                plan=(None if until_override is not None
+                      else (decision.plan if decision.plan is not None
+                            else None)),
                 resource_guard=resource_guard,
                 allow_consumed_pending_resume=allow_consumed_pending_resume,
                 confirm_applied=confirm_applied)

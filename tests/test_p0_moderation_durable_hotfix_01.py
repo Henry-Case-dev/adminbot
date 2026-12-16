@@ -32,6 +32,7 @@ from services import moderation_restoration
 from services import obligation_effects as effects
 from services import obligation_model as obligations
 from services import shop_moderation_intent as moderation
+from services import moderation_interaction
 from services import shop_vote_conditions as conditions
 from services import shop_votes as votes
 from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
@@ -39,6 +40,21 @@ from services.shop_orders import OrderStatus
 from tests.support import vote_simulation as sim
 
 POLL_SECONDS = 600
+
+
+def _long_catalog():
+    return ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.price_xtr": 0,
+        "shop.products.personality_vote.price_xtr": 0,
+        "shop.products.moderation.tiers": [
+            {"tier_id": "long", "duration_seconds": 400 * 86400,
+             "price_xtr": 0, "label": "long"},
+            {"tier_id": "short", "duration_seconds": 600,
+             "price_xtr": 0, "label": "short"},
+        ],
+        "shop.moderation.actions.temp_ban.pricing_mode": "free_upto",
+        "shop.moderation.actions.temp_ban.free_upto_seconds": 86400,
+    }))
 
 
 def _catalog():
@@ -954,6 +970,13 @@ async def test_cli_dry_run_is_strictly_read_only(tmp_path, monkeypatch,
     assert payload["deferred"] is True
     assert _snapshot_db(db_path) == before
 
+    _CliBot.status = "member"
+    rc = await cli._run(args)
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert rc == 0, payload
+    assert payload["ok"] is True and payload["deferred"] is True
+    assert _snapshot_db(db_path) == before
+
     _CliBot.status = "kicked"
     rc = await cli._run(args)
     payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
@@ -985,9 +1008,10 @@ async def test_restoration_recognizes_original_finite_end(tmp_path):
     try:
         order, vote = await _legacy_failed_cancelled(
             stack, capability="mute", indefinite=False, duration=600)
-        start = int(stack.clock["now"])
+        start = int(vote.closes_at)
         original_end = start + 600
         await _set_result(vote.vote_id, effect_until=original_end)
+        stack.clock["now"] = start + 120
         stack.session.members[sim.DEFAULT_TARGET] = "restricted"
         stack.session.member_permissions[sim.DEFAULT_TARGET] = {
             name: False for name in moderation.SEND_PERMISSION_FIELDS}
@@ -1009,9 +1033,10 @@ async def test_restoration_reapplies_finite_with_original_end(tmp_path):
     try:
         order, vote = await _legacy_failed_cancelled(
             stack, capability="mute", indefinite=False, duration=600)
-        start = int(stack.clock["now"])
+        start = int(vote.closes_at)
         original_end = start + 600
         await _set_result(vote.vote_id, effect_until=original_end)
+        stack.clock["now"] = start + 120
         restored = await moderation_restoration.restore_approved_moderation_order(
             stack.lifecycle, order.order_id, now=start + 120)
         assert restored.ok, restored
@@ -1063,3 +1088,220 @@ def test_long_finite_deferred_uses_bounded_until():
     assert not moderation_deferred._state_confirms(
         state, capability="mute", indefinite=False,
         until_ts=logical_end, now=now)
+
+
+@pytest.mark.asyncio
+async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False, duration=600)
+        now = int(stack.clock["now"])
+        long_end = now + 400 * 86400
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_FAILED,),
+            state=votes.VOTE_EXECUTING, result=dict(vote.result or {}),
+            failure_reason="")
+        fresh_vote = stack.vote_store.get(vote.vote_id)
+        authority = await stack.lifecycle._moderation_authority(
+            fresh_vote, order)
+        assert authority is not None
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (long_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        directive_id, reason = await moderation_deferred.create_deferred_directive(
+            stack.db, authority=authority, order_id=order.order_id,
+            vote_id=vote.vote_id, chat_id=sim.DEFAULT_CHAT,
+            owner_user_id=int(vote.buyer_user_id),
+            execution_intent={
+                "capability": "mute",
+                "target_user_id": sim.DEFAULT_TARGET,
+                "duration_seconds": 400 * 86400,
+                "indefinite": False},
+            until_ts=long_end, reason="long_finite_test", now=now)
+        assert directive_id, reason
+        directive = await md.get_directive(stack.db, directive_id)
+        assert directive is not None
+        sub = moderation_interaction_for_tests(directive, moment=now)
+        result = await moderation_deferred.execute_deferred_step(
+            None, sub, db=stack.db, bot=stack.bot, now_fn=lambda: now)
+        assert result.get("ok") is True, result
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 1
+        first_end = int(calls[0]["until_date"])
+        assert first_end == now + moderation_interaction.SUB_INTERVAL_SECONDS
+
+        # A later recovery tick and a repeated directive run must see the
+        # same bounded window and not issue a second Telegram call.
+        later = now + 10
+        import dataclasses as _dc
+        sub2 = _dc.replace(sub, now=later)
+        result2 = await moderation_deferred.execute_deferred_step(
+            None, sub2, db=stack.db, bot=stack.bot, now_fn=lambda: later)
+        assert result2.get("ok") is True, result2
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=later)
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 1
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,))
+        assert any(int((d.targets or {}).get("sub_index") or -1) == 1
+                   for d in active)
+    finally:
+        await stack.close()
+
+
+def moderation_interaction_for_tests(directive, *, moment: int):
+    return md.DirectiveStepContext(
+        directive_id=directive.directive_id,
+        revision=directive.revision,
+        occurrence=0,
+        step_index=0,
+        scope_key=directive.scope_key,
+        chat_id=directive.chat_id,
+        owner_user_id=directive.owner_user_id,
+        grant_id=directive.grant_id,
+        action_key="long-finite-test",
+        targets=dict(directive.targets),
+        source_text="",
+        order_id=str(directive.order_id or ""),
+        obligation_id=str(directive.obligation_id or ""),
+        directive_chat_id=directive.chat_id,
+        expires_at=directive.expires_at,
+        grant_generation=directive.grant_generation,
+        directive_generation=directive.generation,
+        directive_revision=directive.revision,
+        now=int(moment))
+
+
+@pytest.mark.asyncio
+async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.price_xtr": 0,
+        "shop.products.personality_vote.price_xtr": 0,
+        "shop.products.moderation.tiers": [
+            {"tier_id": "long", "duration_seconds": 400 * 86400,
+             "price_xtr": 0, "label": "long"},
+            {"tier_id": "short", "duration_seconds": 600,
+             "price_xtr": 0, "label": "short"},
+        ],
+        "shop.moderation.actions.temp_ban.pricing_mode": "free_upto",
+        "shop.moderation.actions.temp_ban.free_upto_seconds": 86400,
+    }))
+    stack = await _make_stack(tmp_path, catalog=catalog)
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False,
+            duration=400 * 86400)
+        now = int(stack.clock["now"])
+        long_end = now + 400 * 86400
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_FAILED,),
+            state=votes.VOTE_EXECUTING, result=dict(vote.result or {}),
+            failure_reason="")
+        fresh_vote = stack.vote_store.get(vote.vote_id)
+        authority = await stack.lifecycle._moderation_authority(
+            fresh_vote, order)
+        assert authority is not None
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (long_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        directive_id, reason = await moderation_deferred.create_deferred_directive(
+            stack.db, authority=authority, order_id=order.order_id,
+            vote_id=vote.vote_id, chat_id=sim.DEFAULT_CHAT,
+            owner_user_id=int(vote.buyer_user_id),
+            execution_intent={
+                "capability": "mute",
+                "target_user_id": sim.DEFAULT_TARGET,
+                "duration_seconds": 400 * 86400,
+                "indefinite": False},
+            until_ts=long_end, reason="long_finite_test", now=now)
+        assert directive_id, reason
+        directive = await md.get_directive(stack.db, directive_id)
+        assert directive is not None
+        sub = _deferred_ctx(directive, now)
+        result = await moderation_deferred.execute_deferred_step(
+            None, sub, db=stack.db, bot=stack.bot, now_fn=lambda: now)
+        assert result.get("ok") is True, result
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 1
+        first_end = int(calls[0]["until_date"])
+        assert first_end == now + moderation_interaction.SUB_INTERVAL_SECONDS
+
+        later = now + 10
+        import dataclasses as _dc
+        sub2 = _dc.replace(sub, now=later)
+        result2 = await moderation_deferred.execute_deferred_step(
+            None, sub2, db=stack.db, bot=stack.bot, now_fn=lambda: later)
+        assert result2.get("ok") is True, result2
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=later)
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 1
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,))
+        assert any(int((d.targets or {}).get("sub_index") or -1) == 1
+                   for d in active)
+    finally:
+        await stack.close()
+
+
+def _deferred_ctx(directive, moment: int):
+    return md.DirectiveStepContext(
+        directive_id=directive.directive_id,
+        revision=directive.revision,
+        occurrence=0,
+        step_index=0,
+        scope_key=directive.scope_key,
+        chat_id=directive.chat_id,
+        owner_user_id=directive.owner_user_id,
+        grant_id=directive.grant_id,
+        action_key="long-finite-test",
+        targets=dict(directive.targets),
+        source_text="",
+        order_id=str(directive.order_id or ""),
+        obligation_id=str(directive.obligation_id or ""),
+        directive_chat_id=directive.chat_id,
+        expires_at=directive.expires_at,
+        grant_generation=directive.grant_generation,
+        directive_generation=directive.generation,
+        directive_revision=directive.revision,
+        now=int(moment))
+
+
+@pytest.mark.asyncio
+async def test_restoration_long_finite_production_shape(tmp_path):
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        order, vote = await _legacy_failed_cancelled(
+            stack, capability="mute", indefinite=False,
+            duration=400 * 86400)
+        start = int(vote.closes_at)
+        approved_end = start + 400 * 86400
+        from services import moderation_interaction as interaction
+        plan = interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "UPDATE action_grants SET expires_at=? WHERE grant_id=?",
+            (approved_end + 30 * 86400, vote.grant_id))
+        await conn.commit()
+        stack.session.members[sim.DEFAULT_TARGET] = "restricted"
+        stack.session.member_permissions[sim.DEFAULT_TARGET] = {
+            name: False for name in moderation.SEND_PERMISSION_FIELDS}
+        stack.session.member_until[sim.DEFAULT_TARGET] = int(first_end)
+        restored = await moderation_restoration.restore_approved_moderation_order(
+            stack.lifecycle, order.order_id, now=start + 120)
+        assert restored.ok, restored
+        assert restored.applied is True
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()

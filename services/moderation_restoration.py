@@ -132,6 +132,25 @@ def _approved_finite_until(vote, result: Mapping[str, Any],
     return int(start) + int(duration)
 
 
+def _restore_finite_window(vote, result: Mapping[str, Any],
+                           approved_until: int, moment: int):
+    """(plan, index, bounded window end) for the current approved window."""
+    from services import moderation_interaction as interaction
+    start = (_int(result.get("effect_applied_at"))
+             or _int(getattr(vote, "closes_at", None))
+             or _int(getattr(vote, "created_at", None)) or int(moment))
+    if approved_until <= start:
+        return None, None, None
+    try:
+        plan = interaction.plan_between(start, approved_until)
+    except (TypeError, ValueError):
+        return None, None, None
+    for index, sub in enumerate(plan.sub_intervals):
+        if int(sub.end) > int(moment):
+            return plan, index, int(sub.end)
+    return plan, None, None
+
+
 def _restoration_correlation(vote_id: str) -> str:
     return f"shop-vote-restoration:{vote_id}"
 
@@ -412,6 +431,16 @@ async def restore_approved_moderation_order(
             return RestorationResult(False, "term_expired",
                                      vote_id=vote.vote_id,
                                      order_id=order.order_id)
+    finite_plan = None
+    finite_index = None
+    finite_window_end = None
+    if not indefinite:
+        finite_plan, finite_index, finite_window_end = _restore_finite_window(
+            vote, result, int(approved_until), moment)
+        if finite_window_end is None:
+            return RestorationResult(False, "term_expired",
+                                     vote_id=vote.vote_id,
+                                     order_id=order.order_id)
     state = await moderation.read_moderation_state(
         bot, chat_id=int(vote.chat_id), user_id=int(target_user_id),
         db=db, now=moment)
@@ -425,7 +454,7 @@ async def restore_approved_moderation_order(
             moderation._intent_media_scope_fields(intent))
     already_applied = moderation_deferred._state_confirms(
         state, capability=capability, indefinite=indefinite,
-        until_ts=approved_until, now=moment,
+        until_ts=(None if indefinite else finite_window_end), now=moment,
         restricted_fields=restore_fields)
     if dry_run:
         return RestorationResult(
@@ -491,7 +520,7 @@ async def restore_approved_moderation_order(
     exec_intent["indefinite"] = bool(validated.indefinite)
     if validated.duration_seconds is not None:
         exec_intent["duration_seconds"] = int(validated.duration_seconds)
-    until_ts = None if validated.indefinite else approved_until
+    effect_until = None if validated.indefinite else finite_window_end
 
     guard_directive_id = ""
     if already_applied:
@@ -506,12 +535,12 @@ async def restore_approved_moderation_order(
             await moderation._record_pending(
                 db, effect_key=restore_key, authority=authority,
                 intent=exec_intent, resource_key=resource_key,
-                expected_until=until_ts, now=moment)
+                expected_until=effect_until, now=moment)
             existing = await moderation._read_effect(db, restore_key)
             if str((existing or {}).get("state") or "") != "applied":
                 await moderation._settle_effect(
                     db, restore_key, obligations.EFFECT_APPLIED, ref=ref,
-                    until=until_ts, now=moment)
+                    until=effect_until, now=moment)
             await moderation.settle_moderation_resource(
                 db, chat_id=int(vote.chat_id), user_id=int(target_user_id),
                 capability=resource_capability, effect_key=restore_key,
@@ -527,7 +556,7 @@ async def restore_approved_moderation_order(
                         vote_id=str(vote.vote_id), chat_id=int(vote.chat_id),
                         owner_user_id=int(vote.buyer_user_id),
                         execution_intent=exec_intent,
-                        until_ts=(None if validated.indefinite else until_ts),
+                        until_ts=(None if validated.indefinite else approved_until),
                         reason="reconciled_applied_guard", now=moment))
                 if not guard_directive_id:
                     raise RuntimeError(
@@ -544,10 +573,10 @@ async def restore_approved_moderation_order(
                 vote_id=vote.vote_id, order_id=order.order_id, changed=True)
         outcome = moderation.ExecutionOutcome(
             True, ref=ref, effect_state="applied",
-            expected_until=until_ts)
+            expected_until=effect_until)
         ok = await lifecycle._finish_moderation(
-            fresh_vote, restored_result, outcome, exec_intent, until_ts,
-            moment)
+            fresh_vote, restored_result, outcome, exec_intent,
+            (None if validated.indefinite else approved_until), moment)
         if not ok:
             return RestorationResult(
                 False, "finish_restoration_failed",
@@ -575,7 +604,8 @@ async def restore_approved_moderation_order(
     try:
         applied_now = await lifecycle._apply_moderation(
             fresh_vote, restored_result, moment,
-            until_override=(None if validated.indefinite else approved_until))
+            until_override=(None if validated.indefinite
+                            else finite_window_end))
     except Exception as exc:      # noqa: BLE001 — report actual failure
         logger.warning("[moderation-restoration] execution failed | vote=%s",
                        vote.vote_id, exc_info=True)
@@ -588,6 +618,16 @@ async def restore_approved_moderation_order(
             False,
             f"execution_not_completed:{getattr(final_vote, 'failure_reason', '')}",
             vote_id=vote.vote_id, order_id=order.order_id, changed=True)
+    if (applied_now and not validated.indefinite
+            and finite_plan is not None and finite_index is not None
+            and finite_plan.has_remaining(finite_index)):
+        try:
+            await moderation.schedule_renewal_directive(
+                db, authority=authority, plan=finite_plan,
+                sub_index=finite_index + 1, now=moment)
+        except Exception:      # noqa: BLE001 — first window is applied
+            logger.warning("[moderation-restoration] renewal schedule failed | "
+                           "vote=%s", vote.vote_id, exc_info=True)
     final_result = dict(final_vote.result or {})
     effect_state = str(final_result.get("effect_state") or "")
     is_deferred = (effect_state == "deferred"

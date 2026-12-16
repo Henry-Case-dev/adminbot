@@ -41,6 +41,29 @@ def _now(now: float | int | None = None) -> int:
     return int(now if now is not None else time.time())
 
 
+def _finite_window(targets: Mapping[str, Any], moment: int):
+    """Return (plan, sub_index, window_end) for the active/future window.
+
+    The chain starts at the original ``logical_start``; later recovery ticks
+    must not recompute a shifted ``now + 366d`` window.  ``None`` means the
+    term is malformed or fully elapsed.
+    """
+    from services import moderation_interaction as interaction
+    logical_start = _int(targets.get("logical_start"))
+    logical_end = _int(targets.get("logical_end"))
+    if logical_start is None or logical_end is None \
+            or logical_end <= logical_start:
+        return None, None, None
+    try:
+        plan = interaction.plan_between(logical_start, logical_end)
+    except (TypeError, ValueError):
+        return None, None, None
+    for index, sub in enumerate(plan.sub_intervals):
+        if int(sub.end) > int(moment):
+            return plan, index, int(sub.end)
+    return plan, None, None
+
+
 def _deferrable(capability: str) -> bool:
     from services import moderation_interaction as interaction
     return str(capability or "") in interaction.ABSENCE_DEFERRABLE_ACTIONS
@@ -362,11 +385,23 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     if chat_id is None or user_id is None or not capability:
         return {"ok": False, "reason": "deferred_scope_invalid",
                 "permanent_failure": True}
+    plan_obj = None
+    sub_index = 0
+    expected_call_until = None
     if not indefinite:
         if logical_end is None:
             return {"ok": False, "reason": "duration_required",
                     "permanent_failure": True}
         if logical_end <= moment:
+            return {"ok": True,
+                    "result": {"deferred": False, "applied": False,
+                               "complete": True, "finalize_directive": True,
+                               "reason": "term_expired"}}
+        window_targets = dict(targets)
+        window_targets["logical_end"] = int(logical_end)
+        plan_obj, sub_index, expected_call_until = _finite_window(
+            window_targets, moment)
+        if expected_call_until is None:
             return {"ok": True,
                     "result": {"deferred": False, "applied": False,
                                "complete": True, "finalize_directive": True,
@@ -388,6 +423,9 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     # Authority time check uses the remaining logical window while the
     # original grant parameters stay intact for exact binding verification.
     if not indefinite:
+        # The authority check must see the remaining approved term, but the
+        # actual native call is one bounded sub-window.  For a long term the
+        # remaining term is larger than one window, which is correct.
         authority_target["renewal_remaining_seconds"] = max(
             0, int(logical_end) - moment)
         authority_target["logical_end"] = int(logical_end)
@@ -423,9 +461,6 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             return False
         return True
 
-    expected_call_until = (None if indefinite
-                           else moderation._bounded_platform_until(
-                               logical_end, now=moment))
     observed = await moderation.read_moderation_state(
         bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
     if _state_confirms(
@@ -443,17 +478,14 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             operation_key=operation_key, resource_key=resource_key,
             chat_id=chat_id, user_id=user_id, capability=capability,
             indefinite=indefinite,
-            until_ts=(None if indefinite else logical_end),
+            until_ts=(None if indefinite else expected_call_until),
             ref=ref, now=moment)
-        if not indefinite and logical_end is not None \
-                and int(logical_end) - moment > int(
-                    interaction.SUB_INTERVAL_SECONDS):
+        if not indefinite and plan_obj is not None \
+                and plan_obj.has_remaining(sub_index):
             try:
-                plan = interaction.plan_between(moment, int(logical_end))
-                if plan.count > 1:
-                    await moderation.schedule_renewal_directive(
-                        db, authority=authority, plan=plan, sub_index=1,
-                        now=moment)
+                await moderation.schedule_renewal_directive(
+                    db, authority=authority, plan=plan_obj,
+                    sub_index=int(sub_index) + 1, now=moment)
             except Exception:      # noqa: BLE001 — first window is proven
                 logger.warning(
                     "[moderation-deferred] existing-window renewal schedule "
@@ -486,10 +518,11 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     try:
         outcome = await moderation.execute_capability(
             bot, chat_id=chat_id, intent=intent_payload,
-            until_ts=(None if indefinite else logical_end),
+            until_ts=(None if indefinite else expected_call_until),
             authority=authority, db=db, now=moment,
             consume_authority=False, journal=True,
-            plan=None, sub_index=0, resource_key=resource_key,
+            plan=plan_obj, sub_index=int(sub_index or 0),
+            resource_key=resource_key,
             schedule_renewal=False, before_send=before_send,
             confirm_applied=_confirm_deferred_state,
         )
@@ -513,19 +546,17 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             },
             operation_key=operation_key, resource_key=resource_key,
             chat_id=chat_id, user_id=user_id, capability=capability,
-            indefinite=indefinite, until_ts=(None if indefinite else logical_end),
+            indefinite=indefinite,
+            until_ts=(None if indefinite else expected_call_until),
             ref=str(outcome.ref or f"deferred:{capability}:{user_id}"),
             now=moment)
         # A longer finite term continues through the existing renewal runner.
-        if not indefinite and logical_end is not None \
-                and int(logical_end) - moment > int(
-                    interaction.SUB_INTERVAL_SECONDS):
+        if not indefinite and plan_obj is not None \
+                and plan_obj.has_remaining(sub_index):
             try:
-                plan = interaction.plan_between(moment, int(logical_end))
-                if plan.count > 1:
-                    await moderation.schedule_renewal_directive(
-                        db, authority=authority, plan=plan, sub_index=1,
-                        now=moment)
+                await moderation.schedule_renewal_directive(
+                    db, authority=authority, plan=plan_obj,
+                    sub_index=int(sub_index) + 1, now=moment)
             except Exception:      # noqa: BLE001 — first window applied
                 logger.warning("[moderation-deferred] renewal schedule failed | "
                                "directive=%s", ctx.directive_id, exc_info=True)
@@ -659,12 +690,23 @@ async def reconcile_deferred_obligations(
             bot, chat_id=chat_id, user_id=user_id, db=db, now=moment)
         if state is None:
             continue
-        already = _state_confirms(
-            state, capability=capability,
-            indefinite=bool(targets.get("indefinite")),
-            until_ts=_int(targets.get("logical_end")),
-            now=moment,
-            restricted_fields=list(targets.get("restricted_fields") or ()))
+        indefinite = bool(targets.get("indefinite"))
+        restricted_fields = list(targets.get("restricted_fields") or ())
+        if indefinite:
+            window_ends = [None]
+        else:
+            plan, _index, window_end = _finite_window(targets, moment)
+            if window_end is None:
+                # The approved chain is fully elapsed or malformed; leave the
+                # row for the existing expiry path instead of re-sending.
+                continue
+            window_ends = [item.end for item in plan.sub_intervals]
+        already = any(
+            _state_confirms(
+                state, capability=capability, indefinite=indefinite,
+                until_ts=window_end, now=moment,
+                restricted_fields=restricted_fields)
+            for window_end in window_ends)
         # An active guard whose restriction is currently proven applied needs
         # no periodic re-run: the join event will re-verify/reapply if the
         # participant actually returns.  This also avoids rescheduling the
