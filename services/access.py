@@ -479,7 +479,9 @@ def default_matrix(pg_key: str, category: str | None = None) -> dict:
     it through the existing ``param_permissions``/``perm_overrides`` override
     path; no second ACL is introduced.
     """
-    if pg_key == "shop.moderation.allow_admin_moderation":
+    if pg_key in (
+            "shop.moderation.allow_admin_moderation",
+            "shop.moderation.authority_priority"):
         return {"view_roles": [], "edit_roles": []}
     spec = get_by_pg_key(pg_key)
     cat = category or (spec.category if spec else (pg_key or "").split(".")[0])

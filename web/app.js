@@ -38046,6 +38046,7 @@
           oneShotActions: oneShotActions,
           resolveIndefiniteConflict: !!draft.resolveIndefiniteConflict,
           allowAdminModeration: draft.allowAdminModeration === true,
+          authorityPriority: draft.authorityPriority === true,
           enabled: draft.enabled !== false,
           pack_size: draft.pack_size === '' || draft.pack_size == null
             ? '' : Number(draft.pack_size),
@@ -38448,6 +38449,11 @@
         var canEditAdminModeration = moderationMeta.can_edit_admin_moderation === true;
         var adminModerationScopeSupported =
           moderationMeta.admin_moderation_scope_supported !== false;
+        var authorityPriority = moderationMeta.authority_priority !== false;
+        var authorityPriorityInherited =
+          moderationMeta.authority_priority_inherited === true;
+        var canEditAuthorityPriority =
+          moderationMeta.can_edit_authority_priority === true;
         var priceDraft = '';
         if (storedMode !== 'tiers') {
           if (storedMode === 'free') {
@@ -38527,8 +38533,13 @@
           longActions: longActions,
           oneShotActions: oneShotActions,
           allowAdminModeration: allowAdminModeration,
+          allowAdminModerationInitial: allowAdminModeration,
           canEditAdminModeration: canEditAdminModeration,
           adminModerationScopeSupported: adminModerationScopeSupported,
+          authorityPriority: authorityPriority,
+          authorityPriorityInitial: authorityPriority,
+          authorityPriorityInherited: authorityPriorityInherited,
+          canEditAuthorityPriority: canEditAuthorityPriority,
           indefiniteConflict: (product.moderation
             && product.moderation.indefinite_conflict) || null,
           resolveIndefiniteConflict: false,
@@ -39468,6 +39479,30 @@
           && d.hasLocalPricingOverride === true
           && !d.saving && !d.resetting;
       },
+      shopAdminAuthorityPrioritySourceText: function (d) {
+        if (!d) return '';
+        if (d.chatId == null) {
+          return d.authorityPriority !== d.authorityPriorityInitial
+            ? 'После сохранения изменится общая настройка бота.'
+            : 'Общая настройка бота.';
+        }
+        if (d.authorityPriority !== d.authorityPriorityInitial) {
+          return d.authorityPriorityInherited
+            ? 'После сохранения появится настройка этого чата.'
+            : 'После сохранения изменится настройка этого чата.';
+        }
+        if (d.authorityPriorityInherited) {
+          return 'Общая настройка (наследуется).';
+        }
+        return 'Настройка этого чата.';
+      },
+      shopAdminCanResetAuthorityPriority: function () {
+        var d = this.shopAdminDraft;
+        return !!d && d.chatId != null
+          && d.authorityPriorityInherited === false
+          && d.canEditAuthorityPriority === true
+          && !d.saving && !d.resetting;
+      },
       shopAdminBuildSaveBody: function (d) {
         var body = {
           mode: 'set',
@@ -39534,13 +39569,49 @@
             body.resolve_indefinite_conflict = true;
           }
           if (d.chatId != null && d.canEditAdminModeration
-              && d.allowAdminModeration !== undefined) {
+              && d.allowAdminModeration !== undefined
+              && d.allowAdminModeration !== d.allowAdminModerationInitial) {
             body.allow_admin_moderation = d.allowAdminModeration === true;
+          }
+          if (d.canEditAuthorityPriority
+              && d.authorityPriority !== undefined
+              && d.authorityPriority !== d.authorityPriorityInitial) {
+            body.authority_priority = d.authorityPriority === true;
           }
           if (d.chatId != null && d.expectedUpdatedAt) {
             body.expected_updated_at = d.expectedUpdatedAt;
           } else if (d.chatId == null && d.expectedConfigRevision) {
             body.expected_config_revision = d.expectedConfigRevision;
+          }
+          if ((body.authority_priority !== undefined
+               || body.allow_admin_moderation !== undefined)
+              && typeof this.shopAdminDraftBaseline === 'function') {
+            var baseGov = this.shopAdminDraftBaseline(d);
+            if (baseGov) {
+              var curGov = JSON.parse(this.shopAdminDraftSnapshot(d));
+              delete baseGov.authorityPriority;
+              delete curGov.authorityPriority;
+              delete baseGov.allowAdminModeration;
+              delete curGov.allowAdminModeration;
+              if (JSON.stringify(curGov) === JSON.stringify(baseGov)) {
+                var govBody = {};
+                if (body.authority_priority !== undefined) {
+                  govBody.authority_priority = body.authority_priority;
+                }
+                if (body.allow_admin_moderation !== undefined) {
+                  govBody.allow_admin_moderation =
+                    body.allow_admin_moderation;
+                }
+                if (body.expected_updated_at) {
+                  govBody.expected_updated_at = body.expected_updated_at;
+                }
+                if (body.expected_config_revision) {
+                  govBody.expected_config_revision =
+                    body.expected_config_revision;
+                }
+                body = govBody;
+              }
+            }
           }
           return body;
         }
@@ -39887,6 +39958,56 @@
               + (priceLabel ? ': ' + priceLabel + '.' : '.')
             : 'Настройка цены этого чата удалена. Действует общая настройка'
               + (priceLabel ? ': ' + priceLabel + '.' : '.');
+          await this.loadShop();
+          if (typeof this.loadShopAdminOverview === 'function') {
+            await this.loadShopAdminOverview();
+          }
+          return true;
+        } catch (e) {
+          if (this.shopAdminDraft !== d) return false;
+          d.error = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          if (d) d.resetting = false;
+          if (this.shopAdminSaveAbort === controller) {
+            this.shopAdminSaveAbort = null;
+          }
+        }
+      },
+      shopAdminResetAuthorityPriority: async function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.saving || d.resetting) return false;
+        if (!this.shopAdminCanResetAuthorityPriority()) return false;
+        var question = 'Вернуть общую настройку приоритета? Настройка этого '
+          + 'чата будет удалена.';
+        if (this.shopAdminDraftDirty()) {
+          question += ' Несохранённые изменения будут потеряны.';
+        }
+        var ok = false;
+        try { ok = window.confirm(question); } catch (e) { ok = false; }
+        if (!ok) return false;
+        var body = { authority_priority_reset: true };
+        if (d.expectedUpdatedAt) body.expected_updated_at = d.expectedUpdatedAt;
+        var controller = (typeof AbortController === 'function')
+          ? new AbortController() : null;
+        this.shopAdminSaveAbort = controller;
+        d.resetting = true;
+        d.error = '';
+        this.shopAdminNotice = '';
+        try {
+          await this.api(
+            '/api/shop/admin/catalog/' + encodeURIComponent(d.key),
+            {
+              method: 'POST',
+              body: JSON.stringify(body),
+              chatId: d.chatId,
+              signal: controller ? controller.signal : null,
+              timeoutMs: 20000,
+            });
+          if (this.shopAdminDraft !== d) return true;
+          this.shopAdminCloseEditorNow();
+          this.shopAdminNotice = 'Настройка этого чата удалена. '
+            + 'Действует общая настройка.';
           await this.loadShop();
           if (typeof this.loadShopAdminOverview === 'function') {
             await this.loadShopAdminOverview();

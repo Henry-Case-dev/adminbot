@@ -57,6 +57,7 @@ MIGRATION_VERSION = 1
 #: unavailable configuration is treated as OFF (the existing admin
 #: protection).  The key is written through the canonical chat_params path.
 MODERATION_ADMIN_ALLOWED_SETTING_KEY = "shop.moderation.allow_admin_moderation"
+MODERATION_AUTHORITY_PRIORITY_SETTING_KEY = "shop.moderation.authority_priority"
 
 
 def _setting_bool(value: Any) -> bool:
@@ -404,6 +405,42 @@ def get_shop_config_resolver() -> ShopConfigResolver | None:
     return _resolver
 
 
+async def admin_authority_priority(chat_id: int) -> bool:
+    """Effective «Приоритет над администраторами» flag (default ON).
+
+    Supports the canonical global setting (hot config / bot_settings) and a
+    per-chat override in chat_params.overrides. Missing/unreadable config keeps
+    the owner default ON; an explicit chat override wins over the global value.
+    """
+    resolver = _resolver
+    if resolver is None:
+        return True
+    scope = None
+    try:
+        scope = resolver.cached_scope(int(chat_id))
+        if scope is None or not bool(getattr(scope, "available", False)):
+            scope = await resolver.scope(int(chat_id))
+    except Exception:      # noqa: BLE001 — default ON; never invent OFF
+        logger.warning("[shop-config] authority priority scope unavailable | "
+                       "chat=%s", chat_id, exc_info=True)
+        scope = None
+    if scope is not None and bool(getattr(scope, "available", False)):
+        overrides = getattr(scope, "overrides", {}) or {}
+        if (MODERATION_AUTHORITY_PRIORITY_SETTING_KEY in overrides
+                and overrides.get(MODERATION_AUTHORITY_PRIORITY_SETTING_KEY)
+                is not None):
+            return _setting_bool(
+                overrides.get(MODERATION_AUTHORITY_PRIORITY_SETTING_KEY))
+    try:
+        raw = resolver.settings.get(
+            MODERATION_AUTHORITY_PRIORITY_SETTING_KEY, True)
+    except Exception:      # noqa: BLE001 — default ON
+        return True
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return True
+    return _setting_bool(raw)
+
+
 async def admin_moderation_allowed(chat_id: int) -> bool:
     """Effective per-chat «Разрешить модерацию администраторов» flag.
 
@@ -438,11 +475,13 @@ __all__ = [
     "MIGRATION_SOURCE_KEY",
     "MIGRATION_VERSION",
     "MODERATION_ADMIN_ALLOWED_SETTING_KEY",
+    "MODERATION_AUTHORITY_PRIORITY_SETTING_KEY",
     "PricingMode",
     "ShopConfigError",
     "ShopConfigResolver",
     "ShopScope",
     "ShopScopeUnavailable",
+    "admin_authority_priority",
     "admin_moderation_allowed",
     "get_shop_config_resolver",
     "global_scope",

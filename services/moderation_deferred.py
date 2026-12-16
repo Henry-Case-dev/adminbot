@@ -340,6 +340,140 @@ async def confirm_moderation_state(
         restricted_fields=list(restricted_fields or ()))
 
 
+def _obligation_superseded(state, capability: str) -> bool:
+    """True when a stronger independent restriction already covers this one.
+
+    A full mute covers a media restriction; a ban covers mute/media.  Such a
+    state is not a lift: the active obligation stays durable without a native
+    call and is re-checked when the stronger restriction is removed.  This
+    prevents restoring a narrower effect from silently lifting an independent
+    administrator restriction.
+    """
+    if state is None:
+        return False
+    capability = str(capability or "")
+    banned = bool(getattr(state, "banned", False))
+    muted = bool(getattr(state, "muted", False))
+    if capability == "mute":
+        return banned
+    if capability == "media_restrict":
+        return banned or muted
+    return False
+
+
+def _directive_needs_restore(state, targets: Mapping[str, Any], *,
+                             moment: int) -> bool:
+    """Does the live Telegram state fail an active authorized obligation?"""
+    if state is None:
+        return False
+    from services import moderation_interaction as interaction
+    capability = str(targets.get("capability") or "")
+    if capability not in (
+            interaction.ACTION_BAN, interaction.ACTION_MUTE,
+            interaction.ACTION_MEDIA_RESTRICT):
+        return False
+    indefinite = bool(targets.get("indefinite"))
+    restricted_fields = list(targets.get("restricted_fields") or ())
+    until_ts = None
+    if not indefinite:
+        _plan, _index, window_end = _finite_window(targets, int(moment))
+        if window_end is None:
+            return False
+        until_ts = int(window_end)
+    if _state_confirms(
+            state, capability=capability, indefinite=indefinite,
+            until_ts=until_ts, now=int(moment),
+            restricted_fields=restricted_fields):
+        return False
+    if _obligation_superseded(state, capability):
+        return False
+    present = bool(state.member or state.banned or state.muted
+                   or state.restricted)
+    if not present:
+        # A missing ban is restored immediately even when Telegram reports
+        # the target as left (a manual unban); narrower restrictions wait for
+        # a real return or reconciliation.
+        return capability == interaction.ACTION_BAN
+    return True
+
+
+async def _active_obligation_directives(db, *, chat_id: int,
+                                        user_id: int) -> list[tuple[Any, dict]]:
+    from services import managed_directives as directives
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,), limit=None)
+    except Exception:      # noqa: BLE001 — no proof = no directive action
+        return []
+    rows: list[tuple[Any, dict]] = []
+    for directive in active or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        if str(targets.get("kind") or "") not in OBLIGATION_KINDS:
+            continue
+        if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
+            continue
+        if _int(targets.get("target_user_id")) != int(user_id):
+            continue
+        rows.append((directive, dict(targets)))
+    return rows
+
+
+def _member_blocks_media_fields(member, fields: tuple[str, ...]) -> bool:
+    if member is None:
+        return False
+    if _member_status(member) in ("kicked", "banned"):
+        return True
+    if _member_status(member) != "restricted":
+        return False
+    return all(_member_permission(member, name) is False for name in fields)
+
+
+def _admin_change_conflicts_obligation(old_member, new_member,
+                                        targets: Mapping[str, Any]) -> bool:
+    """Did the external admin change the restriction this obligation owns?
+
+    Adding an unrelated/extra restriction is not a conflict.  A lift, shortened
+    (or otherwise changed) term, or partial media lift of an obligation-owned
+    capability is a conflict; under priority OFF it accepts the admin's state
+    and retires the obligation.
+    """
+    if old_member is None or new_member is None:
+        return False
+    from services import moderation_interaction as interaction
+    capability = str(targets.get("capability") or "")
+    if capability == interaction.ACTION_BAN:
+        old_ban = _member_status(old_member) in ("kicked", "banned")
+        new_ban = _member_status(new_member) in ("kicked", "banned")
+        if not old_ban:
+            return False
+        if not new_ban:
+            return True
+        return _member_until_ts(old_member) != _member_until_ts(new_member)
+    if capability == interaction.ACTION_MUTE:
+        old_muted = _member_muted(old_member)
+        new_muted = _member_muted(new_member)
+        if not old_muted:
+            return False
+        if not new_muted:
+            return True
+        return _member_until_ts(old_member) != _member_until_ts(new_member)
+    if capability == interaction.ACTION_MEDIA_RESTRICT:
+        fields = tuple(
+            str(name) for name in (targets.get("restricted_fields") or ())
+            if str(name) in interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        if not fields:
+            fields = tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        old_blocked = _member_blocks_media_fields(old_member, fields)
+        new_blocked = _member_blocks_media_fields(new_member, fields)
+        if not old_blocked:
+            return False
+        if not new_blocked:
+            return True
+        return _member_until_ts(old_member) != _member_until_ts(new_member)
+    return False
+
+
 async def _record_existing_applied(
     db, *, authority, intent: Mapping[str, Any], operation_key: str,
     resource_key: str, chat_id: int, user_id: int, capability: str,
@@ -595,6 +729,13 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         return {"ok": True, "result": {
             "applied": True, "already_applied": True, "ref": ref,
             "capability": capability, "finalize_directive": False}}
+    if _obligation_superseded(observed, capability):
+        # A stronger independent restriction already covers this obligation;
+        # do not overwrite it or fail the durable directive.  The obligation
+        # will be re-checked when the stronger restriction is removed.
+        return {"ok": True, "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": "target_other_restriction"}}
     intent_payload = {
         "capability": capability,
         "target_user_id": user_id,
@@ -687,10 +828,37 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         return {"ok": True, "result": {
             "applied": True, "ref": str(outcome.ref or ""),
             "capability": capability, "finalize_directive": False}}
-    if outcome.reason == "target_absent_deferred":
-        # API accepted nothing / state did not prove it: keep the duty active.
+    if outcome.reason in ("target_absent_deferred", "target_not_member"):
+        # API accepted nothing / target is absent / state did not prove it:
+        # keep the duty active (absence is deferrable for these actions).
         return {"ok": True, "result": {
-            "deferred": True, "reason": "target_absent_deferred"}}
+            "deferred": True, "reason": outcome.reason or "target_absent_deferred"}}
+    if outcome.reason == "target_other_restriction":
+        # A stronger independent mute/ban covers this obligation right now;
+        # keep it durable without overwriting that restriction.
+        return {"ok": True, "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": "target_other_restriction"}}
+    if (outcome.reason == "telegram_retry_after"
+            or getattr(outcome, "retry_after", None)):
+        retry_after = _int(getattr(outcome, "retry_after", None))
+        return {"ok": False,
+                "reason": outcome.reason or "telegram_retry_after",
+                "step_state": "skipped",
+                "retry_at": (moment + max(1, retry_after)
+                             if retry_after else None),
+                "result": {"deferred": True, "applied": False,
+                           "capability": capability,
+                           "reason": outcome.reason or "telegram_retry_after"}}
+    if outcome.reason in (
+            "bot_cannot_restrict", "bot_rights_unavailable",
+            "bot_unavailable", "chat_unavailable", "target_unavailable"):
+        # Loss of the bot's own rights or a temporary Telegram/chat outage
+        # must not destroy an authorized obligation or fight the revocation;
+        # it stays durable for the next event/reconciliation attempt.
+        return {"ok": True, "result": {
+            "deferred": True, "applied": False, "capability": capability,
+            "reason": outcome.reason}}
     if outcome.reason in ("effect_outcome_unknown", "telegram_failed"):
         # The call may have reached Telegram, but neither the response nor the
         # read-back proved the effect.  The active obligation stays durable;
@@ -1021,7 +1189,7 @@ async def active_obligation_exists(
 
 async def reconcile_deferred_obligations(
     db, bot, *, now: int | None = None, limit: int | None = None,
-    lifecycle=None,
+    lifecycle=None, chat_id: int | None = None,
 ) -> list[str]:
     """Recover deferred obligations whose join happened while bot was down.
 
@@ -1048,6 +1216,9 @@ async def reconcile_deferred_obligations(
                    if isinstance(directive.targets, Mapping) else {})
         if str(targets.get("kind") or "") not in OBLIGATION_KINDS:
             continue
+        row_chat = _int(targets.get("chat_id") or directive.chat_id)
+        if chat_id is not None and row_chat != int(chat_id):
+            continue
         rows.append((directive, targets))
     if not rows:
         return []
@@ -1072,6 +1243,11 @@ async def reconcile_deferred_obligations(
             except Exception:      # noqa: BLE001
                 logger.warning("[moderation-deferred] expiry failed | %s",
                                directive.directive_id, exc_info=True)
+            continue
+        next_due = _int(getattr(directive, "next_due_at", None))
+        if next_due is not None and next_due > moment:
+            # Provider rate-limit/retry scheduling: do not issue native calls
+            # or new event occurrences before the recorded retry instant.
             continue
         kind = str(targets.get("kind") or "")
         chat_id = _int(targets.get("chat_id") or directive.chat_id)
@@ -1125,17 +1301,67 @@ async def reconcile_deferred_obligations(
         # participant actually returns.  This also avoids rescheduling the
         # guard every recovery tick.  Still reconcile an already-sent result
         # message if a prior applied transition crashed before editing it.
-        if already:
+        superseded = _obligation_superseded(state, capability)
+        if already or superseded:
             await _reconcile_vote_public_result(
                 lifecycle, vote_id=str(targets.get("vote_id") or ""),
                 now=moment)
             continue
         # A return with status member/restricted is the trigger.  Still-absent
         # targets are left for the real join event (or a later tick after they
-        # return).
+        # return), except an active ban under the priority setting: an admin
+        # unban makes the target left, so reconciliation attempts the approved
+        # ban once per directive revision through the normal obligation runner
+        # and the join event still re-applies it on a real return if Telegram
+        # did not persist a restriction for the absent target.
         present = bool(state.member or state.banned
                        or state.muted or state.restricted)
         if not present:
+            try:
+                from services import shop_config
+                priority_on = await shop_config.admin_authority_priority(
+                    int(chat_id))
+            except Exception:      # noqa: BLE001 — owner default ON
+                priority_on = True
+            applied_guard = str(
+                targets.get("deferred_reason") or "") in (
+                    "applied_guard", "applied_absent_guard",
+                    "reconciled_applied_guard")
+            if not (priority_on and capability == moderation.CAP_BAN
+                    and kind == KIND and applied_guard):
+                continue
+            event_key = (f"reconcile-absent-ban:{int(chat_id)}:"
+                         f"{int(user_id)}:{int(directive.revision)}")
+            try:
+                notified = await directives.notify_event(
+                    db, {"kind": JOIN_EVENT, "chat_id": chat_id,
+                         "user_id": user_id, "event_key": event_key},
+                    now=moment)
+            except Exception:      # noqa: BLE001 — next tick retries
+                logger.warning("[moderation-deferred] absent ban notify failed"
+                               " | dir=%s", directive.directive_id,
+                               exc_info=True)
+                continue
+            if directive.directive_id not in set(
+                    getattr(notified, "scheduled", ()) or ()):
+                continue
+            if runner is None:
+                executor = directives.build_tool_executor(
+                    None, bot, db=db, now_fn=(lambda: moment))
+                runner = directives.DirectiveRunner(
+                    db, executor=executor,
+                    worker_id="moderation-deferred-reconcile")
+            try:
+                await runner.run_directive(
+                    directive.directive_id, now=moment)
+                processed.append(directive.directive_id)
+                await _reconcile_vote_public_result(
+                    lifecycle, vote_id=str(targets.get("vote_id") or ""),
+                    now=moment)
+            except Exception:      # noqa: BLE001
+                logger.warning("[moderation-deferred] absent ban reconcile "
+                               "failed | dir=%s", directive.directive_id,
+                               exc_info=True)
             continue
         # An active authorized obligation is the source of truth here.  The
         # membership row may already say ``member`` because the observation
@@ -1183,6 +1409,7 @@ async def reconcile_deferred_obligations(
 async def trigger_deferred_for_target(
     db, bot, *, chat_id: int, user_id: int, event_key: str = "",
     now: int | None = None, limit: int | None = None, lifecycle=None,
+    capabilities: set[str] | frozenset[str] | tuple[str, ...] | None = None,
 ) -> list[str]:
     """Immediately execute active deferred obligations for one returning user."""
     from services import managed_directives as directives
@@ -1207,6 +1434,13 @@ async def trigger_deferred_for_target(
         if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
             continue
         if _int(targets.get("target_user_id")) != int(user_id):
+            continue
+        if capabilities is not None and str(
+                targets.get("capability") or "") not in capabilities:
+            continue
+        next_due = _int(getattr(directive, "next_due_at", None))
+        if next_due is not None and next_due > moment:
+            # Respect Telegram Retry-After recorded on the directive.
             continue
         expires = _int(directive.expires_at)
         if expires is not None and expires <= moment:
@@ -1366,40 +1600,199 @@ def external_admin_lifted_capabilities(old_member, new_member) -> tuple[str, ...
     return tuple(lifted)
 
 
+def _member_until_ts(member) -> int:
+    """Raw Telegram until timestamp (datetime/int/None) as epoch seconds."""
+    value = getattr(member, "until_date", None)
+    if value is None or isinstance(value, bool):
+        return 0
+    if hasattr(value, "timestamp"):
+        try:
+            return max(0, int(value.timestamp()))
+        except Exception:
+            return 0
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _member_media_fields(member) -> tuple[str, ...]:
+    if _member_status(member) != "restricted":
+        return ()
+    from services import moderation_interaction as interaction
+    return tuple(
+        name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
+        if _member_permission(member, name) is False)
+
+
+def external_admin_changed_capabilities(old_member, new_member) -> tuple[str, ...]:
+    """Restriction capabilities whose native state an external admin changed.
+
+    Covers not only a full lift but also a shortened/extended term and a
+    changed media permission subset, so the priority setting can restore the
+    original authorized state and the OFF mode can accept the new state.
+    """
+    if old_member is None or new_member is None:
+        return ()
+    from services import moderation_interaction as interaction
+    changed: list[str] = []
+    old_ban = _member_status(old_member) in ("kicked", "banned")
+    new_ban = _member_status(new_member) in ("kicked", "banned")
+    if old_ban != new_ban or (
+            old_ban and new_ban and _member_until_ts(old_member)
+            != _member_until_ts(new_member)):
+        changed.append(interaction.ACTION_BAN)
+    old_muted = _member_muted(old_member)
+    new_muted = _member_muted(new_member)
+    if old_muted != new_muted or (
+            old_muted and new_muted and _member_until_ts(old_member)
+            != _member_until_ts(new_member)):
+        changed.append(interaction.ACTION_MUTE)
+    old_media = _member_media_fields(old_member)
+    new_media = _member_media_fields(new_member)
+    if old_media != new_media or (
+            old_media and new_media and _member_until_ts(old_member)
+            != _member_until_ts(new_member)):
+        changed.append(interaction.ACTION_MEDIA_RESTRICT)
+    return tuple(dict.fromkeys(changed))
+
+
+async def _persist_live_member_state(db, bot, *, chat_id: int,
+                                     user_id: int, now: int) -> None:
+    """Refresh canonical membership after the bot restored an obligation."""
+    try:
+        member = await bot.get_chat_member(
+            chat_id=int(chat_id), user_id=int(user_id))
+        if member is None:
+            return
+        user = getattr(member, "user", None)
+        if user is None:
+            return
+        status = str(getattr(getattr(member, "status", ""), "value",
+                             getattr(member, "status", "")) or "")
+        is_member = status in ("member", "administrator", "creator",
+                               "restricted")
+        from services import participant_directory as pdir
+        rights = pdir.rights_json(member) if hasattr(pdir, "rights_json") else ""
+        await pdir.persist_membership(
+            db, int(chat_id), user, status=status, is_member=is_member,
+            rights=rights, clear_rights=(not rights and status not in (
+                "creator", "administrator")),
+            source="moderation_authority_restore", confidence=0.95,
+            now=int(now))
+    except Exception:      # noqa: BLE001 — observation must not break restore
+        logger.debug("[moderation-deferred] live membership refresh failed",
+                     exc_info=True)
+
+
 async def observe_external_admin_change(
     db, *, chat_id: int, user_id: int, actor_user_id: int | None,
     old_member, new_member, actor_source: str = "telegram_admin",
-    now: int | None = None,
+    now: int | None = None, bot=None,
 ) -> int:
-    """Honor a legitimate external Telegram admin/moderator restriction lift.
+    """Handle an external Telegram admin/moderator restriction change.
 
-    A ``ChatMemberUpdated`` whose initiator is not the target itself proves
-    that another administrator/bot changed the target's status.  When that
-    update removes an approved restriction, the matching active obligation is
-    cancelled durably with the real actor in the ordinary directive audit;
-    later reconciliation/join handling must not fight that decision.  A
-    voluntary exit by the target (actor == target) is never treated as a
-    cancellation.
+    With the default-ON «Приоритет над администраторами» setting, a manual
+    admin change does not cancel the authorized obligation: the existing
+    durable obligation is re-applied through the ordinary directive runner,
+    preserving the original authorized term.  With the setting OFF, the
+    previous behavior remains: the matching active obligation is cancelled
+    with the real actor in the audit; later reconciliation must not fight the
+    admin decision.  A voluntary action by the target itself is never treated
+    as an admin change.
     """
     if (db is None or actor_user_id is None or user_id is None
             or chat_id is None):
         return 0
     if int(actor_user_id) == int(user_id):
         return 0
-    lifted = external_admin_lifted_capabilities(old_member, new_member)
-    if not lifted:
+    if bot is not None and int(getattr(bot, "id", 0) or 0) == int(actor_user_id):
+        # Own restoration/execution event: never re-trigger or cancel itself.
+        return 0
+    changed = external_admin_changed_capabilities(old_member, new_member)
+    if not changed:
         return 0
     moment = _now(now)
+    try:
+        from services import shop_config
+        priority_on = await shop_config.admin_authority_priority(int(chat_id))
+    except Exception:      # noqa: BLE001 — owner default ON
+        priority_on = True
+    active_rows = await _active_obligation_directives(
+        db, chat_id=int(chat_id), user_id=int(user_id))
+    if not active_rows:
+        return 0
+    if priority_on:
+        if bot is None:
+            logger.debug("[moderation-deferred] priority restore skipped — "
+                         "bot unavailable | chat=%s | target=%s",
+                         chat_id, user_id)
+            return 0
+        from services import shop_moderation_intent as moderation
+        state = await moderation.read_moderation_state(
+            bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+            now=moment)
+        if state is None:
+            # A transient Telegram read failure never cancels the obligation;
+            # the next event/reconciliation restores it.
+            logger.debug("[moderation-deferred] priority restore deferred — "
+                         "state unavailable | chat=%s | target=%s",
+                         chat_id, user_id)
+            return 0
+        needed: list[str] = []
+        for directive, targets in active_rows:
+            expires = _int(directive.expires_at)
+            if expires is not None and expires <= moment:
+                continue
+            if _directive_needs_restore(state, targets, moment=moment):
+                capability = str(targets.get("capability") or "")
+                if capability and capability not in needed:
+                    needed.append(capability)
+        if not needed:
+            logger.debug(
+                "[moderation-deferred] admin change needs no priority restore"
+                " | chat=%s | target=%s | actor=%s | changed=%s",
+                chat_id, user_id, actor_user_id, ",".join(changed))
+            return 0
+        processed = await trigger_deferred_for_target(
+            db, bot, chat_id=int(chat_id), user_id=int(user_id),
+            event_key=(f"admin-change:{int(chat_id)}:{int(user_id)}:"
+                       f"{int(actor_user_id)}:{int(moment)}"),
+            now=moment, capabilities=tuple(needed))
+        if processed:
+            await _persist_live_member_state(
+                db, bot, chat_id=int(chat_id), user_id=int(user_id),
+                now=moment)
+            logger.info(
+                "[moderation-deferred] external admin change overridden by "
+                "priority | chat=%s | target=%s | actor=%s | capabilities=%s "
+                "| restored=%s", chat_id, user_id, actor_user_id,
+                ",".join(needed), len(processed))
+        return len(processed)
+    lifted = set(external_admin_lifted_capabilities(old_member, new_member))
+    conflict_caps: list[str] = []
+    for _directive, targets in active_rows:
+        capability = str(targets.get("capability") or "")
+        if not capability or capability not in changed:
+            continue
+        if capability in conflict_caps:
+            continue
+        if _admin_change_conflicts_obligation(
+                old_member, new_member, targets):
+            conflict_caps.append(capability)
     cancelled = 0
-    for capability in lifted:
+    for capability in conflict_caps:
+        reason = ("external_admin_lift" if capability in lifted
+                  else "external_admin_change")
         cancelled += await cancel_deferred_obligations(
             db, chat_id=int(chat_id), user_id=int(user_id),
-            capability=capability, reason="external_admin_lift",
+            capability=capability, reason=reason,
             now=moment, actor_user_id=int(actor_user_id),
             actor_source=str(actor_source or "telegram_admin"))
     if cancelled:
         logger.info(
-            "[moderation-deferred] external admin lift honored | chat=%s | "
-            "target=%s | actor=%s | capabilities=%s | canceled=%s",
-            chat_id, user_id, actor_user_id, ",".join(lifted), cancelled)
+            "[moderation-deferred] external admin change honored (priority "
+            "OFF) | chat=%s | target=%s | actor=%s | capabilities=%s | "
+            "canceled=%s", chat_id, user_id, actor_user_id,
+            ",".join(conflict_caps), cancelled)
     return cancelled

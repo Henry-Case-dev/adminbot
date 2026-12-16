@@ -57,6 +57,7 @@ from services.shop_catalog import (
     MODERATION_ACTION_POLICIES,
     MODERATION_ACTION_TITLES,
     MODERATION_ADMIN_ALLOWED_KEY,
+    MODERATION_AUTHORITY_PRIORITY_KEY,
     MODERATION_CAPABILITY_ACTION,
     MODERATION_DURATION_ACTIONS,
     MODERATION_ONESHOT_ACTIONS,
@@ -388,6 +389,40 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
     resolver = getattr(get_shop_service(), "resolver", None)
     if resolver is not None:
         await resolver.invalidate(int(chat_id))
+
+
+async def _reconcile_moderation_priority(chat_id: int | None, *,
+                                          enabled: bool | None = None) -> None:
+    """Run existing moderation reconciliation immediately after setting save.
+
+    Disabling the priority switch must not immediately restore a restriction
+    that a manual administrator change already removed; the ON transition (and
+    startup reconciliation) restores active obligations.
+    """
+    if enabled is False:
+        return
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        from services import moderation_deferred
+        lifecycle = get_shop_lifecycle()
+        if lifecycle is None:
+            return
+        db = getattr(lifecycle, "_db", None)
+        bot = getattr(lifecycle, "_bot", None)
+        if db is None or bot is None:
+            return
+        now = None
+        getter = getattr(lifecycle, "_now", None)
+        if callable(getter):
+            try:
+                now = int(getter())
+            except Exception:
+                now = None
+        await moderation_deferred.reconcile_deferred_obligations(
+            db, bot, now=now, lifecycle=lifecycle, chat_id=chat_id)
+    except Exception:      # noqa: BLE001 — config save must not fail on reconcile
+        logger.warning("[shop-web] moderation priority reconcile failed | "
+                       "chat=%s", chat_id, exc_info=True)
 
 
 def _configured_price_is_paid(catalog: Any, product_key: str,
@@ -2781,6 +2816,11 @@ class CatalogUpdateRequest(BaseModel):
     #: Per-chat «Разрешить модерацию администраторов» toggle (owner §19).
     #: Chat scope only; global writes are rejected.
     allow_admin_moderation: bool | None = None
+    #: Global + per-chat «Приоритет над администраторами» toggle (default ON).
+    #: Restores active authorized restrictions after manual admin changes.
+    authority_priority: bool | None = None
+    #: Chat scope only: remove the local priority override and inherit global.
+    authority_priority_reset: bool = False
     #: SHOP-UNIVERSAL-SCOPE-01: dynamic task-service delegation scope for
     #: «Дать поручение». Written together with the product unit in the exact
     #: server-checked global/chat scope (canonical bot_settings/chat_params).
@@ -3825,6 +3865,32 @@ async def _admin_overview(request: Request, user,
                 chat_id is not None)
             payload["moderation"]["can_edit_admin_moderation"] = bool(
                 chat_id is not None and not admin_denied)
+            # Global + per-chat governance switch (owner 2026-12-16): ON by
+            # default; chat override wins over the global setting.
+            priority_denied = await _shop_key_denials(
+                auth, [MODERATION_AUTHORITY_PRIORITY_KEY])
+            overrides = getattr(catalog.scope, "overrides", {}) or {}
+            raw_priority = catalog.setting(
+                MODERATION_AUTHORITY_PRIORITY_KEY, True)
+            if isinstance(raw_priority, str):
+                priority_value = (
+                    raw_priority.strip().lower()
+                    in ("1", "true", "yes", "on")
+                    if raw_priority.strip() else True)
+            elif raw_priority is None:
+                priority_value = True
+            elif isinstance(raw_priority, (bool, int, float)):
+                priority_value = bool(raw_priority)
+            else:
+                priority_value = True
+            local_priority = overrides.get(
+                MODERATION_AUTHORITY_PRIORITY_KEY, "__absent__")
+            payload["moderation"]["authority_priority"] = bool(priority_value)
+            payload["moderation"]["can_edit_authority_priority"] = bool(
+                not priority_denied)
+            payload["moderation"]["authority_priority_inherited"] = bool(
+                chat_id is not None and local_priority in (
+                    "__absent__", None))
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
@@ -5453,6 +5519,23 @@ async def shop_admin_catalog_update(
                              removed=frozenset(removed),
                              expected_updated_at=body.expected_updated_at)
     scoped = await _catalog_for(service, chat_id)
+    priority_changed = bool(
+        "authority_priority" in body.model_fields_set
+        and body.authority_priority is not None
+        or body.authority_priority_reset)
+    if spec.key is ProductKey.MODERATION and priority_changed:
+        raw_effective = scoped.setting(
+            MODERATION_AUTHORITY_PRIORITY_KEY, True)
+        if isinstance(raw_effective, str):
+            priority_effective = (
+                raw_effective.strip().lower() in ("1", "true", "yes", "on")
+                if raw_effective.strip() else True)
+        elif raw_effective is None:
+            priority_effective = True
+        else:
+            priority_effective = bool(raw_effective)
+        await _reconcile_moderation_priority(
+            chat_id, enabled=priority_effective)
     effective = scoped.effective(spec.key)
     payload = _product_payload(
         effective, chat_id,
@@ -5712,6 +5795,31 @@ def _moderation_write_plan(
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
         return items, removed
+    if body.authority_priority_reset:
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Общая настройка приоритета не может наследовать "
+                       "саму себя.")
+        if ("authority_priority" in body.model_fields_set
+                and body.authority_priority is not None):
+            raise HTTPException(
+                status_code=422,
+                detail="Выберите одно действие: задать значение или вернуть "
+                       "общую настройку.")
+        conflicting = {
+            "enabled", "price_xtr", "tiers", "pricing", "pricing_mode",
+            "free_upto_seconds", "action_pricing", "allow_admin_moderation",
+            "reset",
+        }
+        if any(name in body.model_fields_set
+               and getattr(body, name, None) not in (None, False, {})
+               for name in conflicting):
+            raise HTTPException(
+                status_code=422,
+                detail="Возврат общей настройки приоритета выполняется "
+                       "отдельным действием без изменения цен.")
+        return [], [MODERATION_AUTHORITY_PRIORITY_KEY]
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((spec.enabled_setting_key, bool(body.enabled),
                       CATEGORY_LIMITS))
@@ -5803,6 +5911,10 @@ def _moderation_write_plan(
                        "отдельно для каждого чата.")
         items.append((MODERATION_ADMIN_ALLOWED_KEY,
                       bool(body.allow_admin_moderation), CATEGORY_LIMITS))
+    if ("authority_priority" in body.model_fields_set
+            and body.authority_priority is not None):
+        items.append((MODERATION_AUTHORITY_PRIORITY_KEY,
+                      bool(body.authority_priority), CATEGORY_LIMITS))
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
     return items, removed

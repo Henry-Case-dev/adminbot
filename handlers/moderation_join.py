@@ -175,7 +175,7 @@ async def _observe_external_admin_change(event) -> None:
             actor_user_id=int(actor_id), old_member=old_member,
             new_member=new_member,
             actor_source=("telegram_bot" if actor_is_bot
-                          else "telegram_admin"))
+                          else "telegram_admin"), bot=bot)
     except Exception:      # noqa: BLE001 — event handling must not break
         logger.warning(
             "[moderation-join] external admin change observation failed | "
@@ -189,8 +189,8 @@ async def on_chat_member(event: types.ChatMemberUpdated):
     new_member = getattr(event, "new_chat_member", None)
     if old_member is None or new_member is None:
         return UNHANDLED
-    await _observe_external_admin_change(event)
     await _persist_chat_member(event)
+    await _observe_external_admin_change(event)
     if _is_present(old_member) or not _is_present(new_member):
         return UNHANDLED
     user = getattr(new_member, "user", None)

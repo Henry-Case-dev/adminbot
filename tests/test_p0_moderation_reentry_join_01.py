@@ -194,9 +194,19 @@ async def _cancel_audit_row(stack, directive_id: str):
         con.close()
 
 
+def _priority_off(monkeypatch):
+    from services import shop_config
+
+    async def _off(chat_id):
+        return False
+
+    monkeypatch.setattr(shop_config, "admin_authority_priority", _off)
+
+
 @pytest.mark.asyncio
 async def test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_fought(
-        tmp_path):
+        tmp_path, monkeypatch):
+    _priority_off(monkeypatch)
     stack = await _make_stack(tmp_path)
     try:
         _order, vote = await _open_and_approve(
@@ -245,7 +255,8 @@ async def test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_f
 
 @pytest.mark.asyncio
 async def test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_fought(
-        tmp_path):
+        tmp_path, monkeypatch):
+    _priority_off(monkeypatch)
     stack = await _make_stack(tmp_path)
     try:
         _order, vote = await _open_and_approve(
@@ -281,7 +292,8 @@ async def test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_
 
 @pytest.mark.asyncio
 async def test_external_admin_lift_of_media_restriction_cancels_and_is_not_fought(
-        tmp_path):
+        tmp_path, monkeypatch):
+    _priority_off(monkeypatch)
     stack = await _make_stack(tmp_path)
     try:
         _order, vote = await _open_and_approve(

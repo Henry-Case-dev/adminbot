@@ -19153,6 +19153,40 @@
                       <div v-else class="shop-hint">
                         Настройка задаётся отдельно для каждого чата.
                       </div>
+                      <div class="shop-field"
+                           data-shop-admin-authority-priority-field>
+                        <label class="shop-check">
+                          <input type="checkbox"
+                                 v-model="shopAdminDraft.authorityPriority"
+                                 :disabled="!shopAdminDraft.canEditAuthorityPriority"
+                                 data-shop-admin-authority-priority>
+                          <span>Приоритет над администраторами</span>
+                        </label>
+                        <div class="shop-hint">
+                          Восстанавливать действующие ограничения, если
+                          администратор изменил или снял их вручную.
+                        </div>
+                        <div v-if="shopAdminDraft.canEditAuthorityPriority"
+                             class="shop-hint"
+                             data-shop-admin-authority-priority-source>
+                          {{ shopAdminAuthorityPrioritySourceText(shopAdminDraft) }}
+                        </div>
+                        <div v-if="shopAdminDraft.canEditAuthorityPriority
+                                  && shopAdminCanResetAuthorityPriority()">
+                          <button type="button" class="btn-ghost text-xs"
+                                  data-shop-admin-authority-priority-reset
+                                  :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                  @click="shopAdminResetAuthorityPriority()">
+                            {{ shopAdminDraft.resetting
+                              ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                          </button>
+                        </div>
+                        <div v-if="!shopAdminDraft.canEditAuthorityPriority"
+                             class="shop-hint">
+                          Изменять может только владелец проекта или явно
+                          уполномоченный администратор.
+                        </div>
+                      </div>
                     </div>
 
                     <div class="shop-editor-grid"

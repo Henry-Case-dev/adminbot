@@ -44,6 +44,7 @@ from services import shop_claims
 from services.shop_config import (
     ConfigSource,
     MODERATION_ADMIN_ALLOWED_SETTING_KEY,
+    MODERATION_AUTHORITY_PRIORITY_SETTING_KEY,
     PricingMode,
     ShopConfigError,
     ShopScope,
@@ -519,6 +520,7 @@ def moderation_pricing_resource_key(chat_id: int, target_user_id: int,
 
 #: Admin-editor/HTTP alias for the chat-local admin-moderation permission.
 MODERATION_ADMIN_ALLOWED_KEY = MODERATION_ADMIN_ALLOWED_SETTING_KEY
+MODERATION_AUTHORITY_PRIORITY_KEY = MODERATION_AUTHORITY_PRIORITY_SETTING_KEY
 
 #: Human labels for the formal action ids above. Commercial/admin UI metadata
 #: only; pricing and availability are always resolved from the catalog.
