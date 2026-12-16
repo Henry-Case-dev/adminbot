@@ -1,5 +1,5 @@
 {
-  "candidate": "f02c90f254bdc6f428f617db33fbf4217c6ff3a9",
+  "candidate": "7801de0a954b710b857df875de9c56899e4b99e4",
   "results": [
     {
       "name": "desktop-1440",
@@ -83,45 +83,6 @@
           "checked": true,
           "disabled": false,
           "label": "Приоритет над администраторами",
-          "description": "Приоритет над администраторами Восстанавливать действующие ограничения, если администратор изменил или снял их вручную. Общая настройка бота.",
-          "source": "Общая настройка бота.",
-          "resetVisible": false,
-          "fieldRect": {
-            "x": 357,
-            "y": 666,
-            "w": 726,
-            "h": 80
-          },
-          "scrollWidth": 1440,
-          "innerWidth": 1440,
-          "allowAdminPresent": true
-        },
-        "global_reopened_off": {
-          "checked": false,
-          "disabled": false,
-          "label": "Приоритет над администраторами",
-          "description": "Приоритет над администраторами Восстанавливать действующие ограничения, если администратор изменил или снял их вручную. Общая настройка бота.",
-          "source": "Общая настройка бота.",
-          "resetVisible": false,
-          "fieldRect": {
-            "x": 357,
-            "y": 666,
-            "w": 726,
-            "h": 80
-          },
-          "scrollWidth": 1440,
-          "innerWidth": 1440,
-          "allowAdminPresent": true
-        },
-        "page_global": {
-          "scrollWidth": 1440,
-          "innerWidth": 1440,
-          "overflow": false
-        },
-        "chat_inherits_global_off": {
-          "checked": false,
-          "disabled": false,
-          "label": "Приоритет над администраторами",
           "description": "Приоритет над администраторами Восстанавливать действующие ограничения, если администратор изменил или снял их вручную. Общая настройка (наследуется).",
           "source": "Общая настройка (наследуется).",
           "resetVisible": false,
@@ -134,26 +95,11 @@
           "scrollWidth": 1440,
           "innerWidth": 1440,
           "allowAdminPresent": true
-        },
-        "chat_readonly": {
-          "checked": false,
-          "disabled": true,
-          "label": "Приоритет над администраторами",
-          "description": "Приоритет над администраторами Восстанавливать действующие ограничения, если администратор изменил или снял их вручную. Изменять может только владелец проекта или явно уполномоченный администратор.",
-          "source": "",
-          "resetVisible": false,
-          "fieldRect": {
-            "x": 357,
-            "y": 666,
-            "w": 726,
-            "h": 80
-          },
-          "scrollWidth": 1440,
-          "innerWidth": 1440,
-          "allowAdminPresent": true
         }
       },
-      "failures": [],
+      "failures": [
+        "assert: {'checked': True, 'disabled': False, 'label': 'Приоритет над администраторами', 'description': 'Приоритет над администраторами Восстанавливать действующие ограничения, если администратор изменил или снял их вручную. Общая настройка (наследуется).', 'source': 'Общая настройка (наследуется).', 'resetVisible': False, 'fieldRect': {'x': 357, 'y': 666, 'w': 726, 'h': 80}, 'scrollWidth': 1440, 'innerWidth': 1440, 'allowAdminPresent': True}"
+      ],
       "console": [],
       "calls": [
         {
@@ -170,14 +116,6 @@
           "body": {
             "authority_priority_reset": true,
             "expected_updated_at": "2026-12-12T10:00:00Z"
-          }
-        },
-        {
-          "path": "http://127.0.0.1:8821/api/shop/admin/catalog/moderation",
-          "chat_id_header": null,
-          "body": {
-            "authority_priority": false,
-            "expected_config_revision": "rev-1"
           }
         }
       ]
@@ -358,7 +296,7 @@
           "chat_id_header": null,
           "body": {
             "authority_priority": false,
-            "expected_config_revision": "rev-2"
+            "expected_config_revision": "rev-1"
           }
         }
       ]

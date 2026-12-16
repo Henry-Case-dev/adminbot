@@ -19,9 +19,17 @@
 - `authority_priority_reset` обрабатывается до reset-ветки цен и отклоняет совмещённые `mode=inherit`/`reset=true`, исключая случайное удаление цен модерации.
 - Тесты дополнены проверками OFF+reconciliation/startup, OFF+global reconcile с chat override, stale live event, legacy absent ban migration/restore и reset ambiguity. Отрисованный отчёт привязан к коду кандидата `f02c90f254bdc6f428f617db33fbf4217c6ff3a9`.
 
+## Закрытие остаточных замечаний повторного ревью
+
+- OFF + пропущенный ручной разбан отсутствующей цели: применённый/legacy бан при `left` принимается и обязательство закрывается (`external_admin_change`), не оставаясь активным до возврата; join-trigger при OFF также закрывает применённый бан вместо повторного бана.
+- OFF-reconcile различает пропущенный добровольный выход/возврат (по сохранённой записи отсутствия в каноническом membership) и ручное административное снятие: при пропущенном цикле обязательство сохраняется и восстанавливается даже при OFF, без ложной отмены.
+- OFF live-событие при отсутствующей цели использует доказательство события о снятии mute/media как fallback, если live-состояние не может подтвердить соответствие; устаревшее событие при живом соответствии по-прежнему игнорируется.
+- Reset-валидация отклоняет любые явные совмещённые поля (включая `enabled:false`/`price_xtr:0`/`mode=inherit`/`reset=true`) до изменения цен.
+- Тесты: **306 passed** в focused-наборе; отрисованный отчёт перепривязан к коду кандидата $CODE_SHA (см. `visual_report.json`).
+
 ## Проверки
 
-- Python focused suite: **301 passed**
+- Python focused suite: **306 passed**
   `tests/test_moderation_authority_priority_01.py`, `test_p0_moderation_reentry_join_01.py`, `test_systemic_moderation_membership_01.py`, `test_moderation_admin_rights_01.py`, `test_moderation_342_regressions.py`, `test_moderation_pricing_arch_01.py`, `test_shop_web.py`, `test_shop_admin_inheritance_reset.py`, `test_p0_moderation_durable_hotfix_01.py`, `test_shop_universal_scope_01.py`.
 - JS: `node --check web/app.js`; `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
 - Отрисованная веб-админка: `evidence/moderation-authority-priority-01/visual_verify.py` — реальные `web/index.html`/`web/app.js`, 5 вьюпортов (desktop 1440, narrow 1024, mobile 390, mobile 320, landscape 844), сценарии: chat inherited ON → toggle OFF → save (минимальное тело) → reopen OFF → reset → reopen inherited ON → global OFF → reopen global OFF → chat inherits global OFF → disabled state для неуполномоченного администратора; **0 failures**, 0 ошибок консоли; скриншоты в `shots/`, отчёт `visual_report.json`.
