@@ -461,6 +461,16 @@ class ParticipantDirectory:
         except Exception:      # noqa: BLE001
             return None
 
+    async def _has_active_obligation(self, chat_id: int,
+                                     user_id: int) -> bool:
+        """Whether a live shop moderation obligation still owns this user."""
+        try:
+            from services import moderation_deferred
+            return await moderation_deferred.active_obligation_exists(
+                self.db, chat_id=int(chat_id), user_id=int(user_id))
+        except Exception:      # noqa: BLE001 — no proof = not allowed
+            return False
+
     async def _membership_for(self, chat_id: int, user_id: int) -> dict | None:
         """Live Bot API check first; MTProto fallback; DB last (marked)."""
         getter = getattr(self.bot, "get_chat_member", None) if self.bot else None
@@ -596,7 +606,8 @@ class ParticipantDirectory:
         return None
 
     async def resolve_username(self, username: str, chat_id: int, *,
-                               allow_banned: bool = False
+                               allow_banned: bool = False,
+                               allow_absent: bool = False
                                ) -> ResolutionResult:
         token = _clean(username).lstrip("@")
         if not token or not USERNAME_RE.match(token):
@@ -727,7 +738,10 @@ class ParticipantDirectory:
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
             if not _banned_identity_allowed(status, allow_banned):
-                return ResolutionResult(NOT_MEMBER)
+                if not (allow_absent and status == STATUS_LEFT
+                        and await self._has_active_obligation(
+                            int(chat_id), int(uid))):
+                    return ResolutionResult(NOT_MEMBER)
         if bool(_row_get(identity_user, "is_bot")):
             return ResolutionResult(NOT_A_USER)
         live_user = membership.get("user")
@@ -784,7 +798,8 @@ class ParticipantDirectory:
         return sorted(set(found))
 
     async def resolve_display_name(self, value: str, chat_id: int, *,
-                                   allow_banned: bool = False
+                                   allow_banned: bool = False,
+                                   allow_absent: bool = False
                                    ) -> ResolutionResult:
         name = _clean(value)
         if not name:
@@ -831,7 +846,10 @@ class ParticipantDirectory:
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
             if not _banned_identity_allowed(status, allow_banned):
-                return ResolutionResult(NOT_MEMBER)
+                if not (allow_absent and status == STATUS_LEFT
+                        and await self._has_active_obligation(
+                            int(chat_id), int(uid))):
+                    return ResolutionResult(NOT_MEMBER)
         live_user = membership.get("user")
         if live_user is None:
             return ResolutionResult(SOURCE_UNAVAILABLE)
@@ -859,7 +877,8 @@ class ParticipantDirectory:
 
     # ── diagnostics / manual resync ────────────────────────────────────────
     async def resolve_user_id(self, value: str, chat_id: int, *,
-                              allow_banned: bool = False
+                              allow_banned: bool = False,
+                              allow_absent: bool = False
                               ) -> ResolutionResult:
         """Resolve an explicit formal Telegram user id.
 
@@ -889,7 +908,10 @@ class ParticipantDirectory:
             return ResolutionResult(SOURCE_UNAVAILABLE)
         if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
             if not _banned_identity_allowed(status, allow_banned):
-                return ResolutionResult(NOT_MEMBER)
+                if not (allow_absent and status == STATUS_LEFT
+                        and await self._has_active_obligation(
+                            int(chat_id), int(uid))):
+                    return ResolutionResult(NOT_MEMBER)
         live_user = membership.get("user")
         if live_user is None:
             return ResolutionResult(SOURCE_UNAVAILABLE)
@@ -1051,7 +1073,8 @@ async def observe_chat_member(event: Any, *, is_my: bool = False) -> None:
 
 async def resolve_explicit(value: str, kind: str, *, chat_id: int,
                            db=None, bot=None, mtproto=None,
-                           allow_banned: bool = False) -> ResolutionResult:
+                           allow_banned: bool = False,
+                           allow_absent: bool = False) -> ResolutionResult:
     """Resolve a model-named username/display name against real server data.
 
     ``kind`` is a formal selector: ``"username"`` or ``"name"``.  A directory
@@ -1080,7 +1103,7 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
     kind_norm = str(kind or "").strip().casefold()
     if kind_norm == "username":
         result = await runtime.resolve_username(
-            value, int(chat_id), allow_banned=allow_banned)
+            value, int(chat_id), allow_banned=allow_banned, allow_absent=allow_absent)
         if result.status in (RESOLVED, AMBIGUOUS, NO_RIGHTS):
             # Identity resolved, or the answer is formally ambiguous / the
             # bot has no right to inspect membership: complete answers.
@@ -1093,7 +1116,8 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         # (never the compact prompt sample) and confirms the candidate's
         # current membership through the same live getChatMember seam.
         named = await runtime.resolve_display_name(
-            value, int(chat_id), allow_banned=allow_banned)
+            value, int(chat_id), allow_banned=allow_banned,
+            allow_absent=allow_absent)
         if named.status in (RESOLVED, AMBIGUOUS):
             return named
         if named.status in (SOURCE_UNAVAILABLE, NO_RIGHTS):
@@ -1113,9 +1137,11 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
         return result
     if kind_norm in ("user_id", "id"):
         return await runtime.resolve_user_id(
-            value, int(chat_id), allow_banned=allow_banned)
+            value, int(chat_id), allow_banned=allow_banned,
+            allow_absent=allow_absent)
     return await runtime.resolve_display_name(
-        value, int(chat_id), allow_banned=allow_banned)
+        value, int(chat_id), allow_banned=allow_banned,
+            allow_absent=allow_absent)
 
 
 __all__ = [

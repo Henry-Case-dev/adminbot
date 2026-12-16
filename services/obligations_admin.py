@@ -319,6 +319,8 @@ def target_label(directive) -> str:
     user_id = _int_ts(targets.get("addressed_user_id"))
     if user_id is None:
         user_id = _int_ts(targets.get("user_id"))
+    if user_id is None:
+        user_id = _int_ts(targets.get("target_user_id"))
     if user_id is not None:
         parts.append(f"участник {user_id}")
     message_id = _int_ts(targets.get("reply_to_message_id"))
@@ -345,6 +347,17 @@ def state_label(directive) -> str:
     return STATE_LABELS.get(state, state or "неизвестно")
 
 
+_MODERATION_CAPABILITY_LABELS = {
+    "mute": "мут участника",
+    "ban": "бан участника",
+    "media_restrict": "запрет медиа участнику",
+    "media_allow": "снятие запрета медиа",
+    "unmute": "снятие мута",
+    "unban": "разбан участника",
+    "kick": "исключение участника",
+}
+
+
 def _description(directive) -> str:
     text = str(getattr(directive, "source_text", "") or "").strip()
     if text:
@@ -355,6 +368,12 @@ def _description(directive) -> str:
         value = targets.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
+    kind = str(targets.get("kind") or "")
+    capability = str(targets.get("capability") or "")
+    if kind.startswith("moderation_") and capability:
+        label = _MODERATION_CAPABILITY_LABELS.get(
+            capability, "ограничение участника")
+        return label.capitalize()
     return ""
 
 

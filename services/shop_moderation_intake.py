@@ -1890,7 +1890,9 @@ class ShopModerationIntake:
                 bot=bot,
                 mtproto=getattr(participant_directory.get_runtime(),
                                 "mtproto", None),
-                allow_banned=moderation.is_reverse_capability(carried_action))
+                allow_banned=moderation.is_reverse_capability(carried_action),
+                allow_absent=moderation.is_reverse_capability(
+                    carried_action))
             resolution = "resolved" if candidate is not None else id_status
             if (candidate is None and id_status == "not_a_user"
                     and bot is not None
@@ -2005,7 +2007,8 @@ class ShopModerationIntake:
                     text=(str(user_text or "").strip()
                           or str(body or "").strip() or proposal_text),
                     allow_short_numeric=True,
-                    allow_banned=plan_allows_banned)
+                    allow_banned=plan_allows_banned,
+                    allow_absent=plan_allows_banned)
             elif plan_id is not None:
                 l1_resolution = moderation.ParsedIntent(
                     target_ref=l1_ref_candidate.ref,
@@ -2294,6 +2297,23 @@ class ShopModerationIntake:
             expected_state=expected_state,
             expected_revision=expected_revision, thread_id=thread_id)
 
+    async def _reverse_absent_obligation(
+            self, *, chat_id: int, target_user_id, capability: str) -> bool:
+        """Whether reverse of an absent target has a live shop obligation."""
+        if target_user_id is None:
+            return False
+        from services import moderation_interaction as interaction
+        if capability not in interaction.REVERSE_ACTIONS:
+            return False
+        lifted = interaction.REVERSE_ACTIONS.get(capability, capability)
+        try:
+            from services import moderation_deferred
+            return await moderation_deferred.active_obligation_exists(
+                self._db, chat_id=int(chat_id),
+                user_id=int(target_user_id), capability=str(lifted))
+        except Exception:      # noqa: BLE001 — no proof = not allowed
+            return False
+
     async def _finalize_moderation(self, *, session_id: str, user_id: int,
                                    chat_id: int, product: ProductKey,
                                    proposal_text: str,
@@ -2311,6 +2331,9 @@ class ShopModerationIntake:
         intent_params = _params_from_intent(intent)
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
+        reverse_allow_absent = await self._reverse_absent_obligation(
+            chat_id=int(chat_id), target_user_id=intent.target_user_id,
+            capability=intent.capability)
         facts = await moderation.verify_target(
             getattr(self._service, "bot", None) or _NullBot(),
             chat_id=int(chat_id), user_id=intent.target_user_id,
@@ -2318,7 +2341,8 @@ class ShopModerationIntake:
             buyer_user_id=int(user_id), capability=intent.capability,
             # An unban/unmute/media_allow legitimately targets a participant
             # whose current live status is the restriction being lifted.
-            reverse=moderation.is_reverse_capability(intent.capability))
+            reverse=moderation.is_reverse_capability(intent.capability),
+            allow_absent=reverse_allow_absent)
         if not facts.ok:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
@@ -4259,7 +4283,8 @@ class ShopModerationIntake:
                 bot=getattr(self._service, "bot", None),
                 mtproto=getattr(participant_directory.get_runtime(),
                                 "mtproto", None),
-                allow_banned=moderation.is_reverse_capability(new_cap))
+                allow_banned=moderation.is_reverse_capability(new_cap),
+                allow_absent=moderation.is_reverse_capability(new_cap))
             status = str(probed.target_resolution or "")
             if status == "own_bot":
                 return await self._refuse_own_bot(
@@ -4574,6 +4599,9 @@ class ShopModerationIntake:
                     text="Предложение повреждено. Опишите действие заново.")
             needs_restrict, needs_delete = moderation.capability_needs(
                 frozen.capability)
+            reverse_allow_absent = await self._reverse_absent_obligation(
+                chat_id=int(chat_id), target_user_id=frozen.target_user_id,
+                capability=frozen.capability)
             facts = await moderation.verify_target(
                 getattr(self._service, "bot", None) or _NullBot(),
                 chat_id=int(chat_id), user_id=frozen.target_user_id,
@@ -4581,7 +4609,8 @@ class ShopModerationIntake:
                 buyer_user_id=int(user_id), capability=frozen.capability,
                 # The same reverse allowance as preview: a ban is exactly the
                 # state unban is purchased to lift, not a missing member.
-                reverse=moderation.is_reverse_capability(frozen.capability))
+                reverse=moderation.is_reverse_capability(frozen.capability),
+                allow_absent=reverse_allow_absent)
             if not facts.ok:
                 return IntakeOutcome(
                     STATUS_CLARIFICATION, session_id=session_id,

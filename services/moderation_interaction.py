@@ -665,7 +665,7 @@ def _classify_media_allow(state: ModerationState,
                           chat_id: int | None, user_id: int | None,
                           now: int) -> InteractionDecision:
     action = ACTION_MEDIA_ALLOW
-    if not state.member or state.banned:
+    if (not state.member and not request.allow_absent) or state.banned:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -920,6 +920,13 @@ def classify(*, state: ModerationState, request: ModerationRequest,
         return InteractionDecision(OUTCOME_NEW, action, reapply=True)
     if action == ACTION_KICK:
         if not state.member:
+            if request.allow_absent and not state.banned \
+                    and not state.restricted:
+                # The approved one-shot kick is already fulfilled by the
+                # target's absence; it must never become a deferred ban.
+                return InteractionDecision(OUTCOME_ALREADY_APPLIED, action,
+                                           reason=REASON_TARGET_NOT_MEMBER,
+                                           reapply=True)
             return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                        reason=REASON_TARGET_NOT_MEMBER,
                                        reapply=False)

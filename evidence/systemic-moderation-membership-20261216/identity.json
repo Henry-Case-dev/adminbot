@@ -1,0 +1,17 @@
+{
+  "task": "P0-MODERATION-DURABLE-ENFORCEMENT-01",
+  "scope": "systemic moderation membership independence audit and fixes",
+  "branch": "fix/20261216-systemic-moderation-membership",
+  "base_commit": "b7af15f4d",
+  "combined_product_base": "05ddaf5ea",
+  "directive": "plans/owner_inputs/2026-12-16-systemic-moderation-membership-independence.md",
+  "app_version": "2.58.354",
+  "global_schema_version": 65,
+  "shop_schema_version": 56,
+  "shop_votes_schema_version": 55,
+  "production_changes": false,
+  "workflow_changes": false,
+  "mln01_note": "stale restored_deferred public-result edit owned by parallel combined branch; not modified here",
+  "product_commit": "a3f783bec",
+  "reviewer_round": 2
+}

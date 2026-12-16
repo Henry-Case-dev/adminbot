@@ -1317,6 +1317,9 @@ class ShopVoteStore:
         self._poll_closed_lock_retries = 0
         self._poll_closed_spooled = 0
         self._poll_closed_spool_drained = 0
+        self._member_join_lock_retries = 0
+        self._member_join_spooled = 0
+        self._member_join_spool_drained = 0
         self._spool_corrupt = 0
         self._conn.set_trace_callback(self._trace_sql)
         if not read_only:
@@ -1383,6 +1386,11 @@ class ShopVoteStore:
             "poll_closed_spooled": int(self._poll_closed_spooled),
             "poll_closed_spool_drained": int(
                 self._poll_closed_spool_drained),
+            "member_join_lock_retries": int(
+                self._member_join_lock_retries),
+            "member_join_spooled": int(self._member_join_spooled),
+            "member_join_spool_drained": int(
+                self._member_join_spool_drained),
             "spool_corrupt": int(self._spool_corrupt),
         }
 
@@ -2632,17 +2640,25 @@ class ShopVoteStore:
                         if spool_path is not None:
                             if kind == "poll_closed":
                                 self._poll_closed_spooled += 1
+                            elif kind == "member_join":
+                                self._member_join_spooled += 1
                             else:
                                 self._ballot_spooled += 1
                     if spool_path is None:
-                        spool_path = (
-                            self._spool_poll_closed(payload)
-                            if kind == "poll_closed"
-                            else self._spool_ballot(payload))
+                        if kind == "poll_closed":
+                            spool_path = self._spool_poll_closed(payload)
+                        elif kind == "member_join":
+                            spool_path = self._write_spool_entry(payload)
+                            if spool_path is not None:
+                                self._member_join_spooled += 1
+                        else:
+                            spool_path = self._spool_ballot(payload)
                 if not retry_on_lock:
                     raise
                 if kind == "poll_closed":
                     self._poll_closed_lock_retries += 1
+                elif kind == "member_join":
+                    self._member_join_lock_retries += 1
                 else:
                     self._ballot_lock_retries += 1
                 delay = min(0.05 * (2 ** min(attempt - 1, 4)), 0.5)
@@ -2658,6 +2674,8 @@ class ShopVoteStore:
                 if lock_contended:
                     if kind == "poll_closed":
                         self._poll_closed_spool_drained += 1
+                    elif kind == "member_join":
+                        self._member_join_spool_drained += 1
                     else:
                         self._ballot_spool_drained += 1
             return outcome
@@ -2917,6 +2935,31 @@ class ShopVoteStore:
                 result["corrupt"] += 1
                 continue
             kind = str(data.get("kind") or "ballot")
+            if kind == "member_join":
+                try:
+                    chat_id = int(data.get("chat_id"))
+                    user_id = int(data.get("user_id"))
+                    joined_at = int(data.get("joined_at"))
+                    if chat_id == 0 or user_id <= 0:
+                        raise ValueError("invalid member_join")
+                except (TypeError, ValueError):
+                    self._quarantine_spool_entry(path)
+                    result["corrupt"] += 1
+                    continue
+                try:
+                    self.record_member_join(
+                        chat_id, user_id, joined_at,
+                        retry_on_lock=False, spool_on_lock=False,
+                        lock_wait_ms=0)
+                    self._remove_spooled_ballot(path)
+                    self._member_join_spool_drained += 1
+                    result["drained"] += 1
+                except sqlite3.OperationalError as exc:
+                    if not self._is_locked_error(exc):
+                        raise
+                    result["retries"] += 1
+                    break
+                continue
             if kind == "poll_closed":
                 try:
                     poll_id = str(data.get("poll_id") or "")
@@ -3025,6 +3068,62 @@ class ShopVoteStore:
                 f"SELECT * FROM {SHOP_VOTE_EVENTS_TABLE} WHERE vote_id=? "
                 "ORDER BY event_id", (str(vote_id),)).fetchall()
         return [dict(row) for row in rows]
+
+    def _record_member_join_tx(self, chat_id: int, user_id: int,
+                               moment: int, *,
+                               lock_wait_ms: int | None = None) -> bool:
+        detail = f"user={int(user_id)};joined_at={int(moment)}"
+        with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
+            rows = self._conn.execute(
+                f"SELECT vote_id FROM {SHOP_VOTES_TABLE} "
+                "WHERE chat_id=? AND state IN (?,?)",
+                (int(chat_id), VOTE_OPEN, VOTE_FINALIZING)).fetchall()
+            recorded = False
+            for row in rows:
+                vote_id = str(row["vote_id"])
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_EVENTS_TABLE} "
+                    "(vote_id, at, actor, action, detail) "
+                    "SELECT ?,?,?,?,? WHERE NOT EXISTS ("
+                    f" SELECT 1 FROM {SHOP_VOTE_EVENTS_TABLE} "
+                    " WHERE vote_id=? AND action='member_joined' "
+                    " AND detail=?)",
+                    (vote_id, int(moment), "transport", "member_joined",
+                     detail, vote_id, detail))
+                if int(cursor.rowcount or 0) > 0:
+                    recorded = True
+            return recorded
+
+    def record_member_join(self, chat_id: int, user_id: int,
+                           at: int | None = None, *,
+                           retry_on_lock: bool = True,
+                           spool_on_lock: bool = True,
+                           lock_wait_ms: int | None = None) -> bool:
+        """Persist durable join evidence for active chat votes off-loop.
+
+        The frozen eligibility policy excludes a ballot whose author joined
+        the chat after ``opens_at``.  The event is stored in the existing vote
+        event stream (no new table/schema).  Write-ahead durable spooling
+        means a locked DB never loses the fact: the entry is replayed by the
+        existing vote worker before tally/finalize.
+        """
+        uid = int(user_id)
+        moment = int(at if at is not None else self._now())
+        if uid <= 0 or int(chat_id or 0) == 0:
+            return False
+        payload = {
+            "kind": "member_join",
+            "chat_id": int(chat_id),
+            "user_id": uid,
+            "joined_at": int(moment),
+        }
+        return bool(self._spooled_write(
+            payload,
+            lambda: self._record_member_join_tx(
+                int(chat_id), uid, moment, lock_wait_ms=lock_wait_ms),
+            retry_on_lock=retry_on_lock,
+            spool_on_lock=spool_on_lock,
+            lock_wait_ms=lock_wait_ms))
 
     def mark_pinned(self, vote_id: str, *, pinned_message_id: int) -> bool:
         """Record the confirmed pin of this vote's poll (idempotent)."""
