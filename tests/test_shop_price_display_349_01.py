@@ -597,18 +597,19 @@ async def test_moderation_free_action_with_all_tiers_disabled_is_not_advertised(
     assert mute_effective.pricing_mode.value == "free"
     assert mute_effective.has_tiers
     assert mute_effective.purchasable_tiers == ()
-    # Canonical evaluate rejects this term as TIER_DISABLED; the storefront
-    # must not advertise an unbuyable free action.
+    # SHOP-CONFIG-SIMPLIFICATION-01: a free action does not depend on saved
+    # tariff availability; saved disabled tariffs are temporarily not applied.
     mute_offer = catalog.evaluate(
         ProductKey.MODERATION,
         OfferContext(chat_id=CHAT, viewer=_member_viewer(),
                      target={"action_key": "mute", "target_user_id": TARGET},
                      executor_available=True, vote_available=True),
         duration_seconds=HOUR)
-    assert mute_offer.can_purchase is False
+    assert mute_offer.can_purchase is True
+    assert mute_offer.price_kind == "free"
     keys = {row["key"] for row in view.moderation["actions"]}
-    assert "mute" not in keys
-    assert "Мут —" not in card.text
+    assert "mute" in keys
+    assert "Мут — Бесплатно" in card.text
     # Independent one-shot pricing remains available and displayed.
     assert "unban" in keys
     assert "Разбан — 321 ★" in card.text

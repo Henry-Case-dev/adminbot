@@ -1,12 +1,12 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
-- **APP_VERSION:** `2.58.356`
-- **HEAD (short):** `fb6b47c0c`
+- **APP_VERSION:** `2.58.359`
+- **HEAD (short):** `864e7a2bd`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **703** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
-- **Реестр:** 703 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **769** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 769 строк == REGISTRY.
 - **inventory.tsv (10.14):** 401 baseline-ключей.
-- **Дельта 411 → 703 = 302** новых ключей (`status=new`).
+- **Дельта 411 → 769 = 368** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,7 +22,7 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 703 = 302 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 769 = 368 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
@@ -70,6 +70,7 @@
 - `flags.self_diag_repo_origin`
 - `flags.self_model_enabled`
 - `flags.send_recheck_enabled`
+- `flags.slavik_catchall_enabled`
 - `flags.social_source_dvach_enabled`
 - `flags.social_sources_enabled`
 - `flags.stories_manage_enabled`
@@ -298,25 +299,90 @@
 - `sentry_dsn`
 - `shop.auction.enabled`
 - `shop.auction.factor_millis`
+- `shop.auction.moderation_actions`
 - `shop.auction.products`
+- `shop.moderation.actions.delete_message.enabled`
+- `shop.moderation.actions.delete_message.free_upto_seconds`
+- `shop.moderation.actions.delete_message.price_xtr`
+- `shop.moderation.actions.delete_message.pricing_mode`
+- `shop.moderation.actions.delete_message.tiers`
+- `shop.moderation.actions.delete_new_messages.enabled`
+- `shop.moderation.actions.delete_new_messages.free_upto_seconds`
+- `shop.moderation.actions.delete_new_messages.price_xtr`
+- `shop.moderation.actions.delete_new_messages.pricing_mode`
+- `shop.moderation.actions.delete_new_messages.tiers`
+- `shop.moderation.actions.kick.enabled`
+- `shop.moderation.actions.kick.free_upto_seconds`
+- `shop.moderation.actions.kick.price_xtr`
+- `shop.moderation.actions.kick.pricing_mode`
+- `shop.moderation.actions.kick.tiers`
+- `shop.moderation.actions.media_allow.enabled`
+- `shop.moderation.actions.media_allow.free_upto_seconds`
+- `shop.moderation.actions.media_allow.price_xtr`
+- `shop.moderation.actions.media_allow.pricing_mode`
+- `shop.moderation.actions.media_allow.tiers`
+- `shop.moderation.actions.media_restrict.enabled`
+- `shop.moderation.actions.media_restrict.free_upto_seconds`
+- `shop.moderation.actions.media_restrict.price_xtr`
+- `shop.moderation.actions.media_restrict.pricing_mode`
+- `shop.moderation.actions.media_restrict.tiers`
+- `shop.moderation.actions.mute.enabled`
+- `shop.moderation.actions.mute.free_upto_seconds`
+- `shop.moderation.actions.mute.price_xtr`
+- `shop.moderation.actions.mute.pricing_mode`
+- `shop.moderation.actions.mute.tiers`
+- `shop.moderation.actions.temp_ban.enabled`
+- `shop.moderation.actions.temp_ban.free_upto_seconds`
+- `shop.moderation.actions.temp_ban.price_xtr`
+- `shop.moderation.actions.temp_ban.pricing_mode`
+- `shop.moderation.actions.temp_ban.tiers`
+- `shop.moderation.actions.unban.enabled`
+- `shop.moderation.actions.unban.free_upto_seconds`
+- `shop.moderation.actions.unban.price_xtr`
+- `shop.moderation.actions.unban.pricing_mode`
+- `shop.moderation.actions.unban.tiers`
+- `shop.moderation.actions.unmute.enabled`
+- `shop.moderation.actions.unmute.free_upto_seconds`
+- `shop.moderation.actions.unmute.price_xtr`
+- `shop.moderation.actions.unmute.pricing_mode`
+- `shop.moderation.actions.unmute.tiers`
+- `shop.payment_mode`
 - `shop.products.avatar.enabled`
+- `shop.products.avatar.payment_mode`
 - `shop.products.avatar.price_xtr`
+- `shop.products.avatar.pricing_mode`
 - `shop.products.avatar.tiers`
 - `shop.products.image_generation.enabled`
+- `shop.products.image_generation.payment_mode`
 - `shop.products.image_generation.price_xtr`
+- `shop.products.image_generation.pricing_mode`
 - `shop.products.image_generation.tiers`
 - `shop.products.moderation.enabled`
+- `shop.products.moderation.payment_mode`
 - `shop.products.moderation.price_xtr`
+- `shop.products.moderation.pricing_mode`
 - `shop.products.moderation.tiers`
 - `shop.products.personality.enabled`
+- `shop.products.personality.payment_mode`
 - `shop.products.personality.price_xtr`
+- `shop.products.personality.pricing_mode`
 - `shop.products.personality.tiers`
 - `shop.products.personality_vote.enabled`
+- `shop.products.personality_vote.payment_mode`
 - `shop.products.personality_vote.price_xtr`
+- `shop.products.personality_vote.pricing_mode`
 - `shop.products.personality_vote.tiers`
 - `shop.products.task.enabled`
+- `shop.products.task.payment_mode`
 - `shop.products.task.price_xtr`
+- `shop.products.task.pricing_mode`
 - `shop.products.task.tiers`
+- `shop.votes.adaptive_quorum`
+- `shop.votes.microgroup_owner_confirmation`
+- `shop.votes.poll_seconds`
+- `shop.votes.quorum`
+- `shop.votes.session_ttl_seconds`
+- `shop.votes.timers`
 - `shop_payload_secret`
 - `telegram_api_files_dir`
 - `telegram_api_hash`

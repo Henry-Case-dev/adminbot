@@ -435,9 +435,12 @@ def test_legacy_disabled_is_removed_by_inherit_and_tiers():
 
     items, removed = _moderation_action_write_items("mute",
                                                     {"mode": "tiers"})
-    assert "shop.moderation.actions.mute.enabled" in removed
+    # SHOP-CONFIG-SIMPLIFICATION-01: changing a pricing mode preserves the
+    # saved per-action availability setting; an explicitly disabled action
+    # stays disabled until availability itself is re-enabled.
+    assert "shop.moderation.actions.mute.enabled" not in removed
     preview = catalog.preview_with(items, frozenset(removed))
-    assert _offer(preview, "mute", seconds=HOUR).can_purchase is True
+    assert _offer(preview, "mute", seconds=HOUR).can_purchase is False
 
     # A genuine owner-selected disabled mode still blocks.
     items, removed = _moderation_action_write_items("mute",
@@ -1032,16 +1035,23 @@ def test_zero_shared_grid_is_free_for_every_duration_action():
     assert _offer(catalog, "delete_message").can_purchase is False
 
 
-def test_missing_shared_grid_and_unknown_action_are_not_free():
+def test_missing_shared_grid_keeps_paid_rules_unavailable_and_free_is_valid():
     values = _settings()
     values.pop("shop.products.moderation.tiers")
     missing = _catalog(values=values)
-    for action in ("mute", "temp_ban", "media_restrict"):
+    # Paid tariff/free-upto rules still need a real grid.
+    for action in ("mute", "temp_ban"):
         offer = _offer(missing, action, seconds=HOUR)
         assert offer.can_purchase is False
         assert offer.price_kind == "unavailable"
         assert offer.effective.price_state is PriceState.INVALID
         assert offer.effective.pricing_issue == "tiers_empty"
+    # An explicitly free action does not require any tariff grid and accepts
+    # an arbitrary supported term.
+    free_media = _offer(missing, "media_restrict", seconds=15 * 60)
+    assert free_media.can_purchase is True
+    assert free_media.price_kind == "free"
+    assert free_media.price_xtr == 0
     # A disabled action is unavailable for another (typed) reason, never free.
     disabled = _offer(missing, "delete_new_messages", seconds=HOUR)
     assert disabled.can_purchase is False

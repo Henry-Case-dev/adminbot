@@ -139,6 +139,16 @@ _PG_ONLY_BOOL_DEFAULTS: dict[str, bool] = {
     "shop.products.personality_vote.enabled": True,
     "shop.products.avatar.enabled": True,
     "shop.products.image_generation.enabled": True,
+    # SHOP-CONFIG-SIMPLIFICATION-01: payment-mode layer defaults.  The global
+    # mode keeps per-service prices; a service defaults to its configured
+    # (paid) pricing.  Saved tariffs are never rewritten by these switches.
+    "shop.payment_mode": "services",
+    "shop.products.personality.payment_mode": "paid",
+    "shop.products.task.payment_mode": "paid",
+    "shop.products.moderation.payment_mode": "paid",
+    "shop.products.personality_vote.payment_mode": "paid",
+    "shop.products.avatar.payment_mode": "paid",
+    "shop.products.image_generation.payment_mode": "paid",
     # IMAGE-STARS-CREDITS-20261107: заводские продуктовые значения пакета
     # генераций. Это не «неявное списание»: цена/размер видны в витрине и
     # меняются владельцем без деплоя. 0 XTR — явный бесплатный пакет.

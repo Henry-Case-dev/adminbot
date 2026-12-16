@@ -45,6 +45,7 @@ from services.shop_catalog import (
     MODERATION_CAPABILITY_ACTION,
     OfferChanged,
     PriceState,
+    PricingMode,
     ProductKey,
     UnavailableReason,
     moderation_action_key,
@@ -3690,6 +3691,10 @@ class ShopModerationIntake:
             effective = catalog.effective(
                 ProductKey(product),
                 action_key=moderation_action_key(target))
+        if getattr(effective, "pricing_mode", None) is PricingMode.FREE:
+            # Free mode ignores the saved paid tariff grid: the user names any
+            # supported term (or indefinite) in the request instead.
+            return []
         tiers = tuple(getattr(effective, "tiers", ()) or ())
         options: list[dict] = []
         seen: set[tuple] = set()

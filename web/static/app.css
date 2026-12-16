@@ -10568,6 +10568,8 @@ body > .sticky-save[data-save-panel] {
    .shop-kv clip box instead of losing its last characters. */
 .shop-kv__row strong { font-weight:600; text-align:right; margin-left:auto; }
 .shop-details-block { margin-top:10px; border:1px solid var(--surface-border); border-radius:10px; padding:8px 10px; }
+.shop-details-block[open] { display:flex; flex-direction:column; gap:8px; }
+.shop-mode-picker { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .shop-details-block summary { cursor:pointer; font-size:12px; font-weight:600; }
 .shop-emergency { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:12px; border:1px solid rgba(240,113,120,.35); border-radius:12px; background:rgba(240,113,120,.06); margin-bottom:10px; }
 .shop-emergency__title { font-size:13px; font-weight:700; color:var(--err-text); }

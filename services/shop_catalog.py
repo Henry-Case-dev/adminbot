@@ -60,7 +60,26 @@ MODERATION_ACTION_MODE_KEYS: tuple[str, ...] = (
     "shop.moderation.actions.{action}.enabled",
 )
 
+#: Global shop payment mode — the single owner-level switch.  ``services``
+#: keeps each service's configured prices/tariffs; ``free`` makes every
+#: enabled service free without touching the saved price configuration.
+GLOBAL_PAYMENT_MODE_KEY = "shop.payment_mode"
+GLOBAL_PAYMENT_MODE_SERVICES = "services"
+GLOBAL_PAYMENT_MODE_FREE = "free"
+
+#: Per-service payment mode layer.  It is kept separate from the saved paid
+#: configuration (``pricing_mode``/``price_xtr``/``tiers`` and moderation
+#: action rules), so switching free/paid never deletes or rewrites tariffs.
+PAYMENT_MODE_INHERIT = "inherit"
+PAYMENT_MODE_FREE = "free"
+PAYMENT_MODE_PAID = "paid"
+
 XTR_CURRENCY = "XTR"
+
+def product_payment_mode_key(product_key: "ProductKey | str") -> str:
+    value = (product_key.value if isinstance(product_key, ProductKey)
+             else str(product_key))
+    return f"shop.products.{value}.payment_mode"
 
 # Канонический перечень hot-ключей магазина (контракт §3/§16). Дублируется
 # в param_catalog для UI/миграции; здесь — единственный runtime-читатель
@@ -90,6 +109,13 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
     "shop.products.image_generation.price_xtr",
     "shop.products.image_generation.tiers",
     "shop.products.image_generation.enabled",
+    "shop.payment_mode",
+    "shop.products.personality.payment_mode",
+    "shop.products.task.payment_mode",
+    "shop.products.moderation.payment_mode",
+    "shop.products.personality_vote.payment_mode",
+    "shop.products.avatar.payment_mode",
+    "shop.products.image_generation.payment_mode",
     # SHOP-AUCTION-01: declared, owner-editable auction keys (default ON).
     "shop.auction.enabled",
     "shop.auction.factor_millis",
@@ -101,6 +127,15 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
 )
 
 _MISSING = object()
+
+#: Paid-configuration issues that mean "no price/tariff configured" rather
+#: than "stored value is corrupt".  In explicit free mode absence is valid;
+#: corrupt values (negative price, bad JSON/ids, invalid mode) stay INVALID.
+_FREE_ALLOWED_ABSENT_ISSUES = frozenset({
+    "fixed_price_missing",
+    "tiers_empty",
+    "action_price_missing",
+})
 
 #: Pricing sources that prove the value was explicitly configured for this
 #: chat/action. Only these may override a blocked migration state; a global or
@@ -623,6 +658,10 @@ class ProductSpec:
     def tiers_setting_key(self) -> str:
         return f"shop.products.{self.key.value}.tiers"
 
+    @property
+    def payment_mode_setting_key(self) -> str:
+        return product_payment_mode_key(self.key)
+
 
 # Границы срока — не продуктовая квота. Верхний предел остаётся только там,
 # где он реально существует: документированное окно Telegram ``until_date``
@@ -960,6 +999,22 @@ class EffectiveProduct:
     #: ``moderation_indefinite_conflict_key``).  It never changes a stored
     #: price and is cleared by an explicit admin save.
     indefinite_blocked: bool = False
+    #: Payment-mode layer (owner 2026-12-16).  ``payment_mode`` is the
+    #: effective service mode (free/paid); ``payment_override`` is the raw
+    #: editor selection (inherit/free/paid).  ``saved_pricing_mode`` and
+    #: ``saved_price_xtr`` preserve the paid configuration while free mode is
+    #: active, so the admin editor can restore it without data loss.
+    payment_mode: str = "paid"
+    payment_source: str = ""
+    payment_override: str = ""
+    payment_issue: str | None = None
+    global_payment_mode: str = GLOBAL_PAYMENT_MODE_SERVICES
+    saved_pricing_mode: str | None = None
+    saved_price_xtr: int | None = None
+    saved_pricing_source: str | None = None
+    saved_price_state: PriceState | None = None
+    saved_pricing_issue: str | None = None
+    saved_free_upto_seconds: int | None = None
 
     @property
     def has_tiers(self) -> bool:
@@ -1274,7 +1329,11 @@ def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
               action_key: str | None = None,
               free_upto_seconds: int | None = None,
               action_kind: str | None = None,
-              indefinite_blocked: bool = False) -> str:
+              indefinite_blocked: bool = False,
+              payment_mode: str | None = None,
+              payment_source: str | None = None,
+              payment_override: str | None = None,
+              global_payment_mode: str | None = None) -> str:
     payload = {
         "product": spec.key.value,
         "scope": spec.scope.value,
@@ -1305,6 +1364,14 @@ def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
     # самого апгрейда кода.
     if tiers:
         payload["tiers"] = [_tier_revision_item(t) for t in tiers]
+    if payment_mode is not None:
+        payload["payment_mode"] = str(payment_mode)
+    if payment_source is not None:
+        payload["payment_source"] = str(payment_source)
+    if payment_override is not None:
+        payload["payment_override"] = str(payment_override)
+    if global_payment_mode is not None:
+        payload["global_payment_mode"] = str(global_payment_mode)
     if pack_size is not None:
         payload["pack_size"] = int(pack_size)
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()[:16]
@@ -1845,6 +1912,16 @@ def owner_bypass_authorized(offer: Offer | None) -> bool:
     return AuthorizationSource.ADMIN_BYPASS in tuple(options)
 
 
+@dataclass(frozen=True)
+class _PaymentState:
+    shop_mode: str
+    layer_mode: str | None
+    layer_source: ConfigSource | None
+    issue: str | None = None
+    override: str = PAYMENT_MODE_INHERIT
+    effective_mode: str = PAYMENT_MODE_PAID
+
+
 class ShopCatalog:
     """Единственный источник effective-настроек, цен и доступности.
 
@@ -1939,6 +2016,153 @@ class ShopCatalog:
         except Exception:      # noqa: BLE001
             return False
 
+    # --- payment-mode layer (owner 2026-12-16) -------------------------
+    @staticmethod
+    def _parse_payment_token(raw: Any) -> str | None:
+        if raw is None or raw is _MISSING:
+            return None
+        if not isinstance(raw, str):
+            return None
+        value = raw.strip().lower()
+        return value or None
+
+    def _legacy_payment_override(self, spec: ProductSpec) -> str:
+        """Editor mode for a scope that only has the historical pricing keys.
+
+        ``pricing_mode=free`` (old UI) means the service is free; fixed/tiers
+        means paid.  A chat without any local pricing keys inherits the
+        global service mode.
+        """
+        if self._scope.chat_id is not None:
+            local_mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+            local_present, local_raw = self._local(local_mode_key)
+            local_free = (local_present
+                          and self._parse_payment_token(local_raw) == "free")
+            local_shape = (local_present
+                           and self._parse_payment_token(local_raw)
+                           in ("fixed", "tiers", "free_upto", "disabled"))
+            local_price_keys = (spec.price_setting_key, spec.tiers_setting_key)
+            if spec.key is ProductKey.MODERATION:
+                any_local_price = any(key in self._overrides()
+                                      for key in (local_mode_key,
+                                                  *local_price_keys,
+                                                  spec.payment_mode_setting_key))
+            else:
+                any_local_price = any(key in self._overrides()
+                                      for key in (local_mode_key,
+                                                  *local_price_keys))
+            if local_free:
+                return PAYMENT_MODE_FREE
+            if local_shape or any_local_price:
+                return PAYMENT_MODE_PAID
+            return PAYMENT_MODE_INHERIT
+        global_mode = self._global(
+            f"shop.products.{spec.key.value}.pricing_mode", _MISSING)
+        if self._parse_payment_token(global_mode) == "free":
+            return PAYMENT_MODE_FREE
+        return PAYMENT_MODE_PAID
+
+    def _payment_state(self, spec: ProductSpec) -> _PaymentState:
+        """Resolve the new payment-mode layer without touching saved tariffs.
+
+        Precedence:
+          1. global ``shop.payment_mode=free`` (whole shop free);
+          2. explicit chat service mode (free/paid overrides the global
+             service mode; ``inherit`` falls through);
+          3. global service ``payment_mode`` (free/paid);
+          4. legacy ``pricing_mode=free`` (backward compatibility).
+        Availability ``enabled`` is resolved separately and stays untouched.
+        """
+        raw_shop = self._global(GLOBAL_PAYMENT_MODE_KEY, _MISSING)
+        shop_mode = GLOBAL_PAYMENT_MODE_SERVICES
+        if raw_shop not in (_MISSING, None, ""):
+            token = self._parse_payment_token(raw_shop)
+            if token not in (GLOBAL_PAYMENT_MODE_SERVICES,
+                             GLOBAL_PAYMENT_MODE_FREE):
+                return _PaymentState(
+                    shop_mode=GLOBAL_PAYMENT_MODE_SERVICES,
+                    layer_mode=None, layer_source=None,
+                    issue="invalid_payment_mode",
+                    override="", effective_mode=PAYMENT_MODE_PAID)
+            shop_mode = token
+
+        pay_key = spec.payment_mode_setting_key
+        local_present, local_raw = self._local(pay_key)
+        local_val: str | None = None
+        if local_present and local_raw not in (None, ""):
+            token = self._parse_payment_token(local_raw)
+            if token not in (PAYMENT_MODE_INHERIT, PAYMENT_MODE_FREE,
+                             PAYMENT_MODE_PAID):
+                return _PaymentState(
+                    shop_mode=shop_mode, layer_mode=None,
+                    layer_source=None, issue="invalid_payment_mode",
+                    override=PAYMENT_MODE_INHERIT,
+                    effective_mode=PAYMENT_MODE_PAID)
+            local_val = token
+
+        global_raw = self._global(pay_key, _MISSING)
+        global_val: str | None = None
+        if global_raw not in (_MISSING, None, ""):
+            token = self._parse_payment_token(global_raw)
+            if token not in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
+                return _PaymentState(
+                    shop_mode=shop_mode, layer_mode=None,
+                    layer_source=None, issue="invalid_payment_mode",
+                    override=PAYMENT_MODE_INHERIT,
+                    effective_mode=PAYMENT_MODE_PAID)
+            global_val = token
+
+        # Editor override stays the raw scoped selection.
+        if self._scope.chat_id is not None:
+            if local_val is not None:
+                override = local_val
+            else:
+                override = self._legacy_payment_override(spec)
+        else:
+            if global_val is not None:
+                override = global_val
+            else:
+                override = self._legacy_payment_override(spec)
+
+        if shop_mode == GLOBAL_PAYMENT_MODE_FREE:
+            return _PaymentState(
+                shop_mode=shop_mode, layer_mode=PAYMENT_MODE_FREE,
+                layer_source=ConfigSource.GLOBAL_SHOP_FREE,
+                override=override, effective_mode=PAYMENT_MODE_FREE)
+
+        if self._scope.chat_id is not None and local_val in (
+                PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
+            return _PaymentState(
+                shop_mode=shop_mode, layer_mode=local_val,
+                layer_source=ConfigSource.CHAT_PAYMENT_MODE,
+                override=override,
+                effective_mode=(PAYMENT_MODE_FREE
+                                if local_val == PAYMENT_MODE_FREE
+                                else PAYMENT_MODE_PAID))
+
+        if global_val in (PAYMENT_MODE_FREE, PAYMENT_MODE_PAID):
+            return _PaymentState(
+                shop_mode=shop_mode, layer_mode=global_val,
+                layer_source=ConfigSource.GLOBAL_PAYMENT_MODE,
+                override=override,
+                effective_mode=(PAYMENT_MODE_FREE
+                                if global_val == PAYMENT_MODE_FREE
+                                else PAYMENT_MODE_PAID))
+
+        # Legacy scope: the old explicit pricing_mode=free remains free until
+        # the owner explicitly chooses paid through the new layer.
+        if override == PAYMENT_MODE_FREE:
+            return _PaymentState(
+                shop_mode=shop_mode, layer_mode=PAYMENT_MODE_FREE,
+                layer_source=(ConfigSource.CHAT_PRODUCT
+                              if self._scope.chat_id is not None
+                              and self._local(f"shop.products.{spec.key.value}.pricing_mode")[0]
+                              else ConfigSource.GLOBAL_PRODUCT),
+                override=override, effective_mode=PAYMENT_MODE_FREE)
+        return _PaymentState(
+            shop_mode=shop_mode, layer_mode=None, layer_source=None,
+            override=override, effective_mode=PAYMENT_MODE_PAID)
+
     # --- метаданные -----------------------------------------------------
     @property
     def products(self) -> tuple[ProductSpec, ...]:
@@ -1982,6 +2206,12 @@ class ShopCatalog:
             "free_upto_seconds": effective.free_upto_seconds,
             "action_kind": effective.action_kind,
             "indefinite_blocked": bool(effective.indefinite_blocked),
+            "payment_mode": effective.payment_mode,
+            "payment_source": effective.payment_source,
+            "payment_override": effective.payment_override,
+            "global_payment_mode": effective.global_payment_mode,
+            "saved_pricing_mode": effective.saved_pricing_mode,
+            "saved_price_xtr": effective.saved_price_xtr,
             "pack_size": (None if effective.pack_size is None
                           else int(effective.pack_size)),
             # Полная каноническая форма тарифа: id/order/indefinite/enabled
@@ -2022,6 +2252,8 @@ class ShopCatalog:
         effective = self.effective(product_key, action_key=action_key)
         if effective.price_state is not PriceState.CONFIGURED:
             return None
+        if effective.pricing_mode is PricingMode.FREE:
+            return 0
         if effective.has_tiers:
             if duration_seconds is None:
                 default = effective.default_tier
@@ -2055,6 +2287,33 @@ class ShopCatalog:
         if not self._migration_applied():
             return PricingMode.FIXED, ConfigSource.LEGACY, None
         return PricingMode.FREE, ConfigSource.DEFAULT_FREE, None
+
+    def global_payment_mode(self) -> str:
+        """Owner-level shop payment mode ("services" or "free")."""
+        for spec in self._specs.values():
+            return self._payment_state(spec).shop_mode
+        return GLOBAL_PAYMENT_MODE_SERVICES
+
+    def _saved_tiers_absent(self, spec: ProductSpec) -> bool:
+        """True when the saved tariff key is missing/NULL/empty (not corrupt)."""
+        local_present, local_raw = self._local(spec.tiers_setting_key)
+        raw = local_raw if local_present else self._global(
+            spec.tiers_setting_key, _MISSING)
+        if raw is _MISSING or raw is None:
+            return True
+        if isinstance(raw, str):
+            text = raw.strip()
+            if not text:
+                return True
+            try:
+                raw = json.loads(text)
+            except (TypeError, ValueError):
+                return False
+        if isinstance(raw, Mapping):
+            return len(raw) == 0
+        if isinstance(raw, (list, tuple)):
+            return len(raw) == 0
+        return False
 
     def _present(self, source: ConfigSource, key: str) -> tuple[bool, Any]:
         """Whether a key exists at this level (even with NULL/empty value).
@@ -2285,14 +2544,21 @@ class ShopCatalog:
 
         tiers_state, tiers = self._shared_grid(spec)
         if tiers_state is PriceState.INVALID:
-            return (None, (), PriceState.INVALID, "invalid_tiers",
-                    mode_value, source, free_upto, kind, blocked)
+            if not (mode is ModerationPricingMode.FREE
+                    and self._saved_tiers_absent(spec)):
+                return (None, (), PriceState.INVALID, "invalid_tiers",
+                        mode_value, source, free_upto, kind, blocked)
+            tiers_state, tiers = PriceState.MISSING, ()
+        if mode is ModerationPricingMode.FREE:
+            # A free action/rule never requires a tariff grid: any supported
+            # term (finite or indefinite) is free.  Saved tariffs are kept for
+            # the admin/persistence layer but are not a condition of free.
+            saved_tiers = tiers if tiers_state is PriceState.CONFIGURED else ()
+            return (0, saved_tiers, PriceState.CONFIGURED, None,
+                    PricingMode.FREE, source, None, kind, blocked)
         if tiers_state is PriceState.MISSING or not tiers:
             return (None, (), PriceState.INVALID, "tiers_empty",
                     mode_value, source, free_upto, kind, blocked)
-        if mode is ModerationPricingMode.FREE:
-            return (0, tiers, PriceState.CONFIGURED, None, PricingMode.FREE,
-                    source, None, kind, blocked)
         if mode is ModerationPricingMode.FREE_UPTO:
             return (None, tiers, PriceState.CONFIGURED, None,
                     PricingMode.FREE_UPTO, source, free_upto, kind, blocked)
@@ -2521,6 +2787,137 @@ class ShopCatalog:
             return _read_bool(global_raw, True), ConfigSource.GLOBAL_PRODUCT
         return True, ConfigSource.GLOBAL_PRODUCT
 
+    def _finish_effective(
+            self, spec: ProductSpec, *, enabled: bool, enabled_source: ConfigSource,
+            price: int | None, tiers: tuple[PriceTier, ...],
+            state: PriceState, issue: str | None, mode: PricingMode,
+            source: ConfigSource, free_upto: int | None = None,
+            action_key: str | None = None, action_kind: str | None = None,
+            indefinite_blocked: bool = False, pack_size: int | None = None
+    ) -> EffectiveProduct:
+        """Apply the payment-mode layer over the saved paid configuration."""
+        ps = self._payment_state(spec)
+        saved_mode = mode.value if isinstance(mode, PricingMode) else None
+        saved_price = (int(price)
+                       if state is PriceState.CONFIGURED and price is not None
+                       and not tiers else None)
+        saved_source = source.value if source is not None else None
+        saved_state = state
+        saved_issue = issue
+        saved_free_upto = free_upto
+        payment_mode = ps.effective_mode
+        payment_override = ps.override
+        payment_source = (ps.layer_source.value if ps.layer_source is not None
+                          else (source.value if source is not None else ""))
+        payment_issue = None
+        if ps.issue:
+            payment_issue = ps.issue
+            price, tiers, state, issue = None, (), PriceState.INVALID, ps.issue
+            mode = PricingMode.FIXED
+            payment_mode = PAYMENT_MODE_PAID
+        elif ps.layer_mode == PAYMENT_MODE_FREE:
+            payment_mode = PAYMENT_MODE_FREE
+            if mode is PricingMode.DISABLED:
+                # An explicitly disabled action stays disabled even when the
+                # service is free; its saved grid/price is untouched.
+                pass
+            elif state is PriceState.INVALID \
+                    and issue not in _FREE_ALLOWED_ABSENT_ISSUES \
+                    and not (issue == "invalid_tiers"
+                             and self._saved_tiers_absent(spec)):
+                # Corrupt stored data is never silently converted to free.
+                payment_source = ps.layer_source.value if ps.layer_source \
+                    else payment_source
+            else:
+                if state is PriceState.INVALID:
+                    # Missing tariff/price is valid in free mode.
+                    tiers = tiers if tiers else ()
+                price = 0
+                state = PriceState.CONFIGURED
+                issue = None
+                mode = PricingMode.FREE
+                source = ps.layer_source or source
+                payment_source = (ps.layer_source.value if ps.layer_source
+                                  else payment_source)
+                free_upto = None
+        elif ps.layer_mode == PAYMENT_MODE_PAID:
+            payment_mode = PAYMENT_MODE_PAID
+            if spec.key is not ProductKey.MODERATION \
+                    and mode is PricingMode.FREE \
+                    and state is PriceState.CONFIGURED:
+                raw_mode = self._raw(
+                    f"shop.products.{spec.key.value}.pricing_mode", _MISSING)
+                if self._parse_payment_token(raw_mode) == "free":
+                    # Explicit paid layer over an old pricing_mode=free save:
+                    # restore the saved paid shape instead of staying free.
+                    saved = self._saved_paid_shape(spec)
+                    if saved is not None:
+                        price, tiers, state, issue, mode, source = saved
+                        payment_source = ps.layer_source.value
+        if mode is PricingMode.DISABLED:
+            enabled = False
+        revision = _revision(
+            spec=spec, enabled=enabled, price=price, price_state=state,
+            tiers=tiers, pack_size=pack_size, pricing_mode=mode,
+            pricing_source=source, action_key=action_key,
+            free_upto_seconds=free_upto, action_kind=action_kind,
+            indefinite_blocked=indefinite_blocked,
+            payment_mode=payment_mode, payment_source=payment_source,
+            payment_override=payment_override,
+            global_payment_mode=ps.shop_mode)
+        return EffectiveProduct(
+            spec=spec, enabled=enabled, price_xtr=price, price_state=state,
+            duration_seconds=spec.default_duration_seconds,
+            revision=revision, tiers=tuple(tiers), pack_size=pack_size,
+            pricing_mode=mode, pricing_source=source,
+            enabled_source=enabled_source, pricing_issue=issue,
+            action_key=action_key, free_upto_seconds=free_upto,
+            action_kind=action_kind, indefinite_blocked=indefinite_blocked,
+            payment_mode=payment_mode, payment_source=payment_source,
+            payment_override=payment_override, payment_issue=payment_issue,
+            global_payment_mode=ps.shop_mode,
+            saved_pricing_mode=saved_mode, saved_price_xtr=saved_price,
+            saved_pricing_source=saved_source,
+            saved_price_state=saved_state,
+            saved_pricing_issue=saved_issue,
+            saved_free_upto_seconds=saved_free_upto,
+        )
+
+    def _saved_paid_shape(self, spec: ProductSpec
+                          ) -> tuple[int | None, tuple[PriceTier, ...],
+                                     PriceState, str | None, PricingMode,
+                                     ConfigSource] | None:
+        """Recover the saved fixed/tiers shape when paid layer overrides old free."""
+        tier_state, tiers = self._shared_grid(spec)
+        if tier_state is PriceState.INVALID:
+            return (None, (), PriceState.INVALID, "invalid_tiers",
+                    PricingMode.TIERS, ConfigSource.GLOBAL_PRODUCT)
+        if tier_state is PriceState.CONFIGURED and tiers:
+            return (None, tiers, PriceState.CONFIGURED, None,
+                    PricingMode.TIERS, ConfigSource.GLOBAL_PRODUCT)
+        price_keys = [spec.price_setting_key]
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            price_keys.insert(0, "billing.image_pack_price_xtr")
+        saw_invalid = False
+        for key in price_keys:
+            raw = self._raw(key, _MISSING)
+            if raw is _MISSING or raw is None or raw == "":
+                continue
+            p_state, p_val = _read_price(raw)
+            if p_state is PriceState.INVALID:
+                saw_invalid = True
+                break
+            if p_state is PriceState.CONFIGURED:
+                value = int(p_val or 0)
+                return (value, (), PriceState.CONFIGURED, None,
+                        PricingMode.FREE if value == 0 else PricingMode.FIXED,
+                        ConfigSource.GLOBAL_PRODUCT)
+        if saw_invalid:
+            return (None, (), PriceState.INVALID, "invalid_price",
+                    PricingMode.FIXED, ConfigSource.GLOBAL_PRODUCT)
+        return (None, (), PriceState.INVALID, "fixed_price_missing",
+                PricingMode.FIXED, ConfigSource.GLOBAL_PRODUCT)
+
     def _image_effective(self, spec: ProductSpec) -> EffectiveProduct:
         from services import image_credits
 
@@ -2584,23 +2981,10 @@ class ShopCatalog:
             else:
                 state, price = PriceState.CONFIGURED, int(billing_price or 0)
             tiers = ()
-        return EffectiveProduct(
-            spec=spec,
-            enabled=enabled,
-            price_xtr=price,
-            price_state=state,
-            duration_seconds=spec.default_duration_seconds,
-            revision=_revision(
-                spec=spec, enabled=enabled, price=price, price_state=state,
-                pack_size=pack_size, pricing_mode=mode,
-                pricing_source=source),
-            tiers=(),
-            pack_size=pack_size,
-            pricing_mode=mode,
-            pricing_source=source,
-            enabled_source=enabled_source,
-            pricing_issue=issue,
-        )
+        return self._finish_effective(
+            spec, enabled=enabled, enabled_source=enabled_source,
+            price=price, tiers=tuple(tiers), state=state, issue=issue,
+            mode=mode, source=source, pack_size=pack_size)
 
     def _unavailable_effective(self, spec: ProductSpec,
                                action_key: str | None,
@@ -2630,22 +3014,12 @@ class ShopCatalog:
             canonical_action = moderation_action_key({"action_key": action_key})
         if (spec.key is ProductKey.MODERATION and canonical_action is None
                 and self._moderation_canonical_rules_present()):
-            # A request without a concrete action is the shared-grid reference
-            # view, never a product-level FREE row with empty tiers.  The final
-            # price still depends on the selected action (four modes / one-shot
-            # fixed price).
             return self.moderation_reference()
-        # Unreadable chat_params means we cannot know whether this chat has a
-        # local commercial override. Never substitute global/default values for
-        # a paid decision: fail closed instead.
         scope_unavailable = (self._scope.chat_id is not None
                              and not self._scope.available)
         blocked_state = self._scope.migration_state
         product_blocked = spec.key.value in (self._scope.migration_blocked
                                              or ())
-        # Only the unattributed-paid product can be resolved by an explicit
-        # local value. Test-chat/unexpected-local preflight states are hard
-        # blocks and must stay fail-closed even with local free/fixed.
         hard_blocked = blocked_state in _HARD_MIGRATION_BLOCKED_STATES
         local_override_allowed = (
             blocked_state == "blocked_unattributed_paid" and product_blocked)
@@ -2668,10 +3042,6 @@ class ShopCatalog:
         (price, tiers, state, issue, mode, source, free_upto,
          action_kind, indefinite_blocked) = self._resolve_pricing(
             spec, action_key=canonical_action)
-        # A blocked migration product is served fail-closed unless the state
-        # explicitly allows a valid local value. Merely having a local
-        # ``inherit`` key or a stray price without a mode is not proof of a
-        # safe local decision and must not fall through to DEFAULT_FREE.
         if ((product_blocked or hard_blocked)
                 and not (local_override_allowed
                          and source in _LOCAL_PRICING_SOURCES)):
@@ -2689,39 +3059,15 @@ class ShopCatalog:
         if (source in (ConfigSource.GLOBAL_PRODUCT,
                        ConfigSource.GLOBAL_ACTION)
                 and self._scope.chat_id is not None):
-            # effective-view of a CHAT scope: rows came from the lower
-            # (global) area. In the global scope itself there is no parent, so
-            # its own tariffs stay concrete — marking them inherited hid the
-            # real name/duration/price and broke a global save.
             tiers = tuple(_dc_replace(tier, inherit=True) for tier in tiers)
-        if mode is PricingMode.DISABLED:
-            # The four-mode rule is authoritative for new purchases; the
-            # stored action/product enabled key is not a second switch.
-            enabled = False
         resolved_action = (moderation_pricing_action(canonical_action)
                            if canonical_action else None)
-        return EffectiveProduct(
-            spec=spec,
-            enabled=enabled,
-            price_xtr=price,
-            price_state=state,
-            duration_seconds=spec.default_duration_seconds,
-            revision=_revision(
-                spec=spec, enabled=enabled, price=price, price_state=state,
-                tiers=tiers, pricing_mode=mode, pricing_source=source,
-                action_key=resolved_action, free_upto_seconds=free_upto,
-                action_kind=action_kind,
-                indefinite_blocked=indefinite_blocked),
-            tiers=tiers,
-            pricing_mode=mode,
-            pricing_source=source,
-            enabled_source=enabled_source,
-            pricing_issue=issue,
-            action_key=resolved_action,
-            free_upto_seconds=free_upto,
-            action_kind=action_kind,
-            indefinite_blocked=indefinite_blocked,
-        )
+        return self._finish_effective(
+            spec, enabled=enabled, enabled_source=enabled_source,
+            price=price, tiers=tuple(tiers), state=state, issue=issue,
+            mode=mode, source=source, free_upto=free_upto,
+            action_key=resolved_action, action_kind=action_kind,
+            indefinite_blocked=indefinite_blocked)
 
     def _moderation_canonical_rules_present(self) -> bool:
         """Whether this scope already uses the canonical action rules.
@@ -2741,17 +3087,7 @@ class ShopCatalog:
         return False
 
     def moderation_reference(self) -> EffectiveProduct:
-        """Reference view of the ONE shared moderation grid (no action chosen).
-
-        The storefront and admin overview need the shared tariffs *before* an
-        action is selected.  Resolving the product row through the historical
-        product-level mode wrongly reported moderation as ``free`` with no
-        tiers (owner 2026-12-10 regression).  This view is display/reference
-        only: it never creates a price for a concrete action.  A concrete
-        action is still priced by :meth:`effective` with ``action_key`` (four
-        modes: tiers / free_upto / free / disabled), and one-shot actions keep
-        their own fixed price.  A missing grid stays missing (never free).
-        """
+        """Reference view of the ONE shared moderation grid (no action chosen)."""
         spec = self.get_spec(ProductKey.MODERATION)
         scope_unavailable = (self._scope.chat_id is not None
                              and not self._scope.available)
@@ -2771,29 +3107,20 @@ class ShopCatalog:
                   else ConfigSource.GLOBAL_PRODUCT)
         grid_state, tiers = self._shared_grid(spec)
         if grid_state is PriceState.INVALID:
-            return self._unavailable_effective(spec, None, "invalid_tiers")
+            if (self._payment_state(spec).layer_mode == PAYMENT_MODE_FREE
+                    and self._saved_tiers_absent(spec)):
+                grid_state, tiers = PriceState.MISSING, ()
+            else:
+                return self._unavailable_effective(
+                    spec, None, "invalid_tiers")
         state = (PriceState.CONFIGURED if grid_state is PriceState.CONFIGURED
                  else PriceState.MISSING)
-        return EffectiveProduct(
-            spec=spec,
-            enabled=enabled,
-            price_xtr=None,
-            price_state=state,
-            duration_seconds=spec.default_duration_seconds,
-            revision=_revision(
-                spec=spec, enabled=enabled, price=None, price_state=state,
-                tiers=tiers, pricing_mode=PricingMode.TIERS,
-                pricing_source=source, action_key=None),
-            tiers=tiers,
-            pricing_mode=PricingMode.TIERS,
-            pricing_source=source,
-            enabled_source=enabled_source,
-            pricing_issue=(None if state is PriceState.CONFIGURED
-                           else "tiers_empty"),
-            action_key=None,
-            action_kind=None,
-            indefinite_blocked=False,
-        )
+        issue = None if state is PriceState.CONFIGURED else "tiers_empty"
+        return self._finish_effective(
+            spec, enabled=enabled, enabled_source=enabled_source,
+            price=None, tiers=tuple(tiers), state=state, issue=issue,
+            mode=PricingMode.TIERS, source=source, action_key=None,
+            action_kind=None, indefinite_blocked=False)
 
     def price_for_duration(self, product_key: ProductKey | str,
                            duration_seconds: int,
@@ -2802,6 +3129,8 @@ class ShopCatalog:
         effective = self.effective(product_key, action_key=action_key)
         if effective.price_state is not PriceState.CONFIGURED:
             return None
+        if effective.pricing_mode is PricingMode.FREE:
+            return 0
         if effective.has_tiers:
             tier = effective.tier_for(duration_seconds)
             return (None if tier is None or tier.price_xtr is None
@@ -2879,6 +3208,65 @@ class ShopCatalog:
             effective_price = base_price
             if base_price == 0:
                 free_reason = "zero_price"
+        elif effective.pricing_mode is PricingMode.FREE:
+            # Free service/action: any supported supported term (finite or
+            # indefinite where the real executor can persist it) is free
+            # without requiring a tariff row.  Saved tariffs are not applied.
+            if explicit_indefinite:
+                duration = 0
+                indefinite = True
+                if duration_seconds not in (None, 0):
+                    reasons.append(UnavailableReason.INVALID_DURATION)
+                elif not action_supports_indefinite(
+                        effective.spec, effective.action_key):
+                    reasons.append(UnavailableReason.INVALID_DURATION)
+                else:
+                    base_price = 0
+                    effective_price = 0
+                    free_reason = "action_free"
+            else:
+                candidate = (effective.tier_by_id(tier_id) if tier_id
+                             else None)
+                tier_choice = candidate
+                if tier_choice is not None and tier_choice.indefinite:
+                    if not action_supports_indefinite(
+                            effective.spec, effective.action_key):
+                        reasons.append(UnavailableReason.INVALID_DURATION)
+                    elif duration_seconds not in (None, 0):
+                        reasons.append(UnavailableReason.INVALID_DURATION)
+                    else:
+                        tier = tier_choice
+                        indefinite = True
+                        duration = 0
+                        base_price = 0
+                        effective_price = 0
+                        free_reason = "action_free"
+                else:
+                    if tier_id and candidate is None \
+                            and duration_seconds is None:
+                        reasons.append(UnavailableReason.INVALID_TIER)
+                    if tier_choice is not None \
+                            and not tier_choice.indefinite:
+                        raw_duration = tier_choice.duration_seconds
+                    else:
+                        raw_duration = (duration_seconds
+                                        if duration_seconds is not None
+                                        else spec.default_duration_seconds)
+                    if raw_duration is None:
+                        raw_duration = spec.default_duration_seconds
+                    try:
+                        duration = _validate_duration(spec, raw_duration)
+                    except InvalidDuration:
+                        reasons.append(UnavailableReason.INVALID_DURATION)
+                        duration = spec.default_duration_seconds
+                    if tier_choice is not None and not tier_choice.indefinite:
+                        tier = tier_choice
+                    base_price = 0
+                    effective_price = 0
+                    free_reason = "action_free"
+                    if duration_seconds is not None                             and duration_seconds not in (None, 0):
+                        # explicit duration was validated above
+                        pass
         elif explicit_indefinite:
             # An explicit indefinite term is never a finite duration.
             duration = 0
@@ -3040,13 +3428,25 @@ class ShopCatalog:
             # A replacement is sold at the server-computed auction price.  The
             # old tariff is only a floor: the claim view already applied
             # ``max(tariff, ceil(bid × factor))`` (self/admin cases included).
-            required = conflict.required_xtr if conflict is not None else None
-            if required is None or effective_price is None:
-                reasons.append(UnavailableReason.INVALID_PRICE)
-                replace_allowed = False
+            # A free service/action takes precedence over the auction price:
+            # an allowed replacement is still free under the free layer.
+            if effective.pricing_mode is PricingMode.FREE:
+                if effective_price is None:
+                    reasons.append(UnavailableReason.INVALID_PRICE)
+                    replace_allowed = False
+                else:
+                    effective_price = 0
+                    free_reason = (effective.free_reason(
+                        indefinite=bool(explicit_indefinite))
+                        or "action_free")
             else:
-                effective_price = int(required)
-                free_reason = "zero_price" if effective_price == 0 else ""
+                required = conflict.required_xtr if conflict is not None else None
+                if required is None or effective_price is None:
+                    reasons.append(UnavailableReason.INVALID_PRICE)
+                    replace_allowed = False
+                else:
+                    effective_price = int(required)
+                    free_reason = "zero_price" if effective_price == 0 else ""
         if slot_blocked and not replace_allowed:
             reasons.append(UnavailableReason.SLOT_OCCUPIED)
         if conflict_blocked:

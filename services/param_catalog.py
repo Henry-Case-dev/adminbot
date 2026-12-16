@@ -4366,6 +4366,13 @@ for _shop_key, _shop_title in _SHOP_PRODUCTS:
                   pg_id=f"shop.products.{_shop_key}.enabled",
                   group="limits_service", hidden=True,
                   description="Выключенный товар не выставляет счёт."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Режим оплаты «{_shop_title}»", "str", secret=False,
+                  pg_id=f"shop.products.{_shop_key}.payment_mode",
+                  group="limits_service", hidden=True,
+                  description="free|paid|inherit; отдельный слой поверх "
+                              "сохранённых тарифов. Бесплатный режим не "
+                              "изменяет сохранённые цены и тарифы."),
     ]
     _SHOP_PARAMS.extend(_shop_params)
 
@@ -4420,6 +4427,17 @@ for _action_key, _action_title in _MODERATION_PRICING_ACTIONS:
                   description="Для разового действия — доступность; для "
                               "длительного используется режим disabled."),
     ])
+
+# SHOP-CONFIG-SIMPLIFICATION-01: global shop payment mode (bot-wide).
+_SHOP_PARAMS.append(
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Режим оплаты магазина", "str", secret=False,
+              pg_id="shop.payment_mode", group="limits_service",
+              hidden=True, global_only=True,
+              description="services|free. «free» делает включённые услуги "
+                          "магазина бесплатными, не изменяя сохранённые "
+                          "тарифы и настройки отключённых услуг."),
+)
 
 # SHOP-AUCTION-01: declared auction keys (default ON, owner/admin editable).
 # No new instruction/token quota and no price/bid cap is introduced.
@@ -4855,9 +4873,9 @@ REGISTRY: dict[str, ParamSpec] = _build_registry()
 #: Явно объявленный ожидаемый размер реестра для тестовых пин-проверок.
 #: Растёт вместе с осознанным добавлением параметров; тесты не должны
 #: дублировать магическое число в 49 файлах (owner 2026-12-04 §5).
-EXPECTED_REGISTRY_SIZE = 703
+EXPECTED_REGISTRY_SIZE = 769
 #: Ожидаемое число параметров с назначенной категорией (UI-каталог).
-EXPECTED_CATEGORIZED_PARAMS = 676
+EXPECTED_CATEGORIZED_PARAMS = 742
 
 # Раунд 10.23 (F2, ADR-1023-2): внутренние ключи — остаются в реестре и
 # правах, но исключаются из UI-каталога (get_config/params-meta).

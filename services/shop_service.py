@@ -38,6 +38,7 @@ from services.shop_catalog import (
     EffectiveProduct,
     Offer,
     OfferContext,
+    PricingMode,
     ProductKey,
     ProductScope,
     ProductSpec,
@@ -1402,9 +1403,14 @@ class ShopPaymentService:
             # explain a real per-tier reason. A tariff whose executor cannot
             # represent it (e.g. indefinite) is included here but carries
             # ``can_purchase=False``; buttons are only built for purchasable
-            # offers.
-            tiers = tuple(t for t in effective.tiers if t.is_purchasable)
-            durations = (list(tiers) or [None])
+            # offers. Free mode ignores the saved tariff grid (any supported
+            # term is allowed), so the surface gets one canonical free offer
+            # and never advertises saved paid tiers as active choices.
+            if effective.pricing_mode is PricingMode.FREE:
+                durations = [None]
+            else:
+                tiers = tuple(t for t in effective.tiers if t.is_purchasable)
+                durations = (list(tiers) or [None])
             offers: list[Offer] = []
             error: str | None = None
             owner_privilege = False

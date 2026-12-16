@@ -15,18 +15,6 @@
       "helper_checks": []
     },
     {
-      "path": "/api/shop/admin/actions/{action_id}/cancel",
-      "methods": [
-        "POST"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
-      ],
-      "helper_checks": []
-    },
-    {
       "path": "/api/shop/admin/avatar/upload",
       "methods": [
         "POST"
@@ -95,6 +83,21 @@
         "_is_global_admin",
         "can_access_chat",
         "can_edit_param"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/moderation/effective-preview",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "requires_vote"
       ]
     },
     {
@@ -181,6 +184,22 @@
       ]
     },
     {
+      "path": "/api/shop/admin/settings/payment-mode",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_require_shop_edit",
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
+    },
+    {
       "path": "/api/shop/admin/settings/voting",
       "methods": [
         "POST"
@@ -193,6 +212,21 @@
       "helper_checks": [
         "_is_global_admin",
         "can_access_chat"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/task-scope",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "can_edit_param"
       ]
     },
     {
@@ -332,6 +366,18 @@
       "path": "/api/shop/orders/{order_id}",
       "methods": [
         "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_is_global_admin",
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/orders/{order_id}/cancel",
+      "methods": [
+        "POST"
       ],
       "init_data": true,
       "direct_checks": [
