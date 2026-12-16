@@ -1238,9 +1238,11 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert stack.shop_store.moderation_reserved_until(
             reservation_key, now=int(stack.clock["now"])) is not None
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
-        # Telegram knows one more ballot than the durable event stream (lost
-        # poll_answer): total mismatch, not a losing vote.
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        # Telegram knows one more FOR ballot than the durable event stream
+        # (lost poll_answer).  Recorded 1:1 is a tie; the lost ballot could
+        # make it 2:1 approved (if eligible) or stay 1:1 (if not), so the
+        # exact outcome is not reliably confirmable and must fail honestly.
         stack.session.polls[vote.poll_id]["ballots"][99] = (0,)
         stack.advance(11)
         await stack.lifecycle.finalize_due()
@@ -1249,6 +1251,7 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert fresh.failure_reason == "incomplete_ballots"
         assert fresh.result["reason"] == "incomplete_ballots"
         assert fresh.result["native_total"] == 3
+        assert fresh.result["native_options"] == [2, 1]
         assert fresh.result["recorded"] == 2
         assert stack.session.restricted == []
         assert stack.shop_store.moderation_reserved_until(

@@ -6,7 +6,7 @@ import signal
 import time
 
 import sentry_sdk
-from aiogram import Bot, Dispatcher, F, types
+from aiogram import Bot, F, types
 from aiogram.fsm.storage.memory import MemoryStorage
 import uvicorn
 
@@ -27,6 +27,7 @@ from services.local_bot_api import (
     telegram_local_mode_enabled,
 )
 from services.status_service import status
+from services.telegram_update_gate import DurableUpdateDispatcher
 from services.uptime_heartbeat import UptimeHeartbeatService
 from web.app import create_app
 # UI-полировка TMA: Bot для web-api (аватар-прокси / обогащение chat_lore).
@@ -286,7 +287,7 @@ if telegram_local_mode_enabled():
 else:
     bot = Bot(token=settings.API_TOKEN)
 log_bot_api_mode(bot)
-dp = Dispatcher(storage=MemoryStorage())
+dp = DurableUpdateDispatcher(storage=MemoryStorage())
 
 # SmartModule (Epic 24) — module-level refs for on_shutdown
 _summary_service = None
