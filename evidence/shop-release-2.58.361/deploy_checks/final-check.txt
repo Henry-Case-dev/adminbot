@@ -1,0 +1,19 @@
+FINAL_CHECK_UTC=2026-12-16T23:49:27Z
+SYSTEMD=MainPID=787413 NRestarts=0 ExecMainStatus=0 User=adminbot ActiveState=active SubState=running ActiveEnterTimestamp=Wed 2026-12-16 23:46:34 UTC 
+PROCS= 787413       1 adminbot /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py 
+HEALTH_LOCAL={"status":"ok","version":"2.58.361"} HTTP:200
+HEALTH_POLL=200 200 200 
+HEAD=756de6e6d2ecd4ec563a7a59daebd6d0e62e9973 BR=fix/2.58.361-shop-integration TREE=87ae1b36d49d9e4f860d9e71b96e468e3e79c5a8
+TRACKED_DIFF_COUNT=0
+STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T23:46:08.762355Z", "deployed_sha": "756de6e6d2ecd4ec563a7a59daebd6d0e62e9973", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a3c7e7641ddd110d395b39735b710d465ee09b4e", "previous_version": "2.58.360", "release_branch": "fix/2.58.361-shop-integration", "schema": 1, "version": "2.58.361"}
+MANIFEST_STAT=.deploy/release.json 358 644 adminbot:adminbot|backups/local_database_current.manifest.json 1120 644 adminbot:adminbot|backups/local_database_current.db 13093765120 640 adminbot:adminbot|
+DF=/dev/vda1        103083636 44193272  53631412      46% /
+TMP_OURS=
+LOG_SUMMARY=INFO=333 WARNING=4 ERROR=0 Traceback=0
+FINAL_CHECK_DONE_UTC=2026-12-16T23:49:31Z

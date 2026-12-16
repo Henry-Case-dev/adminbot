@@ -1,0 +1,55 @@
+CAPTURED_UTC=2026-12-16T23:48:03Z
+===== DISK AUDIT (READ-ONLY) =====
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=13093765120 (12.2 GiB)
+  facts_export: count=1 bytes=12574554 (12.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=22 bytes=269330 (263.0 KiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=13106641574 (12.2 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db bytes=13093765120 category=db_backup
+  top: facts_20261216.txt bytes=12574554 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention
+  forecast: bytes_per_day=531443017 projected_30d=15943290538 (14.8 GiB) files=19 immutable_bytes=0 span_days=24.662
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+===== DISK CLEANUP DRY-RUN =====
+disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)
+  (удаление не выполнялось; добавьте --apply)
+===== DISK CLEANUP APPLY =====
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+===== BACKUP STATUS VERIFY =====
+{"current_filename": "local_database_current.db", "current_verified": true, "dir": "backups", "free_bytes": 54918594560, "legacy_count": 0, "legacy_full_copies": [], "manifest": {"compression": "none", "compression_level": null, "created_at": "2026-12-16T14:20:32.800538Z", "created_ts": 1797430832.8005383, "dataset": "sqlite_adminbot", "filename": "local_database_current.db", "format": "sqlite", "kind": "full_snapshot", "last_reused_at": "2026-12-16T23:46:34.233931Z", "legacy_adopted": false, "purposes": ["deploy"], "schema": 1, "sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f", "size_bytes": 13093765120, "source": {"db_bytes": 13093736448, "method": "sqlite_online_backup", "user_version": 65, "wal_bytes": 15927952}, "sqlite": {"integrity_check": "ok", "page_count": 3196720, "schema_objects": 485, "user_version": 65}, "status": "verified", "uncompressed_bytes": 13093765120, "uncompressed_sha256": "6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f", "verification": {"integrity_check": "ok", "reason": "fresh_predeploy_stopped_source_full_integrity_check", "roundtrip": "sha256_recorded"}, "verified_at": "2026-12-16T14:34:13.964681Z"}, "verify_error": ""}
+===== BACKUP FILES =====
+backups/local_database_current.db 13093765120 640 adminbot:adminbot 2026-12-16 14:20:32.800538263 +0000
+backups/local_database_current.manifest.json 1120 644 adminbot:adminbot 2026-12-16 23:46:34.233905087 +0000
+===== FULL DB COPIES =====
+local_database_current.db 13093765120|
+
+===== BACKUP SHA =====
+6a1d77de0b29d0445a09a7d44150ab40ebae0152a83fcfb6bc4ce379667b682f  backups/local_database_current.db
+===== DF =====
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/vda1        103083636 44193256  53631428      46% /
+===== SYSTEMD =====
+MainPID=787413
+NRestarts=0
+ExecMainStatus=0
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 23:46:34 UTC
+===== HEALTH =====
+{"status":"ok","version":"2.58.361"} HTTP:200
+===== TMP STAGING / OPS LEFTOVERS =====
+/tmp/dep258208_boot_1433186/vmq_probe.py
+/tmp/dep258208_boot_1432057
+/vmq_probe.py
+===== END =====

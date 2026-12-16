@@ -1,0 +1,312 @@
+POSTFLIGHT_UTC=2026-12-16T23:47:24Z
+HEAD=756de6e6d2ecd4ec563a7a59daebd6d0e62e9973 BR=fix/2.58.361-shop-integration TREE=87ae1b36d49d9e4f860d9e71b96e468e3e79c5a8
+TRACKED_DIFF_COUNT=0
+STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T23:46:08.762355Z", "deployed_sha": "756de6e6d2ecd4ec563a7a59daebd6d0e62e9973", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a3c7e7641ddd110d395b39735b710d465ee09b4e", "previous_version": "2.58.360", "release_branch": "fix/2.58.361-shop-integration", "schema": 1, "version": "2.58.361"}
+HEALTH_LOCAL={"status":"ok","version":"2.58.361"} HTTP:200
+SYSTEMD_BEGIN
+MainPID=787413
+NRestarts=0
+ExecMainStatus=0
+User=adminbot
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Wed 2026-12-16 23:46:34 UTC
+SYSTEMD_END
+PROCS_BEGIN
+ 787413       1 adminbot /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+APP_VERSION=2.58.361
+CHANGED_FILE_SHA_BEGIN
+bf12d8b4daaf90cd1d0a9bc6d1b2cb4afacd04a659d1548324fcb03bd7309b5a  CHANGELOG.md
+031613f689b2e3556113f7abb09a4c20dd4ea0c6993f004fc0e0f3246a222db1  config/settings.py
+9cffdaf6a77548da5d2cc5d3519183e387eff3ef7667811e4f51b29e9c1466ba  handlers/shop_panel.py
+65605e5101826cf4554b25f98944544adcf4bd8b73a589339807b28f9eadaf5d  handlers/shop.py
+25a4b133930c239e628c0c2152eadc74c60be6f8a960b8b6f85e48ca079cb2a5  handlers/shop_service_cancel.py
+50a6ea0c3b8b0ac330adbaef1c9afab699035f65172af645971afcb452f6f4fe  handlers/shop_votes.py
+0e1324125e8e07b4c8a1f337cefd9b3fea99860bcbb55d0914e5daf9ef9b15ad  plans/docs/param-registry-round1025.meta.md
+aaf48e8f60b5f11a49311b0ae9f3c96d9075162bb9981912c2579f238d3edad7  plans/docs/param-registry-round1025.tsv
+590d9ce1f1ad7a79f96f59da078d07e315f67c830685d46949f8cb4cf64dc42c  plans/docs/screen-map-round1025.md
+71c299fce0775c76353ca53af265b3511eb0feb60d450d3e935d296511f3e62e  plans/owner_inputs/2026-12-16-shop-config-simplification.md
+66c13ac45f4738215bba4c21593692afbb3d3a98fae5d8c5ef116c3a2698323b  plans/owner_inputs/2026-12-16-shop-ux-copy-correction.md
+72f36da25c47dc25b7a9877feb230438269a7b4bf36a8b500921a98948d118c3  README.md
+23f8954bbda2bcd2c3d69af5e79ba657a43e237921e9d852e891019407ed00cf  services/config_cache.py
+200e5052a9d82e7fbf17f535f58d6cbe5d1a1ec20091aad9a42b602b57640d5e  services/param_catalog.py
+b36675bb9184f9e98ae86be45d4d39b14a57b451a262b5c6cff696bade28cb43  services/shop_avatar_effect.py
+6bd6f97dabc0478bc7408b3fd05645a97091baaa0b62b5d0ea19cf66104a71ce  services/shop_avatar.py
+11b5e305a5f953549e8427c41ec0d16033a463680b953febc5d461ca0959c842  services/shop_catalog.py
+7da7c84064916b5aa72be47d582d0a51c99648996a3345d31ba773ada098fa8e  services/shop_commercial_display.py
+4744ee75a2bed81ff9e0aee36d25ec11d38d5245c588fe54644e47314e20433b  services/shop_config.py
+b8dda09e54dd13e42a29e9a7c8e5c436bfcfc3d8c539d811b41f407a31e4053c  services/shop_moderation_intake.py
+1d60a1c52de87ec5955b806384a9e50aec4b8c54b12ed481e75a8e714bc5b830  services/shop_moderation_intent.py
+715df7c108bd37ec91ce84d5c993cf0f4764fafe96e686ad2fffe9353559afc3  services/shop_panel.py
+d5f31767f0e6816a4b2911cb4dac874b79258d7281712ba5a558fc652a9a3f31  services/shop_service.py
+3ec0bc00754b6a2bbc1dcd55d6949e29f1e5433e64ba657cd5f867d13b5a4d75  services/shop_task_plan.py
+d09f9e756469378d2168c5cb63554eb0e5700a6013d4c3f7c1f488645e95d963  services/shop_vote_lifecycle.py
+063cea98699abc7d6160902d1342de9b6d9c9a3a7b59cf2dc95cfcf3163aed83  tests/fixtures/routes_contract.json
+888d9b6dc3940abd0d5289c073226379ea5a9e1392c2ac97b039768aebe06acf  tests/fixtures/shop_routes_contract.json
+49cb9de7a871f6b5a219dd820f6394d124e1aedc48f40f58af2238691fc86c4e  tests/js/moderation_preview_selector_test.js
+3428135c73006608fac23ac96562a6452a82e68370ae1c6f2a5700497c48ef5a  tests/js/shop_config_simplification_test.js
+d9a835032f8d1ddae524a842cb0f9973db6506bfbb2624452589a2d38587f779  tests/test_commercial_path_law13_e2e.py
+271e6cd680af18cc829cb08f999cc83f72bf6aa3e74fd7431ef2aeb885e81ca7  tests/test_moderation_pricing_arch_01.py
+59fddcf6144665b3b0efaac1f32651c3e1c506fdec4359fa6bbdf3ab5cd87633  tests/test_owner_free_stale_offer_01.py
+0373ec948343c01cbb4f15a9c3d37294eefa968461adc670cec89a157c5de753  tests/test_param_catalog.py
+52576d5d1be78688a8c65e19e159ab00ed811b66e4624be460d6e141002dfc2b  tests/test_shop_acceptance_virtual_e2e.py
+a599db7e2456d13aaf7e17600486fc8553ed821b32c7fb92f5af0c285f4adfda  tests/test_shop_admin_free_status_rev50.py
+9723af2ce0f5ecc42206ef44a6e74359aa5ce07c8c03c6ab39519841690ee596  tests/test_shop_admin_inheritance_reset.py
+3b8891355e7e44e76db73fb9afb2a38e2d00d1d078a5d99ffe673b1826823312  tests/test_shop_auction_refund_copy.py
+a0cd4f7e3316fdd5448a1089af6ced1c9df595af4a002c2560e27badd0b87d9a  tests/test_shop_avatar_effect.py
+d7e053b7771eea30f73526bc15ed7f97bc308fed877e99f868a14a104c443273  tests/test_shop_calendar_accepted_replay_r10.py
+3baf1316ccd3d7b47b74e4c6108b9d87d773678265b21faee5699669a8c4a19f  tests/test_shop_calendar_charge_read_failure_r11.py
+95b55f3fe019484ead24ef24479df0b7d006482fe829c67f562abee3f68ea17a  tests/test_shop_calendar_fix.py
+f55a389404d837cb3e2f6f2b86affeab4dfff7a5344ae443eedf97383bac8ca0  tests/test_shop_calendar_indefinite.py
+dfaeb16b645493c123c7a1da2c014f41f532d6c36e87875457f60ac76a50385c  tests/test_shop_calendar_schedule_contract_r12.py
+d93172d724b4920398f6cf6b05f8883fe7079a5bdd666cf0bdfd294758d6e84f  tests/test_shop_checkout_lifecycle_ux_2026_12_15.py
+9f502564ac8fe7be9c824c144c10f6394a03f6a1d257f215b5966530d6a869e1  tests/test_shop_config_simplification_359.py
+28531061bfea336fae2e38b49f237cce91702d30bf6814ec3b0b5a02625b9191  tests/test_shop_durable.py
+9995ccf2de20313c908ed3df2550467f830085ff4928a207905a438f031e1ff3  tests/test_shop_dynamic_panel.py
+6925c0cf75a6d6d5d01800dc8f11a879703049337b3dda12a19bcaa25339456c  tests/test_shop_editable_preview_2026_12_04.py
+6487415a144f294fa74e1c55da8d2531f643b9db85f1cdf327a2d46400449780  tests/test_shop_interface_lifecycle_rev14.py
+d597aadea67506c96f1c5f6ca92ea626b31349584f84f6673774bc9197277df9  tests/test_shop_live_tier_rev31.py
+6c308d93d20341dc4329e9bb26a4edaf7dafa58bb1db0259521f76812b5988ff  tests/test_shop_media_events_review_fixes.py
+5f02b33c26af75f339f967ac1b7b0239cae006b756479a1d89cb29de12bce412  tests/test_shop_moderation_intake.py
+f954be12cd1f1f9a5f4fe7d4029f87d4ee6e40bb878efae6ab3f934c6609df76  tests/test_shop_natural_personality_group_2026_12_15.py
+b88b0a1e906002bc63718f0a1b298f6f84581654cb9531bb17bc0b751bc26152  tests/test_shop_natural_purchase.py
+9c79f60900c9f6d4ead1d021fbf9b1e2352044040d7ae56ef1e210a96937dcf2  tests/test_shop_owner_free_privilege_01.py
+fd08f1f41ab3c63678276af1c8fe91a5163420491cc0d881cbfb0108ed198d9d  tests/test_shop_panel_lifecycle_58.py
+011896379eea3bda16ab1cb0b7d604c142879d0b65024d1310acb4deacbf01e1  tests/test_shop_panel.py
+d48910b6204dd8adda48fdda80ea36ad18218aa88ea2a55645d3229e5e38927c  tests/test_shop_preview_term_2026_12_05.py
+01fad21f42092ddddef4daa73011efde282e135d7f3438899775d7f967ca358f  tests/test_shop_price_display_349_01.py
+31aeed090a2fa4cb942cd5a309eb996e540f81fed5765c97f87cbba0f2d8460c  tests/test_shop_release_258298.py
+399b52e584e3dee3bdbaf271c8a658468a5a5235c9fc39e9c442aeec3a06ebc4  tests/test_shop_task_preview_truth_60235.py
+adab2fd8fdb3110af6a91753aa304bb1fdb4556bd202eca6ac3c730b6216dc3c  tests/test_shop_task_run_shortfall_r11.py
+d4086e5bbf259ec38f3bdc0257565ea2825b97eaae98fc6b1312e99242c157a3  tests/test_shop_task_scheduler_cancel_r11.py
+51c0c0f202c05b1461b36e0488638be304cd0188224df6f60033103fef6d4471  tests/test_shop_ui_backend.py
+8afff24a6be6acaba490f264c5972cc49b49f3506b05aef542ec350f4744b213  tests/test_shop_ux_copy_correction_01.py
+6e48507e59b06867f30c2ef58c09a1368a2b46649060e6cd671af55e5fe38cbe  tests/test_shop_ux_corrective_01.py
+e1e5902851210198499d099b0e2579a3fdee3029e8a030358846f0b627ce085e  tests/test_shop_ux_overhaul_01.py
+4336af5b9104fb5c3a9658e7f42dc82b4c38edea8c04ac9b1258568bbd98a0f4  tests/test_shop_visual_now.py
+df9d73a6be8d8e04779587aa58269c066a951aeb4597f7c6db5e587ae0945690  tests/test_shop_votes_handlers.py
+b8739769f339b834a236ecec68fe314ac6b006ad2216b4c92cc65411aafaf315  tests/test_shop_web.py
+e4e62087a842740136d32395c2dd5f5d9eabe931b03fb1d053dbb516431c3fb0  tests/test_shop_window_cleanup_03.py
+c1c9f34d4db7968aeb2e7e24947e994793a2f4d75301716fa319827a61e9ac27  web/api/shop.py
+a38a519fe4dd8958476947c01d8074f62c25c209f9a83e82e49a81e232a919bf  web/app.js
+2c1e0795da632c3042ec4e38acb8ab784fc6bef140b8dfc2da626655f806055a  web/index.html
+29bfa11ee74153062e40efd660dc1a9cd66e326e2cb4a5c66170cb511e25b6ea  web/static/app.css
+CHANGED_FILE_SHA_END
+HTTP_CHECK /healthz 200 36 application/json sha256=8ba9790fed7605c66a1284ea6d9a8d1bfca00bb073b657c9d55bb895b48864b7
+HTTP_CHECK /web/ 200 1806416 text/html; charset=utf-8 sha256=327acefdc8573fe73093d15a1b4773d3d2c59cfa240029b6f22df74d35750b70
+HTTP_CHECK /web/app.js 200 3206329 text/javascript; charset=utf-8 sha256=a38a519fe4dd8958476947c01d8074f62c25c209f9a83e82e49a81e232a919bf
+HTTP_CHECK /web/index.html 200 1806416 text/html; charset=utf-8 sha256=327acefdc8573fe73093d15a1b4773d3d2c59cfa240029b6f22df74d35750b70
+HTTP_CHECK /static/app.css 200 578851 text/css; charset=utf-8 sha256=19c6b062170aa51c484305796ea8eced4747c3427454c19df13b66ed3e2ee046
+LOGS_BEGIN
+2026-12-16T23:46:34+00:00 vps159032-gqg systemd[1]: Started admin_bot.service - Telegram Admin Bot.
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,331 - __main__ - INFO - [betterstack] attached | host=s2736363.us-west-2a.betterstackdata.com | token_len=24 | from=LOGTAIL_SOURCE_TOKEN
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,332 - services.local_bot_api - INFO - [local-bot-api] файлы: /var/www/admin_bot/docker/telegram-bot-api (container /var/lib/telegram-bot-api)
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,343 - services.local_bot_api - INFO - [bot-api] mode=local source=session
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,359 - services.pg_db - INFO - [pg_db] asyncpg pool created (json/jsonb codecs)
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,391 - services.pg_db - INFO - [pg_db] DDL ok (таблицы + индексы)
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,394 - services.pg_db - INFO - [pg_db] roles seeded: ['admin', 'moderator', 'user', 'local_admin']
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,395 - services.pg_db - INFO - [pg_db] admins seeded: [5885953495, 1313107079, 134812796]
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,475 - services.pg_db - INFO - [pg_db] starter bot_settings seeded: 493 (ON CONFLICT DO NOTHING)
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,486 - services.config_cache - INFO - [config_cache] initialized: settings=589 roles=4 admins=4
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,500 - services.chat_params_notify - INFO - [chat_params] LISTEN 'chat_params_updated' attached
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,681 - services.prompt_release_policy - INFO - [prompt_release] релиз применён | release=evol-016-cutover | blocks=120 | changed=0 | retired=2
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,683 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_repeat_threshold
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,684 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_importance_sum_threshold
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,684 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_min_new_facts_per_chat
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,684 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_max_clusters_per_run
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,684 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_distillations_per_day
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,684 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_tokens_per_day
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_quiet_check_minutes
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_requests
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_tokens
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_calls_per_chat
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_tokens_per_chat
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_global_context_max_tokens
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_thread_max_tokens
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,685 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=context_migration | key=limits.chat_context_budget_tokens | action=preserved_owner_custom
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_timeout
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_total_budget
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - [factcheck_context_migration] legacy == дефолт — мигрировать нечего | key=limits.factcheck_context_messages
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - [factcheck_wide_context_migration] уже применено — no-op
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_base_url | action=preserved_owner_custom
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_model | action=preserved_owner_custom
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,686 - services.config_migrations - INFO - [image_migration] уже дефолт | key=models.image_get_mode
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,687 - services.config_migrations - INFO - [deep_sleep_migration] skip: выключено (ветка A аудита)
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,689 - services.chat_settings_seed - INFO - [chat_settings_seed] без изменений (no-op) | chat=-1002661910336
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,694 - __main__ - INFO - [shop-migration] startup report | state=applied
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,695 - __main__ - INFO - [moderation-pricing-migration] startup report | state=applied
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,695 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,695 - services.model_slots - INFO - LLM route validation | role=answers | allowed=answers.primary:https://nano-gpt.com/api/v1:deepseek/deepseek-v4.1-flash-1017-uncensored
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,695 - services.model_slots - INFO - LLM route validation | role=service | allowed=service.primary:https://openrouter.ai/api/v1:nvidia/nemotron-3-ultra-550b-a55b:free,answers.primary:https://nano-gpt.com/api/v1:deepseek/deepseek-v4.1-flash-1017-uncensored
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,696 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,696 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,697 - services.loop_lag_watchdog - INFO - [loop_lag] watchdog started | warn_s=5.000 tick_s=1.000 min_interval_s=60.000
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,726 - services.database - INFO - [database] migrations: start | current user_version=65 | pending=[]
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,728 - services.database - INFO - [database] migrations: complete | user_version=65 | total 0.0s
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,730 - __main__ - INFO - Database initialized
+2026-12-16T23:46:38+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:38,732 - __main__ - INFO - [media] jobs recovery | {'resumed': 0, 'unknown_after_disconnect': 0, 'active': 0}
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,581 - __main__ - INFO - [random_source] startup | {'status': 'blocked', 'reason': 'provider_unavailable'}
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,584 - __main__ - INFO - [cover_styles] seed ensure | profile=medved_press
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,587 - services.chat_lore - INFO - [chat_lore] ensure | chat_id=-1002661910336 | inserted=0 | skipped=2
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,587 - __main__ - INFO - [chat_lore] startup ensure | {'inserted': 0, 'skipped': 2}
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,587 - __main__ - INFO - [lore] store/cache/notify initialized (LISTEN lore_updated)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,588 - __main__ - INFO - DeadPageRelay and Scheduler created
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,588 - handlers.war_alert - INFO - War Alert: using 5 default reply phrases
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - handlers.war_alert - INFO - War Alert initialized: 5 replies, 2 channel IDs ({1654872411, 1973203607}), 0 channel usernames (set())
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - handlers.common - INFO - Common Service: relay injected
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - __main__ - INFO - Common Service (Epic 15) initialized
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - handlers.common - INFO - Common Service: mimic relay injected
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - __main__ - INFO - Mimic Service (Epic 18) initialized
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - __main__ - INFO - Scheduler started
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,589 - services.scheduler - INFO - Scheduler running (no-op, join-trigger only)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,677 - services.lore_notify - INFO - [lore_notify] listening on 'lore_updated'
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,679 - services.summary_memory - INFO - embed cache | hits=1 misses=0
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,680 - services.summary_memory - INFO - SmartModule: sqlite-vec loaded (dim=3072, int8=True)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,687 - services.summary_memory - INFO - embed cache | hits=3 misses=0
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,687 - __main__ - INFO - SmartModule: sqlite-vec available
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,689 - services.graphrag_rebuild - INFO - graphrag rebuild: resume ticker started | period_s=900
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,690 - __main__ - INFO - [shutdown] startup recovery: нетерминальных Summary-ранов без живого владельца нет
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,694 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,695 - apscheduler.scheduler - INFO - Added job "SummarySchedulerService._tick" to job store "default"
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,695 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,695 - services.summary_scheduler - INFO - SmartModule scheduler started (per-chat local slots 00/06/12/18 via ChatClock; ticker 60s; claims=slot_claims)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,695 - __main__ - INFO - SmartModule Summary (Epic 24) initialized (per-chat local slots 00/06/12/18 via ChatClock, UR-C-SCHED)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,696 - __main__ - INFO - SmartModule SmartSearch (Epic 33) initialized (FactCheck — после сборки ToolRouter)
+2026-12-16T23:46:48+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:48,696 - services.youtube_transcript_engine - INFO - [youtube engine] config | proxy=set | cookies=set | resproxy=set
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,433 - __main__ - INFO - SmartModule YouTube + Web (Epic 37) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,434 - __main__ - INFO - Checkup log source: systemd invocation=c79e46f19a0d4ac28aae5ed245bb3744 unit=admin_bot.service pid=787413
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,434 - __main__ - INFO - SmartModule Checkup (Epic 42) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,444 - __main__ - INFO - SmartModule DirectChat (Epic 50) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,447 - services.managed_directives - INFO - [managed-directives] scheduler started | interval=5.0s
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,448 - __main__ - INFO - [managed-directives] runtime initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,448 - __main__ - INFO - VoiceTranscriber DI wired (per-chat gate; global default=True)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - apscheduler.scheduler - INFO - Added job "MemoryBackupService._tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - services.memory_backup - INFO - MemoryBackup scheduler started (daily 05:00 Asia/Yekaterinburg)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - __main__ - INFO - MemoryBackup (Epic 60) initialized (daily 05:00 Asia/Yekaterinburg)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,449 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,450 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_merge" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_review" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_wal_checkpoint" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,451 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_experience_review" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_intent_heartbeat" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_legacy_traits_parse" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_embed_recovery" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_initiative_observer" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_communities" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_self_diag_samples" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Added job "MemoryMaintenanceService._tick_topic_consolidation" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,452 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - services.memory_maintenance - INFO - MemoryMaintenance started (merge=True/7d, review=True/3d, wal=True/6h, embed_reprobe=600s, intent_hb=300s[always-on])
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - __main__ - INFO - MemoryMaintenance (Epic 60, Фаза D) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - apscheduler.scheduler - INFO - Added job "LoreWorker.tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - services.lore_worker - INFO - LoreWorker started | tick_minutes=30 | chats=auto loop
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,453 - __main__ - INFO - LoreWorker (раунд 7) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - services.dream_worker - INFO - DreamWorker job registered (enabled resolved per-tick) | tick_minutes=60 (applies on restart)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - services.dream_worker - INFO - DeepSleep job registered (enabled resolved per-tick) | tick_minutes=60 (applies on restart)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - apscheduler.scheduler - INFO - Added job "DreamWorker._tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - apscheduler.scheduler - INFO - Added job "DreamWorker._deep_tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,454 - __main__ - INFO - DreamWorker (раунд 9) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Added job "NostalgiaWorker._tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - services.nostalgia_worker - INFO - NostalgiaWorker started (heartbeat=60s, silence=45min, max_per_day=3, aggressiveness=0.3, flag=on)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - __main__ - INFO - NostalgiaWorker (раунд 9) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Added job "AntiClicheWorker.tick" to job store "default"
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,455 - services.anticliche_worker - INFO - AntiClicheWorker started | interval_days=7 | first_run_delay_min=5 | next_run_time=2026-12-16 23:51:49.455611+00:00
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,456 - services.anticliche_worker - INFO - [pipeline] event=pipeline_step component=anticliche step=schedule status=ok reason=started interval_days=7 first_run_delay_min=5 next_run_time=2026-12-16 23:51:49.455611+00:00
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,456 - __main__ - INFO - AntiClicheWorker (раунд 10.23 F4) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,456 - __main__ - INFO - RelationsService + db + dream/nostalgia workers (раунд 9) initialized
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,457 - services.summary_memory - INFO - SmartModule: embedding index serviceable | index=graph_facts_vec | class=ADMITTED_COMPATIBLE | compat=
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,821 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4ed new_fp=7f6d610cc4ed — FTS-only (A06) | build pending — source empty (nothing to vectorize)
+2026-12-16T23:46:49+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:49,821 - services.mca_events - INFO - mca_event=mca07_retrieval | ts=1797464809 | event_name=mca07_retrieval | outcome=skipped | level=INFO | component=retrieval_context | stage=retrieval | reason_code=embedding_generation_changed | model=gemini-embedding-001
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,160 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797464810 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "incidents": 0, "takeover": {"discovered": 0, "attempted": 0, "recovered": 0, "failed": 0, "no_change": 0}, "takeover_records": 0, "takeover_totals": {"recovered": 0, "failed": 0, "no_change": 0}, "incident": {"created": 0, "updated": 0, "reopened": 0, "failed": 0, "disabled": 0}, "incident_totals": {"created": 0, "updated": 0, "reopened": 0, "failed": 0, "disabled": 0}, "reconcile": {"checked": 5, "resolved": 0, "pending": 5, "inconclusive": 0, "failed": 0}, "overdue": {"running": 0, "queued": 0}, "queued": {"scheduled_retry": 0, "deadline_pending": 0, "overdue": 0, "owner_managed": 0, "hang": 0, "normal_wait": 0}, "running_contract": {"heartbeat_only": 0, "deadline_bounded": 0}}
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - __main__ - INFO - [mca-17a] observability runtime initialized
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Added job "VisionMediaWorker._tick" to job store "default"
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - services.mca_vision - INFO - [vision] media worker started | tick=5s
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - __main__ - INFO - [mca-19] vision media worker initialized
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Added job "GoodmorningSchedulerService._tick" to job store "default"
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,161 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,162 - services.goodmorning_scheduler - INFO - Goodmorning scheduler started (07:00 chat-local via ChatClock, 1 chats, ticker 60s)
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,162 - __main__ - INFO - InfoService (Epic 43) initialized | file=info_text.md
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,163 - services.mca_events - INFO - mca_event=WATCHDOG_SWEEP | ts=1797464810 | event_name=WATCHDOG_SWEEP | outcome=success | level=INFO | component=watchdog | stage=sweep | usage_json={"stale": 0, "progress_stalled": 0, "incidents": 0, "takeover": {"discovered": 0, "attempted": 0, "recovered": 0, "failed": 0, "no_change": 0}, "takeover_records": 0, "takeover_totals": {"recovered": 0, "failed": 0, "no_change": 0}, "incident": {"created": 0, "updated": 0, "reopened": 0, "failed": 0, "disabled": 0}, "incident_totals": {"created": 0, "updated": 0, "reopened": 0, "failed": 0, "disabled": 0}, "reconcile": {"checked": 5, "resolved": 0, "pending": 5, "inconclusive": 0, "failed": 0}, "overdue": {"running": 0, "queued": 0}, "queued": {"scheduled_retry": 0, "deadline_pending": 0, "overdue": 0, "owner_managed": 0, "hang": 0, "normal_wait": 0}, "running_contract": {"heartbeat_only": 0, "deadline_bounded": 0}}
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,261 - services.bot_commands - INFO - Bot commands registered (set_my_commands ok): ['summary', 'info', 'menu', 'shop']
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,320 - __main__ - INFO - [shop] durable service ready | migration=53
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,321 - __main__ - INFO - Olya service disabled (OLYA_ENABLED=False)
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,321 - __main__ - INFO - VideoDownloader enabled (cobalt=http://localhost:9000)
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,321 - __main__ - INFO - All routers registered (v2.4.0)
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,321 - __main__ - INFO - Relay channel media group tracker registered (Epic 14)
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,408 - telethon.crypto.aes - INFO - libssl detected, it will be used for encryption
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,461 - telethon.network.mtprotosender - INFO - Connecting to 149.154.167.51:443/TcpFull...
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,500 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=3.88 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 3.664, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 3, 'shop_sql_statements': 3, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 0.003590911626815796, 'vote_busy_retries': 0}
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,507 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=45.10 | stages={'flush_ballots': 1.041, 'finalize_due': 2.244, 'recover_stale': 40.808, 'cancel_stopped': 0.051, 'expire_roles': 0.213, 'expire_rules': 0.185, 'resolve_stale_publishing': 0.033, 'publish_pending_results': 0.502} | reconcile_ms=3.66
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,546 - telethon.network.mtprotosender - INFO - Connection to 149.154.167.51:443/TcpFull complete!
+2026-12-16T23:46:50+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:50,582 - __main__ - INFO - [shop] star reconciliation | Сверка Stars: транзакций 0, подтверждено 0, возвратов 0. Расхождений нет.
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,099 - services.mtproto_identity - INFO - [mtproto] client ready | bot_id=8802473181
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,100 - __main__ - INFO - [identity] participant directory ready | mtproto=ready
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,100 - __main__ - INFO - Bot started, listening for messages...
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,100 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,100 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,101 - apscheduler.scheduler - INFO - Added job "UptimeHeartbeatService._heartbeat" to job store "default"
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,101 - apscheduler.scheduler - INFO - Added job "UptimeHeartbeatService._cleanup" to job store "default"
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,101 - apscheduler.scheduler - INFO - Scheduler started
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,101 - services.uptime_heartbeat - INFO - [uptime] heartbeat started: interval=60s retention=72h
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,740 - web.app - INFO - [webapp] WEBAPP_URL | scheme=https | host=admin-bot.duckdns.org | path=/web/
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,740 - web.app - INFO - [webapp] MEDIA_PUBLIC_BASE_URL | scheme=https | host=admin-bot.duckdns.org | path=-
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,742 - __main__ - INFO - [shutdown] signal handlers installed | signals=(2, 15)
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,752 - aiogram.dispatcher - INFO - Start polling
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,753 - web.app - INFO - [webapp] lifespan started | pg_available=True
+2026-12-16T23:46:51+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:51,753 - aiogram.dispatcher - INFO - Run polling for bot @PERMsoc_bot id=8802473181 - 'Базовичок'
+2026-12-16T23:46:55+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:55,162 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:00 +05)" (scheduled at 2026-12-17 04:46:55.161271+05:00)
+2026-12-16T23:46:55+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:55,162 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:00 +05)" executed successfully
+2026-12-16T23:46:55+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:55,509 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.17 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.08, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 6.672926247119904e-07, 'vote_busy_retries': 0}
+2026-12-16T23:46:55+00:00 vps159032-gqg python[787413]: 2026-12-16 23:46:55,512 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=5.05 | stages={'flush_ballots': 0.274, 'finalize_due': 0.263, 'recover_stale': 3.989, 'cancel_stopped': 0.025, 'expire_roles': 0.012, 'expire_rules': 0.01, 'resolve_stale_publishing': 0.01, 'publish_pending_results': 0.439} | reconcile_ms=0.08
+2026-12-16T23:47:00+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:00,161 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:05 +05)" (scheduled at 2026-12-17 04:47:00.161271+05:00)
+2026-12-16T23:47:00+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:00,162 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:05 +05)" executed successfully
+2026-12-16T23:47:00+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:00,515 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.14 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.06, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 5.452893674373627e-07, 'vote_busy_retries': 0}
+2026-12-16T23:47:00+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:00,517 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=4.38 | stages={'flush_ballots': 0.219, 'finalize_due': 0.109, 'recover_stale': 3.534, 'cancel_stopped': 0.021, 'expire_roles': 0.01, 'expire_rules': 0.007, 'resolve_stale_publishing': 0.009, 'publish_pending_results': 0.458} | reconcile_ms=0.06
+2026-12-16T23:47:05+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:05,161 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:10 +05)" (scheduled at 2026-12-17 04:47:05.161271+05:00)
+2026-12-16T23:47:05+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:05,162 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:10 +05)" executed successfully
+2026-12-16T23:47:05+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:05,520 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.19 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.095, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 1.0328367352485657e-06, 'vote_busy_retries': 0}
+2026-12-16T23:47:05+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:05,522 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=4.08 | stages={'flush_ballots': 0.361, 'finalize_due': 0.191, 'recover_stale': 3.002, 'cancel_stopped': 0.02, 'expire_roles': 0.01, 'expire_rules': 0.007, 'resolve_stale_publishing': 0.009, 'publish_pending_results': 0.465} | reconcile_ms=0.10
+2026-12-16T23:47:10+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:10,161 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:15 +05)" (scheduled at 2026-12-17 04:47:10.161271+05:00)
+2026-12-16T23:47:10+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:10,162 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:15 +05)" executed successfully
+2026-12-16T23:47:10+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:10,525 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.12 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.053, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 5.969777703285217e-07, 'vote_busy_retries': 0}
+2026-12-16T23:47:10+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:10,527 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.90 | stages={'flush_ballots': 0.272, 'finalize_due': 0.137, 'recover_stale': 2.946, 'cancel_stopped': 0.022, 'expire_roles': 0.01, 'expire_rules': 0.007, 'resolve_stale_publishing': 0.008, 'publish_pending_results': 0.481} | reconcile_ms=0.05
+2026-12-16T23:47:15+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:15,161 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:20 +05)" (scheduled at 2026-12-17 04:47:15.161271+05:00)
+2026-12-16T23:47:15+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:15,161 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:20 +05)" executed successfully
+2026-12-16T23:47:15+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:15,530 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.11 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.051, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 4.852190613746643e-07, 'vote_busy_retries': 0}
+2026-12-16T23:47:15+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:15,532 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.52 | stages={'flush_ballots': 0.239, 'finalize_due': 0.186, 'recover_stale': 2.552, 'cancel_stopped': 0.021, 'expire_roles': 0.023, 'expire_rules': 0.008, 'resolve_stale_publishing': 0.009, 'publish_pending_results': 0.466} | reconcile_ms=0.05
+2026-12-16T23:47:20+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:20,162 - apscheduler.executors.default - INFO - Running job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:25 +05)" (scheduled at 2026-12-17 04:47:20.161271+05:00)
+2026-12-16T23:47:20+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:20,163 - apscheduler.executors.default - INFO - Job "VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-12-17 04:47:25 +05)" executed successfully
+2026-12-16T23:47:20+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:20,534 - services.shop_vote_lifecycle - INFO - [shop-vote] recover_stale metrics | reconcile_ms=0.12 | settled=0 | cleanup=0 | limit=10 | reconcile={'duration_ms': 0.052, 'limit': 10, 'scanned': 0, 'settled': 0, 'cursor_before': '', 'cursor_after': '', 'sql_statements': 2, 'shop_sql_statements': 2, 'vote_sql_statements': 0, 'shop_lock_wait_seconds': 5.341134965419769e-07, 'vote_busy_retries': 0}
+2026-12-16T23:47:20+00:00 vps159032-gqg python[787413]: 2026-12-16 23:47:20,536 - services.shop_vote_lifecycle - INFO - [shop-vote] tick metrics | duration_ms=3.59 | stages={'flush_ballots': 0.264, 'finalize_due': 0.195, 'recover_stale': 2.628, 'cancel_stopped': 0.021, 'expire_roles': 0.01, 'expire_rules': 0.007, 'resolve_stale_publishing': 0.009, 'publish_pending_results': 0.434} | reconcile_ms=0.05
+LOGS_END
