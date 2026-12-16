@@ -33,6 +33,28 @@
   // сохранено» вводит в заблуждение и ввод молча теряется).
   var SECRET_MASK_HINT = 'Поле содержит маску сохранённого секрета — выделите поле и введите значение заново';
 
+  // LP-COMBINED-F01-FIX-01: operation_id должен быть уникальным между
+  // загрузками/перезагрузками страницы. Раньше `_opSeq` начинался с 0 при
+  // каждом reload, поэтому первое сохранение снова отправляло `op-1`, и
+  // сервер (идемпотентный кэш по operation_id) возвращал старый успешный
+  // ответ, молча пропуская новую правку. Nonce на загрузку страницы + seq
+  // сохраняют идемпотентность retry/double-click внутри одного действия,
+  // но исключают совпадение с прошлой загрузкой.
+  var OP_PAGE_NONCE = (function () {
+    try {
+      if (typeof crypto !== 'undefined' && crypto
+          && typeof crypto.randomUUID === 'function') {
+        return String(crypto.randomUUID()).replace(/-/g, '');
+      }
+    } catch (e) { /* fallback ниже */ }
+    return Date.now().toString(36)
+      + Math.random().toString(36).slice(2, 10);
+  })();
+
+  function makeOperationId(prefix, seq) {
+    return String(prefix || 'op') + '-' + OP_PAGE_NONCE + '-' + String(seq);
+  }
+
   // ═══ ASAP 8 F1 (S4, §2 ТЗ P0-S1): человекочитаемые granular reason-коды
   // L2-валидатора (fallback, когда серверный reason_ru недоступен — старие
   // run'ы). Только коды — без контента (R17). Общий модульный источник для
@@ -25931,7 +25953,8 @@
           if (typeof this.persistItems === 'function') {
             if (dirty.length) {
               var res = await this.persistItems(dirty, {
-                operationId: 'sticky-' + (++this._opSeq), silent: true,
+                operationId: makeOperationId('sticky', ++this._opSeq),
+                silent: true,
               });
               for (var i = 0; i < res.failed.length; i++) {
                 var fi = this._findConfigItem(res.failed[i].key);
@@ -29096,7 +29119,7 @@
         if (this.moduleChatPending[key]) return { ok: false, skipped: true };
         var epoch = this.scopeEpoch;      // И-6: epoch ДО await
         var chatId = scope.id;
-        var opId = 'modc-' + (++this._opSeq);
+        var opId = makeOperationId('modc', ++this._opSeq);
         var retryToken = (opts && opts.updatedAt !== undefined)
           ? opts.updatedAt : this.configChatUpdatedAt;
         this.moduleChatPending[key] = true;
@@ -29320,7 +29343,7 @@
         // fix scope + epoch ДО await (§42): «текущий чат на момент ответа»
         // нигде не читается.
         var epoch = this.scopeEpoch;
-        var opId = 'mod-' + (++this._opSeq);
+        var opId = makeOperationId('mod', ++this._opSeq);
         var prevValue = item.value;
         if (!this.modulePending) this.modulePending = {};
         if (!this.moduleOptimistic) this.moduleOptimistic = {};
@@ -29683,7 +29706,7 @@
         if (!this.moduleGlobalOptimistic) this.moduleGlobalOptimistic = {};
         if (!this.moduleGlobalError) this.moduleGlobalError = {};
         if (this.moduleGlobalPending[key]) return { ok: false, skipped: true };
-        var opId = 'modg-' + (++this._opSeq);
+        var opId = makeOperationId('modg', ++this._opSeq);
         this.moduleGlobalOptimistic[key] = { value: !!enabled, opId: opId };
         this.moduleGlobalPending[key] = true;
         this.moduleGlobalError[key] = '';
@@ -42380,7 +42403,8 @@
       persistItems: async function (items, opts) {
         opts = opts || {};
         var self = this;
-        var operationId = opts.operationId || ('op-' + (++this._opSeq));
+        var operationId = opts.operationId
+          || makeOperationId('op', ++this._opSeq);
         // Защита от «минимального» контекста (юнит-тесты вызывают методы
         // напрямую): недостающие хелперы/Set не должны ронять запись.
         var saving = this.saving;
@@ -44401,7 +44425,7 @@
                            { method: 'DELETE', global: true });
           } else if (typeof this.persistItems === 'function') {
             var perChat = it ? it.per_chat : undefined;
-            var opId = 'del-' + (++this._opSeq);
+            var opId = makeOperationId('del', ++this._opSeq);
             var res = await this.persistItems(
               [{ key: key, value: '', per_chat: perChat }],
               { operationId: opId, silent: true });

@@ -451,6 +451,71 @@ def test_chat_isolation_inherit_restore_and_global_unchanged(env):
 
 # ═══ 4. Конкурентное редактирование (409 без частичной записи) ════════════
 
+def test_save_after_reload_conflict_same_op_and_applies_with_new_op(env):
+    """F-01 (LP-COMBINED-F01-FIX-01): сохранение чатового промпта после
+    reload. Прежний operation_id с изменённым V2 не отдаёт молча старый
+    успех (409, значение/ревизия/токен чата прежние), точный повтор V1
+    идемпотентен, а новый operation_id применяет V2 и создаёт новую
+    ревизию; V1 остаётся в истории."""
+    v1 = "ЛОКАЛЬНАЯ V1: первая правка в редакторе.\n"
+    v2 = "ЛОКАЛЬНАЯ V2: повторная правка после reload.\n"
+    _save_global(env, KEY, GLOBAL_1)
+    tok0 = _token(env, CHAT_A)
+    body1 = {"items": [{"key": KEY, "value": v1}],
+             "updated_at": tok0, "operation_id": "op-1"}
+    first = env.client.post("/api/config", json=body1,
+                            headers=_hdr_chat(CHAT_A))
+    assert first.status_code == 200, first.text
+    assert _override(env, CHAT_A) == v1
+    tok1 = _token(env, CHAT_A)
+    view1 = _versions(env, KEY, CHAT_A)
+    rev1 = view1["effective_revision_id"]
+    revs_before = set(env.journal.revisions)
+    events_before = len(_chat_events(env, BLOCK, CHAT_A))
+
+    # Точный retry того же действия — тот же ответ, без новой ревизии/события.
+    retry = env.client.post("/api/config", json=body1,
+                            headers=_hdr_chat(CHAT_A))
+    assert retry.status_code == 200, retry.text
+    assert retry.json() == first.json()
+    assert set(env.journal.revisions) == revs_before
+    assert len(_chat_events(env, BLOCK, CHAT_A)) == events_before
+
+    # Симуляция F-01: после reload «op-1» снова с V2 и свежим токеном.
+    conflict_body = {"items": [{"key": KEY, "value": v2}],
+                     "updated_at": tok1, "operation_id": "op-1"}
+    conflict = env.client.post("/api/config", json=conflict_body,
+                               headers=_hdr_chat(CHAT_A))
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["detail"]["code"] == "operation_id_conflict"
+    assert _override(env, CHAT_A) == v1
+    assert _token(env, CHAT_A) == tok1
+    assert set(env.journal.revisions) == revs_before
+    assert len(_chat_events(env, BLOCK, CHAT_A)) == events_before
+    view_still = _versions(env, KEY, CHAT_A)
+    assert view_still["effective_revision_id"] == rev1
+    assert view_still["effective_content_hash"] == pr.sha12(v1)
+
+    # Новая страница (уникальный operation_id) применяет V2 и новую ревизию.
+    body2 = {"items": [{"key": KEY, "value": v2}],
+             "updated_at": tok1, "operation_id": "op-page2-1"}
+    second = env.client.post("/api/config", json=body2,
+                             headers=_hdr_chat(CHAT_A))
+    assert second.status_code == 200, second.text
+    assert _override(env, CHAT_A) == v2
+    assert _token(env, CHAT_A) != tok1
+    view2 = _versions(env, KEY, CHAT_A)
+    rev2 = view2["effective_revision_id"]
+    assert rev2 != rev1
+    assert view2["effective_origin"] == "chat_override"
+    assert view2["effective_status"] == "matched"
+    assert view2["effective_content_hash"] == pr.sha12(v2)
+    assert env.cache.get(KEY) == GLOBAL_1
+    assert rev1 in env.journal.revisions
+    assert env.journal.revisions[rev1].body == v1
+    assert env.journal.revisions[rev2].body == v2
+
+
 def test_concurrent_edit_conflicts_on_inherit_and_restore(env):
     _save_global(env, KEY, GLOBAL_1)
     _save_chat(env, KEY, LOCAL_A, CHAT_A)
