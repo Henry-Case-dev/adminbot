@@ -1268,9 +1268,15 @@ async def trigger_deferred_for_target(
 
 async def cancel_deferred_obligations(
     db, *, chat_id: int, user_id: int, capability: str, reason: str,
-    now: int | None = None,
+    now: int | None = None, actor_user_id: int | None = None,
+    actor_source: str = "system",
 ) -> int:
-    """Cancel active obligations invalidated by a later authorized action."""
+    """Cancel active obligations invalidated by a later authorized action.
+
+    ``actor_user_id``/``actor_source`` record the real initiator in the
+    existing directive cancellation audit (for example a Telegram
+    administrator who legitimately lifted the restriction).
+    """
     from services import managed_directives as directives
     moment = _now(now)
     try:
@@ -1295,11 +1301,105 @@ async def cancel_deferred_obligations(
             result = await directives.cancel_directive(
                 db, directive.directive_id,
                 expected_generation=directive.generation,
-                actor_source="system", reason=str(reason or "cancelled"),
-                now=moment)
+                actor_user_id=actor_user_id,
+                actor_source=str(actor_source or "system"),
+                reason=str(reason or "cancelled"), now=moment)
             if result.ok:
                 cancelled += 1
         except Exception:      # noqa: BLE001
             logger.warning("[moderation-deferred] cancel failed | dir=%s",
                            directive.directive_id, exc_info=True)
+    return cancelled
+
+
+def _member_status(member) -> str:
+    if member is None:
+        return ""
+    status = getattr(member, "status", "")
+    return str(getattr(status, "value", status) or "")
+
+
+def _member_permission(member, name: str) -> bool | None:
+    value = getattr(member, name, None)
+    if value is None:
+        permissions = getattr(member, "permissions", None)
+        if permissions is not None:
+            value = getattr(permissions, name, None)
+    return value if isinstance(value, bool) else None
+
+
+def _member_muted(member) -> bool:
+    return (_member_status(member) == "restricted"
+            and _member_permission(member, "can_send_messages") is False)
+
+
+def _member_media_blocked(member) -> bool:
+    if _member_status(member) != "restricted":
+        return False
+    from services import moderation_interaction as interaction
+    return any(
+        _member_permission(member, name) is False
+        for name in interaction.MEDIA_SEND_PERMISSION_FIELDS)
+
+
+def external_admin_lifted_capabilities(old_member, new_member) -> tuple[str, ...]:
+    """Capabilities whose native restriction an external actor removed.
+
+    Derived strictly from the real Telegram ``ChatMemberUpdated`` old/new
+    payloads.  Self leave/join is handled by the caller and never reaches
+    this comparison (leaving the chat does not cancel an obligation).
+    """
+    if old_member is None or new_member is None:
+        return ()
+    from services import moderation_interaction as interaction
+    lifted: list[str] = []
+    old_status = _member_status(old_member)
+    new_status = _member_status(new_member)
+    if old_status in ("kicked", "banned") \
+            and new_status not in ("kicked", "banned"):
+        lifted.append(interaction.ACTION_BAN)
+    if _member_muted(old_member) and not _member_muted(new_member):
+        lifted.append(interaction.ACTION_MUTE)
+    if _member_media_blocked(old_member) \
+            and not _member_media_blocked(new_member):
+        lifted.append(interaction.ACTION_MEDIA_RESTRICT)
+    return tuple(lifted)
+
+
+async def observe_external_admin_change(
+    db, *, chat_id: int, user_id: int, actor_user_id: int | None,
+    old_member, new_member, actor_source: str = "telegram_admin",
+    now: int | None = None,
+) -> int:
+    """Honor a legitimate external Telegram admin/moderator restriction lift.
+
+    A ``ChatMemberUpdated`` whose initiator is not the target itself proves
+    that another administrator/bot changed the target's status.  When that
+    update removes an approved restriction, the matching active obligation is
+    cancelled durably with the real actor in the ordinary directive audit;
+    later reconciliation/join handling must not fight that decision.  A
+    voluntary exit by the target (actor == target) is never treated as a
+    cancellation.
+    """
+    if (db is None or actor_user_id is None or user_id is None
+            or chat_id is None):
+        return 0
+    if int(actor_user_id) == int(user_id):
+        return 0
+    lifted = external_admin_lifted_capabilities(old_member, new_member)
+    if not lifted:
+        return 0
+    moment = _now(now)
+    cancelled = 0
+    for capability in lifted:
+        cancelled += await cancel_deferred_obligations(
+            db, chat_id=int(chat_id), user_id=int(user_id),
+            capability=capability, reason="external_admin_lift",
+            now=moment, actor_user_id=int(actor_user_id),
+            actor_source=str(actor_source or "telegram_admin"))
+    if cancelled:
+        logger.info(
+            "[moderation-deferred] external admin lift honored | chat=%s | "
+            "target=%s | actor=%s | capabilities=%s | canceled=%s",
+            chat_id, user_id, actor_user_id, ",".join(lifted), cancelled)
     return cancelled

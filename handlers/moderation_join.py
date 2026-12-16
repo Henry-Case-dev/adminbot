@@ -142,12 +142,54 @@ async def _run(event, user_id: int, *, event_key: str) -> None:
         logger.warning("[moderation-join] trigger failed", exc_info=True)
 
 
+async def _observe_external_admin_change(event) -> None:
+    """Honor a real admin-authored ``ChatMemberUpdated`` restriction lift.
+
+    Telegram puts the real initiator in ``from_user``.  A change made by the
+    target itself is a voluntary join/leave (the exit must not cancel an
+    obligation); a change by another admin/bot that restores rights is an
+    authorized external decision and cancels matching active obligations.
+    """
+    if _db is None:
+        return
+    actor = getattr(event, "from_user", None) \
+        or getattr(event, "from", None)
+    actor_id = getattr(actor, "id", None)
+    old_member = getattr(event, "old_chat_member", None)
+    new_member = getattr(event, "new_chat_member", None)
+    if actor_id is None or old_member is None or new_member is None:
+        return
+    target = (getattr(new_member, "user", None)
+              or getattr(old_member, "user", None))
+    user_id = getattr(target, "id", None)
+    chat = getattr(event, "chat", None)
+    chat_id = getattr(chat, "id", None)
+    if user_id is None or chat_id is None:
+        return
+    bot = _bot or getattr(event, "bot", None)
+    actor_is_bot = bool(getattr(bot, "id", None) == int(actor_id))
+    try:
+        from services import moderation_deferred
+        await moderation_deferred.observe_external_admin_change(
+            _db, chat_id=int(chat_id), user_id=int(user_id),
+            actor_user_id=int(actor_id), old_member=old_member,
+            new_member=new_member,
+            actor_source=("telegram_bot" if actor_is_bot
+                          else "telegram_admin"))
+    except Exception:      # noqa: BLE001 — event handling must not break
+        logger.warning(
+            "[moderation-join] external admin change observation failed | "
+            "chat=%s | target=%s | actor=%s",
+            chat_id, user_id, actor_id, exc_info=True)
+
+
 @moderation_join_router.chat_member()
 async def on_chat_member(event: types.ChatMemberUpdated):
     old_member = getattr(event, "old_chat_member", None)
     new_member = getattr(event, "new_chat_member", None)
     if old_member is None or new_member is None:
         return UNHANDLED
+    await _observe_external_admin_change(event)
     await _persist_chat_member(event)
     if _is_present(old_member) or not _is_present(new_member):
         return UNHANDLED
@@ -200,7 +242,7 @@ async def on_new_chat_members(message: types.Message):
         await _record_vote_join(
             chat_id=int(message.chat.id), user_id=int(user_id), stamp=stamp)
         await _run(message, int(user_id),
-                   event_key=f"joinmsg:{int(message.chat.id)}:{int(user_id)}:{stamp}")
+                   event_key=f"join:{int(message.chat.id)}:{int(user_id)}:{stamp}")
     return UNHANDLED
 
 

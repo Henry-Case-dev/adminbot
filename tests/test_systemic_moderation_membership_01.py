@@ -405,7 +405,7 @@ async def test_vote_return_after_join_matches_frozen_eligibility_policy(
 
 
 @pytest.mark.asyncio
-async def test_external_lift_without_confirmed_cancellation_is_reapplied_by_reconcile(
+async def test_technical_loss_without_admin_cancellation_is_reapplied_by_reconcile(
         tmp_path):
     stack = await _make_stack(tmp_path)
     try:
@@ -414,11 +414,11 @@ async def test_external_lift_without_confirmed_cancellation_is_reapplied_by_reco
         assert vote.state == votes.VOTE_EXECUTED
         original_end = int(stack.session.member_until[sim.DEFAULT_TARGET])
         calls = len(stack.session.restricted)
-        # The live restriction disappeared while the target stayed present
-        # (technical loss / raw external lift).  No product cancellation or
-        # reverse action was authorized, so the active guard must re-apply the
-        # approved remaining term.  A membership row saying "member" is not
-        # proof of an authorized cancellation.
+        # The live restriction disappeared while the target stayed present,
+        # with no Telegram ChatMemberUpdated from an administrator.  This is a
+        # technical loss, not an authorized cancellation: the active guard
+        # must re-apply the approved remaining term.  A membership row saying
+        # "member" alone is not proof of an external admin action.
         stack.session.members[sim.DEFAULT_TARGET] = "member"
         stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
         stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
@@ -436,6 +436,40 @@ async def test_external_lift_without_confirmed_cancellation_is_reapplied_by_reco
         assert int(stack.session.member_until[sim.DEFAULT_TARGET]) \
             == original_end
         assert len(stack.session.restricted) == calls + 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_finite_ban_deferred_return_keeps_original_end_and_expires(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="ban", duration=3600, indefinite=False,
+            target_left_at_cast=True)
+        assert vote.state == votes.VOTE_EXECUTED, vote.failure_reason
+        assert vote.result.get("effect_state") == "deferred"
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        original_end = int(guard.expires_at)
+        assert original_end is not None
+        stack.advance(600)
+        await _join(stack, sim.DEFAULT_TARGET)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+        assert int(stack.session.member_until[sim.DEFAULT_TARGET]) \
+            == original_end
+        bans = len(stack.session.banned)
+        # Expire the original term; a later return must not resurrect the ban.
+        stack.advance(original_end - int(stack.clock["now"]) + 5)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]))
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        await _join(stack, sim.DEFAULT_TARGET)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.banned) == bans
     finally:
         await stack.close()
 

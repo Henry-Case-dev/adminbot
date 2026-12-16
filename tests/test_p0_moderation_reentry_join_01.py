@@ -170,6 +170,151 @@ async def test_member_row_overwritten_before_reconcile_still_reapplies_ban(
         await stack.close()
 
 
+def _admin_lift_event(*, old, new, at: int, actor_id: int = 9001):
+    admin = User(id=int(actor_id), is_bot=False,
+                 first_name="OtherAdmin", username="other_admin")
+    return ChatMemberUpdated(
+        chat=Chat(id=sim.DEFAULT_CHAT, type="supergroup", title="Тестовая"),
+        from_user=admin,
+        date=datetime.datetime.fromtimestamp(at, datetime.timezone.utc),
+        old_chat_member=old, new_chat_member=new)
+
+
+async def _cancel_audit_row(stack, directive_id: str):
+    import sqlite3
+    con = sqlite3.connect(stack.path)
+    con.row_factory = sqlite3.Row
+    try:
+        row = con.execute(
+            "SELECT action, state, reason, actor_user_id, actor_source "
+            "FROM action_directive_audit WHERE directive_id=? "
+            "ORDER BY audit_id DESC LIMIT 1", (directive_id,)).fetchone()
+        return dict(row) if row is not None else None
+    finally:
+        con.close()
+
+
+@pytest.mark.asyncio
+async def test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_fought(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="ban", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        old = stack.session._member(sim.DEFAULT_TARGET, status="kicked")
+        # Another administrator lifts the ban: Telegram reports from_user=admin
+        # and new status left (unbanned).  This is legitimate, not a return.
+        stack.session.exit_chat(sim.DEFAULT_TARGET)
+        new = stack.session._member(sim.DEFAULT_TARGET, status="left")
+        dp = await _setup_join_runtime(stack)
+        stack.clock["now"] += 5
+        stack.now = datetime.datetime.fromtimestamp(
+            stack.clock["now"], datetime.timezone.utc)
+        await _feed_update(
+            dp, stack, 9101, chat_member=_admin_lift_event(
+                old=old, new=new, at=int(stack.clock["now"])))
+        canceled = await md.get_directive(stack.db, guard.directive_id)
+        assert canceled is not None
+        assert canceled.state == md.STATE_CANCELLED
+        assert canceled.reason == "external_admin_lift"
+        audit = await _cancel_audit_row(stack, guard.directive_id)
+        assert audit is not None
+        assert audit["actor_user_id"] == 9001
+        assert audit["actor_source"] == "telegram_admin"
+        assert audit["reason"] == "external_admin_lift"
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+        # Reconciliation and a later return must not resurrect the lifted ban.
+        bans_before = len(stack.session.banned)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 10)
+        stack.session.join_chat(sim.DEFAULT_TARGET)
+        await _feed_update(
+            dp, stack, 9102, chat_member=_chat_member_event(
+                joined=True, at=int(stack.clock["now"]) + 20))
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 30)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.banned) == bans_before
+    finally:
+        await _teardown_join_runtime()
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_fought(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="mute", indefinite=True)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        old = stack.session._member(sim.DEFAULT_TARGET, status="restricted")
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
+        stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+        new = stack.session._member(sim.DEFAULT_TARGET, status="member")
+        dp = await _setup_join_runtime(stack)
+        stack.clock["now"] += 5
+        stack.now = datetime.datetime.fromtimestamp(
+            stack.clock["now"], datetime.timezone.utc)
+        await _feed_update(
+            dp, stack, 9103, chat_member=_admin_lift_event(
+                old=old, new=new, at=int(stack.clock["now"])))
+        canceled = await md.get_directive(stack.db, guard.directive_id)
+        assert canceled is not None and canceled.state == md.STATE_CANCELLED
+        assert canceled.reason == "external_admin_lift"
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+        calls = len(stack.session.restricted)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 10)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.restricted) == calls
+    finally:
+        await _teardown_join_runtime()
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_external_admin_lift_of_media_restriction_cancels_and_is_not_fought(
+        tmp_path):
+    stack = await _make_stack(tmp_path)
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="media_restrict", duration=3600)
+        guard = _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+        old = stack.session._member(sim.DEFAULT_TARGET, status="restricted")
+        stack.session.members[sim.DEFAULT_TARGET] = "member"
+        stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
+        stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+        new = stack.session._member(sim.DEFAULT_TARGET, status="member")
+        dp = await _setup_join_runtime(stack)
+        stack.clock["now"] += 5
+        stack.now = datetime.datetime.fromtimestamp(
+            stack.clock["now"], datetime.timezone.utc)
+        await _feed_update(
+            dp, stack, 9104, chat_member=_admin_lift_event(
+                old=old, new=new, at=int(stack.clock["now"])))
+        canceled = await md.get_directive(stack.db, guard.directive_id)
+        assert canceled is not None and canceled.state == md.STATE_CANCELLED
+        assert canceled.reason == "external_admin_lift"
+        assert not _active_guards(await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None))
+        calls = len(stack.session.restricted)
+        await moderation_deferred.reconcile_deferred_obligations(
+            stack.db, stack.bot, now=int(stack.clock["now"]) + 10)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "member"
+        assert len(stack.session.restricted) == calls
+    finally:
+        await _teardown_join_runtime()
+        await stack.close()
+
+
 @pytest.mark.asyncio
 async def test_delayed_new_chat_members_does_not_restore_member_after_kick(
         tmp_path):
