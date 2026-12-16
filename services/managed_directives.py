@@ -5906,6 +5906,14 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         resource_key = str(targets.get("resource_key") or
                            interaction.resource_key(
                                int(ctx.chat_id), int(user_id), capability))
+        periodic_authority_target = dict(targets)
+        # One periodic occurrence applies a bounded effect (effect_seconds),
+        # while the frozen target still names the whole paid term for the
+        # grant-params match.  Bind THIS call by its occurrence window so a
+        # later occurrence is not rejected as "whole term from now".
+        periodic_authority_target["renewal_remaining_seconds"] = int(
+            effect_seconds)
+        periodic_authority_target["logical_end"] = int(until)
         authority = effect_authority.AuthorityContext(
             obligation_id=str(ctx.obligation_id or ""),
             grant_id=str(ctx.grant_id or ""),
@@ -5913,7 +5921,7 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             scope_key=str(ctx.scope_key or ""),
             capability=str(targets.get("grant_capability")
                            or "shop_moderation_action"),
-            target=dict(targets),
+            target=periodic_authority_target,
             operation_key=str(ctx.action_key or ""),
             actor_user_id=_int_or_none(ctx.owner_user_id),
             basis=str(targets.get("basis") or effect_authority.BASIS_SYSTEM))
@@ -5946,14 +5954,52 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             retryable_occurrence=True,
             before_send=periodic_before_send,
             confirm_applied=confirm_applied)
+        deferrable = capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+        absent_skip = bool(
+            not outcome.ok and deferrable
+            and outcome.reason in ("target_absent_deferred",
+                                   "target_not_member"))
         permanent = bool(
-            not outcome.ok and str(outcome.reason or "")
-            in PERMANENT_MODERATION_REASONS)
+            not outcome.ok and not absent_skip
+            and str(outcome.reason or "") in PERMANENT_MODERATION_REASONS)
         outcome_unknown = (not outcome.ok) and not permanent \
-            and outcome.reason in (
+            and not absent_skip and outcome.reason in (
                 "telegram_failed", "effect_outcome_unknown",
-                "target_absent_deferred", "effect_authority_replayed")
-        return {
+                "effect_authority_replayed")
+        if outcome.ok and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS:
+            # Each successful periodic occurrence carries the same join guard
+            # for its own effect window: a voluntary exit/return during the
+            # active occurrence restores the restriction until that exact
+            # occurrence end; after expiry the guard is never resurrected.
+            try:
+                from services import moderation_deferred
+                guard_id, _guard_fail = (
+                    await moderation_deferred.create_deferred_directive(
+                        db, authority=authority,
+                        order_id=str(ctx.order_id or ""),
+                        vote_id=str(targets.get("vote_id") or ""),
+                        chat_id=int(ctx.chat_id),
+                        owner_user_id=int(ctx.owner_user_id or 0),
+                        execution_intent={
+                            **intent,
+                            "indefinite": False,
+                        },
+                        until_ts=int(until), reason="periodic_occurrence_guard",
+                        now=moment, logical_start=moment,
+                        idempotency_key=(
+                            f"moderation-periodic-guard:{ctx.directive_id}:"
+                            f"{ctx.occurrence}"),
+                    ))
+                if not guard_id:
+                    logger.warning(
+                        "[managed-directives] periodic occurrence guard not "
+                        "created | directive=%s | reason=%s",
+                        ctx.directive_id, _guard_fail or "-")
+            except Exception:      # noqa: BLE001 — applied effect stays true
+                logger.warning(
+                    "[managed-directives] periodic occurrence guard failed | "
+                    "directive=%s", ctx.directive_id, exc_info=True)
+        payload = {
             "ok": bool(outcome.ok),
             "reason": "" if outcome.ok else (
                 outcome.reason or "moderation_failed"),
@@ -5968,6 +6014,9 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             "outcome_unknown": bool(outcome_unknown),
             "permanent_failure": bool(permanent),
         }
+        if absent_skip:
+            payload["step_state"] = STEP_SKIPPED
+        return payload
     if not capability or user_id is None or logical_start is None \
             or logical_end is None or sub_index is None:
         return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
@@ -6078,6 +6127,24 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 "capability": capability,
                 "effect_seconds": int(sub.duration),
                 "renewal": True}}
+    # A voluntary exit during a long finite term is not a reason to fail the
+    # renewal chain: the durable join guard owns the remaining original
+    # windows and rebuilds the chain when the target returns.  Mark this
+    # occurrence skipped (never delivered/applied) so the renewal directive
+    # completes truthfully without a false effect.
+    if (capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+            and check_state is not None and not check_state.member
+            and not check_state.banned and not check_state.muted
+            and not check_state.restricted):
+        return {"ok": False, "reason": "target_absent_deferred",
+                "step_state": STEP_SKIPPED,
+                "result": {
+                    "ok": False, "deferred": True,
+                    "reason": "target_absent_deferred",
+                    "capability": capability,
+                    "sub_index": int(sub_index),
+                    "plan_hash": str(plan.plan_hash),
+                }}
 
     confirm_applied = None
     outcome = await moderation.execute_capability(
@@ -6104,10 +6171,16 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 db, vote_id=vote_id,
                 ref=f"window:{int(sub_index)}:{int(sub.end)}",
                 until_ts=int(plan.logical_end), now=moment)
-    outcome_unknown = (not outcome.ok) and outcome.reason in (
-        "telegram_failed", "effect_outcome_unknown",
-        "target_absent_deferred", "effect_authority_replayed")
-    return {
+    absent_skip = bool(
+        not outcome.ok
+        and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+        and outcome.reason in ("target_absent_deferred",
+                               "target_not_member"))
+    outcome_unknown = (not outcome.ok) and not absent_skip \
+        and outcome.reason in (
+            "telegram_failed", "effect_outcome_unknown",
+            "effect_authority_replayed")
+    payload = {
         "ok": bool(outcome.ok),
         "reason": "" if outcome.ok else (
             outcome.reason or "moderation_failed"),
@@ -6121,6 +6194,9 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         },
         "outcome_unknown": bool(outcome_unknown),
     }
+    if absent_skip:
+        payload["step_state"] = STEP_SKIPPED
+    return payload
 
 
 async def _execute_parameter_step(step, ctx, *, now_fn=None) -> dict:
@@ -7526,7 +7602,10 @@ class DirectiveRunner:
             outcome_unknown = bool(outcome.get("outcome_unknown")) or (
                 not ok and reason in ("delivery_unknown",
                                       REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
-            if outcome_unknown:
+            explicit_step_state = str(outcome.get("step_state") or "")
+            if explicit_step_state == STEP_SKIPPED:
+                step_state = STEP_SKIPPED
+            elif outcome_unknown:
                 step_state = STEP_UNKNOWN
             else:
                 step_state = STEP_DONE if ok else STEP_FAILED

@@ -2983,6 +2983,42 @@ class ShopVoteStore:
                 "ORDER BY event_id", (str(vote_id),)).fetchall()
         return [dict(row) for row in rows]
 
+    def record_member_join(self, chat_id: int, user_id: int,
+                           at: int | None = None) -> bool:
+        """Persist durable join evidence for active chat votes.
+
+        The frozen eligibility policy excludes a ballot whose author joined
+        the chat after ``opens_at``.  The event is stored in the existing vote
+        event stream (no new table/schema); only currently open/finalizing
+        votes of that chat need it.  A failed write returns False and never
+        breaks the update handler.
+        """
+        uid = int(user_id)
+        moment = int(at if at is not None else self._now())
+        if uid <= 0 or int(chat_id or 0) == 0:
+            return False
+        detail = f"user={uid};joined_at={moment}"
+        with self.atomic(lock_attempts=3):
+            rows = self._conn.execute(
+                f"SELECT vote_id FROM {SHOP_VOTES_TABLE} "
+                "WHERE chat_id=? AND state IN (?,?)",
+                (int(chat_id), VOTE_OPEN, VOTE_FINALIZING)).fetchall()
+            recorded = False
+            for row in rows:
+                vote_id = str(row["vote_id"])
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_EVENTS_TABLE} "
+                    "(vote_id, at, actor, action, detail) "
+                    "SELECT ?,?,?,?,? WHERE NOT EXISTS ("
+                    f" SELECT 1 FROM {SHOP_VOTE_EVENTS_TABLE} "
+                    " WHERE vote_id=? AND action='member_joined' "
+                    " AND detail=?)",
+                    (vote_id, moment, "transport", "member_joined", detail,
+                     vote_id, detail))
+                if int(cursor.rowcount or 0) > 0:
+                    recorded = True
+            return recorded
+
     def mark_pinned(self, vote_id: str, *, pinned_message_id: int) -> bool:
         """Record the confirmed pin of this vote's poll (idempotent)."""
         with self.atomic():

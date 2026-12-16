@@ -1631,6 +1631,38 @@ class ShopVoteLifecycle:
             bot_id = getattr(me, "id", None)
         eligible: list[int] = []
         yes = no = 0
+        # Frozen-voter evidence: an account that joined after opens_at (or
+        # left and returned during the open vote) must not capture the poll.
+        # Only durable join events are evidence; absence of an event never
+        # strips a legitimate quiet voter.
+        joined_after_start: set[int] = set()
+        events_reader = getattr(self._store, "events", None)
+        if callable(events_reader):
+            try:
+                vote_events = events_reader(vote.vote_id) or ()
+            except Exception:      # noqa: BLE001 — audit store unavailable
+                vote_events = ()
+            opens_at = int(getattr(vote, "opens_at", 0) or 0)
+            for event in vote_events:
+                if not isinstance(event, Mapping):
+                    continue
+                if str(event.get("action") or "") != "member_joined":
+                    continue
+                try:
+                    at = int(event.get("at") or 0)
+                except (TypeError, ValueError):
+                    at = 0
+                if opens_at > 0 and at < opens_at:
+                    continue
+                detail = str(event.get("detail") or "")
+                for part in detail.split(";"):
+                    key, _, value = part.partition("=")
+                    if key.strip() == "user":
+                        try:
+                            joined_after_start.add(int(value))
+                        except (TypeError, ValueError):
+                            pass
+        excluded_joined_after_start = 0
         for ballot in ballots:
             user_id = int(ballot.user_id)
             if bot_id is not None and user_id == int(bot_id):
@@ -1654,6 +1686,9 @@ class ShopVoteLifecycle:
             voter = getattr(member, "user", None)
             if voter is not None and bool(getattr(voter, "is_bot", False)):
                 # Голос другого бота не является голосом участника.
+                continue
+            if user_id in joined_after_start:
+                excluded_joined_after_start += 1
                 continue
             eligible.append(user_id)
             if ballot.choice == OPTION_YES:
@@ -1726,7 +1761,9 @@ class ShopVoteLifecycle:
         result = {"yes": yes, "no": no, "valid": valid,
                   "eligible": len(eligible),
                   "approval": frozen_threshold,
-                  "approved": bool(approved)}
+                  "approved": bool(approved),
+                  "excluded_joined_after_start":
+                      int(excluded_joined_after_start)}
         if not single_rule and (document is None
                                 or int(frozen_quorum) > 0):
             # Historical legacy rows keep their old result payload.
@@ -2272,8 +2309,9 @@ class ShopVoteLifecycle:
         reverse_cap = interaction.REVERSE_ACTIONS.get(affected)
         if reverse_cap:
             affected = reverse_cap
-        allow_absent = (
-            intent.capability in moderation.ABSENCE_DEFERRABLE_CAPABILITIES)
+        allow_absent = bool(
+            intent.capability in moderation.ABSENCE_TOLERANT_CAPABILITIES
+            or intent.capability in interaction.REVERSE_ACTIONS)
         facts = await moderation.verify_target(
             self._bot, chat_id=int(vote.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
@@ -2382,11 +2420,11 @@ class ShopVoteLifecycle:
                         vote, "moderation_authority_unavailable", result)
                     return False
             if authority is not None and (
-                    intent.capability == moderation.CAP_BAN
-                    or (allow_absent and absent_target)):
-                # A ban or an absent-target restriction owns its own durable
-                # join guard; avoid creating a duplicate non-triggered
-                # indefinite state row.
+                    intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES):
+                # Every restriction whose meaning survives absence owns its own
+                # durable join guard (it re-verifies/reapplies on return); this
+                # also avoids a duplicate non-triggered indefinite state row.
                 import dataclasses as _dc
                 gtarget = dict(authority.target)
                 gtarget["deferred_guard"] = True
@@ -2419,6 +2457,13 @@ class ShopVoteLifecycle:
             res_key = interaction.resource_key(
                 int(vote.chat_id), int(intent.target_user_id or 0), affected)
         exec_intent["resource_key"] = res_key
+        if intent.capability in (moderation.CAP_MEDIA_RESTRICT,
+                                 moderation.CAP_MEDIA_ALLOW):
+            try:
+                exec_intent["restricted_fields"] = list(
+                    moderation._intent_media_scope_fields(exec_intent))
+            except Exception:      # noqa: BLE001 — invalid scope fails closed
+                pass
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             from services import shop_claims
@@ -2504,12 +2549,18 @@ class ShopVoteLifecycle:
             # obligation and the main effect journal.
             exec_intent["admin_rights_snapshot"] = dict(
                 outcome.admin_rights_snapshot)
-        if (outcome.ok and (
-                intent.capability == moderation.CAP_BAN
-                or (absent_target and allow_absent
-                    and intent.capability
-                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES))):
+        periodic_schedule = getattr(intent, "schedule", None)
+        if (outcome.ok and authority is not None
+                and intent.capability
+                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                and not (isinstance(periodic_schedule, Mapping)
+                         and periodic_schedule)):
             from services import moderation_deferred
+            guard_reason = ("applied_absent_guard" if absent_target
+                            else "applied_guard")
+            guard_logical_start = (
+                int(decision.plan.logical_start)
+                if decision.plan is not None else int(send_now))
             guard_id, guard_fail = (
                 await moderation_deferred.create_deferred_directive(
                     self._db, authority=authority,
@@ -2517,7 +2568,8 @@ class ShopVoteLifecycle:
                     chat_id=int(vote.chat_id),
                     owner_user_id=int(vote.buyer_user_id),
                     execution_intent=exec_intent, until_ts=until_ts,
-                    reason="applied_absent_guard", now=int(send_now)))
+                    reason=guard_reason, now=int(send_now),
+                    logical_start=guard_logical_start))
             if not guard_id:
                 logger.warning(
                     "[shop-vote] absent-target guard create failed | vote=%s | "
@@ -2711,6 +2763,44 @@ class ShopVoteLifecycle:
             await self._fail_execution(
                 vote, failure or "deferred_create_failed", result)
             return False
+        # A newer authorized deferred obligation supersedes older same-target
+        # same-capability duties (their term was already folded into this one
+        # by the interaction classifier), and a ban dominates a pending mute.
+        try:
+            from services import managed_directives as md
+            active = await md.list_directives(
+                self._db, states=(md.STATE_ACTIVE,), limit=None)
+            for existing in active or ():
+                if existing.directive_id == directive_id:
+                    continue
+                other = (existing.targets
+                         if isinstance(existing.targets, Mapping) else {})
+                if str(other.get("kind") or "") not in (
+                        "moderation_deferred", "moderation_indefinite",
+                        "moderation_renewal", "moderation_periodic"):
+                    continue
+                if int(other.get("target_user_id") or 0) \
+                        != int(intent.target_user_id or 0):
+                    continue
+                if int(other.get("chat_id") or existing.chat_id or 0) \
+                        != int(vote.chat_id):
+                    continue
+                other_cap = str(other.get("capability") or "")
+                superseded = (
+                    other_cap == intent.capability
+                    or (intent.capability == moderation.CAP_BAN
+                        and other_cap == moderation.CAP_MUTE))
+                if not superseded:
+                    continue
+                await md.cancel_directive(
+                    self._db, existing.directive_id,
+                    expected_generation=existing.generation,
+                    actor_source="system",
+                    reason="superseded_by_authorized_moderation",
+                    now=int(send_now))
+        except Exception:      # noqa: BLE001 — new obligation already durable
+            logger.warning("[shop-vote] superseded deferred cleanup failed | "
+                           "vote=%s", vote.vote_id, exc_info=True)
         payload = self._execution_payload(
             result, execution_intent, until_ts, send_now,
             effect_state="deferred",
@@ -3499,7 +3589,7 @@ class ShopVoteLifecycle:
         try:
             from services import moderation_deferred
             deferred = await moderation_deferred.reconcile_deferred_obligations(
-                self._db, self._bot, now=int(now), limit=limit)
+                self._db, self._bot, now=int(now), limit=None)
         except Exception:      # noqa: BLE001 — other recovery stays intact
             logger.warning("[shop-vote] deferred reconciliation failed",
                            exc_info=True)
@@ -3997,7 +4087,7 @@ class ShopVoteLifecycle:
                 if (directive.state in md.LIVE_STATES
                         and str((directive.targets or {}).get("kind") or "")
                         in ("moderation_periodic", "moderation_deferred",
-                            "moderation_indefinite")):
+                            "moderation_indefinite", "moderation_renewal")):
                     return True
         return False
 
@@ -4040,7 +4130,7 @@ class ShopVoteLifecycle:
                 if (directive.state not in md.LIVE_STATES
                         or str((directive.targets or {}).get("kind") or "")
                         not in ("moderation_periodic", "moderation_deferred",
-                                "moderation_indefinite")):
+                                "moderation_indefinite", "moderation_renewal")):
                     continue
                 try:
                     result = await md.cancel_directive(

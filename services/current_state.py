@@ -822,6 +822,9 @@ def compare_moderation(actual: Mapping[str, Any],
         "recorded_indefinite": bool(recorded_end.get("indefinite")),
         "actual_remaining_seconds": actual_end.get("remaining_seconds"),
         "recorded_remaining_seconds": recorded_end.get("remaining_seconds"),
+        "recorded_enforcement": (
+            str(recorded.get("enforcement") or "")
+            if isinstance(recorded, Mapping) else ""),
     }
     if actual_active != recorded_active:
         return {**base, "mismatch": True,
@@ -1056,7 +1059,14 @@ async def context_block(db, *, chat_id: int, now: float | int | None = None,
 async def effective_end(db, *, chat_id: int, user_id: int,
                         now: float | int | None = None,
                         tz_name: Any = "") -> dict[str, Any] | None:
-    """Best recorded end for one participant's mute/ban (deterministic)."""
+    """Best recorded end for one participant's mute/ban (deterministic).
+
+    An applied effect journal row is preferred.  When the approved obligation
+    is still deferred (target absent / Telegram not yet proven), the active
+    durable directive is the recorded fact: it carries the original approved
+    end and must not be reported as "no restriction".
+    """
+    moment = now_ts(now)
     effects, _src = await read_active_effects(
         db, chat_id=chat_id, now=now, tz_name=tz_name)
     for capability in RESTRICTION_CAPABILITIES:
@@ -1066,8 +1076,59 @@ async def effective_end(db, *, chat_id: int, user_id: int,
                 return {"capability": capability,
                         "target_user_id": effect.target_user_id,
                         "state": effect.state,
+                        "enforcement": "applied_effect",
                         "end": dict(effect.end)}
-    return None
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    try:
+        from services import managed_directives as md
+        cursor = await conn.execute(
+            "SELECT directive_id, targets_json, expires_at, indefinite, state "
+            "FROM action_directives WHERE (scope_key=? OR scope_key=?) "
+            "AND state IN ('active','paused') ORDER BY created_at ASC",
+            ("chat:%d" % int(chat_id), "global"))
+        rows = list(await cursor.fetchall())
+    except Exception:      # noqa: BLE001 — missing table = no fallback fact
+        rows = []
+    best: dict[str, Any] | None = None
+    best_score = -1
+    for row in rows:
+        targets = _json_load(_row_value(row, "targets_json"), {})
+        if not isinstance(targets, Mapping):
+            continue
+        kind = str(targets.get("kind") or "")
+        if kind not in ("moderation_deferred", "moderation_indefinite",
+                        "moderation_renewal"):
+            continue
+        capability = str(targets.get("capability") or "")
+        if capability not in RESTRICTION_CAPABILITIES:
+            continue
+        target = _int_or_none(targets.get("target_user_id"))
+        if target != int(user_id):
+            continue
+        indefinite = bool(_row_value(row, "indefinite")) or bool(
+            targets.get("indefinite")) or kind == "moderation_indefinite"
+        end_ts = _int_or_none(_row_value(row, "expires_at"))
+        if end_ts is None:
+            end_ts = _int_or_none(targets.get("logical_end"))
+        if not indefinite and (end_ts is None or int(end_ts) <= moment):
+            continue
+        score = 2 if kind == "moderation_renewal" else 1
+        if score <= best_score:
+            continue
+        best_score = score
+        best = {
+            "capability": capability,
+            "target_user_id": int(user_id),
+            "state": "deferred_obligation",
+            "enforcement": ("deferred_obligation"
+                            if kind == "moderation_deferred"
+                            else "scheduled_obligation"),
+            "end": end_fact(end_ts, indefinite=indefinite, now=moment,
+                            tz_name=tz_name),
+        }
+    return best
 
 
 async def moderation_actual(bot, *, chat_id: int, user_id: int,

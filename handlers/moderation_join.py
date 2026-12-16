@@ -41,6 +41,56 @@ def _is_present(member) -> bool:
     return False
 
 
+async def _persist_chat_member(event) -> None:
+    """Persist membership facts even when the target is leaving/changing."""
+    if _db is None:
+        return
+    try:
+        from services import participant_directory
+        runtime = participant_directory.get_runtime()
+        if runtime is not None and getattr(runtime, "db", None) is not None:
+            # The production observation middleware already records this
+            # update before routers run; avoid a duplicate write.
+            return
+        bot = _bot or getattr(event, "bot", None)
+        directory = participant_directory.ParticipantDirectory(_db, bot=bot)
+        await directory.observe_chat_member(event, is_my=False)
+    except Exception:      # noqa: BLE001 — observation never breaks updates
+        logger.debug("[moderation-join] membership persist failed",
+                     exc_info=True)
+
+
+async def _persist_member_status(user, *, chat_id: int, status: str,
+                                 is_member: bool, stamp: int = 0) -> None:
+    if _db is None or user is None or getattr(user, "id", None) is None:
+        return
+    try:
+        from services import participant_directory
+        directory = participant_directory.ParticipantDirectory(_db, bot=_bot)
+        await directory.observe_user(
+            user, chat_id=int(chat_id), status=str(status),
+            is_member=bool(is_member), clear_rights=not bool(is_member),
+            source=participant_directory.SOURCE_BOT_EVENT,
+            confidence=0.95)
+    except Exception:      # noqa: BLE001 — observation never breaks updates
+        logger.debug("[moderation-join] status persist failed", exc_info=True)
+
+
+def _record_vote_join(*, chat_id: int, user_id: int, stamp: int) -> None:
+    """Record durable join evidence for an active vote (frozen policy)."""
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        if lifecycle is None:
+            return
+        lifecycle.record_member_join(
+            chat_id=int(chat_id), user_id=int(user_id),
+            at=(int(stamp) if int(stamp or 0) > 0 else None))
+    except Exception:      # noqa: BLE001 — audit evidence is best effort
+        logger.debug("[moderation-join] vote join evidence failed",
+                     exc_info=True)
+
+
 async def _run(event, user_id: int, *, event_key: str) -> None:
     if _db is None:
         return
@@ -53,9 +103,18 @@ async def _run(event, user_id: int, *, event_key: str) -> None:
         chat_id = getattr(chat, "id", None)
         if chat_id is None:
             return
+        now = None
+        try:
+            from handlers.shop_votes import get_shop_lifecycle
+            lifecycle = get_shop_lifecycle()
+            if lifecycle is not None and callable(
+                    getattr(lifecycle, "_now", None)):
+                now = int(lifecycle._now())
+        except Exception:      # noqa: BLE001 — handler never breaks updates
+            now = None
         await moderation_deferred.trigger_deferred_for_target(
             _db, bot, chat_id=int(chat_id), user_id=int(user_id),
-            event_key=event_key)
+            event_key=event_key, now=now)
     except Exception:      # noqa: BLE001 — join handler never breaks updates
         logger.warning("[moderation-join] trigger failed", exc_info=True)
 
@@ -66,6 +125,7 @@ async def on_chat_member(event: types.ChatMemberUpdated):
     new_member = getattr(event, "new_chat_member", None)
     if old_member is None or new_member is None:
         return UNHANDLED
+    await _persist_chat_member(event)
     if _is_present(old_member) or not _is_present(new_member):
         return UNHANDLED
     user = getattr(new_member, "user", None)
@@ -76,6 +136,8 @@ async def on_chat_member(event: types.ChatMemberUpdated):
     stamp = int(getattr(date, "timestamp", lambda: 0)()) \
         if date is not None and callable(getattr(date, "timestamp", None)) \
         else 0
+    _record_vote_join(chat_id=int(event.chat.id), user_id=int(user_id),
+                      stamp=stamp)
     event_key = f"join:{int(event.chat.id)}:{int(user_id)}:{stamp}"
     await _run(event, int(user_id), event_key=event_key)
     return UNHANDLED
@@ -99,16 +161,33 @@ async def on_chat_join_request(event: types.ChatJoinRequest):
 @moderation_join_router.message(F.new_chat_members)
 async def on_new_chat_members(message: types.Message):
     members = getattr(message, "new_chat_members", None) or ()
+    date = getattr(message, "date", None)
+    stamp = int(getattr(date, "timestamp", lambda: 0)()) \
+        if date is not None and callable(
+            getattr(date, "timestamp", None)) else 0
     for user in members:
         user_id = getattr(user, "id", None)
         if user_id is None:
             continue
-        date = getattr(message, "date", None)
-        stamp = int(getattr(date, "timestamp", lambda: 0)()) \
-            if date is not None and callable(
-                getattr(date, "timestamp", None)) else 0
+        await _persist_member_status(
+            user, chat_id=int(message.chat.id), status="member",
+            is_member=True, stamp=stamp)
+        _record_vote_join(chat_id=int(message.chat.id), user_id=int(user_id),
+                          stamp=stamp)
         await _run(message, int(user_id),
                    event_key=f"joinmsg:{int(message.chat.id)}:{int(user_id)}:{stamp}")
+    return UNHANDLED
+
+
+@moderation_join_router.message(F.left_chat_member)
+async def on_left_chat_member(message: types.Message):
+    user = getattr(message, "left_chat_member", None)
+    user_id = getattr(user, "id", None)
+    if user_id is None:
+        return UNHANDLED
+    await _persist_member_status(
+        user, chat_id=int(message.chat.id), status="left",
+        is_member=False)
     return UNHANDLED
 
 

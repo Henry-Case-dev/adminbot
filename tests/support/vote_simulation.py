@@ -29,6 +29,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.types import (
     Chat,
+    ChatPermissions,
     ChatMemberAdministrator,
     ChatMemberBanned,
     ChatMemberLeft,
@@ -43,6 +44,7 @@ from aiogram.types import (
     User,
 )
 
+from handlers import moderation_join
 from handlers.direct_chat import direct_chat_router
 from handlers.shop_panel import shop_panel_router
 from handlers.shop_votes import setup_shop_votes, shop_votes_router
@@ -196,6 +198,48 @@ class FakeTelegramSession(BaseSession):
     def poll_total(self, poll_id: str) -> int:
         return len(self.polls[poll_id]["ballots"])
 
+    # -- membership lifecycle (Telegram external truth only) ----------------
+    def exit_chat(self, user_id: int) -> None:
+        """Voluntary exit: Telegram drops the native restriction state."""
+        uid = int(user_id)
+        self.members[uid] = "left"
+        self.member_permissions.pop(uid, None)
+        self.member_until.pop(uid, None)
+
+    def join_chat(self, user_id: int) -> None:
+        """Return/join: Telegram resets a former member to ordinary member."""
+        uid = int(user_id)
+        self.members[uid] = "member"
+        self.member_permissions.pop(uid, None)
+        self.member_until.pop(uid, None)
+
+    async def chat_member_event(self, user_id: int, *, joined: bool,
+                                at: int | None = None, username: str = "",
+                                first_name: str = "") -> ChatMemberUpdated:
+        """Build a real ChatMemberUpdated for an exit/return transition."""
+        from aiogram.types import ChatMemberUpdated
+        uid = int(user_id)
+        user = User(
+            id=uid, is_bot=False,
+            first_name=str(first_name or f"U{uid}"),
+            username=str(username or f"u{uid}"))
+        current = str(self.members.get(uid) or "left")
+        if joined:
+            old = self._member(uid, status=current)
+            self.join_chat(uid)
+            new = self._member(uid, status=self.members.get(uid, "member"))
+        else:
+            old = self._member(uid, status=current)
+            self.exit_chat(uid)
+            new = self._member(uid, status="left")
+        moment = datetime.fromtimestamp(
+            int(at if at is not None else time.time()), timezone.utc)
+        return ChatMemberUpdated(
+            chat=Chat(id=int(self.chat_id), type=self.chat_type,
+                      title="Тестовая"),
+            from_user=user, date=moment,
+            old_chat_member=old, new_chat_member=new)
+
     def make_poll(self, poll_id: str, *, closed: bool) -> Poll:
         poll = self.polls[poll_id]
         counts = {0: 0, 1: 0}
@@ -311,8 +355,11 @@ class FakeTelegramSession(BaseSession):
             })
             return True
         if name == "GetChat":
-            return Chat(id=int(method.chat_id), type=self.chat_type,
-                        title="Тестовая")
+            return Chat(
+                id=int(method.chat_id), type=self.chat_type,
+                title="Тестовая",
+                permissions=ChatPermissions(
+                    **{field: True for field in _SEND_PERMISSION_FIELDS}))
         if name == "GetChatMemberCount":
             return int(self.member_count)
         if name == "GetChatAdministrators":
@@ -599,6 +646,17 @@ class VoteSimStack:
         await self.dispatcher.feed_update(
             self.bot, Update(update_id=self.update_id, **kwargs))
 
+    async def membership_transition(self, user_id: int, *, joined: bool,
+                                    username: str = "",
+                                    first_name: str = ""):
+        """Simulate an exit/return through the real membership join handler."""
+        event = await self.session.chat_member_event(
+            int(user_id), joined=joined, at=int(self.clock["now"]),
+            username=username, first_name=first_name)
+        moderation_join.setup_moderation_join(self.db, self.bot)
+        await moderation_join.on_chat_member(event)
+        return event
+
     async def cast(self, vote_id: str, user_id: int,
                    option: int | None) -> None:
         vote = self.vote_store.get(vote_id)
@@ -763,6 +821,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                                           now_fn=lambda: clock["now"])
     dispatcher = _dispatcher()
     setup_shop_votes(intake=None, lifecycle=lifecycle)
+    moderation_join.setup_moderation_join(db=db, bot=bot)
     stack = VoteSimStack(
         path=path, db=db, shop_store=shop_store, catalog=catalog,
         orders=orders, vote_store=vote_store, session=session, bot=bot,

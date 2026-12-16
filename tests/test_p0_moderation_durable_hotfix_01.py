@@ -1416,7 +1416,8 @@ async def test_presence_user_join_reaches_moderation_join_router(
     stack = await _make_stack(tmp_path)
     called: list[tuple[int, int]] = []
 
-    async def _record(_db, _bot, *, chat_id, user_id, event_key=""):
+    async def _record(_db, _bot, *, chat_id, user_id, event_key="",
+                      now=None):
         called.append((int(chat_id), int(user_id)))
         return []
 

@@ -14,7 +14,6 @@ bot was offline.
 from __future__ import annotations
 
 import contextvars
-import contextvars
 import json
 import logging
 import time
@@ -128,7 +127,7 @@ async def create_deferred_directive(
     db, *, authority, order_id: str, vote_id: str, chat_id: int,
     owner_user_id: int, execution_intent: Mapping[str, Any],
     until_ts: int | None, reason: str = "", now: int | None = None,
-    logical_start: int | None = None,
+    logical_start: int | None = None, idempotency_key: str = "",
 ) -> tuple[str, str]:
     """Persist one authorized deferred moderation obligation.
 
@@ -192,8 +191,9 @@ async def create_deferred_directive(
         "chat_id": int(chat_id),
         "user_id": int(user_id),
     }
-    key = (f"moderation-deferred:{vote_id}" if vote_id
-           else f"moderation-deferred:{order_id}:{capability}:{user_id}")
+    key = str(idempotency_key or "").strip() or (
+        f"moderation-deferred:{vote_id}" if vote_id
+        else f"moderation-deferred:{order_id}:{capability}:{user_id}")
     try:
         result = await directives.create_directive(
             db, owner_user_id=int(owner_user_id), chat_id=int(chat_id),
@@ -516,11 +516,14 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
     operation_key = authority.operation_key
     resource_key = interaction.resource_key(chat_id, user_id, capability)
 
+    _fence = {"reason": ""}
+
     async def before_send():
         current = await directives.get_directive(db, ctx.directive_id)
         if (current is None or current.state != directives.STATE_ACTIVE
                 or int(current.generation) != int(ctx.directive_generation)
                 or int(current.revision) != int(ctx.directive_revision)):
+            _fence["reason"] = "directive_fenced"
             return False
         # The target must still not be protected/changed at send time.
         facts = await moderation.verify_target(
@@ -530,6 +533,7 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             reverse=False, allow_banned=(capability == "ban"),
             capability=capability, allow_absent=True)
         if not facts.ok:
+            _fence["reason"] = str(facts.reason or "target_unavailable")
             return False
         return True
 
@@ -603,6 +607,27 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
         )
     finally:
         _CONFIRM_CONTEXT.reset(_confirm_token)
+    if (not outcome.ok and outcome.reason == "moderation_runner_fenced"
+            and _fence.get("reason")):
+        fence_reason = str(_fence["reason"])
+        transient_fence = fence_reason in (
+            "bot_cannot_restrict", "bot_rights_unavailable",
+            "bot_unavailable", "target_unavailable",
+            "chat_unavailable")
+        if transient_fence:
+            # A temporary bot/participant permission or Telegram availability
+            # state never destroys an authorized obligation; the directive
+            # stays active for the next join/reconciliation attempt.
+            return {"ok": False, "reason": fence_reason,
+                    "step_state": "skipped",
+                    "result": {"deferred": True, "applied": False,
+                               "capability": capability,
+                               "reason": fence_reason}}
+        return {"ok": False, "reason": fence_reason,
+                "permanent_failure": True,
+                "result": {"deferred": False, "applied": False,
+                           "capability": capability,
+                           "reason": fence_reason}}
     # A proof from the actual Telegram state may resolve an ambiguous call.
     if not outcome.ok and outcome.reason in (
             "effect_outcome_unknown", "telegram_failed", "effect_failed"):
@@ -713,20 +738,209 @@ _CONFIRM_CONTEXT: contextvars.ContextVar[dict[str, Any] | None] = (
 
 async def mark_window_applied(db, *, vote_id: str, ref: str,
                               until_ts: int | None, now: int) -> None:
-    """Record one applied window event idempotently (renewal path helper)."""
-    await _mark_vote_deferred_applied(
-        db, vote_id=vote_id, ref=ref, until_ts=until_ts, now=now)
-
-
-async def mark_window_applied(db, *, vote_id: str, ref: str,
-                            until_ts: int | None, now: int) -> None:
     """Idempotently record one applied window for a deferred/renewal chain."""
     await _mark_vote_deferred_applied(
         db, vote_id=vote_id, ref=ref, until_ts=until_ts, now=now)
 
 
+APPLIED_GUARD_REASONS = frozenset({
+    "applied_absent_guard", "applied_guard", "reconciled_applied_guard",
+})
+LEGACY_OBLIGATION_KINDS = frozenset({
+    "moderation_indefinite", "moderation_renewal",
+})
+OBLIGATION_KINDS = frozenset({KIND, *LEGACY_OBLIGATION_KINDS})
+
+
+async def _membership_was_absent(db, chat_id: int, user_id: int) -> bool | None:
+    """Last durably observed membership of the target, if any.
+
+    ``True`` means the target was last observed absent (left/kicked or
+    non-member); ``False`` means last observed present; ``None`` means no
+    observation is stored.  Used to distinguish a real return (missed join)
+    from an external lift while the participant stayed present.
+    """
+    if db is None:
+        return None
+    row = None
+    getter = getattr(db, "get_tg_membership", None)
+    if callable(getter):
+        try:
+            row = await getter(int(chat_id), int(user_id))
+        except Exception:      # noqa: BLE001 — missing store = unknown
+            row = None
+    else:
+        conn = getattr(db, "db", None) or db
+        if hasattr(conn, "execute"):
+            try:
+                cursor = await conn.execute(
+                    "SELECT status, is_member FROM tg_chat_membership "
+                    "WHERE chat_id=? AND user_id=?",
+                    (int(chat_id), int(user_id)))
+                fetched = await cursor.fetchone()
+                if fetched is not None:
+                    row = dict(fetched) if hasattr(fetched, "keys") else {
+                        "status": fetched[0], "is_member": fetched[1]}
+            except Exception:      # noqa: BLE001 — table absent = unknown
+                row = None
+    if not isinstance(row, Mapping):
+        return None
+    is_member = row.get("is_member")
+    status = str(row.get("status") or "")
+    if is_member is not None:
+        try:
+            return not bool(int(is_member))
+        except (TypeError, ValueError):
+            return not bool(is_member)
+    if status:
+        return status in ("left", "kicked")
+    return None
+
+
+async def _note_membership_present(
+    db, chat_id: int, user_id: int, state, now: int,
+) -> None:
+    """Refresh the canonical membership row when recovery proves return."""
+    if db is None or state is None or not bool(getattr(state, "member", False)):
+        return
+    status = str(getattr(state, "member_status", "") or "member")
+    if status not in ("member", "restricted", "administrator", "creator"):
+        return
+    try:
+        existing = None
+        getter = getattr(db, "get_tg_membership", None)
+        if callable(getter):
+            existing = await getter(int(chat_id), int(user_id))
+        if isinstance(existing, Mapping) and int(
+                existing.get("user_id") or user_id) == int(user_id):
+            if str(existing.get("status") or "") == status and bool(
+                    existing.get("is_member")):
+                return
+        upsert = getattr(db, "upsert_tg_membership", None)
+        if callable(upsert):
+            await upsert(
+                int(chat_id), int(user_id), status=status, is_member=True,
+                source="moderation_reconcile", confidence=0.95, now=int(now))
+    except Exception:      # noqa: BLE001 — observation must not block recovery
+        logger.debug("[moderation-deferred] membership refresh failed",
+                     exc_info=True)
+
+
+async def _ensure_legacy_guard(
+    db, directive, *, now: int, active_guards: set[tuple[str, str, str]] | None = None,
+) -> str:
+    """Create a join guard for an active legacy indefinite/renewal directive.
+
+    Older releases stored indefinite mute/media obligations as
+    ``moderation_indefinite`` (an event that never fires) and long finite
+    chains as ``moderation_renewal``.  A returning target must still be covered
+    by one join-triggered durable guard; this reuses the same deferred
+    obligation store and canonical authority identity.
+    """
+    from types import SimpleNamespace
+    from services import managed_directives as directives
+    from services import moderation_interaction as interaction
+    targets = dict(directive.targets or {})
+    kind = str(targets.get("kind") or "")
+    if kind not in LEGACY_OBLIGATION_KINDS:
+        return ""
+    capability = str(targets.get("capability") or "")
+    if capability not in interaction.ABSENCE_DEFERRABLE_ACTIONS:
+        return ""
+    chat_id = _int(targets.get("chat_id") or directive.chat_id)
+    user_id = _int(targets.get("target_user_id"))
+    if chat_id is None or user_id is None:
+        return ""
+    vote_id = str(targets.get("vote_id") or "")
+    order_id = str(directive.order_id or targets.get("order_id") or "")
+    if active_guards is not None:
+        key = (str(chat_id), str(user_id), capability)
+        if key in active_guards:
+            return ""
+    indefinite = kind == "moderation_indefinite" or bool(
+        directive.indefinite or targets.get("indefinite"))
+    logical_end = None if indefinite else _int(targets.get("logical_end"))
+    if not indefinite and (logical_end is None or logical_end <= now):
+        return ""
+    authority = SimpleNamespace(
+        target=targets,
+        capability=str(targets.get("grant_capability")
+                       or "shop_moderation_action"),
+        basis=str(targets.get("basis") or ""),
+        grant_id=str(directive.grant_id or ""),
+        grant_generation=int(directive.grant_generation or 0),
+        obligation_id=str(directive.obligation_id or ""),
+        actor_user_id=int(directive.owner_user_id or 0),
+    )
+    intent = {
+        "capability": capability,
+        "target_user_id": int(user_id),
+        "indefinite": bool(indefinite),
+        "match_media": str(targets.get("match_media") or ""),
+        "restricted_fields": [
+            str(name) for name in (targets.get("restricted_fields") or ())],
+        "preserved_permissions": dict(
+            targets.get("preserved_permissions") or {}),
+    }
+    guard_id, _failure = await create_deferred_directive(
+        db, authority=authority, order_id=order_id, vote_id=vote_id,
+        chat_id=int(chat_id), owner_user_id=int(directive.owner_user_id),
+        execution_intent=intent, until_ts=logical_end,
+        reason="legacy_join_guard", now=now,
+        logical_start=(None if indefinite
+                       else _int(targets.get("logical_start")) or now))
+    if guard_id and kind == "moderation_indefinite":
+        try:
+            await directives.cancel_directive(
+                db, directive.directive_id,
+                expected_generation=directive.generation,
+                actor_source="system", reason="migrated_join_guard",
+                now=now)
+        except Exception:      # noqa: BLE001 — guard exists; cleanup retries
+            logger.warning("[moderation-deferred] legacy cancel failed | %s",
+                           directive.directive_id, exc_info=True)
+    return guard_id
+
+
+async def active_obligation_exists(
+    db, *, chat_id: int, user_id: int, capability: str = "",
+) -> bool:
+    """True when an active shop obligation still owns this target/capability.
+
+    Used by the reverse-action intake/assessment boundary: an absent target is
+    still resolvable for unban/unmute/media_allow when and only when there is a
+    real active obligation to cancel.
+    """
+    if db is None or chat_id is None or user_id is None:
+        return False
+    from services import managed_directives as directives
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,), limit=None)
+    except Exception:      # noqa: BLE001 — no proof = not eligible
+        return False
+    for directive in active or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        kind = str(targets.get("kind") or "")
+        if kind not in OBLIGATION_KINDS and kind != "moderation_periodic":
+            continue
+        if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
+            continue
+        if _int(targets.get("target_user_id")) != int(user_id):
+            continue
+        if capability and str(targets.get("capability") or "") \
+                != str(capability):
+            continue
+        expires = _int(directive.expires_at)
+        if expires is not None and expires <= _now():
+            continue
+        return True
+    return False
+
+
 async def reconcile_deferred_obligations(
-    db, bot, *, now: int | None = None, limit: int = 20,
+    db, bot, *, now: int | None = None, limit: int | None = None,
 ) -> list[str]:
     """Recover deferred obligations whose join happened while bot was down.
 
@@ -743,21 +957,28 @@ async def reconcile_deferred_obligations(
     moment = _now(now)
     try:
         active = await directives.list_directives(
-            db, states=(directives.STATE_ACTIVE,))
+            db, states=(directives.STATE_ACTIVE,), limit=None)
     except Exception:      # noqa: BLE001 — store unavailable = no-op tick
         return []
     rows = []
     for directive in active or ():
         targets = (directive.targets
                    if isinstance(directive.targets, Mapping) else {})
-        if str(targets.get("kind") or "") != KIND:
+        if str(targets.get("kind") or "") not in OBLIGATION_KINDS:
             continue
         rows.append((directive, targets))
     if not rows:
         return []
+    active_guards = {
+        (str(targets.get("chat_id") or directive.chat_id),
+         str(_int(targets.get("target_user_id"))),
+         str(targets.get("capability") or ""))
+        for directive, targets in rows
+        if str(targets.get("kind") or "") == KIND}
     runner = None
     processed: list[str] = []
-    for directive, targets in rows[:max(1, int(limit))]:
+    selected = rows if limit is None else rows[:max(1, int(limit))]
+    for directive, targets in selected:
         expires = _int(directive.expires_at)
         if expires is not None and expires <= moment:
             try:
@@ -770,9 +991,29 @@ async def reconcile_deferred_obligations(
                 logger.warning("[moderation-deferred] expiry failed | %s",
                                directive.directive_id, exc_info=True)
             continue
+        kind = str(targets.get("kind") or "")
         chat_id = _int(targets.get("chat_id") or directive.chat_id)
         user_id = _int(targets.get("target_user_id"))
         capability = str(targets.get("capability") or "")
+        if kind in LEGACY_OBLIGATION_KINDS:
+            # Only a legacy obligation whose target is actually back is
+            # migrated; absent targets stay untouched until a join event.
+            state = await moderation.read_moderation_state(
+                bot, chat_id=chat_id, user_id=user_id, db=db, now=moment) \
+                if chat_id is not None and user_id is not None else None
+            if state is None or not (state.member or state.banned
+                                     or state.muted or state.restricted):
+                continue
+            guard_id = await _ensure_legacy_guard(
+                db, directive, now=moment, active_guards=active_guards)
+            if not guard_id:
+                continue
+            key = (str(chat_id), str(user_id), capability)
+            active_guards.add(key)
+            directive = await directives.get_directive(db, guard_id)
+            if directive is None:
+                continue
+            targets = dict(directive.targets or {})
         if chat_id is None or user_id is None or not capability:
             continue
         state = await moderation.read_moderation_state(
@@ -810,6 +1051,19 @@ async def reconcile_deferred_obligations(
                        or state.muted or state.restricted)
         if not present:
             continue
+        deferred_reason = str(targets.get("deferred_reason") or "")
+        if deferred_reason in APPLIED_GUARD_REASONS:
+            evidence = await _membership_was_absent(db, chat_id, user_id)
+            if evidence is False:
+                # Last observed present + restriction disappeared is an
+                # external replacement/lift, not a missed join.
+                continue
+            if evidence is None and capability != "ban":
+                # No return evidence for mute/media: do not override a
+                # possible external lift.  A real join event triggers the
+                # guard directly through the join handler.
+                continue
+        await _note_membership_present(db, chat_id, user_id, state, moment)
         try:
             event_key = (f"reconcile:{chat_id}:{user_id}:"
                          f"{int(moment)}")
@@ -842,7 +1096,7 @@ async def reconcile_deferred_obligations(
 
 async def trigger_deferred_for_target(
     db, bot, *, chat_id: int, user_id: int, event_key: str = "",
-    now: int | None = None, limit: int = 20,
+    now: int | None = None, limit: int | None = None,
 ) -> list[str]:
     """Immediately execute active deferred obligations for one returning user."""
     from services import managed_directives as directives
@@ -851,14 +1105,17 @@ async def trigger_deferred_for_target(
         return []
     try:
         active = await directives.list_directives(
-            db, states=(directives.STATE_ACTIVE,))
+            db, states=(directives.STATE_ACTIVE,), limit=None)
     except Exception:      # noqa: BLE001
         return []
     matching = []
+    legacy = []
+    active_guards = set()
     for directive in active or ():
         targets = (directive.targets
                    if isinstance(directive.targets, Mapping) else {})
-        if str(targets.get("kind") or "") != KIND:
+        kind = str(targets.get("kind") or "")
+        if kind not in OBLIGATION_KINDS:
             continue
         if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
             continue
@@ -874,7 +1131,24 @@ async def trigger_deferred_for_target(
             except Exception:      # noqa: BLE001
                 pass
             continue
-        matching.append(directive)
+        if kind == KIND:
+            matching.append(directive)
+            active_guards.add(
+                (str(chat_id), str(int(user_id)),
+                 str(targets.get("capability") or "")))
+        else:
+            legacy.append(directive)
+    for directive in legacy:
+        targets = dict(directive.targets or {})
+        guard_id = await _ensure_legacy_guard(
+            db, directive, now=moment, active_guards=active_guards)
+        if not guard_id:
+            continue
+        active_guards.add((str(chat_id), str(int(user_id)),
+                           str(targets.get("capability") or "")))
+        guard = await directives.get_directive(db, guard_id)
+        if guard is not None and guard.state == directives.STATE_ACTIVE:
+            matching.append(guard)
     if not matching:
         return []
     runner = directives.DirectiveRunner(
@@ -884,7 +1158,8 @@ async def trigger_deferred_for_target(
         worker_id="moderation-deferred-join")
     processed: list[str] = []
     base_key = event_key or f"join:{int(chat_id)}:{int(user_id)}:{moment}"
-    for index, directive in enumerate(matching[:max(1, int(limit))]):
+    selected = matching if limit is None else matching[:max(1, int(limit))]
+    for index, directive in enumerate(selected):
         try:
             await directives.notify_event(
                 db, {"kind": JOIN_EVENT, "chat_id": int(chat_id),
@@ -903,19 +1178,20 @@ async def cancel_deferred_obligations(
     db, *, chat_id: int, user_id: int, capability: str, reason: str,
     now: int | None = None,
 ) -> int:
-    """Cancel active deferred duties invalidated by a later authorized action."""
+    """Cancel active obligations invalidated by a later authorized action."""
     from services import managed_directives as directives
     moment = _now(now)
     try:
         active = await directives.list_directives(
-            db, states=(directives.STATE_ACTIVE,))
+            db, states=(directives.STATE_ACTIVE,), limit=None)
     except Exception:      # noqa: BLE001
         return 0
     cancelled = 0
     for directive in active or ():
         targets = (directive.targets
                    if isinstance(directive.targets, Mapping) else {})
-        if str(targets.get("kind") or "") != KIND:
+        kind = str(targets.get("kind") or "")
+        if kind not in OBLIGATION_KINDS and kind != "moderation_periodic":
             continue
         if _int(targets.get("chat_id") or directive.chat_id) != int(chat_id):
             continue

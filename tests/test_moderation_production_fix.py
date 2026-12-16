@@ -446,8 +446,17 @@ async def test_extension_of_a_long_term_keeps_the_remaining_logical_chain(
         states=(md.STATE_ACTIVE,))
     mute = [d for d in active
             if str(d.targets.get("capability")) == "mute"]
-    assert len(mute) == 1
-    assert int(mute[0].expires_at) == NOW + 400 * DAY + 12 * HOUR
+    renewals = [d for d in mute
+                if str((d.targets or {}).get("kind") or "")
+                == "moderation_renewal"]
+    guards = [d for d in mute
+              if str((d.targets or {}).get("kind") or "")
+              == "moderation_deferred"]
+    # One canonical renewal chain and one durable join guard (mute now
+    # survives voluntary exit/return just like ban); no duplicate chains.
+    assert len(renewals) == 1
+    assert len(guards) == 1
+    assert int(renewals[0].expires_at) == NOW + 400 * DAY + 12 * HOUR
     # The immediate native call is still platform-bounded (never permanent).
     restrict = [c for c in stack.bot.calls if c[0] == "restrict"]
     assert restrict[-1][1]["until_date"] == NOW + 366 * DAY

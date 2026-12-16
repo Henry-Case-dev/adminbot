@@ -639,7 +639,8 @@ async def resolve_username(
 
 async def resolve_explicit_identity(
         value: str, kind: str, *, chat_id: int, db=None, bot=None,
-        mtproto=None, allow_banned: bool = False
+        mtproto=None, allow_banned: bool = False,
+        allow_absent: bool = False
 ) -> tuple[AddresseeCandidate | None, str]:
     """Resolve a model-named username/display name with a typed status.
 
@@ -654,7 +655,7 @@ async def resolve_explicit_identity(
     )
     result = await resolve_explicit(
         value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto,
-        allow_banned=allow_banned)
+        allow_banned=allow_banned, allow_absent=allow_absent)
     if result.status == RESOLVED and result.match is not None:
         match = result.match
         return AddresseeCandidate(
