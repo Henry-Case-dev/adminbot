@@ -76,17 +76,18 @@ async def _persist_member_status(user, *, chat_id: int, status: str,
         logger.debug("[moderation-join] status persist failed", exc_info=True)
 
 
-def _record_vote_join(*, chat_id: int, user_id: int, stamp: int) -> None:
+async def _record_vote_join(*, chat_id: int, user_id: int,
+                            stamp: int) -> None:
     """Record durable join evidence for an active vote (frozen policy)."""
     try:
         from handlers.shop_votes import get_shop_lifecycle
         lifecycle = get_shop_lifecycle()
         if lifecycle is None:
             return
-        lifecycle.record_member_join(
+        await lifecycle.record_member_join(
             chat_id=int(chat_id), user_id=int(user_id),
             at=(int(stamp) if int(stamp or 0) > 0 else None))
-    except Exception:      # noqa: BLE001 — audit evidence is best effort
+    except Exception:      # noqa: BLE001 — audit evidence is spooled by store
         logger.debug("[moderation-join] vote join evidence failed",
                      exc_info=True)
 
@@ -136,8 +137,8 @@ async def on_chat_member(event: types.ChatMemberUpdated):
     stamp = int(getattr(date, "timestamp", lambda: 0)()) \
         if date is not None and callable(getattr(date, "timestamp", None)) \
         else 0
-    _record_vote_join(chat_id=int(event.chat.id), user_id=int(user_id),
-                      stamp=stamp)
+    await _record_vote_join(
+        chat_id=int(event.chat.id), user_id=int(user_id), stamp=stamp)
     event_key = f"join:{int(event.chat.id)}:{int(user_id)}:{stamp}"
     await _run(event, int(user_id), event_key=event_key)
     return UNHANDLED
@@ -172,8 +173,8 @@ async def on_new_chat_members(message: types.Message):
         await _persist_member_status(
             user, chat_id=int(message.chat.id), status="member",
             is_member=True, stamp=stamp)
-        _record_vote_join(chat_id=int(message.chat.id), user_id=int(user_id),
-                          stamp=stamp)
+        await _record_vote_join(
+            chat_id=int(message.chat.id), user_id=int(user_id), stamp=stamp)
         await _run(message, int(user_id),
                    event_key=f"joinmsg:{int(message.chat.id)}:{int(user_id)}:{stamp}")
     return UNHANDLED

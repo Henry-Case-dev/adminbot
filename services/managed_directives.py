@@ -288,12 +288,24 @@ REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
 #: Native moderation failures that cannot be fixed by retrying the same
 #: obligation: the target/chat/rights/authority no longer permit the effect.
 #: A generic transport failure (telegram_failed) is not in this set.
+TRANSIENT_MODERATION_RETRY_REASONS = frozenset({
+    "bot_cannot_restrict", "bot_rights_unavailable", "bot_unavailable",
+    "target_unavailable", "chat_unavailable", "telegram_failed",
+    "telegram_retry_after", "moderation_runner_fenced",
+})
+#: A transient failure keeps renewal/periodic chains alive with a durable
+#: retry schedule; this delay is a technical backoff, not an obligation term.
+MODERATION_TRANSIENT_RETRY_SECONDS = 5
 PERMANENT_MODERATION_REASONS = frozenset({
     "target_not_member", "target_banned", "chat_unavailable",
-    "message_already_deleted",
+    "message_already_deleted", "target_protected", "target_self",
+    "target_own_bot", "target_admin_immutable", "bot_cannot_edit_admin",
+    "chat_not_group", "chat_not_supergroup",
     "bot_cannot_restrict", "bot_cannot_delete", "bot_rights_unavailable",
     "bot_unavailable", "forbidden", "invalid_target", "intent_invalid",
     "unsupported_capability", "term_expired", "term_too_short",
+    "duration_required", "duration_too_short", "target_other_restriction",
+    "permissions_unverified", "restriction_provenance_missing",
     "moderation_journal_unavailable",
     "directive_effect_journal_unavailable", "effect_failed",
     "effect_terminal", "effect_authority_denied",
@@ -4045,7 +4057,8 @@ async def complete_step(
         event_key: str | None = None, now=None,
         expected_worker_id: str | None = None,
         allow_stale_lease: bool = False,
-        terminal_failure: bool = False) -> DirectiveResult:
+        terminal_failure: bool = False,
+        retry_at: int | None = None) -> DirectiveResult:
     """Record one step outcome and advance/settle the directive truthfully.
 
     ``expected_worker_id`` binds the transition to the current step lease
@@ -4199,6 +4212,12 @@ async def complete_step(
             if all_done and isinstance(result, Mapping) \
                     and bool(result.get("finalize_directive")):
                 new_state, next_due = STATE_COMPLETED, None
+            if retry_at is not None and not all_done:
+                # Transient bot/Telegram availability failure: keep the
+                # durable obligation alive and schedule a retry occurrence
+                # without consuming/terminating the paid chain.
+                new_state, next_due = STATE_ACTIVE, int(retry_at)
+                last_error = _clean(reason, 128) or "retry_scheduled"
             new_generation = row.generation + 1
             completed_steps = 0
             if row.trigger.get("kind") == TRIGGER_EVENT:
@@ -5936,14 +5955,29 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             "resource_key": resource_key,
         }
 
+        _periodic_fence = {"reason": ""}
+
         async def periodic_before_send():
             if callable(ctx.lease_guard) and not await ctx.lease_guard():
+                _periodic_fence["reason"] = "directive_fenced"
                 return False
             current = await get_directive(db, ctx.directive_id)
-            return bool(current is not None
-                        and current.state == STATE_ACTIVE
-                        and current.generation == ctx.directive_generation
-                        and current.revision == ctx.directive_revision)
+            if not (current is not None and current.state == STATE_ACTIVE
+                    and current.generation == ctx.directive_generation
+                    and current.revision == ctx.directive_revision):
+                _periodic_fence["reason"] = "directive_fenced"
+                return False
+            facts = await moderation.verify_target(
+                bot, chat_id=int(ctx.chat_id), user_id=user_id,
+                needs_restrict=True, needs_delete=False,
+                buyer_user_id=int(ctx.owner_user_id or 0),
+                reverse=False, allow_banned=(capability == "ban"),
+                capability=capability, allow_absent=True)
+            if not facts.ok:
+                _periodic_fence["reason"] = str(
+                    facts.reason or "target_unavailable")
+                return False
+            return True
 
         confirm_applied = None
         outcome = await moderation.execute_capability(
@@ -5954,18 +5988,24 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             retryable_occurrence=True,
             before_send=periodic_before_send,
             confirm_applied=confirm_applied)
+        effective_reason = str(outcome.reason or "")
+        if (not outcome.ok and effective_reason == "moderation_runner_fenced"
+                and _periodic_fence.get("reason")):
+            effective_reason = str(_periodic_fence["reason"])
         deferrable = capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
         absent_skip = bool(
             not outcome.ok and deferrable
-            and outcome.reason in ("target_absent_deferred",
-                                   "target_not_member"))
+            and effective_reason in ("target_absent_deferred",
+                                     "target_not_member"))
+        transient = bool(
+            not outcome.ok
+            and effective_reason in TRANSIENT_MODERATION_RETRY_REASONS)
         permanent = bool(
-            not outcome.ok and not absent_skip
-            and str(outcome.reason or "") in PERMANENT_MODERATION_REASONS)
+            not outcome.ok and not absent_skip and not transient
+            and effective_reason in PERMANENT_MODERATION_REASONS)
         outcome_unknown = (not outcome.ok) and not permanent \
-            and not absent_skip and outcome.reason in (
-                "telegram_failed", "effect_outcome_unknown",
-                "effect_authority_replayed")
+            and not absent_skip and not transient and effective_reason in (
+                "effect_outcome_unknown", "effect_authority_replayed")
         if outcome.ok and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS:
             # Each successful periodic occurrence carries the same join guard
             # for its own effect window: a voluntary exit/return during the
@@ -6002,7 +6042,7 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         payload = {
             "ok": bool(outcome.ok),
             "reason": "" if outcome.ok else (
-                outcome.reason or "moderation_failed"),
+                effective_reason or "moderation_failed"),
             "result": {
                 "ok": bool(outcome.ok),
                 "ref": str(outcome.ref or ""),
@@ -6010,12 +6050,24 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 "effect_seconds": int(effect_seconds),
                 "periodic": True,
                 "outcome": str(outcome.outcome or ""),
+                "reason": effective_reason,
             },
             "outcome_unknown": bool(outcome_unknown),
             "permanent_failure": bool(permanent),
         }
         if absent_skip:
             payload["step_state"] = STEP_SKIPPED
+        if transient:
+            payload["step_state"] = STEP_SKIPPED
+            # Generic transport outage keeps the interval grid (next scheduled
+            # occurrence); bot-rights/availability refusals retry promptly so
+            # the paid occurrence is not skipped for a whole interval.
+            if effective_reason != "telegram_failed":
+                retry_after = _int_or_none(
+                    getattr(outcome, "retry_after", None))
+                delay = max(1, int(retry_after)) if retry_after else int(
+                    MODERATION_TRANSIENT_RETRY_SECONDS)
+                payload["retry_at"] = int(moment) + delay
         return payload
     if not capability or user_id is None or logical_start is None \
             or logical_end is None or sub_index is None:
@@ -6072,13 +6124,27 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         "resource_key": interaction.resource_key(
             int(ctx.chat_id), int(user_id), capability),
     }
+    _renewal_fence = {"reason": ""}
+
     async def before_send():
         if callable(ctx.lease_guard) and not await ctx.lease_guard():
+            _renewal_fence["reason"] = "directive_fenced"
             return False
         current = await get_directive(db, ctx.directive_id)
         if (current is None or current.state != STATE_ACTIVE
                 or current.generation != ctx.directive_generation
                 or current.revision != ctx.directive_revision):
+            _renewal_fence["reason"] = "directive_fenced"
+            return False
+        facts = await moderation.verify_target(
+            bot, chat_id=int(ctx.chat_id), user_id=user_id,
+            needs_restrict=True, needs_delete=False,
+            buyer_user_id=int(ctx.owner_user_id or 0),
+            reverse=False, allow_banned=(capability == "ban"),
+            capability=capability, allow_absent=True)
+        if not facts.ok:
+            _renewal_fence["reason"] = str(
+                facts.reason or "target_unavailable")
             return False
         origin = await moderation.latest_resource_effect(
             db, resource_key=intent["resource_key"], effect_kind=capability)
@@ -6087,21 +6153,29 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             # Only a durable applied origin of this exact operation authorizes
             # a continuation.  An unknown/replaced/superseded origin must never
             # be blindly re-sent, even at a natural due time.
+            _renewal_fence["reason"] = "renewal_origin_invalid"
             return False
         observed = await moderation.read_moderation_state(
             bot, chat_id=int(ctx.chat_id), user_id=user_id, db=db, now=moment)
         if observed is None:
+            _renewal_fence["reason"] = "target_unavailable"
             return False
         expected = origin.get("expected_until")
         if expected is not None and int(expected) > moment:
-            return moderation.effect_matches_state(
-                origin, observed, capability=capability, now=moment)
+            if moderation.effect_matches_state(
+                    origin, observed, capability=capability, now=moment):
+                return True
+            _renewal_fence["reason"] = "renewal_state_override"
+            return False
         # Natural previous sub-interval expiry permits the already purchased
         # continuation, but a new restriction with a different end does not.
         active_until, permanent = moderation.native_term_state(
             observed, capability, now=moment)
-        return not permanent and (active_until is None
-                                  or int(active_until) <= moment)
+        if permanent or (active_until is not None
+                         and int(active_until) > moment):
+            _renewal_fence["reason"] = "renewal_state_override"
+            return False
+        return True
 
     # If the guard already applied this exact window, the renewal completes
     # without a second native call (same until_date).
@@ -6133,14 +6207,44 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
     # occurrence skipped (never delivered/applied) so the renewal directive
     # completes truthfully without a false effect.
     if (capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
-            and check_state is not None and not check_state.member
-            and not check_state.banned and not check_state.muted
-            and not check_state.restricted):
-        return {"ok": False, "reason": "target_absent_deferred",
+            and (check_state is None
+                 or (not check_state.member
+                     and not check_state.banned and not check_state.muted
+                     and not check_state.restricted))):
+        reason = ("target_unavailable" if check_state is None
+                  else "target_absent_deferred")
+        if check_state is None:
+            # Telegram membership read failed transiently: retry this window.
+            retry_after = _int_or_none(getattr(ctx, "retry_after", None))
+            payload = {
+                "ok": False, "reason": reason,
+                "step_state": STEP_SKIPPED, "outcome_unknown": False,
+                "result": {
+                    "ok": False, "deferred": True, "reason": reason,
+                    "capability": capability, "sub_index": int(sub_index),
+                    "plan_hash": str(plan.plan_hash),
+                },
+                "retry_at": int(moment) + max(
+                    1, int(MODERATION_TRANSIENT_RETRY_SECONDS)),
+            }
+            return payload
+        # A legacy long-finite chain may have no join guard yet (older
+        # release created only ban/absent guards).  Migrate before completing
+        # the skipped renewal so the remaining approved windows survive the
+        # absence and execute on return.
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.ensure_guard_for_renewal(
+                db, ctx, targets, now=moment)
+        except Exception:      # noqa: BLE001 — renewal skip still truthful
+            logger.warning(
+                "[managed-directives] legacy renewal guard migration failed | "
+                "directive=%s", ctx.directive_id, exc_info=True)
+        return {"ok": False, "reason": reason,
                 "step_state": STEP_SKIPPED,
                 "result": {
                     "ok": False, "deferred": True,
-                    "reason": "target_absent_deferred",
+                    "reason": reason,
                     "capability": capability,
                     "sub_index": int(sub_index),
                     "plan_hash": str(plan.plan_hash),
@@ -6152,8 +6256,8 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         until_ts=int(sub.end), authority=authority, db=db, now=moment,
         consume_authority=False, journal=False, plan=plan,
         sub_index=int(sub_index), resource_key=intent["resource_key"],
-        schedule_renewal=True, before_send=before_send,
-        confirm_applied=confirm_applied)
+        schedule_renewal=True, retryable_occurrence=True,
+        before_send=before_send, confirm_applied=confirm_applied)
     if outcome.ok:
         vote_id = str(targets.get("vote_id") or "")
         origin = await moderation.latest_resource_effect(
@@ -6171,19 +6275,28 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 db, vote_id=vote_id,
                 ref=f"window:{int(sub_index)}:{int(sub.end)}",
                 until_ts=int(plan.logical_end), now=moment)
+    effective_reason = str(outcome.reason or "")
+    if (not outcome.ok and effective_reason == "moderation_runner_fenced"
+            and _renewal_fence.get("reason")):
+        effective_reason = str(_renewal_fence["reason"])
     absent_skip = bool(
         not outcome.ok
         and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
-        and outcome.reason in ("target_absent_deferred",
-                               "target_not_member"))
-    outcome_unknown = (not outcome.ok) and not absent_skip \
-        and outcome.reason in (
-            "telegram_failed", "effect_outcome_unknown",
-            "effect_authority_replayed")
+        and effective_reason in ("target_absent_deferred",
+                                 "target_not_member"))
+    transient = bool(
+        not outcome.ok
+        and effective_reason in TRANSIENT_MODERATION_RETRY_REASONS)
+    permanent = bool(
+        not outcome.ok and not absent_skip and not transient
+        and effective_reason in PERMANENT_MODERATION_REASONS)
+    outcome_unknown = (not outcome.ok) and not absent_skip and not transient \
+        and not permanent and effective_reason in (
+            "effect_outcome_unknown", "effect_authority_replayed")
     payload = {
         "ok": bool(outcome.ok),
         "reason": "" if outcome.ok else (
-            outcome.reason or "moderation_failed"),
+            effective_reason or "moderation_failed"),
         "result": {
             "ok": bool(outcome.ok),
             "ref": str(outcome.ref or ""),
@@ -6191,11 +6304,27 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             "sub_index": int(sub_index),
             "plan_hash": str(plan.plan_hash),
             "outcome": str(outcome.outcome or ""),
+            "reason": effective_reason,
         },
         "outcome_unknown": bool(outcome_unknown),
+        "permanent_failure": bool(permanent),
     }
     if absent_skip:
         payload["step_state"] = STEP_SKIPPED
+    if transient:
+        retry_after = _int_or_none(getattr(outcome, "retry_after", None))
+        delay = max(1, int(retry_after)) if retry_after else int(
+            MODERATION_TRANSIENT_RETRY_SECONDS)
+        payload["step_state"] = STEP_SKIPPED
+        payload["retry_at"] = int(moment) + delay
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.ensure_guard_for_renewal(
+                db, ctx, targets, now=moment)
+        except Exception:      # noqa: BLE001 — retry still scheduled
+            logger.warning(
+                "[managed-directives] renewal guard migration failed | "
+                "directive=%s", ctx.directive_id, exc_info=True)
     return payload
 
 
@@ -7620,7 +7749,8 @@ class DirectiveRunner:
                 step_state=step_state,
                 reason="" if ok else reason,
                 result=dict(result), event_key=event_key, now=ts,
-                terminal_failure=bool(outcome.get("permanent_failure")))
+                terminal_failure=bool(outcome.get("permanent_failure")),
+                retry_at=_int_or_none(outcome.get("retry_at")))
             if not completed.ok:
                 break
             steps_run += 1

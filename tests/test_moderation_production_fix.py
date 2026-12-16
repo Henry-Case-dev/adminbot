@@ -1211,13 +1211,14 @@ async def test_periodic_repeated_runtime_error_terminates_and_not_delivered(
         stack.lifecycle, now_fn=lambda: NOW)
     await lifecycle_worker.tick()
     assert stack.store.get(vote.order_id).status is OrderStatus.EXECUTING
-    stack.bot.fail_restrict_once = True
+    from aiogram.exceptions import TelegramBadRequest
+    stack.bot.restrict_error = TelegramBadRequest(
+        method=None, message="Bad Request: unexpected permanent rejection")
     await runner.run_once(now=NOW + DAY)
-    stack.bot.fail_restrict_once = True
     await runner.run_once(now=NOW + 2 * DAY)
     after = await md.get_directive(stack.db.db, directive.directive_id)
     assert after is not None and after.state == md.STATE_FAILED
-    assert after.last_error
+    assert after.last_error == "telegram_rejected"
     await lifecycle_worker.tick()
     order = stack.store.get(vote.order_id)
     assert order.status is not OrderStatus.DELIVERED
@@ -1260,8 +1261,9 @@ async def test_periodic_success_settles_delivered_exactly_once(stack,
 
 @pytest.mark.asyncio
 async def test_periodic_real_forbidden_is_permanent_and_settles_free(stack):
-    """MOD-ACCEPT-05/07: real Telegram Forbidden is permanent, not retry."""
-    from aiogram.exceptions import TelegramForbiddenError
+    """MOD-ACCEPT-05/07: a permanent Telegram refusal settles free honestly;
+    bot-rights loss is transient and retried (see recovery test below)."""
+    from aiogram.exceptions import TelegramBadRequest
 
     stack.bot.seed_member()
     _, vote = await _make_vote(
@@ -1270,8 +1272,8 @@ async def test_periodic_real_forbidden_is_permanent_and_settles_free(stack):
         effect_duration_seconds=8 * HOUR)
     assert await stack.lifecycle._apply_moderation(vote, {}, NOW) is True
     directive = (await md.list_by_order(stack.db.db, vote.order_id))[0]
-    stack.bot.restrict_error = TelegramForbiddenError(
-        method=None, message="Forbidden: bot is not an administrator")
+    stack.bot.restrict_error = TelegramBadRequest(
+        method=None, message="Bad Request: unexpected permanent rejection")
     executor = md.build_tool_executor(None, stack.bot, db=stack.db,
                                       now_fn=lambda: NOW)
     worker = await _settlement_worker(stack)
@@ -1280,7 +1282,7 @@ async def test_periodic_real_forbidden_is_permanent_and_settles_free(stack):
             now=NOW + DAY)
     after = await md.get_directive(stack.db.db, directive.directive_id)
     assert after is not None and after.state == md.STATE_FAILED
-    assert after.last_error == "bot_cannot_restrict"
+    assert after.last_error == "telegram_rejected"
     # Actual shop-worker settlement, not a direct lifecycle call.
     settled = await worker.settle_task_orders()
     assert vote.order_id in settled
@@ -1294,7 +1296,7 @@ async def test_periodic_real_forbidden_is_permanent_and_settles_free(stack):
 @pytest.mark.asyncio
 async def test_paid_periodic_permanent_refusal_refunds_once(stack):
     """MOD-ACCEPT-08: actual shop-worker settlement refunds a paid order once."""
-    from aiogram.exceptions import TelegramForbiddenError
+    from aiogram.exceptions import TelegramBadRequest
 
     stack.bot.seed_member()
     _, vote = await _make_vote(
@@ -1303,8 +1305,8 @@ async def test_paid_periodic_permanent_refusal_refunds_once(stack):
         effect_duration_seconds=8 * HOUR, paid=True)
     assert await stack.lifecycle._apply_moderation(vote, {}, NOW) is True
     directive = (await md.list_by_order(stack.db.db, vote.order_id))[0]
-    stack.bot.restrict_error = TelegramForbiddenError(
-        method=None, message="Forbidden: bot is not an administrator")
+    stack.bot.restrict_error = TelegramBadRequest(
+        method=None, message="Bad Request: unexpected permanent rejection")
     executor = md.build_tool_executor(None, stack.bot, db=stack.db,
                                       now_fn=lambda: NOW)
     worker = await _settlement_worker(stack)
@@ -1329,3 +1331,99 @@ async def test_paid_periodic_permanent_refusal_refunds_once(stack):
     assert again.version == refund_version
     assert again.refund is not None and again.refund.refund_id == refund_id
     assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+
+
+@pytest.mark.asyncio
+async def test_periodic_bot_rights_loss_retries_and_recovers(stack):
+    """Transient bot-rights loss schedules a retry and completes on recovery."""
+    from aiogram.exceptions import TelegramForbiddenError
+
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id="periodic-rights-recover", capability="mute",
+        duration=3 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR)
+    assert await stack.lifecycle._apply_moderation(vote, {}, NOW) is True
+    directive = (await md.list_by_order(stack.db.db, vote.order_id))[0]
+    executor = md.build_tool_executor(None, stack.bot, db=stack.db,
+                                      now_fn=lambda: NOW)
+    worker = await _settlement_worker(stack)
+    runner = md.DirectiveRunner(stack.db, executor=executor,
+                                clock=lambda: NOW,
+                                settlement=worker.settle_directive)
+    stack.bot.restrict_error = TelegramForbiddenError(
+        method=None, message="Forbidden: bot is not an administrator")
+    await runner.run_once(now=NOW + DAY)
+    retry_row = await md.get_directive(stack.db.db, directive.directive_id)
+    assert retry_row is not None and retry_row.state == md.STATE_ACTIVE
+    assert retry_row.next_due_at is not None
+    assert NOW + DAY < int(retry_row.next_due_at) < NOW + 2 * DAY
+    step = await md.get_step(
+        stack.db.db, directive.directive_id,
+        revision=directive.revision, occurrence=0, step_index=0)
+    assert step is not None and step["state"] == md.STEP_SKIPPED
+    assert stack.store.get(vote.order_id).status is not OrderStatus.DELIVERED
+
+    stack.bot.restrict_error = None
+    await runner.run_once(now=int(retry_row.next_due_at))
+    fresh = await md.get_directive(stack.db.db, directive.directive_id)
+    assert fresh is not None and fresh.state in (
+        md.STATE_ACTIVE, md.STATE_COMPLETED)
+    assert len([c for c in stack.bot.calls if c[0] == "restrict"]) == 1
+    order = stack.store.get(vote.order_id)
+    assert order.status is OrderStatus.DELIVERED
+
+
+@pytest.mark.asyncio
+async def test_periodic_protected_target_is_permanent_honest_failure(
+        stack, monkeypatch):
+    stack.bot.seed_member()
+    _, vote = await _make_vote(
+        stack, vote_id="periodic-protected", capability="mute",
+        duration=3 * DAY, schedule={"kind": "interval", "every": DAY},
+        effect_duration_seconds=8 * HOUR)
+    assert await stack.lifecycle._apply_moderation(vote, {}, NOW) is True
+    directive = (await md.list_by_order(stack.db.db, vote.order_id))[0]
+
+    async def _protected(*_args, **_kwargs):
+        return moderation.TargetFacts(False, "target_protected")
+
+    monkeypatch.setattr(moderation, "verify_target", _protected)
+    executor = md.build_tool_executor(None, stack.bot, db=stack.db,
+                                      now_fn=lambda: NOW)
+    await md.DirectiveRunner(
+        stack.db, executor=executor, clock=lambda: NOW).run_once(
+            now=NOW + DAY)
+    after = await md.get_directive(stack.db.db, directive.directive_id)
+    assert after is not None and after.state == md.STATE_FAILED
+    assert after.last_error == "target_protected"
+    assert [c for c in stack.bot.calls if c[0] == "restrict"] == []
+
+
+@pytest.mark.asyncio
+async def test_renewal_protected_target_is_permanent_honest_failure(
+        stack, monkeypatch):
+    stack.bot.seed_member()
+    await _seed_mute_effect(stack, operation="seed-protected-renewal",
+                            duration=400 * DAY)
+    active = await md.list_directives(
+        stack.db, scope_key=grants.scope_key_for(CHAT),
+        states=(md.STATE_ACTIVE,))
+    renewal = next(d for d in active
+                   if str((d.targets or {}).get("kind") or "")
+                   == "moderation_renewal")
+
+    async def _protected(*_args, **_kwargs):
+        return moderation.TargetFacts(False, "target_protected")
+
+    monkeypatch.setattr(moderation, "verify_target", _protected)
+    executor = md.build_tool_executor(None, stack.bot, db=stack.db,
+                                      now_fn=lambda: NOW + 366 * DAY)
+    await md.DirectiveRunner(
+        stack.db, executor=executor, clock=lambda: NOW + 366 * DAY).run_once(
+            now=NOW + 366 * DAY)
+    after = await md.get_directive(stack.db.db, renewal.directive_id)
+    assert after is not None and after.state == md.STATE_FAILED
+    assert after.last_error == "target_protected"
+    # Only the initial seed application called Telegram; no renewal call.
+    assert len([c for c in stack.bot.calls if c[0] == "restrict"]) == 1

@@ -912,3 +912,231 @@ async def test_legacy_indefinite_directive_gets_join_guard_on_return(
             stack.db, states=(md.STATE_ACTIVE,), limit=None))
     finally:
         await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_join_evidence_spools_under_db_lock_and_excludes_return(
+        tmp_path):
+    import asyncio
+    import json
+    import sqlite3
+    import time
+    from pathlib import Path
+    from services import participant_directory
+    from services import shop_vote_conditions as conditions
+
+    stack = await _make_stack(tmp_path)
+    previous_runtime = participant_directory.get_runtime()
+    try:
+        doc = conditions.build_deterministic_document(
+            capability="mute", duration_seconds=600, cadence=1,
+            target_scope="member", target_user_id=sim.DEFAULT_TARGET,
+            target_username=f"u{sim.DEFAULT_TARGET}",
+            target_label=f"U{sim.DEFAULT_TARGET}",
+            initiator_user_id=sim.DEFAULT_BUYER, revision=1,
+            decision_mode="poll", poll_duration_seconds=POLL_SECONDS)
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=doc)
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, order.order_id)
+        await stack.cast(vote.vote_id, 100, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 101, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 102, votes.OPTION_NO)
+        # Production middleware owns the membership row; this test exercises
+        # the vote join-evidence path itself under an external SQLite lock.
+        participant_directory.set_runtime(
+            participant_directory.ParticipantDirectory(
+                stack.db, bot=stack.bot))
+        await stack.membership_transition(100, joined=False)
+        lock_conn = sqlite3.connect(stack.path, timeout=0)
+        try:
+            lock_conn.execute("BEGIN IMMEDIATE")
+            started = time.monotonic()
+            await asyncio.wait_for(
+                stack.membership_transition(100, joined=True), timeout=2.0)
+            elapsed = time.monotonic() - started
+            assert elapsed < 1.5
+            spool_dir = Path(str(stack.path) + ".vote_spool")
+            entries = sorted(spool_dir.glob("*.json"))
+            assert any('"kind":"member_join"' in p.read_text(encoding="utf-8")
+                       for p in entries)
+        finally:
+            try:
+                lock_conn.rollback()
+            finally:
+                lock_conn.close()
+        flushed = await stack.lifecycle.flush_pending_ballots(limit=50)
+        assert int(flushed.get("drained") or 0) >= 1
+        assert int(flushed.get("remaining") or 0) == 0
+        assert any(
+            str(e.get("action") or "") == "member_joined"
+            and "user=100" in str(e.get("detail") or "")
+            for e in stack.vote_store.events(vote.vote_id))
+        stack.advance(int(vote.closes_at) - int(stack.clock["now"]) + 1)
+        await stack.run_vote_worker()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state != votes.VOTE_EXECUTED
+        assert int(fresh.result.get("excluded_joined_after_start") or 0) == 1
+        assert int(fresh.result.get("yes") or 0) == 1
+        assert int(fresh.result.get("no") or 0) == 1
+    finally:
+        participant_directory.set_runtime(previous_runtime)
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_active_renewal_lookup_survives_more_than_200_directives(
+        tmp_path):
+    import json
+    from tests.test_p0_moderation_durable_hotfix_01 import _long_catalog
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="mute", duration=400 * 86400,
+            indefinite=False)
+        assert vote.state == votes.VOTE_EXECUTED
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        guard = _active_guards(active)[0]
+        renewal = next(d for d in active
+                       if str((d.targets or {}).get("kind") or "")
+                       == "moderation_renewal")
+        assert int(renewal.targets["sub_index"]) == 1
+        conn = getattr(stack.db, "db", stack.db)
+        now = int(stack.clock["now"])
+        rows = []
+        for index in range(205):
+            rows.append((
+                f"filler-{index:04d}", sim.DEFAULT_BUYER, sim.DEFAULT_CHAT,
+                guard.scope_key, "free", "active",
+                json.dumps({"kind": "at", "at": now + 1000}),
+                json.dumps([{"action": "noop"}]),
+                json.dumps({"kind": "filler"}),
+                now - 100000 + index, now - 100000 + index,
+                f"filler-key-{index:04d}"))
+        await conn.executemany(
+            "INSERT INTO action_directives "
+            "(directive_id, owner_user_id, chat_id, scope_key, source_kind, "
+            "state, trigger_json, steps_json, targets_json, created_at, "
+            "updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        await conn.commit()
+        ctx = SimpleNamespace(
+            obligation_id=guard.obligation_id, chat_id=sim.DEFAULT_CHAT)
+        assert await moderation_deferred._renewal_owns_window(
+            stack.db, ctx, guard.targets, 1) is True
+        assert await moderation_deferred._has_active_renewal(
+            stack.db, ctx, guard.targets) is True
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_long_finite_renewal_rights_loss_retries_and_recovers(
+        tmp_path):
+    from aiogram.exceptions import TelegramForbiddenError
+    from tests.test_p0_moderation_durable_hotfix_01 import _long_catalog
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="mute", duration=400 * 86400,
+            indefinite=False)
+        assert vote.state == votes.VOTE_EXECUTED
+        start = int(stack.clock["now"])
+        approved_end = start + 400 * 86400
+        plan = interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        renewal = next(d for d in active
+                       if str((d.targets or {}).get("kind") or "")
+                       == "moderation_renewal")
+        lost = {"on": True}
+        original = stack.session.make_request
+
+        async def make_request(bot, method, timeout=None):
+            if lost["on"] and type(method).__name__ == "RestrictChatMember":
+                raise TelegramForbiddenError(
+                    method=None,
+                    message="Forbidden: bot is not an administrator")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = make_request
+        stack.clock["now"] = first_end + 1
+        runner = md.DirectiveRunner(
+            stack.db,
+            executor=md.build_tool_executor(
+                None, stack.bot, db=stack.db,
+                now_fn=lambda: int(stack.clock["now"])),
+            worker_id="renewal-rights-test")
+        await runner.run_once(now=first_end + 1)
+        row = await md.get_directive(stack.db, renewal.directive_id)
+        assert row is not None and row.state == md.STATE_ACTIVE
+        assert int(row.next_due_at) > first_end + 1
+        assert len(stack.session.restricted) == 1
+        lost["on"] = False
+        stack.clock["now"] = int(row.next_due_at)
+        await runner.run_once(now=int(row.next_due_at))
+        fresh = await md.get_directive(stack.db, renewal.directive_id)
+        assert fresh is not None and fresh.state == md.STATE_COMPLETED
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 2
+        assert int(calls[-1]["until_date"]) == approved_end
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_renewal_absent_skip_migrates_guard_and_restores(
+        tmp_path):
+    from tests.test_p0_moderation_durable_hotfix_01 import _long_catalog
+    stack = await _make_stack(tmp_path, catalog=_long_catalog())
+    try:
+        _order, vote = await _open_and_approve(
+            stack, capability="mute", duration=400 * 86400,
+            indefinite=False)
+        assert vote.state == votes.VOTE_EXECUTED
+        start = int(stack.clock["now"])
+        approved_end = start + 400 * 86400
+        plan = interaction.plan_between(start, approved_end)
+        first_end = plan.first.end
+        active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        guard = _active_guards(active)[0]
+        renewal = next(d for d in active
+                       if str((d.targets or {}).get("kind") or "")
+                       == "moderation_renewal")
+        conn = getattr(stack.db, "db", stack.db)
+        # Simulate a deployed legacy long-finite chain: renewal only, no guard.
+        await conn.execute(
+            "DELETE FROM action_directives WHERE directive_id=?",
+            (guard.directive_id,))
+        await conn.commit()
+        await stack.membership_transition(
+            sim.DEFAULT_TARGET, joined=False)
+        stack.clock["now"] = first_end + 1
+        runner = md.DirectiveRunner(
+            stack.db,
+            executor=md.build_tool_executor(
+                None, stack.bot, db=stack.db,
+                now_fn=lambda: int(stack.clock["now"])),
+            worker_id="legacy-renewal-absent")
+        await runner.run_directive(renewal.directive_id, now=first_end + 1)
+        assert len(stack.session.restricted) == 1
+        fresh_active = await md.list_directives(
+            stack.db, states=(md.STATE_ACTIVE,), limit=None)
+        guards = _active_guards(fresh_active)
+        assert len(guards) == 1
+        assert int(guards[0].targets["logical_start"]) == start
+        assert int(guards[0].targets["logical_end"]) == approved_end
+        await stack.membership_transition(
+            sim.DEFAULT_TARGET, joined=True)
+        assert stack.session.members[sim.DEFAULT_TARGET] == "restricted"
+        assert int(stack.session.member_until[sim.DEFAULT_TARGET]) \
+            == approved_end
+        assert len(stack.session.restricted) == 2
+    finally:
+        await stack.close()

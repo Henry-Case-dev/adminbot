@@ -6014,20 +6014,29 @@ class ShopVoteLifecycle:
         return outcome
 
 
-    def record_member_join(self, *, chat_id: int, user_id: int,
-                           at: int | None = None) -> bool:
-        """Durably remember an observed join for the frozen electorate.
+    async def record_member_join(self, *, chat_id: int, user_id: int,
+                                 at: int | None = None) -> bool:
+        """Durably record an observed join off the event loop.
 
         Called from the real ``chat_member`` / ``new_chat_members`` transport
-        signals.  ``opens_at`` is frozen at publication; at tally a ballot
-        from a user whose recorded join is later than it is excluded.
+        signals.  The store writes under the shared writer gate and
+        write-ahead spools on lock contention; the existing vote worker flushes
+        that spool before tally/finalize, so the event loop is never blocked
+        and the joined_after_start fact is not lost.
         """
         moment = int(at) if at is not None else int(self._now())
         try:
-            return self._store.record_member_join(
-                int(chat_id), int(user_id), moment)
-        except Exception:      # noqa: BLE001 — join evidence is best-effort
-            logger.warning("[shop-vote] join evidence write failed | "
+            store = self._store
+            runner = getattr(store, "run_async", None)
+            if callable(runner):
+                return bool(await runner(
+                    "record_member_join", int(chat_id), int(user_id), moment,
+                    retry_on_lock=False, spool_on_lock=True, lock_wait_ms=0))
+            return bool(await asyncio.to_thread(
+                store.record_member_join, int(chat_id), int(user_id), moment,
+                retry_on_lock=False, spool_on_lock=True, lock_wait_ms=0))
+        except Exception:      # locked write is durably spooled already
+            logger.warning("[shop-vote] join evidence write deferred | "
                            "chat=%s", chat_id, exc_info=True)
             return False
 

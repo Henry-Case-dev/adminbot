@@ -67,9 +67,19 @@ async def _renewal_owns_window(db, ctx, targets: Mapping[str, Any],
                                sub_index: int) -> bool:
     """True when an active renewal directive already owns this sub-window."""
     from services import managed_directives as directives
+    scope_key = None
+    chat_id = _int(getattr(ctx, "chat_id", None)) or _int(
+        targets.get("chat_id"))
+    if chat_id is not None:
+        try:
+            from services import action_grants as grants
+            scope_key = grants.scope_key_for(int(chat_id))
+        except Exception:      # noqa: BLE001 — fall back to all live rows
+            scope_key = None
     try:
         active = await directives.list_directives(
-            db, states=(directives.STATE_ACTIVE,))
+            db, scope_key=scope_key, states=(directives.STATE_ACTIVE,),
+            limit=None)
     except Exception:      # noqa: BLE001 — no proof = let the guard execute
         return False
     obligation = str(getattr(ctx, "obligation_id", "") or "")
@@ -95,9 +105,19 @@ async def _renewal_owns_window(db, ctx, targets: Mapping[str, Any],
 async def _has_active_renewal(db, ctx, targets: Mapping[str, Any]) -> bool:
     """True when any active renewal directive exists for this obligation."""
     from services import managed_directives as directives
+    scope_key = None
+    chat_id = _int(getattr(ctx, "chat_id", None)) or _int(
+        targets.get("chat_id"))
+    if chat_id is not None:
+        try:
+            from services import action_grants as grants
+            scope_key = grants.scope_key_for(int(chat_id))
+        except Exception:      # noqa: BLE001 — fall back to all live rows
+            scope_key = None
     try:
         active = await directives.list_directives(
-            db, states=(directives.STATE_ACTIVE,))
+            db, scope_key=scope_key, states=(directives.STATE_ACTIVE,),
+            limit=None)
     except Exception:      # noqa: BLE001
         return False
     obligation = str(getattr(ctx, "obligation_id", "") or "")
@@ -888,7 +908,9 @@ async def _ensure_legacy_guard(
         execution_intent=intent, until_ts=logical_end,
         reason="legacy_join_guard", now=now,
         logical_start=(None if indefinite
-                       else _int(targets.get("logical_start")) or now))
+                       else _int(targets.get("logical_start")) or now),
+        idempotency_key=(
+            f"moderation-deferred:legacy:{directive.directive_id}"))
     if guard_id and kind == "moderation_indefinite":
         try:
             await directives.cancel_directive(
@@ -900,6 +922,67 @@ async def _ensure_legacy_guard(
             logger.warning("[moderation-deferred] legacy cancel failed | %s",
                            directive.directive_id, exc_info=True)
     return guard_id
+
+
+async def ensure_guard_for_renewal(
+    db, ctx, targets: Mapping[str, Any], *, now: int,
+) -> str:
+    """Persist a join guard for a renewal chain before an absent skip.
+
+    Deployed hotfix builds created a guard only for ban/absent-target initial
+    effects; legacy long-finite mute/media_restrict chains had only the
+    renewal directive.  If such a renewal is skipped because the target is
+    absent, its TRIGGER_AT occurrence completes; this guard preserves the
+    remaining approved windows and executes them when the target returns.
+    """
+    from types import SimpleNamespace
+    from services import action_grants as grants
+    from services import managed_directives as directives
+    from services import moderation_interaction as interaction
+    chat_id = _int(getattr(ctx, "chat_id", None)) or _int(
+        targets.get("chat_id"))
+    user_id = _int(targets.get("target_user_id"))
+    capability = str(targets.get("capability") or "")
+    if chat_id is None or user_id is None \
+            or capability not in interaction.ABSENCE_DEFERRABLE_ACTIONS:
+        return ""
+    scope_key = grants.scope_key_for(int(chat_id))
+    try:
+        active = await directives.list_directives(
+            db, scope_key=scope_key, states=(directives.STATE_ACTIVE,),
+            limit=None)
+    except Exception:      # noqa: BLE001 — create still idempotent below
+        active = ()
+    for directive in active or ():
+        other = (directive.targets
+                 if isinstance(directive.targets, Mapping) else {})
+        if str(other.get("kind") or "") != KIND:
+            continue
+        if _int(other.get("target_user_id")) != int(user_id):
+            continue
+        if str(other.get("capability") or "") != capability:
+            continue
+        if _int(other.get("chat_id") or directive.chat_id) != int(chat_id):
+            continue
+        expires = _int(directive.expires_at)
+        if expires is not None and expires <= int(now):
+            continue
+        return str(directive.directive_id)
+    synthetic = SimpleNamespace(
+        directive_id=str(getattr(ctx, "directive_id", "") or "renewal"),
+        owner_user_id=int(getattr(ctx, "owner_user_id", 0) or 0),
+        chat_id=int(chat_id),
+        grant_id=str(getattr(ctx, "grant_id", "") or ""),
+        grant_generation=int(getattr(ctx, "grant_generation", 0) or 0),
+        obligation_id=str(getattr(ctx, "obligation_id", "") or ""),
+        order_id=str(getattr(ctx, "order_id", "") or ""),
+        generation=int(getattr(ctx, "directive_generation", 0) or 0),
+        revision=int(getattr(ctx, "directive_revision", 0) or 0),
+        targets=dict(targets),
+        indefinite=False,
+    )
+    return await _ensure_legacy_guard(
+        db, synthetic, now=int(now), active_guards=set())
 
 
 async def active_obligation_exists(
