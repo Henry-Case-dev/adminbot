@@ -1,0 +1,17 @@
+{
+  "environment": {
+    "python": "/scratch/oc-abvenv312/bin/python",
+    "aiogram": "3.34.0",
+    "pytest": "9.2.0"
+  },
+  "results": [
+    {"command": "python -c version contract smoke (config.settings.APP_VERSION / tests.version_contract.assert_version_contract)", "status": "PASS", "detail": "APP_VERSION 2.58.352 == declared_version 2.58.352, meta matches, __APP_VERSION__ marker present"},
+    {"command": "pytest -q tests/test_round1025_f8_registry.py -k 'app_version_recorded or meta_provenance'", "status": "PASS", "tests": 2},
+    {"command": "pytest -q tests/test_p0_vote_integrity_audit_01.py", "status": "PASS", "tests": 19},
+    {"command": "pytest -q tests/test_p0_vote_integrity_audit_01.py tests/test_shop_vote_lifecycle.py tests/test_shop_vote_lifecycle_adaptive.py tests/test_shop_single_rule_votes.py tests/test_shop_votes_handlers.py", "status": "PASS", "tests": 130},
+    {"command": "pytest -q tests/test_p0ab_durable_moderation_recovery.py tests/test_p0ab_reconcile_performance.py tests/test_shop_vote_store.py tests/test_shop_vote_write_contention.py tests/test_shop_vote_effects.py tests/test_shop_vote_pin_gate.py tests/test_shop_vote_result_delivery.py tests/test_shop_vote_native_notification.py", "status": "PASS", "tests": 95},
+    {"command": "python -m compileall -q bot.py handlers services config tests/test_p0_vote_integrity_audit_01.py", "status": "PASS"},
+    {"command": "git diff --check", "status": "PASS"},
+    {"command": "pytest -q tests/test_round1025_f8_registry.py", "status": "INHERITED_FAILURE", "detail": "frozen fixture counts assert REGISTRY 703 vs current base 761 and related frozen route/identity pins; unrelated to this minimal hotfix and untouched registry/fixtures (base 2.58.351 lineage); version/meta tests pass"}
+  ]
+}

@@ -1,0 +1,24 @@
+base_sha=7a24af11b8eb3edb348b7160ec3fe4ef75f60df7
+base_version=2.58.351
+branch=release/2.58.352-p0-vote-hotfix
+worktree=/scratch/worktrees/b09e23f3a1543f6e/P0-VOTE-HOTFIX-2.58.352-01
+source_critical_commit=2057d771e (fix/p0-vote-integrity; cherry-picked, no conflict)
+cherry_picked_commit=86826958a
+version_commit=4bc1b86270875682beebc86b07e2fa8c65e71e54
+product_head=4bc1b86270875682beebc86b07e2fa8c65e71e54
+version=2.58.352
+schema_preserved=global PRAGMA user_version 64; shop schema 56
+prompt_seals_preserved=intent-10/edit-06; FACTORY_SET_SHA256_12 487057e586e7
+excluded_commits=9553a07ea (memory archive-cap), dc787b5eb (audit evidence)
+selected_product_diff_files:
+  bot.py
+  handlers/shop_votes.py
+  services/shop_vote_lifecycle.py
+  services/shop_votes.py
+  services/telegram_update_gate.py
+  tests/test_p0_vote_integrity_audit_01.py
+  tests/test_shop_vote_lifecycle_adaptive.py
+  config/settings.py
+  plans/docs/param-registry-round1025.meta.md
+  README.md
+  CHANGELOG.md
