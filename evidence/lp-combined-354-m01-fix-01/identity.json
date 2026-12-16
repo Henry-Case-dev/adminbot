@@ -1,0 +1,47 @@
+{
+  "task": "LP-COMBINED-354-M01-FIX-01",
+  "finding": "M-01 [High] restored_deferred stale public result / join-applied stale waiting text",
+  "base_sha": "272a3bf9bb6b95d2b297cd9f1b824ca219b0a267",
+  "product_candidate_sha": "39b94cda02825c3648b6e909a3858ddb9750bbde",
+  "branch": "release/2.58.354-lp",
+  "app_version": "2.58.354",
+  "schema": {
+    "global_user_version": 65,
+    "shop_schema_version": 56,
+    "unchanged": true
+  },
+  "prompt_identity": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "audit": "405/96/94/2/0",
+    "unchanged": true
+  },
+  "scope": [
+    "services/shop_vote_lifecycle.py",
+    "services/shop_votes.py",
+    "services/moderation_deferred.py",
+    "services/moderation_restoration.py",
+    "tests/test_p0_moderation_durable_hotfix_01.py",
+    "evidence/lp-combined-354-m01-fix-01/"
+  ],
+  "behavior": {
+    "restored_deferred": "old sent public result message edited in place to truthful absent-target deferred fact; one clarification; marker presented_effect_state=deferred",
+    "join_or_reconcile_applied": "same sent message edited once to applied/executed fact; marker applied; no duplicate edit/event/message/clarification",
+    "dedupe": "public_result.presented_effect_state/effect_ref durable tracking; duplicate equal-state edits no-op; crash after applied transition repaired next join/reconcile",
+    "restored_applied": "existing in-place edit path/text preserved",
+    "result_delivery_tracking": "complete_public_result records presented state/ref; mark_public_result_presented updates only marker atomically"
+  },
+  "tests": {
+    "focused_hotfix": "34 passed",
+    "m01_regression": "2 passed",
+    "affected": "296 passed",
+    "prompt_audit": "12 passed",
+    "compileall": "exit 0",
+    "node_check": "OK",
+    "diff_check": "exit 0"
+  },
+  "no_deploy": true,
+  "production_untouched": true,
+  "workflow_untouched": true,
+  "evidence_head_note": "Product candidate 39b94cda02825c3648b6e909a3858ddb9750bbde; this evidence directory follows it on release/2.58.354-lp."
+}
