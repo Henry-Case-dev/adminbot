@@ -1,0 +1,16 @@
+== compileall changed ==
+COMPILE_CHANGED_OK
+== compileall broad ==
+COMPILE_ALL_OK
+== node ==
+NODE_CHECK_OK
+== version contract ==
+VERSION_CONTRACT_OK
+APP_VERSION=2.58.355
+MIGRATION_MAX=65
+== registry check (known drift) ==
+CHECK FAILED:
+  - TSV расходится с каталогом (устарел/правлен вручную)
+  - screen-map расходится с каталогом
+  - параметры без нового места: 59 (пример: ['flags.slavik_catchall_enabled', 'shop.auction.moderation_actions', 'shop.moderation.actions.delete_message.enabled'])
+REGISTRY_CHECK_EXIT=1

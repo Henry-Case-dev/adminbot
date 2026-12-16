@@ -1,0 +1,17 @@
+# Reproduction from worktree /scratch/worktrees/b09e23f3a1543f6e/HOTFIX-SHOP-WRITEGATE-355
+# Python: /home/node/.venvs/adminbot/bin/python
+PY=/home/node/.venvs/adminbot/bin/python
+$PY -m pytest -q tests/test_sqlite_write_gate.py tests/test_shop_writegate_offload_2_58_355.py -p no:cacheprovider
+$PY -m pytest -q tests/test_shop_interface_lifecycle_rev14.py tests/test_shop_window_lifecycle_02.py tests/test_shop_window_cleanup_03.py tests/test_shop_window_done_retry_05.py tests/test_shop_window_float_acceptance_01.py tests/test_shop_live_tier_rev31.py tests/test_shop_interface_lifecycle_rev8.py tests/test_moderation_tier_wait_consent_01.py tests/test_moderation_cancel_history_01.py tests/test_moderation_open_checkout_context_01.py tests/test_shop_checkout_lifecycle_ux_2026_12_15.py tests/test_shop_panel_lifecycle_58.py -p no:cacheprovider
+$PY -m pytest -q tests/test_p0_moderation_durable_hotfix_01.py tests/test_systemic_moderation_membership_01.py tests/test_p0ab_durable_moderation_recovery.py tests/test_moderation_durable_slice_corrective.py tests/test_moderation_production_fix.py tests/test_moderation_unban_banned_target_347.py -p no:cacheprovider
+$PY -m pytest -q tests/test_shop_panel.py tests/test_shop_durable.py tests/test_shop_release_258298.py tests/test_sqlite_lock_contention_stress.py tests/test_moderation_cancel_race_01.py -p no:cacheprovider
+$PY -m pytest -q tests/test_evol018_prompt_audit.py tests/test_round1025_f8_registry.py::TestFrozenInvariants::test_app_version_recorded tests/test_database.py tests/test_lp_combined_integration_01.py tests/test_prompt_versioning_enforcement.py -p no:cacheprovider
+$PY -m pytest -q tests/test_round1025_f8_registry.py -p no:cacheprovider  # known base-identical F8 9 failures
+$PY -m compileall -q config/settings.py services/sqlite_write_gate.py handlers/shop_panel.py tests/test_sqlite_write_gate.py tests/test_shop_writegate_offload_2_58_355.py
+$PY -m compileall -q services handlers config tests tools bot.py
+node --check web/app.js
+$PY - <<'PY2'
+from tests.version_contract import assert_version_contract
+assert_version_contract(); print('VERSION_CONTRACT_OK')
+PY2
+cd evidence/p0-shop-writegate-hotfix-2.58.355 && sha256sum -c SHA256SUMS
