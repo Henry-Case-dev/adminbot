@@ -1,0 +1,113 @@
+===== STAGE1 (preflight/stop/checkout/manifest/backup ensure; local SSH session dropped during long integrity_check, remote backup continued and was independently verified in checks/backup-verification.json; auto-pruned 3 legacy full copies) =====
+DEPLOY_START_UTC=2026-12-16T12:39:41Z
+PRE_MANIFEST={"deployed_at": "2026-12-16T09:35:18.063961Z", "deployed_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a061aacd43d5726a987227deaac1dbf884663ced", "previous_version": "2.58.352", "release_branch": "release/2.58.353-p0-moderation-hotfix", "schema": 1, "version": "2.58.353"}
+PRE_HEAD=61a764dacefae578d7f222e6f70d42b568aadcee PRE_BR=release/2.58.353-p0-moderation-hotfix PRE_TREE=45a070475fec25131f821ab33cbebf4b4e608049
+DB_STAT_BEFORE=local_database.db 13093015552 1797424649 2026-12-16 12:37:29.853733540 +0000|local_database.db-wal 15927952 1797424770 2026-12-16 12:39:30.717177563 +0000|local_database.db-shm 32768 1797424770 2026-12-16 12:39:30.581178190 +0000|
+DISK_BEFORE=/dev/vda1        103083636 78054764  19769920      80% /
+STOP_UTC=2026-12-16T12:39:44Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ActiveState=inactive SubState=dead 
+PROCS_AFTER_STOP=
+DB_STAT_STOPPED=local_database.db 13093015552 1797424649 2026-12-16 12:37:29.853733540 +0000|local_database.db-wal 15927952 1797424770 2026-12-16 12:39:30.717177563 +0000|local_database.db-shm 32768 1797424770 2026-12-16 12:39:30.581178190 +0000|
+From https://github.com/Henry-Case-dev/adminbot
+ * branch                release/2.58.354-lp -> FETCH_HEAD
+ * [new branch]          release/2.58.354-lp -> origin/release/2.58.354-lp
+REMOTE_FETCHED=eb41c177e16c5b638bfdd4fa3f2642e5244d4659
+eb41c177e16c5b638bfdd4fa3f2642e5244d4659	refs/heads/release/2.58.354-lp
+Switched to a new branch 'release/2.58.354-lp'
+CHECKOUT_UTC=2026-12-16T12:39:51Z
+POST_HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659
+POST_BRANCH=release/2.58.354-lp
+POST_TREE=46f795381cd55fcb8a96eb4158342357d1053845
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF=0
+PRODUCT_CODE_DIFF_VS_CANDIDATE=0
+DIFF_VS_CANDIDATE_NAMES=evidence/lp-combined-354-systemic-merge-01/CONFLICTS.md evidence/lp-combined-354-systemic-merge-01/GAPS.md evidence/lp-combined-354-systemic-merge-01/README.md evidence/lp-combined-354-systemic-merge-01/REVIEW.md evidence/lp-combined-354-systemic-merge-01/SHA256SUMS evidence/lp-combined-354-systemic-merge-01/TESTS.md evidence/lp-combined-354-systemic-merge-01/checks/contracts-suite.txt evidence/lp-combined-354-systemic-merge-01/checks/current-state.txt evidence/lp-combined-354-systemic-merge-01/checks/focused-with-hotfix.txt evidence/lp-combined-354-systemic-merge-01/checks/handlers.txt evidence/lp-combined-354-systemic-merge-01/checks/hotfix-affected.txt evidence/lp-combined-354-systemic-merge-01/checks/hotfix-focused.txt evidence/lp-combined-354-systemic-merge-01/checks/known-preexisting-ui.txt evidence/lp-combined-354-systemic-merge-01/checks/m01-regressions.txt evidence/lp-combined-354-systemic-merge-01/checks/moderation-suite-clean.txt evidence/lp-combined-354-systemic-merge-01/checks/moderation-suite.txt evidence/lp-combined-354-systemic-merge-01/checks/systemic-focused.txt evidence/lp-combined-354-systemic-merge-01/checks/version-prompt-compile-node.txt evidence/lp-combined-354-systemic-merge-01/checks/vote-selfclose.txt evidence/lp-combined-354-systemic-merge-01/checks/vote-suite.txt evidence/lp-combined-354-systemic-merge-01/identity.json 
+UNTRACKED_PRESERVED=Advanced App Apps .cache 
+[release-manifest] wrote .deploy/release.json | sha=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 version=2.58.354 effect=deploy deployed_at=2026-12-16T12:39:52.404487Z
+MANIFEST_WRITTEN_UTC=2026-12-16T12:39:52Z
+POST_MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+BACKUP_STATUS_PRE={"current_filename": null, "current_verified": null, "dir": "backups", "free_bytes": 19868557312, "legacy_count": 3, "legacy_full_copies": [{"mtime": 1797379632.5179381, "name": "local_database_20261216.db", "size_bytes": 12128468992}, {"mtime": 1797284712.9600751, "name": "pre_deploy_2.58.349_20261214T213751Z.db", "size_bytes": 11809800192}, {"mtime": 1797294746.6954446, "name": "pre_deploy_2.58.350_20261215T002355Z.db", "size_bytes": 11839299584}], "manifest": null, "verify_error": ""}
+Connection to 192.255.209.205 closed by remote host.
+
+===== OWNERSHIP NORMALIZATION OF FRESH SNAPSHOT (root->adminbot) =====
+UNIT_USER=User=adminbot Group= 
+STAT_AFTER=backups/local_database_current.db 13093167104 640 adminbot:adminbot 2026-12-16 12:40:42.404846518 +0000|backups/local_database_current.manifest.json 1052 640 adminbot:adminbot 2026-12-16 12:49:53.371281201 +0000|
+SHA_AFTER=61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783  backups/local_database_current.db
+
+===== FIRST START ATTEMPT OUTCOME (health timeout; cause root-owned .backup.lock; see startup-recovery.txt) =====
+SERVICE_START_UTC=2026-12-16T12:53:08Z
+HEALTH_NOT_READY
+
+===== CLEAN STOP + LOCK OWNERSHIP FIX (no schema change yet: user_version=64) =====
+STOP_UTC=2026-12-16T12:54:46Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ActiveState=inactive SubState=dead 
+PROCS_AFTER_STOP=
+LOCK_BEFORE=backups/.backup.lock 0 600 root:root
+LOCK_AFTER=backups/.backup.lock 0 600 adminbot:adminbot
+lock_writable_by_adminbot=yes
+DB_SCHEMA=user_version=64 job_evidence_json=False
+BACKUPS_OWNERS=adminbot:adminbot 2755 dossier_jobs
+adminbot:adminbot 600 .backup.lock
+adminbot:adminbot 640 local_database_current.db
+adminbot:adminbot 640 local_database_current.manifest.json
+adminbot:adminbot 640 p0a-vote-preflight_2.58.350_20261215T210800Z.db
+adminbot:adminbot 644 facts_20261216.txt
+adminbot:adminbot 644 local_database_20261128.db-journal
+adminbot:adminbot 644 local_database_20261210.db-journal
+adminbot:adminbot 644 local_database_20261211.db-journal
+adminbot:adminbot 644 predeploy-258234-pg-20261122T075222Z.dump
+adminbot:adminbot 700 shop-2.58.314-preflight-20261206T104831Z
+adminbot:adminbot 755 backups
+adminbot:adminbot 755 m0-acl-config-2.58.205-20261116T040424Z
+FIX_END_UTC=2026-12-16T12:54:47Z
+
+===== SECOND START + HEALTH READY 2.58.354 =====
+SERVICE_START_UTC=2026-12-16T12:55:04Z
+HEALTH_READY_UTC=2026-12-16T12:55:34Z ready=1 code=200 body={"status":"ok","version":"2.58.354"}
+SYSTEMD_BEGIN
+ActiveEnterTimestamp=Wed 2026-12-16 12:55:04 UTC
+ActiveState=active
+ExecMainStatus=0
+MainPID=580191
+NRestarts=0
+SubState=running
+SYSTEMD_END
+PROCS_BEGIN
+580191 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+HEALTH_LOCAL={"status":"ok","version":"2.58.354"} HTTP:200
+POST_MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 BR=release/2.58.354-lp TREE=46f795381cd55fcb8a96eb4158342357d1053845
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+?? backup-verify-snapshot.json
+GIT_STATUS_END
+SERVICE_READY_DONE_UTC=2026-12-16T12:55:36Z
+
+===== FINAL STATE CHECK AFTER CLEANUP =====
+FINAL_CHECK_UTC=2026-12-16T12:59:56Z
+SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 12:55:04 UTC ActiveState=active ExecMainStatus=0 MainPID=580191 NRestarts=0 SubState=running 
+PROCS=580191 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+HEALTH={"status":"ok","version":"2.58.354"} HTTP:200
+HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 BR=release/2.58.354-lp TREE=46f795381cd55fcb8a96eb4158342357d1053845
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+DB_STAT=local_database.db 13093302272 640 adminbot:adminbot|local_database.db-wal 15927952 640 adminbot:adminbot|local_database.db-shm 32768 640 adminbot:adminbot|
+DF=/dev/vda1        103083636 43709168  54115516      45% /
+TMP_STAGING=
+STRAY_OPERATION_FILES=
+OTHER_PY_PROCS=
+FINAL_CHECK_DONE_UTC=2026-12-16T12:59:56Z

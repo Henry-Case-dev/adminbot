@@ -1,0 +1,3 @@
+UNIT_USER=User=adminbot Group= 
+STAT_AFTER=backups/local_database_current.db 13093167104 640 adminbot:adminbot 2026-12-16 12:40:42.404846518 +0000|backups/local_database_current.manifest.json 1052 640 adminbot:adminbot 2026-12-16 12:49:53.371281201 +0000|
+SHA_AFTER=61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783  backups/local_database_current.db

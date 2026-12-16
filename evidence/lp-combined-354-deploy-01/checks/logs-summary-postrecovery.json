@@ -1,0 +1,42 @@
+{
+ "generated_at_utc": "2026-12-16T12:59:56Z",
+ "since": "2026-12-16 12:55:50",
+ "until": null,
+ "total_lines": 330,
+ "levels": {
+  "INFO": 321,
+  "WARNING": 9
+ },
+ "key_counts": {
+  "chat/completions": 1,
+  "/v1/chat": 1,
+  "APINet": 0,
+  "embedding_only": 0,
+  "database is locked": 0,
+  "poll_answer": 0,
+  "spool": 0,
+  "loop_lag_watchdog": 0,
+  "lag_ms": 0,
+  "DurableUpdateDispatcher": 0,
+  "429": 0,
+  "402 insufficient": 0,
+  "403 insufficient": 0,
+  "circuit": 1,
+  "Traceback": 0,
+  "stopPoll": 0,
+  "reconcile metrics": 0,
+  "tick metrics": 38,
+  "moderation_deferred": 0,
+  "moderation_restoration": 0,
+  "clarification": 0,
+  "moderation-restoration": 0,
+  "migration v65": 0,
+  "memory_backup": 0,
+  "backup ensure": 0,
+  "pre_migration": 0
+ },
+ "selected": [],
+ "error_line_count": 0,
+ "error_lines_sample": [],
+ "note": "Raw substring match for '429' may include numeric digits inside INFO metrics floats (shop_lock_wait_seconds); inspect error_lines_sample for actual HTTP 429/402/403 failures."
+}

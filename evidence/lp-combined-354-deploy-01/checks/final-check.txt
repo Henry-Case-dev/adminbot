@@ -1,0 +1,18 @@
+FINAL_CHECK_UTC=2026-12-16T12:59:56Z
+SYSTEMD=ActiveEnterTimestamp=Wed 2026-12-16 12:55:04 UTC ActiveState=active ExecMainStatus=0 MainPID=580191 NRestarts=0 SubState=running 
+PROCS=580191 /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+HEALTH={"status":"ok","version":"2.58.354"} HTTP:200
+HEAD=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 BR=release/2.58.354-lp TREE=46f795381cd55fcb8a96eb4158342357d1053845
+GIT_STATUS_BEGIN
+?? .cache/
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+MANIFEST={"deployed_at": "2026-12-16T12:39:52.404487Z", "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659", "dirty_tracked": false, "effect": "deploy", "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee", "previous_version": "2.58.353", "release_branch": "release/2.58.354-lp", "schema": 1, "version": "2.58.354"}
+DB_STAT=local_database.db 13093302272 640 adminbot:adminbot|local_database.db-wal 15927952 640 adminbot:adminbot|local_database.db-shm 32768 640 adminbot:adminbot|
+DF=/dev/vda1        103083636 43709168  54115516      45% /
+TMP_STAGING=
+STRAY_OPERATION_FILES=
+OTHER_PY_PROCS=
+FINAL_CHECK_DONE_UTC=2026-12-16T12:59:56Z

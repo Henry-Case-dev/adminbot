@@ -1,0 +1,56 @@
+{
+ "captured_at_utc": "2026-12-16T12:56:10Z",
+ "checks": {
+  "APP_VERSION": "2.58.354",
+  "FACTORY_SET_SHA256_12": "1ade908a92cc",
+  "SHOP_SCHEMA_VERSION": 56,
+  "allowed_updates_chat_join_request": true,
+  "allowed_updates_chat_member": true,
+  "db_user_version": 65,
+  "edit_seal_06": true,
+  "factory_1ade908a92cc": true,
+  "has_DurableUpdateDispatcher_class": true,
+  "has_DurableUpdateDispatcher_import": true,
+  "has_DurableUpdateDispatcher_use": true,
+  "intent_seal_10": true,
+  "join_router_chat_join_request_handler": true,
+  "join_router_chat_member_handler": true,
+  "join_router_new_chat_members_handler": true,
+  "mca_incidents_columns_count": 23,
+  "mca_incidents_job_evidence_json_present": true,
+  "migration_v65_function_present": true,
+  "moderation_join_registered": true,
+  "moderation_join_setup_called": true,
+  "prompt_audit_expected": "405/96/94/2/0",
+  "schema_migrations_count": 54,
+  "schema_migrations_max": 65,
+  "tables_indexes_triggers": [
+   171,
+   308,
+   6
+  ]
+ },
+ "deployed_branch": "release/2.58.354-lp",
+ "deployed_ref": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+ "deployed_tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+ "files_sha256": {
+  "bot.py": "b3f6b9059cda15a1ea127f1269afab8ab98ccf5d7ab6f2d83933c5c0e70894cf",
+  "config/settings.py": "4ec6fb43a72599c03c26a7f31233c172768c383528e9614e0a122328e3a13fcf",
+  "handlers/moderation_join.py": "9be68508ffb36f14e07d02fced18ded726ad71dacb289cbf36acfb84454d0bdb",
+  "manage.py": "170a794a3f2d0b7bcb3aedb3e8c51de21a2631788948ab223590007078dc6eb8",
+  "scripts/restore_moderation_order.py": "13cd26234d538d339eb0d3edca57ccd0d6fba9940247dc6817e240509cf833f4",
+  "services/database.py": "2d5e4f6f38a1b9acf0131df5a9addf336925a1edf0e16dd04b156df97f9900f7",
+  "services/disk_retention.py": "d01dd0b659c5342379bb6c7b39c1a58eb1d3011f25063587a03b6f01aabfc2c6",
+  "services/memory_backup.py": "d62ed618b1fcc640cfbb23600842b7cff217115fe227d3760cfa171d49d24e37",
+  "services/moderation_deferred.py": "b87498d964be534dc8b117cc7267b4439dd125555e1691f400195a311e8b09d8",
+  "services/moderation_restoration.py": "8d9bc6b78194e1c1021f0246316e85b6ca88f54764de8b2c8ed3e68ab49e782d",
+  "services/prompt_registry.py": "4efc4e897b6a201ec743df8cfbecc9a8a8a8f1a37cae851127f2eb224d0a373b",
+  "services/shop_store.py": "13688fa686f762a88daa8260e8e86ee05454b42194a84b916a05779aec93e42e",
+  "services/telegram_update_gate.py": "3669ebdef47ddd3d7593678e3974d165b5458a37821a2241f1ba2f2ba20cdbbc"
+ },
+ "import_check": {
+  "rc": 0,
+  "stderr": "",
+  "stdout": "{\"ok\": true, \"DurableUpdateDispatcher\": \"DurableUpdateDispatcher\", \"router\": \"moderation_join\", \"setup\": \"setup_moderation_join\", \"restore\": \"restore_approved_moderation_order\"}"
+ }
+}

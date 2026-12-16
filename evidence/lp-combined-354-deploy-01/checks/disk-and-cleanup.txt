@@ -1,0 +1,34 @@
+CLEANUP_START_UTC=2026-12-16T12:58:16Z
+DF_BEFORE=/dev/vda1        103083636 56270908  41553776      58% /
+DISK_AUDIT_BEFORE_BEGIN
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=13093167104 (12.2 GiB)
+  facts_export: count=1 bytes=12574554 (12.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=23 bytes=12863958038 (12.0 GiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=25969732266 (24.2 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db bytes=13093167104 category=db_backup
+  top: p0a-vote-preflight_2.58.350_20261215T210800Z.db bytes=12863688704 category=other
+  top: facts_20261216.txt bytes=12574554 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  forecast: bytes_per_day=1072641958 projected_30d=32179258755 (30.0 GiB) files=20 immutable_bytes=0 span_days=24.211
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+DISK_AUDIT_BEFORE_END
+BACKUP_STATUS_BEFORE={"current_filename": "local_database_current.db", "current_verified": true, "dir": "backups", "free_bytes": 42551066624, "legacy_count": 0, "legacy_full_copies": [], "manifest": {"compression": "none", "compression_level": null, "created_at": "2026-12-16T12:49:53.372174Z", "created_ts": 1797425393.3721738, "dataset": "sqlite_adminbot", "filename": "local_database_current.db", "format": "sqlite", "kind": "full_snapshot", "last_reused_at": "2026-12-16T12:55:19.274412Z", "legacy_adopted": false, "purposes": ["deploy", "pre_migration"], "schema": 1, "sha256": "61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783", "size_bytes": 13093167104, "source": {"db_bytes": 13093015552, "method": "sqlite_online_backup", "user_version": 64, "wal_bytes": 15927952}, "sqlite": {"integrity_check": "ok", "page_count": 3196574, "schema_objects": 485, "user_version": 64}, "status": "verified", "uncompressed_bytes": 13093167104, "uncompressed_sha256": "61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783", "verification": {"integrity_check": "ok", "reason": "insufficient_space_for_compression", "roundtrip": "sha256_recorded"}, "verified_at": "2026-12-16T12:49:53.372176Z"}, "verify_error": ""}
+DISK_CLEANUP_DRYRUN_BEGIN
+disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)
+  (удаление не выполнялось; добавьте --apply)
+DISK_CLEANUP_DRYRUN_END
+DISK_CLEANUP_APPLY_BEGIN
+disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0
+DISK_CLEANUP_APPLY_END
+CLEANUP_END_UTC=2026-12-16T12:58:39Z

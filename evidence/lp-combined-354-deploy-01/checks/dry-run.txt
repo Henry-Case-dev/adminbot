@@ -1,0 +1,8 @@
+RUN_UTC_START=2026-12-16T12:56:05Z
+DB_STAT_BEFORE=local_database.db 13093195776 1797425752 2026-12-16 12:55:52.984399872 +0000|local_database.db-wal 15927952 1797425761 2026-12-16 12:56:01.911347000 +0000|local_database.db-shm 32768 1797425752 2026-12-16 12:55:52.988399848 +0000|
+EXIT_CODE=0
+OUTPUT_BEGIN
+{"applied": true, "changed": false, "clarification_message_id": null, "clarification_sent": false, "deferred": false, "directive_id": "", "ok": true, "order_id": "ad403a76eb6b7b47a2e2425df4504098", "reason": "dry_run_ready", "vote_id": "235506abaff844579b648dc51417decb"}
+OUTPUT_END
+DB_STAT_AFTER=local_database.db 13093195776 1797425752 2026-12-16 12:55:52.984399872 +0000|local_database.db-wal 15927952 1797425761 2026-12-16 12:56:01.911347000 +0000|local_database.db-shm 32768 1797425752 2026-12-16 12:55:52.988399848 +0000|
+RUN_UTC_END=2026-12-16T12:56:07Z

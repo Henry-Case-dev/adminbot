@@ -1,0 +1,39 @@
+2026-12-16T12:53:08+00:00 vps159032-gqg systemd[1]: Started admin_bot.service - Telegram Admin Bot.
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_repeat_threshold
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_importance_sum_threshold
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_min_new_facts_per_chat
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_max_clusters_per_run
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_distillations_per_day
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_tokens_per_day
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [threshold_migration] уже новый дефолт | key=memory.dream_quiet_check_minutes
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_requests
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.chat_global_key_budget_tokens
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_calls_per_chat
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [budget_migration] уже новый дефолт | key=limits.worker_daily_llm_tokens_per_chat
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_global_context_max_tokens
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,085 - services.config_migrations - INFO - [context_migration] ключ отсутствует/пуст — сид сделает своё | key=limits.chat_thread_max_tokens
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=context_migration | key=limits.chat_context_budget_tokens | action=preserved_owner_custom
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_timeout
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [llm_guard_migration] уже новый дефолт | key=models.llm_total_budget
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [factcheck_context_migration] legacy == дефолт — мигрировать нечего | key=limits.factcheck_context_messages
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [factcheck_wide_context_migration] уже применено — no-op
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_base_url | action=preserved_owner_custom
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - CONFIG_MIGRATION_CUSTOM_PRESERVED | domain=image_migration | key=models.image_model | action=preserved_owner_custom
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [image_migration] уже дефолт | key=models.image_get_mode
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,086 - services.config_migrations - INFO - [deep_sleep_migration] skip: выключено (ветка A аудита)
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,095 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,096 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-flash | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,096 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedding_only_endpoint
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,141 - services.database - INFO - [database] migrations: start | current user_version=64 | pending=[65]
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:14,141 - services.database - INFO - [database] migration backup-guard: start | target_version=64 (VACUUM INTO + read-back копии; на прод-объёме может занимать минуты)
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:     await self._run_migrations()
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:   File "/var/www/admin_bot/services/database.py", line 3705, in _run_migrations
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:     await migration_backup(self, target_version=current)
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:   File "/var/www/admin_bot/services/memory_backup.py", line 1712, in migration_backup
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:   File "/var/www/admin_bot/services/memory_backup.py", line 1078, in ensure_current_snapshot
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:   File "/var/www/admin_bot/services/memory_backup.py", line 1013, in create_current_snapshot_sync
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]:   File "/var/www/admin_bot/services/backup_storage.py", line 267, in lock
+2026-12-16T12:53:14+00:00 vps159032-gqg python[578936]: PermissionError: [Errno 13] Permission denied: 'backups/.backup.lock'
+2026-12-16T12:53:19+00:00 vps159032-gqg python[578936]: 2026-12-16 12:53:19,098 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=5001 threshold_ms=5000 snapshot_begin
+2026-12-16T12:54:19+00:00 vps159032-gqg python[578936]: 2026-12-16 12:54:19,107 - services.loop_lag_watchdog - WARNING - loop_lag | lag_ms=65010 threshold_ms=5000 snapshot_begin
+2026-12-16T12:54:46+00:00 vps159032-gqg systemd[1]: Stopped admin_bot.service - Telegram Admin Bot.

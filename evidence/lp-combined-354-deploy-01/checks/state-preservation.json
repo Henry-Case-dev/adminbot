@@ -1,0 +1,597 @@
+{
+ "all_criteria_passed": true,
+ "all_unchanged": false,
+ "checks_unchanged": [
+  {
+   "equal": false,
+   "name": "vote"
+  },
+  {
+   "equal": true,
+   "name": "order"
+  },
+  {
+   "equal": true,
+   "name": "grants"
+  },
+  {
+   "equal": true,
+   "name": "grant_usages"
+  },
+  {
+   "equal": true,
+   "name": "ballots"
+  },
+  {
+   "equal": false,
+   "name": "vote_events"
+  },
+  {
+   "equal": true,
+   "name": "order_events"
+  },
+  {
+   "equal": true,
+   "name": "effects_matching"
+  },
+  {
+   "equal": true,
+   "name": "directives_matching"
+  },
+  {
+   "equal": true,
+   "name": "directives_active_all"
+  },
+  {
+   "equal": true,
+   "name": "claims_matching"
+  },
+  {
+   "equal": true,
+   "name": "outputs_vote"
+  },
+  {
+   "equal": true,
+   "name": "clarification_output_count"
+  },
+  {
+   "equal": true,
+   "name": "clarification_msg_1284945_total_outputs"
+  },
+  {
+   "equal": true,
+   "name": "vote_restoration_correlation_count"
+  },
+  {
+   "equal": true,
+   "name": "paused_jobs"
+  },
+  {
+   "equal": true,
+   "name": "shop_ledger_total"
+  },
+  {
+   "equal": true,
+   "name": "shop_ledger_rows_order"
+  },
+  {
+   "equal": true,
+   "name": "active_directives_count"
+  }
+ ],
+ "counts_post": {
+  "ballots_total": 98,
+  "claims_counts": [
+   {
+    "n": 3,
+    "state": "held"
+   },
+   {
+    "n": 9,
+    "state": "released"
+   }
+  ],
+  "directives_counts": [
+   {
+    "n": 2,
+    "state": "active"
+   },
+   {
+    "n": 10,
+    "state": "cancelled"
+   },
+   {
+    "n": 38,
+    "state": "completed"
+   },
+   {
+    "n": 14,
+    "state": "expired"
+   },
+   {
+    "n": 2,
+    "state": "failed"
+   }
+  ],
+  "effects_counts": [
+   {
+    "effect_kind": "ban",
+    "n": 1,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "directive_step",
+    "n": 3,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "kick",
+    "n": 2,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "moderation_resource",
+    "n": 12,
+    "state": "superseded"
+   },
+   {
+    "effect_kind": "mute",
+    "n": 3,
+    "state": "reverted"
+   },
+   {
+    "effect_kind": "mute",
+    "n": 3,
+    "state": "superseded"
+   },
+   {
+    "effect_kind": "unmute",
+    "n": 3,
+    "state": "reverted"
+   }
+  ],
+  "orders_fin": [
+   {
+    "financial_state": "admin_bypass",
+    "n": 43
+   },
+   {
+    "financial_state": "zero_price",
+    "n": 44
+   }
+  ],
+  "orders_status": [
+   {
+    "n": 38,
+    "status": "cancelled"
+   },
+   {
+    "n": 49,
+    "status": "delivered"
+   }
+  ],
+  "orders_total": 87,
+  "task_jobs_status": [
+   {
+    "n": 60,
+    "status": "cancelled"
+   },
+   {
+    "n": 151013,
+    "status": "completed"
+   },
+   {
+    "n": 2003,
+    "status": "failed"
+   },
+   {
+    "n": 643,
+    "status": "finished"
+   },
+   {
+    "n": 34,
+    "status": "interrupted"
+   },
+   {
+    "n": 9,
+    "status": "paused"
+   },
+   {
+    "n": 1,
+    "status": "queued"
+   },
+   {
+    "n": 1,
+    "status": "running"
+   },
+   {
+    "n": 58,
+    "status": "succeeded"
+   },
+   {
+    "n": 1,
+    "status": "validation_failed"
+   }
+  ],
+  "votes_total": 47
+ },
+ "counts_pre": {
+  "ballots_total": 98,
+  "claims_counts": [
+   {
+    "n": 3,
+    "state": "held"
+   },
+   {
+    "n": 9,
+    "state": "released"
+   }
+  ],
+  "directives_counts": [
+   {
+    "n": 2,
+    "state": "active"
+   },
+   {
+    "n": 10,
+    "state": "cancelled"
+   },
+   {
+    "n": 38,
+    "state": "completed"
+   },
+   {
+    "n": 14,
+    "state": "expired"
+   },
+   {
+    "n": 2,
+    "state": "failed"
+   }
+  ],
+  "effects_counts": [
+   {
+    "effect_kind": "ban",
+    "n": 1,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "directive_step",
+    "n": 3,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "kick",
+    "n": 2,
+    "state": "applied"
+   },
+   {
+    "effect_kind": "moderation_resource",
+    "n": 12,
+    "state": "superseded"
+   },
+   {
+    "effect_kind": "mute",
+    "n": 3,
+    "state": "reverted"
+   },
+   {
+    "effect_kind": "mute",
+    "n": 3,
+    "state": "superseded"
+   },
+   {
+    "effect_kind": "unmute",
+    "n": 3,
+    "state": "reverted"
+   }
+  ],
+  "orders_fin": [
+   {
+    "financial_state": "admin_bypass",
+    "n": 43
+   },
+   {
+    "financial_state": "zero_price",
+    "n": 44
+   }
+  ],
+  "orders_status": [
+   {
+    "n": 38,
+    "status": "cancelled"
+   },
+   {
+    "n": 49,
+    "status": "delivered"
+   }
+  ],
+  "orders_total": 87,
+  "task_jobs_status": [
+   {
+    "n": 60,
+    "status": "cancelled"
+   },
+   {
+    "n": 151005,
+    "status": "completed"
+   },
+   {
+    "n": 1994,
+    "status": "failed"
+   },
+   {
+    "n": 643,
+    "status": "finished"
+   },
+   {
+    "n": 43,
+    "status": "interrupted"
+   },
+   {
+    "n": 9,
+    "status": "paused"
+   },
+   {
+    "n": 1,
+    "status": "running"
+   },
+   {
+    "n": 58,
+    "status": "succeeded"
+   },
+   {
+    "n": 1,
+    "status": "validation_failed"
+   }
+  ],
+  "votes_total": 47
+ },
+ "criteria": {
+  "app_version_2_58_354_static": true,
+  "ballots_23_12_10_1": true,
+  "ballots_hash_unchanged": true,
+  "ban_effect_applied_reconciled": true,
+  "clarification_1284945_present_once": true,
+  "deployed_head_exact": true,
+  "deployed_tree_exact": true,
+  "edit_seal_06": true,
+  "factory_1ade908a92cc": true,
+  "guard_active_moderation_target_join": true,
+  "health_200_2_58_354": true,
+  "intent_seal_10": true,
+  "manifest_matches_deploy": true,
+  "mca_incidents_job_evidence_json_present": true,
+  "one_bot_process": true,
+  "order_delivered_v9": true,
+  "order_no_payment_charge": true,
+  "schema_user_version_65": true,
+  "shop_schema_version_56_static": true,
+  "systemd_active_nrestarts0": true,
+  "tracked_clean": true,
+  "vote_executed_reconciled_ban": true
+ },
+ "expected_changed_checks": {
+  "note": "No new ballot/order/vote/effect/charge/clarification was created; only approved public-result wording reconciliation edited message 1284361 once.",
+  "vote": {
+   "fields_changed": [
+    "updated_at",
+    "result_json.public_result.presented_at",
+    "result_json.public_result.presented_effect_ref",
+    "result_json.public_result.presented_effect_state"
+   ],
+   "presented_effect_ref": "reconciled:ban:479167456",
+   "presented_state": "applied",
+   "preserved": [
+    "state=executed",
+    "execution_ref=reconciled:ban:479167456",
+    "order_id",
+    "grant_id",
+    "chat_id",
+    "ballots unchanged",
+    "effect applied",
+    "order delivered v9",
+    "guard active",
+    "clarification message 1284945 once"
+   ],
+   "reason": "Approved 2.58.354 M-01 public-result reconciliation on startup"
+  },
+  "vote_events": {
+   "new_events": [
+    {
+     "action": "public_result_edited",
+     "actor": "system",
+     "at": 1797425746,
+     "detail": "source=writer;message=1284361",
+     "event_id": 302,
+     "vote_id": "235506abaff844579b648dc51417decb"
+    }
+   ],
+   "reason": "One M-01 public-result edit event on Telegram message 1284361"
+  }
+ },
+ "post_captured_at_utc": "2026-12-16T12:56:25Z",
+ "post_git": {
+  "branch": "release/2.58.354-lp",
+  "head": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ],
+  "tracked_dirty": [],
+  "tree": "46f795381cd55fcb8a96eb4158342357d1053845",
+  "untracked": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ]
+ },
+ "post_manifest": {
+  "deployed_at": "2026-12-16T12:39:52.404487Z",
+  "deployed_sha": "eb41c177e16c5b638bfdd4fa3f2642e5244d4659",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "previous_version": "2.58.353",
+  "release_branch": "release/2.58.354-lp",
+  "schema": 1,
+  "version": "2.58.354"
+ },
+ "post_schema": {
+  "mca_incidents_columns_count": 23,
+  "mca_incidents_job_evidence_json_present": true,
+  "objects": {
+   "index": 308,
+   "table": 171,
+   "trigger": 6
+  },
+  "schema_migrations_count": 54,
+  "schema_migrations_max": 65,
+  "shop_runtime_cursors_present": true,
+  "tg_chat_membership_rows": 86,
+  "user_version": 65
+ },
+ "post_static_identity": {
+  "APP_VERSION_file": "2.58.354",
+  "FACTORY_SET_SHA256_12_file": "1ade908a92cc",
+  "SHOP_SCHEMA_VERSION_file": 56,
+  "edit_registry_match": [
+   "\"shop.moderation.edit_intent\": (\"shop-moderation-edit-intent-06\""
+  ],
+  "edit_seal_06": true,
+  "intent_registry_match": [
+   "\"shop.moderation.intent\": (\"shop-moderation-intent-10\""
+  ],
+  "intent_seal_10": true
+ },
+ "pre_captured_at_utc": "2026-12-16T12:38:10Z",
+ "pre_git": {
+  "branch": "release/2.58.353-p0-moderation-hotfix",
+  "head": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "status_lines": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ],
+  "tracked_dirty": [],
+  "tree": "45a070475fec25131f821ab33cbebf4b4e608049",
+  "untracked": [
+   "?? .cache/",
+   "?? Advanced",
+   "?? App",
+   "?? Apps"
+  ]
+ },
+ "pre_manifest": {
+  "deployed_at": "2026-12-16T09:35:18.063961Z",
+  "deployed_sha": "61a764dacefae578d7f222e6f70d42b568aadcee",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "a061aacd43d5726a987227deaac1dbf884663ced",
+  "previous_version": "2.58.352",
+  "release_branch": "release/2.58.353-p0-moderation-hotfix",
+  "schema": 1,
+  "version": "2.58.353"
+ },
+ "pre_schema": {
+  "mca_incidents_columns_count": 22,
+  "mca_incidents_job_evidence_json_present": false,
+  "objects": {
+   "index": 308,
+   "table": 171,
+   "trigger": 6
+  },
+  "schema_migrations_count": 53,
+  "schema_migrations_max": 64,
+  "shop_runtime_cursors_present": true,
+  "tg_chat_membership_rows": 86,
+  "user_version": 64
+ },
+ "pre_static_identity": {
+  "APP_VERSION_file": "2.58.353",
+  "FACTORY_SET_SHA256_12_file": "487057e586e7",
+  "SHOP_SCHEMA_VERSION_file": 56,
+  "edit_registry_match": [
+   "\"shop.moderation.edit_intent\": (\"shop-moderation-edit-intent-06\""
+  ],
+  "edit_seal_06": true,
+  "intent_registry_match": [
+   "\"shop.moderation.intent\": (\"shop-moderation-intent-10\""
+  ],
+  "intent_seal_10": true
+ },
+ "unchanged_checks_core": [
+  {
+   "equal": true,
+   "name": "order"
+  },
+  {
+   "equal": true,
+   "name": "grants"
+  },
+  {
+   "equal": true,
+   "name": "grant_usages"
+  },
+  {
+   "equal": true,
+   "name": "ballots"
+  },
+  {
+   "equal": true,
+   "name": "order_events"
+  },
+  {
+   "equal": true,
+   "name": "effects_matching"
+  },
+  {
+   "equal": true,
+   "name": "directives_matching"
+  },
+  {
+   "equal": true,
+   "name": "directives_active_all"
+  },
+  {
+   "equal": true,
+   "name": "claims_matching"
+  },
+  {
+   "equal": true,
+   "name": "outputs_vote"
+  },
+  {
+   "equal": true,
+   "name": "clarification_output_count"
+  },
+  {
+   "equal": true,
+   "name": "clarification_msg_1284945_total_outputs"
+  },
+  {
+   "equal": true,
+   "name": "vote_restoration_correlation_count"
+  },
+  {
+   "equal": true,
+   "name": "paused_jobs"
+  },
+  {
+   "equal": true,
+   "name": "shop_ledger_total"
+  },
+  {
+   "equal": true,
+   "name": "shop_ledger_rows_order"
+  },
+  {
+   "equal": true,
+   "name": "active_directives_count"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+P0A_CLEANUP_START_UTC=2026-12-16T12:59:00Z
+DF_BEFORE=/dev/vda1        103083636 56270928  41553756      58% /
+P0A_STAT_BEFORE=backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db 12863688704 640 adminbot:adminbot 2026-12-15 21:08:42.481425707 +0000
+P0A_SIDECARS_BEFORE=-rw-r----- 1 adminbot adminbot 12863688704 Dec 15 21:08 backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db|
+P0A_SHA256_COMPUTED=e810230f76e7ecb502cee163fcc5b44a084aa9df2330cf3f24f023ee4a31a980
+P0A_SHA256_MATCHES_ARCHIVED_P0A_EVIDENCE=yes
+P0A_DELETED=yes
+P0A_STAT_AFTER=stat: cannot statx 'backups/p0a-vote-preflight_2.58.350_20261215T210800Z.db': No such file or directory
+DF_AFTER=/dev/vda1        103083636 43708948  54115736      45% /
+BACKUPS_LIST_BEGIN
+total 13G
+drwxr-xr-x  5 adminbot adminbot 4.0K Dec 16 12:59 .
+drwxr-xr-x 27 adminbot adminbot 4.0K Dec 16 12:56 ..
+-rw-------  1 adminbot adminbot    0 Dec 16 12:39 .backup.lock
+drwxr-sr-x  2 adminbot adminbot 4.0K Sep 22 19:12 dossier_jobs
+-rw-r--r--  1 adminbot adminbot  12M Dec 16 00:07 facts_20261216.txt
+-rw-r--r--  1 adminbot adminbot 1.0K Nov 28 00:00 local_database_20261128.db-journal
+-rw-r--r--  1 adminbot adminbot 1.0K Dec 10 00:00 local_database_20261210.db-journal
+-rw-r--r--  1 adminbot adminbot 1.0K Dec 11 00:00 local_database_20261211.db-journal
+-rw-r-----  1 adminbot adminbot  13G Dec 16 12:40 local_database_current.db
+-rw-r--r--  1 adminbot adminbot 1.1K Dec 16 12:55 local_database_current.manifest.json
+drwxr-xr-x  2 adminbot adminbot 4.0K Nov 16 04:25 m0-acl-config-2.58.205-20261116T040424Z
+-rw-r--r--  1 adminbot adminbot 106K Nov 22 07:54 predeploy-258234-pg-20261122T075222Z.dump
+drwx------  2 adminbot adminbot 4.0K Dec  6 10:52 shop-2.58.314-preflight-20261206T104831Z
+BACKUPS_LIST_END
+BACKUPS_FULL_DB_PRESENT=local_database_current.db 13093167104|
+DISK_AUDIT_AFTER_BEGIN
+disk audit (READ-ONLY)
+  dir: backups
+  db_backup: count=1 bytes=13093167104 (12.2 GiB)
+  facts_export: count=1 bytes=12574554 (12.0 MiB)
+  jsonl_retention: count=5 bytes=32570 (31.8 KiB)
+  other: count=22 bytes=269334 (263.0 KiB)
+  immutable_bytes=0 (0.0 B)
+  total_bytes=13106043562 (12.2 GiB)
+  log_retention_days=7 (journald: docs/runbook-disk-retention.md)
+  top: local_database_current.db bytes=13093167104 category=db_backup
+  top: facts_20261216.txt bytes=12574554 category=facts_export
+  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other
+  top: config-tables-2.58.205.json.gz bytes=92356 category=other
+  top: target_chat_profile.json bytes=30812 category=other
+  top: bot_settings_keys.txt bytes=17398 category=other
+  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention
+  top: env.pre-2.58.314 bytes=8248 category=other
+  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention
+  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention
+  forecast: bytes_per_day=541306725 projected_30d=16239201762 (15.1 GiB) files=19 immutable_bytes=0 span_days=24.212
+  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)
+DISK_AUDIT_AFTER_END
+BACKUP_STATUS_AFTER={"current_filename": "local_database_current.db", "current_verified": true, "dir": "backups", "free_bytes": 55414513664, "legacy_count": 0, "legacy_full_copies": [], "manifest": {"compression": "none", "compression_level": null, "created_at": "2026-12-16T12:49:53.372174Z", "created_ts": 1797425393.3721738, "dataset": "sqlite_adminbot", "filename": "local_database_current.db", "format": "sqlite", "kind": "full_snapshot", "last_reused_at": "2026-12-16T12:55:19.274412Z", "legacy_adopted": false, "purposes": ["deploy", "pre_migration"], "schema": 1, "sha256": "61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783", "size_bytes": 13093167104, "source": {"db_bytes": 13093015552, "method": "sqlite_online_backup", "user_version": 64, "wal_bytes": 15927952}, "sqlite": {"integrity_check": "ok", "page_count": 3196574, "schema_objects": 485, "user_version": 64}, "status": "verified", "uncompressed_bytes": 13093167104, "uncompressed_sha256": "61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783", "verification": {"integrity_check": "ok", "reason": "insufficient_space_for_compression", "roundtrip": "sha256_recorded"}, "verified_at": "2026-12-16T12:49:53.372176Z"}, "verify_error": ""}
+BACKUP_VERIFY_CHECKSUM_AFTER={"compression": "none", "deep": false, "filename": "local_database_current.db", "format": "sqlite", "ok": true, "sha256": "61a05fa094590f75f7b616b9e18804c681a9ccb13265eb291e2eb6568f452783", "size_bytes": 13093167104, "uncompressed_bytes": 13093167104, "user_version": 64}
+P0A_CLEANUP_END_UTC=2026-12-16T12:59:32Z

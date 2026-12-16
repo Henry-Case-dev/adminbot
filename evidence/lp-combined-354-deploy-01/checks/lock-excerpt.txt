@@ -1,0 +1,8 @@
+[lock/startup excerpt from journal window 2026-12-16T12:55:04Z..; full counts in logs-summary.json]
+Three aiogram update errors sqlite3.OperationalError: database is locked at 12:55:46 during first startup recover_stale tick (14.5s), handler handlers/alan.py:135 increment_and_get_count; 0 database-is-locked lines after 12:55:50.
+330:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: 2026-12-16 12:55:46,522 - aiogram.event - ERROR - Cause exception while process update id=873354351 by bot id=8802473181
+407:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: sqlite3.OperationalError: database is locked
+409:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: 2026-12-16 12:55:46,549 - aiogram.event - ERROR - Cause exception while process update id=873354352 by bot id=8802473181
+486:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: sqlite3.OperationalError: database is locked
+487:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: 2026-12-16 12:55:46,561 - aiogram.event - ERROR - Cause exception while process update id=873354353 by bot id=8802473181
+564:2026-12-16T12:55:46+00:00 vps159032-gqg python[580191]: sqlite3.OperationalError: database is locked
