@@ -4998,6 +4998,18 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
     # guard must bound the call by what is still left, never by the scheduled
     # sub-interval length from the frozen directive.
     guard_target = dict(targets)
+    # The order row advances its version when the vote transitions to
+    # delivered/executing (or when delivery completes).  A frozen renewal
+    # directive must use the current authoritative version, not the value
+    # captured when the plan was created.
+    order_id = str(targets.get("order_id") or ctx.order_id or "")
+    if order_id:
+        try:
+            order_state = await effect_authority._load_order_state(db, order_id)
+        except Exception:      # noqa: BLE001 — authority will deny if unknown
+            order_state = None
+        if order_state is not None and order_state.get("version") is not None:
+            guard_target["order_version"] = int(order_state["version"])
     guard_target["renewal_remaining_seconds"] = max(0, int(sub.end) - moment)
     authority = effect_authority.AuthorityContext(
         obligation_id=str(ctx.obligation_id or ""),

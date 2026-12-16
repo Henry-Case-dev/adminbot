@@ -93,6 +93,32 @@ async def _renewal_owns_window(db, ctx, targets: Mapping[str, Any],
     return False
 
 
+async def _has_active_renewal(db, ctx, targets: Mapping[str, Any]) -> bool:
+    """True when any active renewal directive exists for this obligation."""
+    from services import managed_directives as directives
+    try:
+        active = await directives.list_directives(
+            db, states=(directives.STATE_ACTIVE,))
+    except Exception:      # noqa: BLE001
+        return False
+    obligation = str(getattr(ctx, "obligation_id", "") or "")
+    order_id = str(targets.get("order_id") or "")
+    vote_id = str(targets.get("vote_id") or "")
+    for directive in active or ():
+        target = (directive.targets
+                  if isinstance(directive.targets, Mapping) else {})
+        if str(target.get("kind") or "") != "moderation_renewal":
+            continue
+        if obligation and str(getattr(directive, "obligation_id", "")
+                             or "") == obligation:
+            return True
+        if order_id and str(getattr(directive, "order_id", "") or "") == order_id:
+            return True
+        if vote_id and str(target.get("vote_id") or "") == vote_id:
+            return True
+    return False
+
+
 def _deferrable(capability: str) -> bool:
     from services import moderation_interaction as interaction
     return str(capability or "") in interaction.ABSENCE_DEFERRABLE_ACTIONS
@@ -298,6 +324,7 @@ async def _record_existing_applied(
     db, *, authority, intent: Mapping[str, Any], operation_key: str,
     resource_key: str, chat_id: int, user_id: int, capability: str,
     indefinite: bool, until_ts: int | None, ref: str, now: int,
+    settle: bool = True,
 ) -> None:
     """Record a Telegram-proven applied effect in the existing journal."""
     from services import shop_moderation_intent as moderation
@@ -321,10 +348,11 @@ async def _record_existing_applied(
         await moderation._settle_effect(
             db, key, obligations.EFFECT_APPLIED, ref=ref,
             until=until_ts, now=now)
-    await moderation.settle_moderation_resource(
-        db, chat_id=int(chat_id), user_id=int(user_id),
-        capability=capability, effect_key=key,
-        indefinite=bool(indefinite), now=now)
+    if settle:
+        await moderation.settle_moderation_resource(
+            db, chat_id=int(chat_id), user_id=int(user_id),
+            capability=capability, effect_key=key,
+            indefinite=bool(indefinite), now=now)
 
 
 async def _mark_vote_deferred_applied(
@@ -525,9 +553,10 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             chat_id=chat_id, user_id=user_id, capability=capability,
             indefinite=indefinite,
             until_ts=(None if indefinite else expected_call_until),
-            ref=window_ref, now=moment)
-        if not indefinite and plan_obj is not None \
-                and plan_obj.has_remaining(sub_index):
+            ref=window_ref, now=moment, settle=False)
+        if (not indefinite and plan_obj is not None
+                and plan_obj.has_remaining(sub_index)
+                and not await _has_active_renewal(db, ctx, targets)):
             try:
                 await moderation.schedule_renewal_directive(
                     db, authority=authority, plan=plan_obj,
@@ -596,8 +625,9 @@ async def execute_deferred_step(step, ctx, *, db, bot, now_fn=None) -> dict:
             until_ts=(None if indefinite else expected_call_until),
             ref=window_ref, now=moment)
         # A longer finite term continues through the existing renewal runner.
-        if not indefinite and plan_obj is not None \
-                and plan_obj.has_remaining(sub_index):
+        if (not indefinite and plan_obj is not None
+                and plan_obj.has_remaining(sub_index)
+                and not await _has_active_renewal(db, ctx, targets)):
             try:
                 await moderation.schedule_renewal_directive(
                     db, authority=authority, plan=plan_obj,

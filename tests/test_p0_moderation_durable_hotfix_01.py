@@ -1213,7 +1213,7 @@ async def test_long_finite_deferred_one_call_across_ticks(tmp_path):
                 now_fn=lambda: renewal_start),
             worker_id="long-finite-test")
         renewal_result = await runner.run_directive(
-            renewal.directive_id, now=renewal_start)
+            renewal.directive_id, now=renewal_start + 1)
         assert renewal_result.ok, renewal_result
         calls = [c for c in stack.session.restricted
                  if int(c["user_id"]) == sim.DEFAULT_TARGET]
@@ -1379,6 +1379,32 @@ async def test_restoration_long_finite_guard_keeps_original_start(tmp_path):
         assert stack.session.restricted == []
         assert int(stack.session.member_until[sim.DEFAULT_TARGET]) == first_end
         assert _deferred_event_count(stack, vote.vote_id) == 1
+
+        renewal = next(d for d in active
+                       if str((d.targets or {}).get("kind"))
+                       == "moderation_renewal")
+        import dataclasses as _dc
+        renewal = await md.get_directive(stack.db, renewal.directive_id)
+        renewal_start = int(
+            getattr(renewal, "next_due_at", 0)
+            or (getattr(renewal, "trigger", {}) or {}).get("at")
+            or first_end)
+        print("RSTATE", renewal.state, renewal.next_due_at, renewal.trigger)
+        assert renewal_start <= approved_end
+        runner = md.DirectiveRunner(
+            stack.db,
+            executor=md.build_tool_executor(
+                None, stack.bot, db=stack.db,
+                now_fn=lambda: renewal_start),
+            worker_id="restoration-renewal-test")
+        renewal_result = await runner.run_directive(
+            renewal.directive_id, now=renewal_start + 1)
+        assert renewal_result.ok, renewal_result
+        calls = [c for c in stack.session.restricted
+                 if int(c["user_id"]) == sim.DEFAULT_TARGET]
+        assert len(calls) == 1
+        assert int(calls[-1]["until_date"]) == approved_end
+        assert _deferred_event_count(stack, vote.vote_id) == 2
     finally:
         await stack.close()
 
