@@ -130,9 +130,9 @@ def test_paid_task_preview_shows_promised_volume_and_real_end():
         _session(), _offer(), task_plan=_exact_plan(),
         now=datetime.fromtimestamp(BASE, tz=timezone.utc))
     text = view.text
-    assert "Срок: каждые 2 минуты, 3 раза" in text
+    assert "Срок поручения: каждые 2 минуты, 3 раза" in text
     assert "последний запуск по расписанию" in text
-    assert "Масштаб: ≈ 3 запуска по расписанию" in text
+    assert "Объём: ≈ 3 запуска по расписанию" in text
     assert "точное число зависит от момента запуска" in text
 
 
@@ -166,7 +166,7 @@ async def test_partial_execution_notice_is_truthful(tmp_path):
             notice = panel.task_failure_notice_text(
                 paid=True, attention=True, partial=True)
             assert "выполнено не полностью" in notice
-            assert "оплата проверяется" in notice
+            assert "оплата проверяется" in notice.lower()
             assert "/paysupport" in notice
             assert "звёзды не списаны" not in notice
             assert "звёзды не списывались" not in notice
@@ -269,11 +269,11 @@ def test_until_only_estimate_has_no_false_three_run_claim():
     view = panel.preview_view(
         _session(), _offer(), task_plan=estimate_plan,
         now=datetime.fromtimestamp(BASE, tz=timezone.utc))
-    assert "Срок: каждые 2 минуты, до " in view.text
+    assert "Срок поручения: каждые 2 минуты, до " in view.text
     # The term names the user's deadline, never an exact three-run promise.
     # Any scale line is explicitly approximate and tied to the launch moment;
     # the durable promise for this plan is the remaining grid at payment.
-    assert "Срок: каждые 2 минуты, 3 раза" not in view.text
+    assert "Срок поручения: каждые 2 минуты, 3 раза" not in view.text
     if "Масштаб:" in view.text:
         assert "≈ " in view.text
         assert "точное число зависит от момента запуска" in view.text

@@ -119,91 +119,65 @@ PRODUCT_UI: dict[ProductKey, tuple[str, str, str, str]] = {
     ProductKey.PERSONALITY: (
         "🧠",
         "Личность",
-        "Можешь временно изменить мой характер, манеру общения и "
-        "поведение. Опиши, каким я должен стать.",
-        "Напиши обычным сообщением, каким я должен стать.",
+        "Измени мой характер и манеру общения на выбранное время.",
+        "Опиши, каким я должен стать.",
     ),
     ProductKey.TASK: (
         "📋",
         "Поручение",
-        "Можешь попросить меня выполнить разовое действие, работать по "
-        "расписанию или реагировать на события в чате.",
-        "Опиши задачу обычными словами: что сделать, когда и до какого "
-        "момента.",
+        "Поручи мне что-нибудь. Я могу выполнять разовые задания, "
+        "работать по расписанию или реагировать на события в чате.",
+        "Расскажи, что мне нужно сделать.",
     ),
     ProductKey.MODERATION: (
         "⚖️",
         "Модерация",
-        "Предложи действие в отношении участника: например, мут, бан или "
-        "ограничение медиа. После оформления участники чата проголосуют, "
-        "применять ли его.",
-        "Назови участника (@username или именем в чате) либо ответь на его "
-        "сообщение и опиши действие своими словами — недостающие детали "
-        "я уточню до голосования.",
+        "Предложи замутить, кикнуть или забанить участника, удалить "
+        "сообщения или снять ограничение.",
+        "Кого и как нужно ограничить?",
     ),
     ProductKey.PERSONALITY_VOTE: (
         "🗳",
         "Личность через голосование",
         "Предложи новую личность: участники чата проголосуют, принимать "
-        "ли её. В отличие от изменения личности сразу, новая личность "
-        "начнёт действовать только после голосования.",
-        "Опиши предлагаемую личность обычным сообщением.",
+        "ли её.",
+        "Опиши, какую личность предложить голосованию.",
     ),
     ProductKey.AVATAR: (
         "👤",
         "Аватар",
-        "Можешь на время сменить мне фотографию профиля. Она будет "
-        "действовать во всех чатах, а после окончания срока вернётся "
-        "прежний аватар.",
-        "После выбора срока пришли изображение или ответь на сообщение "
-        "с картинкой.",
+        "Измени мою аватарку на выбранное время.",
+        "Пришли картинку или ответь на нужное изображение.",
     ),
     ProductKey.IMAGE_GENERATION: (
         "🎨",
         "Генерации",
-        "Здесь можно пополнить баланс генераций изображений. Купленные "
-        "генерации не сгорают, а бесплатные доступны по действующему "
-        "дневному лимиту этого чата.",
-        "Промпт не нужен: выбери пакет, и генерации добавятся к балансу.",
+        "Купи генерации, чтобы просить меня создавать и редактировать "
+        "изображения.",
+        "Выбери пакет и оформи покупку.",
     ),
 }
 
-HOME_LINES: dict[ProductKey, str] = {
-    ProductKey.PERSONALITY: "🧠 <b>Личность</b> — временно изменить "
-                            "характер бота.",
-    ProductKey.TASK: "📋 <b>Поручение</b> — дать боту задание.",
-    ProductKey.MODERATION: "⚖️ <b>Модерация</b> — предложить действие "
-                           "в отношении участника.",
-    ProductKey.PERSONALITY_VOTE: "🗳 <b>Личность через голосование</b> — "
-                                 "коллективно изменить личность.",
-    ProductKey.AVATAR: "👤 <b>Аватар</b> — изменить изображение профиля.",
-    ProductKey.IMAGE_GENERATION: "🎨 <b>Генерации</b> — купить "
-                                 "дополнительные генерации изображений.",
+HOME_SERVICE_LINES: dict[ProductKey, str] = {
+    ProductKey.PERSONALITY: "🧠 Личность — изменить мой характер.",
+    ProductKey.TASK: "📋 Поручения — поручить мне что-нибудь.",
+    ProductKey.MODERATION: "⚖️ Модерация — муты, баны и другие ограничения.",
+    ProductKey.AVATAR: "👤 Аватар — изменить мою аватарку.",
+    ProductKey.IMAGE_GENERATION: "🎨 Генерации — купить генерации изображений.",
 }
 
 PROMPT_UI: dict[ProductKey, str] = {
-    ProductKey.PERSONALITY: (
-        "Напиши обычным сообщением, каким я должен стать."
-    ),
-    ProductKey.TASK: (
-        "Опишите поручение: что сделать, когда и до какого момента."
-    ),
-    ProductKey.MODERATION: (
-        "Назовите участника (@username или именем в чате) либо ответьте на "
-        "его сообщение и опишите действие своими словами — я уточню детали."
-    ),
+    ProductKey.PERSONALITY: "Опиши, каким я должен стать.",
+    ProductKey.TASK: "Расскажи, что мне нужно сделать.",
+    ProductKey.MODERATION: "Кого и как нужно ограничить?",
     ProductKey.PERSONALITY_VOTE: (
-        "Опишите предлагаемую личность. Одно сообщение — и я покажу условия "
-        "голосования."
+        "Опиши, какую личность предложить голосованию."
     ),
 }
 
-#: Canonical image-request prompt shared by the rendered card and the L1
+#: Canonical image-request instruction shared by the rendered card and the L1
 #: open-checkout context (no second copy of user-facing text).
-IMAGE_PROMPT_UI: str = (
-    "Пришлите изображение или ответьте на сообщение с картинкой. "
-    "Одно изображение — и я покажу условия покупки."
-)
+IMAGE_PROMPT_UI: str = "Пришли картинку или ответь на нужное изображение."
 
 SEMANTIC_PRODUCTS = frozenset({
     ProductKey.PERSONALITY,
@@ -317,6 +291,7 @@ class ServiceEntry:
     active_until: datetime | None = None
     chat_id: int | None = None
     chat_label: str = ""
+    indefinite: bool = False
 
 
 @dataclass(frozen=True)
@@ -464,12 +439,19 @@ def is_free_order(order: Order | None) -> bool:
 
 
 def display_price(offer: Offer | None) -> str:
-    """The real configured/effective public price for a panel row.
+    """The real price of this checkout for the current buyer.
 
-    Owner-free changes only the payable amount; the card still shows the
-    configured/effective price and puts the compact «Для вас бесплатно» note
-    once at card/window level (owner directive 2026-12-14).
+    A verified owner/admin waiver is the actual free checkout and must not
+    look like an ordinary paid price (owner 2026-12-16): show «Бесплатно» once
+    instead of a public price plus a duplicate privilege line.  Invalid price
+    configuration is never displayed as free.
     """
+    if offer is None:
+        return "Недоступно"
+    if owner_price_error(offer):
+        return "Недоступно"
+    if owner_bypass(offer):
+        return "Бесплатно"
     return offer_price_display(offer).public_label
 
 
@@ -485,18 +467,17 @@ def _offers_privilege_label(offers: Sequence[Offer]) -> str:
 
 def cta_label(amount: int | None,
               product_key: ProductKey | None = None) -> str:
+    if product_key is ProductKey.TASK:
+        return "Дать поручение"
     if amount is None or amount == 0:
-        # A free task is an action the user launches, not a giveaway purchase.
-        if product_key is ProductKey.TASK:
-            return "Запустить поручение"
         return "Получить бесплатно"
     return f"Оформить — {amount} ★"
 
 
 def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
+    if product_key is ProductKey.TASK:
+        return "Дать поручение" if not amount else "Подтвердить и оплатить"
     if amount is None or amount == 0:
-        if product_key is ProductKey.TASK:
-            return "Запустить поручение"
         if product_key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
             # A free proposal starts the poll; there is no "Получить
             # бесплатно" step in a vote.
@@ -1021,6 +1002,9 @@ def _chat_label_for(chat_id: int | None,
 def _range_label(offers: Sequence[Offer]) -> str:
     if not offers:
         return "Бесплатно"
+    if all(owner_bypass(offer) and not owner_price_error(offer)
+           for offer in offers):
+        return "Бесплатно"
     prices = [offer_price_display(offer).public_price_xtr for offer in offers]
     prices = [int(value) for value in prices if value is not None]
     if not prices:
@@ -1141,11 +1125,13 @@ def order_detail(order: Order) -> str:
                 from services.shop_moderation_intent import (
                     MODERATION_CAPABILITIES)
                 meta = MODERATION_CAPABILITIES.get(action_key)
-                title = str(getattr(meta, "title", "") or action_key).strip()
-            except Exception:      # noqa: BLE001 — raw action is still honest
-                title = action_key
+                title = str(getattr(meta, "title", "") or "").strip()
+            except Exception:      # noqa: BLE001 — generic human fallback
+                title = ""
             if title:
                 title = title[:1].lower() + title[1:]
+            else:
+                title = "модерация"
         target = str(params.get("target_label")
                      or params.get("target_username")
                      or payload.get("target_label") or "").strip().lstrip("@")
@@ -1200,8 +1186,9 @@ def _conflict_lines(offer: Offer, *,
         if known_rows and all(item.get("bid_xtr") == 0 for item in affected):
             lines.append("За бесплатные вклады возврата нет.")
         else:
-            lines.append("Если ограничение снимут досрочно, полный возврат Stars "
-                         "оформят только за вклады с подтверждённой оплатой.")
+            lines.append("Если ограничение снимут досрочно, полный возврат "
+                         "звёзд оформят только за вклады с подтверждённой "
+                         "оплатой.")
         return lines
     if conflict.state.value == "blocked" or conflict.protected:
         reason = conflict.protected_reason or "protected_claim"
@@ -1222,7 +1209,16 @@ def _conflict_lines(offer: Offer, *,
     if conflict.value:
         dimension = conflict.value.get("dimension")
         if dimension:
-            lines.append(f"Правило: {escape(str(dimension))}.")
+            labels = {
+                "answer_language": "язык ответа",
+                "reply_length": "длина ответа",
+                "formality": "формальность",
+                "topic_filter": "тема",
+                "address_style": "обращение",
+                "core": "характер",
+            }
+            lines.append(
+                f"Правило: {escape(labels.get(str(dimension), 'личность'))}.")
     left = _remaining_label(conflict.active_until, now=now)
     if left:
         lines.append(f"Осталось: {escape(left)}.")
@@ -1242,7 +1238,7 @@ def _conflict_lines(offer: Offer, *,
             lines.append("За бесплатный запуск возврата нет.")
         else:
             lines.append("Если оплата прежней услуги подтверждена, при досрочной "
-                         "замене её покупателю оформят полный возврат Stars.")
+                         "замене её покупателю оформят полный возврат звёзд.")
     else:
         lines.append("Перебить её сейчас нельзя: услуга не участвует "
                      "в аукционе.")
@@ -1279,24 +1275,25 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
 
 def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
     mapping = {
-        UnavailableReason.MODULE_DISABLED: "функция временно отключена",
-        UnavailableReason.PRODUCT_DISABLED: "товар временно отключён",
+        UnavailableReason.MODULE_DISABLED: "магазин сейчас временно недоступен",
+        UnavailableReason.PRODUCT_DISABLED: "услуга сейчас отключена",
         UnavailableReason.INVALID_PRICE: "цена настроена некорректно",
         UnavailableReason.ACTION_PRICE_MISSING:
             "не настроена цена разового действия",
-        UnavailableReason.INVALID_SCOPE: "нужна беседа",
-        UnavailableReason.INVALID_DURATION: "недопустимый срок",
+        UnavailableReason.INVALID_SCOPE: "услуга доступна только в беседе",
+        UnavailableReason.INVALID_DURATION: "такой срок недоступен",
         UnavailableReason.INVALID_TIER: "этот тариф больше недоступен",
         UnavailableReason.TIER_DISABLED: "этот тариф отключён",
         UnavailableReason.INDEFINITE_UNSUPPORTED:
             "бессрочный срок пока не поддерживается",
-        UnavailableReason.DIRECTIVE_NOT_ALLOWED: "действие не разрешено",
+        UnavailableReason.DIRECTIVE_NOT_ALLOWED: "действие сейчас не разрешено",
         UnavailableReason.NOT_PERMITTED: "нужно быть участником этой беседы",
         UnavailableReason.SLOT_OCCUPIED: "сейчас уже идёт другая платная сессия",
         UnavailableReason.TARGET_UNAVAILABLE: "не хватает описания",
-        UnavailableReason.EXECUTOR_UNAVAILABLE: "исполнитель пока не подключён",
-        UnavailableReason.VOTE_UNAVAILABLE: "в этой беседе сейчас нельзя "
-                                              "провести голосование",
+        UnavailableReason.EXECUTOR_UNAVAILABLE:
+            "сейчас не удаётся выполнить действие",
+        UnavailableReason.VOTE_UNAVAILABLE: "модерация доступна только там, "
+                                             "где я могу провести голосование",
     }
     seen: list[str] = []
     for reason in reasons:
@@ -1307,6 +1304,25 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
         if text not in seen:
             seen.append(text)
     return ", ".join(seen)
+
+
+_WHOLE_PRODUCT_BLOCKERS = frozenset({
+    UnavailableReason.MODULE_DISABLED,
+    UnavailableReason.PRODUCT_DISABLED,
+    UnavailableReason.INVALID_PRICE,
+    UnavailableReason.ACTION_PRICE_MISSING,
+    UnavailableReason.INVALID_SCOPE,
+    UnavailableReason.NOT_PERMITTED,
+    UnavailableReason.VOTE_UNAVAILABLE,
+    UnavailableReason.DIRECTIVE_NOT_ALLOWED,
+    UnavailableReason.EXECUTOR_UNAVAILABLE,
+})
+
+
+def _whole_product_blockers(view: ShopProductOffer
+                            ) -> tuple[UnavailableReason, ...]:
+    return tuple(reason for reason in _blocking_reasons(view)
+                 if reason in _WHOLE_PRODUCT_BLOCKERS)
 
 
 def _blocking_reasons(view: ShopProductOffer) -> tuple[UnavailableReason, ...]:
@@ -1328,17 +1344,33 @@ def unavailable_reason(view: ShopProductOffer) -> str | None:
     """Человеческая причина недоступности или None, если карточка рабочая."""
     if view.error:
         return "не удалось проверить доступность"
+    key = view.product.key
+    if _whole_product_blockers(view):
+        chosen = _priority_reason(_whole_product_blockers(view))
+        text = _reasons_text((chosen,)) if chosen is not None else ""
+        if text:
+            return text
+    if key is ProductKey.MODERATION and isinstance(view.moderation, Mapping):
+        if _moderation_action_rows(view):
+            return None
+    hide_target = key in SEMANTIC_PRODUCTS
+    if any(_offer_usable(offer, hide_target=hide_target)
+           for offer in view.offers):
+        return None
     reasons = _blocking_reasons(view)
-    if reasons:
-        return _reasons_text(reasons)
-    if view.product.key is ProductKey.IMAGE_GENERATION:
+    chosen = _priority_reason(reasons)
+    if chosen is not None:
+        text = _reasons_text((chosen,))
+        if text:
+            return text
+    if key is ProductKey.MODERATION and isinstance(view.moderation, Mapping):
+        return "нет доступных действий модерации"
+    if key is ProductKey.IMAGE_GENERATION:
         target_missing = any(
             UnavailableReason.TARGET_UNAVAILABLE in offer.reasons
             for offer in view.offers)
         if target_missing:
-            # Базовый каталог пока требует промпт для одиночной генерации;
-            # контракт пакетов генераций реализуется отдельным исполнителем.
-            return "покупка генераций пока не настроена"
+            return "покупка генераций сейчас недоступна"
     return None
 
 
@@ -1365,16 +1397,21 @@ def _tariff_selectable(session: "PanelSession", offer: Offer) -> bool:
 def action_possible(view: ShopProductOffer) -> bool:
     if unavailable_reason(view) is not None:
         return False
-    if not view.offers:
+    key = view.product.key
+    if _whole_product_blockers(view):
         return False
-    if view.product.key in SEMANTIC_PRODUCTS:
-        return True
+    if key is ProductKey.MODERATION and isinstance(view.moderation, Mapping):
+        return bool(_moderation_action_rows(view))
+    if key in SEMANTIC_PRODUCTS:
+        return bool(view.offers)
     if _missing_price_only(view.offers):
         # Отсутствие цены — бесплатная услуга, а не недоступность. Сам
         # checkout остаётся за каноническим Shop Catalog/Service; если они
         # ещё не исправлены, ниже это честно сообщается.
         return True
-    return any(offer.can_purchase for offer in view.offers)
+    hide_target = key in SEMANTIC_PRODUCTS
+    return any(_offer_usable(offer, hide_target=hide_target)
+               for offer in view.offers)
 
 
 # ---------------------------------------------------------------------------
@@ -1689,7 +1726,8 @@ def live_state(orders: Sequence[Order], *,
                     scope=_order_quote_scope(order),
                     active_until=_active_until(order, now=moment),
                     chat_id=active_chat_id,
-                    chat_label=_chat_label_for(active_chat_id, chat_labels)))
+                    chat_label=_chat_label_for(active_chat_id, chat_labels),
+                    indefinite=_order_indefinite(order)))
             else:
                 recent_all.append(CompletionEntry(
                     product_key=key,
@@ -1757,8 +1795,14 @@ def live_state(orders: Sequence[Order], *,
         if not vote_text:
             intent = getattr(record, "intent", None)
             if isinstance(intent, Mapping):
-                vote_text = str(intent.get("capability")
-                                or intent.get("action") or "").strip()
+                action_key = str(intent.get("capability")
+                                 or intent.get("action") or "").strip()
+                if action_key:
+                    try:
+                        vote_text = moderation_intent.capability_action_text(
+                            action_key)
+                    except Exception:      # noqa: BLE001 — human fallback
+                        vote_text = "модерация"
         vote_chat = getattr(record, "chat_id", None)
         vote_chat_id = int(vote_chat) if vote_chat is not None else None
         process_votes.append(ProcessEntry(
@@ -2009,6 +2053,59 @@ def shop_title(bot_name: str | None) -> str:
     return f"🛒 <b>Магазин</b> — {escape(cleaned)}"
 
 
+def _home_active_line(entry: ServiceEntry, *, now: datetime,
+                      chat_id: int | None = None) -> str:
+    """One compact chat-service line for the main menu (no technical ids)."""
+    emoji = product_emoji(entry.product_key)
+    label = product_label(entry.product_key)
+    head = f"• {emoji} <b>{escape(label)}</b>"
+    if entry.detail:
+        head += f" — {escape(entry.detail)}"
+    facts: list[str] = []
+    if entry.initiator:
+        facts.append(escape(entry.initiator))
+    scope_fact = _scope_fact(
+        entry.scope, entry.chat_label,
+        fallback_chat_id=chat_id, chat_id=entry.chat_id, limit=24)
+    if scope_fact == "во всех чатах":
+        facts.append(escape(scope_fact))
+    if entry.active_until is not None:
+        moment_chat = entry.chat_id if entry.chat_id is not None else chat_id
+        end = _format_moment(entry.active_until, chat_id=moment_chat)
+        left = _remaining_label(int(entry.active_until.timestamp()), now=now)
+        if end:
+            facts.append(f"до {end}")
+        if left:
+            facts.append(f"осталось {left}")
+    elif entry.indefinite:
+        facts.append("бессрочно")
+    return head + (" · " + " · ".join(facts) if facts else "")
+
+
+def _home_process_line(entry: ProcessEntry, *, now: datetime,
+                       chat_id: int | None = None) -> str:
+    """One compact in-process vote/order line for the main menu."""
+    emoji = product_emoji(entry.product_key)
+    label = product_label(entry.product_key)
+    head = f"• {emoji} <b>{escape(label)}</b>"
+    if entry.detail:
+        head += f" — {escape(entry.detail)}"
+    facts: list[str] = []
+    if entry.status:
+        facts.append(escape(entry.status))
+    if entry.initiator:
+        facts.append(escape(entry.initiator))
+    if entry.until is not None:
+        moment_chat = entry.chat_id if entry.chat_id is not None else chat_id
+        end = _format_moment(entry.until, chat_id=moment_chat)
+        left = _remaining_label(int(entry.until.timestamp()), now=now)
+        if end:
+            facts.append(f"до {end}")
+        if left:
+            facts.append(f"осталось {left}")
+    return head + (" · " + " · ".join(facts) if facts else "")
+
+
 def home_view(views: Sequence[ShopProductOffer], *,
               showcase_url: str | None = None,
               live: PanelLive | None = None,
@@ -2026,70 +2123,54 @@ def home_view(views: Sequence[ShopProductOffer], *,
 
     moment = _as_utc(now) or datetime.now(timezone.utc)
     state = live or PanelLive()
-    lines = [
-        shop_title(bot_name),
-        "Здесь можно временно изменить мой характер, поручить мне "
-        "что-нибудь или предложить действие в отношении участника чата.",
-        "Выбери услугу и опиши, чего хочешь. Перед запуском покажу условия "
-        "и стоимость; если каких-то данных не хватает, уточню.",
-        "",
-    ]
-    if state.active:
-        lines.append("⚡ <b>Сейчас активно</b>")
-        lines.extend(_active_line(entry, now=moment, chat_id=chat_id)
-                     for entry in state.active)
-        if state.total_active > len(state.active):
-            lines.append(f"…и ещё {state.total_active - len(state.active)}")
-        lines.append("")
-    if state.in_process:
-        lines.append("⏳ <b>В процессе</b>")
-        lines.extend(_process_line(entry, now=moment, chat_id=chat_id)
-                     for entry in state.in_process)
-        if state.total_in_process > len(state.in_process):
-            lines.append(
-                f"…и ещё {state.total_in_process - len(state.in_process)}")
-        lines.append("")
-    if not state.active and not state.in_process:
-        lines.append("Сейчас нет активных услуг.")
-        lines.append("")
-    if state.recent:
-        lines.append("<b>Недавно завершено</b>")
-        lines.extend(_completion_line(entry, now=moment, chat_id=chat_id)
-                     for entry in state.recent)
-        if state.total_recent > len(state.recent):
-            lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
-        lines.append("")
-
-    # One «Личность» section with two ways; only enabled ways appear.
-    personality = [key for key in (ProductKey.PERSONALITY,
-                                   ProductKey.PERSONALITY_VOTE)
-                   if enabled(key)]
-    sections: list[tuple[str, str]] = []
-    if len(personality) == 2:
-        sections.append(("🧠 Личность",
-                         f"{PANEL_CALLBACK_PREFIX}:per"))
-    elif len(personality) == 1:
-        key = personality[0]
-        if key is ProductKey.PERSONALITY:
-            # Content-first sequence: no tariff before the description.
-            sections.append(("🧠 Личность",
-                             f"{PANEL_CALLBACK_PREFIX}:start:"
-                             f"{ProductKey.PERSONALITY.value}:0"))
-        else:
-            sections.append(("🗳 Личность через голосование",
-                             f"{PANEL_CALLBACK_PREFIX}:start:"
-                             f"{ProductKey.PERSONALITY_VOTE.value}:0"))
-    for key, label in (
-            (ProductKey.TASK, "📋 Поручения"),
-            (ProductKey.MODERATION, "⚖️ Модерация"),
-            (ProductKey.AVATAR, "👤 Аватар"),
-            (ProductKey.IMAGE_GENERATION, "🎨 Генерации")):
+    personality_keys = [key for key in (ProductKey.PERSONALITY,
+                                        ProductKey.PERSONALITY_VOTE)
+                        if enabled(key)]
+    items: list[tuple[str, str]] = []
+    if personality_keys:
+        items.append((
+            HOME_SERVICE_LINES[ProductKey.PERSONALITY],
+            f"{PANEL_CALLBACK_PREFIX}:per"))
+    for key, data in (
+            (ProductKey.TASK,
+             f"{PANEL_CALLBACK_PREFIX}:p:{ProductKey.TASK.value}"),
+            (ProductKey.MODERATION,
+             f"{PANEL_CALLBACK_PREFIX}:p:{ProductKey.MODERATION.value}"),
+            (ProductKey.AVATAR,
+             f"{PANEL_CALLBACK_PREFIX}:p:{ProductKey.AVATAR.value}"),
+            (ProductKey.IMAGE_GENERATION,
+             f"{PANEL_CALLBACK_PREFIX}:p:"
+             f"{ProductKey.IMAGE_GENERATION.value}")):
         if enabled(key):
-            sections.append((label, f"{PANEL_CALLBACK_PREFIX}:p:{key.value}"))
+            items.append((HOME_SERVICE_LINES[key], data))
+
+    lines = [shop_title(bot_name)]
+    if items:
+        lines.extend(text for text, _data in items)
+        lines.append("")
+        lines.append("Выбери услугу, с оформлением я помогу.")
+    if state.active or state.in_process:
+        lines.append("")
+        lines.append("⚡ <b>Активные услуги чата</b>")
+        lines.extend(_home_active_line(entry, now=moment, chat_id=chat_id)
+                     for entry in state.active)
+        lines.extend(_home_process_line(entry, now=moment, chat_id=chat_id)
+                     for entry in state.in_process)
+        shown = len(state.active) + len(state.in_process)
+        total = int(state.total_active) + int(state.total_in_process)
+        if total > shown:
+            lines.append(f"…и ещё {total - shown}")
 
     rows: list[tuple[PanelButton, ...]] = []
     pair: list[PanelButton] = []
-    for label, data in sections:
+    for _text, data in items:
+        label = {
+            "sp:per": "🧠 Личность",
+            "sp:p:task": "📋 Поручения",
+            "sp:p:moderation": "⚖️ Модерация",
+            "sp:p:avatar": "👤 Аватар",
+            "sp:p:image_generation": "🎨 Генерации",
+        }[data]
         pair.append(PanelButton(label, data))
         if len(pair) == 2:
             rows.append(tuple(pair))
@@ -2110,33 +2191,56 @@ def home_view(views: Sequence[ShopProductOffer], *,
     return PanelView("\n".join(lines), tuple(rows))
 
 
-def personality_choice_view(*, immediate: bool, vote: bool) -> PanelView:
+def personality_choice_view(*, immediate: bool, vote: bool,
+                            vote_cheaper: bool = False) -> PanelView:
     """One «Личность» section: two independent ways, no third product."""
     lines = [
         "🧠 <b>Личность</b>",
-        "Можешь временно изменить мой характер, манеру общения и "
-        "поведение. Опиши, каким я должен стать.",
+        "",
+        "Измени мой характер и манеру общения на выбранное время.",
     ]
     if immediate and vote:
+        if vote_cheaper:
+            lines += [
+                "",
+                "Можно изменить личность сразу или дешевле, через голосование "
+                "в чате.",
+            ]
+        else:
+            lines += [
+                "",
+                "Можно изменить личность сразу или через голосование в чате.",
+            ]
+    elif immediate:
         lines += [
             "",
-            "Изменить сразу — новая личность начнёт действовать после "
-            "подтверждения.",
-            "Через голосование — участники чата решат, принимать ли её.",
+            "Можно изменить личность сразу.",
         ]
+    elif vote:
+        lines += [
+            "",
+            "Можно изменить личность через голосование в чате.",
+        ]
+    lines += [
+        "",
+        "Например: сделай меня параноиком, заставь общаться как старый дед "
+        "или отвечать исключительно стихами.",
+    ]
     rows: list[tuple[PanelButton, ...]] = []
     if immediate:
         rows.append((PanelButton(
-            "Изменить сразу",
+            "Изменить личность",
             f"{PANEL_CALLBACK_PREFIX}:start:"
             f"{ProductKey.PERSONALITY.value}:0"),))
     if vote:
         rows.append((PanelButton(
-            "Через голосование",
+            "Предложить через голосование",
             f"{PANEL_CALLBACK_PREFIX}:start:"
             f"{ProductKey.PERSONALITY_VOTE.value}:0"),))
-    rows.append((PanelButton("← Назад",
-                             f"{PANEL_CALLBACK_PREFIX}:home"),))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:home"),
+        PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
+    ))
     return PanelView("\n".join(lines), tuple(rows))
 
 
@@ -2155,6 +2259,373 @@ def with_resume(view: PanelView, token: str) -> PanelView:
     return PanelView(view.text, tuple(rows))
 
 
+PRODUCT_CTA_LABELS: dict[ProductKey, str] = {
+    ProductKey.PERSONALITY: "Изменить личность",
+    ProductKey.PERSONALITY_VOTE: "Предложить через голосование",
+    ProductKey.TASK: "Дать поручение",
+    ProductKey.MODERATION: "Предложить модерацию",
+    ProductKey.AVATAR: "Изменить аватар",
+    ProductKey.IMAGE_GENERATION: "Купить генерации",
+}
+
+PRODUCT_HEADINGS: dict[ProductKey, str] = {
+    ProductKey.PERSONALITY: "🧠 <b>Личность</b>",
+    ProductKey.PERSONALITY_VOTE: "🗳 <b>Личность через голосование</b>",
+    ProductKey.TASK: "📋 <b>Поручения</b>",
+    ProductKey.MODERATION: "⚖️ <b>Модерация</b>",
+    ProductKey.AVATAR: "👤 <b>Аватар</b>",
+    ProductKey.IMAGE_GENERATION: "🎨 <b>Генерации</b>",
+}
+
+
+def _offer_reasons(offer: Offer, *,
+                   hide_target: bool = False) -> list[UnavailableReason]:
+    return [reason for reason in offer.reasons
+            if not (hide_target
+                    and reason is UnavailableReason.TARGET_UNAVAILABLE)]
+
+
+def _offer_usable(offer: Offer, *, hide_target: bool = False) -> bool:
+    if owner_price_error(offer) or offer.price_state is PriceState.INVALID:
+        return False
+    reasons = _offer_reasons(offer, hide_target=hide_target)
+    if any(reason in BLOCKING_REASONS for reason in reasons):
+        return False
+    if UnavailableReason.INDEFINITE_UNSUPPORTED in reasons:
+        return False
+    if offer.can_purchase or (hide_target and not reasons):
+        return True
+    return _missing_price_only((offer,))
+
+
+def _displayable_offers(view: ShopProductOffer) -> list[Offer]:
+    hide_target = view.product.key in SEMANTIC_PRODUCTS
+    return [offer for offer in view.offers
+            if _offer_usable(offer, hide_target=hide_target)]
+
+
+def _moderation_action_rows(view: ShopProductOffer) -> list[Mapping]:
+    if not isinstance(view.moderation, Mapping):
+        return []
+    actions = view.moderation.get("actions")
+    if not isinstance(actions, Sequence) or isinstance(
+            actions, (str, bytes)):
+        return []
+    rows: list[Mapping] = []
+    for row in actions:
+        if not isinstance(row, Mapping) or row.get("available") is False:
+            continue
+        title = str(row.get("title") or "").strip()
+        condition = str(row.get("condition_label") or "").strip()
+        if not title or not condition or condition in ("Недоступно",
+                                                       "Отключено"):
+            continue
+        rows.append(row)
+    return rows
+
+
+def _offer_payable_price(offer: Offer | None) -> int | None:
+    """Actual payable amount for this buyer, or None when unknown/invalid."""
+    if offer is None:
+        return None
+    if owner_price_error(offer):
+        return None
+    if owner_bypass(offer):
+        return 0
+    display = offer_price_display(offer)
+    if display.payable_price_xtr is not None:
+        try:
+            return int(display.payable_price_xtr)
+        except (TypeError, ValueError):
+            return None
+    raw = getattr(offer, "price_xtr", None)
+    if raw is None:
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 0 else None
+
+
+def _product_min_checkout_price(view: ShopProductOffer | None) -> int | None:
+    if view is None:
+        return None
+    prices = [price for price in (
+        _offer_payable_price(offer) for offer in _displayable_offers(view))
+        if price is not None]
+    if not prices:
+        for offer in view.offers:
+            price = _offer_payable_price(offer)
+            if price is not None:
+                prices.append(price)
+    return min(prices) if prices else None
+
+
+def personality_vote_cheaper(views: Sequence[ShopProductOffer]) -> bool:
+    """True only when the vote way actually costs less than immediate change."""
+    by_key = {view.product.key: view for view in views}
+    immediate = _product_min_checkout_price(by_key.get(ProductKey.PERSONALITY))
+    vote = _product_min_checkout_price(
+        by_key.get(ProductKey.PERSONALITY_VOTE))
+    if immediate is None or vote is None:
+        return False
+    return vote < immediate
+
+
+def _contextual_tariff_head(product_key: ProductKey, offer: Offer) -> str:
+    term = offer_term_label(offer)
+    name = offer_name(offer)
+    if product_key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
+        base = "Личность бессрочно" if term == "бессрочно" \
+            else f"Личность на {term}"
+        if name and name.strip().lower() != term.strip().lower():
+            return f"{name} · {base}"
+        return base
+    if product_key is ProductKey.MODERATION:
+        base = "Ограничение бессрочно" if term == "бессрочно" \
+            else f"Ограничение на {term}"
+        if name and name.strip().lower() != term.strip().lower():
+            return f"{name} · {base}"
+        return base
+    if product_key is ProductKey.AVATAR:
+        base = "Аватар бессрочно" if term == "бессрочно" \
+            else f"Аватар на {term}"
+        if name and name.strip().lower() != term.strip().lower():
+            return f"{name} · {base}"
+        return base
+    if product_key is ProductKey.TASK:
+        if name and name.strip().lower() != term.strip().lower():
+            return f"{name} · Поручение"
+        return "Поручение"
+    if product_key is ProductKey.IMAGE_GENERATION:
+        pack = getattr(offer.effective, "pack_size", None)
+        count = int(pack) if pack else 1
+        return (f"{count} "
+                f"{_plural(count, 'генерация', 'генерации', 'генераций')}")
+    return offer_term_label(offer)
+
+
+def _tariff_line(product_key: ProductKey, offer: Offer) -> str:
+    head = _contextual_tariff_head(product_key, offer)
+    return f"• {escape(head)} — {escape(display_price(offer))}"
+
+
+def _offer_display_lines(view: ShopProductOffer
+                         ) -> tuple[list[Offer], list[str]]:
+    key = view.product.key
+    hide_target = key in SEMANTIC_PRODUCTS
+    usable: list[Offer] = []
+    lines: list[str] = []
+    for offer in view.offers:
+        reasons = _offer_reasons(offer, hide_target=hide_target)
+        if _offer_usable(offer, hide_target=hide_target):
+            usable.append(offer)
+            lines.append(_tariff_line(key, offer))
+            continue
+        if (UnavailableReason.INDEFINITE_UNSUPPORTED in reasons
+                and getattr(offer, "tier", None) is not None
+                and not owner_price_error(offer)):
+            head = _contextual_tariff_head(key, offer)
+            price = display_price(offer)
+            if price == "Недоступно" and not owner_bypass(offer):
+                tier = getattr(offer, "tier", None)
+                price = price_label(getattr(tier, "price_xtr", None))
+            lines.append(
+                f"• {escape(head)} — {escape(price)} — недоступно: "
+                "бессрочный срок пока не поддерживается")
+    return usable, lines
+
+
+def _moderation_tier_summary(row: Mapping, *, paid_only: bool = False) -> str:
+    tiers = row.get("tiers")
+    if not isinstance(tiers, Sequence) or isinstance(tiers, (str, bytes)):
+        return ""
+    parts: list[str] = []
+    for tier in tiers:
+        if not isinstance(tier, Mapping):
+            continue
+        if tier.get("enabled") is False or tier.get("available") is False:
+            continue
+        if tier.get("indefinite"):
+            term = "бессрочно"
+        else:
+            term = duration_label(int(tier.get("duration_seconds") or 0))
+        price = str(tier.get("price_label") or "").strip()
+        if not price:
+            value = tier.get("effective_price_xtr")
+            if value is None:
+                continue
+            price = "Бесплатно" if int(value) == 0 else f"{int(value)} ★"
+        if paid_only and price == "Бесплатно":
+            continue
+        parts.append(f"{term} — {price}")
+    return "; ".join(parts)
+
+
+def _moderation_tariff_lines(view: ShopProductOffer) -> list[str]:
+    lines: list[str] = []
+    for row in _moderation_action_rows(view):
+        title = str(row.get("title") or "").strip()
+        condition = str(row.get("condition_label") or "").strip()
+        tiers = row.get("tiers")
+        tier_prices = [
+            int(tier.get("effective_price_xtr") or 0)
+            for tier in (tiers if isinstance(tiers, Sequence)
+                         and not isinstance(tiers, (str, bytes)) else ())
+            if isinstance(tier, Mapping)
+            and tier.get("enabled") is not False
+            and tier.get("available") is not False
+            and tier.get("effective_price_xtr") is not None
+        ]
+        all_tiers_free = bool(tier_prices) and all(
+            value == 0 for value in tier_prices)
+        if row.get("privilege_label") or all_tiers_free:
+            lines.append(f"• {escape(title)} — Бесплатно")
+            continue
+        if condition.casefold() == "бесплатно":
+            lines.append(f"• {escape(title)} — Бесплатно")
+            continue
+        condition_low = condition.casefold()
+        if condition_low == "по тарифам":
+            summary = _moderation_tier_summary(row)
+            if summary:
+                condition = f"По тарифам ({summary})"
+        elif condition_low.startswith("бесплатно до") \
+                and "по тарифам" in condition_low:
+            summary = _moderation_tier_summary(row, paid_only=True)
+            if summary:
+                condition = f"{condition} ({summary})"
+        lines.append(f"• {escape(title)} — {escape(condition)}")
+    if lines:
+        return lines
+    if isinstance(view.moderation, Mapping):
+        # Live moderation projection exists and exposes no purchasable action:
+        # never fall back to generic product tariffs.
+        return []
+    return [_tariff_line(view.product.key, offer)
+            for offer in _displayable_offers(view)]
+
+
+def _sentence(text: str) -> str:
+    value = str(text or "").strip()
+    if not value:
+        return ""
+    value = value[:1].upper() + value[1:]
+    return value if value.endswith((".", "!", "?")) else value + "."
+
+
+_REASON_PRIORITY: tuple[UnavailableReason, ...] = (
+    UnavailableReason.MODULE_DISABLED,
+    UnavailableReason.PRODUCT_DISABLED,
+    UnavailableReason.INVALID_SCOPE,
+    UnavailableReason.NOT_PERMITTED,
+    UnavailableReason.VOTE_UNAVAILABLE,
+    UnavailableReason.SLOT_OCCUPIED,
+    UnavailableReason.INVALID_PRICE,
+    UnavailableReason.ACTION_PRICE_MISSING,
+    UnavailableReason.DIRECTIVE_NOT_ALLOWED,
+    UnavailableReason.EXECUTOR_UNAVAILABLE,
+    UnavailableReason.INVALID_TIER,
+    UnavailableReason.TIER_DISABLED,
+    UnavailableReason.INVALID_DURATION,
+)
+
+
+def _priority_reason(reasons: Iterable[UnavailableReason]
+                     ) -> UnavailableReason | None:
+    values = tuple(dict.fromkeys(reasons))
+    for reason in _REASON_PRIORITY:
+        if reason in values:
+            return reason
+    return values[0] if values else None
+
+
+def _single_unavailable_reason(view: ShopProductOffer) -> str:
+    key = view.product.key
+    if view.error:
+        return "Не удалось проверить доступность. Попробуй позже."
+    reasons = _blocking_reasons(view)
+    if key is ProductKey.MODERATION \
+            and UnavailableReason.VOTE_UNAVAILABLE in reasons:
+        return "Модерация доступна только там, где я могу провести голосование."
+    chosen = _priority_reason(reasons)
+    if chosen is not None:
+        text = _reasons_text((chosen,))
+        if text:
+            if chosen in (UnavailableReason.INVALID_PRICE,
+                          UnavailableReason.ACTION_PRICE_MISSING):
+                return _sentence(f"Недоступно: {text}")
+            return _sentence(text)
+    if key is ProductKey.MODERATION and isinstance(view.moderation, Mapping):
+        return "Сейчас нет доступных действий модерации."
+    if key is ProductKey.IMAGE_GENERATION:
+        if any(UnavailableReason.TARGET_UNAVAILABLE in offer.reasons
+               for offer in view.offers):
+            return "Покупка генераций сейчас недоступна."
+    return "Услуга временно недоступна."
+
+
+def _product_intro_lines(key: ProductKey) -> list[str]:
+    if key is ProductKey.TASK:
+        return [
+            "Поручи мне что-нибудь. Я могу выполнять разовые задания, "
+            "работать по расписанию или реагировать на события в чате.",
+            "",
+            "Например:",
+            "- Напомни завтра о встрече.",
+            "- Каждое утро присылай новости.",
+            "- Когда Вася напишет, отправь ему эту картинку.",
+        ]
+    if key is ProductKey.MODERATION:
+        return [
+            "Предложи замутить, кикнуть или забанить участника, удалить "
+            "сообщения или снять ограничение.",
+            "",
+            "Решение принимается голосованием. Если голосов за больше, чем "
+            "против, я выполню действие.",
+        ]
+    if key is ProductKey.AVATAR:
+        return [
+            "Измени мою аватарку на выбранное время.",
+            "",
+            "Отправь картинку или ответь на изображение, которое хочешь "
+            "поставить.",
+        ]
+    if key is ProductKey.IMAGE_GENERATION:
+        return [
+            "Купи генерации, чтобы просить меня создавать и редактировать "
+            "изображения.",
+            "",
+            "Купленные генерации не сгорают.",
+        ]
+    if key is ProductKey.PERSONALITY:
+        return [
+            "Измени мой характер и манеру общения на выбранное время.",
+        ]
+    if key is ProductKey.PERSONALITY_VOTE:
+        return [
+            "Предложи новую личность: участники чата проголосуют, принимать "
+            "ли её.",
+            "",
+            "Решение принимается голосованием: «За» должно быть больше "
+            "«Против»; при равенстве или без голосов предложение "
+            "отклоняется. Одного голоса «За» при отсутствии «Против» "
+            "достаточно.",
+        ]
+    return [PRODUCT_UI.get(key, ("", "", "", ""))[2]]
+
+
+def _product_cta_callback(key: ProductKey, offers: Sequence[Offer]) -> str:
+    if key in (ProductKey.TASK, ProductKey.MODERATION):
+        return f"{PANEL_CALLBACK_PREFIX}:start:{key.value}:0"
+    if key in SEMANTIC_PRODUCTS:
+        return f"{PANEL_CALLBACK_PREFIX}:start:{key.value}:0"
+    if len(offers) == 1:
+        return _start_callback(key, offers[0])
+    return f"{PANEL_CALLBACK_PREFIX}:start:{key.value}:0"
+
+
 def product_view(view: ShopProductOffer, *,
                  live: PanelLive | None = None,
                  viewer_user_id: int | None = None,
@@ -2162,18 +2633,11 @@ def product_view(view: ShopProductOffer, *,
                  chat_id: int | None = None,
                  balance_text: str | None = None) -> PanelView:
     spec = view.product
-    emoji, label, description, requirement = PRODUCT_UI.get(
-        spec.key, ("🛒", spec.title, spec.summary, ""))
-    description = str(getattr(spec, "explainer", "") or description)
-    requirement = str(getattr(spec, "how_to", "") or requirement)
-    # The navigation and the card use one entity name for personality.  The
-    # catalog action title stays available to outcome facts, not as the panel
-    # heading (owner copy 2026-12-08).
-    title = label if spec.key is ProductKey.PERSONALITY \
-        else (spec.title or label)
-    reason = unavailable_reason(view)
-    can_act = action_possible(view)
-    hide_target = spec.key in SEMANTIC_PRODUCTS
+    key = spec.key
+    heading = PRODUCT_HEADINGS.get(
+        key, f"{PRODUCT_UI.get(key, ('🛒', '', '', ''))[0]} "
+             f"<b>{escape(PRODUCT_UI.get(key, ('', '', '', ''))[1])}</b>")
+    intro = _product_intro_lines(key)
     moment = _as_utc(now) or datetime.now(timezone.utc)
     holder_offer = next((offer for offer in view.offers
                          if getattr(offer, "conflict", None) is not None), None)
@@ -2181,168 +2645,80 @@ def product_view(view: ShopProductOffer, *,
         _conflict_lines(holder_offer, now=moment,
                         viewer_user_id=viewer_user_id)
         if holder_offer is not None else [])
-
-    lines = [
-        f"{emoji} <b>{escape(title)}</b>",
-        escape(description),
-    ]
-    examples = tuple(getattr(spec, "examples", ()) or ())
-    if examples:
-        lines.append(
-            "Например: " + "; ".join(str(item) for item in examples) + ". "
-            "Это лишь примеры — можно описать своими словами.")
-    lines.append("")
-    if spec.key is ProductKey.IMAGE_GENERATION:
-        if balance_text:
-            lines += [escape(balance_text), ""]
-        pack = getattr(view.effective, "pack_size", None)
-        if pack:
-            lines += [f"<b>Пакет:</b> {int(pack)} "
-                      f"{_plural(int(pack), 'генерация', 'генерации', 'генераций')}",
-                      ""]
-    if not can_act:
-        detail = f": {escape(reason)}" if reason else ""
-        lines.append(f"Услуга временно недоступна{detail}.")
-        lines.append("")
-    if not conflict_lines:
-        state_lines = _product_state_lines(spec.key, live, now=moment,
-                                           chat_id=chat_id)
-        if state_lines:
-            lines += ["", *state_lines, ""]
-
     free_effective = (
         getattr(view.effective, "pricing_mode", None) is PricingMode.FREE)
-    if view.offers:
-        if free_effective:
-            # Free mode ignores saved tariffs: the product is simply free and
-            # the term is chosen in the request, not from a stale paid grid.
-            lines.append("Стоимость: Бесплатно")
-        else:
-            # A single generation pack needs no one-item tariff list: «Пакет» and
-            # the CTA already state the size and the price.
-            show_tariffs = not (
-                spec.key is ProductKey.IMAGE_GENERATION
-                and len(view.offers) == 1)
-            if show_tariffs:
-                tariff_heading = (
-                    "Выбери срок:" if len(view.offers) > 1
-                    and spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR)
-                    else "Тарифы:")
-                lines.append(f"<b>{tariff_heading}</b>")
-                for offer in view.offers:
-                    lines.append(
-                        f"• {escape(_offer_line(offer, hide_target=hide_target))}")
-            if spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1:
-                # One pack: state the price once instead of repeating the pack
-                # size in a one-item tariff list.  «Пакет» above carries the size.
-                lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
-            elif len(view.offers) > 1:
-                summary = _range_label(view.offers)
-                # Exact per-tariff prices are already on their own lines; only a
-                # real "from" range adds a fact the list does not already show.
-                if summary.startswith("от "):
-                    lines.append(f"Цена: {escape(summary)}")
+
+    if key is ProductKey.MODERATION:
+        usable_offers: list[Offer] = []
+        wholes = _whole_product_blockers(view)
+        tariff_lines = [] if (wholes or free_effective) else _moderation_tariff_lines(view)
+        operable = (not wholes
+                    and (bool(_moderation_action_rows(view)) or (
+                        not isinstance(view.moderation, Mapping)
+                        and bool(tariff_lines))))
     else:
-        lines.append("Тарифы: временно недоступны.")
-
-    moderation_actions = ()
-    if isinstance(view.moderation, Mapping):
-        raw_actions = view.moderation.get("actions")
-        if isinstance(raw_actions, Sequence) and not isinstance(
-                raw_actions, (str, bytes)):
-            moderation_actions = tuple(
-                row for row in raw_actions if isinstance(row, Mapping))
-    if moderation_actions:
-        lines.append("")
-        lines.append("<b>Условия действий:</b>")
-        for row in moderation_actions:
-            title = escape(str(row.get("title") or row.get("key") or ""))
-            condition = escape(str(row.get("condition_label") or ""))
-            if title and condition:
-                lines.append(f"• {title} — {condition}")
-    privilege_note = _offers_privilege_label(view.offers)
-    if not privilege_note and any(
-            row.get("privilege_label") for row in moderation_actions):
-        privilege_note = FOR_YOU_FREE
-    if privilege_note:
-        lines += ["", escape(privilege_note)]
-
-    # SHOP-AUCTION-01: show the live holder/price instead of a bare
-    # "already occupied" refusal (owner §16).  Per-term replacement prices are
-    # already in each tariff line; this block explains who holds it.
-    if conflict_lines:
-        lines += conflict_lines
-
-
-    if requirement and spec.key is ProductKey.IMAGE_GENERATION:
-        # The pack needs no user input; a "Что нужно" label would read as a
-        # contradiction.
-        lines += ["", escape(requirement)]
-    elif requirement:
-        lines += ["", f"<b>Как оформить:</b> {escape(requirement)}"]
-    if spec.requires_vote:
-        lines += [
-            "",
-            "<b>Решение:</b> голосование идёт по таймеру. «За» больше "
-            "«Против» — одобрено; при равенстве или отсутствии голосов — "
-            "отклонено. Одного голоса «За» при отсутствии «Против» "
-            "достаточно.",
-        ]
-    if spec.scope is ProductScope.GLOBAL:
-        lines += [
-            "",
-            "⚠️ <b>Область:</b> изменение затронет все чаты.",
-        ]
-
-    rows: list[tuple[PanelButton, ...]] = []
-    # Keep the existing semantic-card behaviour (a moderation/vote card is
-    # clickable before its typed target exists) but never build a purchasable
-    # button for a tariff the executor cannot represent (indefinite).
-    buyable = [
-        offer for offer in view.offers
-        if UnavailableReason.INDEFINITE_UNSUPPORTED not in offer.reasons
-        and (owner_bypass(offer)
-             or (not owner_price_error(offer)
-                 and offer.price_state is not PriceState.INVALID))
-    ]
-    if can_act and buyable:
+        usable_offers, tariff_lines = _offer_display_lines(view)
         if free_effective:
-            # One free action: no saved tariff selection is needed. Vote
-            # products name the poll; task already has its launch label.
-            offer = buyable[0]
-            rows.append((PanelButton(
-                confirm_cta_label(spec.key, 0),
-                _start_callback(spec.key, offer)),))
-        elif len(view.offers) > 1:
-            tariff_row: list[PanelButton] = []
-            for offer in buyable:
-                term = offer_term_label(offer)
-                name = offer_name(offer)
-                head = (f"{name} · {term}"
-                        if name and name.strip().lower() != term.strip().lower()
-                        else term)
-                price = display_price(offer)
-                tariff_row.append(PanelButton(
-                    f"{head} — {price}",
-                    _start_callback(spec.key, offer)))
-                if len(tariff_row) == 2:
-                    rows.append(tuple(tariff_row))
-                    tariff_row = []
-            if tariff_row:
-                rows.append(tuple(tariff_row))
-        else:
-            offer = buyable[0]
-            label_text = cta_label(
-                0 if owner_bypass(offer) else offer.price_xtr, spec.key)
-            rows.append((PanelButton(
-                label_text, _start_callback(spec.key, offer)),))
-    if spec.key is ProductKey.IMAGE_GENERATION and can_act:
-        rows.append((PanelButton("Мой баланс",
-                                 f"{PANEL_CALLBACK_PREFIX}:bal"),))
-    rows.append((
+            tariff_lines = []
+        operable = (bool(usable_offers)
+                    or (key in SEMANTIC_PRODUCTS and action_possible(view))
+                    or _missing_price_only(view.offers))
+
+    back_rows: tuple[tuple[PanelButton, ...], ...] = ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:home"),
         PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
-    ))
+    ),)
+
+    def balance_line() -> list[str]:
+        if key is not ProductKey.IMAGE_GENERATION:
+            return []
+        value = str(balance_text or "").strip() or "сейчас недоступен"
+        return ["", f"<b>Твой баланс:</b> {escape(value)}"]
+
+    def unavailable_view() -> PanelView:
+        lines = [heading, "", *intro, *balance_line()]
+        lines += ["", escape(_single_unavailable_reason(view))]
+        return PanelView("\n".join(lines), back_rows)
+
+    needs_tariffs = key not in (ProductKey.PERSONALITY,
+                                ProductKey.PERSONALITY_VOTE)
+    if not operable or (needs_tariffs and not tariff_lines
+                        and not free_effective):
+        if conflict_lines:
+            # An auction holder/protected state is an actual condition of
+            # this service, not a generic outage: show the holder terms
+            # without inventing purchase buttons.
+            conflict_view = [heading, "", *intro, *balance_line()]
+            conflict_view += conflict_lines
+            return PanelView("\n".join(conflict_view), back_rows)
+        return unavailable_view()
+
+    lines = [heading, "", *intro, *balance_line()]
+    if conflict_lines:
+        lines += conflict_lines
+    else:
+        state_lines = _product_state_lines(key, live, now=moment,
+                                           chat_id=chat_id)
+        if state_lines:
+            lines += ["", *state_lines]
+    if free_effective:
+        # Free mode ignores saved tariff grids (they stay preserved in admin)
+        # and presents one simple actual price.
+        lines += ["", "Стоимость: Бесплатно"]
+    elif tariff_lines:
+        lines += ["", "<b>Тарифы:</b>"]
+        lines.extend(tariff_lines)
+    rows: list[tuple[PanelButton, ...]] = []
+    if operable:
+        label_text = PRODUCT_CTA_LABELS.get(key)
+        if label_text is None:
+            label_text = cta_label(
+                0 if any(owner_bypass(offer) for offer in usable_offers)
+                else int(getattr(usable_offers[0], "price_xtr", 0) or 0)
+                if usable_offers else 0, key)
+        rows.append((PanelButton(
+            label_text, _product_cta_callback(key, usable_offers)),))
+    rows.extend(back_rows)
     return PanelView("\n".join(lines), tuple(rows))
 
 
@@ -2443,27 +2819,25 @@ def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
 
 
 def prompt_view(session: PanelSession) -> PanelView:
+    key = session.product_key
     emoji, label, _, requirement = PRODUCT_UI.get(
-        session.product_key, ("🛒", "Товар", "", ""))
+        key, ("🛒", "Товар", "", ""))
+    heading = PRODUCT_HEADINGS.get(
+        key, f"{emoji} <b>{escape(label)}</b>")
     if session.stage == "awaiting_image":
-        text = (f"{emoji} <b>{escape(label)}</b>\n"
-                f"{escape(IMAGE_PROMPT_UI)}")
+        text = f"{heading}\n\n{escape(IMAGE_PROMPT_UI)}"
     else:
         prompt = PROMPT_UI.get(
-            session.product_key,
-            requirement or "Опишите задачу обычным сообщением.")
-        text = f"{emoji} <b>{escape(label)}</b>\n{escape(prompt)}"
+            key, requirement or "Опиши, что нужно сделать.")
+        text = f"{heading}\n\n{escape(prompt)}"
         if session.description:
             text += ("\n\n<b>Текущее описание:</b> "
                      f"{escape(display_excerpt(session.description))}")
     if session.image_file_id:
         text += "\n\n<b>Текущее изображение:</b> выбрано"
     label = getattr(session, "target_chat_label", None)
-    if label and session.product_key in (ProductKey.PERSONALITY,
-                                         ProductKey.PERSONALITY_VOTE):
+    if label and key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
         text += f"\nЛичность для {escape(label)}."
-    text += ("\n\nОтветь обычным сообщением. Пока ничего не запущено; "
-             "до подтверждения можно изменить описание или нажать «Отмена».")
     return PanelView(text, ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
@@ -2473,26 +2847,36 @@ def prompt_view(session: PanelSession) -> PanelView:
 def content_confirm_view(session: PanelSession) -> PanelView:
     """Content confirmation before any tariff/commerce (owner §8)."""
     key = session.product_key
+    content = escape(session.description or "")
     if key is ProductKey.PERSONALITY:
-        head = "Меняем личность на эту?"
+        text = f"Меняем мою личность на:\n\n{content}\n\nВсе верно?"
+        confirm_label = "Да, изменить"
     elif key is ProductKey.PERSONALITY_VOTE:
-        head = "Предлагаем эту личность?"
+        text = f"Предлагаем новую личность:\n\n{content}\n\nВсе верно?"
+        confirm_label = "Да, предложить"
     else:
-        head = "Всё верно?"
-    text = (f"{head}\n{escape(session.description or '')}\nВсё верно?\n"
-            "Нажатие «Да» ещё не запускает услугу: дальше покажу срок, "
-            "условия и окончательную стоимость.")
-    label = getattr(session, "target_chat_label", None)
-    if label and key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
-        text = (f"{head}\nЛичность для {escape(label)}\n"
-                f"{escape(session.description or '')}\nВсё верно?\n"
-                "Нажатие «Да» ещё не запускает услугу: дальше покажу срок, "
-                "условия и окончательную стоимость.")
+        text = f"Все верно?\n\n{content}"
+        confirm_label = "Да"
     return PanelView(text, (
-        (PanelButton("Да", f"{PANEL_CALLBACK_PREFIX}:cc:{session.token}"),),
+        (PanelButton(confirm_label,
+                     f"{PANEL_CALLBACK_PREFIX}:cc:{session.token}"),),
         (PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:ce:{session.token}"),
          PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:cx:{session.token}")),
     ))
+
+
+def _content_label(key: ProductKey) -> str:
+    if key is ProductKey.TASK:
+        return "Поручение"
+    if key in (ProductKey.PERSONALITY, ProductKey.PERSONALITY_VOTE):
+        return "Личность"
+    if key is ProductKey.MODERATION:
+        return "Действие"
+    if key is ProductKey.AVATAR:
+        return "Изображение"
+    if key is ProductKey.IMAGE_GENERATION:
+        return "Пакет"
+    return "Описание"
 
 
 def preview_view(session: PanelSession, offer: Offer, *,
@@ -2503,13 +2887,15 @@ def preview_view(session: PanelSession, offer: Offer, *,
                  now: datetime | None = None) -> PanelView:
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
-    lines = [f"{emoji} <b>{escape(label)}</b>"]
+    heading = PRODUCT_HEADINGS.get(
+        key, f"{emoji} <b>{escape(label)}</b>")
+    lines = [heading]
     full_text = session.description or ""
     excerpt = (full_text if key in (ProductKey.PERSONALITY,
                                     ProductKey.PERSONALITY_VOTE)
                else display_excerpt(full_text))
     if key is ProductKey.PERSONALITY:
-        lines.append(f"Характер: {escape(excerpt)}")
+        lines.append(f"Личность: {escape(excerpt)}")
     elif key is ProductKey.TASK:
         lines.append(f"Поручение: {escape(excerpt)}")
     elif key is ProductKey.MODERATION:
@@ -2526,7 +2912,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
             f"{_plural(int(pack), 'генерация', 'генерации', 'генераций')}"
             if pack else "Пакет: 1 генерация")
     if excerpt != full_text:
-        lines.append("<i>Показано начало описания; полный текст сохранён.</i>")
+        lines.append("<i>Показано начало описания.</i>")
 
     target_label = getattr(session, "target_chat_label", None)
     if target_label and key in (ProductKey.PERSONALITY,
@@ -2535,41 +2921,40 @@ def preview_view(session: PanelSession, offer: Offer, *,
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
     task_scale: str | None = None
     if key is not ProductKey.IMAGE_GENERATION:
-        # Для модерации это тариф, а не запрошенный срок действия: точный
-        # срок действия показывается в предпросмотре после описания.
         term = offer_term_label(offer)
         name = offer_name(offer)
         term_text = (f"{name} · {term}"
                      if name and name.strip().lower() != term.strip().lower()
                      else term)
         if key is ProductKey.MODERATION:
-            lines.append(f"Тариф услуги: {escape(term_text)}")
+            lines.append(f"Срок ограничения: {escape(term_text)}")
         elif key is ProductKey.TASK:
             term_line = _task_term_text(offer, task_plan, now=now)
-            lines.append(f"Срок: {escape(term_line)}")
+            lines.append(f"Срок поручения: {escape(term_line)}")
             task_scale = _task_scale_text(offer, task_plan, now=now)
             if task_scale:
-                lines.append(f"Масштаб: {escape(task_scale)}")
+                lines.append(f"Объём: {escape(task_scale)}")
+        elif key is ProductKey.AVATAR:
+            lines.append(f"Срок аватара: {escape(term_text)}")
+        elif key is ProductKey.PERSONALITY:
+            lines.append(f"Срок личности: {escape(term_text)}")
         else:
-            lines.append(f"Срок: {escape(term_text)}")
+            lines.append(f"Срок личности: {escape(term_text)}")
     amount = offer.price_xtr
     owner = owner_bypass(offer)
     price_display = offer_price_display(offer)
     price_error = bool(
-        (not owner)
-        and (offer_price_display(offer).public_price_xtr is None
-             or offer.price_state is not PriceState.CONFIGURED))
+        owner_price_error(offer)
+        or ((not owner)
+            and (price_display.public_price_xtr is None
+                 or offer.price_state is not PriceState.CONFIGURED)))
     free = (not price_error) and (owner or amount is None or amount == 0)
-    lines.append(f"Стоимость: {escape(price_display.public_label)}")
-    if price_display.privilege_label:
-        lines.append(
-            f"{escape(price_display.privilege_label)} · "
-            f"{escape(price_display.payable_label)}")
+    lines.append(
+        f"Стоимость: {escape(display_price(offer) if not price_error else 'Недоступно')}")
     if price_error:
         lines += [
             "",
-            "Услуга временно недоступна: цена настроена некорректно. "
-            "Нужна настройка администратора; звёзды не списываются.",
+            "Цена настроена некорректно. Нужна настройка администратора.",
         ]
         allow_confirm = False
     elif key is ProductKey.PERSONALITY_VOTE:
@@ -2577,35 +2962,37 @@ def preview_view(session: PanelSession, offer: Offer, *,
             lines += [
                 "",
                 "После подтверждения начнётся голосование. Решение — «За» "
-                "больше «Против».",
+                "больше «Против»; при равенстве или без голосов предложение "
+                "отклоняется. Одного голоса «За» без «Против» достаточно.",
             ]
         else:
             lines += [
                 "",
                 "После оплаты начнётся голосование. Решение — «За» больше "
-                "«Против»; при отклонении — возврат.",
+                "«Против»; при равенстве или без голосов предложение "
+                "отклоняется. При отклонении — возврат.",
             ]
     elif key is ProductKey.PERSONALITY:
         lines += [
             "",
-            ("После нажатия кнопки ниже личность изменится."
+            ("После подтверждения личность изменится."
              if free else
-             "После подтверждения личность изменится."),
+             "После подтверждения личность изменится. Оплата звёздами "
+             "Telegram."),
         ]
-        if not free:
-            lines.append("Оплата звёздами Telegram.")
-    elif key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+    elif key is ProductKey.MODERATION:
         if free:
             lines += [
                 "",
-                ("Решает голосование."
-                 if price_display.privilege_label
-                 else "Бесплатно. Решает голосование."),
+                "Бесплатно. Решает голосование: если голосов за больше, чем "
+                "против, действие выполнят.",
             ]
         else:
             lines += [
                 "",
-                "При отклонении голосования — возврат оплаты.",
+                "Решение принимается голосованием: если голосов за больше, "
+                "чем против, действие выполнят; при отклонении — возврат "
+                "оплаты.",
             ]
     elif key is ProductKey.IMAGE_GENERATION:
         lines += [
@@ -2623,15 +3010,13 @@ def preview_view(session: PanelSession, offer: Offer, *,
         lines += [
             "",
             ("Поручение запустится сразу после подтверждения и работает "
-             "бессрочно — до вашей отмены или аварийной остановки."
+             "бессрочно — до твоей отмены или аварийной остановки."
              if indefinite else
              "Поручение запустится сразу после подтверждения и работает "
              "до указанного момента."),
         ]
         if task_scale:
-            # §7: the buyer confirms the exact shown heavy plan, not a hidden
-            # or later-recomputed scale.  The estimate is presentation only.
-            lines.append("Подтвердите запуск: оценка масштаба выше относится "
+            lines.append("Подтвердите запуск: оценка объёма выше относится "
                          "к этому плану.")
     elif free:
         lines += [
@@ -2639,10 +3024,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "Остановить действие можно в «Мои активные услуги».",
         ]
     elif key is ProductKey.TASK:
-        # A paid task is charged when the order is confirmed, before any
-        # occurrence runs. A later partial or failed execution is not a
-        # payment failure: the money goes to manual review via /paysupport,
-        # so the card must not promise that stars are never taken.
         lines += [
             "",
             "Оплата звёздами Telegram. Звёзды спишутся при оплате счёта. "
@@ -2651,23 +3032,17 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "напишите /paysupport. Оплату проверим.",
         ]
     else:
-        # No current product reaches this fallback; it still must not promise
-        # a refund state the product may not implement after a real charge.
         lines += [
             "",
             "Оплата звёздами Telegram. Звёзды спишутся после подтверждения.",
         ]
 
-    # SHOP-AUCTION-01: explicit pre-payment replacement terms (owner §16).
     conflict = getattr(offer, "conflict", None)
     if conflict is not None and conflict.state.value == "exclusive" \
             and conflict.biddable:
         lines += _conflict_lines(offer, viewer_user_id=viewer_user_id)
 
-    confirm = confirm_cta_label(key, 0 if owner else amount)
-    # Serialize both the clicked price and the material fingerprint. A changed
-    # bid/term/addressee/description updates the same card and invalidates the
-    # old button instead of silently charging unseen conditions.
+    confirm = confirm_cta_label(key, 0 if free else amount)
     shown_price = int(amount) if amount is not None else -1
     confirm_data = (f"{PANEL_CALLBACK_PREFIX}:c:{session.token}:"
                     f"{shown_price}:{confirmation_fingerprint(session, offer)}")
@@ -2681,8 +3056,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
                         f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
         ),)
     else:
-        # Two actions per row: three actions in one row are cramped on a
-        # 320-390 px Telegram viewport and fight the compact-pair rule.
         back_rows = (
             (PanelButton("← Назад",
                          f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
@@ -2692,8 +3065,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
                          f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),),
         )
     if not allow_confirm:
-        # A missing parameter is a question, not a charge: no confirm button
-        # is shown until the recompiled plan is ready.
         return PanelView("\n".join(lines), tuple(back_rows))
     rows = (
         (PanelButton(confirm, confirm_data),),
@@ -2712,7 +3083,7 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     confirm button: money is only committed after an answer recompiles.
     """
     prompt = (question or "").strip() or (
-        "Уточните, пожалуйста, недостающую деталь поручения.")
+        "Уточни недостающую деталь поручения.")
     if free is None and offer is not None:
         free = is_free_offer(offer)
     # Payment reassurance only when the operation is actually paid; an
@@ -2721,11 +3092,9 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     media_answer = (session.product_key is ProductKey.TASK
                     and clarification_parameter(session) == "media")
     if media_answer:
-        hint = ("Пришлите фотографию или напишите, какое медиа имеете в "
-                "виду. Я пересоберу поручение и покажу подтверждение.")
+        hint = "Пришли картинку или напиши, какое медиа нужно."
     else:
-        hint = ("Ответьте обычным сообщением — я пересоберу поручение и "
-                "покажу подтверждение.")
+        hint = "Ответь обычным сообщением."
     if offer is not None:
         view = preview_view(session, offer,
                             viewer_user_id=session.user_id,
@@ -2735,10 +3104,12 @@ def clarification_view(session: PanelSession, offer: Offer | None,
         return PanelView(text, view.rows)
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
     excerpt = display_excerpt(session.description)
-    lines = [f"{emoji} <b>{escape(label)}</b>"]
+    lines = [heading]
     if excerpt:
-        lines.append(f"Поручение: {escape(excerpt)}")
+        lines.append(f"{_content_label(session.product_key)}: {escape(excerpt)}")
     lines += [
         "",
         f"❓ {escape(prompt)}",
@@ -2761,13 +3132,17 @@ def duration_choice_view(session: PanelSession,
     """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
     usable = [offer for offer in offers
               if _tariff_selectable(session, offer)]
     if not usable:
         reasons = tuple(dict.fromkeys(
             reason for offer in offers for reason in offer.reasons))
-        return unavailable_session_view(session, _reasons_text(reasons) or None)
-    lines = [f"{emoji} <b>{escape(label)}</b>", "Выбери срок:", ""]
+        chosen = _priority_reason(reasons)
+        reason_text = _reasons_text((chosen,)) if chosen else ""
+        return unavailable_session_view(session, reason_text or None)
+    lines = [heading, "", "Выбери срок:"]
     deadline_epoch = getattr(session, "tariff_deadline_epoch", None)
     if deadline_epoch:
         moment = datetime.fromtimestamp(int(deadline_epoch), tz=timezone.utc)
@@ -2776,12 +3151,11 @@ def duration_choice_view(session: PanelSession,
             lines.insert(2, f"Выбери тариф до {formatted}")
     excerpt = display_excerpt(session.description)
     if excerpt:
-        lines.append(f"Суть: {escape(excerpt)}")
         lines.append("")
-    privilege_note = _offers_privilege_label(usable)
-    if privilege_note:
-        lines.append(escape(privilege_note))
-        lines.append("")
+        lines.append(f"{_content_label(session.product_key)}: {escape(excerpt)}")
+    elif session.product_key is ProductKey.AVATAR and session.image_file_id:
+        lines += ["", "Изображение выбрано."]
+    lines.append("")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
@@ -2855,17 +3229,16 @@ def tier_wait_view(session: PanelSession, offers: Sequence[Offer], *,
     if chosen_name and chosen_name.strip().lower() != chosen_term.lower():
         term_text = f"«{chosen_name}», {chosen_term}"
     wait_text = max(1, int(timeout_seconds))
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
     lines = [
-        f"{emoji} <b>{escape(label)}</b>",
+        heading,
+        "",
         f"Тарифа на {duration_label(requested_seconds)} нет.",
         (f"Выбери подходящий срок. Если не выберешь за {wait_text} секунд, "
          f"продолжу с ближайшим тарифом — {term_text}."),
         f"Стоимость: {display_price(chosen)}",
     ]
-    if offer_privilege_label(chosen):
-        lines.append(
-            f"{FOR_YOU_FREE} · "
-            f"{offer_price_display(chosen).payable_label}")
     if vote:
         if int(chosen.price_xtr or 0) <= 0 or owner_bypass(chosen):
             lines.append("Если не выбрать другой срок, голосование начнётся "
@@ -3009,9 +3382,39 @@ async def tier_wait_is_free_vote(outcome) -> bool:
     return free
 
 
+def _option_price_label(item: Mapping) -> str:
+    price = str(item.get("price_text") or "").strip()
+    if item.get("privilege_label") or "для вас бесплатно" in price.lower():
+        return "Бесплатно"
+    if price:
+        return price
+    payable = item.get("payable_price_xtr")
+    if payable is not None:
+        try:
+            value = int(payable)
+        except (TypeError, ValueError):
+            value = None
+        if value is not None:
+            return "Бесплатно" if value == 0 else f"{value} ★"
+    return "Недоступно"
+
+
+def _preview_is_free(preview) -> bool:
+    data = preview if isinstance(preview, Mapping) else {}
+    if data.get("free") is True:
+        return True
+    if data.get("free") is False:
+        return False
+    try:
+        raw = data.get("price_xtr")
+        return raw is not None and int(raw) <= 0
+    except (TypeError, ValueError):
+        return False
+
+
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     """Отрисовать ответ общего semantic intake без второго парсера."""
-    text = (outcome.text or outcome.question or "Опишите действие иначе.")
+    text = (outcome.text or outcome.question or "Опиши действие чуть иначе.")
     # Canonical star glyph is U+2605; legacy/stored U+2B50 variants are
     # normalized only at the rendering boundary.
     text = text.replace("\u2b50\ufe0f", "★").replace("\u2b50", "★")
@@ -3062,10 +3465,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             # The callback is the existing `intake_edit_duration` path, so a
             # chosen term is re-priced on the server and keeps the action,
             # target and goal of the open order.
-            lines = [text, "", "Выберите срок кнопкой или назовите его ответом."]
-            if any(item.get("privilege_label") for item in options) or (
-                    (preview.get("privilege_label"))):
-                lines.append(FOR_YOU_FREE)
+            lines = [text, "", "Выбери срок кнопкой или напиши его сообщением."]
             rows: list[tuple[PanelButton, ...]] = []
             row: list[PanelButton] = []
             for item in options:
@@ -3073,7 +3473,7 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                 is_indefinite = bool(item.get("indefinite"))
                 if seconds <= 0 and not is_indefinite:
                     continue
-                price = str(item.get("price_text") or "")
+                price = _option_price_label(item)
                 data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
                 tier_id = str(item.get("tier_id") or "")
                 if tier_id:
@@ -3093,7 +3493,10 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
             ))
             return PanelView("\n".join(lines), tuple(rows))
-        text += "\n\nОтветьте обычным сообщением. Пока ничего не списано."
+        paid = not _preview_is_free(preview)
+        text += "\n\nОтветь обычным сообщением."
+        if paid:
+            text += " Звёзды пока не списаны."
         return PanelView(text, ((
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -3128,7 +3531,7 @@ def intake_fields_view(session: PanelSession,
     preview = outcome.preview or {}
     fields = [item for item in (preview.get("fields") or ())
               if isinstance(item, Mapping) and item.get("id")]
-    text = (outcome.text or "Проверьте предложение.")
+    text = (outcome.text or "Проверь предложение.")
     if fields:
         text += "\n\nЧто изменить?"
     rows: list[tuple[PanelButton, ...]] = []
@@ -3156,9 +3559,9 @@ def intake_duration_view(session: PanelSession,
     options = [item for item in (preview.get("duration_options") or ())
                if isinstance(item, Mapping)
                and (item.get("seconds") or item.get("indefinite"))]
-    text = (outcome.text or "Выберите срок.")
+    text = (outcome.text or "Выбери срок.")
     if options:
-        text += "\n\nВыберите новый срок:"
+        text += "\n\nВыбери новый срок:"
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for item in options:
@@ -3166,13 +3569,13 @@ def intake_duration_view(session: PanelSession,
         is_indefinite = bool(item.get("indefinite"))
         if seconds <= 0 and not is_indefinite:
             continue
-        price = str(item.get("price_text") or "")
+        price = _option_price_label(item)
         data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
         tier_id = str(item.get("tier_id") or "")
         if tier_id:
             data += f":{tier_id}"
         label = "бессрочно" if is_indefinite else duration_label(seconds)
-        row.append(PanelButton(f"{label} - {price}", data))
+        row.append(PanelButton(f"{label} — {price}", data))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -3206,9 +3609,9 @@ def intake_action_view(session: PanelSession,
     options = [item for item in (preview.get("action_options") or ())
                if isinstance(item, Mapping) and item.get("id")
                and str(item["id"]) not in excluded]
-    text = (outcome.text or "Выберите действие.")
+    text = (outcome.text or "Выбери действие.")
     if options:
-        text += "\n\nВыберите новое действие:"
+        text += "\n\nВыбери новое действие:"
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for item in options:
@@ -3229,14 +3632,14 @@ def intake_action_view(session: PanelSession,
 
 def intake_edit_prompt_view(session: PanelSession, field: str) -> PanelView:
     prompts = {
-        "target": ("Напишите, к кому теперь относится действие: @username, "
-                   "имя или ID участника — или ответьте на его сообщение."),
-        "duration": "На какой новый срок? Напишите обычными словами.",
-        "action": ("Опишите новое действие обычными словами — я проверю "
+        "target": ("Напиши, к кому теперь относится действие: @username, "
+                   "имя или ID участника — или ответь на его сообщение."),
+        "duration": "На какой новый срок? Напиши обычными словами.",
+        "action": ("Опиши новое действие обычными словами — я проверю "
                    "остальные параметры."),
-        "proposal": "Опишите новое предложение одним сообщением.",
+        "proposal": "Опиши новое предложение одним сообщением.",
     }
-    text = prompts.get(str(field), "Опишите изменение одним сообщением.")
+    text = prompts.get(str(field), "Опиши изменение одним сообщением.")
     return PanelView(text, ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -3247,11 +3650,10 @@ def unavailable_session_view(session: PanelSession,
                              reason: str | None = None) -> PanelView:
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    text = (f"{emoji} <b>{escape(label)}</b>\n"
-            "Услуга временно недоступна")
-    if reason:
-        text += f": {escape(reason)}"
-    text += "."
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
+    message = _sentence(reason) if reason else "Услуга временно недоступна."
+    text = f"{heading}\n\n{escape(message)}"
     return PanelView(text, (
         (PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:home"),
          PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close")),
@@ -3270,7 +3672,7 @@ async def preview_for_session(
     provider = getattr(service, "context_provider", None)
     builder = getattr(provider, "context_for_offer", None)
     if builder is None:
-        return None, None, "Не удалось проверить условия. Попробуйте позже."
+        return None, None, "Не удалось проверить условия. Попробуй позже."
     target = session_target(session)
     plan = task_plan if isinstance(task_plan, Mapping) \
         else session_task_plan(session)
@@ -3284,7 +3686,7 @@ async def preview_for_session(
         if hasattr(context, "__await__"):
             context = await context
         if context is None:
-            return None, None, "Не удалось проверить условия. Попробуйте позже."
+            return None, None, "Не удалось проверить условия. Попробуй позже."
         getter = getattr(service, "catalog_for", None)
         catalog = (await getter(session.chat_id)
                    if callable(getter) else service.catalog)
@@ -3300,7 +3702,7 @@ async def preview_for_session(
             indefinite=indefinite)
     except Exception:      # noqa: BLE001 — честный отказ без stack trace
         logger.warning("[shop-panel] preview context failed", exc_info=True)
-        return None, None, "Не удалось проверить условия. Попробуйте позже."
+        return None, None, "Не удалось проверить условия. Попробуй позже."
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
@@ -3658,7 +4060,10 @@ def presentation_status(order: Order, *, live: bool | None = None,
 
 
 def order_price_text(order: Order) -> str:
-    return order_price_display(order).display_label
+    display = order_price_display(order)
+    if display.state == "privilege_free":
+        return "Бесплатно"
+    return display.display_label
 
 
 def is_active(order: Order, *, now: datetime | None = None) -> bool:
@@ -3760,14 +4165,14 @@ async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
                 return BuyerOrderActionOutcome(
                     False, "effect_failed",
                     "Не удалось подтвердить завершение действия. "
-                    "Попробуйте позже.", alert=True)
+                    "Попробуй позже.", alert=True)
             return BuyerOrderActionOutcome(
                 True, "already_completed", "Действие уже завершено.")
         if not await cancel_effect_for_order(
                 order, user_id=user_id, actor_source=actor_source):
             return BuyerOrderActionOutcome(
                 False, "effect_failed",
-                "Не удалось остановить действие. Попробуйте позже.",
+                "Не удалось остановить действие. Попробуй позже.",
                 alert=True)
         current = order
         try:
@@ -3786,7 +4191,7 @@ async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
             return BuyerOrderActionOutcome(
                 False, "conflict",
                 "Действие остановлено, состояние заказа уже изменилось. "
-                "Откройте «Активные действия» заново.", alert=True)
+                "Открой «Мои активные услуги» заново.", alert=True)
         except Exception:      # noqa: BLE001
             logger.warning("[shop-panel] active session record failed | "
                            "order=%s", getattr(order, "order_id", "?"),
@@ -3794,13 +4199,13 @@ async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
             return BuyerOrderActionOutcome(
                 False, "record_failed",
                 "Действие остановлено, но заказ не удалось обновить. "
-                "Напишите /paysupport.", alert=True)
+                "Напиши /paysupport.", alert=True)
         return BuyerOrderActionOutcome(
             True, "stopped", "Действие остановлено.")
     if not cancellable(order):
         if order.has_payment_fact:
             message = ("Оплаченный заказ нельзя отменить кнопкой. "
-                       "Напишите /paysupport — проверим возврат.")
+                       "Напиши /paysupport — проверим возврат.")
         else:
             store = getattr(getattr(service, "orders", None), "store", None)
             late = (await asyncio.to_thread(
@@ -3821,7 +4226,7 @@ async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
                 order, user_id=user_id, actor_source=actor_source):
             return BuyerOrderActionOutcome(
                 False, "effect_failed",
-                "Не удалось остановить действие. Попробуйте позже.",
+                "Не удалось остановить действие. Попробуй позже.",
                 alert=True)
     try:
         await asyncio.to_thread(
@@ -3833,12 +4238,12 @@ async def buyer_cancel_or_stop(service, order: Order, *, user_id: int,
     except RefundRequiredError:
         return BuyerOrderActionOutcome(
             False, "not_cancellable",
-            "Оплаченный заказ нельзя отменить кнопкой. Напишите "
+            "Оплаченный заказ нельзя отменить кнопкой. Напиши "
             "/paysupport — проверим возврат.", alert=True)
     except (IllegalTransition, OrderVersionConflict):
         return BuyerOrderActionOutcome(
             False, "conflict",
-            "Заказ уже изменился. Откройте «Активные действия» заново.",
+            "Заказ уже изменился. Открой «Мои активные услуги» заново.",
             alert=True)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-panel] cancel failed", exc_info=True)
@@ -3899,6 +4304,7 @@ def cancellable(order: Order) -> bool:
 def purchases_text(orders: Sequence[Order], *, limit: int = 8,
                    late_refund_states: Mapping[str, str] | None = None,
                    replaced_at: Mapping[str, datetime | None] | None = None,
+                   live_order_ids: Iterable[str] | None = None,
                    chat_id: int | None = None,
                    chat_labels: Mapping[int, str] | None = None,
                    now: datetime | None = None
@@ -3907,6 +4313,8 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
                     for key, value in (late_refund_states or {}).items()}
     replaced = {str(key): value
                 for key, value in (replaced_at or {}).items()}
+    live_ids = ({str(value) for value in live_order_ids}
+                if live_order_ids is not None else None)
     lines = ["🧾 <b>Мои покупки</b>"]
     if not orders:
         lines.append("Покупок пока нет.")
@@ -3920,10 +4328,20 @@ def purchases_text(orders: Sequence[Order], *, limit: int = 8,
         order_id = str(order.order_id)
         moment_chat = _order_time_chat_id(order, chat_id)
         date = _format_day(order.created_at, chat_id=moment_chat)
-        status = replacement_aware_status(
-            order, replaced_at=replaced.get(order_id),
-            late_refund_state=late_refunds.get(order_id),
-            now=now, chat_id=moment_chat)
+        if (live_ids is not None
+                and order.product_key in EFFECT_SESSION_PRODUCTS
+                and order.status is OrderStatus.DELIVERED
+                and not active_session_cancelled(order)
+                and order_id not in live_ids):
+            status = _completion_status(
+                order, is_live=False, now=now,
+                late_refund_state=late_refunds.get(order_id),
+                chat_id=moment_chat)
+        else:
+            status = replacement_aware_status(
+                order, replaced_at=replaced.get(order_id),
+                late_refund_state=late_refunds.get(order_id),
+                now=now, chat_id=moment_chat)
         head = f"• <b>{escape(label)}</b>"
         if detail:
             head += f" — {escape(detail)}"
@@ -4197,8 +4615,8 @@ def purchase_view(result: PurchaseResult, *,
     if result.invoice is not None:
         lines += [
             "Ожидаю оплату.",
-            "Счёт отправлен в этот чат — оплатите его звёздами Telegram. "
-            "После подтверждения оплаты заказ запустится автоматически.",
+            "Счёт отправлен в чат — оплати его звёздами Telegram. "
+            "После оплаты заказ запустится автоматически.",
         ]
     elif result.free_result is not None:
         if result.free_result.enqueued:
@@ -4210,7 +4628,7 @@ def purchase_view(result: PurchaseResult, *,
         else:
             # A free authorization has no charge to reassure about.
             lines.append("Не получилось запустить исполнение. "
-                         "Попробуйте ещё раз."
+                         "Попробуй ещё раз."
                          if is_free_order(result.order) else
                          "Не получилось запустить исполнение. "
                          "Звёзды не списаны.")
@@ -4267,10 +4685,12 @@ def _draft_excerpt(session: PanelSession) -> str:
 def superseded_view(session: PanelSession) -> PanelView:
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    text = (f"{emoji} <b>{escape(label)}</b>\n"
-            "Это оформление сохранено, но сейчас открыто более новое."
-            f"{_draft_excerpt(session)}\n"
-            "Можно вернуться к нему — введённый текст не потерян.")
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
+    text = (f"{heading}\n\n"
+            "Открыто другое оформление. Это сохранено — можно продолжить "
+            "позже."
+            f"{_draft_excerpt(session)}")
     return PanelView(text, (
         (PanelButton("Продолжить",
                      f"{PANEL_CALLBACK_PREFIX}:r:{session.token}"),),
@@ -4288,9 +4708,11 @@ def expired_view(session: PanelSession) -> PanelView:
     """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    text = (f"{emoji} <b>{escape(label)}</b>\n"
+    heading = PRODUCT_HEADINGS.get(
+        session.product_key, f"{emoji} <b>{escape(label)}</b>")
+    text = (f"{heading}\n\n"
             "Оформление отменено: не было ответа. Ничего не списано "
-            "и не запущено. Чтобы оформить заново, откройте /shop.")
+            "и не запущено. Начни заново через /shop.")
     return PanelView(text)
 
 
@@ -4322,15 +4744,15 @@ def task_failure_notice_text(*, paid: bool, attention: bool,
     so it is not described as never executed.
     """
     if not paid:
-        tail = "; звёзды не списаны."
+        tail = " Звёзды не списаны."
     elif attention:
-        tail = ("; оплата проверяется — если нужен возврат, "
-                "напишите /paysupport.")
+        tail = (" Оплата проверяется — если нужен возврат, "
+                "напиши /paysupport.")
     else:
-        tail = "; возврат звёзд оформляется."
+        tail = " Возврат звёзд оформляется."
     head = ("Поручение выполнено не полностью."
             if partial else "Поручение не выполнено.")
-    return f"{head} Заказ закрыт{tail}"
+    return f"{head}{tail}"
 
 
 def plain_text(value: str) -> str:
@@ -4351,58 +4773,53 @@ def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
     if isinstance(exc, shop_catalog.OfferUnavailable):
         reasons = set(exc.reasons)
         if UnavailableReason.EXECUTOR_UNAVAILABLE in reasons:
-            return ("Услуга временно недоступна: исполнитель пока не "
-                    "подключён. Звёзды не списаны.")
+            return "Сейчас не удаётся выполнить действие. Звёзды не списаны."
         if UnavailableReason.NOT_PERMITTED in reasons:
-            return "Покупка недоступна: нужно быть участником этой беседы."
+            return "Оформление доступно только участникам этого чата."
         if UnavailableReason.SLOT_OCCUPIED in reasons:
             if free:
                 return ("Сейчас уже идёт другая сессия по этому товару. "
-                        "Попробуйте позже.")
-            return ("Сейчас уже идёт другая платная сессия. Попробуйте "
+                        "Попробуй позже.")
+            return ("Сейчас уже идёт другая платная сессия. Попробуй "
                     "позже. Звёзды не списаны.")
         if UnavailableReason.VOTE_UNAVAILABLE in reasons:
-            # Same typed reason the availability payload exposes; this is a
-            # label for a reason code, not a static vote flag.
             text = _reasons_text((UnavailableReason.VOTE_UNAVAILABLE,))
-            return ((text[:1].upper() + text[1:]) if text else "Голосование "
-                    "недоступно") + ". Звёзды не списаны."
+            return _sentence(text or "Голосование недоступно") + (
+                " Звёзды не списаны.")
         if UnavailableReason.TARGET_UNAVAILABLE in reasons:
-            return ("Не хватает описания. Вернитесь и опишите действие "
+            return ("Не хватает описания. Вернись и опиши действие "
                     "обычным сообщением. Звёзды не списаны.")
         if reasons & {UnavailableReason.INVALID_TIER,
                       UnavailableReason.TIER_DISABLED,
                       UnavailableReason.INVALID_DURATION}:
-            return "Этот тариф больше недоступен. Обновите панель."
+            return "Этот тариф больше недоступен. Открой карточку заново."
         if UnavailableReason.ACTION_PRICE_MISSING in reasons:
             return ("Не настроена цена разового действия. Звёзды не "
                     "списаны.")
         if UnavailableReason.INVALID_PRICE in reasons:
-            return "Цена настроена неверно. Звёзды не списаны."
-        # PRICE_MISSING не должен превращаться в «цена не задана — покупка
-        # невозможна». Пока канонический каталог ещё требует цену, честно
-        # сообщаем о временной недоступности без технической причины.
-        return "Услуга временно недоступна. Попробуйте позже. Звёзды не списаны."
+            return "Цена настроена некорректно. Звёзды не списаны."
+        return ("Услуга временно недоступна. Попробуй позже. "
+                "Звёзды не списаны.")
     if isinstance(exc, TaskScheduleUnreachable):
         return ("Срок расписания уже не совпадает с планом: успевает "
                 f"{int(exc.available)} из {int(exc.promised)} запусков. "
-                "Подтвердите обновлённое расписание — звёзды не списаны.")
+                "Подтверди обновлённое расписание — звёзды не списаны.")
     if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
             or isinstance(exc, shop_catalog.OfferChanged):
         if free:
-            return ("Условия изменились. Проверьте обновлённые условия и "
-                    "попробуйте снова.")
-        return ("Условия изменились. Проверьте новую цену и попробуйте "
+            return ("Условия изменились. Проверь обновлённые условия и "
+                    "попробуй снова.")
+        return ("Условия изменились. Проверь новую цену и попробуй "
                 "снова. Звёзды не списаны.")
     if isinstance(exc, PaymentConfigError):
         if free:
-            return "Услуга временно недоступна. Попробуйте позже."
-        return "Платёжная система не настроена. Звёзды не списаны."
+            return "Сейчас не удаётся открыть оформление. Попробуй позже."
+        return "Оплата сейчас недоступна. Звёзды не списаны."
     if isinstance(exc, TaskPlanUnavailable):
-        return ("Не удалось собрать поручение по описанию; измените "
-                "формулировку и попробуйте снова. Звёзды не списаны.")
+        return ("Не удалось собрать поручение по описанию. Измени "
+                "формулировку и попробуй снова. Звёзды не списаны.")
     if isinstance(exc, AdminRequired):
-        return "Бесплатный запуск администратора недоступен."
+        return "Бесплатный запуск доступен администратору."
     if isinstance(exc, NoInvoiceRequired):
         if free:
             return "Для этого товара оформление не требуется."
@@ -4413,10 +4830,10 @@ def _checkout_error_text_impl(exc: Exception, *, free: bool = False) -> str:
         RefundRequiredError,
     )
     if isinstance(exc, RefundRequiredError):
-        return ("Оплаченный заказ нельзя отменить кнопкой. Напишите "
+        return ("Оплаченный заказ нельзя отменить кнопкой. Напиши "
                 "/paysupport — проверим возврат.")
     if isinstance(exc, (IllegalTransition, OrderVersionConflict)):
-        return "Заказ уже изменился. Откройте «Мои покупки»."
+        return "Заказ уже изменился. Открой «Мои покупки»."
     return "Не получилось. Звёзды не списаны."
 
 
@@ -4426,9 +4843,9 @@ def stale_material_text(free: bool) -> str:
     A free operation has no invoice to warn about, only the changed terms.
     """
     if free:
-        return ("Условия предложения изменились. Начните оформление заново.")
+        return "Условия предложения изменились. Начни оформление заново."
     return ("Условия предложения изменились. Старый счёт не используется — "
-            "начните оформление заново.")
+            "начни оформление заново.")
 
 
 def checkout_error_text(exc: Exception, *, free: bool = False) -> str:

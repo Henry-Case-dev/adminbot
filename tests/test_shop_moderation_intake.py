@@ -1228,8 +1228,7 @@ async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
         assert poisoned.status == STATUS_CLARIFICATION
         # The invented ref is not a person; ask for the real identity instead
         # of reusing the previous target.
-        assert "ник" in poisoned.question.lower() or "нашёл" in \
-            poisoned.question.lower()
+        assert "ник" in poisoned.question.lower() or "нашёл" in poisoned.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -1368,8 +1367,9 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть на час", reply=None)
         assert target_only.status == STATUS_CLARIFICATION, target_only
-        assert "ник" in target_only.question.lower()
-        assert "На какой срок?" not in target_only.question
+        assert "кого замутить" in target_only.question.lower()
+        assert "@username" in target_only.question.lower()
+        assert "срок" not in target_only.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
     finally:
@@ -1383,8 +1383,8 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть Лёху", reply=_reply())
         assert asks_term.status == STATUS_CLARIFICATION, asks_term
-        assert "На какой срок?" in asks_term.question
-        assert "ник" not in asks_term.question.lower()
+        assert "на какой срок" in asks_term.question.lower()
+        assert "кого замутить" not in asks_term.question.lower()
         assert duration_only.orders.store.list_by_user(BUYER) == []
     finally:
         _close(duration_only)
@@ -1395,7 +1395,7 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть кого-нибудь", reply=None)
         assert asks_both.status == STATUS_CLARIFICATION, asks_both
-        assert "На какой срок?" in asks_both.question
+        assert "на какой срок" in asks_both.question.lower()
         assert ("ник" in asks_both.question.lower()
                 or "ответь на" in asks_both.question.lower())
         assert both_missing.orders.store.list_by_user(BUYER) == []

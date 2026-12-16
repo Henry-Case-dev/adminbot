@@ -140,10 +140,10 @@ def test_max_runs_bound_is_finite_not_indefinite():
 def test_pre_purchase_heavy_plan_shows_local_calendar_scale_estimate():
     plan = _validated_plan()
     view = panel.preview_view(_session(), _offer(), task_plan=plan)
-    assert "Срок: каждый час" in view.text
-    assert "Масштаб: ≈ 8760 запусков по расписанию" in view.text
+    assert "Срок поручения: каждый час" in view.text
+    assert "Объём: ≈ 8760 запусков по расписанию" in view.text
     # Explicit informed consent: the estimate is tied to the shown plan.
-    assert "оценка масштаба выше относится к этому плану" in view.text
+    assert "оценка объёма выше относится к этому плану" in view.text
     # No invented cap/quota/price.
     assert "не более" not in view.text.lower()
     assert "Стоимость: Бесплатно" in view.text
@@ -161,7 +161,7 @@ def test_calendar_estimate_uses_the_chat_local_calendar():
     plan = parse_plan(raw, allowed_tools=set(), now=START, timezone="UTC")
     assert plan is not None
     view = panel.preview_view(_session(), _offer(), task_plan=plan)
-    assert "Масштаб: ≈ 10 запусков по календарю чата" in view.text
+    assert "Объём: ≈ 10 запусков по календарю чата" in view.text
     assert "зависит от момента запуска" in view.text
 
 
@@ -190,9 +190,9 @@ def test_indefinite_plan_renders_open_ended_term_without_fake_count():
     }
     view = panel.preview_view(_session(), _offer(indefinite=True),
                              task_plan=plan)
-    assert "Срок: каждый час, бессрочно до отмены" in view.text
+    assert "Срок поручения: каждый час, бессрочно до отмены" in view.text
     assert "Масштаб:" not in view.text
-    assert "бессрочно — до вашей отмены" in view.text
+    assert "бессрочно — до твоей отмены" in view.text
 
 
 def test_one_off_plan_has_no_scale_line():
@@ -358,7 +358,7 @@ async def test_panel_full_path_shows_estimate_then_confirms_shown_plan():
         pending_answer("Каждый час публикуй курс в течение года",
                        bot=stack.bot))
     preview = stack.bot.edited[-1]
-    assert "Масштаб: ≈ 8760 запусков" in preview["text"]
+    assert "Объём: ≈ 8760 запусков" in preview["text"]
     assert calls["n"] == 1
     await panel_handler.shop_panel_callback(
         FakeCallback(_confirm_data(preview), bot=stack.bot))
@@ -401,7 +401,7 @@ async def test_confirm_cannot_charge_a_plan_compiled_after_the_shown_card():
     assert "обновились" in first_confirm.answers[-1]["text"] or \
         "подтвердите ещё раз" in first_confirm.answers[-1]["text"].lower()
     updated = stack.bot.edited[-1]
-    assert "Масштаб: ≈ 8760 запусков" in updated["text"]
+    assert "Объём: ≈ 8760 запусков" in updated["text"]
     # Only the now-shown heavy plan can be confirmed.
     await panel_handler.shop_panel_callback(
         FakeCallback(_confirm_data(updated), bot=stack.bot))

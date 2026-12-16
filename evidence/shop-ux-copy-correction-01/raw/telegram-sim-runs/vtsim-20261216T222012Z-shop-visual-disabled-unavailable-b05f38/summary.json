@@ -1,0 +1,10 @@
+{
+  "checks": 0,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T22:20:12.765+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T222012Z-shop-visual-disabled-unavailable-b05f38",
+  "scenario": "shop-visual-disabled-unavailable",
+  "verdict": "PASS"
+}

@@ -191,7 +191,7 @@ async def _send_outcome(message: types.Message, outcome) -> None:
     if outcome.status == STATUS_PURCHASED:
         await message.reply(outcome.text or "Заказ создан.")
         return
-    await message.reply("Опишите действие иначе.")
+    await message.reply("Опиши действие иначе.")
 
 
 @shop_votes_router.callback_query(F.data.startswith("shopmod:"))
@@ -237,7 +237,7 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         if result.ok:
             if action == "ownerok" and not result.executed:
                 await callback.answer(
-                    "Подтверждено, но действие не выполнено. Проверьте "
+                    "Подтверждено, но действие не выполнено. Проверь "
                     "статус заказа.", show_alert=True)
             else:
                 await callback.answer(
@@ -250,7 +250,7 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
                 "группы.", show_alert=True)
         elif result.reason == "owner_unverified":
             await callback.answer(
-                "Не удалось проверить владельца группы. Попробуйте позже.",
+                "Не удалось проверить владельца группы. Попробуй позже.",
                 show_alert=True)
         elif result.reason in ("not_pending", "expired"):
             await callback.answer(
@@ -322,9 +322,9 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
                                   "покупателю.", show_alert=True)
             return
         sent = await callback.message.reply(
-            "Опишите действие заново одним сообщением ответом на это.")
+            "Опиши действие заново одним сообщением ответом на это.")
         await intake.set_prompt_message(target_id, int(sent.message_id))
-        await callback.answer("Опишите действие заново.")
+        await callback.answer("Опиши действие заново.")
         return
     await callback.answer("Неизвестное действие.")
 

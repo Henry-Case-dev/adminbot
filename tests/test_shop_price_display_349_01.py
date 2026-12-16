@@ -209,8 +209,10 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
                          (owner_offer,)))
     assert "500 ★" in member_card.text
     assert FOR_YOU_FREE not in member_card.text
-    assert "500 ★" in owner_card.text
-    assert owner_card.text.count(FOR_YOU_FREE) == 1
+    # Owner sees the actual free checkout, not the member's public price.
+    assert "500 ★" not in owner_card.text
+    assert "Бесплатно" in owner_card.text
+    assert FOR_YOU_FREE not in owner_card.text
     assert "Цена: Бесплатно" not in owner_card.text
 
     session = PanelSession(
@@ -223,8 +225,10 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
                                        viewer_user_id=OWNER_ID)
     assert "Стоимость: 500 ★" in member_preview.text
     assert FOR_YOU_FREE not in member_preview.text
-    assert "Стоимость: 500 ★" in owner_preview.text
-    assert f"{FOR_YOU_FREE} · 0 ★" in owner_preview.text
+    # Owner preview shows actual free without a stale public price/privilege.
+    assert "Стоимость: Бесплатно" in owner_preview.text
+    assert "500 ★" not in owner_preview.text
+    assert FOR_YOU_FREE not in owner_preview.text
     assert "Оплата звёздами Telegram" not in owner_preview.text
     assert "привилегия владельца" not in owner_preview.text
 
@@ -437,33 +441,34 @@ async def test_moderation_storefront_shows_dynamic_grid_conditions_and_hides_dis
     member_card, member_view = await _moderation_card(catalog, owner=False)
 
     # Available actions only; disabled/unconfigured variants excluded.
-    assert "Мут — Бесплатно до 1 дня, далее по тарифам" in owner_card.text
-    assert "Запрет медиа — Бесплатно до 3 дней, далее по тарифам" in \
-        owner_card.text
-    assert "Бан — По тарифам" in owner_card.text
-    assert "Разбан — 321 ★" in owner_card.text
-    assert "Кик — Бесплатно" in owner_card.text
+    assert "Предложи замутить, кикнуть или забанить участника" in owner_card.text
+    assert ("Решение принимается голосованием. Если голосов за больше, чем "
+            "против, я выполню действие.") in owner_card.text
     assert "Удаление новых сообщений" not in owner_card.text
     assert "Удаление одного сообщения" not in owner_card.text
     assert "Снятие запрета медиа" not in owner_card.text
 
-    # Telegram owner card: every configured grid price is real; owner note is
-    # a single compact line; member sees no personal label.
+    # Owner sees actual free for every action; no misleading public prices.
+    for line in ("Мут — Бесплатно", "Бан — Бесплатно",
+                 "Запрет медиа — Бесплатно", "Снятие мута — Бесплатно",
+                 "Разбан — Бесплатно", "Кик — Бесплатно"):
+        assert line in owner_card.text, line
     for price in ("111 ★", "555 ★", "777 ★", "3333 ★"):
-        assert price in owner_card.text
+        assert price not in owner_card.text
         assert price in member_card.text
-    assert owner_card.text.count(FOR_YOU_FREE) == 1
+    assert FOR_YOU_FREE not in owner_card.text
     assert FOR_YOU_FREE not in member_card.text
-    assert "Мут — Бесплатно до 1 дня, далее по тарифам" in member_card.text
-    assert "Запрет медиа — Бесплатно до 3 дней, далее по тарифам" in \
-        member_card.text
+    assert ("Мут — Бесплатно до 1 дня, далее по тарифам "
+            "(7 дней — 777 ★; бессрочно — 3333 ★)"
+            in member_card.text)
+    assert ("Запрет медиа — Бесплатно до 3 дней, далее по тарифам"
+            in member_card.text)
     assert "Бан — По тарифам" in member_card.text
     owner_buttons = [b.text for row in owner_card.rows for b in row]
     member_buttons = [b.text for row in member_card.rows for b in row]
-    assert any(b.endswith("111 ★") for b in owner_buttons), owner_buttons
-    assert any(b.endswith("3333 ★") for b in owner_buttons), owner_buttons
-    assert all("бесплатно" not in b.lower() for b in owner_buttons)
-    assert member_buttons == owner_buttons
+    assert owner_buttons == member_buttons == [
+        "Предложить модерацию", "← Назад", "Закрыть"]
+    assert all("★" not in b for b in owner_buttons)
     assert owner_view.moderation and member_view.moderation
     owner_keys = {r["key"] for r in owner_view.moderation["actions"]}
     member_keys = {r["key"] for r in member_view.moderation["actions"]}
@@ -667,8 +672,9 @@ async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
         assert fresh.preview["public_price_xtr"] == 999
         assert fresh.preview["price_xtr"] == 0
         assert fresh.preview["privilege_label"] == FOR_YOU_FREE
-        assert "Стоимость: 999 ★." in fresh.text
-        assert f"{FOR_YOU_FREE} · 0 ★" in fresh.text
+        assert "Бесплатно. Решает голосование." in fresh.text
+        assert "999 ★" not in fresh.text
+        assert FOR_YOU_FREE not in fresh.text
 
         done = await intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT, session_id=preview.session_id,
@@ -682,7 +688,7 @@ async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
             AuthorizationSource.ADMIN_BYPASS
         assert order.quote.list_price_xtr == 999
         assert order.quote.actual_price_xtr == 0
-        assert panel.order_price_text(order) == f"999 ★ · {FOR_YOU_FREE}"
+        assert panel.order_price_text(order) == "Бесплатно"
     finally:
         await stack.close()
 
@@ -793,9 +799,10 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert preview["payable_price_xtr"] == 0
         assert preview["privilege_label"] == FOR_YOU_FREE
         assert preview["price_text"] == "555 ★"
-        assert "Стоимость: 555 ★." in owner_preview.text
-        assert f"{FOR_YOU_FREE} · 0 ★" in owner_preview.text
-        assert "Бесплатно. Решает голосование." not in owner_preview.text
+        assert "Бесплатно. Решает голосование." in owner_preview.text
+        assert "555 ★" not in owner_preview.text
+        assert FOR_YOU_FREE not in owner_preview.text
+        assert "0 ★" not in owner_preview.text
         options = {int(row["seconds"]): row
                    for row in preview["duration_options"]
                    if row.get("seconds")}
@@ -819,8 +826,7 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
             AuthorizationSource.ADMIN_BYPASS
         assert owner_order.quote.list_price_xtr == 555
         assert owner_order.quote.actual_price_xtr == 0
-        assert panel.order_price_text(owner_order) == (
-            f"555 ★ · {FOR_YOU_FREE}")
+        assert panel.order_price_text(owner_order) == "Бесплатно"
         owner_payload = await shop_api._order_payload(
             stack.service, owner_order, viewer_id=OWNER_ID)
         assert owner_payload["price_display_label"] == (
@@ -916,9 +922,11 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert day_offer.effective_price_xtr == 999
         # Old orders retain their frozen 555 snapshot and labels.
         assert panel.order_price_text(stack.orders.store.get(
-            owner_order.order_id)) == f"555 ★ · {FOR_YOU_FREE}"
+            owner_order.order_id)) == "Бесплатно"
         assert panel.order_price_text(stack.orders.store.get(
             member_order.order_id)) == "555 ★"
-        assert panel.purchases_text([owner_order]).count(FOR_YOU_FREE) == 1
+        owner_history = panel.purchases_text([owner_order])
+        assert "Бесплатно" in owner_history
+        assert FOR_YOU_FREE not in owner_history
     finally:
         await stack.close()

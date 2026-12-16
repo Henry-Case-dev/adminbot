@@ -970,7 +970,7 @@ class AvatarPurchaseService:
                 detail=PREVIEW_EXPIRED, last_error=PREVIEW_EXPIRED)
             return AvatarConfirmResult(
                 kind="expired", order=order, session=session,
-                text="Предложение истекло. Начните оформление заново.")
+                text="Предложение истекло. Начни оформление заново.")
 
         # Do not overwrite a profile that changed after the preview.
         try:
@@ -978,7 +978,7 @@ class AvatarPurchaseService:
         except AvatarProfileError:
             raise AvatarPurchaseError("profile_unavailable",
                                       message="Не удалось проверить профиль. "
-                                              "Попробуйте позже.")
+                                              "Попробуй позже.")
         current_id = _photo_id(current)
         baseline_id = str(session.baseline_file_unique_id or "")
         expected_current = {baseline_id} if baseline_id else set()
@@ -1105,7 +1105,7 @@ class AvatarPurchaseService:
             text=("Меняю аватар во всех чатах."
                   if free_result.enqueued else
                   "Запуск авторизован, но исполнение не "
-                  "поставлено в очередь. Напишите /paysupport."))
+                  "поставлено в очередь. Напиши /paysupport."))
 
     async def purchase(self, *, source: AvatarSource, user_id: int,
                        chat_id: int | None,

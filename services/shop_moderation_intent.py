@@ -588,7 +588,7 @@ def is_reverse_capability(capability) -> bool:
 REVERSE_ACTION_REASON = "reverse_action"
 REVERSE_ACTION_TEXT = (
     "Противоположное действие оформляется отдельным заказом. Это оформление "
-    "не изменено. Опишите новое действие сообщением.")
+    "не изменено. Опиши новое действие сообщением.")
 
 
 class IntentError(ValueError):
@@ -2453,9 +2453,9 @@ def target_label(intent: IntentDraft) -> str:
     if username:
         return username
     if intent.target_user_id is not None:
-        return f"участник #{int(intent.target_user_id)}"
+        return "участник"
     if intent.target_message_id is not None:
-        return f"сообщение #{int(intent.target_message_id)}"
+        return "сообщение"
     return "участник"
 
 

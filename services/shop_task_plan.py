@@ -109,7 +109,7 @@ CLARIFICATION_PARAMETERS = frozenset({
 #: Neutral server question for an addressee the shared resolver could not
 #: confirm. Asking is correct; inventing a numeric id is not.
 ADDRESSEE_QUESTION = (
-    "Уточните, к кому именно относится поручение: в этом чате я не нашёл "
+    "Уточни, к кому именно относится поручение: в этом чате я не нашёл "
     "такого участника.")
 
 #: Neutral server question when there is no task text at all (nothing to plan).

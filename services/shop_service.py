@@ -2815,10 +2815,10 @@ class ShopPaymentService:
         if order.is_free_authorization:
             text += " Это бесплатный запуск: Stars не списывались."
         if confirmed_refund:
-            text += " Возврат Stars подтверждён."
+            text += " Возврат звёзд подтверждён."
         elif (refund_attention
               or order.financial_state is FinancialState.REFUND_ATTENTION):
-            text += (" Возврат Stars требует ручной проверки поддержки; "
+            text += (" Возврат звёзд требует ручной проверки поддержки; "
                      "деньги не потеряны.")
         elif (order.financial_state is FinancialState.REFUND_PENDING
               or awaiting_refund):
@@ -2863,7 +2863,7 @@ def _precheckout_message(exc: Exception) -> str:
         return "Оплата временно недоступна."
     if isinstance(exc, shop_catalog.OfferUnavailable):
         return "Товар сейчас недоступен."
-    return "Не удалось проверить счёт. Попробуйте позже."
+    return "Не удалось проверить счёт. Попробуй позже."
 
 
 __all__ = [

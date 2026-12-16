@@ -120,7 +120,7 @@ _REASON_TEXT: dict[str, str] = {
         "У бота нет права изменять администраторов в этом чате, поэтому "
         "действие с этим администратором невозможно."),
     "target_admin_rights_unknown": (
-        "Не удалось прочитать права этого администратора. Попробуйте позже."),
+        "Не удалось прочитать права этого администратора. Попробуй позже."),
     "admin_rights_removal_failed": (
         "Не удалось снять права администратора; действие не выполнено."),
     "admin_rights_obligation_unavailable": (
@@ -153,18 +153,18 @@ _REASON_TEXT: dict[str, str] = {
     "duration_too_short": "Слишком короткий срок.",
     "duration_too_long": "Слишком длинный срок.",
     "capability_required": (
-        "Опишите, что именно сделать с участником: ограничить, исключить, "
-        "запретить вход или удалять сообщения."),
+        "Опиши, что сделать с участником: ограничить, исключить, запретить "
+        "вход, удалять сообщения или снять ограничение."),
     "cadence_invalid": "Шаг удаления должен быть целым числом от 1.",
-    "cadence_too_large": "Слишком большой шаг удаления. Укажите шаг поменьше.",
+    "cadence_too_large": "Слишком большой шаг удаления. Укажи шаг поменьше.",
     "condition_invalid": (
-        "Уточните, сообщения какого типа удалять: фото, видео, документы, "
+        "Уточни, сообщения какого типа удалять: фото, видео, документы, "
         "анимации, аудио, голосовые, видеосообщения, стикеры или текст."),
     "condition_not_applicable": (
-        "Это условие нельзя применить к выбранному действию. Уточните "
+        "Это условие нельзя применить к выбранному действию. Уточни "
         "действие или условие."),
-    "schedule_required": "Укажите, как часто повторять действие.",
-    "schedule_invalid": "Не удалось разобрать расписание. Уточните его.",
+    "schedule_required": "Укажи, как часто повторять действие.",
+    "schedule_invalid": "Не удалось разобрать расписание. Уточни его.",
     "schedule_not_supported": (
         "Периодическое действие поддерживается только для мута и бана."),
     "schedule_indefinite_not_supported": (
@@ -177,9 +177,9 @@ _REASON_TEXT: dict[str, str] = {
         "уменьшите длительность одного эффекта."),
     "unsupported_capability": "Такое действие сейчас не продаётся.",
     "llm_unavailable": (
-        "Не удалось разобрать просьбу. Опишите действие чуть иначе."),
-    "proposal_empty": "Опишите действие словами.",
-    "proposal_missing": "Опишите предлагаемую личность словами.",
+        "Не удалось разобрать просьбу. Опиши действие чуть иначе."),
+    "proposal_empty": "Опиши действие словами.",
+    "proposal_missing": "Опиши предлагаемую личность словами.",
     "chat_required": "Этот товар работает только в групповом чате.",
     "chat_not_group": "Этот товар работает только в групповом чате.",
     "chat_not_supergroup": (
@@ -188,24 +188,54 @@ _REASON_TEXT: dict[str, str] = {
         "У бота нет права ограничивать участников в этом чате."),
     "bot_cannot_delete": "У бота нет права удалять сообщения в этом чате.",
     "bot_rights_unavailable": (
-        "Не удалось проверить права бота в этом чате. Попробуйте позже."),
-    "bot_unavailable": "Не удалось проверить права бота. Попробуйте позже.",
+        "Не удалось проверить права бота в этом чате. Попробуй позже."),
+    "bot_unavailable": "Не удалось проверить права бота. Попробуй позже.",
     "chat_unavailable": "Чат сейчас недоступен.",
     "target_unavailable": "Не удалось проверить участника. Попробуй позже.",
 }
 
+_ACTION_TARGET_QUESTIONS: dict[str, str] = {
+    moderation.CAP_MUTE: "Кого замутить? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_KICK: "Кого кикнуть? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_BAN: "Кого забанить? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_DELETE_NEW: "У кого удалять новые сообщения? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_MEDIA_RESTRICT: "Кому запретить медиа? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_MEDIA_ALLOW: "С кого снять запрет медиа? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_UNMUTE: "Кого размутить? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_UNBAN: "Кого разбанить? Напиши ник, @username или ID — или ответь на его сообщение.",
+    moderation.CAP_WARN: "Кого предупредить? Напиши ник, @username или ID — или ответь на его сообщение.",
+}
+
+_ACTION_DURATION_QUESTIONS: dict[str, str] = {
+    moderation.CAP_MUTE: "На какой срок замутить? Например: «на день» или «на 2 часа».",
+    moderation.CAP_BAN: "На какой срок забанить? Например: «на день» или «на 2 часа».",
+    moderation.CAP_DELETE_NEW: "На какой срок удалять новые сообщения? Например: «на день» или «на 2 часа».",
+    moderation.CAP_MEDIA_RESTRICT: "На какой срок запретить медиа? Например: «на день» или «на 2 часа».",
+}
+
+
+def _target_question(capability: str | None = None) -> str:
+    return _ACTION_TARGET_QUESTIONS.get(
+        str(capability or ""), _REASON_TEXT["target_required"])
+
+
+def _duration_question(capability: str | None = None) -> str:
+    return _ACTION_DURATION_QUESTIONS.get(
+        str(capability or ""), _REASON_TEXT["duration_required"])
+
+
 _UNAVAILABLE_TEXT: dict[str, str] = {
     UnavailableReason.MODULE_DISABLED.value: "Магазин временно недоступен.",
-    UnavailableReason.PRODUCT_DISABLED.value: "Этот товар сейчас выключен.",
+    UnavailableReason.PRODUCT_DISABLED.value: "Услуга сейчас отключена.",
     UnavailableReason.PRICE_MISSING.value: "Цена не задана.",
     UnavailableReason.INVALID_PRICE.value: "Цена настроена некорректно.",
     UnavailableReason.ACTION_PRICE_MISSING.value: (
         "Не настроена цена разового действия."),
-    UnavailableReason.INVALID_SCOPE.value: "Нужен групповой чат.",
+    UnavailableReason.INVALID_SCOPE.value: "Услуга доступна только в беседе.",
     UnavailableReason.INVALID_DURATION.value: "Этот срок недоступен.",
     UnavailableReason.INVALID_TIER.value: (
         "Этот срок не входит в доступные тарифы."),
-    UnavailableReason.NOT_PERMITTED.value: "Нет прав на этот товар.",
+    UnavailableReason.NOT_PERMITTED.value: "Оформление доступно только участникам этого чата.",
     UnavailableReason.SLOT_OCCUPIED.value: (
         "В этом чате уже идёт другое коллективное голосование."),
     UnavailableReason.TARGET_UNAVAILABLE.value: (
@@ -213,7 +243,7 @@ _UNAVAILABLE_TEXT: dict[str, str] = {
     UnavailableReason.EXECUTOR_UNAVAILABLE.value: (
         "Услуга временно недоступна."),
     UnavailableReason.VOTE_UNAVAILABLE.value: (
-        "Голосование сейчас недоступно в этом чате."),
+        "Модерация доступна только там, где я могу провести голосование."),
 }
 
 #: Specific, honest reasons for a vote that could not be arranged.  The old
@@ -258,13 +288,13 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "not_restricted": "Участник сейчас не ограничен; снимать нечего.",
     "message_already_deleted": "Сообщение уже удалено.",
     "shorter_term_requires_confirmation": (
-        "Новый срок короче действующего ограничения; укажите срок явно."),
+        "Новый срок короче действующего ограничения; укажи срок явно."),
     "partial_cancel_requires_confirmation": (
-        "Снятие затрагивает только часть действующего ограничения; уточните "
+        "Снятие затрагивает только часть действующего ограничения; уточни "
         "действие."),
     "unsupported_action": "Такое действие сейчас не поддерживается.",
     "indefinite_not_available": (
-        "Для этого действия бессрочный вариант недоступен; укажите конечный "
+        "Для этого действия бессрочный вариант недоступен; укажи конечный "
         "срок."),
     "indefinite_authority_required": (
         "Бессрочное ограничение недоступно без отдельного подтверждённого "
@@ -272,7 +302,7 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "protected_restriction": (
         "Это ограничение установлено не через магазин; снять его "
         "автоматически нельзя."),
-    "duration_required": "Укажите срок действия.",
+    "duration_required": "Укажи срок действия.",
     "duration_invalid": "Срок действия некорректен.",
     "membership_unverified": (
         "Не удалось проверить участие выбранного человека в беседе."),
@@ -805,11 +835,13 @@ def duration_bounds_text(spec, code: str) -> str:
             return "Слишком длинный срок."
         return ("Слишком длинный срок. Максимум — "
                 f"{_duration_label(spec.max_duration_seconds)}.")
-    return _REASON_TEXT.get(code, "Опишите действие иначе.")
+    return _REASON_TEXT.get(code, "Опиши действие иначе.")
 
 
 def _unresolved_target_text(parsed, reason: str = "",
-                            carried: Mapping | None = None) -> str:
+                            carried: Mapping | None = None,
+                            capability: str | None = None,
+                            *, action_specific: bool = False) -> str:
     """Identity clarification in increasing specificity.
 
     The server resolves autonomously first; this text only asks for what is
@@ -845,13 +877,14 @@ def _unresolved_target_text(parsed, reason: str = "",
         text = ("По этому нику не нашёл. Напиши точный ник, как он в чате, "
                 "или @username. Если и это не подойдёт, пришли Telegram ID.")
     else:
-        text = "Какой у него ник в чате?"
+        text = (_target_question(capability) if action_specific
+                else "Какой у него ник в чате?")
     label = mention or (f"@{username.lstrip('@')}" if username else "")
-    if label:
-        # Keep the base wording; add the concrete name only as extra context.
+    if label and label.casefold() not in text.casefold():
         text += " Ты назвал: «%s»." % label
     # A correct reply to the participant's message is accepted at every step.
-    text += " Или ответь на его сообщение."
+    if "ответь" not in text.casefold():
+        text += " Или ответь на его сообщение."
     return text
 
 
@@ -930,10 +963,9 @@ def _cancelled_text(free: bool) -> str:
 
 
 def _stale_text(free: bool, *, price: bool = False) -> str:
-    head = ("Цена изменилась. Обновите предпросмотр и подтвердите заново"
+    head = ("Цена изменилась. Обнови карточку и подтверди заново"
             if price else
-            "Условия предложения изменились. Проверьте обновлённую карточку "
-            "и подтвердите ещё раз")
+            "Условия изменились. Проверь карточку и подтверди ещё раз")
     return head + ("." if free else _charge_suffix(free))
 
 
@@ -1646,7 +1678,7 @@ class ShopModerationIntake:
             expected_revision=int(session.revision))
         return IntakeOutcome(
             STATUS_EXPIRED, session_id=session_id,
-            text="Предложение устарело. Опишите действие заново.")
+            text="Предложение устарело. Опиши действие заново.")
 
     async def describe(self, *, user_id: int, chat_id: int,
                        product_key: str, text: str,
@@ -2241,7 +2273,8 @@ class ShopModerationIntake:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=_REASON_TEXT["target_required"], missing=("target",),
+                question=_target_question(parsed.capability),
+                missing=("target",),
                 params=keep_params, expected_state=expected_state,
                 expected_revision=expected_revision, thread_id=thread_id)
         if parsed.needs_clarification and not parsed.capability:
@@ -2298,7 +2331,8 @@ class ShopModerationIntake:
                 # clarification step must not turn "source unavailable" into
                 # "participant not found".
                 question = _unresolved_target_text(
-                    parsed, reason=reason, carried=carried)
+                    parsed, reason=reason, carried=carried,
+                    capability=parsed.capability, action_specific=True)
             # Ask only for what is really missing.  ``missing_parameters`` is
             # the shared reason for *any* absent field, so the typed reason
             # alone does not tell whether the term is the gap: a target-only
@@ -2306,7 +2340,7 @@ class ShopModerationIntake:
             # already gave.
             if ("duration" in missing_set
                     or reason == "duration_required"):
-                duration_text = _REASON_TEXT["duration_required"]
+                duration_text = _duration_question(parsed.capability)
                 if question and duration_text not in question:
                     question = f"{question} {duration_text}"
                 elif not question:
@@ -2357,7 +2391,7 @@ class ShopModerationIntake:
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=proposal_text,
                     question="Не удалось определить часовой пояс чата для "
-                             "расписания. Укажите расписание иначе.",
+                             "расписания. Укажи расписание иначе.",
                     missing=("schedule",), established=keep,
                     params=keep_params,
                     expected_state=expected_state,
@@ -2556,25 +2590,26 @@ class ShopModerationIntake:
             tier_id=tier_id, expected_state=expected_state,
             expected_revision=expected_revision, thread_id=thread_id)
 
-    def _missing_question(self, missing: tuple[str, ...]) -> str:
+    def _missing_question(self, missing: tuple[str, ...],
+                          capability: str | None = None) -> str:
         parts: list[str] = []
         if "target" in missing:
-            parts.append(_REASON_TEXT["target_required"])
+            parts.append(_target_question(capability))
         if "duration" in missing:
-            parts.append(_REASON_TEXT["duration_required"])
+            parts.append(_duration_question(capability))
         if "capability" in missing:
             parts.append(_REASON_TEXT["capability_required"])
         if "schedule" in missing:
-            parts.append("Уточните расписание: например, «каждый вечер в 19:00».")
+            parts.append("Уточни расписание: например, «каждый вечер в 19:00».")
         if "effect_duration" in missing:
             parts.append("На сколько времени ограничивать при каждом запуске?")
-        return " ".join(parts) or "Уточните действие."
+        return " ".join(parts) or "Уточни действие."
 
     def _late_state(self, session, session_id: str) -> IntakeOutcome:
         """Result after another writer won the CAS (no overwrite happened)."""
         if session is None:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
-                                 text="Сеанс не найден. Откройте /shop заново.",
+                                 text="Оформление устарело. Открой /shop заново.",
                                  reason="missing")
         if session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
@@ -2585,7 +2620,7 @@ class ShopModerationIntake:
                                  text="Оформление отменено.")
         if session.state == votes.SESSION_EXPIRED:
             return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
-                                 text="Предложение устарело. Опишите действие "
+                                 text="Предложение устарело. Опиши действие "
                                       "заново.")
         if session.state == votes.SESSION_PURCHASING:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
@@ -3337,17 +3372,17 @@ class ShopModerationIntake:
             # the unambiguous @username over an emoji-only display name.
             who = moderation.preview_target(intent)
             title = moderation.build_question(intent, who=who)
-            if price_display.privilege_label:
-                price_line = (
-                    f"Стоимость: {price_text}. "
-                    f"{price_display.privilege_label} · "
-                    f"{price_display.payable_label}. Решает голосование.")
-            elif free:
+            if free:
                 price_line = "Бесплатно. Решает голосование."
             else:
                 price_line = (f"{price_text}. При отклонении "
                               "голосования — возврат.")
             lines = [title, "", price_line]
+            lines.append(self._decision_line(
+                effective_quorum, quorum_source,
+                (decision.eligible_voters
+                 if decision is not None else None),
+                poll_seconds, approval_text))
             admin_note = moderation.admin_demotion_note(intent)
             if admin_note:
                 lines.append(admin_note)
@@ -3378,17 +3413,14 @@ class ShopModerationIntake:
                     f"{_human(int(offer.effective.free_upto_seconds))}.")
             text = "\n".join(lines)
         else:
+            shown_price = "Бесплатно" if free else price_text
             lines = [
                 "Предложение новой личности",
                 f"Личность: {proposal_text}",
                 "Область: этот чат.",
                 f"Срок роли: {_human(duration_seconds)}.",
-                f"Стоимость: {price_text}.",
+                f"Стоимость: {shown_price}.",
             ]
-            if price_display.privilege_label:
-                lines.append(
-                    f"{price_display.privilege_label} · "
-                    f"{price_display.payable_label}.")
             lines.append(
                 "Условия: изменение вступит в силу по результату голосования."
                 if free else
@@ -3601,13 +3633,13 @@ class ShopModerationIntake:
                                      chat_id=chat_id)
         if session is None:
             return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
-                                 text="Сеанс не найден.")
+                                 text="Оформление не найдено.")
         if session.state not in (votes.SESSION_PREVIEW,
                                  votes.SESSION_COLLECTING):
             return self._late_state(session, session_id)
         if int(session.expires_at) <= self._now():
             return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
-                                 text="Предложение устарело. Опишите действие "
+                                 text="Предложение устарело. Опиши действие "
                                       "заново.")
         product = ProductKey(session.product_key)
         if product not in INTAKE_PRODUCTS:
@@ -3636,7 +3668,7 @@ class ShopModerationIntake:
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=session.proposal_text,
                 question=_REASON_TEXT.get(exc.reason_code,
-                                          "Опишите действие заново."),
+                                          "Опиши действие заново."),
                 missing=(exc.reason_code,), expected_state=session.state,
                         expected_revision=session.revision)
         return await self._finalize_moderation(
@@ -3704,16 +3736,13 @@ class ShopModerationIntake:
             head = f"Тарифа на {_duration_label(int(requested))} нет."
         else:
             head = "Такого тарифа нет."
+        shown_price = "Бесплатно" if free else price_text
         lines = [
             head,
             (f"Выбери подходящий срок. Если не выберешь за {timeout} секунд, "
              f"продолжу с ближайшим тарифом — {term_text}."),
-            f"Стоимость: {price_text}",
+            f"Стоимость: {shown_price}",
         ]
-        if chosen_display.privilege_label:
-            lines.append(
-                f"{chosen_display.privilege_label} · "
-                f"{chosen_display.payable_label}")
         if free:
             lines.append("Если не выбрать другой срок, голосование начнётся "
                          "автоматически.")
@@ -3865,10 +3894,10 @@ class ShopModerationIntake:
                        poll_seconds: int,
                        approval_text: str = "строгое большинство «За»") -> str:
         # One deterministic rule for every chat size: no quorum is displayed.
-        return ("Решение: «За» больше «Против» — предложение одобрено; при "
-                "равенстве голосов или при отсутствии голосов — отклонено. "
-                "Один голос «За» при отсутствии «Против» достаточен. "
-                f"Длительность голосования {_human(poll_seconds)}.")
+        return (f"Голосование идёт {_human(poll_seconds)}. "
+                "Решение: «За» больше «Против»; при равенстве или без "
+                "голосов — отклонено. Одного голоса «За» при отсутствии "
+                "«Против» достаточно.")
 
     # ── per-field edit (editable pre-confirmation) ─────────────────────
     @staticmethod
@@ -3936,7 +3965,7 @@ class ShopModerationIntake:
                                      chat_id=chat_id)
         if session is None:
             return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
-                                 text="Сеанс не найден.")
+                                 text="Оформление не найдено.")
         if session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(
                 STATUS_PURCHASED, session_id=session_id,
@@ -3964,8 +3993,7 @@ class ShopModerationIntake:
             if not shown_fp or shown_fp != str(expected_fingerprint):
                 return IntakeOutcome(
                     STATUS_UNAVAILABLE, session_id=session_id,
-                    text=("Условия предложения изменились. Проверьте "
-                          "обновлённую карточку и подтвердите заново."),
+                    text=("Условия изменились. Проверь карточку и подтверди ещё раз."),
                     reason="preview_changed")
             if field == EDIT_FIELD_DURATION:
                 chosen = _canonical_duration_selection(
@@ -3975,8 +4003,7 @@ class ShopModerationIntake:
                 if chosen is None:
                     return IntakeOutcome(
                         STATUS_UNAVAILABLE, session_id=session_id,
-                        text=("Этот тариф больше недоступен. Проверьте "
-                              "обновлённую карточку."),
+                        text=("Этот тариф больше недоступен. Открой карточку заново."),
                         reason="offer_changed")
                 tier_id, duration_seconds, indefinite = chosen
         product = ProductKey(session.product_key)
@@ -4040,7 +4067,7 @@ class ShopModerationIntake:
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
-                                                  "Уточните срок."),
+                                                  "Уточни срок."),
                         missing=(exc.reason_code,),
                         expected_state=session.state,
                         expected_revision=session.revision)
@@ -4069,8 +4096,7 @@ class ShopModerationIntake:
         meta = moderation.MODERATION_CAPABILITIES.get(current_cap)
         if meta is None:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
-                                 text="Предложение повреждено. Опишите "
-                                      "действие заново.")
+                                 text="Предложение повреждено. Опиши действие заново.")
         current_duration = stored.get("duration_seconds")
         if current_duration is None:
             current_duration = params.get("duration_seconds")
@@ -4135,7 +4161,7 @@ class ShopModerationIntake:
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
-                                                  "Уточните адресата."),
+                                                  "Уточни участника."),
                         missing=(exc.reason_code,),
                         expected_state=session.state,
                         expected_revision=session.revision)
@@ -4196,7 +4222,7 @@ class ShopModerationIntake:
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
-                                                  "Уточните срок."),
+                                                  "Уточни срок."),
                         missing=(exc.reason_code,),
                         expected_state=session.state,
                         expected_revision=session.revision)
@@ -4244,7 +4270,7 @@ class ShopModerationIntake:
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
-                                                  "Уточните действие."),
+                                                  "Уточни действие."),
                         missing=(exc.reason_code,),
                         expected_state=session.state,
                         expected_revision=session.revision)
@@ -4404,7 +4430,8 @@ class ShopModerationIntake:
                     # renamed is a concrete state: report it and ask, never
                     # fall back to another person.
                     question = _unresolved_target_text(
-                        probed, reason=reason_code, carried=stored)
+                        probed, reason=reason_code, carried=stored,
+                        capability=new_cap)
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
@@ -4443,7 +4470,9 @@ class ShopModerationIntake:
                 return await self._clarify(
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
-                    question=_REASON_TEXT["target_required"],
+                    question=("Напиши, к кому теперь относится действие: "
+                              "@username, имя или ID участника — или ответь "
+                              "на его сообщение."),
                     missing=("target",), expected_state=session.state,
                     expected_revision=session.revision)
         parsed_intent = moderation.ParsedIntent(
@@ -4480,14 +4509,14 @@ class ShopModerationIntake:
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
                     question="Не удалось определить часовой пояс чата для "
-                             "расписания. Укажите расписание иначе.",
+                             "расписания. Укажи расписание иначе.",
                     missing=("schedule",), intent=pending,
                     expected_state=session.state,
                     expected_revision=session.revision)
             intent = replace(intent, schedule=resolved_schedule)
         if intent is None:
-            question = (self._missing_question(missing) if missing
-                        else _REASON_TEXT.get(reason, "Уточните действие."))
+            question = (self._missing_question(missing, new_cap) if missing
+                        else _REASON_TEXT.get(reason, "Уточни действие."))
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=session.proposal_text,
@@ -4545,7 +4574,7 @@ class ShopModerationIntake:
                 STATUS_NOT_OWNER, session_id=session_id,
                 text=("Это предложение создал другой участник. "
                       "Подтвердить его может только автор."
-                      if owner_mismatch else "Сеанс не найден."))
+                      if owner_mismatch else "Оформление не найдено."))
         if session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
                                  order_id=session.order_id,
@@ -4592,14 +4621,13 @@ class ShopModerationIntake:
                 session_id, state=votes.SESSION_EXPIRED,
                 expected_state=votes.SESSION_PREVIEW)
             return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
-                                 text="Предложение устарело. Опишите действие "
+                                 text="Предложение устарело. Опиши действие "
                                       "заново.")
         stored = dict(session.intent or {})
         params = stored.get("params")
         if not isinstance(params, dict) or not params:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
-                                 text="Предложение повреждено. Опишите "
-                                      "действие заново.")
+                                 text="Предложение повреждено. Опиши действие заново.")
         # Resolve the scoped chat policy before pricing/offer and before any
         # order/payment.  A chat_params failure must not be mistaken for a
         # global policy fallback inside the resolver.
@@ -4687,7 +4715,7 @@ class ShopModerationIntake:
             except moderation.IntentError:
                 return IntakeOutcome(
                     STATUS_ERROR, session_id=session_id,
-                    text="Предложение повреждено. Опишите действие заново.")
+                    text="Предложение повреждено. Опиши действие заново.")
             needs_restrict, needs_delete = moderation.capability_needs(
                 frozen.capability)
             reverse_allow_absent = await self._reverse_absent_obligation(
@@ -4797,8 +4825,7 @@ class ShopModerationIntake:
             # confirmed commercial conditions, not just the amount.
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
-                text=("Условия изменились. Проверьте обновлённую карточку и "
-                      "подтвердите ещё раз" +
+                text=("Условия изменились. Проверь карточку и подтверди ещё раз" +
                       ("" if free_now else " — звёзды не списаны.") +
                       change_tail),
                 reason="price_changed")
@@ -4833,8 +4860,8 @@ class ShopModerationIntake:
                     f" Изменилось: {previous_note}." if previous_note else "")
             elif submitted_fp and stored_fp \
                     and submitted_fp != stored_fp:
-                text = ("Условия изменились — карточка обновлена. Проверьте "
-                        "новые условия и подтвердите ещё раз" +
+                text = ("Условия изменились — карточка обновлена. Проверь "
+                        "новые условия и подтверди ещё раз" +
                         ("" if free_now else " — звёзды не списаны."))
             else:
                 text = _stale_text(free_now) + change_tail
@@ -5094,7 +5121,7 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Не удалось изменить. Обновите экран.")
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
-                             question="Опишите действие заново одним "
+                             question="Опиши действие заново одним "
                                       "сообщением.")
 
     async def cancel(self, *, user_id: int, chat_id: int,
@@ -5103,7 +5130,7 @@ class ShopModerationIntake:
                                      chat_id=chat_id)
         if session is None:
             return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
-                                 text="Сеанс не найден.")
+                                 text="Оформление не найдено.")
         if session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
                                  order_id=session.order_id,

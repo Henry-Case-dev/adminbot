@@ -253,7 +253,7 @@ async def test_managed_task_offer_creates_order_only_on_confirm():
     sent = stack.bot.sent[0]
     assert sent["reply_to_message_id"] == 777
     assert "Поручение: весь день отвечай Лёхе на латинском" in sent["text"]
-    assert "Срок: 1 день" in sent["text"]
+    assert "Срок поручения: 1 день" in sent["text"]
     assert "Стоимость: 50 ★" in sent["text"]
     assert stack.store.list_by_user(BUYER) == []
     assert stack.bot.invoices == []
@@ -293,8 +293,8 @@ async def test_managed_personality_missing_duration_offers_real_tariffs():
     assert session.stage == "preview"
     assert session.duration_seconds == 3600
     preview = stack.bot.edited[-1]
-    assert "Характер: злым" in preview["text"]
-    assert "Срок: 1 час" in preview["text"]
+    assert "Личность: злым" in preview["text"]
+    assert "Срок личности: 1 час" in preview["text"]
     assert "Стоимость: 10 ★" in preview["text"]
     assert stack.store.list_by_user(BUYER) == []
 
@@ -350,7 +350,7 @@ async def test_natural_indefinite_tier_is_not_offered():
     text = stack.bot.sent[0]["text"]
     # A temporary personality has no indefinite executor: the configured tier
     # is shown as unavailable, never offered as a purchasable choice.
-    assert "бессрочный срок пока не поддерживается" in text
+    assert "бессрочный срок пока не поддерживается" in text.lower()
     data = _sent_data(stack.bot.sent[0])
     assert not any("forever" in item for item in data)
     assert stack.store.list_by_user(BUYER) == []
@@ -376,7 +376,7 @@ async def test_managed_personality_missing_description_asks_one_question():
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
-    assert "Характер: как старый пират" in stack.bot.edited[-1]["text"]
+    assert "Личность: как старый пират" in stack.bot.edited[-1]["text"]
     assert stack.store.list_by_user(BUYER) == []
 
 

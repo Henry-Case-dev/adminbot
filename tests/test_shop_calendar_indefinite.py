@@ -171,7 +171,7 @@ async def test_panel_indefinite_task_shows_term_and_price_before_confirm():
             pending_answer("Каждый час публикуй курс, пока не отменю",
                            bot=stack.bot))
         card = stack.bot.edited[-1]["text"]
-        assert "Срок: каждый час, бессрочно до отмены" in card
+        assert "Срок поручения: каждый час, бессрочно до отмены" in card
         assert "50 ★" in card
         assert "Масштаб:" not in card
         # The paid indefinite card still has no confirm-before-visible-term:

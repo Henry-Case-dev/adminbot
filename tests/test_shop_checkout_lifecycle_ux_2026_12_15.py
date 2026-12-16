@@ -807,16 +807,16 @@ async def test_telegram_product_view_and_home_explain_service_from_catalog(
             v for v in views if v.product.key is ProductKey.PERSONALITY)
         rendered = panel.product_view(personality, now=NOW, chat_id=CHAT)
         text = panel.plain_text(rendered.text)
-        spec = PRODUCT_SPECS[ProductKey.PERSONALITY]
-        assert spec.explainer in text
-        assert spec.how_to in text
-        assert "Например:" in text and "можно описать своими словами" in text
-        assert "Как оформить:" in text
+        assert "Измени мой характер и манеру общения на выбранное время." in text
+        assert "можно описать своими словами" not in text
+        assert "Как оформить:" not in text
+        assert "Личность на 1 час" in text
         home = panel.plain_text(panel.home_view(
             views, now=NOW, chat_id=CHAT).text)
-        assert "Выбери услугу" in home
-        assert "Перед запуском" in home
-        assert "стоимость" in home
+        assert "Выбери услугу, с оформлением я помогу." in home
+        assert "🧠 Личность — изменить мой характер." in home
+        assert "Перед запуском" not in home
+        assert "стоимость" not in home.lower()
     finally:
         if hasattr(store, "close"):
             store.close()
@@ -992,12 +992,15 @@ async def test_active_and_main_show_chat_scope_for_duplicate_personalities(
         assert {f"sp:oc:{order1.order_id}",
                 f"sp:oc:{order2.order_id}"} <= data
 
-        # The shared main menu also names the chat scope of the obligation.
+        # The shared main menu shows only the active obligations of this chat
+        # in a compact block (no other chat or redundant chat title).
         message = FakeMessage("/shop", bot=stack.bot, chat_id=CHAT)
         await panel_handler.shop_panel_command(message)
         home_text = message.answers[-1][0]
-        assert "Пират" in home_text
-        assert "чат: Тестовая" in home_text
+        assert "⚡ <b>Активные услуги чата</b>" in home_text
+        assert home_text.count("Пират") == 1
+        assert "Бета" not in home_text
+        assert "чат: " not in home_text
     finally:
         if hasattr(store, "close"):
             store.close()

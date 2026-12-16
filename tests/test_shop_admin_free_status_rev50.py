@@ -75,8 +75,8 @@ def test_admin_bypass_pending_keeps_lifecycle_status_and_price():
     assert panel.status_text(awaiting, now=NOW) == "Ожидаю оплату"
     purchases = panel.purchases_text([awaiting])
     assert "Ожидаю оплату" in purchases
-    assert "Для вас бесплатно" in purchases
-    assert "10 ★" in purchases
+    assert "Бесплатно" in purchases
+    assert "Для вас бесплатно" not in purchases
     assert "владельца" not in purchases
 
 
@@ -90,7 +90,7 @@ async def test_admin_bypass_stages_show_real_status_not_owner_label():
     # Authorization is not completion.
     assert not status.startswith("Действует")
     assert status != "Выполнено"
-    assert panel.order_price_text(authorized) == "10 ★ · Для вас бесплатно"
+    assert panel.order_price_text(authorized) == "Бесплатно"
     assert panel.order_card_view(authorized).text.count("Запущено") == 1
     assert "владельца" not in panel.order_card_view(authorized).text
 
@@ -98,7 +98,7 @@ async def test_admin_bypass_stages_show_real_status_not_owner_label():
         authorized.order_id, expected_version=authorized.version,
         idempotency_key="exec", now=NOW)
     assert panel.status_text(executing, now=NOW) == "Выполняю поручение"
-    assert "Для вас бесплатно" in panel.purchases_text([executing])
+    assert "Бесплатно" in panel.purchases_text([executing])
     assert "Выполняю поручение" in panel.purchases_text([executing])
 
     delivered = stack.orders.mark_delivered(
@@ -108,7 +108,7 @@ async def test_admin_bypass_stages_show_real_status_not_owner_label():
     assert delivered_status.startswith("Действует до")
     assert "владельца" not in delivered_status
     delivered_list = panel.purchases_text([delivered])
-    assert "Для вас бесплатно" in delivered_list
+    assert "Бесплатно" in delivered_list
     assert "владельца" not in delivered_list
     # The list renders at wall-clock now: an elapsed term is completed, a
     # current one is active; both are real lifecycle states, never a role.
@@ -123,14 +123,14 @@ async def test_admin_bypass_stages_show_real_status_not_owner_label():
         running.order_id, expected_version=running.version,
         idempotency_key="fail", failure_reason="boom", now=NOW)
     assert panel.status_text(failed, now=NOW) == "Не получилось."
-    assert "Для вас бесплатно" in panel.purchases_text([failed])
+    assert "Бесплатно" in panel.purchases_text([failed])
 
     cancelled_order = await _authorized(stack)
     cancelled = stack.orders.cancel(
         cancelled_order.order_id, expected_version=cancelled_order.version,
         idempotency_key="cancel", reason="rev50", now=NOW)
     assert panel.status_text(cancelled, now=NOW) == "Отменено"
-    assert "Для вас бесплатно" in panel.purchases_text([cancelled])
+    assert "Бесплатно" in panel.purchases_text([cancelled])
 
 
 @pytest.mark.asyncio
@@ -145,6 +145,6 @@ async def test_owner_and_global_admin_bypass_render_identically():
     owner_text = panel.purchases_text([owner_order])
     admin_text = panel.purchases_text([admin_order])
     assert owner_text == admin_text
-    assert "Для вас бесплатно" in owner_text
+    assert "Бесплатно" in owner_text
     assert panel.order_price_text(owner_order) == \
-        panel.order_price_text(admin_order) == "10 ★ · Для вас бесплатно"
+        panel.order_price_text(admin_order) == "Бесплатно"

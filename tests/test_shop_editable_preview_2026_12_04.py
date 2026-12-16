@@ -223,7 +223,7 @@ async def test_edit_duration_updates_same_card_and_rejects_stale_confirm():
     field = FakeCallback(await _open_field(stack, "duration"), bot=stack.bot)
     await panel_handler.shop_panel_callback(field)
     assert session.stage == "intake_fields"
-    assert "Выберите новый срок" in stack.bot.edited[-1]["text"]
+    assert "Выбери новый срок" in stack.bot.edited[-1]["text"]
 
     choose = FakeCallback(_duration_data(stack.bot, 7200), bot=stack.bot)
     await panel_handler.shop_panel_callback(choose)
@@ -279,7 +279,7 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
     # A reply is an alternative, not the only way: the prompt must offer the
     # explicit @username/name/ID answer too.
     assert "@username" in prompt and "ID" in prompt
-    assert "ответьте на его сообщение" in prompt
+    assert "ответь на его сообщение" in prompt
 
     alina = _target_message(user_id=6006, username="alina", name="Алина",
                             message_id=88)

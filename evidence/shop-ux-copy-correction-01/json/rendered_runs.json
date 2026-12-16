@@ -1,0 +1,89 @@
+{
+  "runs": [
+    {
+      "run_id": "vtsim-20261216T222011Z-shop-visual-paid-member-83f681",
+      "scenario": "shop-visual-shopux-paid-member",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T222011Z-shop-visual-paid-member-83f681.html",
+      "visible_probes": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    },
+    {
+      "run_id": "vtsim-20261216T222012Z-shop-visual-owner-free-22476f",
+      "scenario": "shop-visual-shopux-owner-free",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T222012Z-shop-visual-owner-free-22476f.html",
+      "visible_probes": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    },
+    {
+      "run_id": "vtsim-20261216T222012Z-shop-visual-disabled-unavailable-b05f38",
+      "scenario": "shop-visual-shopux-disabled-unavailable",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T222012Z-shop-visual-disabled-unavailable-b05f38.html",
+      "visible_probes": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    },
+    {
+      "run_id": "vtsim-20261216T222012Z-shop-visual-active-history-d45dfa",
+      "scenario": "shop-visual-shopux-active-history",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T222012Z-shop-visual-active-history-d45dfa.html",
+      "visible_probes": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    },
+    {
+      "run_id": "vtsim-20261216T222013Z-shop-visual-clarification-63e5d4",
+      "scenario": "shop-visual-shopux-clarification",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T222013Z-shop-visual-clarification-63e5d4.html",
+      "visible_probes": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    }
+  ]
+}
