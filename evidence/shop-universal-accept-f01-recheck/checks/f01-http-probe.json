@@ -1,0 +1,270 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-F01-RECHECK",
+  "kind": "independent-http-api-f01-reload-conflict-probe",
+  "date_utc": "2026-12-16T01:51:26.644810+00:00",
+  "candidate": {
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "version": "2.58.352"
+  },
+  "checks_total": 17,
+  "checks_passed": 17,
+  "checks_failed": 0,
+  "failed_checks": [],
+  "checks": [
+    {
+      "name": "global_save_200",
+      "expected": 200,
+      "actual": 200,
+      "ok": true,
+      "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:fec28f4ff906\",\"sha256_12\":\"08521fe74940\"}]}"
+    },
+    {
+      "name": "global_value_persisted",
+      "expected": "ГЛОБАЛЬНАЯ 1 (F-01 recheck): рассказчик.\n",
+      "actual": "ГЛОБАЛЬНАЯ 1 (F-01 recheck): рассказчик.\n",
+      "ok": true
+    },
+    {
+      "name": "chat_v1_save_200_applies",
+      "expected": [
+        200,
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "chat_override"
+      ],
+      "actual": [
+        200,
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "chat_override"
+      ],
+      "ok": true,
+      "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"inherit\":[],\"chat_id\":-1009101,\"revalidated\":false,\"updated_at\":\"2026-12-15T00:00:01+00:00\",\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:b12612ee73a3\",\"sha256_12\":\"7d4f680a445a\"}]}"
+    },
+    {
+      "name": "chat_v1_revision_and_hash",
+      "expected": [
+        true,
+        true,
+        1
+      ],
+      "actual": [
+        true,
+        true,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "name": "same_payload_retry_idempotent_same_response",
+      "expected": [
+        200,
+        true,
+        true
+      ],
+      "actual": [
+        200,
+        true,
+        true
+      ],
+      "ok": true,
+      "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"inherit\":[],\"chat_id\":-1009101,\"revalidated\":false,\"updated_at\":\"2026-12-15T00:00:01+00:00\",\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:b12612ee73a3\",\"sha256_12\":\"7d4f680a445a\"}]}"
+    },
+    {
+      "name": "same_payload_retry_no_new_revision_or_event",
+      "expected": [
+        [
+          "rev:9d85ffc14387",
+          "rev:b12612ee73a3",
+          "rev:fec28f4ff906"
+        ],
+        1,
+        "rev:b12612ee73a3",
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "2026-12-15T00:00:01+00:00"
+      ],
+      "actual": [
+        [
+          "rev:9d85ffc14387",
+          "rev:b12612ee73a3",
+          "rev:fec28f4ff906"
+        ],
+        1,
+        "rev:b12612ee73a3",
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "2026-12-15T00:00:01+00:00"
+      ],
+      "ok": true
+    },
+    {
+      "name": "reused_op_changed_payload_409_conflict",
+      "expected": [
+        409,
+        "operation_id_conflict",
+        []
+      ],
+      "actual": [
+        409,
+        "operation_id_conflict",
+        []
+      ],
+      "ok": true,
+      "detail": {
+        "code": "operation_id_conflict",
+        "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+        "applied": []
+      }
+    },
+    {
+      "name": "conflict_no_silent_write_or_revision_or_event",
+      "expected": [
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "rev:b12612ee73a3",
+        "2026-12-15T00:00:01+00:00",
+        [
+          "rev:9d85ffc14387",
+          "rev:b12612ee73a3",
+          "rev:fec28f4ff906"
+        ],
+        1
+      ],
+      "actual": [
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        "rev:b12612ee73a3",
+        "2026-12-15T00:00:01+00:00",
+        [
+          "rev:9d85ffc14387",
+          "rev:b12612ee73a3",
+          "rev:fec28f4ff906"
+        ],
+        1
+      ],
+      "ok": true
+    },
+    {
+      "name": "new_page_op_applies_v2_new_revision",
+      "expected": [
+        200,
+        "ЛОКАЛЬНАЯ V2 (F-01 recheck): вторая правка после reload.\n",
+        true
+      ],
+      "actual": [
+        200,
+        "ЛОКАЛЬНАЯ V2 (F-01 recheck): вторая правка после reload.\n",
+        true
+      ],
+      "ok": true,
+      "detail": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"inherit\":[],\"chat_id\":-1009101,\"revalidated\":false,\"updated_at\":\"2026-12-15T00:00:02+00:00\",\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:c99e4ccdfde7\",\"sha256_12\":\"96b2e609f60e\"}]}"
+    },
+    {
+      "name": "new_revision_hash_and_history_preserved",
+      "expected": [
+        true,
+        true,
+        true,
+        "96b2e609f60e"
+      ],
+      "actual": [
+        true,
+        true,
+        true,
+        "96b2e609f60e"
+      ],
+      "ok": true,
+      "detail": {
+        "rev1": "rev:b12612ee73a3",
+        "rev2": "rev:c99e4ccdfde7"
+      }
+    },
+    {
+      "name": "chat_global_layer_unchanged",
+      "expected": "ГЛОБАЛЬНАЯ 1 (F-01 recheck): рассказчик.\n",
+      "actual": "ГЛОБАЛЬНАЯ 1 (F-01 recheck): рассказчик.\n",
+      "ok": true
+    },
+    {
+      "name": "other_chat_isolated",
+      "expected": [
+        "global",
+        null
+      ],
+      "actual": [
+        "global",
+        null
+      ],
+      "ok": true
+    },
+    {
+      "name": "restart_reopen_persists_v2_and_history",
+      "expected": [
+        200,
+        true,
+        "ЛОКАЛЬНАЯ V2 (F-01 recheck): вторая правка после reload.\n",
+        true,
+        true
+      ],
+      "actual": [
+        200,
+        true,
+        "ЛОКАЛЬНАЯ V2 (F-01 recheck): вторая правка после reload.\n",
+        true,
+        true
+      ],
+      "ok": true,
+      "detail": {
+        "effective": "rev:c99e4ccdfde7",
+        "rev2": "rev:c99e4ccdfde7"
+      }
+    },
+    {
+      "name": "history_restore_v1_keeps_both_revisions",
+      "expected": [
+        200,
+        true,
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        true,
+        true
+      ],
+      "actual": [
+        200,
+        true,
+        "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+        true,
+        true
+      ],
+      "ok": true,
+      "detail": "{\"applied\":true,\"reason\":\"ok\",\"block_id\":\"summary.base.narrator\",\"pg_key\":\"prompts.summary_narrator_system_prompt\",\"scope\":\"chat\",\"chat_id\":-1009101,\"revision_id\":\"rev:b12612ee73a3\",\"sha256_12\":\"7d4f680a445a\",\"factory_revision_applied\":\"\",\"outcome\":\"applied\",\"journal_recorded\":true,\"activated_revisi"
+    },
+    {
+      "name": "global_reused_op_changed_payload_409",
+      "expected": [
+        200,
+        409,
+        "operation_id_conflict"
+      ],
+      "actual": [
+        200,
+        409,
+        "operation_id_conflict"
+      ],
+      "ok": true,
+      "detail": {
+        "r1": "{\"updated\":[\"prompts.summary_narrator_system_prompt\"],\"prompt_snapshots\":[{\"key\":\"prompts.summary_narrator_system_prompt\",\"revision_id\":\"rev:3c8b21ba256b\",\"sha256_12\":\"730e48b4827e\"}]}",
+        "r2": "{\"detail\":{\"code\":\"operation_id_conflict\",\"message\":\"Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.\",\"applied\":[]}}"
+      }
+    },
+    {
+      "name": "global_conflict_keeps_v2_value",
+      "expected": "ГЛОБАЛЬНАЯ 2 (F-01 recheck): обновлено.\n",
+      "actual": "ГЛОБАЛЬНАЯ 2 (F-01 recheck): обновлено.\n",
+      "ok": true
+    },
+    {
+      "name": "chat_override_survives_global_change",
+      "expected": "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+      "actual": "ЛОКАЛЬНАЯ V1 (F-01 recheck): первая правка до reload.\n",
+      "ok": true
+    }
+  ],
+  "all_pass": true,
+  "surface": "real FastAPI app/routes/ConfigCache/ChatParams/prompt registry/journal; in-memory PostgreSQL boundary + Telegram initData simulated; local isolated stand"
+}

@@ -1,0 +1,115 @@
+# SHOP-UNIVERSAL-ACCEPT-F01-RECHECK — actual commands (secrets never printed)
+
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-ACCEPT-F01-RECHECK
+Branch: evidence/shop-universal-accept-f01-recheck
+Evidence base HEAD: 831a098c507d46acdee2a2367a01e97c7d89fdea
+Product candidate: d04d56a435767df12dfc498ef97bf93f7f748251
+Product tree: b199fae45ac18f1dfc5a1cadf2341784647e5932
+Python: /scratch/venvs/adminbot-sp/bin/python 3.12.16; Node v22.24.0; pytest 9.2.0
+
+1. Copy/adapt prior independent scripts under evidence/shop-universal-accept-f01-recheck/scripts/.
+2. Combined deterministic harnesses on exact fixed candidate:
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-f01-recheck/scripts/run_combined_seams.py \
+  --commit d04d56a435767df12dfc498ef97bf93f7f748251 \
+  --base-commit d04d56a435767df12dfc498ef97bf93f7f748251 \
+  --tree b199fae45ac18f1dfc5a1cadf2341784647e5932 \
+  --output evidence/shop-universal-accept-f01-recheck/checks/combined-seams.json
+# -> 93/93 PASS (checks/combined-seams.log)
+
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-f01-recheck/scripts/run_deterministic_acceptance.py \
+  --commit d04d56a435767df12dfc498ef97bf93f7f748251 \
+  --base-commit d04d56a435767df12dfc498ef97bf93f7f748251 \
+  --tree b199fae45ac18f1dfc5a1cadf2341784647e5932 \
+  --output evidence/shop-universal-accept-f01-recheck/checks/deterministic-acceptance.json
+# -> 150/150 PASS (checks/deterministic-acceptance.log)
+
+3. Independent F-01 HTTP/API reload-conflict probe on exact fixed candidate:
+PYTHONDONTWRITEBYTECODE=1 /scratch/venvs/adminbot-sp/bin/python \
+  evidence/shop-universal-accept-f01-recheck/scripts/run_f01_http_probe.py \
+  evidence/shop-universal-accept-f01-recheck/checks/f01-http-probe.json
+# -> 17/17 PASS (checks/f01-http-probe.log)
+
+4. Targeted pytest prompt/checkup/API and unaffected shop/moderation:
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q --disable-warnings \
+  tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py \
+  tests/test_pvr_rev01_prompt_conflict_no_write.py tests/test_evol018_prompt_audit.py \
+  tests/test_prompt_versioning_enforcement.py tests/test_prompt_readback.py \
+  tests/test_prompt_migrations.py tests/test_prompt_field_audit.py tests/test_webapp_api.py
+# -> 359 passed, 1 failed (test_prompt_field_audit, base-identical) (checks/pytest-prompt-api.log)
+
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q --disable-warnings \
+  tests/test_checkup_contract.py tests/test_checkup_service.py tests/test_checkup_prompts.py \
+  tests/test_checkup_handlers.py tests/test_smart_p0_checkup.py tests/test_p0_checkup_core_contract.py
+# -> 163 passed, 4 failed (all base-identical) (checks/pytest-checkup.log)
+
+/scratch/venvs/adminbot-sp/bin/python -m pytest -q --disable-warnings \
+  tests/test_shop_moderation_intake.py tests/test_shop_vote_lifecycle.py \
+  tests/test_shop_panel.py tests/test_shop_web.py tests/test_shop_universal_agency_01.py
+# -> 280 passed (checks/pytest-shop-moderation.log)
+
+# Base-identical reproduction on pre-fix product ddf0d602 via git archive:
+rm -rf /tmp/opencode/f01-base-check && mkdir -p /tmp/opencode/f01-base-check
+git archive ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab -- config handlers services tools web \
+  filters SmartModule scripts tests bot.py manage.py info_text.md conftest.py pytest.ini \
+  | tar -x -C /tmp/opencode/f01-base-check
+cd /tmp/opencode/f01-base-check
+PYTHONPATH=. /scratch/venvs/adminbot-sp/bin/python -m pytest -q --disable-warnings \
+  tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface \
+  tests/test_checkup_contract.py::TestB1PromptTelemetry \
+  tests/test_p0_checkup_core_contract.py::test_checkup_migration_is_idempotent_and_keeps_owner_custom
+# -> same 5 failed (1 passed in TestB1 class), 2 warnings (checks/base-identical-failures.log)
+
+5. JS targeted + full candidate/base:
+node --check web/app.js
+node tests/js/prompt_operation_id_reload_test.js
+node tests/js/pvr_ui_state_test.js
+node tests/js/prompt_version_card_test.js
+node tests/js/round1025_save_state_test.js
+node tests/js/mod_acl_ux_m4_catalog_test.js
+node tests/js/round1025_f4_module_store_test.js
+node tests/js/asap8_d1213_save_contract_test.js
+# -> all OK (checks/js-targeted.log)
+
+# Node loop over tests/js/*.js on candidate: 155 files -> 135 passed / 20 failed
+# (checks/js-full-candidate.json); same loop on base ddf0d602 archive: 154 files ->
+# 132 passed / 22 failed (checks/js-full-base.json); candidate-only failures 0.
+# /tmp/opencode/f01-base-check removed after run.
+
+6. Version smoke:
+/scratch/venvs/adminbot-sp/bin/python - <<'PY'
+import config.settings as s; from services import prompt_registry as pr
+print(s.APP_VERSION, pr.FACTORY_SET_SHA256_12, len(pr.all_blocks()))
+PY
+# -> 2.58.352 1ade908a92cc 122 (checks/version-smoke.json)
+
+7. Real-model on VPS isolated exact-candidate copy (secrets never printed):
+# Transport: sshpass -e with credential read from /workspace/adminbot/deploy-credentials.txt
+# (not printed/committed), StrictHostKeyChecking=yes; production untouched.
+git archive d04d56a435767df12dfc498ef97bf93f7f748251 -- config handlers services tools web \
+  filters SmartModule scripts tests/__init__.py tests/support \
+  tests/test_prompt_library_inheritance_01.py tests/test_evol016_prompt_activation.py \
+  tests/test_webapp_api.py bot.py manage.py info_text.md conftest.py pytest.ini \
+  | gzip -1 | ssh root@192.255.209.205 "tar -xzf - -C /tmp/sua-f01-recheck-20261216/cand"
+# upload evidence/.../scripts/run_model_combined_acceptance.py
+# remote candidate APP_VERSION 2.58.352; routes.py/app.js sha256 equal exact local candidate.
+# Run attempt1:
+... --cases f01_prompt_reload_checkup_real,checkup_saved_prompt_real \
+  --work-root /tmp/sua-f01-recheck-20261216/work/f01model \
+  --run-root /tmp/sua-f01-recheck-20261216/runs/f01model \
+  --output /tmp/sua-f01-recheck-20261216/out/f01model.json
+# -> f01 ERROR (harness cwd 'web' missing), checkup_saved_prompt_real PASS 4/4 (1 LLM call)
+# Harness cwd fix; attempt2:
+... --cases f01_prompt_reload_checkup_real ... out/f01model2.json
+# -> FAIL 4/6 (harness wrong prompt key for checkup), 1 LLM call; HTTP F-01 checks all PASS
+# Harness key -> prompts.checkup_system_prompt; attempt3:
+... --cases f01_prompt_reload_checkup_real ... out/f01model3.json
+# -> PASS 6/6, 1 LLM call; real answer contains F01_REAL_RELOAD_V2_OK; system starts with V2
+# Fetch raw outputs to evidence/.../real-model/attempts/; remote /tmp/sua-f01-recheck-20261216
+# and local /tmp/opencode/f01out/f01model* removed/verified absent.
+
+8. Live Telegram:
+python3 -m tools.telegram_e2e.gateway_cli --mode local status
+# -> exit 5, ok=false, error.code=network_unavailable, details.reason=runner_unreachable
+# raw: live/telegram-gateway-status.json

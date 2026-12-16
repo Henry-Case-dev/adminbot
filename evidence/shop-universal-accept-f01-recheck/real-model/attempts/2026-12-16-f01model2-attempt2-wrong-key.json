@@ -1,0 +1,415 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-F01-RECHECK",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-16T01:56:34.171637+00:00",
+  "candidate": {
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "base_commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "product_code_version": "2.58.352",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "660551ad8853ee28c0ea953a704339c778822d21ec1121a66e45596e17f39e09",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "b300091e53eed0de83c203899fca22af9e1711d5405e86c056726bb9c629bb68",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "d681ed262319b4d3aed66055a0848dcc54fc594bf1028e5803b2d3a30b89a594",
+      "services/direct_chat_service.py": "84216f95c70223f0e6cbe99c7c090aa3028ec64909c1f85b439eff5912d79d94",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/provider_routing.py": "992e42811180aacd6a770b86e27c48d1df7cdf08e611fcdf522faa38817327c3",
+      "services/prompt_registry.py": "4efc4e897b6a201ec743df8cfbecc9a8a8a8f1a37cae851127f2eb224d0a373b",
+      "services/checkup_service.py": "0628ce4e09fb7042c5152db29a35bdecfc6c00f57bf1a2245d35b1cde757ee2c",
+      "evidence/shop-universal-accept-f01-recheck/scripts/run_model_combined_acceptance.py": "0fb44e9a59082376acaf6d8921b128ea6b52a2dd35764ad6b529e681be3b1a0d"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "f01_prompt_reload_checkup_real",
+      "expected": "F-01 prompt save after reload: V1 applied, retry idempotent, reused op+V2 -> 409 no write, new op applies V2; real model checkup system/final answer driven by V2 saved prompt",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "f01_v1_save_applies",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "response": {
+              "updated": [
+                "prompts.summary_narrator_system_prompt"
+              ],
+              "inherit": [],
+              "chat_id": -1009101,
+              "revalidated": false,
+              "updated_at": "2026-12-15T00:00:01+00:00",
+              "prompt_snapshots": [
+                {
+                  "key": "prompts.summary_narrator_system_prompt",
+                  "revision_id": "rev:3b87c99062d7",
+                  "sha256_12": "355165b14693"
+                }
+              ]
+            },
+            "value_matches_v1": true,
+            "effective_revision_id": "rev:3b87c99062d7"
+          }
+        },
+        {
+          "name": "f01_exact_retry_idempotent_no_new_write",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "same_response": true,
+            "value_still_v1": true,
+            "revision_unchanged": true,
+            "token_unchanged": true,
+            "no_new_revision_or_event": true
+          }
+        },
+        {
+          "name": "f01_reused_op_after_reload_409_not_silent_skip",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": 409,
+            "detail": {
+              "code": "operation_id_conflict",
+              "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+              "applied": []
+            },
+            "value_still_v1": true,
+            "revision_still_rev1": true,
+            "token_unchanged": true,
+            "no_new_revision_or_event": true
+          }
+        },
+        {
+          "name": "f01_new_page_op_applies_v2_and_persists_history",
+          "expected": true,
+          "actual": true,
+          "ok": true,
+          "detail": {
+            "status": 200,
+            "value_matches_v2": true,
+            "effective_revision_id": "rev:dc2885b6f3e2",
+            "new_revision": true,
+            "history_keeps_v1_v2": true,
+            "effective_hash_v2": true
+          }
+        },
+        {
+          "name": "f01_checkup_system_uses_v2_saved_prompt",
+          "expected": true,
+          "actual": false,
+          "ok": false,
+          "detail": {
+            "prompt_source": "default",
+            "prompt_layer": "default",
+            "prompt_base_hash": "3140bb3640446797",
+            "prompt_withheld": false,
+            "report_chars": 856,
+            "latency_ms": 3988
+          }
+        },
+        {
+          "name": "f01_real_model_answer_reflects_v2_prompt_marker",
+          "expected": true,
+          "actual": false,
+          "ok": false,
+          "detail": {
+            "answer_preview": "Логи, которые ты прислал, выглядят как издевательство. Единственная строчка: **ERROR f01-recheck-test, 16 декабря, 10:00, health ok**. То есть тест явно запускался, чтобы проверить именно сценарий перепроверки, и по итогу система бодро отрапортовала, что она жива. Ошибка в логе есть, но выглядит она примерно как табличка \"Осторожно, злая собака\" на калитке, за которой сидит хомяк.\n\nЕсли разбирать по кускам, то тест прошёл - вот тебе и весь инцидент. Ни стека, ни кода ответа, просто голое \"health ok\" после реcheck-теста. Обычно после реcheck-теста ты ждёшь либо подтверждения, что всё зелёное, либо конкретики, где именно отвалилось. Сейчас тебе выдали одно слово и оставили гадать, что именно т",
+            "answer_chars": 856
+          }
+        }
+      ],
+      "turns": [],
+      "llm_calls": [
+        {
+          "method": "generate",
+          "module": "",
+          "step": "",
+          "role": "service",
+          "chat_id": null,
+          "request": {
+            "messages": 2
+          },
+          "response": "Логи, которые ты прислал, выглядят как издевательство. Единственная строчка: **ERROR f01-recheck-test, 16 декабря, 10:00, health ok**. То есть тест явно запускался, чтобы проверить именно сценарий перепроверки, и по итогу система бодро отрапортовала, что она жива. Ошибка в логе есть, но выглядит она примерно как табличка «Осторожно, злая собака» на калитке, за которой сидит хомяк.\n\nЕсли разбирать по кускам, то тест прошёл — вот тебе и весь инцидент. Ни стека, ни кода ответа, просто голое «health ok» после реcheck-теста. Обычно после реcheck-теста ты ждёшь либо подтверждения, что всё зелёное, либо конкретики, где именно отвалилось. Сейчас тебе выдали одно слово и оставили гадать, что именно ты только что проверил. Так что по этим данным: система не падает, но и доказать, что сценарий перепроверки реально выполнил свою работу, они не удосужились.",
+          "duration_ms": 3987
+        }
+      ],
+      "tool_calls": [],
+      "simulator_run_dir": "/tmp/sua-f01-recheck-20261216/runs/f01model2/vtsim-20261216T015634Z-accept-f01_prompt_reload_checkup_real-0bf50c",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{\\\"5005\\\": \\\"Лёш\\\", \\\"55001\\\": \\\"Слава\\\", \\\"55003\\\": \\\"Оленька\\\"}\""
+      },
+      "global_save": {
+        "status": 200
+      },
+      "v1_save": {
+        "status": 200,
+        "response": {
+          "updated": [
+            "prompts.summary_narrator_system_prompt"
+          ],
+          "inherit": [],
+          "chat_id": -1009101,
+          "revalidated": false,
+          "updated_at": "2026-12-15T00:00:01+00:00",
+          "prompt_snapshots": [
+            {
+              "key": "prompts.summary_narrator_system_prompt",
+              "revision_id": "rev:3b87c99062d7",
+              "sha256_12": "355165b14693"
+            }
+          ]
+        },
+        "value_matches_v1": true,
+        "effective_revision_id": "rev:3b87c99062d7"
+      },
+      "exact_retry": {
+        "status": 200,
+        "same_response": true,
+        "value_still_v1": true,
+        "revision_unchanged": true,
+        "token_unchanged": true,
+        "no_new_revision_or_event": true
+      },
+      "reused_op_after_reload": {
+        "status": 409,
+        "detail": {
+          "code": "operation_id_conflict",
+          "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+          "applied": []
+        },
+        "value_still_v1": true,
+        "revision_still_rev1": true,
+        "token_unchanged": true,
+        "no_new_revision_or_event": true
+      },
+      "v2_new_op": {
+        "status": 200,
+        "value_matches_v2": true,
+        "effective_revision_id": "rev:dc2885b6f3e2",
+        "new_revision": true,
+        "history_keeps_v1_v2": true,
+        "effective_hash_v2": true
+      },
+      "checkup_after_reload_save": {
+        "answer": "Логи, которые ты прислал, выглядят как издевательство. Единственная строчка: **ERROR f01-recheck-test, 16 декабря, 10:00, health ok**. То есть тест явно запускался, чтобы проверить именно сценарий перепроверки, и по итогу система бодро отрапортовала, что она жива. Ошибка в логе есть, но выглядит она примерно как табличка \"Осторожно, злая собака\" на калитке, за которой сидит хомяк.\n\nЕсли разбирать по кускам, то тест прошёл - вот тебе и весь инцидент. Ни стека, ни кода ответа, просто голое \"health ok\" после реcheck-теста. Обычно после реcheck-теста ты ждёшь либо подтверждения, что всё зелёное, либо конкретики, где именно отвалилось. Сейчас тебе выдали одно слово и оставили гадать, что именно ты только что проверил. Так что по этим данным: система не падает, но и доказать, что сценарий перепроверки реально выполнил свою работу, они не удосужились.",
+        "telemetry": {
+          "prompt_source": "default",
+          "prompt_layer": "default",
+          "prompt_base_hash": "3140bb3640446797",
+          "prompt_withheld": false,
+          "report_chars": 856,
+          "latency_ms": 3988
+        },
+        "system_starts_with_v2": false,
+        "system_preview": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй техническую проблему человеческим языком, сохраняя конкретику.\n\nЖАНР ОТЧЁТА:\nПиши как живой, внимательный к деталям и язвительный участник чата, который умеет объяснять технические события, а не читать протокол вслух. Когда в логах обнаруживается нелепость, можно обыграть её точным бытовым сравнением, развить его на два-три связанных наблюдения и вернуться к причине проблемы. Сарказм направляй на ре"
+      },
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797386194,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "FAIL"
+    }
+  ],
+  "finished_at": "2026-12-16T01:56:40.435996+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

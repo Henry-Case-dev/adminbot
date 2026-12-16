@@ -1,0 +1,36 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-F01-RECHECK",
+  "kind": "independent non-author focused real-model identity",
+  "date_utc": "2026-12-16",
+  "candidate": {
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "version": "2.58.352"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "execution_host": "VPS 192.255.209.205 isolated /tmp/sua-f01-recheck-20261216/cand exact candidate git archive; production worktree/service/DB untouched",
+  "scripts": {
+    "evidence/shop-universal-accept-f01-recheck/scripts/run_model_combined_acceptance.py": "03bdcb3bd402db4b647b521cf773e67e84b3401c7fcaab81d946b55c97a62edc",
+    "evidence/shop-universal-accept-f01-recheck/scripts/run_f01_http_probe.py": "fe59d915378a9ce6ab118d00bc35a69cfbc2ff1f9249a1cc03325fdd6ef271e2"
+  },
+  "attempt_files": {
+    "2026-12-16-f01model-attempt1-cwd-error.json": "d8547efe007c2bea2dbbec3f6beb3de9b80705c5f358420df824a2687e2ebb3e",
+    "2026-12-16-f01model2-attempt2-wrong-key.json": "4b53b811e32e61e5b888303b6645fe109866b9f1a3fb792e4efcbf32dd2c5b64",
+    "2026-12-16-f01model3-pass.json": "6f211c97e88949edb374d7a2c4d0ec4566ce6589c2fbcda679c3dbdd24e10703"
+  },
+  "result": {
+    "accepted_case_count": 2,
+    "accepted_cases_passed": 2,
+    "accepted_cases_failed": 0,
+    "accepted_checks_passed": 10,
+    "accepted_checks_total": 10,
+    "accepted_llm_call_events": 2,
+    "all_attempt_llm_call_events": 3,
+    "attempt_runs": 3,
+    "failed_attempt_runs_preserved": 2
+  },
+  "material_product_defects": []
+}

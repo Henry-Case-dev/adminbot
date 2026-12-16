@@ -1,0 +1,42 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-F01-RECHECK",
+  "kind": "independent non-author acceptance executor evidence",
+  "date_utc": "2026-12-16",
+  "worktree_branch": "evidence/shop-universal-accept-f01-recheck",
+  "evidence_base_commit": "831a098c507d46acdee2a2367a01e97c7d89fdea",
+  "product_candidate": {
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "version": "2.58.352",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "prompt_blocks": 122,
+    "product_paths_diff_vs_candidate": []
+  },
+  "product_candidate_diff_note": "git diff --name-only d04d56a4..HEAD -- . ':!evidence' is empty; only evidence/shop-universal-accept-f01-recheck/** is added by this evidence commit",
+  "fix_diff_from_prior_combined": {
+    "base_product_before_fix": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+    "product_files_changed": ["web/api/routes.py", "web/app.js"],
+    "test_files_changed": ["tests/js/prompt_operation_id_reload_test.js", "tests/test_prompt_library_inheritance_01.py", "tests/test_pvr_backend_state.py"],
+    "unaffected": "config/services/handlers/tools/filters/SmartModule/scripts/version/schema/prompts unchanged"
+  },
+  "checks": {
+    "combined_seams_independent": {"sections": 5, "checks_total": 93, "checks_passed": 93, "checks_failed": 0, "raw": "checks/combined-seams.json"},
+    "deterministic_combined_seams_reused_harness": {"sections": 4, "checks_total": 150, "checks_passed": 150, "checks_failed": 0, "raw": "checks/deterministic-acceptance.json"},
+    "f01_independent_http_probe": {"checks_total": 17, "checks_passed": 17, "checks_failed": 0, "raw": "checks/f01-http-probe.json"},
+    "pytest_prompt_api": "359 passed, 1 failed (test_prompt_field_audit base-identical; checks/base-identical-failures.log)",
+    "pytest_checkup": "163 passed, 4 failed (all 4 base-identical; checks/base-identical-failures.log)",
+    "pytest_shop_moderation": "280 passed, 0 failed",
+    "pytest_total_relevant": "802 passed, 5 failed (all 5 identical on base ddf0d602; checks/base-identical-failures.log)",
+    "js_targeted": "node --check OK; prompt_operation_id_reload_test OK; PVR UI state/card/save/module store/save contract OK",
+    "js_full": {"candidate_total": 155, "candidate_passed": 135, "candidate_failed": 20, "base_total": 154, "base_passed": 132, "base_failed": 22, "candidate_only_failures": 0, "raw_candidate": "checks/js-full-candidate.json", "raw_base": "checks/js-full-base.json"},
+    "real_model_semantic": {"accepted_cases": "2/2 PASS", "accepted_checks": "10/10 PASS", "accepted_llm_call_events": 2, "all_attempt_llm_call_events": 3, "failed_attempt_runs_preserved": 2, "model": {"provider": "nano-gpt.com", "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"}, "raw": "real-model/acceptance-summary.json"},
+    "live_telegram": "UNAVAILABLE_PLATFORM_BLOCKER (gateway_cli status network_unavailable/runner_unreachable, exit 5)"
+  },
+  "material_findings": [],
+  "verdict_scope": "F-01 fix independently confirmed on exact fixed candidate d04d56a4: repeated operation_id with different payload returns 409 operation_id_conflict without silent skip/write; exact retry idempotent; new page operation_id applies V2/persists history; real saved chat prompt after reload drives real CheckupService system and model answer with marker. No material product defect found in executed scope; live Telegram and combined rendered visual remain unproven here; this is not final approval and workflow task was not modified.",
+  "no_production_writes": true,
+  "no_real_stars": true,
+  "no_deploy_or_version_or_workflow_or_agents_edits": true
+}

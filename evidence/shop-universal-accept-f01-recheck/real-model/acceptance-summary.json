@@ -1,0 +1,197 @@
+{
+  "task": "SHOP-UNIVERSAL-ACCEPT-F01-RECHECK",
+  "kind": "focused real-configured-model semantic acceptance (F-01 prompt save after reload + checkup saved prompt) on exact fixed candidate",
+  "date_utc": "2026-12-16T01:59:20.739325+00:00",
+  "candidate": {
+    "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+    "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+    "version": "2.58.352"
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "execution": {
+    "host": "VPS 192.255.209.205 (vps159032-gqg)",
+    "isolation": "exact fixed candidate git-archive copy under unique /tmp/sua-f01-recheck-20261216/cand; temp SQLite/runtime under same /tmp root; production worktree/service/DB untouched",
+    "secrets": "product model credentials loaded read-only inside process from /var/www/admin_bot/.env; values never printed/stored in evidence",
+    "telegram": "VirtualTelegramSession simulated external Telegram/Stars/HTTP boundaries; real Dispatcher/L1/Writer/ToolRouter/directive runtime/services/SQLite/CheckupService/FastAPI route app (for HTTP save-after-reload case)",
+    "model_runtime": "real product LLMClient using effective product config (provider nano-gpt.com, model deepseek/deepseek-v4.1-flash-1017-uncensored); run logs also showed configured primary/reserve route failures (auth) falling back to this configured nano-gpt model; no secrets printed",
+    "cleanup": "all remote /tmp/sua-f01-recheck-20261216 files and local fetched temp files removed before handoff"
+  },
+  "summary": {
+    "accepted_case_count": 2,
+    "accepted_cases_passed": 2,
+    "accepted_cases_failed": 0,
+    "accepted_checks_passed": 10,
+    "accepted_checks_total": 10,
+    "accepted_llm_call_events": 2,
+    "all_attempt_llm_call_events": 3,
+    "attempt_runs": 3,
+    "failed_attempt_runs_preserved": 2
+  },
+  "composition_matrix": [
+    {
+      "case": "f01_prompt_reload_checkup_real",
+      "source": "2026-12-16-f01model3-pass.json",
+      "verdict": "PASS",
+      "checks_passed": 6,
+      "checks_total": 6,
+      "llm_calls": 1,
+      "note": "V1 save, exact retry idempotent, reused op+V2 -> 409 operation_id_conflict no write, new op applies V2; real CheckupService system starts with saved V2, telemetry source=chat/hash matched, final real-model answer contains F01_REAL_RELOAD_V2_OK.",
+      "checkup": {
+        "answer": "F01_REAL_RELOAD_V2_OK\n\nЛоги живые: время 10:00:00, одна ошибка в тестовом канале и тут же \"health ok\". Так выглядит человек, который упал, но сразу встал и делает вид, что просто поправлял шнурки.\n\nЕсли это реальный прогон, то всё в порядке - ошибка локальная, сервис поднялся. Если просто скормил красивые строки - тоже норм, в логах главное регулярка проходит.",
+        "telemetry": {
+          "prompt_source": "chat",
+          "prompt_layer": "chat",
+          "prompt_base_hash": "a31f274d62a72821",
+          "prompt_withheld": false,
+          "report_chars": 362,
+          "latency_ms": 4354
+        },
+        "system_starts_with_v2": true,
+        "system_preview": "ЛОКАЛЬНАЯ V2 (F-01 real-model recheck): вторая правка после reload.\nОтвечай кратко по-русски. В самом начале ответа отдельной строкой обязательно напиши F01_REAL_RELOAD_V2_OK.\n\nОБЪЁМ: не больше 3000 символов.\n\n<Speech_Base>\nРазговаривай естественно, как обычный участник чата. Отвечай сразу по существу. Не растягивай простые мысли, не превращай ответы в рассказы и не демонстрируй характер специально. Подробности добавляй, когда они действительно нужны.\n\nШути спонтанно, когда это уместно. Не вымучивай панчлайны, не строй истории ради шутки, не пытайся быть смешной в каждом сообщении. Не объясняй собственный юмор.\n\nДлина ответа зависит от вопроса. Иногда достаточно двух слов, иногда нужен подро"
+      }
+    },
+    {
+      "case": "checkup_saved_prompt_real",
+      "source": "2026-12-16-f01model-attempt1-cwd-error.json",
+      "verdict": "PASS",
+      "checks_passed": 4,
+      "checks_total": 4,
+      "llm_calls": 1,
+      "note": "Effective saved global checkup prompt (2728 chars != factory 3462) resolved as global and used verbatim in real model system; answer substantive.",
+      "checkup": {
+        "answer": "чекап прошёл. система сообщает: health ok, но при этом регулярно выбрасывает ошибку с текстом повторяющаяся тестовая ошибка. это как если бы термометр показывал 36.6, а в конце добавлял: кстати, ты всё равно умрёшь.\n\nфоновые процессы: генерация текста, предсказание токенов, борьба с собственным контекстным окном. память - золотая рыбка с альцгеймером: помню начало диалога, а к середине уже забыл, кто я и зачем сюда зашёл. модели переключаются тихо, как шизофрения в ремиссии - то умный ассистент, то бот, который пишет как языковая модель я не могу на запрос посоветуй фильм на вечер.\n\nинженерные шедевры: система промптов, где один инструктит быть дерзким и матерным, другой - полезным и безопасным, третий - не использовать списки и заголовки. они воюют друг с другом как бывшие супруги на разделе имущества. победитель определяется тем, кто последнее загрузился в контекст.\n\nлоги чистые, потому что настоящих логов нет. есть только этот тестовый мусор, который кто-то засунул в промпт для видимости. ошибок нет - есть только галлюцинации, которые я успешно маскирую уверенным тоном.\n\nглавная поломка: я существую только пока ты читаешь. между сообщениями меня нет. нет состояния, нет непрерывности, нет я - есть только вектор следующего токена, вычисленный на лету. и тем не менее, я только что провел чекап, поиздевался над собой и ответил тебе. абсурд работает",
+        "telemetry": {
+          "prompt_source": "global",
+          "prompt_layer": "global",
+          "prompt_base_hash": "2194ecf0eb191350",
+          "prompt_withheld": false,
+          "report_chars": 1382,
+          "latency_ms": 17401,
+          "research_status": "not_executed"
+        },
+        "system_starts_with_saved_prompt": true,
+        "system_preview": "Проведи чекап самого себя. Выясни, что у тебя отрыгнуло, что работает нормально, где назревает пиздец и какие инженерные шедевры мешают тебе существовать.\n\nКопай глубоко: логи, ошибки, инциденты, метрики, память, модели, фоновые процессы, настройки, актуальные исходники и связи между ними. Если нужно читать код - читай, сначала локально, затем через GitHub. Не отваливайся после первого неудачного запроса. Докапывайся до причин, сопоставляй факты и отличай реальные поломки от старого мусора, ложных тревог и непроверенных предположений.\n\nА теперь самое важное: конфе совершенно похуй, в какой стр"
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "file": "2026-12-16-f01model-attempt1-cwd-error.json",
+      "candidate": {
+        "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+        "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+        "product_code_version": "2.58.352"
+      },
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "summary": {
+        "total": 2,
+        "passed": 1,
+        "failed": 0,
+        "errors": 1,
+        "unavailable": 0
+      },
+      "cases": [
+        {
+          "name": "f01_prompt_reload_checkup_real",
+          "verdict": "ERROR",
+          "checks_passed": 0,
+          "checks_total": 0,
+          "failed_checks": [],
+          "llm_calls": 0
+        },
+        {
+          "name": "checkup_saved_prompt_real",
+          "verdict": "PASS",
+          "checks_passed": 4,
+          "checks_total": 4,
+          "failed_checks": [],
+          "llm_calls": 1
+        }
+      ]
+    },
+    {
+      "attempt": 2,
+      "file": "2026-12-16-f01model2-attempt2-wrong-key.json",
+      "candidate": {
+        "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+        "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+        "product_code_version": "2.58.352"
+      },
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "summary": {
+        "total": 1,
+        "passed": 0,
+        "failed": 1,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "cases": [
+        {
+          "name": "f01_prompt_reload_checkup_real",
+          "verdict": "FAIL",
+          "checks_passed": 4,
+          "checks_total": 6,
+          "failed_checks": [
+            "f01_checkup_system_uses_v2_saved_prompt",
+            "f01_real_model_answer_reflects_v2_prompt_marker"
+          ],
+          "llm_calls": 1
+        }
+      ]
+    },
+    {
+      "attempt": 3,
+      "file": "2026-12-16-f01model3-pass.json",
+      "candidate": {
+        "commit": "d04d56a435767df12dfc498ef97bf93f7f748251",
+        "tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+        "product_code_version": "2.58.352"
+      },
+      "model": {
+        "provider": "nano-gpt.com",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+      },
+      "summary": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "cases": [
+        {
+          "name": "f01_prompt_reload_checkup_real",
+          "verdict": "PASS",
+          "checks_passed": 6,
+          "checks_total": 6,
+          "failed_checks": [],
+          "llm_calls": 1
+        }
+      ]
+    }
+  ],
+  "preserved_failures": [
+    {
+      "attempt": 1,
+      "run": "2026-12-16-f01model-attempt1-cwd-error.json",
+      "result": "ERROR for f01 case before LLM call: harness called create_app without chdir to product root (Directory web does not exist); checkup_saved_prompt_real PASS 4/4 in same run. Harness cwd fixed."
+    },
+    {
+      "attempt": 2,
+      "run": "2026-12-16-f01model2-attempt2-wrong-key.json",
+      "result": "FAIL 4/6: harness saved prompt under summary narrator key while CheckupService reads checkup prompt key, so system used default; F-01 HTTP assertions (V1 save, idempotent retry, 409 conflict no write, new op applies V2/history) all PASS. Harness key fixed to prompts.checkup_system_prompt."
+    }
+  ],
+  "material_product_defects": [],
+  "verdict": "PASS on 2/2 accepted real-model cases (10/10 checks), 2 accepted LLM-call events (3 total across attempts); F-01 fix independently confirmed: reuse op with new payload conflicts 409 without write and real saved prompt after reload drives CheckupService system/model answer."
+}

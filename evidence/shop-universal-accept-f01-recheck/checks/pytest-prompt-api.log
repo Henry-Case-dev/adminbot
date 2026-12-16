@@ -1,0 +1,37 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+............................F........................................... [ 60%]
+........................................................................ [ 80%]
+........................................................................ [100%]
+=================================== FAILURES ===================================
+_______________ test_every_editable_prompt_has_reachable_surface _______________
+
+app_paths = {'/api/access/audit', '/api/access/chats', '/api/access/chats/{chat_id}/admins', '/api/access/chats/{chat_id}/admins/{...}', '/api/access/chats/{chat_id}/diagnostic_policy/{capability}', '/api/access/chats/{chat_id}/param_permissions', ...}
+
+    def test_every_editable_prompt_has_reachable_surface(app_paths):
+        """PG-блок без видимой поверхности редактирования — регрессия (§1)."""
+        uncovered: list[str] = []
+        for spec in _editable_blocks():
+            key = spec.pg_key
+            if _catalog_visible(key):
+                continue
+            if key in SPECIALIZED_ROUTES or key in NON_CATALOG_SURFACES \
+                    or key in VALUE_SLOT_ROUTES:
+                continue
+            uncovered.append(f"{spec.block_id} ({key}, ui={spec.ui})")
+>       assert uncovered == [], (
+            "промпты, которые нельзя отредактировать в админке: %s" % uncovered)
+E       AssertionError: промпты, которые нельзя отредактировать в админке: ['direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)']
+E       assert ['direct.base... ui=catalog)'] == []
+E         
+E         Left contains one more item: 'direct.base.synthesizer (prompts.direct_chat_synthesizer_system_prompt, ui=catalog)'
+E         Use -v to get more diff
+
+tests/test_prompt_field_audit.py:160: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface
+1 failed, 359 passed, 2 warnings in 31.88s

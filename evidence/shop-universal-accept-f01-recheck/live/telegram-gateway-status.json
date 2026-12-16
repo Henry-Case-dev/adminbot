@@ -1,0 +1,33 @@
+{
+  "command": "python3 -m tools.telegram_e2e.gateway_cli --mode local status",
+  "executed_at": "2026-12-16T01:58:00.419321+00:00",
+  "exit_code": 5,
+  "output": {
+    "protocol": 1,
+    "ok": false,
+    "op": null,
+    "request_id": null,
+    "result": null,
+    "error": {
+      "code": "network_unavailable",
+      "message": "the gateway is not reachable at its local endpoint",
+      "retryable": true,
+      "details": {
+        "reason": "runner_unreachable"
+      }
+    },
+    "duration_ms": 0,
+    "gateway_pid": 2365504,
+    "produced_at": "2026-12-16T01:58:00.697578+00:00"
+  },
+  "classification": "UNAVAILABLE_PLATFORM_BLOCKER",
+  "reason": "local gateway runner endpoint unreachable (runner_unreachable/network_unavailable); no authorized Telegram Web/CDP runner attached in this isolated Linux container; native browser top-level surface is not available to this subagent",
+  "live_actions_performed": false,
+  "real_stars_spent": false,
+  "live_checklist": [
+    "Run python -m tools.telegram_e2e.gateway_cli --mode local status and auth-status until authorized=true, identity.verified=true, expected_user_id=9191771888, canonical chat title \"Тестовая\"",
+    "Verify account LightBaller (@LightNight35, id 9191771888) and chat id -1005778012842 via rendered DOM/composer, never by display name of foreign bot",
+    "In canonical \"Тестовая\" perform a short F-01 UI/API save check: save prompt V1, reload page, save V2; verify explicit visible error if conflict or applied V2 with persisted revision history; no real Stars spend unless separately authorized",
+    "Keep live test messages in chat (no cleanup/delete of product outputs); record commit/version, time, request, actual response, IDs and PASS/FAIL"
+  ]
+}
