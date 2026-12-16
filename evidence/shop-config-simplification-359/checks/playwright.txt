@@ -48,6 +48,8 @@ PASS global_mode.free_ui_note
 PASS global_mode.free_reload
 PASS global_mode.saved_tariffs_kept
 PASS global_mode.free_note_present
+PASS global_free_inherited_editor.free_note
+PASS global_free_inherited_editor.save_ready
 PASS global_mode.member_all_free
 PASS global_mode.member_mobile_overflow
 PASS global_mode.back_services_200
@@ -55,6 +57,9 @@ PASS api.service_paid_save_200
 PASS chat_override.inherit_option_exists
 PASS chat_override.free_reload
 PASS chat_override.tariffs_kept
+PASS chat_override.inherit_reload
+PASS chat_override.inherit_tariffs_kept
+PASS chat_override.free_restored
 PASS chat_scope.chat_free
 PASS chat_scope.other_chat_paid
-verdict=PASS checks=59 failed=0 page_errors=0 console_errors=0
+verdict=PASS checks=64 failed=0 page_errors=0 console_errors=0

@@ -357,12 +357,11 @@ async def main() -> int:
             "tests/support/virtual_telegram_sim.py + "
             "tests/support/virtual_telegram_log.py"),
         "viewer": "tools/virtual_sim_viewer/render.py",
-        "candidate": __import__("subprocess").check_output(
-            ["git", "-C", str(WORKTREE), "rev-parse", "HEAD"],
-            text=True).strip(),
-        "candidate_dirty": bool(__import__("subprocess").check_output(
-            ["git", "-C", str(WORKTREE), "status", "--porcelain"],
-            text=True).strip()),
+        "candidate": (json.loads((RAW_RUNS / run.run_id / "run.json").read_text())
+                      .get("version", {}).get("commit")),
+        "candidate_dirty": bool(
+            json.loads((RAW_RUNS / run.run_id / "run.json").read_text())
+            .get("version", {}).get("dirty")),
         "semantic_boundary": (
             "FrozenIntentLLM deterministic labelled fixture (no live LLM)"),
         "note": (

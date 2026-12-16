@@ -1,8 +1,22 @@
 {
-  "run_id": "vtsim-20261216T200513Z-shop-visual-shop-cfg359-tg-free-moderation-247941",
+  "run_id": "vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8",
   "scenario": "shop-cfg359-tg-free-moderation",
   "verdict": "PASS",
   "checks": [
+    {
+      "check": "telegram.natural_free_personality_duration_with_saved_tiers",
+      "ok": true,
+      "payment_mode": "free",
+      "saved_tier_count": 2,
+      "requested_seconds": 900
+    },
+    {
+      "check": "telegram.natural_free_avatar_duration_with_saved_tiers",
+      "ok": true,
+      "payment_mode": "free",
+      "saved_tier_count": 1,
+      "requested_seconds": 900
+    },
     {
       "check": "telegram.card_shows_simple_free_no_saved_tariffs",
       "ok": true,
@@ -51,13 +65,13 @@
       "check": "telegram.free_order_created",
       "ok": true,
       "orders": [
-        "66577814a3005cc44ee756f503a57d05"
+        "ad5f2cd2027055c472d762dbeb7d4110"
       ]
     },
     {
       "check": "telegram.free_order_zero_price_and_15m",
       "ok": true,
-      "order_id": "66577814a3005cc44ee756f503a57d05",
+      "order_id": "ad5f2cd2027055c472d762dbeb7d4110",
       "status": "OrderStatus.AUTHORIZED_UNPAID",
       "financial_state": "FinancialState.ZERO_PRICE",
       "list_price_xtr": 0,
@@ -83,14 +97,14 @@
           "ballots": {},
           "poll_id": "poll-1",
           "open_period": 600,
-          "closes_at": 1797452113,
+          "closes_at": 1797456458,
           "is_closed": false,
           "closed_at": 0,
           "deleted": false
         }
       },
       "votes": [
-        "9405ab9af33d4653b9a013ab71b1a4c8"
+        "fcf1e9306aff4a92b6ab9d2a194a3f13"
       ],
       "polls": 1,
       "vote_state": "open"
@@ -143,9 +157,11 @@
       ]
     }
   },
-  "html": "raw/telegram-render/vtsim-20261216T200513Z-shop-visual-shop-cfg359-tg-free-moderation-247941.html",
+  "html": "raw/telegram-render/vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8.html",
   "simulator": "tests/support/virtual_telegram_sim.py + tests/support/virtual_telegram_log.py",
   "viewer": "tools/virtual_sim_viewer/render.py",
+  "candidate": "96f92e765174deb84292bee04f6b3e2ea149b6b1",
+  "candidate_dirty": false,
   "semantic_boundary": "FrozenIntentLLM deterministic labelled fixture (no live LLM)",
   "note": "Local isolated virtual Telegram simulator; NOT official Telegram / NOT production. External Telegram updates/state and the LLM semantic response are simulated; real handlers, catalog, free checkout, orders and vote publication are product code."
 }

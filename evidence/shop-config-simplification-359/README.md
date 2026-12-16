@@ -1,6 +1,6 @@
 # SHOP-CONFIG-SIMPLIFICATION-01 — evidence 2.58.359
 
-Base: `864e7a2bda60e493f7b03e5531f6545375727e6b`.
+Base: `864e7a2bda60e493f7b03e5531f6545375727e6b`. Fixed candidate code: `96f92e765174deb84292bee04f6b3e2ea149b6b1` (evidence commit follows).
 Worktree: `SHOP-CONFIG-SIMPLIFICATION-359`, branch `fix/2.58.359-shop-config-simplification`.
 
 ## What was exercised
@@ -32,7 +32,7 @@ Scenario, as the owner then as an ordinary member:
    (term absent from saved 1h/1d/3h grid); preview shows `Бесплатно`, `15 минут`,
    no `★`/saved tariff cards, and creates a free 900 s vote order (no invoice).
 
-Result: `checks/playwright.txt` — **PASS, 59 checks, 0 failed, 0 page/console errors**.
+Result: `checks/playwright.txt` — **PASS, 64 checks, 0 failed, 0 page/console errors**.
 Machine details: `json/playwright_checks.json`.
 Screenshots: `png/pw-*.png` (desktop 1440/1280 and mobile 390).
 
@@ -51,9 +51,9 @@ preview shows `Замутить @u5005 на 15 минут? Бесплатно. �
 `Начать голосование`; confirmed order is `AUTHORIZED_UNPAID` / `ZERO_PRICE`,
 quote 0/0 for 900 s, no invoice, and a real open moderation vote is published.
 
-Result: `checks/telegram_free.txt` — **PASS, 9 checks, 0 failed**.
-Run record: `raw/telegram-sim-runs/vtsim-20261216T200513Z-shop-visual-shop-cfg359-tg-free-moderation-247941/`.
-Rendered HTML: `raw/telegram-render/vtsim-20261216T200513Z-shop-visual-shop-cfg359-tg-free-moderation-247941.html`.
+Result: `checks/telegram_free.txt` — **PASS, 11 checks, 0 failed**.
+Run record: `raw/telegram-sim-runs/vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8/` (exact candidate `96f92e765`, clean tree).
+Rendered HTML: `raw/telegram-render/vtsim-20261216T211738Z-shop-visual-shop-cfg359-tg-free-moderation-862bd8.html`.
 
 Boundary note: external Telegram update/state and the LLM semantic response are
 simulated (`FrozenIntentLLM` deterministic fixture). This is **not** official
@@ -77,13 +77,20 @@ ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
 /home/node/.venvs/adminbot/bin/python evidence/shop-config-simplification-359/scripts/telegram_free_sim.py
 ```
 
+
+## Review corrective r1 (96f92e765)
+
+- Free natural duration resolution now treats `payment_mode == free` (including saved tariff grids) as free: personality/avatar arbitrary duration no longer falls back to a saved tariff or default; covered by focused tests and Telegram simulator checks `telegram.natural_free_personality_duration_with_saved_tiers` / `...avatar...`.
+- Legacy payment-mode conflicts fixed: explicit chat `payment_mode=inherit` is stored as an explicit marker and follows global service mode while ignoring legacy local `pricing_mode=free`/zero markers; explicit `paid` over legacy free restores saved local/global paid shape (or honestly invalid `fixed_price_missing`, never free); global service free over legacy local paid resolves free and reports inherited override; legacy moderation without action rules restores paid grid. Covered through actual API save/reload (`test_web_api_chat_inherit_save_and_reload_paid_global`) and resolver tests.
+- Chat editor inherited global/global-shop free without local tariff grid is recognized by `shopAdminIsFreeDraft` (effective payment mode), allowing save and rendering free notes/saved-tariffs caption; covered by JS contract and rendered Playwright checks. Playwright evidence expanded to chat inherit save/reload/restore and inherited global-free editor checks (64 checks); Telegram simulator rerun on exact candidate (11 checks, clean run metadata).
+
 ## Engineering checks run on this candidate
 
 - `tests/test_shop_config_simplification_359.py`, `tests/test_shop_moderation_intake.py`,
   `tests/test_shop_duration_selection_01.py`, `tests/test_shop_visual_now.py`,
   `tests/test_shop_price_display_349_01.py`, `tests/test_shop_panel.py`,
   `tests/test_shop_panel_lifecycle_58.py`, `tests/test_shop_dynamic_panel.py`:
-  **201 passed**.
+  **302 passed**.
 - JS: `node tests/js/shop_config_simplification_test.js`,
   `shop_duration_selection_test.js`, `shop_checkout_offer_summary_test.js`,
   `shop_ui_test.js`: **all passed**.
