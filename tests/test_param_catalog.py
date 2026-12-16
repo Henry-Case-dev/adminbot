@@ -345,6 +345,7 @@ class TestCompleteness:
             "shop.auction.factor_millis",
             "shop.auction.moderation_actions",
             "shop.auction.products",
+            "shop.payment_mode",
             "shop.moderation.actions.delete_message.enabled",
             "shop.moderation.actions.delete_message.price_xtr",
             "shop.moderation.actions.delete_message.pricing_mode",
@@ -839,8 +840,9 @@ class TestGroups8424:
         # mass-mention mechanism (limits back to 357).
         # 2026-12-10: +5 moderation keys (9 free_upto_seconds added, 4
         # permanent_ban action specs removed) -> limits 362.
+        # SHOP-CONFIG-SIMPLIFICATION-01: +7 payment-mode layer keys -> 369.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 362, "flags": 112, "reactions": 39,
+                          "limits": 369, "flags": 112, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

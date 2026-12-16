@@ -83,6 +83,7 @@ def test_chat_reset_deletes_tiers_mode_and_price_but_keeps_other_settings():
         "shop.products.personality.pricing_mode",
         "shop.products.personality.price_xtr",
         "shop.products.personality.tiers",
+        "shop.products.personality.payment_mode",
     }
     after = _apply(overrides, items, removed)
     # Availability and every unrelated setting survive the price reset.
@@ -143,8 +144,12 @@ def test_absent_local_price_stays_inherited_and_global_reset_is_explicit_free():
         CatalogUpdateRequest(reset=True),
         chat_id=None, catalog=global_catalog)
     values = {key: value for key, value, _category in items}
-    assert values["shop.products.personality.pricing_mode"] == "free"
-    assert values["shop.products.personality.price_xtr"] == 0
+    # SHOP-CONFIG-SIMPLIFICATION-01: free is a separate payment-mode layer;
+    # saved pricing/tariffs stay untouched for a later return to paid.
+    assert values["shop.products.personality.payment_mode"] == "free"
+    assert "shop.products.personality.pricing_mode" not in values
+    assert "shop.products.personality.price_xtr" not in values
+    assert "shop.products.personality.tiers" not in values
 
 
 MODERATION_GRID = [

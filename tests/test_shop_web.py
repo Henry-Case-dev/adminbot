@@ -1151,14 +1151,17 @@ def test_admin_catalog_editor_distinguishes_null_zero_and_paid(monkeypatch):
                 "limits") in cache.written
         assert ("shop.products.personality.tiers", None,
                 "limits") in cache.written
-        # Reset = explicit global free (not "delete and guess a mode").
+        # Reset = explicit global free layer; saved config is preserved.
+        cache.written.clear()
         resp = client.post(
             "/api/shop/admin/catalog/personality",
             headers=headers(ADMIN_ID, chat_id=None),
             json={"reset": True})
         assert resp.status_code == 200, resp.text
-        assert ("shop.products.personality.price_xtr", 0,
+        assert ("shop.products.personality.payment_mode", "free",
                 "limits") in cache.written
+        assert ("shop.products.personality.price_xtr", 0,
+                "limits") not in cache.written
         # Invalid tier is rejected, not silently coerced.
         resp = client.post(
             "/api/shop/admin/catalog/personality",
@@ -1394,9 +1397,13 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
             headers=headers(ADMIN_ID, chat_id=None), json={"reset": True})
         assert resp.status_code == 200, resp.text
         written = set(cache.written)
-        assert ("billing.image_pack_price_xtr", 0, "limits") in written
-        assert ("shop.products.image_generation.price_xtr", 0,
+        # SHOP-CONFIG-SIMPLIFICATION-01: global reset toggles the free layer
+        # without rewriting/deleting saved prices or tariffs.
+        assert ("shop.products.image_generation.payment_mode", "free",
                 "limits") in written
+        assert ("billing.image_pack_price_xtr", 0, "limits") not in written
+        assert ("shop.products.image_generation.price_xtr", 0,
+                "limits") not in written
 
 
 def test_admin_image_chat_scope_save_contract_and_reload(monkeypatch):

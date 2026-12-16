@@ -46,6 +46,10 @@ class ConfigSource(str, Enum):
     GLOBAL_PRODUCT = "global_product"
     LEGACY = "legacy"
     DEFAULT_FREE = "default_free"
+    #: Payment-mode layer over the saved paid configuration.
+    GLOBAL_SHOP_FREE = "global_shop_free"
+    GLOBAL_PAYMENT_MODE = "global_payment_mode"
+    CHAT_PAYMENT_MODE = "chat_payment_mode"
 
 
 MIGRATION_MARKER_KEY = "shop.pricing.migration_2026_12_05"

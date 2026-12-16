@@ -88,6 +88,7 @@
       ],
       "init_data": true,
       "direct_checks": [
+        "_prompt_require_edit",
         "get_tma_user"
       ],
       "helper_checks": []

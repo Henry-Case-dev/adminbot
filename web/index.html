@@ -17449,6 +17449,36 @@
                     </nav>
 
                     <div v-if="shopAdminTab === 'products'" data-shop-admin-products>
+                      <div v-if="shopAdminOverview.settings && shopAdminOverview.settings.payment_mode"
+                           class="shop-field" data-shop-global-payment-mode>
+                        <div class="shop-section-head">
+                          <div>
+                            <div class="shop-section-head__title">Режим оплаты магазина</div>
+                            <div class="shop-list__sub">
+                              Действует для всего бота и всех чатов. Сохранённые тарифы услуг не изменяются.
+                            </div>
+                          </div>
+                        </div>
+                        <div class="shop-mode-picker" role="radiogroup"
+                             aria-label="Режим оплаты магазина">
+                          <button v-for="opt in shopAdminOverview.settings.payment_mode.options"
+                                  :key="'shop-gpm-' + opt.value"
+                                  type="button" class="text-xs"
+                                  :class="shopAdminOverview.settings.payment_mode.mode === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                  role="radio"
+                                  :aria-checked="shopAdminOverview.settings.payment_mode.mode === opt.value"
+                                  :disabled="shopAdminOverview.settings.payment_mode.can_edit === false || shopGlobalPaymentSaving"
+                                  :data-shop-global-payment-option="opt.value"
+                                  @click="shopAdminSetGlobalPaymentMode(opt.value)">
+                            {{ opt.label }}
+                          </button>
+                        </div>
+                        <div class="shop-hint" data-shop-global-payment-state>
+                          {{ shopAdminOverview.settings.payment_mode.mode === 'free'
+                            ? 'Весь магазин бесплатен. Включённые услуги доступны без оплаты, отключённые остаются отключёнными.'
+                            : 'Цены и тарифы каждой услуги применяются по её настройкам.' }}
+                        </div>
+                      </div>
                       <div class="shop-table">
                         <div class="shop-table__head" aria-hidden="true">
                           <span>Товар</span><span>Цена</span><span>Источник</span>
@@ -18598,6 +18628,38 @@
                         </button>
                       </div>
                     </div>
+                    <div v-if="shopFreeDurationRequired(shopCheckoutProduct)"
+                         class="shop-field" data-shop-free-duration>
+                      <div class="shop-field__label">Срок</div>
+                      <div class="shop-tier-duration">
+                        <input class="field" type="number" min="0" step="any"
+                               inputmode="decimal" aria-label="Срок"
+                               data-shop-free-duration-value
+                               :disabled="shopFreeDurationIndefinite"
+                               v-model="shopFreeDurationValue">
+                        <select class="field shop-tier-unit"
+                                aria-label="Единица срока"
+                                data-shop-free-duration-unit
+                                :disabled="shopFreeDurationIndefinite"
+                                v-model="shopFreeDurationUnit">
+                          <option value="minutes">мин</option>
+                          <option value="hours">ч</option>
+                          <option value="days">дн</option>
+                        </select>
+                      </div>
+                      <label v-if="shopCheckoutProduct.supports_indefinite"
+                             class="shop-check">
+                        <input type="checkbox"
+                               data-shop-free-duration-indefinite
+                               v-model="shopFreeDurationIndefinite">
+                        <span>Бессрочно</span>
+                      </label>
+                      <div v-if="shopFreeDurationError(shopCheckoutProduct)"
+                           class="shop-field__error"
+                           data-shop-free-duration-error>
+                        {{ shopFreeDurationError(shopCheckoutProduct) }}
+                      </div>
+                    </div>
                     <div v-if="shopProductAvailabilityTone(shopCheckoutProduct) !== 'ok'
                               && !shopCheckoutBlockedReason()"
                          class="shop-note"
@@ -18730,12 +18792,17 @@
                     </div>
 
                     <div class="shop-summary" data-shop-summary>
-                      <div v-if="shopCheckoutSummaryTier()" data-shop-summary-tier-name>
+                      <div v-if="shopCheckoutSummaryTier() && shopCheckoutSummaryTier().name"
+                           data-shop-summary-tier-name>
                         <span>Тариф</span><strong>{{ shopCheckoutSummaryTier().name }}</strong>
                       </div>
                       <div v-if="shopCheckoutSummaryTier() && shopCheckoutSummaryTier().durationLabel"
                            data-shop-summary-tier-duration>
                         <span>Срок</span><strong>{{ shopCheckoutSummaryTier().durationLabel }}</strong>
+                      </div>
+                      <div v-if="shopFreeDurationRequired(shopCheckoutProduct)"
+                           data-shop-summary-free-duration>
+                        <span>Срок</span><strong>{{ shopFreeDurationLabel(shopCheckoutProduct) || '—' }}</strong>
                       </div>
                       <div v-if="!shopUsesIntake(shopCheckoutProduct)"
                            data-shop-summary-price>
@@ -18804,16 +18871,43 @@
                                data-shop-admin-enabled
                                @change="shopAdminSetEnabled($event.target.checked)">
                         <span class="shop-switch__track" aria-hidden="true"></span>
-                        <span class="shop-switch__label">Товар доступен</span>
+                        <span class="shop-switch__label">Услуга доступна</span>
                       </label>
                     </div>
 
-                    <div class="shop-field" data-shop-admin-price-source>
-                      <span class="shop-field__label">Источник цены</span>
-                      <span class="shop-hint" data-shop-admin-price-source-text>
-                        {{ shopAdminPriceSourceText() }}
-                      </span>
-                      <div v-if="shopAdminCanResetPrice()">
+                    <div class="shop-field" data-shop-admin-payment-mode>
+                      <span class="shop-field__label">Режим оплаты</span>
+                      <div class="shop-mode-picker" role="radiogroup"
+                           aria-label="Режим оплаты">
+                        <button v-for="opt in shopAdminPaymentModes()"
+                                :key="'shop-pm-' + opt.value"
+                                type="button" class="text-xs"
+                                :class="shopAdminDraft.paymentMode === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.paymentMode === opt.value"
+                                :data-shop-admin-payment-mode-option="opt.value"
+                                @click="shopAdminSetPaymentMode(opt.value)">
+                          {{ opt.label }}
+                        </button>
+                      </div>
+                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
+                           class="shop-hint" data-shop-admin-service-free-note>
+                        Все разрешенные действия бесплатны. Сохраненные тарифы не изменяются.
+                      </div>
+                      <div v-if="shopAdminDraft.globalPaymentMode === 'free'"
+                           class="shop-hint" data-shop-admin-global-free-note>
+                        Сейчас весь магазин в бесплатном режиме: включённые услуги бесплатны.
+                      </div>
+                    </div>
+
+                    <details class="shop-details-block" open
+                             data-shop-admin-saved-tariffs>
+                      <summary>Сохраненные тарифы</summary>
+                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
+                           class="shop-hint" data-shop-admin-saved-tariffs-caption>
+                        Тарифы сохранены и временно не применяются.
+                      </div>
+                      <div v-if="shopAdminCanResetPrice()" class="shop-field">
                         <button type="button" class="btn-ghost text-xs"
                                 data-shop-admin-price-reset
                                 :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
@@ -18822,7 +18916,6 @@
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
                       </div>
-                    </div>
 
                     <div v-if="shopAdminDraft.modeChoice" class="shop-mode-picker"
                          role="radiogroup" aria-label="Способ цены"
@@ -18981,6 +19074,7 @@
                               data-shop-admin-tier-add
                               @click="shopAdminAddTier()">Добавить тариф</button>
                     </div>
+                    </details>
 
                     <div class="shop-field"
                          v-if="shopAdminDraft.key === 'moderation'"
@@ -19016,19 +19110,12 @@
                                   :data-shop-admin-long-mode="a.key"
                                   @change="shopAdminSetLongActionMode(a.key, $event.target.value)">
                             <option v-if="shopAdminDraft.chatId != null"
-                                    value="inherit">Как глобально</option>
+                                    value="inherit">Как в общих настройках</option>
                             <option value="tiers">По тарифам</option>
                             <option value="free_upto">Бесплатно до…</option>
                             <option value="free">Бесплатно</option>
                             <option value="disabled">Отключено</option>
                           </select>
-                        </div>
-                        <div v-if="a.inherited" class="shop-hint"
-                             :data-shop-admin-long-inherited="a.key">
-                          Сейчас действует глобальное правило:
-                          {{ a.effective_mode === 'tiers' ? 'По тарифам'
-                             : (a.effective_mode === 'free_upto' ? 'Бесплатно до…'
-                             : (a.effective_mode === 'free' ? 'Бесплатно' : 'Отключено')) }}
                         </div>
                         <div v-if="a.mode === 'free_upto'"
                              class="shop-tier-duration"

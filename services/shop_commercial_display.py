@@ -428,6 +428,29 @@ def moderation_action_display_row(
     # Duration action.
     if effective.pricing_mode is PricingMode.DISABLED:
         return None
+    if effective.pricing_mode is PricingMode.FREE:
+        # A fully free action is available for every supported term without
+        # requiring any saved purchasable tariff (saved tariffs are not
+        # applied and disabled saved tariffs must not hide the free action).
+        return {
+            "key": canonical,
+            "title": title,
+            "kind": "duration",
+            "mode": mode,
+            "pricing_mode": mode,
+            "free_upto_seconds": None,
+            "condition_label": "Бесплатно",
+            "price_label": "Бесплатно",
+            "price_xtr": (0 if effective.price_xtr is None
+                          else int(effective.price_xtr)),
+            "effective_price_xtr": 0,
+            "base_price_xtr": None,
+            "payable_price_xtr": 0,
+            "privilege_label": "",
+            "tiers": [],
+            "available": True,
+            "pricing_source": effective.pricing_source.value,
+        }
     tiers = _moderation_tier_rows(effective)
     if not tiers:
         if effective.has_tiers:

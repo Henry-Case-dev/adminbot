@@ -40,6 +40,7 @@ from services.shop_catalog import (
     AuthorizationSource,
     Offer,
     PriceState,
+    PricingMode,
     ProductKey,
     ProductScope,
     UnavailableReason,
@@ -2209,30 +2210,38 @@ def product_view(view: ShopProductOffer, *,
         if state_lines:
             lines += ["", *state_lines, ""]
 
+    free_effective = (
+        getattr(view.effective, "pricing_mode", None) is PricingMode.FREE)
     if view.offers:
-        # A single generation pack needs no one-item tariff list: «Пакет» and
-        # the CTA already state the size and the price.
-        show_tariffs = not (
-            spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1)
-        if show_tariffs:
-            tariff_heading = (
-                "Выбери срок:" if len(view.offers) > 1
-                and spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR)
-                else "Тарифы:")
-            lines.append(f"<b>{tariff_heading}</b>")
-            for offer in view.offers:
-                lines.append(
-                    f"• {escape(_offer_line(offer, hide_target=hide_target))}")
-        if spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1:
-            # One pack: state the price once instead of repeating the pack
-            # size in a one-item tariff list.  «Пакет» above carries the size.
-            lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
-        elif len(view.offers) > 1:
-            summary = _range_label(view.offers)
-            # Exact per-tariff prices are already on their own lines; only a
-            # real "from" range adds a fact the list does not already show.
-            if summary.startswith("от "):
-                lines.append(f"Цена: {escape(summary)}")
+        if free_effective:
+            # Free mode ignores saved tariffs: the product is simply free and
+            # the term is chosen in the request, not from a stale paid grid.
+            lines.append("Стоимость: Бесплатно")
+        else:
+            # A single generation pack needs no one-item tariff list: «Пакет» and
+            # the CTA already state the size and the price.
+            show_tariffs = not (
+                spec.key is ProductKey.IMAGE_GENERATION
+                and len(view.offers) == 1)
+            if show_tariffs:
+                tariff_heading = (
+                    "Выбери срок:" if len(view.offers) > 1
+                    and spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR)
+                    else "Тарифы:")
+                lines.append(f"<b>{tariff_heading}</b>")
+                for offer in view.offers:
+                    lines.append(
+                        f"• {escape(_offer_line(offer, hide_target=hide_target))}")
+            if spec.key is ProductKey.IMAGE_GENERATION and len(view.offers) == 1:
+                # One pack: state the price once instead of repeating the pack
+                # size in a one-item tariff list.  «Пакет» above carries the size.
+                lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
+            elif len(view.offers) > 1:
+                summary = _range_label(view.offers)
+                # Exact per-tariff prices are already on their own lines; only a
+                # real "from" range adds a fact the list does not already show.
+                if summary.startswith("от "):
+                    lines.append(f"Цена: {escape(summary)}")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -2297,7 +2306,14 @@ def product_view(view: ShopProductOffer, *,
                  and offer.price_state is not PriceState.INVALID))
     ]
     if can_act and buyable:
-        if len(view.offers) > 1:
+        if free_effective:
+            # One free action: no saved tariff selection is needed. Vote
+            # products name the poll; task already has its launch label.
+            offer = buyable[0]
+            rows.append((PanelButton(
+                confirm_cta_label(spec.key, 0),
+                _start_callback(spec.key, offer)),))
+        elif len(view.offers) > 1:
             tariff_row: list[PanelButton] = []
             for offer in buyable:
                 term = offer_term_label(offer)

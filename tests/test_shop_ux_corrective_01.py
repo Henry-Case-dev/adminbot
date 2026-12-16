@@ -170,9 +170,11 @@ def test_fixed_zero_is_stored_as_free_not_as_a_second_switch(monkeypatch):
             json={"pricing": {"mode": "fixed", "price_xtr": 0}})
         assert resp.status_code == 200, resp.text
         written = dict((key, value) for key, value, _cat in cache.written)
-        assert written["shop.products.task.pricing_mode"] == "free"
+        # SHOP-CONFIG-SIMPLIFICATION-01: an explicit 0 price records the free
+        # payment layer while keeping the paid configuration shape/tariffs.
+        assert written["shop.products.task.payment_mode"] == "free"
         assert written["shop.products.task.price_xtr"] == 0
-        assert written["shop.products.task.tiers"] is None
+        assert "shop.products.task.tiers" not in written
 
 
 def test_tier_enabled_and_description_round_trip(monkeypatch):

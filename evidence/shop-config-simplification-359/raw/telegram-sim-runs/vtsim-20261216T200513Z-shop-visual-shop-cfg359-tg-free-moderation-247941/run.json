@@ -1,0 +1,17 @@
+{
+  "config": {
+    "chat_size": 12,
+    "mode": "deterministic",
+    "surface": "telegram-shop"
+  },
+  "expected": "rendered shop menu/submenu/product surfaces and genuine callback interactions",
+  "run_id": "vtsim-20261216T200513Z-shop-visual-shop-cfg359-tg-free-moderation-247941",
+  "scenario": "shop-visual-shop-cfg359-tg-free-moderation",
+  "seed": 12,
+  "started_at": "2026-12-16T20:05:13.905+00:00",
+  "version": {
+    "commit": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-CONFIG-SIMPLIFICATION-359"
+  }
+}

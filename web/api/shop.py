@@ -34,7 +34,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from handlers.shop import get_shop_service
 from services import action_grants as grants
@@ -49,6 +49,13 @@ from services.shop_commercial_display import (
 )
 from services.shop_catalog import (
     AuthorizationSource,
+    GLOBAL_PAYMENT_MODE_FREE,
+    GLOBAL_PAYMENT_MODE_KEY,
+    GLOBAL_PAYMENT_MODE_SERVICES,
+    PAYMENT_MODE_FREE,
+    PAYMENT_MODE_INHERIT,
+    PAYMENT_MODE_PAID,
+    product_payment_mode_key,
     OfferContext,
     PriceState,
     ProductKey,
@@ -185,6 +192,9 @@ class CheckoutRequest(BaseModel):
     expected_bid: str | None = None
     product_key: str = Field(min_length=1, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
+    #: Free no-tariff indefinite term (owner 2026-12-16).  The executor and
+    #: product capability still decide whether indefinite is supported.
+    indefinite: bool = False
     #: Выбранный тариф (стабильный серверный id). При наличии сервер берёт
     #: цену/срок/бессрочность именно из этого варианта.
     tier_id: str | None = Field(default=None, max_length=64)
@@ -229,6 +239,8 @@ async def _catalog_for(service: Any, chat_id: int | None = None) -> ShopCatalog:
 def _price_semantics(effective: Any) -> str:
     if effective.price_state is PriceState.INVALID:
         return "invalid"
+    if effective.pricing_mode.value == "free":
+        return "free_zero"
     if effective.price_state is PriceState.MISSING:
         return "free_unset"
     if effective.has_tiers:
@@ -446,6 +458,8 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
         return False
     if effective.price_state is not PriceState.CONFIGURED:
         return False
+    if effective.pricing_mode.value == "free":
+        return False
     if effective.has_tiers:
         tier = effective.tier_by_id(tier_id) if tier_id else None
         if tier is None:
@@ -456,7 +470,8 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
             tier = effective.tier_for(int(duration))
         if tier is None or not effective.tier_supported(tier):
             return False
-        return bool(tier.price_xtr is not None and int(tier.price_xtr) > 0)
+        eff = effective.tier_effective_price(tier)
+        return bool(eff is not None and int(eff) > 0)
     return bool(effective.price_xtr is not None
                 and int(effective.price_xtr) > 0)
 
@@ -483,6 +498,7 @@ def _product_write_keys(spec: Any) -> tuple[str, ...]:
         spec.price_setting_key,
         spec.tiers_setting_key,
         spec.enabled_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     if spec.key is ProductKey.MODERATION:
         for action in (*MODERATION_DURATION_ACTIONS,
@@ -722,6 +738,9 @@ def _price_label(effective) -> str:
     A moderation reference row without a shared grid is a missing commercial
     configuration, not a product-level free price.
     """
+    if (effective.price_state is PriceState.CONFIGURED
+            and effective.pricing_mode.value == "free"):
+        return "Бесплатно"
     if _reference_grid_missing(effective):
         return "Не настроено"
     if effective.price_state is PriceState.MISSING:
@@ -752,6 +771,9 @@ def _storefront_price_label(effective) -> str:
     """Storefront label (§5.3): visible minimum, free tier is explicit."""
     if effective.price_state is PriceState.INVALID:
         return "Недоступно"
+    if (effective.price_state is PriceState.CONFIGURED
+            and effective.pricing_mode.value == "free"):
+        return "Бесплатно"
     if _reference_grid_missing(effective):
         return "Не настроено"
     prices = _tier_prices(effective, only_purchasable=True)
@@ -794,7 +816,8 @@ def _product_availability(effective, spec, chat_id: int | None, *,
         reasons.append(UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
-    if effective.has_tiers and not effective.purchasable_tiers:
+    if (effective.has_tiers and not effective.purchasable_tiers
+            and effective.pricing_mode.value != "free"):
         indefinite_only = bool(effective.tiers) and all(
             tier.indefinite and not action_supports_indefinite(
                 effective.spec, effective.action_key)
@@ -907,6 +930,13 @@ def _product_payload(effective, chat_id: int | None, *,
         "pricing_mode": effective.pricing_mode.value,
         "pricing_source": effective.pricing_source.value,
         "pricing_issue": effective.pricing_issue,
+        "payment_mode": effective.payment_mode,
+        "payment_source": effective.payment_source,
+        "payment_override": effective.payment_override,
+        "payment_issue": effective.payment_issue,
+        "global_payment_mode": effective.global_payment_mode,
+        "saved_pricing_mode": effective.saved_pricing_mode,
+        "saved_price_xtr": effective.saved_price_xtr,
         "inherits": effective.pricing_source.value.startswith("global_"),
         "price_state": effective.price_state.value,
         "price_xtr": (effective.price_xtr
@@ -1023,6 +1053,7 @@ def _moderation_price_reset_keys(spec: Any) -> tuple[str, ...]:
         f"shop.products.{spec.key.value}.pricing_mode",
         spec.price_setting_key,
         spec.tiers_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     for action in (*MODERATION_DURATION_ACTIONS,
                    *MODERATION_ONESHOT_ACTIONS):
@@ -1043,6 +1074,7 @@ def _local_pricing_keys(spec: Any) -> tuple[str, ...]:
         f"shop.products.{spec.key.value}.pricing_mode",
         spec.price_setting_key,
         spec.tiers_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     if getattr(spec, "key", None) is ProductKey.IMAGE_GENERATION \
             or str(getattr(spec, "key", "")) == "image_generation":
@@ -1175,7 +1207,17 @@ def _action_payload(action_eff: Any, action_key: str,
         "duration_policy": ("tiers" if kind == "duration" else "fixed_only"),
         "needs_action_price": bool(
             kind == "one_shot"
-            and action_eff.price_state is not PriceState.CONFIGURED),
+            and action_eff.price_state is not PriceState.CONFIGURED
+            and not (
+                action_eff.saved_price_state is not None
+                and action_eff.saved_price_state is PriceState.CONFIGURED)
+            and action_eff.saved_pricing_issue != "action_price_missing"),
+        "needs_action_price_saved": bool(
+            kind == "one_shot"
+            and (
+                (action_eff.saved_price_state is not None
+                 and action_eff.saved_price_state is not PriceState.CONFIGURED)
+                or action_eff.saved_pricing_issue == "action_price_missing")),
         "price_parameter": (moderation_price_key(action_key)
                             if kind == "one_shot" else None),
         "mode_parameter": (moderation_mode_key(action_key)
@@ -1190,6 +1232,17 @@ def _action_payload(action_eff: Any, action_key: str,
         "max_duration_seconds": spec.max_duration_seconds,
         "pricing_mode": mode,
         "mode": mode,
+        "payment_mode": action_eff.payment_mode,
+        "payment_source": action_eff.payment_source,
+        "payment_override": action_eff.payment_override,
+        "saved_pricing_mode": action_eff.saved_pricing_mode,
+        "saved_pricing_source": action_eff.saved_pricing_source,
+        "saved_price_xtr": action_eff.saved_price_xtr,
+        "saved_price_state": (
+            action_eff.saved_price_state.value
+            if action_eff.saved_price_state is not None else None),
+        "saved_pricing_issue": action_eff.saved_pricing_issue,
+        "saved_free_upto_seconds": action_eff.saved_free_upto_seconds,
         "free_upto_seconds": action_eff.free_upto_seconds,
         "pricing_source": action_eff.pricing_source.value,
         "pricing_issue": action_eff.pricing_issue,
@@ -1335,6 +1388,7 @@ async def _catalog_payload(request: Request, user,
             payload,
             executor_available=_executor_available(service, spec.key.value)))
     from services import shop_auction
+    global_pm = catalog.global_payment_mode()
     return {
         "ok": True,
         "currency": "XTR",
@@ -1346,6 +1400,8 @@ async def _catalog_payload(request: Request, user,
         # checkout modal; ordinary members in the same chat get false and pay
         # the scoped per-chat price.
         "owner_privilege": admin_flag,
+        "payment_mode": _payment_mode_payload(
+            global_pm, can_edit=admin_flag),
         "checkout": _checkout_state(service),
         "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
@@ -2070,6 +2126,7 @@ async def _create_order_quote(
     catalog: ShopCatalog | None = None,
     expected_bid: str | None = None,
     check_bid: bool = False,
+    indefinite: bool = False,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -2216,6 +2273,7 @@ async def _create_order_quote(
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
             duration_seconds=duration_seconds, tier_id=tier_id,
+            indefinite=bool(indefinite),
             catalog=catalog)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
@@ -2493,6 +2551,7 @@ async def shop_checkout(
         catalog=checkout_catalog,
         expected_bid=body.expected_bid,
         check_bid=True,
+        indefinite=bool(body.indefinite),
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -2792,11 +2851,28 @@ async def shop_admin(
 class CatalogUpdateRequest(BaseModel):
     enabled: bool | None = None
     price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
+
+    @field_validator("price_xtr", mode="before")
+    @classmethod
+    def _empty_price_means_null(cls, value: Any) -> Any:
+        # Empty/whitespace price is the same intentional free value as NULL;
+        # non-empty non-integers still fail normal validation.
+        if isinstance(value, str):
+            text = value.strip()
+            if not text:
+                return None
+            if text.lstrip("+").isdigit():
+                return int(text)
+        return value
     tiers: list[dict[str, Any]] | None = None
     reset: bool = False
     mode: str | None = Field(default=None, pattern="^(set|inherit)$")
     pricing_mode: str | None = Field(
         default=None, pattern="^(inherit|free|fixed|tiers|free_upto|disabled)$")
+    #: Payment-mode layer (owner 2026-12-16): free/paid/inherit.  It never
+    #: rewrites the saved tariffs/prices/action rules.
+    payment_mode: str | None = Field(
+        default=None, pattern="^(inherit|free|paid)$")
     free_upto_seconds: int | None = Field(default=None, ge=1)
     pricing: dict[str, Any] | None = None
     #: Per-action commercial settings for duration-less moderation actions.
@@ -2855,6 +2931,24 @@ def _scope_key(chat_id: int | None) -> str:
 
 def _scope_label(chat_id: int | None) -> str:
     return "Весь бот" if chat_id is None else f"Чат {chat_id}"
+
+
+def _payment_mode_payload(mode: str, *, can_edit: bool = False) -> dict[str, Any]:
+    value = (GLOBAL_PAYMENT_MODE_FREE if mode == GLOBAL_PAYMENT_MODE_FREE
+             else GLOBAL_PAYMENT_MODE_SERVICES)
+    return {
+        "mode": value,
+        "label": ("Полностью бесплатно"
+                  if value == GLOBAL_PAYMENT_MODE_FREE
+                  else "По настройкам услуг"),
+        "can_edit": bool(can_edit),
+        "options": [
+            {"value": GLOBAL_PAYMENT_MODE_SERVICES,
+             "label": "По настройкам услуг"},
+            {"value": GLOBAL_PAYMENT_MODE_FREE,
+             "label": "Полностью бесплатно"},
+        ],
+    }
 
 
 def _voting_payload(catalog: Any = None, *,
@@ -3990,6 +4084,9 @@ async def _admin_overview(request: Request, user,
     }
     settings = {
         "checkout": checkout,
+        "payment_mode": _payment_mode_payload(
+            catalog.global_payment_mode(),
+            can_edit=bool(is_global_admin)),
         "payment_secret_configured": bool(
             getattr(service, "payload_secret", None) is not None),
         "context_provider_configured": bool(
@@ -4054,6 +4151,9 @@ async def _admin_overview(request: Request, user,
         "kpi": kpi,
         "emergency": emergency,
         "settings": settings,
+        "payment_mode": _payment_mode_payload(
+            catalog.global_payment_mode(),
+            can_edit=bool(is_global_admin)),
         "note": ("Обычная покупка списывает Stars как у любого пользователя. "
                  "Административный запуск Stars не списывает и не попадает в "
                  "выручку; он использует тот же контур исполнения."),
@@ -5083,6 +5183,33 @@ async def shop_admin_votes_history(
     }
 
 
+class GlobalPaymentModeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str = Field(pattern="^(services|free)$")
+
+
+@shop_router.post("/admin/settings/payment-mode")
+async def shop_admin_update_payment_mode(
+    body: GlobalPaymentModeRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save the owner-level global shop payment mode (bot-wide)."""
+    auth = await _shop_access(request, user, None)
+    await _require_shop_edit(
+        request, user, None, [GLOBAL_PAYMENT_MODE_KEY], auth=auth)
+    await _write_scope_items(
+        request, user, None,
+        [(GLOBAL_PAYMENT_MODE_KEY, body.mode, CATEGORY_LIMITS)])
+    payload = _payment_mode_payload(body.mode, can_edit=True)
+    payload["note"] = (
+        "Весь магазин переведён в бесплатный режим: включённые услуги "
+        "бесплатны, сохранённые тарифы не изменены."
+        if body.mode == GLOBAL_PAYMENT_MODE_FREE
+        else "Действуют настройки оплаты отдельных услуг.")
+    return {"ok": True, **payload}
+
+
 class AuctionUpdateRequest(BaseModel):
     enabled: bool | None = None
     factor_millis: int | None = Field(default=None, ge=1001, le=1000_000)
@@ -5580,6 +5707,38 @@ FIXED_ONLY_ACTIONS: tuple[str, ...] = tuple(
 )
 
 
+def _payment_mode_write_items(
+        spec: Any, raw: Any, *, chat_id: int | None
+) -> tuple[list[tuple[str, Any, str]], list[str]]:
+    """Validate one payment-mode-layer write without touching saved prices."""
+    key = product_payment_mode_key(spec.key)
+    token = str(raw if raw is not None else "").strip().lower()
+    if token not in (PAYMENT_MODE_INHERIT, PAYMENT_MODE_FREE,
+                     PAYMENT_MODE_PAID):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "payment_mode_invalid", "field": "payment_mode",
+                    "message": "Выберите режим оплаты: "
+                               "«По установленным тарифам» или "
+                               "«Полностью бесплатно»."})
+    if chat_id is None:
+        if token == PAYMENT_MODE_INHERIT:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "payment_mode_invalid",
+                        "field": "payment_mode",
+                        "message": "У общих настроек нет родительской "
+                                   "области: выберите платный или "
+                                   "бесплатный режим."})
+        return [(key, token, CATEGORY_LIMITS)], []
+    if token == PAYMENT_MODE_INHERIT:
+        # Store the explicit inherit marker: older chat pricing keys
+        # (pricing_mode=free / legacy 0 price) stay preserved but no longer
+        # override the global service payment mode after an explicit inherit.
+        return [(key, token, CATEGORY_LIMITS)], []
+    return [(key, token, CATEGORY_LIMITS)], []
+
+
 def _action_price_keys(action_key: str) -> tuple[str, str, str]:
     return (
         f"shop.moderation.actions.{action_key}.pricing_mode",
@@ -5708,9 +5867,6 @@ def _moderation_action_write_items(
             if "enabled" in entry:
                 items.append((moderation_enabled_key(action_key),
                               bool(entry.get("enabled")), CATEGORY_LIMITS))
-            removed.extend([moderation_mode_key(action_key),
-                            moderation_free_upto_key(action_key),
-                            f"shop.moderation.actions.{action_key}.tiers"])
             return items, removed
         if price is None or (isinstance(price, str) and not price.strip()):
             price = 0
@@ -5727,10 +5883,9 @@ def _moderation_action_write_items(
         if "enabled" in entry:
             items.append((moderation_enabled_key(action_key),
                           bool(entry.get("enabled")), CATEGORY_LIMITS))
-        # One-shot actions never have a duration rule or tier grid.
-        removed.extend([moderation_mode_key(action_key),
-                        moderation_free_upto_key(action_key),
-                        f"shop.moderation.actions.{action_key}.tiers"])
+        # One-shot actions keep their saved legacy compatibility fields; they
+        # are ignored by the one-shot resolver and must not be deleted on an
+        # unrelated/unfree toggle.
         return items, removed
 
     raw_mode = str(entry.get("mode") or entry.get("pricing_mode") or "")
@@ -5770,9 +5925,9 @@ def _moderation_action_write_items(
                       CATEGORY_LIMITS))
     else:
         removed.append(moderation_free_upto_key(action_key))
-    removed.extend([moderation_price_key(action_key),
-                    f"shop.moderation.actions.{action_key}.tiers",
-                    moderation_enabled_key(action_key)])
+    # Changing a long action's mode must not delete its saved fixed price or
+    # per-action settings: they keep serving the paid configuration when the
+    # service returns from free mode or another mode is selected later.
     return items, removed
 
 
@@ -5826,15 +5981,57 @@ def _moderation_write_plan(
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((spec.enabled_setting_key, bool(body.enabled),
                       CATEGORY_LIMITS))
+    if body.payment_mode is not None:
+        p_items, p_removed = _payment_mode_write_items(
+            spec, body.payment_mode, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+    elif body.reset and chat_id is None:
+        # Global reset is a free toggle: preserve saved tariffs/action rules.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=None)
+        items.extend(p_items)
+        removed.extend(p_removed)
     pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
+    raw_mode = body.pricing_mode or pricing_body.get("mode")
+    raw_mode_text = (str(raw_mode).strip().lower()
+                     if raw_mode is not None else None)
+    if raw_mode_text == "free" and body.payment_mode is None \
+            and not body.reset:
+        # Legacy free toggle from an old client: move it to the free layer
+        # without deleting tariffs or action settings.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+        raw_mode_text = None
+        pricing_body = {}
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
     grid_written = False
+    pricing_touched = bool(
+        "tiers" in body.model_fields_set or "tiers" in pricing_body
+        or (raw_mode_text is not None))
     if "tiers" in body.model_fields_set or "tiers" in pricing_body:
         if tiers is None:
-            # Removing the grid while a duration action still needs terms would
-            # make it silently unavailable; reject with a named reason.
             removed.append(spec.tiers_setting_key)
+        elif isinstance(tiers, list) and not tiers:
+            # Absence of tariffs is valid in free mode; paid mode keeps the
+            # explicit grid requirement (caller sees the named error).
+            preview = (catalog.preview_with(items, frozenset(removed))
+                       if catalog is not None else None)
+            free_now = False
+            if preview is not None:
+                free_now = (preview._payment_state(spec).effective_mode
+                            == PAYMENT_MODE_FREE)
+            elif body.payment_mode == PAYMENT_MODE_FREE:
+                free_now = True
+            if free_now:
+                removed.append(spec.tiers_setting_key)
+            else:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Сетка тарифов не может быть пустой.")
         else:
             validated = _validate_tiers(spec, tiers or [])
             if not validated:
@@ -5846,12 +6043,19 @@ def _moderation_write_plan(
             finite_rows = [row for row in validated
                            if not row.get("indefinite")]
             if not finite_rows:
-                raise HTTPException(
-                    status_code=422,
-                    detail={"code": "tier_invalid", "field": "tiers",
-                            "message": "Добавьте тариф с конечным сроком: "
-                                       "удаление новых сообщений требует "
-                                       "срока."})
+                preview = (catalog.preview_with(items, frozenset(removed))
+                           if catalog is not None else None)
+                free_now = bool(
+                    preview is not None
+                    and preview._payment_state(spec).effective_mode
+                    == PAYMENT_MODE_FREE)
+                if not free_now:
+                    raise HTTPException(
+                        status_code=422,
+                        detail={"code": "tier_invalid", "field": "tiers",
+                                "message": "Добавьте тариф с конечным сроком: "
+                                           "удаление новых сообщений требует "
+                                           "срока."})
     actions = body.action_pricing or {}
     touched_actions: list[str] = []
     for raw_key, entry in actions.items():
@@ -5872,13 +6076,18 @@ def _moderation_write_plan(
         items.extend(extra_items)
         removed.extend(extra_removed)
         touched_actions.append(canonical)
-    # Legacy sources are removed on the first canonical save in this scope.
-    removed.extend([
-        f"shop.products.{spec.key.value}.pricing_mode",
-        spec.price_setting_key,
-    ])
+    # Legacy product sources are removed on the first canonical pricing save
+    # (not on a payment-mode-only toggle that must preserve saved values).
+    pricing_shape_written = bool(
+        grid_written or pricing_touched
+        or "tiers" in body.model_fields_set or "tiers" in pricing_body
+        or raw_mode_text is not None or body.pricing_mode is not None)
+    if pricing_shape_written:
+        removed.extend([
+            f"shop.products.{spec.key.value}.pricing_mode",
+            spec.price_setting_key,
+        ])
     if getattr(body, "resolve_indefinite_conflict", False):
-        # Only an explicit owner resolution clears the migration-only flag.
         removed.append(moderation_indefinite_conflict_key())
     if (grid_written or touched_actions) and catalog is not None:
         preview = catalog.preview_with(items, frozenset(removed))
@@ -5886,7 +6095,7 @@ def _moderation_write_plan(
             preview.effective(ProductKey.MODERATION, action_key=action)
             for action in MODERATION_DURATION_ACTIONS]
         needs_terms = any(
-            eff.pricing_mode.value in ("tiers", "free", "free_upto")
+            eff.pricing_mode.value in ("tiers", "free_upto")
             for eff in preview_actions)
         if needs_terms and not any(eff.tiers for eff in preview_actions):
             raise HTTPException(
@@ -5963,11 +6172,14 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
                 items.append((key, normalized, CATEGORY_LIMITS))
     is_image = spec.key is ProductKey.IMAGE_GENERATION
     mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+    payment_key = product_payment_mode_key(spec.key)
     price_keys = [spec.price_setting_key]
     if is_image:
         price_keys.insert(0, "billing.image_pack_price_xtr")
     pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
     raw_mode = body.pricing_mode or pricing_body.get("mode")
+    raw_mode_text = (str(raw_mode).strip().lower()
+                     if raw_mode is not None else None)
     price = (body.price_xtr if "price_xtr" in body.model_fields_set
              else pricing_body.get("price_xtr"))
     tiers = (body.tiers if "tiers" in body.model_fields_set
@@ -5979,37 +6191,61 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
             detail="Нельзя смешивать унаследованные и локальные тарифы: "
                    "локальный список заменяет наследование целиком.")
     if inherit_all and chat_id is None:
-        # The global scope is the source and has no parent; an inherited row
-        # there is an invalid state, never a concrete zero/NULL value.
         raise HTTPException(
             status_code=422,
             detail="Глобальные тарифы не могут наследоваться: задайте "
                    "конкретные срок и цену или выберите режим free.")
     inherit_request = bool(inherit_all and chat_id is not None)
+    explicit_price_fields = (
+        "price_xtr" in body.model_fields_set
+        or "tiers" in body.model_fields_set
+        or "price_xtr" in pricing_body or "tiers" in pricing_body)
     pricing_touched = bool(
-        body.reset or raw_mode is not None
-        or "price_xtr" in body.model_fields_set
-        or "tiers" in body.model_fields_set or body.pricing is not None)
+        body.reset or explicit_price_fields
+        or (raw_mode is not None and raw_mode_text != "free"))
 
     def add_enabled() -> None:
         if "enabled" in body.model_fields_set and body.enabled is not None:
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
 
-    if (body.mode == "inherit" or (body.reset and chat_id is not None)
-            or inherit_request):
+    # New payment-mode layer write (independent from saved tariffs).
+    if body.payment_mode is not None:
+        p_items, p_removed = _payment_mode_write_items(
+            spec, body.payment_mode, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+    elif raw_mode_text == "free" and not explicit_price_fields \
+            and not body.reset:
+        # Old client free toggle -> free layer, never delete saved config.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+
+    if body.mode == "inherit" or (body.reset and chat_id is not None) \
+            or inherit_request:
         if chat_id is None:
             if body.mode == "inherit":
                 raise HTTPException(
                     status_code=422,
                     detail="Глобальный режим inherit недопустим: выберите free.")
-            # Global reset = явно бесплатный товар, не «удалить всё».
-            items.append((mode_key, "free", CATEGORY_LIMITS))
-            for key in price_keys:
-                items.append((key, 0, CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            if body.payment_mode is None:
+                p_items, p_removed = _payment_mode_write_items(
+                    spec, PAYMENT_MODE_FREE, chat_id=None)
+                items.extend(p_items)
+                removed.extend(p_removed)
         else:
-            removed.extend([mode_key, spec.tiers_setting_key, *price_keys])
+            removed.extend([mode_key, spec.tiers_setting_key, *price_keys,
+                            payment_key])
+        add_enabled()
+    elif body.reset and chat_id is None:
+        # Global reset is an explicit free toggle; saved tariffs/prices stay.
+        if body.payment_mode is None:
+            p_items, p_removed = _payment_mode_write_items(
+                spec, PAYMENT_MODE_FREE, chat_id=None)
+            items.extend(p_items)
+            removed.extend(p_removed)
         add_enabled()
     elif pricing_touched:
         if body.reset:
@@ -6019,87 +6255,88 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
         elif isinstance(tiers, list):
             mode = "tiers"
         elif price is not None:
-            mode = "free" if int(price) == 0 else "fixed"
+            mode = "fixed"
         else:
             raise HTTPException(status_code=422,
                                 detail="Выберите режим: free, fixed или tiers.")
         if mode not in ("free", "fixed", "tiers"):
             raise HTTPException(status_code=422,
                                 detail="Неизвестный режим цены.")
-        if mode == "fixed" and not isinstance(price, bool) \
-                and isinstance(price, int) and int(price) == 0:
-            # §6 owner semantics: the one price element is authoritative.
-            # An explicitly saved 0 (or empty editor field serialized as 0)
-            # is free; it is the same commercial state as mode=free.
-            mode = "free"
         if mode == "free":
-            items.append((mode_key, "free", CATEGORY_LIMITS))
-            for key in price_keys:
-                items.append((key, 0, CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            # Free is a layer, preserving all saved price/tariff values.
+            if body.payment_mode is None:
+                p_items, p_removed = _payment_mode_write_items(
+                    spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+                items.extend(p_items)
+                removed.extend(p_removed)
         elif mode == "fixed":
-            if isinstance(price, bool) or not isinstance(price, int) or price < 0:
+            if price is None or (isinstance(price, str)
+                                 and not price.strip()):
+                # Empty/NULL price means free per the project rule.
+                price = 0
+            if isinstance(price, str) and price.strip().lstrip("+").isdigit():
+                price = int(price.strip())
+            if isinstance(price, bool) or not isinstance(price, int) \
+                    or price < 0:
                 raise HTTPException(
                     status_code=422,
                     detail={"code": "price_invalid", "field": "price",
                             "message": "Цена — целое число ≥ 0."})
+            if int(price) == 0:
+                # Existing 0 price semantics: free.  Use the free layer so
+                # saved tariffs are not deleted; no zeroed/removed tariffs.
+                if body.payment_mode is None:
+                    p_items, p_removed = _payment_mode_write_items(
+                        spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+                    items.extend(p_items)
+                    removed.extend(p_removed)
             items.append((mode_key, "fixed", CATEGORY_LIMITS))
             for key in price_keys:
                 items.append((key, int(price), CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            # Do not remove saved tiers on a free (0) single-price save.  An
+            # explicit tiers field in the request is still honored (legacy
+            # client clearing the grid); absent field preserves saved tariffs.
+            if int(price) != 0:
+                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            elif ("tiers" in body.model_fields_set
+                  or "tiers" in pricing_body) and tiers is None:
+                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
         else:
             if not spec.tiers_supported:
                 raise HTTPException(status_code=422,
                                     detail="Этот товар не поддерживает тарифы.")
-            validated = _validate_tiers(spec, tiers or [])
-            if not validated:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Пустой список тарифов не является режимом; "
-                           "выберите free/fixed или добавьте тариф.")
-            if spec.key is ProductKey.MODERATION:
-                # A product-level grid prices every duration action. Actions
-                # that can only sell a finite term cannot inherit an
-                # indefinite-only grid: they would silently become
-                # unavailable. Name them instead of saving a broken config.
-                finite_rows = [row for row in validated
-                               if not row.get("indefinite")]
-                blocked = [] if finite_rows else [
-                    action for action, policy
-                    in MODERATION_ACTION_POLICIES.items()
-                    if policy == "tiers"
-                    and not action_supports_indefinite(spec, action)
-                ]
-                if blocked:
+            if isinstance(tiers, list) and not tiers:
+                preview = (catalog.preview_with(items, frozenset(removed))
+                           if catalog is not None else None)
+                free_now = bool(
+                    preview is not None
+                    and preview._payment_state(spec).effective_mode
+                    == PAYMENT_MODE_FREE)
+                if not free_now:
                     raise HTTPException(
                         status_code=422,
-                        detail={
-                            "code": "tier_invalid",
-                            "field": "tiers",
-                            "message": (
-                                "Тариф без конечного срока не подходит "
-                                "действиям: " + ", ".join(blocked)
-                                + ". Добавьте тариф с конечным сроком."
-                            ),
-                        })
-            items.append((mode_key, "tiers", CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, validated,
-                          CATEGORY_LIMITS))
-            for key in price_keys:
-                # Moderation also has fixed-only actions. Keep the existing
-                # product fixed/free value so those actions remain executable
-                # when the product-level default switches to a duration grid.
-                if (spec.key is ProductKey.MODERATION
-                        and key == spec.price_setting_key):
-                    continue
-                items.append((key, None, CATEGORY_LIMITS))
+                        detail="Пустой список тарифов не является режимом; "
+                               "выберите free/fixed или добавьте тариф.")
+                removed.append(spec.tiers_setting_key)
+            else:
+                validated = _validate_tiers(spec, tiers or [])
+                if not validated:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Пустой список тарифов не является режимом; "
+                               "выберите free/fixed или добавьте тариф.")
+                items.append((mode_key, "tiers", CATEGORY_LIMITS))
+                items.append((spec.tiers_setting_key, validated,
+                              CATEGORY_LIMITS))
+                for key in price_keys:
+                    if (spec.key is ProductKey.MODERATION
+                            and key == spec.price_setting_key):
+                        continue
+                    items.append((key, None, CATEGORY_LIMITS))
         add_enabled()
     else:
         add_enabled()
 
-    # Duration-less moderation actions have their own commercial setting.
-    # They are validated together with the product edit so the save cannot
-    # silently leave a one-shot action unexecutable.
     validated_actions: list[str] = []
     if spec.key is ProductKey.MODERATION and body.action_pricing:
         requested: dict[str, Any] = {}
@@ -6209,7 +6446,7 @@ async def shop_admin_moderation_update(
         preview_action = preview.effective(
             ProductKey.MODERATION, action_key=canonical)
         if (preview_action.pricing_mode.value
-                in ("tiers", "free", "free_upto")
+                in ("tiers", "free_upto")
                 and not preview_action.tiers):
             raise HTTPException(
                 status_code=422,
