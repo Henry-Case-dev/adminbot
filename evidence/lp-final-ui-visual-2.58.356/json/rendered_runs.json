@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "run_id": "vtsim-20261216T155843Z-shop-visual-lp356-tg-shop-star-prices-4aa17a",
+      "scenario": "lp356-tg-shop-star-prices",
+      "verdict": "PASS",
+      "html": "raw/telegram-render/vtsim-20261216T155843Z-shop-visual-lp356-tg-shop-star-prices-4aa17a.html",
+      "visible_probes": [
+        "40 ★",
+        "Стоимость:",
+        "Разбан",
+        "Пакет"
+      ]
+    }
+  ]
+}

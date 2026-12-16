@@ -1,0 +1,14 @@
+TOTAL=12 PASS=12 FAIL=0
+upload_loaded_human
+PASS supp.1440x900.jpeg_mime_recognized
+PASS supp.1440x900.upload_error_human_visible
+PASS supp.1440x900.upload_error_clears_success_status
+PASS supp.1440x900.no_page_errors
+PASS supp.1440x900.no_console_errors
+PASS supp.390x844.jpeg_upload_loaded_human
+PASS supp.390x844.jpeg_mime_recognized
+PASS supp.390x844.upload_error_human_visible
+PASS supp.390x844.upload_error_clears_success_status
+PASS supp.390x844.no_page_errors
+PASS supp.390x844.no_console_errors
+TOTAL=12 PASS=12 FAIL=0

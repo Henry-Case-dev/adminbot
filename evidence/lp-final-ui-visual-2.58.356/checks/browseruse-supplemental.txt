@@ -1,0 +1,23 @@
+PASS bu.supp.1440x900.shop_ready
+PASS bu.supp.1440x900.admin_opened
+PASS bu.supp.1440x900.editor_opened
+PASS bu.supp.1440x900.jpeg_uploaded_state
+PASS bu.supp.1440x900.jpeg_loaded_human_no_ids
+PASS bu.supp.1440x900.jpeg_mime_recognized
+PASS bu.supp.1440x900.upload_error_visible
+PASS bu.supp.1440x900.upload_error_human_no_ids
+PASS bu.supp.1440x900.upload_error_clears_success_status
+PASS bu.supp.1440x900.no_page_errors
+PASS bu.supp.1440x900.no_console_errors
+PASS bu.supp.390x844.shop_ready
+PASS bu.supp.390x844.admin_opened
+PASS bu.supp.390x844.editor_opened
+PASS bu.supp.390x844.jpeg_uploaded_state
+PASS bu.supp.390x844.jpeg_loaded_human_no_ids
+PASS bu.supp.390x844.jpeg_mime_recognized
+PASS bu.supp.390x844.upload_error_visible
+PASS bu.supp.390x844.upload_error_human_no_ids
+PASS bu.supp.390x844.upload_error_clears_success_status
+PASS bu.supp.390x844.no_page_errors
+PASS bu.supp.390x844.no_console_errors
+TOTAL=22 PASS=22 FAIL=0

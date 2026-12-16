@@ -1,0 +1,24 @@
+== node check web/app.js ==
+NODE_CHECK_OK
+== tests/js/lp_final_ui_copy_356_test.js ==
+LP-FINAL-UI-COPY-356-OK
+EXIT:0
+== tests/js/shop_offer_presentation_ux_test.js ==
+SHOP-OFFER-PRESENTATION-UX-OK
+EXIT:0
+== tests/js/shop_ui_test.js ==
+SHOP-UI-OK
+SHOP-UI-OK
+EXIT:0
+== tests/js/shop_duration_selection_test.js ==
+SHOP-DURATION-SELECTION-OK
+EXIT:0
+== tests/js/shop_checkout_offer_summary_test.js ==
+SHOP-CHECKOUT-OFFER-SUMMARY-OK
+EXIT:0
+== tests/js/mod_acl_ux_m4a_w2b_history_test.js ==
+MOD-ACL-UX-M4A-W2B-HISTORY-OK — 399 проверок
+EXIT:0
+== tests/js/round1047_mca17c_ui_test.js ==
+MCA17C-UI-OK
+EXIT:0

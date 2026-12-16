@@ -1,0 +1,128 @@
+{
+  "driver": "MCP Browser Use supplemental (own Chromium)",
+  "base": "http://127.0.0.1:48062",
+  "candidate": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+  "candidate_tree": "881975ee5eac5dae9508632a0b6d91a1194f3712",
+  "checks": [
+    {
+      "check": "bu.supp.1440x900.shop_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.admin_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.editor_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.jpeg_uploaded_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.jpeg_loaded_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.jpeg_mime_recognized",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.upload_error_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.upload_error_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.upload_error_clears_success_status",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.1440x900.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.shop_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.admin_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.editor_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.jpeg_uploaded_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.jpeg_loaded_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.jpeg_mime_recognized",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.upload_error_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.upload_error_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.upload_error_clears_success_status",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.supp.390x844.no_console_errors",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "passed": 22,
+  "failed": 0,
+  "screenshots": [
+    "bu-owner-avatar-upload-jpeg-1440x900.png",
+    "bu-owner-avatar-upload-error-1440x900.png",
+    "bu-owner-avatar-upload-jpeg-390x844.png",
+    "bu-owner-avatar-upload-error-390x844.png"
+  ],
+  "page_errors": [],
+  "console_errors": []
+}
