@@ -12,7 +12,10 @@
 - During deploy: normal service restart may interrupt polling; the durable vote
   row, ballots, deadline and sandboxed spool semantics preserve the active vote;
   durable update gate prevents acknowledging poll updates before persistence.
-- After the natural deadline: verify expected approved decision handling from
-  preserved ballot/native totals, actual ban/order/pin/notification/ledger
-  outcome, and absence of duplicate effects/refunds. Rollback after execution
-  does not undo a delivered ban and does not require DB restore.
+- After the natural deadline: under the corrected adversarial safety model the
+  production shape (durable 12/10 vs native 14/10) is expected to terminate
+  honestly as `VOTE_FAILED incomplete_ballots` (no ban, refund/attention) when
+  the mismatch is observed, rather than falsely executing; verify actual
+  terminal state, no moderation effect, notification, order/refund-attention
+  ledger, pin/cleanup, and no duplicate effects/refunds. Rollback after any
+  execution does not undo a delivered ban and does not require DB restore.
