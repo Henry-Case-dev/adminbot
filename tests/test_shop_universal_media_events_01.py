@@ -1106,3 +1106,70 @@ async def test_media_context_is_scoped_to_conversation_window(db):
         item for item in explicit if item.get("source") == "context"]
     assert [item["_descriptor"]["file_id"]
             for item in explicit_context] == ["recent-file-id"]
+
+
+@pytest.mark.asyncio
+async def test_explicit_old_registry_asset_resolves_outside_window(
+        db, monkeypatch):
+    """P0 2026-12-16 review fix: explicit resolver is not window-scoped.
+
+    A registry-only attachment older than the prompt window without a sidecar
+    must still resolve by its chat-scoped asset_id (and explicit message_id),
+    while ordinary prompt candidate collection continues to exclude it.
+    """
+    from services import media_download
+    anchor = int(time.time())
+    old_ts = anchor - 30 * 24 * 3600
+    old_mid = 900001
+    file_id = "old-registry-file-id"
+    unique_id = "old-registry-unique-id"
+    asset_id = ma.telegram_asset_id(
+        CHAT, "photo", file_unique_id=unique_id, file_id=file_id)
+    await db.db.executemany(
+        "INSERT INTO smart_messages "
+        "(user_id, chat_id, text, timestamp, media_type, tg_message_id) "
+        "VALUES (?,?,?,?,?,?)",
+        [(USER, CHAT, "старое фото", old_ts, "photo", old_mid),
+         (USER, CHAT, "текущее сообщение", anchor, "text", 9999)])
+    await db.db.execute(
+        "INSERT INTO mca_media_assets "
+        "(asset_id, message_key, chat_id, tg_message_id, asset_kind, file_id, "
+        "file_unique_id, size_variant, content_hash, mime, byte_size, "
+        "revision, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (asset_id, "old-registry-key", CHAT, old_mid, "photo", file_id,
+         unique_id, "", "old-registry-hash", "image/jpeg", 100, 1,
+         old_ts, old_ts))
+    await db.db.commit()
+
+    current = Message(
+        message_id=9999,
+        date=datetime.fromtimestamp(anchor, tz=timezone.utc),
+        chat=Chat(id=CHAT, type="supergroup", title="Тестовая"),
+        from_user=User(id=USER, is_bot=False, first_name="П"),
+        text="что было на старом фото?")
+    candidates = await mr.collect_turn_media_candidates_async(
+        CHAT, current, db=db)
+    assert all(str(item.get("asset_id") or "") != asset_id
+               for item in candidates)
+
+    async def fake_download(bot_arg, requested_file_id, destination, **kwargs):
+        assert requested_file_id == file_id
+        Path(destination).write_bytes(PNG)
+
+    monkeypatch.setattr(media_download, "download_api_file_to_path",
+                        fake_download)
+    ctx = SimpleNamespace(chat_id=CHAT, available_media_refs=[],
+                          step_results={})
+    artifact = await mr.resolve_deliver_media(
+        {"asset_id": asset_id}, ctx, chat_id=CHAT,
+        bot=SimpleNamespace(id=BOT_ID), db=db)
+    assert artifact is not None and artifact.asset_id == asset_id
+    assert artifact.stored and Path(artifact.path).read_bytes() == PNG
+
+    # Explicit message_id resolves the same old registry attachment without a
+    # sidecar in the explicit resolver path.
+    by_message = await mr.ensure_artifact_for_reference(
+        {"message_id": old_mid}, ctx, chat_id=CHAT,
+        bot=SimpleNamespace(id=BOT_ID), db=db)
+    assert by_message is not None and by_message.asset_id == asset_id

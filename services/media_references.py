@@ -489,19 +489,83 @@ async def _context_window_message_ids(
     return ids
 
 
+def _candidate_from_media_row(row, chat_id: int, *, source: str,
+                              authoritative_asset_id: bool = False
+                              ) -> dict | None:
+    try:
+        if hasattr(row, "keys"):
+            file_id = str(row["file_id"] or "")
+            unique_id = str(row["file_unique_id"] or "")
+            asset_kind = str(row["asset_kind"] or "")
+            mime = str(row["mime"] or "")
+            mid = row["tg_message_id"]
+            size = row["byte_size"]
+            row_asset_id = str(row["asset_id"] or "") if "asset_id" in row.keys() else ""
+        else:
+            file_id, unique_id, asset_kind, mime, mid, size = row[:6]
+            file_id, unique_id = str(file_id or ""), str(unique_id or "")
+            asset_kind, mime = str(asset_kind or ""), str(mime or "")
+            row_asset_id = str(row[6] or "") if len(row) > 6 else ""
+    except Exception:
+        return None
+    if not file_id:
+        return None
+    kind = asset_kind if asset_kind in SUPPORTED_KINDS else (
+        _store.kind_for_mime(mime) if mime else "photo")
+    desc = {
+        "kind": kind, "file_id": file_id,
+        "file_unique_id": unique_id, "mime": mime,
+        "filename": f"{kind}.bin",
+        "message_id": _int_attr(mid),
+        "byte_size": _int_attr(size),
+    }
+    candidate = _internal_candidate(
+        desc, source=source, chat_id=int(chat_id), stored=False)
+    if authoritative_asset_id and row_asset_id:
+        candidate["asset_id"] = row_asset_id
+        if isinstance(candidate.get("_descriptor"), Mapping):
+            candidate["_descriptor"]["asset_id"] = row_asset_id
+    return candidate
+
+
 async def _db_media_candidates_async(chat_id: int, db=None, *,
                                      message_ids=None) -> list[dict]:
+    """Registry media candidates.
+
+    ``message_ids=None`` keeps the historical full-chat registry view used by
+    explicit/saved/tool resolution; prompt assembly always passes the exact
+    conversation-window ids from ``collect_turn_media_candidates_async``.
+    """
     conn = getattr(db, "db", None) if db is not None else None
     if conn is None:
-        return []
-    if message_ids is None:
-        message_ids = await _context_window_message_ids(db, chat_id)
-    ids = sorted({int(x) for x in (message_ids or ()) if _as_int(x)})
-    if not ids:
         return []
     out: list[dict] = []
     seen: set[str] = set()
     try:
+        def _append_rows(rows):
+            for row in rows or ():
+                candidate = _candidate_from_media_row(
+                    row, chat_id, source=SOURCE_CONTEXT)
+                if candidate is None:
+                    continue
+                asset_id = str(candidate.get("asset_id") or "")
+                if asset_id and asset_id in seen:
+                    continue
+                if asset_id:
+                    seen.add(asset_id)
+                out.append(candidate)
+
+        if message_ids is None:
+            cursor = await conn.execute(
+                "SELECT file_id, file_unique_id, asset_kind, mime, "
+                "tg_message_id, byte_size FROM mca_media_assets "
+                "WHERE chat_id=? AND file_id IS NOT NULL "
+                "ORDER BY created_at DESC, asset_id ASC", (int(chat_id),))
+            _append_rows(await cursor.fetchall())
+            return out
+        ids = sorted({int(x) for x in (message_ids or ()) if _as_int(x)})
+        if not ids:
+            return []
         for start in range(0, len(ids), 500):
             chunk = ids[start:start + 500]
             marks = ",".join("?" for _ in chunk)
@@ -512,42 +576,49 @@ async def _db_media_candidates_async(chat_id: int, db=None, *,
                 "AND tg_message_id IN (" + marks + ") "
                 "ORDER BY created_at DESC, asset_id ASC",
                 (int(chat_id), *chunk))
-            rows = await cursor.fetchall()
-            for row in rows or ():
-                try:
-                    if hasattr(row, "keys"):
-                        file_id = str(row["file_id"] or "")
-                        unique_id = str(row["file_unique_id"] or "")
-                        asset_kind = str(row["asset_kind"] or "")
-                        mime = str(row["mime"] or "")
-                        mid = row["tg_message_id"]
-                        size = row["byte_size"]
-                    else:
-                        file_id, unique_id, asset_kind, mime, mid, size = row
-                except Exception:
-                    continue
-                if not file_id:
-                    continue
-                kind = asset_kind if asset_kind in SUPPORTED_KINDS else (
-                    _store.kind_for_mime(mime) if mime else "photo")
-                desc = {
-                    "kind": kind, "file_id": file_id,
-                    "file_unique_id": unique_id or "", "mime": mime or "",
-                    "filename": f"{kind}.bin",
-                    "message_id": _int_attr(mid),
-                    "byte_size": _int_attr(size),
-                }
-                candidate = _internal_candidate(
-                    desc, source=SOURCE_CONTEXT, chat_id=chat_id,
-                    stored=False)
-                asset_id = str(candidate.get("asset_id") or "")
-                if asset_id and asset_id in seen:
-                    continue
-                if asset_id:
-                    seen.add(asset_id)
-                out.append(candidate)
+            _append_rows(await cursor.fetchall())
     except Exception:
         return out
+    return out
+
+
+async def _db_media_candidates_for_reference_async(
+        chat_id: int, db=None, *, asset_id: str = "",
+        message_id: int | None = None) -> list[dict]:
+    """Explicit resolver lookup: chat-scoped registry rows outside any window."""
+    conn = getattr(db, "db", None) if db is not None else None
+    if conn is None:
+        return []
+    asset = str(asset_id or "").strip()
+    mid = _as_int(message_id)
+    if not asset and mid is None:
+        return []
+    clauses = ["chat_id=?", "file_id IS NOT NULL"]
+    params: list = [int(chat_id)]
+    if asset:
+        clauses.append("asset_id=?")
+        params.append(asset)
+    if mid is not None:
+        clauses.append("tg_message_id=?")
+        params.append(int(mid))
+    sql = ("SELECT asset_id, file_id, file_unique_id, asset_kind, mime, "
+           "tg_message_id, byte_size FROM mca_media_assets WHERE "
+           + " AND ".join(clauses)
+           + " ORDER BY created_at DESC, asset_id ASC")
+    out: list[dict] = []
+    try:
+        cursor = await conn.execute(sql, tuple(params))
+        for row in await cursor.fetchall() or ():
+            candidate = _candidate_from_media_row(
+                row, chat_id, source=SOURCE_CONTEXT,
+                authoritative_asset_id=True)
+            if candidate is None:
+                continue
+            if asset and str(candidate.get("asset_id") or "") != asset:
+                continue
+            out.append(candidate)
+    except Exception:
+        return []
     return out
 
 
@@ -569,7 +640,14 @@ def collect_saved_candidates(chat_id: int, *, db=None) -> list[dict]:
 
 async def collect_saved_candidates_async(
         chat_id: int, *, db=None, context_message_ids=None) -> list[dict]:
-    """Saved artifacts plus context-window registry media for this chat."""
+    """Saved artifacts plus registry media for explicit/tool resolution.
+
+    Prompt assembly uses ``collect_turn_media_candidates_async`` with the
+    conversation-window ids; this helper keeps the full chat registry view
+    (unless the caller explicitly asks for ``context_message_ids``) so a
+    durable/explicit reference to an older registry-only attachment still
+    resolves.
+    """
     out = collect_saved_candidates(int(chat_id), db=db)
     seen = {str(item.get("asset_id") or "") for item in out}
     for candidate in await _db_media_candidates_async(
@@ -849,11 +927,21 @@ async def hydrate_candidate(candidate: Mapping, *, chat_id: int, bot,
     if not isinstance(candidate, Mapping):
         return None
     asset_id = str(candidate.get("asset_id") or "")
-    existing = None
+    candidate = dict(candidate)
     if asset_id:
         existing = _store.load_artifact(asset_id, chat_id=int(chat_id))
         if existing is not None:
             return existing
+        desc = (candidate.get("_descriptor")
+                if isinstance(candidate.get("_descriptor"), Mapping) else {})
+        has_file = bool(str(desc.get("file_id") or
+                            candidate.get("_file_id") or
+                            candidate.get("file_id") or "").strip())
+        if not has_file:
+            rows = await _db_media_candidates_for_reference_async(
+                int(chat_id), db, asset_id=asset_id)
+            if rows:
+                candidate = rows[0]
     reference = ensure_candidate_reference(
         candidate, chat_id=int(chat_id), db=db)
     if reference is None and asset_id:
@@ -1036,6 +1124,19 @@ async def ensure_artifact_for_reference(reference, ctx, *, chat_id: int,
 
     for item in getattr(ctx, "available_media_refs", None) or ():
         _add(item)
+    # Explicit chat-scoped asset_id/message_id lookup is independent of the
+    # prompt conversation window: an old registry-only attachment without a
+    # sidecar must still resolve for tools, directives and drafts.
+    if explicit_asset or explicit_message is not None:
+        explicit_rows = await _db_media_candidates_for_reference_async(
+            int(chat_id), db, asset_id=explicit_asset,
+            message_id=explicit_message)
+        for item in explicit_rows:
+            if (explicit_source and explicit_source not in (
+                    SOURCE_AUTO, SOURCE_SAVED, SOURCE_CONTEXT, "artifact")):
+                item = dict(item)
+                item["source"] = explicit_source
+            _add(item)
     saved_candidates = await collect_saved_candidates_async(
         int(chat_id), db=db)
     if explicit_source in (SOURCE_SAVED, SOURCE_CONTEXT, SOURCE_AUTO,
