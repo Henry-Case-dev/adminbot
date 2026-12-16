@@ -1,0 +1,77 @@
+== compileall ==
+COMPILEALL_OK
+== version/schema/factory smoke ==
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+APP_VERSION 2.58.356
+declared 2.58.356
+migration_max 65
+shop_schema 56
+votes_schema 55
+factory_set 1ade908a92cc
+factory_computed 1ade908a92cc
+seal_integrity {}
+IMPORT_OK
+== git diff --check ==
+DIFF_CHECK_OK
+== product diff vs base ==
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	handlers/shop_votes.py
+M	plans/docs/param-registry-round1025.meta.md
+M	scripts/run_virtual_semantic.py
+M	services/shop_avatar_effect.py
+M	services/shop_commercial_display.py
+M	services/shop_moderation_intake.py
+M	services/shop_moderation_intent.py
+M	services/shop_outcome_reaction.py
+M	services/shop_panel.py
+M	services/shop_service.py
+M	services/shop_vote_lifecycle.py
+M	tests/js/evol_glass_seam_test.js
+A	tests/js/lp_final_ui_copy_356_test.js
+M	tests/js/mod_acl_ux_m4a_w2b_history_test.js
+M	tests/js/round1047_mca17c_ui_test.js
+M	tests/js/shop_checkout_offer_summary_test.js
+M	tests/js/shop_duration_selection_test.js
+M	tests/js/shop_offer_presentation_ux_test.js
+M	tests/js/shop_ui_test.js
+M	tests/test_commercial_confirm_law13_01.py
+M	tests/test_commercial_path_law13_e2e.py
+M	tests/test_commercial_path_parity_01.py
+A	tests/test_lp_final_ui_copy_356.py
+M	tests/test_moderation_interaction_live_01.py
+M	tests/test_moderation_tier_wait_consent_01.py
+M	tests/test_owner_free_stale_offer_01.py
+M	tests/test_shop_acceptance_virtual_e2e.py
+M	tests/test_shop_admin_free_status_rev50.py
+M	tests/test_shop_auction.py
+M	tests/test_shop_auction_refund_copy.py
+M	tests/test_shop_avatar_effect.py
+M	tests/test_shop_calendar_indefinite.py
+M	tests/test_shop_duration_selection_01.py
+M	tests/test_shop_dynamic_panel.py
+M	tests/test_shop_editable_preview_2026_12_04.py
+M	tests/test_shop_image_credits.py
+M	tests/test_shop_interface_lifecycle_rev14.py
+M	tests/test_shop_interface_lifecycle_rev20.py
+M	tests/test_shop_interface_lifecycle_rev8.py
+M	tests/test_shop_live_tier_rev31.py
+M	tests/test_shop_moderation_intake.py
+M	tests/test_shop_moderation_intent.py
+M	tests/test_shop_natural_purchase.py
+M	tests/test_shop_outcome_reaction.py
+M	tests/test_shop_owner_free_privilege_01.py
+M	tests/test_shop_panel.py
+M	tests/test_shop_preview_term_2026_12_05.py
+M	tests/test_shop_price_display_349_01.py
+M	tests/test_shop_ux_overhaul_01.py
+M	tests/test_shop_visual_now.py
+M	tests/test_shop_web.py
+M	tools/virtual_sim_viewer/render.py
+M	web/api/memory_agi.py
+M	web/api/shop.py
+M	web/app.js
+M	web/index.html
+M	web/static/app.css

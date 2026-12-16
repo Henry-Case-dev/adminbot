@@ -1,0 +1,35 @@
+{
+  "task": "LP-FINAL-UI-COPY-356-01",
+  "release": "2.58.356",
+  "product_candidate": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+  "product_candidate_tree": "881975ee5eac5dae9508632a0b6d91a1194f3712",
+  "base_ref": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+  "base_product": "04a1bab1a3189611273501ade366fe0a0cafef1f",
+  "app_version": "2.58.356",
+  "schema": {
+    "global_user_version": 65,
+    "shop_schema": 56,
+    "votes_schema": 55
+  },
+  "prompt_identity": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "factory_computed": "1ade908a92cc",
+    "seal_integrity": {},
+    "audit": "405/96/94/2/0"
+  },
+  "branch": "fix/2.58.356-lp-final-ui-copy",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-UI-COPY-356",
+  "surface": "local isolated real-candidate app stand + virtual Telegram simulator/read-only viewer; external PostgreSQL/Telegram/Stars/LLM boundaries simulated; NOT official Telegram / NOT production",
+  "rendered": {
+    "playwright_checks": {"passed": 99, "failed": 0},
+    "browseruse_checks": {"passed": 117, "failed": 0},
+    "playwright_viewer_checks": {"passed": 18, "failed": 0},
+    "telegram_star_checks": {"verdict": "PASS", "checks": 5},
+    "screenshots": 42
+  },
+  "deferred_transfer": "Remaining purely cosmetic/compositional old-admin polish transferred to EPIC-ADMIN-UI-REDESIGN per owner amendment; ADMIN-UI-LEGACY-DEBT-01 not claimed DONE",
+  "notes": [
+    "No deployment, live Telegram/Stars/image-provider, workflow mark or final approval in this package.",
+    "Working cosmetic fixes already made are retained; no extra audit/polish performed."
+  ]
+}

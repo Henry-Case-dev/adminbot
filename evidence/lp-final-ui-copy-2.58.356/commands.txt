@@ -1,0 +1,43 @@
+# Reproduction (isolated local stands; product candidate 135279bcc)
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-UI-COPY-356
+# Python venv used: /home/node/.venvs/adminbot/bin/python
+export ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1
+PY=/home/node/.venvs/adminbot/bin/python
+EV=evidence/lp-final-ui-copy-2.58.356
+
+# Targeted Python + prompt audit
+$PY -m pytest -q \
+  tests/test_lp_final_ui_copy_356.py tests/test_shop_panel.py \
+  tests/test_shop_web.py tests/test_shop_avatar_effect.py \
+  tests/test_shop_moderation_intake.py tests/test_shop_moderation_intent.py \
+  tests/test_shop_outcome_reaction.py tests/test_owner_free_stale_offer_01.py \
+  tests/test_shop_price_display_349_01.py tests/test_evol018_prompt_audit.py \
+  tests/test_evol009_memory_diagnostics.py tests/test_webapp_agi_ui.py \
+  tests/test_webapp_avatars_ui.py
+$PY -m pytest -q tests/test_evol018_prompt_audit.py
+
+# JS / node / compile / version audit
+node --check web/app.js
+node tests/js/lp_final_ui_copy_356_test.js
+node tests/js/mod_acl_ux_m4a_w2b_history_test.js
+$PY -m compileall -q handlers services web tools scripts config bot.py
+git diff --check
+
+# Telegram local simulator + viewer
+$PY $EV/scripts/telegram_star_sim.py
+$PY $EV/scripts/playwright_viewer_checks.py
+
+# Web stand Playwright (port 48021)
+TMP=/tmp/opencode/lp-final-ui-copy-2.58.356/pw
+$PY $EV/scripts/stand.py --worktree "$PWD" --root "$TMP" --port 48021
+STAND_URL=http://127.0.0.1:48021 STAND_META=$TMP/meta.json \
+  $PY $EV/scripts/playwright_checks.py
+
+# Web stand independent Browser Use (port 48022)
+TMP=/tmp/opencode/lp-final-ui-copy-2.58.356/bu
+$PY $EV/scripts/stand.py --worktree "$PWD" --root "$TMP" --port 48022
+# inside MCP browser_exec:
+# exec(compile(open('<abs>/evidence/lp-final-ui-copy-2.58.356/scripts/browseruse_checks.py').read(), 'browseruse_checks.py', 'exec'), globals())
+
+# Evidence hashes
+cd $EV && sha256sum -c SHA256SUMS
