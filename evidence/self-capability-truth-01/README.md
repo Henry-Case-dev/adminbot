@@ -1,49 +1,107 @@
 # SELF-CAPABILITY-TRUTH-NATURAL-01
 
-Ветка: `fix/2.58.362-self-capability-truth` (база `ca04ebba9`).
-Продуктовый кандидат: `eee52d0b61a40f2996f191ff19967ff4f21b93ca`; проверенный кандидат живого прогона `8ec55c4ad7083d6e3be4ec0fa929e782b47e4d0c` отличается от него только уточнением проверок live-runner.
+Ветка: `fix/2.58.362-self-capability-truth`; база ветки: `756de6e6d`
+(интеграционный релиз 2.58.361).
+Проверенный продуктовый кандидат: `93205e9db7c870b351df10f471649d102256f535`.
+Коммит с evidence/README идёт поверх него и продуктовый код не меняет.
 
 ## Причина и решение
 
-На естественные вопросы о собственных возможностях («Бот, что ты умеешь?», «как проголосовать за кик Лехи?», «сколько стоит кикнуть Леху?») бот не имел единого достоверного runtime-источника: отвечал по памяти/истории, иногда выбирал служебный `shop_service_request` для информационного вопроса, предлагал выдуманные меню/администратора или переносил прошлые ответы на другую цену/режим.
+На естественные вопросы о собственных возможностях бот не имел единого
+достоверного runtime-источника и мог отвечать по памяти/истории, выбирать
+служебный `shop_service_request` для информационного вопроса, обещать
+недоступные платные возможности или смешивать чужие/прежние цены и льготы.
 
-Введена одна read-only проекция `services/self_capability_truth.py` (`build_truth`), не являющаяся вторым реестром и не хранящая собственных данных. Она собирает состояние из существующих канонических владельцев:
+Введена одна read-only проекция `services/self_capability_truth.py`
+(`build_truth`), не являющаяся вторым реестром и не хранящая собственных
+данных. Она собирает состояние из существующих канонических владельцев:
 
-- `services.capability_catalog` — объявления инструментов, схема параметров, зарегистрированный handler, metadata контракта;
-- `services.tool_schemas` / `services.tool_router` — фактический schema + dispatch-реестр и активный turn-набор инструментов чата;
-- `services.direct_capabilities`, `services.command_registry`, `services.bot_commands` — действия, команды, алиасы и группы возможностей;
-- `services.shop_catalog` (`ProductSpec`/`effective`), `services.shop_context`, `services.shop_commercial_display` — цены, режимы оплаты, скидки/привилегии, пакеты, регистрация исполнителей и отмены, доступность услуг;
-- `services.shop_moderation_intent` / `MODERATION_CAPABILITIES` — действия модерации, цели, сроки, бессрочность, голосование, возврат;
-- `services.shop_vote_integrity` + `services.current_state` — варианты голоса и активные опросы (переданный summary без второго чтения);
-- `services.action_policy` / `services.diagnostic_policy` — авторизация и приватность диагностических данных;
-- `services.mca_self_model` — существующий SelfModel получает `availability_summary()` из той же проекции.
+- `services.capability_catalog` — объявления инструментов, schema, handler,
+  metadata контракта; новый/удалённый `CapabilityDeclaration` автоматически
+  появляется/исчезает без правки промптов;
+- `services.tool_schemas` + `services.tool_router` — фактический schema и
+  dispatch-реестр, активный turn-набор инструментов;
+- `services.direct_capabilities`, `services.command_registry`,
+  `services.bot_commands` — действия и команды; menu-команды описываются
+  каноническими handler/gate-контрактами (`_COMMAND_CONTRACTS`) и реальными
+  функциями handlers (`cmd_summary`, `cmd_info`, `menu_command`,
+  `shop_panel_command`), а не жёстко прописанными строками;
+- `services.shop_catalog` (`ProductSpec`/`effective`) +
+  `services.shop_context` + `services.shop_commercial_display` — цены, режимы
+  оплаты, скидки/привилегии, пакеты, регистрация исполнителя/отмены;
+- `services.shop_moderation_intent` / `MODERATION_CAPABILITIES` — действия
+  модерации, цели, сроки, бессрочность, голосование, возврат;
+- `services.shop_vote_integrity` + `services.current_state` — варианты голоса
+  и активные опросы из уже прочитанного summary;
+- `services.action_policy` / `services.diagnostic_policy` — авторизация и
+  приватность (`PROMPT_CONTENT`, `OTHER_CHAT_DATA`, `SECRET_VALUE` скрыты от
+  обычных участников);
+- `services.mca_self_model` — SelfModel получает `availability_summary()` из
+  той же проекции.
 
-Новое/удалённое/изменённое объявление автоматически отражается в Planner, Writer, SelfModel и on-demand `get_current_state(scope="capabilities")`: отдельный реестр возможностей или правка авторских промптов не нужны.
+### Платные медиа и честное unknown
 
-### Подключение
+`capability_registry.preview` не опрашивает квоту/провайдера на обычном ходу:
+используется свежий канонический TTL-кэш `capability_registry`, иначе
+дешёвая проверка объявления/модуля/ключа/модели/наблюдаемого транзиентного
+сбоя. Если квота или поддержка edit ещё не подтверждены, view честно получает
+`unknown` (`quota_not_checked` / `edit_capability_unknown`), а не `ready`.
+Известные `disabled`, `not_configured`, `unsupported` (`edit_unsupported`),
+`temporarily_unavailable` показываются явно. `image_capabilities.cached_capabilities`
+читает только существующие override/TTL-кэши без сети и без записи
+консервативного unknown. Окончательные проверки оплаты/квоты/исполнения
+остаются в серверном execution-слое. `_product_status` для
+`image_generation` также использует тот же preview.
 
-- `DirectChatService` строит `build_truth` один раз на ход и передаёт:
-  - компактный role-sized блок Planner'у в существующий L1-контекст;
-  - Writer'у — компактный индекс возможностей + подробные контракты только для механизмов, выбранных планом; блок ставится в конец user-контекста после истории и `<Current_Question>`, чтобы актуальные серверные факты были свежее прежних ответов бота; при fallback-упаковке блок защищён (не обрезается как обычный текст);
-- `tool_router._get_current_state` при `scope="capabilities"` (и опциональном `capability_id`) возвращает detail из той же проекции — без нового инструмента;
-- `capability_catalog._sync_loaded_views` инвалидирует кэш представлений при регистрации/удалении capability;
-- quota/paid-media возможности (`image_generation`, `image_edit`) в per-turn проекции используют канонический turn-набор анонсированных инструментов без живого `resolve` квоты/провайдера; окончательные проверки оплаты/доступа/исполнения остаются в серверном execution-слое (P0-A: квота не опрашивается на обычном текстовом ходу);
-- `shop_moderation_intent._mention_conflict_ids` фильтрует глобальные алиасы по фактическому членству в чате, чтобы отсутствующий участник с тем же алиасом не блокировал явный `@username`, а присутствующий — по-прежнему создавал неоднозначность;
-- `tests/support/virtual_semantic.py` регистрирует реальные продуктовые эффекты и поддерживает `enable_tool_router` для сквозных live-сценариев.
+### Подключение к Planner/Writer/SelfModel
 
-Авторские промпты, Personality Core, Style/Expression, утверждённые fallback-реплики, схема БД, ACL, оплата и голосование не изменялись. Приватные диагностические способности (`PROMPT_CONTENT`, `OTHER_CHAT_DATA`, `SECRET_VALUE`) скрыты от обычных участников.
+- `DirectChatService` строит `build_truth` один раз на ход до резолва
+  персонажа/характера:
+  - Planner получает компактный role-sized блок в L1-контекст;
+  - Writer получает индекс возможностей + подробные контракты выбранных
+    механизмов в конце user-контекста (после истории и `<Current_Question>`,
+    включая финальное напоминание о приоритете текущего блока); блок входит в
+    расчёт writer-extras/extra_reserve/final-fit и защищён в legacy
+    fallback-упаковке;
+  - SelfModel на том же ходу получает `availability_summary()` через
+    turn-scoped `ContextVar` (`bind_turn_truth`/`reset_turn_truth`) — повторный
+    тяжёлый `build_truth` не выполняется;
+  - `get_current_state(scope="capabilities", capability_id=...)` возвращает
+    detail из той же проекции — без нового инструмента.
+- Статическая регистрационная metadata (schema, declarations, tool→cap,
+  разобранные контракты) кэшируется на время жизни регистрации и
+  инвалидируется в `capability_catalog._sync_loaded_views`; подпись кэша
+  дополнительно страхует прямые изменения реестров. Динамические цены/
+  доступность/голоса/гейты читаются из существующих кэшей каждый ход.
+- `shop_moderation_intent._mention_conflict_ids` фильтрует глобальные алиасы
+  по фактическому членству в чате: отсутствующий участник с тем же алиасом не
+  блокирует явный `@username`, присутствующий — создаёт неоднозначность.
+- Авторские промпты, Personality Core, Style/Expression, утверждённые
+  fallback-реплики, схема БД, ACL, оплата и голосование не изменялись.
 
 ## Файлы
 
-- `services/self_capability_truth.py` — единая read-only проекция и рендер Planner/Writer/detail;
-- `services/capability_catalog.py`, `services/capability_registry.py` — metadata контракта, handler-проверка, sync/инвалидация;
-- `services/direct_chat_service.py`, `services/direct_l1.py`, `services/direct_execution.py` — подключение к L1/Writer и защита блока в fallback-упаковке;
-- `services/tool_schemas.py`, `services/tool_router.py`, `services/direct_capabilities.py`, `services/bot_commands.py` — канонический dispatch/команды и on-demand detail;
-- `services/shop_catalog.py`, `services/shop_context.py`, `services/shop_moderation_intent.py` — канонические metadata/факты услуг, модерации и исправление alias-conflict;
-- `services/mca_self_model.py` — SelfModel из той же проекции;
-- `tests/support/virtual_semantic.py`, `tests/test_self_capability_truth_natural_01.py` — изолированные эффекты и focused-тесты;
-- `evidence/self-capability-truth-01/scripts/run_natural_capabilities.py` — populated-simulator real-model runner;
-- `evidence/self-capability-truth-01/json/live_attempt.json` — фактический VPS real-model прогон.
+- `services/self_capability_truth.py` — проекция/рендер Planner/Writer/detail,
+  статический кэш, turn-scoped reuse;
+- `services/capability_catalog.py`, `services/capability_registry.py`,
+  `services/image_capabilities.py` — metadata, preview/cached paid-media
+  состояние, инвалидация;
+- `services/direct_chat_service.py`, `services/direct_l1.py` — расчёт до
+  персонажа, один build, передача Planner/Writer, учёт блока в extras;
+- `services/tool_schemas.py`, `services/tool_router.py`,
+  `services/direct_capabilities.py`, `services/bot_commands.py` — dispatch,
+  канонические команды и handler/gate-контракты;
+- `handlers/summary.py`, `handlers/info.py`, `handlers/menu.py`,
+  `handlers/shop_panel.py` — публичные gate-функции реальных command handlers;
+- `services/shop_catalog.py`, `services/shop_context.py`,
+  `services/shop_moderation_intent.py` — metadata/факты услуг и alias-conflict;
+- `services/mca_self_model.py`, `tests/support/virtual_semantic.py`,
+  `tests/test_self_capability_truth_natural_01.py` — SelfModel, populated
+  history seam, детерминированные сценарии;
+- `evidence/self-capability-truth-01/scripts/run_natural_capabilities.py` —
+  populated-simulator real-model runner;
+- `evidence/self-capability-truth-01/json/live_attempt.json` — фактический
+  VPS-прогон.
 
 ## Проверки
 
@@ -58,7 +116,8 @@ ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
   tests/test_direct_chat.py tests/test_direct_chat_handlers.py \
   tests/test_asap7_direct_l1.py tests/test_current_state_awareness_01.py \
   tests/test_diagnostic_policy.py tests/test_caps_context.py \
-  tests/test_soul1_capability_registry.py tests/test_soul1_capability_fallbacks.py \
+  tests/test_soul1_capability_registry.py \
+  tests/test_soul1_capability_fallbacks.py \
   tests/test_soul1_capability_intent.py tests/test_tool_schemas.py \
   tests/test_shop_natural_purchase.py \
   tests/test_shop_natural_personality_group_2026_12_15.py \
@@ -67,30 +126,76 @@ ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
   tests/test_mca18_self_model_block_a_round1042.py \
   tests/test_mca19_block_a_round1043.py tests/test_ur_c_clock.py \
   tests/test_ur_11_writer_fallback.py tests/test_ur_c_2_live_wiring.py \
-  tests/test_asap8_v6_wc_direct_d04.py \
+  tests/test_asap8_v6_wc_direct_d04.py tests/test_summary_handlers.py \
+  tests/test_info_handlers.py tests/test_bot_commands.py \
+  tests/test_asap5_image_admin.py \
+  tests/test_ar_c3_image_edit_capability.py \
+  tests/test_action_runtime_contract.py \
   -p no:cacheprovider --disable-warnings --tb=short
 ```
 
-Результат: **825 passed** (включая 12 тестов `test_self_capability_truth_natural_01.py`: контракт проекции, автоматическое появление новой capability, режимы оплаты/привилегия владельца, отключённые/изменённые механизмы, активное голосование vs новое, канонические мутации, L1→Writer DirectChat-путь, on-demand `get_current_state`, SelfModel, alias-конфликт). `py_compile` изменённых файлов — ок.
+Результат: **1048 passed**. В `tests/test_self_capability_truth_natural_01.py`
+21 тест: проекция/контракты, автоматом появляющаяся capability, оплата и
+привилегии, disabled/changed, активное голосование, канонические мутации,
+DirectChat L1→Writer, on-demand detail, SelfModel, честный paid-media
+unknown/кэш/edit-unsupported, канонические analytics/command gates, кэш
+статической metadata, один build на ход с SelfModel, учёт Writer-truth-блока
+в extras/fallback, populated history seam, детерминированные composite,
+unavailable и failure сценарии через реальный ToolRouter/handlers.
 
 ### Живой real-model populated simulator (VPS)
 
-Прогон на изолированном стенде с production-конфигурацией моделей (без сети Telegram и без production-записи), модель `nano-gpt.com / deepseek/deepseek-v4.1-flash-1017-uncensored`, commit `8ec55c4ad7083d6e3be4ec0fa929e782b47e4d0c`, `started_at` 2026-12-17T04:45:47Z:
+Изолированный стенд с production-конфигурацией моделей, реальными LLM и
+расписанием/чатами без production-записи и без сети Telegram. История
+наполненного чата подаётся через `SQLiteHistoryMemory` (реальные строки
+`smart_messages` того же временного БД); внешний поиск ограничен явным
+`_UnavailableSearch` и возвращает честную структурированную ошибку, а не
+AttributeError. Каждый режим оплаты/привилегии проверяется в отдельном
+свежем изолированном стеке; динамическое изменение доступности
+(`personality_vote`) проверяется в одном чате между ходами.
 
-- **9 групп сценариев, 93 проверки, 68 реальных LLM-вызовов, verdict PASS, failed_checks=0** (`json/live_attempt.json`);
-- `overview`: «что умеешь?» — обычный ответ без побочных эффектов/панелей, широта возможностей;
-- `kick_vote_info`: отсутствие активного опроса и активный опрос — оба без side effect; активный ответ ссылается на конкретный опрос/варианты/время, отсутствие — не выдумывает;
-- `how_to`: аватар (80), задача, личность (40), генерация (20) — естественный способ вызова и честная цена без запуска оформления;
-- `price_modes_and_privilege`: обычная цена 75, бесплатный режим, бесплатность для владельца — без панели/заказа;
-- `hypothetical_and_action`: гипотетический вопрос без исполнения; реальный «кикни @leha» создаёт preview (`target_user_id=5005`, 75 ★, голосование), но не заказ;
-- `state_change`: отключение/включение `personality_vote` отражается в ответе без побочных эффектов;
-- `new_registered_capability`: зарегистрированная во время прогона тестовая capability `probe_echo` видна Planner/Writer без правки промптов; реальный запрос исполняет `probe_echo_tool`, возвращая переданный текст;
-- `composite`: составной запрос выбирает `resolve_participants` + `send_message`, сообщение реально доставлено в виртуальный чат;
-- `unavailable_and_failure`: отключённая возможность честно недоступна; сбойный tool вызывается, ошибка `RuntimeError` передаётся честно, без выдуманного результата.
+Прогон на кандидате `93205e9db7c870b351df10f471649d102256f535`, модель
+`nano-gpt.com / deepseek/deepseek-v4.1-flash-1017-uncensored`,
+`started_at` 2026-12-17T06:12:43Z:
+
+- **9 групп сценариев, 104 проверки, 60 реальных LLM-вызовов, verdict PASS,
+  failed_checks=0** (`json/live_attempt.json`);
+- `overview`: «что умеешь?» — без побочных эффектов, с широким списком
+  возможностей; L1 и Writer реально видят населённую историю;
+- `kick_vote_info`: отсутствие активного опроса и активный опрос; активный
+  ответ ссылается на конкретный вопрос опроса/варианты/время, truth содержит
+  фактический вопрос; без панелей/сессий;
+- `how_to`: аватар (80), задача, личность (40), генерация (20) — естественный
+  способ вызова, честная цена/лимит, в truth-контексте Writer есть
+  `image_generation`/цена и `quota_not_checked`;
+- `price_modes_and_privilege`: 75 в обычном режиме, бесплатно в free-режиме,
+  персональная бесплатность владельцу — без панели/заказа;
+- `hypothetical_and_action`: гипотетический вопрос без исполнения; реальный
+  «кикни @leha» создаёт preview (`target_user_id=5005`, 75 ★, голосование),
+  но не заказ;
+- `state_change`: отключение/включение `personality_vote` отражается в ответе
+  без побочных эффектов;
+- `new_registered_capability`: `probe_echo` видна Planner/Writer без правки
+  промптов; реальный вызов `probe_echo_tool` получен handler'ом с текстом
+  «привет», результат отражён в ответе;
+- `composite`: Planner выбирает `participants`+`send_message`; реально
+  вызваны оба handler'а (`resolve_participants`, `send_message`), результат
+  отправки `success`/message_id, сообщение «Проверка связи» реально доставлено;
+- `unavailable_and_failure`: отключённая возможность не исполняется и не
+  подменяется другим probe-инструментом; сбойный `probe_fail_tool` реально
+  вызывается, ошибка `RuntimeError` доходит до Writer, фиктивного успеха нет.
 
 ## Ограничения и неподтверждённое
 
 - Production-деплой не выполнялся (по поручению).
-- Полный общий тестовый набор не запускался; известные прежние расхождения `tests/test_virtual_semantic_p3_target_fallback.py` (10 тестов) не связаны с данным изменением.
-- Живой прогон выполнен в изолированном симуляторе населённого чата с реальными LLM; реальный Telegram-транспорт, доставка в Telegram и реальные Stars не проверялись, поскольку это не требуется для данного свойства и запрещено/не поручено.
-- Свободная речь модели вариативна; PASS относится к сохранённому прогону `live_attempt.json`.
+- Полный общий набор не запускался; известные прежние/env-зависимые
+  расхождения `tests/test_virtual_semantic_p3_target_fallback.py` (10 тестов)
+  не связаны с данным изменением. Отдельно наблюдался окруженческий сбой
+  `tests/test_menu.py::TestMenuCommand::test_command_filter_matches_mention`
+  (MagicMock `bot.usernames()` не awaitable) — фильтр команды не изменялся,
+  gate-логика `/menu` проверена детерминированно.
+- Живой прогон выполнен в изолированном симуляторе населённого чата с
+  реальными LLM; реальный Telegram-транспорт, доставка в Telegram и реальные
+  Stars не проверялись.
+- Свободная речь модели вариативна; PASS относится к сохранённому прогону
+  `live_attempt.json`.
