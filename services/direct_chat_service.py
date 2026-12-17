@@ -6206,6 +6206,27 @@ def _checkout_thread_scope(message) -> int | None:
     return None
 
 
+def _free_task_writer_state(result) -> str:
+    """Factual Writer state for a structured free_task result when the
+    Writer still answers (never a claim of success).
+
+    Deferred -> scheduled, not applied yet.  Failed/not-created or an
+    immediate run whose outcome was not confirmed -> not applied/not
+    confirmed.  A suppressed Writer (confirmed immediate completion) needs
+    no extra line because that branch returns before the Writer is called.
+    """
+    data = result if isinstance(result, dict) else {}
+    if bool(data.get("suppress_writer")):
+        return ""
+    if bool(data.get("deferred")):
+        return ("поручение принято и отложено на будущее время; изменение "
+                "ещё не применено — не утверждай, что оно уже выполнено")
+    if bool(data.get("handled")):
+        return ("результат поручения не подтверждён; изменение не применено "
+                "— не утверждай, что оно выполнено")
+    return "поручение не удалось создать; изменение не применено — не утверждай обратного"
+
+
 class DirectChatService:
     """Контекст-партишн (58.6) + ответ строго Reply-ом (58.4) + memorize-hook."""
 
@@ -8034,13 +8055,10 @@ class DirectChatService:
                         elif bool(_free_result.get("deferred")):
                             l1_meta["free_task"] = "deferred"
                             l1_plan.free_task_execution_state = (
-                                "поручение принято и отложено на будущее "
-                                "время; изменение ещё не применено — не "
-                                "утверждай, что оно уже выполнено")
-                        elif not bool(_free_result.get("handled")):
+                                _free_task_writer_state(_free_result))
+                        else:
                             l1_plan.free_task_execution_state = (
-                                "поручение не удалось создать; изменение не "
-                                "применено — не утверждай обратного")
+                                _free_task_writer_state(_free_result))
                     handled = False
                     _checkout_proc_token = str(getattr(
                         l1_plan, "checkout_processing_token", "") or "")
@@ -8147,15 +8165,8 @@ class DirectChatService:
                         return
                     if bool(_free_result.get("deferred")):
                         l1_meta["free_task"] = "deferred"
-                        l1_plan.free_task_execution_state = (
-                            "поручение принято и отложено на будущее время; "
-                            "изменение ещё не применено — не утверждай, что "
-                            "оно уже выполнено")
-                    elif (not bool(_free_result.get("handled"))
-                          and not bool(_free_result.get("suppress_writer"))):
-                        l1_plan.free_task_execution_state = (
-                            "поручение не удалось создать; изменение не "
-                            "применено — не утверждай обратного")
+                    l1_plan.free_task_execution_state = (
+                        _free_task_writer_state(_free_result))
                 # §7: L1-решение этого хода — в трассу (план, не речь).
                 _ttrace.note_l1(
                     correlation_id, action=str(_l1_action or ""),

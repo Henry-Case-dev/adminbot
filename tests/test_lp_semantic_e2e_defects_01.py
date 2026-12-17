@@ -86,3 +86,19 @@ def test_l2_plan_block_carries_factual_deferred_free_task_state():
     block = build_l2_plan_block(plan)
     assert "состояние текущего поручения:" in block
     assert "изменение ещё не применено" in block
+
+
+def test_writer_state_set_for_every_unconfirmed_free_task_result():
+    from services.direct_chat_service import _free_task_writer_state
+    assert _free_task_writer_state({"suppress_writer": True,
+                                    "handled": True}) == ""
+    deferred = _free_task_writer_state({"handled": True,
+                                        "deferred": True,
+                                        "suppress_writer": False})
+    assert "отложено" in deferred and "не применено" in deferred
+    failed_immediate = _free_task_writer_state({
+        "handled": True, "immediate": True, "suppress_writer": False})
+    assert "не подтверждён" in failed_immediate
+    assert "не применено" in failed_immediate
+    not_created = _free_task_writer_state({"handled": False})
+    assert "не удалось создать" in not_created
