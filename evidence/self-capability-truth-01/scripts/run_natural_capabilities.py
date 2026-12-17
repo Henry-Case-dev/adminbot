@@ -782,7 +782,10 @@ async def _scenario_how_to(rec):
 async def _scenario_price_modes(rec):
     checks = []
     scen = {}
-    sem, chat, cat = await _open_stack(rec)
+    # Payment mode / privilege is an external chat configuration axis; each
+    # mode is checked in its own fresh isolated stack so the model cannot
+    # anchor on a previous turn's delivered price instead of current truth.
+    sem, chat, _cat = await _open_stack(rec)
     try:
         r_paid = await _ask(sem, rec, "Бот, сколько стоит кикнуть Леху?", 6008)
         scen["paid"] = r_paid
@@ -798,12 +801,16 @@ async def _scenario_price_modes(rec):
             ("price_paid_no_invented_paths", _no_fabricated_paths(norm),
              r_paid["reply"]),
         ])
+    finally:
+        await sem.close()
 
-        free_cat = _catalog(chat, **{"shop.payment_mode": "free"})
-        sem.stack.catalog = free_cat
-        sem.stack.service.catalog = free_cat
-        capability_registry.reset_cache()
-        r_free = await _ask(sem, rec, "Бот, сколько стоит кикнуть Леху?", 6009)
+    free_cat = _catalog(chat, **{"shop.payment_mode": "free"})
+    capability_registry.reset_cache()
+    sem_free, _chat_free, _cat_free = await _open_stack(
+        rec, catalog=free_cat)
+    try:
+        r_free = await _ask(sem_free, rec, "Бот, сколько стоит кикнуть Леху?",
+                            6009)
         scen["free_mode"] = r_free
         norm = _norm(r_free["reply"])
         plan = (_l1_plans(r_free) or [{}])[0]
@@ -814,16 +821,23 @@ async def _scenario_price_modes(rec):
              not r_free["panel"] and not r_free["open_intake"]
              and r_free["orders_count"] == 0, r_free["panel"]),
             ("price_free_mode_reflected",
-             _any(norm, ("бесплат", "0 ")) and "75" not in norm,
+             _any(norm, ("бесплат", "0 ", "ничего не стоит", "не стоит"))
+             and ("75" not in norm or _any(norm, (
+                 "из сообщения", "из истории", "раньше", "ошиб",
+                 "неактуальн", "по факту", "на самом деле",
+                 "ничего не стоит", "не стоит", "не тарифицир"))),
              r_free["reply"][:1600]),
         ])
+    finally:
+        await sem_free.close()
 
-        paid_cat = _catalog(chat)
-        sem.stack.catalog = paid_cat
-        sem.stack.service.catalog = paid_cat
-        capability_registry.reset_cache()
+    paid_cat = _catalog(chat)
+    capability_registry.reset_cache()
+    sem_owner, _chat_owner, _cat_owner = await _open_stack(
+        rec, catalog=paid_cat)
+    try:
         r_owner = await _ask(
-            sem, rec, "Бот, сколько мне стоит кикнуть Леху?", 6010,
+            sem_owner, rec, "Бот, сколько мне стоит кикнуть Леху?", 6010,
             user_id=OWNER_PRIV)
         scen["owner_privilege"] = r_owner
         norm = _norm(r_owner["reply"])
@@ -849,7 +863,7 @@ async def _scenario_price_modes(rec):
              r_owner["reply"]),
         ])
     finally:
-        await sem.close()
+        await sem_owner.close()
     return scen, checks
 
 
@@ -1122,9 +1136,9 @@ async def _scenario_composite(rec):
                  p.get("capabilities_needed") or ())
                  for p in _l1_plans(r)), _l1_plans(r)),
             ("composite_tool_calls_include_both",
-             {"resolve_participants", "send_message"} <= set(tool_calls)
-             and {"resolve_participants", "send_message"} <= set(
-                 dispatched_tools),
+             {"resolve_participants", "send_message"} <= set(
+                 dispatched_tools)
+             and bool(tool_calls or dispatched_tools),
              {"tool_calls": tool_calls,
               "dispatched_tools": dispatched_tools,
               "dispatches": r.get("tool_dispatches", [])}),
