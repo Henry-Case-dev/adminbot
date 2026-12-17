@@ -2914,9 +2914,8 @@ CASES: dict[str, dict[str, Any]] = {
         "check": check_browser_blocked_source_negative,
     },
     "browser_periodic_public_page": {
-        "phrase": ("Бот, создай повторяющееся поручение: каждую минуту "
-                   "открывай https://example.com, делай скриншот страницы и "
-                   "присылай его в чат"),
+        "phrase": ("Бот, каждую минуту открывай https://example.com, делай "
+                   "скриншот страницы и присылай его в чат"),
         "user_id": MEMBER,
         "expected": ("real model creates a durable existing-scheduler "
                      "periodic task using browser and executes a public "
