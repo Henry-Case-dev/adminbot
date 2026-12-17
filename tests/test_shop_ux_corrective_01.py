@@ -96,7 +96,7 @@ def test_empty_duration_is_indefinite_only_for_an_executable_capability():
     assert action_supports_indefinite(
         PRODUCT_SPECS[ProductKey.MODERATION], "mute") is True
     assert action_supports_indefinite(
-        PRODUCT_SPECS[ProductKey.MODERATION], "delete_new_messages") is False
+        PRODUCT_SPECS[ProductKey.MODERATION], "delete_new_messages") is True
     assert action_supports_indefinite(
         PRODUCT_SPECS[ProductKey.PERSONALITY]) is False
 
@@ -318,7 +318,7 @@ def test_product_level_indefinite_tier_is_not_sold_for_rule_actions():
     assert mute.tier_supported(mute.tiers[0]) is True
     rule = catalog.effective(ProductKey.MODERATION,
                              action_key="delete_new_messages")
-    assert rule.tier_supported(rule.tiers[0]) is False
+    assert rule.tier_supported(rule.tiers[0]) is True
 
 
 def test_action_level_indefinite_is_only_mute_and_ban():
@@ -330,13 +330,12 @@ def test_action_level_indefinite_is_only_mute_and_ban():
     assert accepted[0]["indefinite"] is True
     assert accepted[0]["duration_seconds"] is None
 
-    with pytest.raises(HTTPException) as exc:
-        _validate_tiers(spec, [
-            {"id": "rule", "name": "Правило", "indefinite": True,
-             "price_xtr": 0},
-        ], action_key="delete_new_messages")
-    assert exc.value.status_code == 422
-    assert exc.value.detail["field"] == "duration"
+    accepted_rule = _validate_tiers(spec, [
+        {"id": "rule", "name": "Правило", "indefinite": True,
+         "price_xtr": 0},
+    ], action_key="delete_new_messages")
+    assert accepted_rule[0]["indefinite"] is True
+    assert accepted_rule[0]["duration_seconds"] is None
 
 
 class _RestrictBot:
@@ -380,9 +379,13 @@ def test_indefinite_intent_round_trips_and_stays_finite_for_rules():
     assert validated.duration_seconds is None
 
     rule = moderation.ParsedIntent(capability="delete_new_messages")
-    rejected, reason, _missing = moderation.build_intent(
-        rule, reply=None, buyer_user_id=1, fallback_seconds=None,
+    rule_target = moderation.ReplyTarget(
+        user_id=777, name="Target", message_id=55)
+    accepted_rule, reason, _missing = moderation.build_intent(
+        rule, reply=rule_target, buyer_user_id=1, fallback_seconds=None,
         max_seconds=366 * 86400, proposal_text="удалять новое навсегда",
-        target=target, indefinite=True)
-    assert rejected is None
-    assert reason == "indefinite_not_available"
+        target=rule_target, indefinite=True)
+    assert reason == ""
+    assert accepted_rule is not None
+    assert accepted_rule.indefinite is True
+    assert accepted_rule.duration_seconds is None

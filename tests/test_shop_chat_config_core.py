@@ -961,7 +961,7 @@ def test_indefinite_gate_refuses_products_without_a_real_executor():
     assert action_supports_indefinite(PRODUCT_SPECS[ProductKey.MODERATION],
                                       "ban") is True
     assert action_supports_indefinite(PRODUCT_SPECS[ProductKey.MODERATION],
-                                      "delete_new_messages") is False
+                                      "delete_new_messages") is True
 
     values = {
         "shop.products.avatar.pricing_mode": "tiers",

@@ -460,13 +460,15 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
     CAP_DELETE_NEW: ModerationCapability(
         key=CAP_DELETE_NEW,
         title="Удалять новые сообщения",
-        description=("В течение указанного срока удалять новые сообщения "
-                     "участника: каждое подходящее (N=1) или каждое N-е. "
-                     "Можно ограничить только одним формальным типом "
-                     "сообщений (фото, видео, текст и т.п.). Требует срока."),
+        description=("В течение указанного срока или бессрочно удалять новые "
+                     "сообщения участника: каждое подходящее (N=1) или каждое "
+                     "N-е. Можно ограничить только одним формальным типом "
+                     "сообщений (фото, видео, текст и т.п.). Требует срока "
+                     "либо явной бессрочности."),
         needs_duration=True,
         allows_cadence=True,
         allows_media_filter=True,
+        allows_indefinite=True,
     ),
     CAP_MEDIA_RESTRICT: ModerationCapability(
         key=CAP_MEDIA_RESTRICT,
@@ -2210,8 +2212,13 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         # An explicit caller-selected permanent term is a real request that
         # cannot be honoured; only the model's optional artifact is ignored.
         return None, "indefinite_not_available", ()
-    if parsed.indefinite and (not capability.allows_indefinite
-                              or capability.allows_cadence):
+    if parsed.indefinite and not capability.allows_indefinite:
+        parsed = replace(parsed, indefinite=False)
+    elif (parsed.indefinite and capability.allows_cadence
+          and parsed.duration_seconds is not None):
+        # A model artifact may set indefinite=true together with an explicit
+        # duration for a standing rule; the concrete finite term wins instead
+        # of silently turning the rule permanent.
         parsed = replace(parsed, indefinite=False)
     if parsed.schedule and capability.key not in (CAP_MUTE, CAP_BAN):
         return None, "schedule_not_supported", ()
@@ -2259,6 +2266,8 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
             return None, "cadence_invalid", ()
         if cadence > MAX_CADENCE:
             return None, "cadence_too_large", ()
+        if parsed.indefinite and cadence != 1:
+            return None, "indefinite_term_invalid", ()
     match_media = ""
     if capability.allows_media_filter:
         raw_media = str(parsed.match_media or "").strip().lower()
@@ -2602,6 +2611,8 @@ def build_question(intent: IntentDraft, *, who: str | None = None) -> str:
         every = "каждое" if intent.cadence <= 1 else f"каждое {intent.cadence}-е"
         media = media_phrase(intent)
         only = f" ({media})" if media else ""
+        if intent.indefinite:
+            return f"Удалять {every} новое сообщение{only} {who} бессрочно?"
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
     if capability == CAP_MEDIA_RESTRICT:
@@ -2686,6 +2697,8 @@ def _action_details_lines(intent: IntentDraft) -> list[str]:
         every = ("каждое" if int(intent.cadence or 1) <= 1
                  else f"каждое {int(intent.cadence)}-е")
         lines.append(f"Удалять: {every} новое сообщение.")
+        if intent.indefinite:
+            lines.append("Срок: бессрочно, до отдельного снятия.")
         return lines
     if intent.capability == CAP_UNMUTE:
         return ["Действие: размут."]
@@ -6654,7 +6667,7 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
     if spec.needs_reply_message and message_id is None:
         raise IntentError("message_required")
     if indefinite:
-        if not spec.allows_indefinite or spec.allows_cadence:
+        if not spec.allows_indefinite:
             raise IntentError("indefinite_not_available")
         if duration is not None or cadence != 1:
             # A live purchase is exactly one term: indefinite cannot be

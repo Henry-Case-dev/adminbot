@@ -213,9 +213,12 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
                                        exc: RequestValidationError):
         safe = []
         for err in exc.errors():
+            msg = str(err.get("msg", "invalid value"))
+            if msg.startswith("Value error, "):
+                msg = msg[len("Value error, "):]
             safe.append({
                 "loc": list(err.get("loc", [])),
-                "msg": err.get("msg", "invalid value"),
+                "msg": msg,
                 "type": err.get("type", "value_error"),
             })
         logger.warning("[webapp] 422 validation | path=%s | errors=%s",

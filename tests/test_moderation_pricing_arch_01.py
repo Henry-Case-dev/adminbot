@@ -982,10 +982,10 @@ def test_free_upto_never_frees_an_indefinite_term():
         offer = _offer(catalog, action, indefinite=True)
         assert offer.indefinite is True
         assert offer.price_xtr == 5000
-    # Standing delete-new has no indefinite term; it must not be sold.
+    # Standing delete-new supports the same explicit indefinite term.
     delete_new = _catalog(values=_free_upto_settings("delete_new_messages"))
     assert _offer(delete_new, "delete_new_messages",
-                  indefinite=True).can_purchase is False
+                  indefinite=True).can_purchase is True
 
 
 def test_free_upto_admin_write_accepts_media_and_delete_new():

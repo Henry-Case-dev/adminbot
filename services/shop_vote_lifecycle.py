@@ -2593,7 +2593,9 @@ class ShopVoteLifecycle:
                 target_user_id=int(intent.target_user_id or 0),
                 cadence=int(intent.cadence or 1), state=RULE_ACTIVE,
                 activated_at=int(send_now),
-                expires_at=int(until_ts or send_now),
+                # 0 is the canonical no-expiry sentinel for an indefinite
+                # standing rule; finite rules keep their exact end.
+                expires_at=(0 if until_ts is None else int(until_ts)),
                 match_media=str(getattr(intent, "match_media", "") or ""))
             if not await self._store_write("create_rule", rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
@@ -4188,8 +4190,8 @@ class ShopVoteLifecycle:
                 continue
             # Expiry is enforced on the event path too, not only by the
             # periodic worker: a message arriving after expires_at must never
-            # be deleted by a stale rule.
-            if int(rule.expires_at) <= now:
+            # be deleted by a stale rule. expires_at=0 means indefinite.
+            if int(rule.expires_at) > 0 and int(rule.expires_at) <= now:
                 if await self._store_write("finish_rule",
                         rule.rule_id, state=RULE_COMPLETED):
                     await self._store_write("record_event",

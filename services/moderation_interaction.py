@@ -91,7 +91,7 @@ FINITE_ACTIONS = frozenset({ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
 #: indefinite-capable actions through this primitive.  A media restriction is
 #: one permission set with no ``until_date`` in its permanent form.
 INDEFINITE_ACTIONS = frozenset(
-    {ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
+    {ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT, ACTION_DELETE_NEW})
 #: Actions whose meaning survives the target being absent from the chat.
 #: A voluntary leave does not cancel an approved ban or restriction; a
 #: one-off kick is deliberately excluded (it must not become a permanent ban).

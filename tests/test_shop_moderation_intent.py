@@ -386,18 +386,23 @@ def test_term_required_capability_treats_indefinite_artifact_as_finite():
         parsed, reply=_reply(message_id=321), buyer_user_id=BUYER,
         fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="удалять новые сообщения")
-    assert intent is None and reason == "missing_parameters"
-    assert "duration" in missing
+    assert reason == "" and missing == ()
+    assert intent is not None and intent.indefinite is True
+    assert intent.duration_seconds is None
 
 
-def test_explicit_indefinite_on_term_required_capability_is_still_refused():
+def test_explicit_indefinite_on_standing_delete_rule_is_supported():
     parsed = mi.ParsedIntent(
         capability=mi.CAP_DELETE_NEW, target_ref="reply")
     intent, reason, _ = mi.build_intent(
         parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="удалять новое навсегда",
         indefinite=True)
-    assert intent is None and reason == "indefinite_not_available"
+    assert reason == ""
+    assert intent is not None
+    assert intent.capability == mi.CAP_DELETE_NEW
+    assert intent.indefinite is True
+    assert intent.duration_seconds is None
 
 
 def test_duration_bounds_follow_telegram_semantics():

@@ -3230,7 +3230,8 @@ class ShopVoteStore:
         with self._read_ctx() as conn:
             rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
-                "WHERE state=? AND expires_at<=? ORDER BY expires_at LIMIT ?",
+                "WHERE state=? AND expires_at>0 AND expires_at<=? "
+                "ORDER BY expires_at LIMIT ?",
                 (RULE_ACTIVE, int(now), int(limit))).fetchall()
         return [self._rule_from_row(row) for row in rows]
 

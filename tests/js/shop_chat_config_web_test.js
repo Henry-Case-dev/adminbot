@@ -236,11 +236,9 @@ function tieredProduct() {
   methods.shopAdminRemoveTier.call(ctx, 0);
   assert.strictEqual(draft.pricingMode, 'tiers',
     'removing the last tier does not revive a hidden fixed price');
-  assert.ok(/Добавьте хотя бы один тариф/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-  'an empty grid is a field/table error');
-  assert.ok(/Добавьте хотя бы один тариф/.test(
-    draft.fieldErrors.general || ''));
+  assert.strictEqual(
+    methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'an empty grid is not an error when no enabled action uses it');
 
   // Moderation uses the four-mode long-action editor; the generic
   // fixed/tiers picker is not a moderation pricing source.
@@ -305,6 +303,7 @@ function tieredProduct() {
   const draft = ctx.shopAdminDraft;
   assert.strictEqual(draft.supportsIndefinite, true);
   draft.tiers[0].price_xtr = '';
+  draft.tiers[0].duration_mode = 'indefinite';
   draft.tiers[0].duration_value = '';
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
   let canon = methods.shopAdminCanonicalTiers.call(ctx, draft);
@@ -313,6 +312,7 @@ function tieredProduct() {
   assert.strictEqual(canon[0].duration_seconds, null);
 
   // Explicitly finite 30 minutes is accepted (old 1-hour floor removed).
+  draft.tiers[0].duration_mode = 'finite';
   draft.tiers[0].duration_value = 30;
   draft.tiers[0].duration_unit = 'minutes';
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
@@ -562,19 +562,14 @@ function tieredProduct() {
   });
   methods.shopAdminSetMode.call(switched, 'fixed');
   assert.strictEqual(
-    switched.shopAdminDraft.priceNeedsExplicit, true);
+    switched.shopAdminDraft.priceNeedsExplicit, false,
+    'empty fixed price is valid free after a mode switch');
   assert.strictEqual(
-    methods.shopAdminSaveReady.call(switched), false,
-    'empty fixed price after a mode switch is not silently free');
-  assert.strictEqual(
-    methods.shopAdminBuildSaveBody.call(
-      switched, switched.shopAdminDraft).pricing, undefined);
-  switched.shopAdminDraft.priceXtr = 0;
-  methods.shopAdminMarkPriceTouched.call(switched);
+    methods.shopAdminSaveReady.call(switched), true);
   assert.strictEqual(
     methods.shopAdminBuildSaveBody.call(
       switched, switched.shopAdminDraft).pricing.price_xtr, 0,
-    'typing 0 is the explicit free choice');
+    'empty fixed price normalizes to free 0');
 }
 
 // ── 2d. Reset removes the chat price unit and reports the real result ────
@@ -2051,6 +2046,8 @@ function p0Ctx(extra) {
   methods.shopAdminAddTier.call(adminCtx, adminDraft);
   assert.strictEqual(adminDraft.tiers.length, 3, 'P0: добавление строки');
   adminDraft.tiers[2].name = 'Бессрочный';
+  adminDraft.tiers[2].duration_mode = 'indefinite';
+  adminDraft.tiers[2].duration_value = '';
   adminDraft.tiers[2].price_xtr = '';
   assert.strictEqual(
     methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
@@ -2572,9 +2569,8 @@ const pFixedActionPricing = (async function fixedActionPricing() {
 
   const unban = methods.shopAdminOneShot.call(ctx, 'unban');
   unban.price_xtr = '';
-  assert.ok(/Цена не настроена/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-    'a missing one-shot price is blocked, not converted to free');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'an empty one-shot price is valid free');
   unban.price_xtr = 0;
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
     'an explicit 0 is a free one-shot value');
@@ -2843,11 +2839,10 @@ const pModerationUiPolish = (async function moderationUiPolish() {
 const pAuthorityPriority = (async function () {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
     'index.html'), 'utf8');
-  assert.ok(html.indexOf('Приоритет над администраторами') >= 0,
+  assert.ok(html.indexOf('Приоритет решений бота над ручной модерацией') >= 0,
     'владелец видит переключатель приоритета');
   assert.ok(html.indexOf(
-    'Восстанавливать действующие ограничения, если\n                          администратор изменил или снял их вручную.') >= 0
-    || html.indexOf('Восстанавливать действующие ограничения') >= 0,
+    'Восстанавливать действующие ограничения после ручного') >= 0,
   'описание настройки соответствует поручению');
   assert.ok(html.indexOf('data-shop-admin-authority-priority') >= 0);
   assert.ok(html.indexOf('data-shop-admin-authority-priority-field') >= 0);

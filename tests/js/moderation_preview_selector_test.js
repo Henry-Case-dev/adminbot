@@ -255,11 +255,13 @@ const htmlContract = (function markup() {
   assert.ok(html.includes('shopAdminPreviewTierPrice'));
   assert.ok(html.includes('shopAdminPreviewTierDuration'),
     'the inline preview renders the deduplicated duration label');
-  assert.ok(html.includes('data-shop-admin-one-shot-missing'));
-  assert.ok(html.includes('В пределах полномочий бота в Telegram.'));
+  assert.ok(!html.includes('data-shop-admin-one-shot-missing'),
+    'empty/zero one-shot price is valid free, never a missing-price warning');
+  assert.ok(html.includes('Пустая цена или 0 — бесплатно.'));
+  assert.ok(html.includes('Если выключено, администраторов нельзя модерировать через бота.'));
   assert.ok(html.includes('shop-os-row'),
     'one-shot rows use the compact availability/name/price line');
-  assert.ok(html.includes('>Тарифы</div>')
+  assert.ok(html.includes('data-shop-admin-tariffs-summary')
     && html.includes('>Длительные действия</div>')
     && html.includes('>Разовые действия</div>')
     && html.includes('>Полномочия</div>'),

@@ -17453,17 +17453,14 @@
                            class="shop-field" data-shop-global-payment-mode>
                         <div class="shop-section-head">
                           <div>
-                            <div class="shop-section-head__title">Режим оплаты магазина</div>
-                            <div class="shop-list__sub">
-                              Действует для всего бота и всех чатов. Сохранённые тарифы услуг не изменяются.
-                            </div>
+                            <div class="shop-section-head__title">Общий режим оплаты</div>
                           </div>
                         </div>
                         <div class="shop-mode-picker" role="radiogroup"
-                             aria-label="Режим оплаты магазина">
+                             aria-label="Общий режим оплаты">
                           <button v-for="opt in shopAdminOverview.settings.payment_mode.options"
                                   :key="'shop-gpm-' + opt.value"
-                                  type="button" class="text-xs"
+                                  type="button" class="shop-segment"
                                   :class="shopAdminOverview.settings.payment_mode.mode === opt.value ? 'btn-accent' : 'btn-ghost'"
                                   role="radio"
                                   :aria-checked="shopAdminOverview.settings.payment_mode.mode === opt.value"
@@ -17475,57 +17472,45 @@
                         </div>
                         <div class="shop-hint" data-shop-global-payment-state>
                           {{ shopAdminOverview.settings.payment_mode.mode === 'free'
-                            ? 'Весь магазин бесплатен. Включённые услуги доступны без оплаты, отключённые остаются отключёнными.'
+                            ? 'Все включенные услуги бесплатны. Сохраненные цены и тарифы не изменяются.'
                             : 'Цены и тарифы каждой услуги применяются по её настройкам.' }}
                         </div>
                       </div>
-                      <div class="shop-table">
-                        <div class="shop-table__head" aria-hidden="true">
-                          <span>Товар</span><span>Цена</span><span>Источник</span>
-                          <span>Состояние</span><span>Действия</span>
-                        </div>
-                        <template v-for="p in shopAdminProductRows()" :key="'shop-ap-' + p.key">
-                        <div v-if="p.group_title" class="shop-section-head"
-                             :data-shop-admin-group="p.group_key">
-                          <div class="shop-section-head__title">{{ p.group_title }}</div>
-                        </div>
-                        <div class="shop-table__row" :data-shop-admin-product="p.key">
-                          <div class="shop-table__main">
+                      <div class="shop-category-list" data-shop-admin-categories>
+                        <div v-for="p in shopAdminProductRows()" :key="'shop-ap-' + p.key"
+                             class="shop-category-row"
+                             :data-shop-admin-product="p.key"
+                             role="button" tabindex="0"
+                             :aria-label="'Настроить: ' + (p.section_title || p.title)"
+                             @click="shopAdminOpenEditor(p)"
+                             @keydown.enter.prevent="shopAdminOpenEditor(p)">
+                          <div class="shop-category-row__main">
                             <span class="msr" aria-hidden="true">{{ iconGlyph(shopProductIcon(p)) }}</span>
                             <span class="min-w-0">
-                              <span class="shop-table__title">{{ p.section_title || p.title }}</span>
-                              <span class="shop-table__sub">{{ shopProductDescription(p) }}</span>
+                              <span class="shop-category-row__title">{{ p.section_title || p.title }}</span>
+                              <span class="shop-category-row__sub">{{ shopProductDescription(p) }}</span>
                             </span>
                           </div>
-                          <div class="shop-table__price">{{ shopAdminPriceLabel(p) }}</div>
-                          <div class="shop-table__scope">{{ shopAdminSourceLabel(p.pricing_source) || p.scope_label }}</div>
-                          <div class="shop-table__states">
-                            <span class="shop-state" :class="p.enabled ? 'is-ok' : 'is-err'">
-                              {{ p.enabled ? 'Включён' : 'Выключен' }}
-                            </span>
+                          <div class="shop-category-row__state">
                             <span class="shop-state"
-                                  :class="'is-' + shopAdminPriceStateTone(p)">
-                              {{ shopAdminPriceStateLabel(p) }}
+                                  :class="'is-' + shopAdminListStateTone(p)"
+                                  data-shop-admin-category-state>
+                              {{ shopAdminListStateLabel(p) }}
                             </span>
-                            <span class="shop-state"
-                                  :class="p.executor_available === false ? 'is-err' : (p.executor_available === true ? 'is-ok' : 'is-muted')">
-                              {{ p.executor_available === false ? 'Исполнитель не подключён'
-                                : (p.executor_available === true ? 'Исполнитель готов' : 'Исполнитель не проверен') }}
-                            </span>
-                            <span class="shop-state" :class="p.purchasable ? 'is-ok' : 'is-muted'">
-                              {{ p.purchasable ? 'Можно купить' : 'Покупка недоступна' }}
-                            </span>
+                            <span v-if="p.enabled === false && p.key !== 'personality'"
+                                  class="shop-hint">Отключена в редакторе</span>
                           </div>
-                          <div class="shop-table__actions">
+                          <div class="shop-category-row__actions">
                             <button type="button" class="btn-ghost text-xs"
-                                    @click="shopAdminOpenEditor(p)">Настроить</button>
+                                    data-shop-admin-open-editor
+                                    @click.stop="shopAdminOpenEditor(p)">Настроить</button>
                             <button type="button" class="btn-ghost text-xs"
                                     :disabled="p.admin_run_available === false
                                       || !shopCanAdminRun(p)
                                       || (p.scope === 'chat' && activeChatId == null)"
                                     :title="shopAdminTestBlockedReason(p) || null"
                                     data-shop-admin-test
-                                    @click="shopOpenAdminTest(p)">Тестировать</button>
+                                    @click.stop="shopOpenAdminTest(p)">Тестировать</button>
                             <span v-if="p.admin_run_available === false"
                                   class="shop-hint" data-shop-admin-blocked
                                   :title="shopAdminTestBlockedReason(p) || null">
@@ -17543,7 +17528,6 @@
                             </span>
                           </div>
                         </div>
-                        </template>
                       </div>
                     </div>
 
@@ -18837,7 +18821,7 @@
               </div>
 
               <!-- /shop:checkout -->
-              <!-- ─── Редактор товара (SHOP-UX-CORRECTIVE-01) ───────────── -->
+              <!-- ─── Редактор услуги (SHOP-SETTINGS-UX-CORRECTIVE-01) ───── -->
               <div v-if="shopAdminDraft" class="shop-modal"
                    role="dialog" aria-modal="true"
                    :aria-label="'Настройка: ' + shopAdminDraft.title"
@@ -18859,54 +18843,257 @@
                       <span class="shop-editor-scope__title">{{ shopAdminChatTitle() }}</span>
                     </div>
                     <button type="button" class="shop-modal__close"
-                            aria-label="Закрыть" @click="shopAdminCloseEditor()">×</button>
+                            aria-label="Закрыть"
+                            data-shop-admin-close
+                            @click="shopAdminCloseEditor()">×</button>
                   </header>
                   <div class="shop-modal__body">
-                    <div v-if="shopAdminDraft.error" class="shop-note shop-note--err"
-                         data-shop-admin-error>{{ shopAdminDraft.error }}</div>
-                    <div class="shop-editor-availability">
-                      <label class="shop-switch">
-                        <input type="checkbox"
-                               :checked="shopAdminDraft.enabled !== false"
-                               data-shop-admin-enabled
-                               @change="shopAdminSetEnabled($event.target.checked)">
-                        <span class="shop-switch__track" aria-hidden="true"></span>
-                        <span class="shop-switch__label">Услуга доступна</span>
-                      </label>
-                    </div>
+                    <template v-if="shopAdminDraft.loading">
+                      <div class="shop-editor-skeleton" data-shop-admin-skeleton
+                           role="status" aria-live="polite">
+                        <div class="shop-editor-skeleton__line shop-editor-skeleton__line--short"></div>
+                        <div class="shop-editor-skeleton__line"></div>
+                        <div class="shop-editor-skeleton__line"></div>
+                        <div class="shop-editor-skeleton__line shop-editor-skeleton__line--mid"></div>
+                      </div>
+                    </template>
+                    <template v-else-if="shopAdminDraft.loadError">
+                      <div class="shop-note shop-note--err"
+                           role="alert" data-shop-admin-load-error>
+                        {{ shopAdminDraft.loadError }}
+                      </div>
+                      <div>
+                        <button type="button" class="btn-ghost"
+                                data-shop-admin-retry
+                                @click="shopAdminRetryEditor()">Повторить</button>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <!-- Availability -->
+                      <div class="shop-editor-availability" data-shop-admin-availability>
+                        <label class="shop-switch" v-if="shopAdminDraft.key !== 'personality'">
+                          <input type="checkbox"
+                                 :checked="shopAdminDraft.enabled !== false"
+                                 data-shop-admin-enabled
+                                 @change="shopAdminSetEnabled($event.target.checked)">
+                          <span class="shop-switch__track" aria-hidden="true"></span>
+                          <span class="shop-switch__label">Услуга доступна</span>
+                        </label>
+                        <label class="shop-switch" v-else>
+                          <input type="checkbox"
+                                 :checked="shopAdminPersonalityEnabledState()"
+                                 data-shop-admin-enabled
+                                 @change="shopAdminSetPersonalityAllEnabled($event.target.checked)">
+                          <span class="shop-switch__track" aria-hidden="true"></span>
+                          <span class="shop-switch__label">Услуга доступна</span>
+                        </label>
+                      </div>
 
-                    <div class="shop-field" data-shop-admin-payment-mode>
-                      <span class="shop-field__label">Режим оплаты</span>
-                      <div class="shop-mode-picker" role="radiogroup"
-                           aria-label="Режим оплаты">
-                        <button v-for="opt in shopAdminPaymentModes()"
-                                :key="'shop-pm-' + opt.value"
-                                type="button" class="text-xs"
-                                :class="shopAdminDraft.paymentMode === opt.value ? 'btn-accent' : 'btn-ghost'"
-                                role="radio"
-                                :aria-checked="shopAdminDraft.paymentMode === opt.value"
-                                :data-shop-admin-payment-mode-option="opt.value"
-                                @click="shopAdminSetPaymentMode(opt.value)">
-                          {{ opt.label }}
-                        </button>
-                      </div>
-                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
-                           class="shop-hint" data-shop-admin-service-free-note>
-                        Все разрешенные действия бесплатны. Сохраненные тарифы не изменяются.
-                      </div>
-                      <div v-if="shopAdminDraft.globalPaymentMode === 'free'"
-                           class="shop-hint" data-shop-admin-global-free-note>
-                        Сейчас весь магазин в бесплатном режиме: включённые услуги бесплатны.
-                      </div>
-                    </div>
+                      <!-- Payment mode -->
+                      <section class="shop-editor-section shop-field"
+                               data-shop-admin-payment-mode>
+                        <div class="shop-editor-section-title">Режим оплаты</div>
+                        <div class="shop-mode-picker" role="radiogroup"
+                             aria-label="Режим оплаты">
+                          <template v-if="shopAdminDraft.key !== 'personality'">
+                            <button v-for="opt in shopAdminPaymentModes()"
+                                    :key="'shop-pm-' + opt.value"
+                                    type="button" class="shop-segment"
+                                    :class="shopAdminDraft.paymentMode === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                    role="radio"
+                                    :aria-checked="shopAdminDraft.paymentMode === opt.value"
+                                    :data-shop-admin-payment-mode-option="opt.value"
+                                    @click="shopAdminSetPaymentMode(opt.value)">
+                              {{ opt.label }}
+                            </button>
+                          </template>
+                          <template v-else>
+                            <button v-for="opt in shopAdminPaymentModes()"
+                                    :key="'shop-pm-' + opt.value"
+                                    type="button" class="shop-segment"
+                                    :class="shopAdminPersonalityPaymentMode(shopAdminDraft) === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                    role="radio"
+                                    :aria-checked="shopAdminPersonalityPaymentMode(shopAdminDraft) === opt.value"
+                                    :data-shop-admin-payment-mode-option="opt.value"
+                                    @click="shopAdminSetPersonalityPaymentMode(opt.value)">
+                              {{ opt.label }}
+                            </button>
+                          </template>
+                        </div>
+                        <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
+                             class="shop-hint" data-shop-admin-service-free-note>
+                          Все разрешенные действия бесплатны. Сохраненные тарифы и цены не изменяются.
+                        </div>
+                      </section>
 
-                    <details class="shop-details-block" open
-                             data-shop-admin-saved-tariffs>
-                      <summary>Сохраненные тарифы</summary>
-                      <div v-if="shopAdminIsFreeDraft(shopAdminDraft)"
-                           class="shop-hint" data-shop-admin-saved-tariffs-caption>
-                        Тарифы сохранены и временно не применяются.
-                      </div>
+                      <!-- Moderation service parameters -->
+                      <template v-if="shopAdminDraft.key === 'moderation'">
+                        <section class="shop-editor-section"
+                                 data-shop-admin-long-actions>
+                          <div class="shop-editor-section-title">Длительные действия</div>
+                          <div v-if="shopAdminDraft.indefiniteConflict"
+                               class="shop-note shop-note--err"
+                               data-shop-admin-indefinite-conflict>
+                            Бессрочный бан временно недоступен для новых покупок:
+                            прежняя отдельная цена не совпадает с общим бессрочным
+                            тарифом. Проверьте сетку и подтвердите решение.
+                            <button type="button" class="btn-ghost text-xs"
+                                    data-shop-admin-resolve-conflict
+                                    @click="shopAdminResolveConflict()">
+                              Снять ограничение
+                            </button>
+                          </div>
+                          <div v-for="a in shopAdminDraft.longActions"
+                               :key="'shop-la-' + a.key"
+                               class="shop-long-action-row"
+                               :data-shop-admin-long-action="a.key">
+                            <div class="shop-long-row">
+                              <label class="shop-field__label"
+                                     :for="'shop-la-mode-' + a.key">{{ a.title }}</label>
+                              <select class="field shop-long-select"
+                                      :id="'shop-la-mode-' + a.key"
+                                      :value="a.mode"
+                                      :aria-label="'Режим цены: ' + a.title"
+                                      :data-shop-admin-long-mode="a.key"
+                                      @change="shopAdminSetLongActionMode(a.key, $event.target.value)">
+                                <option v-if="shopAdminDraft.chatId != null"
+                                        value="inherit">Как в общих настройках</option>
+                                <option value="tiers">По тарифам</option>
+                                <option value="free_upto">Бесплатно до…</option>
+                                <option value="free">Бесплатно</option>
+                                <option value="disabled">Отключено</option>
+                              </select>
+                            </div>
+                            <div v-if="a.mode === 'free_upto'"
+                                 class="shop-free-upto"
+                                 :data-shop-admin-free-upto="a.key">
+                              <div class="shop-tier-duration-finite">
+                                <input class="field" type="number" min="1"
+                                       step="1" inputmode="numeric"
+                                       :aria-label="'Бесплатный срок: ' + a.title"
+                                       v-model="a.free_upto_value">
+                                <select class="field shop-tier-unit"
+                                        :aria-label="'Единица бесплатного срока: ' + a.title"
+                                        v-model="a.free_upto_unit">
+                                  <option value="minutes">мин</option>
+                                  <option value="hours">ч</option>
+                                  <option value="days">дн</option>
+                                </select>
+                              </div>
+                              <div class="shop-hint">Свыше этого срока действует выбранный тариф.</div>
+                              <details class="shop-details-block"
+                                       :data-shop-admin-action-preview="a.key"
+                                       @toggle="shopAdminPreviewToggled(a, $event)">
+                                <summary>Цены для участников</summary>
+                                <div v-if="a.previewOpen"
+                                     data-shop-admin-action-preview-body>
+                                  <div v-if="a.previewLoading || (!a.previewData && !a.previewError)"
+                                       class="shop-hint">Считаем…</div>
+                                  <div v-else-if="a.previewError"
+                                       class="shop-field__error">{{ a.previewError }}</div>
+                                  <template v-else-if="a.previewData">
+                                    <div v-if="shopAdminPreviewIssue(a.previewData)"
+                                         class="shop-field__error"
+                                         data-shop-admin-action-preview-issue>
+                                      {{ shopAdminPreviewIssue(a.previewData) }}
+                                    </div>
+                                    <div v-else class="shop-card__tiers">
+                                      <div v-for="t in (a.previewData.shared_tiers || [])"
+                                           :key="'shop-prev-' + t.tier_id"
+                                           class="shop-card__tier"
+                                           :data-shop-admin-action-preview-tier="t.tier_id">
+                                        <span class="shop-card__tier-name">{{ t.name || t.label || 'Тариф' }}</span>
+                                        <span class="shop-card__tier-duration"
+                                              v-if="shopAdminPreviewTierDuration(t)">{{ shopAdminPreviewTierDuration(t) }}</span>
+                                        <span class="shop-card__tier-price">{{ shopAdminPreviewTierPrice(t) }}</span>
+                                      </div>
+                                    </div>
+                                  </template>
+                                </div>
+                              </details>
+                            </div>
+                            <div v-if="shopAdminIsFreeDraft(shopAdminDraft) && a.mode !== 'disabled'"
+                                 class="shop-hint" data-shop-admin-long-effective-free>
+                              Сейчас бесплатно.
+                            </div>
+                            <div v-if="shopAdminActionError(a.key)"
+                                 class="shop-field__error"
+                                 :data-shop-admin-long-error="a.key">
+                              {{ shopAdminActionError(a.key) }}
+                            </div>
+                            <div v-else-if="shopAdminLongNeedsTariff(a)"
+                                 class="shop-field__error"
+                                 :data-shop-admin-long-missing="a.key">
+                              Нет тарифа для этого действия.
+                            </div>
+                          </div>
+                        </section>
+
+                        <section class="shop-editor-section"
+                                 data-shop-admin-one-shot-actions>
+                          <div class="shop-editor-section-title">Разовые действия</div>
+                          <div class="shop-editor-help"
+                               data-shop-admin-one-shot-hint>
+                            Пустая цена или 0 — бесплатно.
+                          </div>
+                          <div v-for="a in shopAdminDraft.oneShotActions"
+                               :key="'shop-os-' + a.key"
+                               class="shop-one-shot-row"
+                               :data-shop-admin-one-shot="a.key">
+                            <div class="shop-os-row">
+                              <label class="shop-os-check shop-os-label">
+                                <input type="checkbox"
+                                       :checked="a.enabled !== false"
+                                       :aria-label="a.title + (a.enabled !== false ? ': действие включено' : ': действие выключено')"
+                                       :data-shop-admin-one-shot-enabled="a.key"
+                                       @change="a.enabled = $event.target.checked; shopAdminTouchOneShot(a.key)">
+                                <span class="shop-os-name" :title="a.title">{{ a.title }}</span>
+                              </label>
+                              <input class="field shop-os-price" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     enterkeyhint="next"
+                                     placeholder="0"
+                                     :aria-label="'Цена: ' + a.title"
+                                     v-model="a.price_xtr"
+                                     :data-shop-admin-one-shot-price="a.key"
+                                     @input="shopAdminTouchOneShot(a.key)">
+                              <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
+                            </div>
+                            <div v-if="shopAdminActionError(a.key)"
+                                 class="shop-field__error"
+                                 :data-shop-admin-one-shot-error="a.key">
+                              {{ shopAdminActionError(a.key) }}
+                            </div>
+                            <div v-else-if="shopAdminActionPriceLiveError(a)"
+                                 class="shop-field__error"
+                                 :data-shop-admin-one-shot-live-error="a.key">
+                              {{ shopAdminActionPriceLiveError(a) }}
+                            </div>
+                            <div v-if="shopAdminDraft.chatId != null"
+                                 class="shop-os-scope" :data-shop-admin-one-shot-scope="a.key">
+                              <span class="shop-hint">
+                                {{ a.inherited ? 'Как в общих настройках.' : 'Настройка этого чата.' }}
+                              </span>
+                              <button v-if="!a.inherited && a.was_local !== false && a.pricing_source === 'chat_action'"
+                                      type="button" class="btn-ghost text-xs"
+                                      data-shop-admin-one-shot-inherit="a.key"
+                                      @click="shopAdminResetOneShotToInherited(a.key)">
+                                Вернуть общую настройку
+                              </button>
+                            </div>
+                            <div v-if="shopAdminIsFreeDraft(shopAdminDraft) && a.enabled !== false"
+                                 class="shop-hint" :data-shop-admin-one-shot-effective-free="a.key">
+                              Сейчас бесплатно.
+                            </div>
+                          </div>
+                        </section>
+
+                    <details class="shop-details-block shop-tariffs-block"
+                             :open="shopAdminTariffsOpen(shopAdminDraft)"
+                             @toggle="shopAdminTariffsToggled($event)"
+                             data-shop-admin-saved-tariffs
+                             v-if="shopAdminShowTariffs(shopAdminDraft)">
+                      <summary data-shop-admin-tariffs-summary>{{ shopAdminIsFreeDraft(shopAdminDraft) ? 'Сохраненные тарифы и цены' : 'Тарифы' }}</summary>
                       <div v-if="shopAdminCanResetPrice()" class="shop-field">
                         <button type="button" class="btn-ghost text-xs"
                                 data-shop-admin-price-reset
@@ -18916,65 +19103,37 @@
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
                       </div>
-
-                    <div v-if="shopAdminDraft.modeChoice" class="shop-mode-picker"
-                         role="radiogroup" aria-label="Способ цены"
-                         data-shop-admin-pricing-mode>
-                      <button type="button" class="text-xs"
-                              :class="shopAdminDraft.pricingMode === 'fixed' ? 'btn-accent' : 'btn-ghost'"
-                              role="radio"
-                              :aria-checked="shopAdminDraft.pricingMode === 'fixed'"
-                              data-shop-admin-mode="fixed"
-                              @click="shopAdminSetMode('fixed')">Единая цена</button>
-                      <button type="button" class="text-xs"
-                              :class="shopAdminDraft.pricingMode === 'tiers' ? 'btn-accent' : 'btn-ghost'"
-                              role="radio"
-                              :aria-checked="shopAdminDraft.pricingMode === 'tiers'"
-                              data-shop-admin-mode="tiers"
-                              @click="shopAdminSetMode('tiers')">Тарифы</button>
-                    </div>
-
-                    <div v-if="shopAdminDraft.pricingMode === 'fixed'" class="shop-field"
-                         data-shop-admin-fixed>
-                      <label class="shop-field__label" for="shop-admin-price">Цена в Stars</label>
-                      <input id="shop-admin-price" class="field" type="number" min="0"
-                             step="1" inputmode="numeric" enterkeyhint="next"
-                             :placeholder="(shopAdminDraft.priceUnknown || shopAdminDraft.priceNeedsExplicit) && !shopAdminDraft.priceTouched ? 'Введите цену' : 'Бесплатно'"
-                             data-shop-admin-price
-                             v-model="shopAdminDraft.priceXtr"
-                             @input="shopAdminMarkPriceTouched()">
-                      <div v-if="shopAdminDraft.priceUnknown && !shopAdminDraft.priceTouched"
-                           class="shop-field__error" data-shop-admin-price-unknown>
-                        Цена не прочитана. Введите цену явно (0 означает бесплатно).
+                      <div v-if="shopAdminDraft.key === 'personality'"
+                           class="shop-mode-picker" role="radiogroup"
+                           aria-label="Способ изменения для тарифов"
+                           data-shop-admin-personality-method-tabs>
+                        <button type="button" class="shop-segment"
+                                :class="shopAdminDraft.selectedMethod === 'immediate' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.selectedMethod === 'immediate'"
+                                data-shop-admin-method-tab="immediate"
+                                @click="shopAdminSelectPersonalityMethod(shopAdminDraft, 'immediate')">Изменить сразу</button>
+                        <button type="button" class="shop-segment"
+                                v-if="shopAdminDraft.voteMethod"
+                                :class="shopAdminDraft.selectedMethod === 'vote' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.selectedMethod === 'vote'"
+                                data-shop-admin-method-tab="vote"
+                                @click="shopAdminSelectPersonalityMethod(shopAdminDraft, 'vote')">Через голосование</button>
                       </div>
-                      <div v-else-if="shopAdminDraft.priceNeedsExplicit && !shopAdminDraft.priceTouched"
-                           class="shop-field__error" data-shop-admin-price-explicit>
-                        Введите цену явно (0 означает бесплатно).
-                      </div>
-                      <div v-else-if="shopAdminDraft.priceNeedsExplicit && !shopAdminDraft.priceTouched"
-                           class="shop-field__error" data-shop-admin-price-explicit>
-                        Введите цену явно (0 — бесплатно).
-                      </div>
-                      <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.price"
-                           class="shop-field__error" data-shop-admin-price-error>
-                        {{ shopAdminDraft.fieldErrors.price }}
-                      </div>
-                      <div v-else-if="shopAdminShowFreePrice()"
-                           class="shop-hint">Бесплатно</div>
-                    </div>
-
-                    <div v-if="shopAdminDraft.pricingMode === 'tiers'"
-                         data-shop-admin-tiers>
-                      <div v-if="shopAdminDraft.key === 'moderation'"
-                           class="shop-section-head__title">Тарифы</div>
                       <div class="shop-tier-table" role="table" aria-label="Тарифы">
                         <div class="shop-tier-row shop-tier-row--head" role="row">
                           <div class="shop-tier-cell shop-tier-cell--name" role="columnheader">Название</div>
                           <div class="shop-tier-cell shop-tier-cell--duration" role="columnheader">Срок</div>
-                          <div class="shop-tier-cell shop-tier-cell--price" role="columnheader">Цена в Stars</div>
+                          <div class="shop-tier-cell shop-tier-cell--price" role="columnheader">Цена, ★</div>
                           <div class="shop-tier-cell shop-tier-cell--actions" role="columnheader">Действия</div>
                         </div>
-                        <div v-for="(t, idx) in shopAdminDraft.tiers" :key="t.id"
+                        <div v-if="!shopAdminActiveMethod(shopAdminDraft).tiers.length"
+                             class="shop-empty" data-shop-admin-tiers-empty>
+                          Тарифов пока нет.
+                        </div>
+                        <div v-for="(t, idx) in shopAdminActiveMethod(shopAdminDraft).tiers"
+                             :key="t.id"
                              class="shop-tier-row" role="row"
                              :data-shop-tier-row="t.id">
                           <div class="shop-tier-cell shop-tier-cell--name" role="cell">
@@ -18991,31 +19150,39 @@
                           </div>
                           <div class="shop-tier-cell shop-tier-cell--duration" role="cell">
                             <span class="shop-tier-label">Срок</span>
-                            <div class="shop-tier-duration">
-                              <input class="field" type="number" min="0" step="any"
-                                     inputmode="decimal" enterkeyhint="next"
-                                     aria-label="Срок тарифа"
-                                     data-shop-tier-duration
-                                     :placeholder="shopAdminDraft.supportsIndefinite ? 'Бессрочно' : 'Срок'"
-                                     v-model="t.duration_value"
-                                     @input="shopAdminMarkPricingIntent()"
-                                     @compositionstart="shopAdminComposition(true)"
-                                     @compositionend="shopAdminComposition(false)">
-                              <select class="field shop-tier-unit"
-                                      aria-label="Единица срока"
-                                      v-if="t.duration_value !== '' && t.duration_value != null"
-                                      v-model="t.duration_unit"
-                                      @change="shopAdminMarkPricingIntent()">
-                                <option value="minutes">мин</option>
-                                <option value="hours">ч</option>
-                                <option value="days">дн</option>
+                            <div class="shop-tier-duration-editor">
+                              <select class="field shop-tier-duration-mode"
+                                      aria-label="Тип срока тарифа"
+                                      data-shop-tier-duration-mode
+                                      :value="shopAdminTierDurationMode(t)"
+                                      @change="shopAdminSetTierDurationMode(t, $event.target.value)">
+                                <option value="finite">Конечный срок</option>
+                                <option v-if="shopAdminActiveMethod(shopAdminDraft).supportsIndefinite"
+                                        value="indefinite">Бессрочно</option>
                               </select>
-                            </div>
-                            <div v-if="(t.duration_value === '' || t.duration_value == null)
-                                       && !shopAdminDraft.supportsIndefinite
-                                       && !shopAdminTierError(t.id, 'duration')"
-                                 class="shop-field__error" data-shop-tier-duration-required>
-                              Срок обязателен
+                              <div v-if="shopAdminTierDurationMode(t) === 'finite'"
+                                   class="shop-tier-duration-finite">
+                                <input class="field" type="number" min="0" step="any"
+                                       inputmode="decimal" enterkeyhint="next"
+                                       aria-label="Срок тарифа"
+                                       data-shop-tier-duration
+                                       placeholder="Срок"
+                                       v-model="t.duration_value"
+                                       @input="shopAdminMarkPricingIntent()"
+                                       @compositionstart="shopAdminComposition(true)"
+                                       @compositionend="shopAdminComposition(false)">
+                                <select class="field shop-tier-unit"
+                                        aria-label="Единица срока"
+                                        data-shop-tier-duration-unit
+                                        v-model="t.duration_unit"
+                                        @change="shopAdminMarkPricingIntent()">
+                                  <option value="minutes">мин</option>
+                                  <option value="hours">ч</option>
+                                  <option value="days">дн</option>
+                                </select>
+                              </div>
+                              <span v-else class="shop-tier-indefinite"
+                                    data-shop-tier-indefinite>Бессрочно</span>
                             </div>
                             <div v-if="shopAdminTierError(t.id, 'duration')"
                                  class="shop-field__error">
@@ -19023,21 +19190,26 @@
                             </div>
                           </div>
                           <div class="shop-tier-cell shop-tier-cell--price" role="cell">
-                            <span class="shop-tier-label">Цена в Stars</span>
+                            <span class="shop-tier-label">Цена, ★</span>
                             <div class="shop-tier-price">
-                              <input class="field" type="number" min="0" step="1"
-                                     inputmode="numeric" enterkeyhint="next"
+                              <input class="field" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     enterkeyhint="next"
                                      aria-label="Цена тарифа"
                                      data-shop-tier-price
-                                     placeholder="Бесплатно"
+                                     placeholder="0"
                                      v-model="t.price_xtr"
                                      @input="shopAdminMarkPricingIntent()">
                               <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
                             </div>
-                            <div v-if="shopAdminTierPriceFree(t)" class="shop-hint">Бесплатно</div>
                             <div v-if="shopAdminTierError(t.id, 'price')"
                                  class="shop-field__error">
                               {{ shopAdminTierError(t.id, 'price') }}
+                            </div>
+                            <div v-else-if="shopAdminTierPriceLiveError(t)"
+                                 class="shop-field__error"
+                                 data-shop-tier-price-live-error>
+                              {{ shopAdminTierPriceLiveError(t) }}
                             </div>
                           </div>
                           <div class="shop-tier-cell shop-tier-cell--actions" role="cell">
@@ -19049,7 +19221,6 @@
                                      :aria-label="(t.enabled === false ? 'Тариф выключен: ' : 'Тариф включён: ') + (t.name || 'без названия')"
                                      data-shop-admin-tier-enabled
                                      @change="shopAdminSetTierEnabled(idx, $event.target.checked)">
-                              <span>Вкл.</span>
                             </label>
                             <button type="button" class="shop-icon-btn"
                                     data-shop-admin-tier-up
@@ -19072,269 +19243,333 @@
                       </div>
                       <button type="button" class="btn-ghost text-xs"
                               data-shop-admin-tier-add
-                              @click="shopAdminAddTier()">Добавить тариф</button>
-                    </div>
+                              @click="shopAdminAddTier()">+ Добавить тариф</button>
                     </details>
+                    <div v-if="shopAdminIsFreeDraft(shopAdminDraft)
+                              && shopAdminShowTariffs(shopAdminDraft)"
+                         class="shop-hint shop-tariffs-caption-out"
+                         data-shop-admin-saved-tariffs-caption>
+                      Тарифы сохранены и временно не применяются.
+                    </div>
 
-                    <div class="shop-field"
-                         v-if="shopAdminDraft.key === 'moderation'"
-                         data-shop-admin-long-actions>
-                      <div class="shop-section-head__title">Длительные действия</div>
-                      <div v-if="shopAdminDraft.indefiniteConflict"
-                           class="shop-note shop-note--err"
-                           data-shop-admin-indefinite-conflict>
-                        Бессрочный бан временно недоступен для новых покупок:
-                        прежняя отдельная цена не совпадает с общим бессрочным
-                        тарифом. Проверьте сетку и подтвердите решение.
-                        <button type="button" class="btn-ghost text-xs"
-                                data-shop-admin-resolve-conflict
-                                @click="shopAdminResolveConflict()">
-                          Снять ограничение
-                        </button>
-                      </div>
-                      <div class="shop-editor-help">
-                        Общая сетка тарифов выше. «Бесплатно до…» не включает
-                        бессрочный срок.
-                      </div>
-                      <div v-for="a in shopAdminDraft.longActions"
-                           :key="'shop-la-' + a.key"
-                           class="shop-field"
-                           :data-shop-admin-long-action="a.key">
-                        <div class="shop-long-row">
-                          <label class="shop-field__label"
-                                 :for="'shop-la-mode-' + a.key">{{ a.title }}</label>
-                          <select class="field"
-                                  :id="'shop-la-mode-' + a.key"
-                                  :value="a.mode"
-                                  :aria-label="'Режим цены: ' + a.title"
-                                  :data-shop-admin-long-mode="a.key"
-                                  @change="shopAdminSetLongActionMode(a.key, $event.target.value)">
-                            <option v-if="shopAdminDraft.chatId != null"
-                                    value="inherit">Как в общих настройках</option>
-                            <option value="tiers">По тарифам</option>
-                            <option value="free_upto">Бесплатно до…</option>
-                            <option value="free">Бесплатно</option>
-                            <option value="disabled">Отключено</option>
-                          </select>
-                        </div>
-                        <div v-if="a.mode === 'free_upto'"
-                             class="shop-tier-duration"
-                             :data-shop-admin-free-upto="a.key">
-                          <input class="field" type="number" min="1"
-                                 step="1" inputmode="numeric"
-                                 :aria-label="'Бесплатный срок: ' + a.title"
-                                 v-model="a.free_upto_value">
-                          <select class="field shop-tier-unit"
-                                  :aria-label="'Единица бесплатного срока: ' + a.title"
-                                  v-model="a.free_upto_unit">
-                            <option value="minutes">мин</option>
-                            <option value="hours">ч</option>
-                            <option value="days">дн</option>
-                          </select>
-                        </div>
-                        <details v-if="a.mode === 'free_upto'"
-                                 class="shop-details-block"
-                                 :data-shop-admin-action-preview="a.key"
-                                 @toggle="shopAdminPreviewToggled(a, $event)">
-                          <summary>Цены для участников</summary>
-                          <div v-if="a.previewOpen"
-                               data-shop-admin-action-preview-body>
-                            <div v-if="a.previewLoading || (!a.previewData && !a.previewError)"
-                                 class="shop-hint">Считаем…</div>
-                            <div v-else-if="a.previewError"
-                                 class="shop-field__error">{{ a.previewError }}</div>
-                            <template v-else-if="a.previewData">
-                              <div v-if="shopAdminPreviewIssue(a.previewData)"
-                                   class="shop-field__error"
-                                   data-shop-admin-action-preview-issue>
-                                {{ shopAdminPreviewIssue(a.previewData) }}
+                        <section class="shop-editor-section shop-field"
+                                 data-shop-admin-permissions>
+                          <div class="shop-editor-section-title">Полномочия</div>
+                          <div class="shop-field"
+                               data-shop-admin-allow-admin-moderation-field>
+                            <template v-if="shopAdminDraft.adminModerationScopeSupported">
+                              <label class="shop-check">
+                                <input type="checkbox"
+                                       v-model="shopAdminDraft.allowAdminModeration"
+                                       :disabled="!shopAdminDraft.canEditAdminModeration"
+                                       data-shop-admin-allow-admin-moderation>
+                                <span>Разрешить модерацию администраторов</span>
+                              </label>
+                              <div class="shop-hint">
+                                Если выключено, администраторов нельзя модерировать через бота.
                               </div>
-                              <div v-else class="shop-card__tiers">
-                                <div v-for="t in (a.previewData.shared_tiers || [])"
-                                     :key="'shop-prev-' + t.tier_id"
-                                     class="shop-card__tier"
-                                     :data-shop-admin-action-preview-tier="t.tier_id">
-                                  <span class="shop-card__tier-name">{{ t.name || t.label || 'Тариф' }}</span>
-                                  <span class="shop-card__tier-duration"
-                                        v-if="shopAdminPreviewTierDuration(t)">{{ shopAdminPreviewTierDuration(t) }}</span>
-                                  <span class="shop-card__tier-price">{{ shopAdminPreviewTierPrice(t) }}</span>
-                                </div>
+                              <div v-if="shopAdminDraft.canEditAdminModeration"
+                                   class="shop-hint"
+                                   data-shop-admin-allow-admin-moderation-source>
+                                {{ shopAdminAdminModerationSourceText(shopAdminDraft) }}
+                              </div>
+                              <div v-if="!shopAdminDraft.canEditAdminModeration"
+                                   class="shop-hint">
+                                Изменять может только владелец проекта или явно
+                                уполномоченный администратор.
+                              </div>
+                            </template>
+                            <template v-else>
+                              <div class="shop-hint"
+                                   data-shop-admin-admin-moderation-global>
+                                Настраивается отдельно для каждого чата.
+                              </div>
+                              <div v-if="shopAdminChatChoices().length"
+                                   class="shop-field">
+                                <label class="shop-field__label"
+                                       for="shop-admin-permission-chat">Чат</label>
+                                <select id="shop-admin-permission-chat"
+                                        class="field"
+                                        v-model="shopAdminPermissionChatId"
+                                        data-shop-admin-permission-chat>
+                                  <option value="">Выберите чат</option>
+                                  <option v-for="chat in shopAdminChatChoices()"
+                                          :key="'shop-perm-chat-' + chat.chat_id"
+                                          :value="String(chat.chat_id)">{{ chat.title }}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <button type="button" class="btn-ghost"
+                                        data-shop-admin-open-chat-permissions
+                                        :disabled="!shopAdminPermissionChatId"
+                                        @click="shopAdminOpenChatModerationPermissions()">
+                                  Открыть настройки выбранного чата
+                                </button>
                               </div>
                             </template>
                           </div>
-                        </details>
-                        <div v-if="shopAdminActionError(a.key)"
-                             class="shop-field__error"
-                             :data-shop-admin-long-error="a.key">
-                          {{ shopAdminActionError(a.key) }}
-                        </div>
-                      </div>
-                    </div>
+                          <div class="shop-field"
+                               data-shop-admin-authority-priority-field>
+                            <label class="shop-check">
+                              <input type="checkbox"
+                                     v-model="shopAdminDraft.authorityPriority"
+                                     :disabled="!shopAdminDraft.canEditAuthorityPriority"
+                                     data-shop-admin-authority-priority>
+                              <span>Приоритет решений бота над ручной модерацией</span>
+                            </label>
+                            <div class="shop-hint">
+                              Восстанавливать действующие ограничения после ручного
+                              снятия или ослабления администратором.
+                            </div>
+                            <div v-if="shopAdminDraft.canEditAuthorityPriority"
+                                 class="shop-hint"
+                                 data-shop-admin-authority-priority-source>
+                              {{ shopAdminAuthorityPrioritySourceText(shopAdminDraft) }}
+                            </div>
+                            <div v-if="shopAdminDraft.canEditAuthorityPriority
+                                      && shopAdminCanResetAuthorityPriority()">
+                              <button type="button" class="btn-ghost text-xs"
+                                      data-shop-admin-authority-priority-reset
+                                      :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                      @click="shopAdminResetAuthorityPriority()">
+                                {{ shopAdminDraft.resetting
+                                  ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                              </button>
+                            </div>
+                            <div v-if="!shopAdminDraft.canEditAuthorityPriority"
+                                 class="shop-hint">
+                              Изменять может только владелец проекта или явно
+                              уполномоченный администратор.
+                            </div>
+                          </div>
+                        </section>
+                      </template>
 
-                    <div class="shop-field"
-                         v-if="shopAdminDraft.key === 'moderation'"
-                         data-shop-admin-one-shot-actions>
-                      <div class="shop-section-head__title">Разовые действия</div>
-                      <div class="shop-editor-help">
-                        Пустая цена или 0 означают бесплатно.
-                      </div>
-                      <div v-for="a in shopAdminDraft.oneShotActions"
-                           :key="'shop-os-' + a.key"
-                           class="shop-field"
-                           :data-shop-admin-one-shot="a.key">
-                        <div class="shop-os-row">
-                          <label class="shop-tier-enabled">
-                            <input type="checkbox"
-                                   :checked="a.enabled !== false"
-                                   :aria-label="'Доступно: ' + a.title"
-                                   :data-shop-admin-one-shot-enabled="a.key"
-                                   @change="a.enabled = $event.target.checked; shopAdminTouchOneShot(a.key)">
-                            <span>Доступно</span>
-                          </label>
-                          <span class="shop-os-name" :title="a.title">{{ a.title }}</span>
-                          <input class="field" type="number" min="0"
-                                 step="1" inputmode="numeric"
-                                 placeholder="Бесплатно"
-                                 :aria-label="'Цена: ' + a.title"
-                                 v-model="a.price_xtr"
-                                 :data-shop-admin-one-shot-price="a.key"
-                                 @input="shopAdminTouchOneShot(a.key)">
-                          <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
-                        </div>
-                        <div v-if="shopAdminOneShotMissingPrice(a)"
-                             class="shop-hint"
-                             data-shop-admin-one-shot-missing>
-                          Цена не настроена: задайте 0/пусто для бесплатного
-                          действия или положительную цену.
-                        </div>
-                        <div v-if="shopAdminActionError(a.key)"
-                             class="shop-field__error"
-                             :data-shop-admin-one-shot-error="a.key">
-                          {{ shopAdminActionError(a.key) }}
-                        </div>
-                      </div>
-                    </div>
+                      <!-- Other services: service-specific parameters -->
+                      <template v-else>
+                        <section v-if="shopAdminDraft.key === 'personality'"
+                                 class="shop-editor-section"
+                                 data-shop-admin-personality-methods>
+                          <div class="shop-editor-section-title">Способы изменения</div>
+                          <div class="shop-method-card"
+                               data-shop-admin-method="immediate">
+                            <div class="shop-method-card__head">
+                              <span class="shop-method-card__title">Изменить сразу</span>
+                              <label class="shop-check shop-check--compact">
+                                <input type="checkbox"
+                                       :checked="shopAdminDraft.enabled !== false"
+                                       aria-label="Способ «Изменить сразу» доступен"
+                                       data-shop-admin-method-enabled="immediate"
+                                       @change="shopAdminSetMethodEnabled('immediate', $event.target.checked)">
+                              </label>
+                            </div>
+                            <div class="shop-field">
+                              <span class="shop-field__label">Режим оплаты способа</span>
+                              <div class="shop-mode-picker" role="radiogroup"
+                                   aria-label="Режим оплаты: Изменить сразу">
+                                <button v-for="opt in shopAdminPaymentModes()"
+                                        :key="'shop-mi-pm-' + opt.value"
+                                        type="button" class="shop-segment"
+                                        :class="shopAdminDraft.paymentMode === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                        role="radio"
+                                        :aria-checked="shopAdminDraft.paymentMode === opt.value"
+                                        :data-shop-admin-method-payment-option="'immediate:' + opt.value"
+                                        @click="shopAdminSetMethodPaymentMode('immediate', opt.value)">
+                                  {{ opt.label }}
+                                </button>
+                              </div>
+                            </div>
+                            <div v-if="shopAdminDraft.pricingMode === 'fixed'"
+                                 class="shop-field">
+                              <label class="shop-field__label"
+                                     for="shop-admin-method-immediate-price">Цена, ★</label>
+                              <input id="shop-admin-method-immediate-price"
+                                     class="field shop-price-input" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     placeholder="0"
+                                     data-shop-admin-method-price="immediate"
+                                     :value="shopAdminDraft.priceXtr"
+                                     @input="shopAdminSetMethodPrice('immediate', $event.target.value)">
+                              <div v-if="shopAdminDraft.pricingMode === 'fixed'
+                                         && shopAdminFixedPriceError()"
+                                   class="shop-field__error"
+                                   data-shop-admin-method-price-error="immediate">
+                                {{ shopAdminFixedPriceError() }}
+                              </div>
+                            </div>
+                          </div>
+                          <div class="shop-method-card"
+                               v-if="shopAdminDraft.voteMethod"
+                               data-shop-admin-method="vote">
+                            <div class="shop-method-card__head">
+                              <span class="shop-method-card__title">Через голосование</span>
+                              <label class="shop-check shop-check--compact">
+                                <input type="checkbox"
+                                       :checked="shopAdminDraft.voteMethod.enabled !== false"
+                                       aria-label="Способ «Через голосование» доступен"
+                                       data-shop-admin-method-enabled="vote"
+                                       @change="shopAdminSetMethodEnabled('vote', $event.target.checked)">
+                              </label>
+                            </div>
+                            <div class="shop-field">
+                              <span class="shop-field__label">Режим оплаты способа</span>
+                              <div class="shop-mode-picker" role="radiogroup"
+                                   aria-label="Режим оплаты: Через голосование">
+                                <button v-for="opt in shopAdminPaymentModes()"
+                                        :key="'shop-mv-pm-' + opt.value"
+                                        type="button" class="shop-segment"
+                                        :class="shopAdminDraft.voteMethod.paymentMode === opt.value ? 'btn-accent' : 'btn-ghost'"
+                                        role="radio"
+                                        :aria-checked="shopAdminDraft.voteMethod.paymentMode === opt.value"
+                                        :data-shop-admin-method-payment-option="'vote:' + opt.value"
+                                        @click="shopAdminSetMethodPaymentMode('vote', opt.value)">
+                                  {{ opt.label }}
+                                </button>
+                              </div>
+                            </div>
+                            <div v-if="shopAdminDraft.voteMethod.pricingMode === 'fixed'"
+                                 class="shop-field">
+                              <label class="shop-field__label"
+                                     for="shop-admin-method-vote-price">Цена, ★</label>
+                              <input id="shop-admin-method-vote-price"
+                                     class="field shop-price-input" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     placeholder="0"
+                                     data-shop-admin-method-price="vote"
+                                     :value="shopAdminDraft.voteMethod.priceXtr"
+                                     @input="shopAdminSetMethodPrice('vote', $event.target.value)">
+                              <div v-if="shopAdminVotePriceError()"
+                                   class="shop-field__error"
+                                   data-shop-admin-method-price-error="vote">
+                                {{ shopAdminVotePriceError() }}
+                              </div>
+                            </div>
+                          </div>
+                          <div class="shop-hint">Тарифы ниже показываются для выбранного способа.</div>
+                        </section>
 
-                    <div class="shop-field"
-                         v-if="shopAdminDraft.key === 'moderation'"
-                         data-shop-admin-permissions>
-                      <div class="shop-section-head__title">Полномочия</div>
-                      <div class="shop-field"
-                           v-if="shopAdminDraft.adminModerationScopeSupported">
-                        <label class="shop-check">
-                          <input type="checkbox"
-                                 v-model="shopAdminDraft.allowAdminModeration"
-                                 :disabled="!shopAdminDraft.canEditAdminModeration"
-                                 data-shop-admin-allow-admin-moderation>
-                          <span>Разрешить модерацию администраторов</span>
-                        </label>
-                        <div class="shop-hint">
-                          В пределах полномочий бота в Telegram.
-                        </div>
-                        <div v-if="!shopAdminDraft.canEditAdminModeration"
-                             class="shop-hint">
-                          Изменять может только владелец проекта или явно
-                          уполномоченный администратор.
-                        </div>
-                      </div>
-                      <div v-else class="shop-hint">
-                        Настройка задаётся отдельно для каждого чата.
-                      </div>
-                      <div class="shop-field"
-                           data-shop-admin-authority-priority-field>
-                        <label class="shop-check">
-                          <input type="checkbox"
-                                 v-model="shopAdminDraft.authorityPriority"
-                                 :disabled="!shopAdminDraft.canEditAuthorityPriority"
-                                 data-shop-admin-authority-priority>
-                          <span>Приоритет над администраторами</span>
-                        </label>
-                        <div class="shop-hint">
-                          Восстанавливать действующие ограничения, если
-                          администратор изменил или снял их вручную.
-                        </div>
-                        <div v-if="shopAdminDraft.canEditAuthorityPriority"
-                             class="shop-hint"
-                             data-shop-admin-authority-priority-source>
-                          {{ shopAdminAuthorityPrioritySourceText(shopAdminDraft) }}
-                        </div>
-                        <div v-if="shopAdminDraft.canEditAuthorityPriority
-                                  && shopAdminCanResetAuthorityPriority()">
-                          <button type="button" class="btn-ghost text-xs"
-                                  data-shop-admin-authority-priority-reset
-                                  :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
-                                  @click="shopAdminResetAuthorityPriority()">
-                            {{ shopAdminDraft.resetting
-                              ? 'Возвращаем…' : 'Вернуть общую настройку' }}
-                          </button>
-                        </div>
-                        <div v-if="!shopAdminDraft.canEditAuthorityPriority"
-                             class="shop-hint">
-                          Изменять может только владелец проекта или явно
-                          уполномоченный администратор.
-                        </div>
-                      </div>
-                    </div>
+                        <template v-if="shopAdminDraft.key !== 'personality' && shopAdminDraft.modeChoice">
+                          <div class="shop-mode-picker shop-editor-section"
+                               role="radiogroup" aria-label="Способ цены"
+                               data-shop-admin-pricing-mode>
+                            <button type="button" class="shop-segment"
+                                    :class="shopAdminDraft.pricingMode === 'fixed' ? 'btn-accent' : 'btn-ghost'"
+                                    role="radio"
+                                    :aria-checked="shopAdminDraft.pricingMode === 'fixed'"
+                                    data-shop-admin-mode="fixed"
+                                    @click="shopAdminSetMode('fixed')">Единая цена</button>
+                            <button type="button" class="shop-segment"
+                                    :class="shopAdminDraft.pricingMode === 'tiers' ? 'btn-accent' : 'btn-ghost'"
+                                    role="radio"
+                                    :aria-checked="shopAdminDraft.pricingMode === 'tiers'"
+                                    data-shop-admin-mode="tiers"
+                                    @click="shopAdminSetMode('tiers')">Тарифы</button>
+                          </div>
+                        </template>
 
-                    <div class="shop-editor-grid"
-                         v-if="shopAdminDraft.key === 'image_generation'">
-                      <div class="shop-field">
-                        <label class="shop-field__label" for="shop-pack-size">Размер пакета</label>
-                        <input id="shop-pack-size" class="field" type="number" min="1"
-                               v-model="shopAdminDraft.pack_size">
-                      </div>
-                      <div class="shop-field">
-                        <label class="shop-field__label" for="shop-free-daily">Бесплатно в сутки</label>
-                        <input id="shop-free-daily" class="field" type="number" min="0"
-                               v-model="shopAdminDraft.free_daily">
-                      </div>
-                      <div class="shop-field">
-                        <label class="shop-field__label">Продажа пакетов</label>
-                        <label class="shop-check">
-                          <input type="checkbox" v-model="shopAdminDraft.stars_enabled">
-                          <span>Приём новых пакетов включён</span>
-                        </label>
-                      </div>
-                      <div class="shop-field" v-if="shopAdminDraft.chatId == null"
-                           data-shop-admin-image-resume>
-                        <label class="shop-field__label">После покупки</label>
-                        <label class="shop-check">
-                          <input type="checkbox" v-model="shopAdminDraft.resume_pending">
-                          <span>Продолжать исходный запрос</span>
-                        </label>
-                      </div>
-                      <div class="shop-field" v-else data-shop-resume-global-only>
-                        <label class="shop-field__label">После покупки</label>
-                        <span class="shop-hint">Продолжение исходного запроса
-                          настраивается в общих настройках бота.</span>
-                      </div>
-                    </div>
-                    <div class="shop-editor-grid"
-                         v-if="shopAdminDraft.key === 'avatar'">
-                      <div class="shop-field">
-                        <label class="shop-field__label" for="shop-avatar-upload">Изображение аватара</label>
-                        <label class="shop-file">
-                          <input id="shop-avatar-upload" type="file" accept="image/jpeg,image/png"
-                                 class="shop-file__input"
-                                 aria-label="Изображение аватара"
-                                 data-shop-admin-avatar-upload
-                                 @change="shopAdminUploadAvatar($event)">
-                          <span class="shop-file__button" aria-hidden="true">Выбрать файл</span>
-                          <span class="shop-file__name">JPEG или PNG</span>
-                        </label>
-                        <div v-if="shopAdminAvatarBusy" class="shop-hint"
-                             data-shop-admin-avatar-progress>
-                          Загружаем выбранное изображение…
+                        <div v-if="shopAdminDraft.key !== 'personality'
+                                   && shopAdminDraft.key !== 'image_generation'
+                                   && shopAdminDraft.pricingMode === 'fixed'"
+                             class="shop-editor-section shop-field"
+                             data-shop-admin-fixed>
+                          <label class="shop-field__label" for="shop-admin-price">Цена, ★</label>
+                          <input id="shop-admin-price" class="field shop-price-input"
+                                 type="text" inputmode="numeric" autocomplete="off"
+                                 enterkeyhint="next"
+                                 placeholder="0"
+                                 data-shop-admin-price
+                                 v-model="shopAdminDraft.priceXtr"
+                                 @input="shopAdminMarkPriceTouched()">
+                          <div v-if="shopAdminFixedPriceError()"
+                               class="shop-field__error" data-shop-admin-price-error>
+                            {{ shopAdminFixedPriceError() }}
+                          </div>
+                          <div class="shop-hint">Пустая цена или 0 — бесплатно.</div>
                         </div>
-                        <div v-if="shopAdminAvatarError" role="alert" class="shop-field__error"
-                             data-shop-avatar-error>{{ shopAdminAvatarError }}</div>
-                        <div v-if="shopAdminAvatarUpload" role="status" class="shop-note shop-note--info shop-file__name">
-                          Изображение загружено: {{ shopAdminAvatarUpload.filename }}
-                        </div>
-                      </div>
-                    </div>
-                    <!-- SHOP-UNIVERSAL-SCOPE-01: dynamic delegation scope
-                         for «Дать поручение» (canonical registry/catalog). -->
+
+                        <template v-if="shopAdminDraft.key === 'avatar'">
+                          <section class="shop-editor-section shop-field"
+                                   data-shop-admin-avatar>
+                            <div class="shop-editor-section-title">Аватар</div>
+                            <div class="shop-hint">
+                              Аватар изменяется во всех чатах.
+                            </div>
+                            <label class="shop-field__label" for="shop-avatar-upload">Изображение аватара</label>
+                            <label class="shop-file">
+                              <input id="shop-avatar-upload" type="file" accept="image/jpeg,image/png"
+                                     class="shop-file__input"
+                                     aria-label="Изображение аватара"
+                                     data-shop-admin-avatar-upload
+                                     @change="shopAdminUploadAvatar($event)">
+                              <span class="shop-file__button" aria-hidden="true">Выбрать файл</span>
+                              <span class="shop-file__name">JPEG или PNG</span>
+                            </label>
+                            <div v-if="shopAdminAvatarBusy" class="shop-hint"
+                                 data-shop-admin-avatar-progress>
+                              Загружаем выбранное изображение…
+                            </div>
+                            <div v-if="shopAdminAvatarError" role="alert" class="shop-field__error"
+                                 data-shop-avatar-error>{{ shopAdminAvatarError }}</div>
+                            <div v-if="shopAdminAvatarUpload" role="status" class="shop-note shop-note--info shop-file__name">
+                              Изображение загружено: {{ shopAdminAvatarUpload.filename }}
+                            </div>
+                          </section>
+                        </template>
+
+                        <section v-if="shopAdminDraft.key === 'image_generation'"
+                                 class="shop-editor-section shop-field"
+                                 data-shop-admin-image-generation>
+                          <div class="shop-editor-section-title">Бесплатные генерации</div>
+                          <div class="shop-field">
+                            <label class="shop-field__label" for="shop-free-daily">Бесплатных генераций в сутки</label>
+                            <input id="shop-free-daily" class="field" type="number" min="0"
+                                   v-model="shopAdminDraft.free_daily">
+                            <div class="shop-hint">0 — отключить бесплатные генерации.</div>
+                          </div>
+                          <div class="shop-editor-section-title">Пакеты генераций</div>
+                          <div class="shop-editor-grid">
+                            <div class="shop-field">
+                              <label class="shop-field__label" for="shop-pack-size">Количество генераций в пакете</label>
+                              <input id="shop-pack-size" class="field" type="number" min="1"
+                                     v-model="shopAdminDraft.pack_size">
+                            </div>
+                            <div class="shop-field">
+                              <label class="shop-field__label" for="shop-admin-price">Цена пакета, ★</label>
+                              <input id="shop-admin-price" class="field shop-price-input"
+                                     type="text" inputmode="numeric" autocomplete="off"
+                                     placeholder="0"
+                                     data-shop-admin-price
+                                     v-model="shopAdminDraft.priceXtr"
+                                     @input="shopAdminMarkPriceTouched()">
+                              <div v-if="shopAdminFixedPriceError()"
+                                   class="shop-field__error" data-shop-admin-price-error>
+                                {{ shopAdminFixedPriceError() }}
+                              </div>
+                              <div class="shop-hint">Пустая цена или 0 — бесплатно.</div>
+                            </div>
+                            <div class="shop-field">
+                              <label class="shop-field__label">Продажа пакетов</label>
+                              <label class="shop-check">
+                                <input type="checkbox" v-model="shopAdminDraft.stars_enabled">
+                                <span>Приём новых пакетов включён</span>
+                              </label>
+                            </div>
+                            <div class="shop-field" v-if="shopAdminDraft.chatId == null"
+                                 data-shop-admin-image-resume>
+                              <label class="shop-field__label">После покупки</label>
+                              <label class="shop-check">
+                                <input type="checkbox" v-model="shopAdminDraft.resume_pending">
+                                <span>Продолжать исходный запрос</span>
+                              </label>
+                            </div>
+                            <div class="shop-field" v-else data-shop-resume-global-only>
+                              <label class="shop-field__label">После покупки</label>
+                              <span class="shop-hint">Продолжение исходного запроса
+                                настраивается в общих настройках бота.</span>
+                            </div>
+                          </div>
+                        </section>
+
                     <div class="shop-field" v-if="shopAdminDraft.key === 'task'"
                          data-shop-task-scope>
                       <div class="shop-section-head__title">Доступные возможности</div>
@@ -19681,30 +19916,199 @@
                         </div>
                       </template>
                     </div>
-                    <div class="shop-editor-help"
-                         v-if="shopAdminDraft.key !== 'moderation'"
-                         data-shop-admin-help>
-                      <span v-if="shopAdminDraft.pricingMode !== 'fixed'
-                                 || (!shopAdminDraft.priceUnknown
-                                     && !shopAdminDraft.priceNeedsExplicit)
-                                 || shopAdminDraft.priceTouched">
-                        Пустая цена или 0 означают бесплатно.
-                      </span>
-                      <span v-if="shopAdminDraft.pricingMode === 'tiers' && shopAdminDraft.supportsIndefinite">
-                        Пустой срок означает бессрочно.
-                      </span>
+
+
+
+                    <details class="shop-details-block shop-tariffs-block"
+                             :open="shopAdminTariffsOpen(shopAdminDraft)"
+                             @toggle="shopAdminTariffsToggled($event)"
+                             data-shop-admin-saved-tariffs
+                             v-if="shopAdminShowTariffs(shopAdminDraft)">
+                      <summary data-shop-admin-tariffs-summary>{{ shopAdminIsFreeDraft(shopAdminDraft) ? 'Сохраненные тарифы и цены' : 'Тарифы' }}</summary>
+                      <div v-if="shopAdminCanResetPrice()" class="shop-field">
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-price-reset
+                                :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                @click="shopAdminResetPrice()">
+                          {{ shopAdminDraft.resetting
+                            ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                        </button>
+                      </div>
+                      <div v-if="shopAdminDraft.key === 'personality'"
+                           class="shop-mode-picker" role="radiogroup"
+                           aria-label="Способ изменения для тарифов"
+                           data-shop-admin-personality-method-tabs>
+                        <button type="button" class="shop-segment"
+                                :class="shopAdminDraft.selectedMethod === 'immediate' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.selectedMethod === 'immediate'"
+                                data-shop-admin-method-tab="immediate"
+                                @click="shopAdminSelectPersonalityMethod(shopAdminDraft, 'immediate')">Изменить сразу</button>
+                        <button type="button" class="shop-segment"
+                                v-if="shopAdminDraft.voteMethod"
+                                :class="shopAdminDraft.selectedMethod === 'vote' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.selectedMethod === 'vote'"
+                                data-shop-admin-method-tab="vote"
+                                @click="shopAdminSelectPersonalityMethod(shopAdminDraft, 'vote')">Через голосование</button>
+                      </div>
+                      <div class="shop-tier-table" role="table" aria-label="Тарифы">
+                        <div class="shop-tier-row shop-tier-row--head" role="row">
+                          <div class="shop-tier-cell shop-tier-cell--name" role="columnheader">Название</div>
+                          <div class="shop-tier-cell shop-tier-cell--duration" role="columnheader">Срок</div>
+                          <div class="shop-tier-cell shop-tier-cell--price" role="columnheader">Цена, ★</div>
+                          <div class="shop-tier-cell shop-tier-cell--actions" role="columnheader">Действия</div>
+                        </div>
+                        <div v-if="!shopAdminActiveMethod(shopAdminDraft).tiers.length"
+                             class="shop-empty" data-shop-admin-tiers-empty>
+                          Тарифов пока нет.
+                        </div>
+                        <div v-for="(t, idx) in shopAdminActiveMethod(shopAdminDraft).tiers"
+                             :key="t.id"
+                             class="shop-tier-row" role="row"
+                             :data-shop-tier-row="t.id">
+                          <div class="shop-tier-cell shop-tier-cell--name" role="cell">
+                            <span class="shop-tier-label">Название</span>
+                            <input class="field" type="text" maxlength="64"
+                                   aria-label="Название тарифа" placeholder="Название"
+                                   data-shop-tier-name
+                                   v-model="t.name"
+                                   @input="shopAdminMarkPricingIntent()">
+                            <div v-if="shopAdminTierError(t.id, 'name')"
+                                 class="shop-field__error">
+                              {{ shopAdminTierError(t.id, 'name') }}
+                            </div>
+                          </div>
+                          <div class="shop-tier-cell shop-tier-cell--duration" role="cell">
+                            <span class="shop-tier-label">Срок</span>
+                            <div class="shop-tier-duration-editor">
+                              <select class="field shop-tier-duration-mode"
+                                      aria-label="Тип срока тарифа"
+                                      data-shop-tier-duration-mode
+                                      :value="shopAdminTierDurationMode(t)"
+                                      @change="shopAdminSetTierDurationMode(t, $event.target.value)">
+                                <option value="finite">Конечный срок</option>
+                                <option v-if="shopAdminActiveMethod(shopAdminDraft).supportsIndefinite"
+                                        value="indefinite">Бессрочно</option>
+                              </select>
+                              <div v-if="shopAdminTierDurationMode(t) === 'finite'"
+                                   class="shop-tier-duration-finite">
+                                <input class="field" type="number" min="0" step="any"
+                                       inputmode="decimal" enterkeyhint="next"
+                                       aria-label="Срок тарифа"
+                                       data-shop-tier-duration
+                                       placeholder="Срок"
+                                       v-model="t.duration_value"
+                                       @input="shopAdminMarkPricingIntent()"
+                                       @compositionstart="shopAdminComposition(true)"
+                                       @compositionend="shopAdminComposition(false)">
+                                <select class="field shop-tier-unit"
+                                        aria-label="Единица срока"
+                                        data-shop-tier-duration-unit
+                                        v-model="t.duration_unit"
+                                        @change="shopAdminMarkPricingIntent()">
+                                  <option value="minutes">мин</option>
+                                  <option value="hours">ч</option>
+                                  <option value="days">дн</option>
+                                </select>
+                              </div>
+                              <span v-else class="shop-tier-indefinite"
+                                    data-shop-tier-indefinite>Бессрочно</span>
+                            </div>
+                            <div v-if="shopAdminTierError(t.id, 'duration')"
+                                 class="shop-field__error">
+                              {{ shopAdminTierError(t.id, 'duration') }}
+                            </div>
+                          </div>
+                          <div class="shop-tier-cell shop-tier-cell--price" role="cell">
+                            <span class="shop-tier-label">Цена, ★</span>
+                            <div class="shop-tier-price">
+                              <input class="field" type="text"
+                                     inputmode="numeric" autocomplete="off"
+                                     enterkeyhint="next"
+                                     aria-label="Цена тарифа"
+                                     data-shop-tier-price
+                                     placeholder="0"
+                                     v-model="t.price_xtr"
+                                     @input="shopAdminMarkPricingIntent()">
+                              <span class="shop-tier-edit__unit" aria-hidden="true">★</span>
+                            </div>
+                            <div v-if="shopAdminTierError(t.id, 'price')"
+                                 class="shop-field__error">
+                              {{ shopAdminTierError(t.id, 'price') }}
+                            </div>
+                            <div v-else-if="shopAdminTierPriceLiveError(t)"
+                                 class="shop-field__error"
+                                 data-shop-tier-price-live-error>
+                              {{ shopAdminTierPriceLiveError(t) }}
+                            </div>
+                          </div>
+                          <div class="shop-tier-cell shop-tier-cell--actions" role="cell">
+                            <span class="shop-tier-label">Действия</span>
+                            <label class="shop-tier-enabled"
+                                   :title="t.enabled === false ? 'Тариф выключен' : 'Тариф включён'">
+                              <input type="checkbox"
+                                     :checked="t.enabled !== false"
+                                     :aria-label="(t.enabled === false ? 'Тариф выключен: ' : 'Тариф включён: ') + (t.name || 'без названия')"
+                                     data-shop-admin-tier-enabled
+                                     @change="shopAdminSetTierEnabled(idx, $event.target.checked)">
+                            </label>
+                            <button type="button" class="shop-icon-btn"
+                                    data-shop-admin-tier-up
+                                    :aria-label="'Переместить тариф выше: ' + (t.name || 'без названия')"
+                                    @click="shopAdminMoveTier(idx, -1)">↑</button>
+                            <button type="button" class="shop-icon-btn"
+                                    data-shop-admin-tier-down
+                                    :aria-label="'Переместить тариф ниже: ' + (t.name || 'без названия')"
+                                    @click="shopAdminMoveTier(idx, 1)">↓</button>
+                            <button type="button" class="shop-icon-btn shop-icon-btn--danger"
+                                    data-shop-admin-tier-remove
+                                    :aria-label="'Удалить тариф: ' + (t.name || 'без названия')"
+                                    @click="shopAdminRemoveTier(idx)">✕</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div v-if="shopAdminDraft.fieldErrors && shopAdminDraft.fieldErrors.general"
+                           class="shop-field__error" data-shop-admin-tiers-error>
+                        {{ shopAdminDraft.fieldErrors.general }}
+                      </div>
+                      <button type="button" class="btn-ghost text-xs"
+                              data-shop-admin-tier-add
+                              @click="shopAdminAddTier()">+ Добавить тариф</button>
+                    </details>
+                    <div v-if="shopAdminIsFreeDraft(shopAdminDraft)
+                              && shopAdminShowTariffs(shopAdminDraft)"
+                         class="shop-hint shop-tariffs-caption-out"
+                         data-shop-admin-saved-tariffs-caption>
+                      Тарифы сохранены и временно не применяются.
                     </div>
+
+                      </template>
+
+                      <div v-if="shopAdminDraft.key !== 'moderation'"
+                           class="shop-editor-help" data-shop-admin-help>
+                        <span>Пустая цена или 0 — бесплатно.</span>
+                      </div>
+                    </template>
                   </div>
-                  <footer class="shop-modal__foot">
-                    <button type="button" class="btn-ghost"
-                            data-shop-admin-cancel
-                            @click="shopAdminCloseEditor()">Отмена</button>
-                    <button type="button" class="btn-accent"
-                            data-shop-admin-save
-                            :disabled="!shopAdminSaveReady()"
-                            @click="shopAdminSaveProduct()">
-                      {{ shopAdminDraft.saving ? 'Сохранение…' : 'Сохранить' }}
-                    </button>
+                  <footer class="shop-modal__foot shop-editor-foot">
+                    <div class="shop-editor-foot__error"
+                         v-if="shopAdminDraft.error || shopAdminDraft.loadError"
+                         data-shop-admin-error>
+                      {{ shopAdminDraft.loadError || shopAdminDraft.error }}
+                    </div>
+                    <div class="shop-editor-foot__actions">
+                      <button type="button" class="btn-ghost"
+                              data-shop-admin-cancel
+                              :disabled="shopAdminDraft.saving"
+                              @click="shopAdminCloseEditor()">Отмена</button>
+                      <button type="button" class="btn-accent"
+                              data-shop-admin-save
+                              :disabled="!shopAdminSaveReady()"
+                              @click="shopAdminSaveProduct()">
+                        {{ shopAdminDraft.saving ? 'Сохранение…' : 'Сохранить' }}
+                      </button>
+                    </div>
                   </footer>
                 </div>
               </div>

@@ -34,7 +34,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from handlers.shop import get_shop_service
 from services import action_grants as grants
@@ -78,6 +78,8 @@ from services.shop_catalog import (
     action_supports_indefinite,
     canonicalize_tiers,
     duration_is_representable,
+    parse_price_xtr,
+    PriceInputError,
     moderation_enabled_key,
     moderation_free_upto_key,
     moderation_indefinite_conflict_key,
@@ -357,12 +359,19 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
             # the one-time migration, so a startup marker/apply and an admin
             # save cannot interleave. In-memory test caches ignore the keyword.
             await cache.set_many(items,
-                                 advisory_lock_key=GLOBAL_CONFIG_LOCK_KEY)
+                                 advisory_lock_key=GLOBAL_CONFIG_LOCK_KEY,
+                                 removed=removed)
         except TypeError:
-            # Legacy/in-memory cache without the additive keyword: no
-            # cross-process writer exists in that environment.
+            # Legacy/in-memory cache without the additive keywords: try
+            # removal explicitly, then the original items-only contract.
             try:
-                await cache.set_many(items)
+                try:
+                    await cache.set_many(items, removed=removed)
+                except TypeError:
+                    await cache.set_many(items)
+                    deleter = getattr(cache, "delete_many", None)
+                    if callable(deleter) and removed:
+                        await deleter(tuple(removed))
             except Exception as exc:      # noqa: BLE001
                 raise HTTPException(
                     status_code=503,
@@ -2850,20 +2859,18 @@ async def shop_admin(
 
 class CatalogUpdateRequest(BaseModel):
     enabled: bool | None = None
-    price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
+    price_xtr: Any = None
 
     @field_validator("price_xtr", mode="before")
     @classmethod
-    def _empty_price_means_null(cls, value: Any) -> Any:
-        # Empty/whitespace price is the same intentional free value as NULL;
-        # non-empty non-integers still fail normal validation.
-        if isinstance(value, str):
-            text = value.strip()
-            if not text:
-                return None
-            if text.lstrip("+").isdigit():
-                return int(text)
-        return value
+    def _canonical_price(cls, value: Any) -> Any:
+        # One domain parser: empty/NULL/whitespace is free (0); negative,
+        # fractional, scientific/non-numeric and out-of-range are rejected
+        # with the exact owner-facing message.
+        try:
+            return parse_price_xtr(value)
+        except PriceInputError as exc:
+            raise ValueError(str(exc)) from exc
     tiers: list[dict[str, Any]] | None = None
     reset: bool = False
     mode: str | None = Field(default=None, pattern="^(set|inherit)$")
@@ -2902,6 +2909,10 @@ class CatalogUpdateRequest(BaseModel):
     #: server-checked global/chat scope (canonical bot_settings/chat_params).
     task_scope: dict[str, Any] | None = None
     task_scope_reset: bool = False
+    #: Atomic companion unit for the combined «Личность» editor: the existing
+    #: separate personality_vote product stays canonical but is written in the
+    #: same scope transaction as the immediate personality unit.
+    personality_vote: dict[str, Any] | None = None
 
 
 class RefundRequest(BaseModel):
@@ -5465,30 +5476,23 @@ def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
     if len(name) > 64:
         return (tier_id, "name", "Название тарифа длиннее 64 символов.")
 
-    # Price: an explicitly present empty/0 value is free; a missing key or an
-    # invalid value is not. Absent fields in a partial request never become 0.
+    # Price: an explicitly present empty/NULL/0 value is free; a missing key
+    # in a partial request is not silently converted to 0. Invalid values use
+    # the one canonical Stars price contract.
     if "price_xtr" not in row:
         return (tier_id, "price", "Укажите цену тарифа (0 или пусто — бесплатно).")
-    raw_price = row.get("price_xtr")
-    if raw_price is None or (isinstance(raw_price, str)
-                             and not raw_price.strip()):
-        price = 0
-    elif isinstance(raw_price, bool):
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
-    elif isinstance(raw_price, int):
-        price = raw_price
-    elif isinstance(raw_price, str) and raw_price.strip().lstrip("+").isdigit():
-        price = int(raw_price.strip())
-    else:
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
-    if price < 0:
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
+    try:
+        parsed_price = parse_price_xtr(row.get("price_xtr"))
+    except PriceInputError as exc:
+        return (tier_id, "price", str(exc))
+    price = 0 if parsed_price is None else int(parsed_price)
 
     # Duration: explicit boolean indefinite is valid only for a capability
     # that can persist an unbounded term. Truthy strings such as "false"/"0"
     # are invalid, never an accidental unbounded term.
     supports_indefinite = action_supports_indefinite(spec, action_key)
     raw_indefinite = row.get("indefinite")
+    explicit_finite = "indefinite" in row and raw_indefinite is False
     if raw_indefinite is None or raw_indefinite is False:
         indefinite = False
     elif raw_indefinite is True:
@@ -5499,6 +5503,13 @@ def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
         indefinite = bool(raw_indefinite)
     else:
         return (tier_id, "duration", "Бессрочность указана неверно.")
+    if explicit_finite and (
+            raw_duration_is_empty := (
+                "duration_seconds" not in row
+                or row.get("duration_seconds") is None
+                or (isinstance(row.get("duration_seconds"), str)
+                    and not row.get("duration_seconds").strip()))):
+        return (tier_id, "duration", "Укажите срок больше нуля.")
     raw_duration = row.get("duration_seconds")
     explicit_empty_duration = (
         "duration_seconds" in row
@@ -5632,8 +5643,27 @@ async def shop_admin_catalog_update(
         spec = catalog.get_spec(product_key)
     except (ShopCatalogError, ValueError):
         raise HTTPException(status_code=404, detail="Товар не найден.")
-    items, removed = _pricing_write_plan(
-        spec, body, chat_id=chat_id, catalog=catalog)
+    try:
+        items, removed = _pricing_write_plan(
+            spec, body, chat_id=chat_id, catalog=catalog)
+    except HTTPException as exc:
+        if (body.personality_vote and spec.key is ProductKey.PERSONALITY
+                and exc.status_code == 422
+                and exc.detail == "Нет изменений."):
+            items, removed = [], []
+        else:
+            raise
+    if body.personality_vote and spec.key is ProductKey.PERSONALITY:
+        try:
+            companion_body = CatalogUpdateRequest.model_validate(
+                body.personality_vote)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+        vote_spec = catalog.get_spec(ProductKey.PERSONALITY_VOTE)
+        v_items, v_removed = _pricing_write_plan(
+            vote_spec, companion_body, chat_id=chat_id, catalog=catalog)
+        items.extend(v_items)
+        removed.extend(v_removed)
     await _require_shop_edit(
         request, user, chat_id,
         [key for key, _value, _cat in items] + list(removed), auth=auth)
@@ -5771,15 +5801,16 @@ def _action_price_write_items(action_key: str,
                  (keys[1], 0, CATEGORY_LIMITS),
                  (keys[2], None, CATEGORY_LIMITS)], [])
     if mode == "fixed":
-        price = entry.get("price_xtr")
-        if (isinstance(price, bool) or not isinstance(price, int)
-                or price < 0):
+        try:
+            parsed_action_price = parse_price_xtr(entry.get("price_xtr"))
+        except PriceInputError as exc:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "field": "action_price", "action": action_key,
                         "parameter": keys[1],
-                        "message": "Цена действия — целое число ≥ 0."})
+                        "message": str(exc)}) from exc
+        price = 0 if parsed_action_price is None else int(parsed_action_price)
         if price == 0:
             return ([(keys[0], "free", CATEGORY_LIMITS),
                      (keys[1], 0, CATEGORY_LIMITS),
@@ -5809,6 +5840,8 @@ def _validate_effective_action_prices(catalog: Any, items: list, removed: list,
     for action in actions:
         effective = preview.effective(
             ProductKey.MODERATION, action_key=action)
+        if not effective.enabled:
+            continue
         if (effective.price_state is not PriceState.CONFIGURED
                 or effective.price_xtr is None):
             missing.append(action)
@@ -5854,13 +5887,19 @@ def _moderation_action_write_items(
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
     if action_key in MODERATION_ONESHOT_ACTIONS:
+        if str(entry.get("mode") or "").strip().lower() == "inherit":
+            return [], [
+                f"shop.moderation.actions.{action_key}.pricing_mode",
+                moderation_price_key(action_key),
+                f"shop.moderation.actions.{action_key}.tiers",
+                moderation_enabled_key(action_key),
+            ]
         if "price_xtr" not in entry and "enabled" not in entry:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "action": action_key,
                         "message": "Укажите цену или доступность действия."})
-        price = entry.get("price_xtr")
         if "price_xtr" not in entry:
             # Availability-only change: do not turn a missing one-shot price
             # into an explicit free 0.
@@ -5868,16 +5907,16 @@ def _moderation_action_write_items(
                 items.append((moderation_enabled_key(action_key),
                               bool(entry.get("enabled")), CATEGORY_LIMITS))
             return items, removed
-        if price is None or (isinstance(price, str) and not price.strip()):
-            price = 0
-        if isinstance(price, bool) or not isinstance(price, int) or price < 0:
+        try:
+            parsed_one = parse_price_xtr(entry.get("price_xtr"))
+        except PriceInputError as exc:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "action": action_key,
                         "parameter": moderation_price_key(action_key),
-                        "message": "Цена действия — целое число ≥ 0 "
-                                   "(0 или пусто — бесплатно)."})
+                        "message": str(exc)}) from exc
+        price = 0 if parsed_one is None else int(parsed_one)
         items.append((moderation_price_key(action_key), int(price),
                       CATEGORY_LIMITS))
         if "enabled" in entry:
@@ -6009,6 +6048,7 @@ def _moderation_write_plan(
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
     grid_written = False
+    grid_removed = False
     pricing_touched = bool(
         "tiers" in body.model_fields_set or "tiers" in pricing_body
         or (raw_mode_text is not None))
@@ -6016,22 +6056,12 @@ def _moderation_write_plan(
         if tiers is None:
             removed.append(spec.tiers_setting_key)
         elif isinstance(tiers, list) and not tiers:
-            # Absence of tariffs is valid in free mode; paid mode keeps the
-            # explicit grid requirement (caller sees the named error).
-            preview = (catalog.preview_with(items, frozenset(removed))
-                       if catalog is not None else None)
-            free_now = False
-            if preview is not None:
-                free_now = (preview._payment_state(spec).effective_mode
-                            == PAYMENT_MODE_FREE)
-            elif body.payment_mode == PAYMENT_MODE_FREE:
-                free_now = True
-            if free_now:
-                removed.append(spec.tiers_setting_key)
-            else:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Сетка тарифов не может быть пустой.")
+            # Absence of the grid is valid in free mode and in paid mode when
+            # no enabled duration action actually uses the tariff grid. The
+            # effective action rule is validated below after action pricing
+            # from the same atomic save is applied.
+            removed.append(spec.tiers_setting_key)
+            grid_removed = True
         else:
             validated = _validate_tiers(spec, tiers or [])
             if not validated:
@@ -6087,9 +6117,30 @@ def _moderation_write_plan(
             f"shop.products.{spec.key.value}.pricing_mode",
             spec.price_setting_key,
         ])
+        payment_key = product_payment_mode_key(spec.key)
+        has_pm_item = any(key == payment_key for key, _v, _c in items)
+        explicit_pm = False
+        if catalog is not None:
+            try:
+                if chat_id is not None:
+                    explicit_pm, _ = catalog._local(payment_key)
+                else:
+                    _missing = object()
+                    explicit_pm = (
+                        catalog._global(payment_key, _missing) is not _missing)
+            except Exception:
+                explicit_pm = False
+        if not has_pm_item and not explicit_pm:
+            # Canonical pricing saves remove the legacy product pricing_mode
+            # marker. Persist the independent payment-mode layer so removing
+            # that marker cannot silently reclassify a paid configuration
+            # (e.g. all actions free and empty grid) as a default-free service.
+            token = (PAYMENT_MODE_FREE if raw_mode_text == "free"
+                     else PAYMENT_MODE_PAID)
+            items.append((payment_key, token, CATEGORY_LIMITS))
     if getattr(body, "resolve_indefinite_conflict", False):
         removed.append(moderation_indefinite_conflict_key())
-    if (grid_written or touched_actions) and catalog is not None:
+    if (grid_written or grid_removed or touched_actions) and catalog is not None:
         preview = catalog.preview_with(items, frozenset(removed))
         preview_actions = [
             preview.effective(ProductKey.MODERATION, action_key=action)
@@ -6098,11 +6149,29 @@ def _moderation_write_plan(
             eff.pricing_mode.value in ("tiers", "free_upto")
             for eff in preview_actions)
         if needs_terms and not any(eff.tiers for eff in preview_actions):
+            missing_actions = []
+            for action, eff in zip(MODERATION_DURATION_ACTIONS,
+                                   preview_actions):
+                if (eff.enabled
+                        and eff.pricing_mode.value in ("tiers", "free_upto")
+                        and not eff.tiers):
+                    missing_actions.append(action)
+            if not missing_actions:
+                missing_actions = [
+                    action for action, eff in zip(
+                        MODERATION_DURATION_ACTIONS, preview_actions)
+                    if eff.pricing_mode.value in ("tiers", "free_upto")]
             raise HTTPException(
                 status_code=422,
-                detail={"code": "tier_invalid", "field": "tiers",
-                        "message": "Добавьте общую сетку тарифов или "
-                                   "отключите длительные действия."})
+                detail={
+                    "code": "action_price_invalid",
+                    "field": "action_price",
+                    "actions": [
+                        {"key": action,
+                         "title": MODERATION_ACTION_TITLES.get(action, action),
+                         "parameter": moderation_mode_key(action)}
+                        for action in missing_actions],
+                    "message": "Нет тарифа для этого действия."})
         for action in touched_actions:
             if action not in MODERATION_ONESHOT_ACTIONS:
                 continue
@@ -6270,18 +6339,14 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
                 items.extend(p_items)
                 removed.extend(p_removed)
         elif mode == "fixed":
-            if price is None or (isinstance(price, str)
-                                 and not price.strip()):
-                # Empty/NULL price means free per the project rule.
-                price = 0
-            if isinstance(price, str) and price.strip().lstrip("+").isdigit():
-                price = int(price.strip())
-            if isinstance(price, bool) or not isinstance(price, int) \
-                    or price < 0:
+            try:
+                parsed_price = parse_price_xtr(price)
+            except PriceInputError as exc:
                 raise HTTPException(
                     status_code=422,
                     detail={"code": "price_invalid", "field": "price",
-                            "message": "Цена — целое число ≥ 0."})
+                            "message": str(exc)}) from exc
+            price = 0 if parsed_price is None else int(parsed_price)
             if int(price) == 0:
                 # Existing 0 price semantics: free.  Use the free layer so
                 # saved tariffs are not deleted; no zeroed/removed tariffs.
