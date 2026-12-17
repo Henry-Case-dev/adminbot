@@ -1,0 +1,1 @@
+PROVENANCE: Canvas UI (https://github.com/DavidHDev/canvas-ui) at revision 004b8332a4cc63b49a0d56c62a5f34e1245c75ee; original Vanilla TS files preserved in original/; src/ contains Adminbot compatibility patch adding optional raster source mode while preserving original shaders/algorithms; license MIT + Commons Clause in LICENSE.md.

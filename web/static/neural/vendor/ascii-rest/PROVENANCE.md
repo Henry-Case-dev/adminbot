@@ -1,0 +1,1 @@
+PROVENANCE: ascii.rest (https://github.com/bas3line/ascii, commit 5f46144f3071fa83353db60fa50902520ae1eabc) pieces fetched via official CLI ascii.rest add: spinners skeleton progress-bar digital-clock kotlin wave-text scramble heartbeat gauge radar sparkline not-found; types/mount/width; MIT license in LICENSE.

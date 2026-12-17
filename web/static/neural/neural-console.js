@@ -90,7 +90,7 @@
     }
   };
 
-  // ── accessible select with a particle trajectory ─────────────────────────
+  // ── original Canvas UI ParticleSelect adapter ────────────────────────────
   var NeuralSelect = {
     name: 'NeuralSelect',
     props: {
@@ -102,186 +102,85 @@
       ariaLabel: { type: String, default: '' }
     },
     emits: ['update:modelValue', 'change'],
-    data: function () {
-      return {
-        open: false,
-        activeIndex: -1,
-        menuStyle: {},
-        uid: 'nc-sel-' + Math.random().toString(36).slice(2, 8)
-      };
-    },
-    computed: {
-      selected: function () {
-        var v = this.modelValue;
-        for (var i = 0; i < this.options.length; i++) {
-          if (String(this.options[i].value) === String(v)) return this.options[i];
-        }
-        return null;
+    template: '<div class="nc-select" ref="root"></div>',
+    mounted: function () { this.mountOriginal(); },
+    beforeUnmount: function () { this.destroyOriginal(); },
+    watch: {
+      modelValue: function (v) {
+        if (this.instance) this.instance.setOptions({ value: this.activeValue() });
       },
-      selectedLabel: function () {
-        return this.selected ? this.selected.label : this.placeholder;
-      }
-    },
-    mounted: function () {
-      this._onDocDown = this.onDocDown.bind(this);
-      this._onKey = this.onKey.bind(this);
-      this._onWin = this.close.bind(this);
-      window.addEventListener('hashchange', this._onWin);
-    },
-    beforeUnmount: function () {
-      document.removeEventListener('mousedown', this._onDocDown, true);
-      document.removeEventListener('keydown', this._onKey);
-      window.removeEventListener('resize', this._onWin);
-      window.removeEventListener('scroll', this._onWin, true);
-      window.removeEventListener('hashchange', this._onWin);
+      options: function () {
+        if (this.instance) this.instance.setOptions({ items: this.selectItems() });
+      },
+      label: function () { this.pushStatic(); },
+      ariaLabel: function () { this.pushStatic(); },
+      placeholder: function () { this.pushStatic(); },
+      disabled: function () { this.pushStatic(); }
     },
     methods: {
-      trigger: function () { return this.$refs.trigger; },
-      triggerRect: function () {
-        var el = this.trigger();
-        return el ? el.getBoundingClientRect() : null;
-      },
-      scene: function () {
-        return this.$root && this.$root.__neuralScene;
-      },
-      toggle: function () {
-        if (this.disabled) return;
-        if (this.open) this.close(); else this.openMenu();
-      },
-      openMenu: function () {
-        if (this.disabled || this.open) return;
-        this.open = true;
-        this.activeIndex = Math.max(0, this.options.findIndex(function (o) {
-          return String(o.value) === String(this.modelValue);
-        }, this));
-        var self = this;
-        this.$nextTick(function () {
-          self.placeMenu();
-          var sc = self.scene();
-          var tr = self.$refs.trigger;
-          var menu = self.$refs.menu;
-          if (sc && tr && menu) {
-            sc.selectBurst(tr.getBoundingClientRect(), menu.getBoundingClientRect(), 'open');
-          }
-          document.addEventListener('mousedown', self._onDocDown, true);
-          document.addEventListener('keydown', self._onKey);
-          window.addEventListener('resize', self._onWin);
-          window.addEventListener('scroll', self._onWin, true);
+      selectItems: function () {
+        return (this.options || []).map(function (o) {
+          return {
+            value: String(o.value),
+            label: String(o.label == null ? o.value : o.label),
+            disabled: !!o.disabled
+          };
         });
       },
-      placeMenu: function () {
-        var tr = this.$refs.trigger;
-        var menu = this.$refs.menu;
-        if (!tr || !menu) return;
-        var r = tr.getBoundingClientRect();
-        var width = Math.max(220, Math.min(360, r.width + 60));
-        var h = Math.min(320, this.options.length * 40 + 8);
-        var spaceBelow = window.innerHeight - r.bottom;
-        var top = spaceBelow > h + 8 ? r.bottom + 4 : Math.max(8, r.top - h - 4);
-        var left = clamp(r.left, 8, window.innerWidth - width - 8);
-        this.menuStyle = {
-          top: Math.round(top) + 'px',
-          left: Math.round(left) + 'px',
-          width: Math.round(width) + 'px',
-          maxHeight: Math.round(Math.min(320, window.innerHeight - 16)) + 'px'
-        };
+      activeValue: function () {
+        return this.modelValue == null ? null : String(this.modelValue);
       },
-      close: function () {
-        if (!this.open) return;
-        this.open = false;
-        document.removeEventListener('mousedown', this._onDocDown, true);
-        document.removeEventListener('keydown', this._onKey);
-        window.removeEventListener('resize', this._onWin);
-        window.removeEventListener('scroll', this._onWin, true);
-        var el = this.$refs.trigger;
-        if (el) el.focus();
+      pushStatic: function () {
+        if (!this.instance) return;
+        this.instance.setOptions({
+          label: '',
+          ariaLabel: this.ariaLabel || this.label || this.placeholder,
+          placeholder: this.placeholder,
+          disabled: !!this.disabled
+        });
       },
-      onDocDown: function (e) {
-        if (!this.open) return;
-        var menu = this.$refs.menu;
-        var tr = this.$refs.trigger;
-        if ((menu && menu.contains(e.target)) || (tr && tr.contains(e.target))) return;
-        this.close();
+      chooseValue: function (value) {
+        var v = String(value);
+        var match = null;
+        (this.options || []).forEach(function (o) {
+          if (String(o.value) === v) match = o;
+        });
+        if (!match) return;
+        this.$emit('update:modelValue', match.value);
+        this.$emit('change', match.value);
       },
-      choose: function (opt, idx) {
-        if (!opt || opt.disabled) return;
-        var sc = this.scene();
-        var tr = this.$refs.trigger;
-        var menu = this.$refs.menu;
-        if (sc && tr && menu) {
-          sc.selectBurst(menu.getBoundingClientRect(),
-                         tr.getBoundingClientRect(), 'close');
-        }
-        this.$emit('update:modelValue', opt.value);
-        this.$emit('change', opt.value);
-        this.close();
+      mountOriginal: function () {
+        this.destroyOriginal();
+        if (!window.NeuralVendor || !window.NeuralVendor.ready() || !this.$refs.root) return;
+        var self = this;
+        try {
+          this.instance = window.NeuralVendor.createParticleSelect({ root: this.$refs.root }, {
+            items: this.selectItems(),
+            value: this.activeValue(),
+            label: '',
+            placeholder: this.placeholder,
+            ariaLabel: this.ariaLabel || this.label || this.placeholder,
+            disabled: !!this.disabled,
+            color: '#a9c6ff',
+            mode: 'particle',
+            particleSize: 3,
+            spread: 0.5,
+            turbulence: 0.5,
+            shade: 0.5,
+            speed: 1,
+            swatches: false,
+            side: 'auto',
+            onChange: function (v) { self.chooseValue(v); }
+          });
+        } catch (e) { this.instance = null; }
       },
-      move: function (dir) {
-        if (!this.options.length) return;
-        var i = this.activeIndex;
-        for (var n = 0; n < this.options.length; n++) {
-          i = (i + dir + this.options.length) % this.options.length;
-          if (!this.options[i].disabled) { this.activeIndex = i; return; }
-        }
-      },
-      onKey: function (e) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.close();
-          return;
-        }
-        if (!this.open) {
-          // Enter/Space are native button clicks; only arrows need handling.
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            if (e.target === this.trigger()) {
-              e.preventDefault();
-              this.openMenu();
-            }
-          }
-          return;
-        }
-        if (e.key === 'ArrowDown') { e.preventDefault(); this.move(1); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); this.move(-1); }
-        else if (e.key === 'Home') { e.preventDefault(); this.activeIndex = 0; }
-        else if (e.key === 'End') {
-          e.preventDefault();
-          this.activeIndex = this.options.length - 1;
-        } else if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          this.choose(this.options[this.activeIndex], this.activeIndex);
-        } else if (e.key === 'Tab') {
-          this.close();
+      destroyOriginal: function () {
+        if (this.instance) {
+          try { this.instance.destroy(); } catch (e) {}
+          this.instance = null;
         }
       }
-    },
-    template: [
-      '<div class="nc-select">',
-      '  <span v-if="label" class="nc-select__label">{{ label }}</span>',
-      '  <button type="button" ref="trigger" class="nc-select-trigger"',
-      '          role="combobox" :id="uid"',
-      '          :aria-label="ariaLabel || label || placeholder"',
-      '          :aria-expanded="open ? \'true\' : \'false\'"',
-      '          :aria-activedescendant="open && activeIndex >= 0 ? uid + \'-\' + activeIndex : null"',
-      '          aria-haspopup="listbox" :disabled="disabled"',
-      '          @click="toggle" @keydown="onKey">',
-      '    <span>{{ selectedLabel }}</span><b aria-hidden="true">▾</b>',
-      '  </button>',
-      '  <Teleport to="body">',
-      '    <ul v-if="open" ref="menu" class="nc-select-menu" role="listbox"',
-      '        :aria-labelledby="uid" :style="menuStyle">',
-      '      <li v-for="(opt, i) in options" :key="String(opt.value)"',
-      '          :id="uid + \'-\' + i" role="option"',
-      '          :aria-selected="String(opt.value) === String(modelValue)"',
-      '          :class="{ \'is-active\': i === activeIndex, \'is-disabled\': opt.disabled }"',
-      '          @mousedown.prevent="choose(opt, i)"',
-      '          @mouseenter="activeIndex = i">',
-      '        <span>{{ opt.label }}</span>',
-      '        <span v-if="opt.hint" class="nc-select-menu__hint">{{ opt.hint }}</span>',
-      '      </li>',
-      '    </ul>',
-      '  </Teleport>',
-      '</div>'
-    ].join('\n')
+    }
   };
 
   // ── main prototype console ───────────────────────────────────────────────
@@ -424,6 +323,24 @@
         return buckets.slice(-288).map(function (b) {
           return { up: b.status === 'up', ts: b.ts };
         });
+      },
+      progressContext: function () {
+        if (!window.NeuralASCII || this.contextPercent == null) return '';
+        return window.NeuralASCII.valuesProgress([
+          { label: 'Контекст', value: this.contextPercent }
+        ]);
+      },
+      progressResources: function () {
+        if (!window.NeuralASCII) return '';
+        return window.NeuralASCII.valuesProgress([
+          { label: 'Процессор', value: Number(this.cpu) || 0 },
+          { label: 'Память', value: Number(this.ram) || 0 },
+          { label: 'Диск', value: Number(this.disk) || 0 }
+        ]);
+      },
+      skeletonText: function () {
+        if (!window.NeuralASCII) return '';
+        return window.NeuralASCII.frameText('skeleton', 0, { lines: 3, image: true, avatar: true });
       },
       keySpark: function () {
         var kh = this.$root.keyHistory;
@@ -1096,12 +1013,9 @@
       '              <span class="nc-row__value">{{ lastActionText }}</span></div>',
       '            <div class="nc-row"><span class="nc-row__label">Контекст</span>',
       '              <span class="nc-row__value">{{ contextText }}</span></div>',
-      '            <div v-if="contextPercent != null" class="nc-segbar" role="progressbar"',
-      '                 aria-label="Заполнение контекста" aria-valuemin="0"',
-      '                 aria-valuemax="100" :aria-valuenow="contextPercent">',
-      '              <i v-for="(on, i) in seg(contextPercent, 22)" :key="\'ctx\' + i"',
-      '                 :class="{ \'is-on\': on }"></i>',
-      '            </div>',
+      '            <pre v-if="contextPercent != null" class="nc-ascii nc-progress"',
+      '                 role="progressbar" aria-label="Заполнение контекста"',
+      '                 aria-valuemin="0" aria-valuemax="100" :aria-valuenow="contextPercent">{{ progressContext }}</pre>',
       '            <div>',
       '              <h3 class="nc-h3">Модели</h3>',
       '              <div v-if="!llm.length" class="nc-empty">Провайдеры не настроены.</div>',
@@ -1122,27 +1036,8 @@
       '      </section>',
       '      <div class="nc-grid nc-grid--three" data-particle-scroll>',
       '        <neural-frame variant="diagnostic" title="Ресурсы">',
-      '          <div class="nc-row"><span class="nc-row__label">Процессор</span>',
-      '            <span class="nc-row__value">{{ cpu == null ? \'—\' : cpu + \' %\' }}</span></div>',
-      '          <div class="nc-segbar" :data-variant="Number(cpu) > 85 ? \'danger\' : \'normal\'"',
-      '               role="progressbar" aria-label="Процессор" aria-valuemin="0"',
-      '               aria-valuemax="100" :aria-valuenow="cpu || 0">',
-      '            <i v-for="(on, i) in seg(cpu, 18)" :key="\'c\' + i" :class="{ \'is-on\': on }"></i>',
-      '          </div>',
-      '          <div class="nc-row"><span class="nc-row__label">Память</span>',
-      '            <span class="nc-row__value">{{ memUsed }}</span></div>',
-      '          <div class="nc-segbar" :data-variant="Number(ram) > 85 ? \'danger\' : \'normal\'"',
-      '               role="progressbar" aria-label="Память" aria-valuemin="0"',
-      '               aria-valuemax="100" :aria-valuenow="ram || 0">',
-      '            <i v-for="(on, i) in seg(ram, 18)" :key="\'r\' + i" :class="{ \'is-on\': on }"></i>',
-      '          </div>',
-      '          <div class="nc-row"><span class="nc-row__label">Диск</span>',
-      '            <span class="nc-row__value">{{ diskUsed }}</span></div>',
-      '          <div class="nc-segbar" :data-variant="Number(disk) > 85 ? \'danger\' : \'normal\'"',
-      '               role="progressbar" aria-label="Диск" aria-valuemin="0"',
-      '               aria-valuemax="100" :aria-valuenow="disk || 0">',
-      '            <i v-for="(on, i) in seg(disk, 18)" :key="\'d\' + i" :class="{ \'is-on\': on }"></i>',
-      '          </div>',
+      '          <pre class="nc-ascii nc-progress" role="img"',
+      '               :aria-label="\'Процессор \' + (cpu == null ? \'—\' : cpu + \' %\') + \', память \' + memUsed + \', диск \' + diskUsed">{{ progressResources }}</pre>',
       '          <div class="nc-mono-small">Нагрузка {{ server.loadavg ? server.loadavg.join(\' / \') : \'—\' }}</div>',
       '        </neural-frame>',
       '        <neural-frame variant="vertical" title="Доступность">',
@@ -1161,9 +1056,7 @@
       '          <template #actions>',
       '            <button type="button" class="nc-btn nc-btn--quiet" @click="refreshStatus">Обновить</button>',
       '          </template>',
-      '          <div v-if="logsLoading" class="nc-skeleton" aria-hidden="true">',
-      '            <span style="width: 72%"></span><span></span><span style="width: 54%"></span>',
-      '          </div>',
+      '          <pre v-if="logsLoading" class="nc-ascii nc-skeleton-ascii" aria-hidden="true">{{ skeletonText }}</pre>',
       '          <div v-else-if="!logs.length" class="nc-empty">',
       '            <strong>Событий нет.</strong> Ошибки и предупреждения появятся здесь.',
       '          </div>',

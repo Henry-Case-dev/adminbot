@@ -165,6 +165,11 @@
     this.overlays = [];
     this.selectBursts = [];
     this.decrypts = [];
+    this.vendor = {
+      vhs: null, vhsSource: null, vhsOutput: null, vhsBusy: false,
+      vhsTimer: null, vhsObserver: null, vhsOptionsSeen: '',
+      scroll: null, revealSeq: 0, revealCleanups: []
+    };
     this.stats = {
       mode: 'auto', backend: 'none', avgMs: 0, p95Ms: 0,
       frames: 0, brainFps: 0, startedAt: Date.now()
@@ -186,7 +191,19 @@
     this.brainCanvas = this.root.querySelector('[data-neural-brain]');
     if (!this.bgCanvas) {
       this.bgCanvas = document.createElement('canvas');
+      this.bgCanvas.setAttribute('data-neural-bg', '');
+      var bgHost = this.root.querySelector('.nc-bg');
+      if (bgHost) bgHost.appendChild(this.bgCanvas);
       this.bgCanvases = null;
+    }
+    if (!this.brainCanvas) {
+      var brainHost = this.root.querySelector('.nc-brain');
+      if (brainHost) {
+        this.brainCanvas = document.createElement('canvas');
+        this.brainCanvas.setAttribute('data-neural-brain', '');
+        this.brainCanvas.setAttribute('aria-hidden', 'true');
+        brainHost.appendChild(this.brainCanvas);
+      }
     }
     this.cssW = 1;
     this.cssH = 1;
@@ -206,6 +223,7 @@
     this._resize();
     this._initThread();
     this._initBrain();
+    this._initVhs();
     if (this.bgCanvas && this.bgCanvas.addEventListener) {
       this.bgCanvas.addEventListener('webglcontextlost', this._onContextLost, false);
       this.bgCanvas.addEventListener('webglcontextrestored',
@@ -253,6 +271,7 @@
     this._resizeTimer = setTimeout(function () {
       self._resize();
       self._renderStatic();
+      if (self.vhs) self._refreshVhs();
     }, 120);
   };
 
@@ -305,7 +324,9 @@
   // ── Thread light ─────────────────────────────────────────────────────────
   Scene.prototype._initThread = function () {
     var self = this;
-    if (this.reduced) { this._fallbackThread(true); return; }
+    // Reduced motion uses a static WebGL frame of the original Thread Light
+    // shader when WebGL is available (the loop is stopped in _applyMode);
+    // Canvas2D is only the technical compatibility fallback.
     var canvas = this.bgCanvas;
     if (!canvas || !canvas.getContext) { this._fallbackThread(true); return; }
     var gl = null;
@@ -429,43 +450,46 @@
   // Coarse procedural field + screen-space hatch. Deliberately low-res: the
   // compatible path should preserve the character, not cost a CPU frame.
   Scene.prototype._render2d = function (time) {
+    // Compatible Canvas2D path: keep the crisp diagonal Thread Light hatch
+    // character (two hatch directions masked by a slow smoke field), not a
+    // blurred grey cloud. Static under reduced motion / off.
     var ctx = this._ctx2d;
     if (!ctx) return;
-    var bw = Math.max(120, Math.round(this.cssW * 0.24));
-    var bh = Math.max(80, Math.round(this.cssH * 0.24));
+    var bw = Math.max(180, Math.round(this.cssW * 0.42));
+    var bh = Math.max(120, Math.round(this.cssH * 0.42));
     if (!this._buf || this._buf.width !== bw || this._buf.height !== bh) {
       this._buf.width = bw; this._buf.height = bh;
     }
     var bctx = this._bufCtx;
     var img = bctx.createImageData(bw, bh);
-    var phase = (time % 120) / 120 * Math.PI * 2;
-    var warpX = Math.sin(phase) * 0.75 + Math.sin(phase * 2) * 0.2;
-    var warpY = Math.cos(phase) * 0.75 + Math.cos(phase * 3) * 0.15;
+    var t = this._mode() === 'off' ? 0 : time;
+    var phase = (t % 120) / 120 * Math.PI * 2;
+    var warpX = Math.sin(phase) * 0.55 + Math.sin(phase * 2) * 0.16;
+    var warpY = Math.cos(phase) * 0.55 + Math.cos(phase * 3) * 0.12;
     var m = this.mouse;
     for (var y = 0; y < bh; y++) {
       for (var x = 0; x < bw; x++) {
-        var u = x / bw * 3.1, v = y / bh * 3.1 * (this.cssH / this.cssW);
+        var u = x / bw * 3.3, v = y / bh * 3.3 * (this.cssH / this.cssW);
         var q1 = valueNoise(u + warpX, v + warpY);
         var q2 = valueNoise(u + 5.2 + warpX, v + 1.3 + warpY);
-        var r1 = valueNoise(u + q1 * 3.6 + 1.7 + warpX * 1.2,
-                            v + q1 * 3.6 + 9.2);
-        var r2 = valueNoise(u + q2 * 3.6 + 8.3, v + q2 * 3.6 + 2.8 - warpY);
-        var f = valueNoise(u + r1 * 4.1 + r2 * 2.0, v + r2 * 4.1 - r1);
-        var l = clamp((f - 0.36) * 2.3 + 0.45, 0, 1);
+        var r1 = valueNoise(u + q1 * 3.1 + 1.7 + warpX, v + q1 * 3.1 + 9.2);
+        var r2 = valueNoise(u + q2 * 3.1 + 8.3, v + q2 * 3.1 + 2.8 - warpY);
+        var f = valueNoise(u + r1 * 3.7 + r2 * 2.0, v + r2 * 3.7 - r1);
+        var l = clamp((f - 0.34) * 2.5 + 0.42, 0, 1);
         var dx = x / bw - m[0], dy = 1 - y / bh - m[1];
-        l += m[2] ? 0.16 * Math.exp(-(dx * dx + dy * dy) * 7) : 0;
+        if (m[2]) l += 0.10 * Math.exp(-(dx * dx + dy * dy) * 7);
         l = clamp(l, 0, 1);
-        var px = x * 6.5, py = y * 6.5;
-        var d1 = Math.abs(((px + py) / 6.5 + l * 1.35) % 1 - 0.5);
-        var line = d1 > 0.42 ? 0 : 1 - d1 / 0.42;
-        var ink = line * clamp((l - 0.18) / 0.7, 0, 1);
-        var d2 = Math.abs(((px - py) / 10.5 + l * 0.6) % 1 - 0.5);
-        ink = Math.max(ink, (d2 > 0.45 ? 0 : (1 - d2 / 0.45)) * 0.35 *
-                             clamp((l - 0.4) / 0.5, 0, 1));
-        var c = Math.round(219 * ink);
+        // two diagonal hatch families, hard-edged like the original shader
+        var cell = 5.0;
+        var h1 = Math.abs((((x + y * 0.82) / cell) + l * 1.15) % 1 - 0.5);
+        var h2 = Math.abs((((x - y * 0.62) / (cell * 1.6)) + l * 0.55) % 1 - 0.5);
+        var ink1 = h1 > 0.40 ? (h1 - 0.40) / 0.10 : 0;
+        var ink2 = h2 > 0.43 ? (h2 - 0.43) / 0.07 : 0;
+        var mask = clamp((l - 0.24) / 0.52, 0, 1);
+        var ink = Math.min(1, (ink1 * 0.92 + ink2 * 0.32) * mask + Math.max(0, l - 0.72) * 0.45);
+        var c = Math.round(14 + 205 * ink);
         var o = (y * bw + x) * 4;
-        img.data[o] = c; img.data[o + 1] = c + 2; img.data[o + 2] = c + 5;
-        img.data[o + 3] = 255;
+        img.data[o] = c; img.data[o + 1] = c + 2; img.data[o + 2] = Math.min(255, c + 7); img.data[o + 3] = 255;
       }
     }
     bctx.putImageData(img, 0, 0);
@@ -613,17 +637,24 @@
   };
 
   Scene.prototype._clearTransitions = function () {
+    this.vendor.revealSeq++;
+    var cleanups = this.vendor.revealCleanups.splice(0);
+    for (var i = 0; i < cleanups.length; i++) {
+      try { cleanups[i](); } catch (e) {}
+    }
     var all = this.decrypts.concat(this.selectBursts);
-    for (var i = 0; i < all.length; i++) {
-      if (all[i].cv && all[i].cv.parentNode) all[i].cv.parentNode.removeChild(all[i].cv);
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].cv && all[j].cv.parentNode) all[j].cv.parentNode.removeChild(all[j].cv);
     }
     this.decrypts = [];
     this.selectBursts = [];
   };
 
   Scene.prototype._applyVhs = function () {
-    // VHS visibility is owned by the Vue shell (quality + user toggle); the
-    // scene only ensures its own loop stops when animation is off.
+    var active = this.vhs && this._mode() !== 'off' && this.visible;
+    var box = this.root ? this.root.querySelector('.nc-vhs') : null;
+    if (box) box.classList.toggle('has-engine', !!(active && this.root && window.NeuralVendor && NeuralVendor.ready()));
+    if (active) this._refreshVhs(); else this._disposeVhs();
   };
 
   Scene.prototype._applyMode = function () {
@@ -703,13 +734,13 @@
         this._drawBrain(t);
       }
     }
-
-    if (this.scrollDirty) {
-      this.scrollDirty = false;
-      this._renderScroll();
+    if (this.vhs && this.visible && this._mode() !== 'off') {
+      if (!this._vhsTickTs) this._vhsTickTs = ms;
+      if (!this.vendor.vhsBusy && ms - this._vhsTickTs >= 1200) {
+        this._vhsTickTs = ms;
+        this._refreshVhs();
+      }
     }
-    this._renderBursts(dt);
-    this._renderDecrypts(dt);
 
     this._updateStats();
     if (this.visible && this._mode() !== 'off') {
@@ -757,353 +788,321 @@
   };
 
   Scene.prototype.dispose = function () {
-    this._cancel();
-    if (this._resizeTimer) clearTimeout(this._resizeTimer);
-    window.removeEventListener('resize', this._onResize);
-    window.removeEventListener('orientationchange', this._onResize);
-    document.removeEventListener('visibilitychange', this._onVisibility);
-    if (this._reducedQuery && this._reducedQuery.removeEventListener && this._onReduced) {
-      this._reducedQuery.removeEventListener('change', this._onReduced);
+    var self = this;
+    try {
+      this._cancel();
+      if (this._resizeTimer) clearTimeout(this._resizeTimer);
+      window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('orientationchange', this._onResize);
+      document.removeEventListener('visibilitychange', this._onVisibility);
+      if (this._reducedQuery && this._reducedQuery.removeEventListener && this._onReduced) {
+        this._reducedQuery.removeEventListener('change', this._onReduced);
+      }
+      if (this._brainIO) this._brainIO.disconnect();
+      if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
+      this._clearTransitions();
+      this._disposeVhs();
+      this.detachScroll();
+      if (this.bgCanvas) {
+        this.bgCanvas.removeEventListener('webglcontextlost', this._onContextLost);
+        this.bgCanvas.removeEventListener('webglcontextrestored', this._onContextRestored);
+        this.bgCanvas.removeEventListener('pointermove', this._onPointer);
+        this.bgCanvas.removeEventListener('pointerleave', this._onPointer);
+      }
+      if (this.gl) {
+        try {
+          if (this.smokeTex) this.gl.deleteTexture(this.smokeTex);
+          if (this.fbo) this.gl.deleteFramebuffer(this.fbo);
+          if (this.buf) this.gl.deleteBuffer(this.buf);
+          if (this.progs.smoke) this.gl.deleteProgram(this.progs.smoke);
+          if (this.progs.hatch) this.gl.deleteProgram(this.progs.hatch);
+          var lose = this.gl.getExtension && this.gl.getExtension('WEBGL_lose_context');
+          if (lose) lose.loseContext();
+        } catch (e) { /* no-op */ }
+      }
+      if (this.root) this.root.removeAttribute('data-gl-lost');
+      this.atlas = null;
+      // Release DOM canvases so leaving the prototype surface leaves no
+      // hidden GPU/canvas objects behind. They are recreated in init().
+      var canvases = [this.bgCanvas, this.brainCanvas];
+      for (var ci = 0; ci < canvases.length; ci++) {
+        var cv = canvases[ci];
+        if (!cv) continue;
+        try { cv.width = 0; cv.height = 0; } catch (e) {}
+        if (cv.parentNode) cv.parentNode.removeChild(cv);
+      }
+      this.bgCanvas = null;
+      this.brainCanvas = null;
+      this.brainCtx = null;
+      this._ctx2d = null;
+      this._buf = null;
+      this.overlays.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); });
+      this.overlays = [];
+    } finally {
+      // Vue may hand us a reactive proxy around the raw Scene instance, so
+      // release the singleton unconditionally on dispose.
+      if (!STATE.inst || STATE.inst === this || STATE.inst.root === this.root) {
+        STATE.inst = null;
+      }
     }
-    if (this._brainIO) this._brainIO.disconnect();
-    if (this.bgCanvas) {
-      this.bgCanvas.removeEventListener('webglcontextlost', this._onContextLost);
-      this.bgCanvas.removeEventListener('webglcontextrestored', this._onContextRestored);
-      this.bgCanvas.removeEventListener('pointermove', this._onPointer);
-      this.bgCanvas.removeEventListener('pointerleave', this._onPointer);
-    }
-    this.detachScroll();
-    if (this.gl) {
-      try {
-        if (this.smokeTex) this.gl.deleteTexture(this.smokeTex);
-        if (this.fbo) this.gl.deleteFramebuffer(this.fbo);
-        if (this.buf) this.gl.deleteBuffer(this.buf);
-        if (this.progs.smoke) this.gl.deleteProgram(this.progs.smoke);
-        if (this.progs.hatch) this.gl.deleteProgram(this.progs.hatch);
-      } catch (e) { /* no-op */ }
-    }
-    if (this.root) this.root.removeAttribute('data-gl-lost');
-    this.atlas = null;
-    this.overlays.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); });
-    this.overlays = [];
-    if (STATE.inst === this) STATE.inst = null;
   };
 
-  // ── Particle Scroll ──────────────────────────────────────────────────────
+  // ── VHS (original Canvas UI GLSL engine, raster compatibility source) ────
+  Scene.prototype._initVhs = function () {
+    var self = this;
+    this.vendor.vhsSource = document.createElement('canvas');
+    var box = this.root ? this.root.querySelector('.nc-vhs') : null;
+    if (!box) return;
+    var out = box.querySelector('canvas.nc-vhs-output');
+    if (!out) {
+      out = document.createElement('canvas');
+      out.className = 'nc-vhs-output';
+      out.setAttribute('aria-hidden', 'true');
+      out.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;pointer-events:none;';
+      box.appendChild(out);
+    }
+    this.vendor.vhsOutput = out;
+    if (typeof MutationObserver === 'function') {
+      this.vendor.vhsObserver = new MutationObserver(function () {
+        if (!self.vhs || self._mode() === 'off') return;
+        if (self.vendor.vhsTimer) clearTimeout(self.vendor.vhsTimer);
+        self.vendor.vhsTimer = setTimeout(function () { self._refreshVhs(); }, 650);
+      });
+      this.vendor.vhsObserver.observe(this.root, {
+        childList: true, subtree: true, characterData: true
+      });
+    }
+  };
+
+  Scene.prototype._disposeVhs = function () {
+    if (this.vendor.vhsTimer) { clearTimeout(this.vendor.vhsTimer); this.vendor.vhsTimer = null; }
+    if (this.vendor.vhs) {
+      try { this.vendor.vhs.destroy(); } catch (e) {}
+      this.vendor.vhs = null;
+    }
+    var box = this.root ? this.root.querySelector('.nc-vhs') : null;
+    if (box) box.classList.remove('has-engine');
+    if (this.vendor.vhsOutput) {
+      var ctx = this.vendor.vhsOutput.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, this.vendor.vhsOutput.width, this.vendor.vhsOutput.height);
+      if (this.vendor.vhsOutput.parentNode) this.vendor.vhsOutput.parentNode.removeChild(this.vendor.vhsOutput);
+      this.vendor.vhsOutput = null;
+    }
+    if (this.vendor.vhsSource) { this.vendor.vhsSource.width = 0; this.vendor.vhsSource.height = 0; }
+  };
+
+  Scene.prototype._refreshVhs = function () {
+    var self = this;
+    if (!this.vhs || this._mode() === 'off' || !this.visible) return;
+    if (!window.NeuralVendor || !NeuralVendor.ready() || !this.vendor.vhsOutput) return;
+    if (this.vendor.vhsBusy) return;
+    this.vendor.vhsBusy = true;
+    NeuralVendor.snapshot(this.root).then(function (snap) {
+      self.vendor.vhsBusy = false;
+      if (!self.vhs || self._mode() === 'off' || !self.vendor.vhsOutput) return;
+      var out = self.vendor.vhsOutput;
+      var src = self.vendor.vhsSource;
+      if (!self.vendor.vhs) {
+        var box = self.root.querySelector('.nc-vhs');
+        if (box) box.classList.add('has-engine');
+        self.vendor.vhs = NeuralVendor.createVHS({
+          source: src, content: self.root, output: out, raster: true
+        }, {
+          speed: 0.5, wave: 0.35, jitter: 0.12, crease: 0.06,
+          switching: 0.03, switchingHeight: 0.02, bloom: 0.25,
+          aberration: 1.2, acBeat: 0.3, grain: 0.05, scanlines: 0.07,
+          vignette: 0, barrel: 0, saturation: 1, exposure: 1
+        });
+        if (!self.vendor.vhs) return;
+      }
+      if (!out.width || out.width < 2) self.vendor.vhs.resize();
+      src.width = Math.max(2, out.width);
+      src.height = Math.max(2, out.height);
+      var sctx = src.getContext('2d');
+      sctx.clearRect(0, 0, src.width, src.height);
+      sctx.drawImage(snap, 0, 0, src.width, src.height);
+      self.vendor.vhs.resize();
+    }).catch(function () { self.vendor.vhsBusy = false; });
+  };
+
+  // ── Particle Scroll (original Canvas UI engine, raster compatibility) ────
   Scene.prototype.attachScroll = function (elements) {
     var self = this;
     this.detachScroll();
     this.scrollEls = [];
-    (elements || []).forEach(function (el) {
-      if (!el || el.__ncScroll) return;
-      el.__ncScroll = true;
-      var cv = document.createElement('canvas');
-      cv.className = 'nc-scroll-particles';
-      cv.setAttribute('aria-hidden', 'true');
-      el.appendChild(cv);
-      var item = { el: el, cv: cv, ctx: cv.getContext('2d'), targets: null, p: -1 };
-      self.scrollEls.push(item);
-      var ro = null;
-      if (typeof ResizeObserver === 'function') {
-        ro = new ResizeObserver(function () { self._sizeScrollOverlay(item); });
-        ro.observe(el);
-      }
-      item.ro = ro;
-      self._sizeScrollOverlay(item);
-    });
-    window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
-    this._onScroll();
+    if (this.reduced || this._mode() === 'off') return;
+    if (!window.NeuralVendor || !NeuralVendor.ready()) return;
+    var main = this.root ? this.root.querySelector('.nc-main') : null;
+    var first = elements && elements.length ? elements[0] : null;
+    var content = main || (first && first.closest ? first.closest('.nc-main') : first);
+    if (!content) return;
+    var out = document.createElement('canvas');
+    out.className = 'nc-vendor-overlay nc-scroll-overlay';
+    out.setAttribute('aria-hidden', 'true');
+    out.style.cssText = 'position:fixed;z-index:20;pointer-events:none;display:block;';
+    this.root.appendChild(out);
+    this.overlays.push(out);
+    var src = document.createElement('canvas');
+    var item = {
+      content: content, output: out, source: src, engine: null,
+      alive: true, captureTimer: null, ro: null, busy: false
+    };
+    this.vendor.scroll = item;
+    function layout() {
+      var r = content.getBoundingClientRect();
+      out.style.left = Math.round(r.left) + 'px';
+      out.style.top = Math.round(r.top) + 'px';
+      out.style.width = Math.max(1, Math.round(r.width)) + 'px';
+      out.style.height = Math.max(1, Math.round(r.height)) + 'px';
+      if (item.engine) item.engine.resize();
+    }
+    function capture() {
+      if (!item.alive || item.busy) return;
+      item.busy = true;
+      NeuralVendor.snapshot(content).then(function (snap) {
+        item.busy = false;
+        if (!item.alive) return;
+        if (snap.width !== src.width || snap.height !== src.height) {
+          src.width = snap.width; src.height = snap.height;
+        }
+        var sctx = src.getContext('2d');
+        sctx.clearRect(0, 0, src.width, src.height);
+        sctx.drawImage(snap, 0, 0);
+        layout();
+        if (!item.engine) {
+          item.engine = NeuralVendor.createParticleScroll({
+            source: src, content: content, output: out, raster: true
+          }, {
+            point: 0.68, band: 420, density: 2, size: 1.25, spread: 220,
+            gravity: 0.35, drift: 0.7, swirl: 60, stagger: 0.7,
+            fade: 0.85, settle: 1.2, smoothing: 0.6
+          });
+        } else {
+          item.engine.resize();
+        }
+      }).catch(function () { item.busy = false; });
+    }
+    this.vendor.scrollCapture = capture;
+    item.capture = capture;
+    layout();
+    capture();
+    item.onScroll = function () {
+      if (item.captureTimer) clearTimeout(item.captureTimer);
+      item.captureTimer = setTimeout(function () { capture(); }, 240);
+    };
+    content.addEventListener('scroll', item.onScroll, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      item.ro = new ResizeObserver(function () { layout(); });
+      item.ro.observe(content);
+    }
+    this._scrollResize = function () { layout(); };
+    window.addEventListener('resize', this._scrollResize, { passive: true });
   };
 
   Scene.prototype.detachScroll = function () {
-    window.removeEventListener('scroll', this._onScroll, { capture: true });
-    this.scrollEls.forEach(function (it) {
-      if (it.ro) it.ro.disconnect();
-      if (it.cv && it.cv.parentNode) it.cv.parentNode.removeChild(it.cv);
-      if (it.el) it.el.__ncScroll = false;
-    });
+    var item = this.vendor.scroll;
+    if (this._scrollResize) {
+      window.removeEventListener('resize', this._scrollResize);
+      this._scrollResize = null;
+    }
+    if (item) {
+      item.alive = false;
+      if (item.captureTimer) clearTimeout(item.captureTimer);
+      if (item.onScroll) item.content.removeEventListener('scroll', item.onScroll);
+      if (item.ro) item.ro.disconnect();
+      if (item.engine) { try { item.engine.destroy(); } catch (e) {} }
+      if (item.output && item.output.parentNode) item.output.parentNode.removeChild(item.output);
+      if (item.source) { item.source.width = 0; item.source.height = 0; }
+    }
+    this.vendor.scroll = null;
+    this.vendor.scrollCapture = null;
     this.scrollEls = [];
   };
 
   Scene.prototype._onScroll = function () {
-    this.scrollDirty = true;
-    this._wake();
+    if (this.vendor.scroll && this.vendor.scroll.onScroll) this.vendor.scroll.onScroll();
+    if (this.vhs) this._wake();
   };
 
-  Scene.prototype._sizeScrollOverlay = function (item) {
-    var r = item.el.getBoundingClientRect();
-    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    item.cv.width = Math.max(1, Math.round(r.width * dpr));
-    item.cv.height = Math.max(1, Math.round(r.height * dpr));
-    item.cv.style.width = Math.round(r.width) + 'px';
-    item.cv.style.height = Math.round(r.height) + 'px';
-    item.w = Math.round(r.width);
-    item.h = Math.round(r.height);
-    item.dpr = dpr;
-    item.targets = null;
-    item.p = -1;
-  };
-
-  Scene.prototype._collectTargets = function (item) {
-    var el = item.el;
-    var base = el.getBoundingClientRect();
-    var nodes = el.querySelectorAll('h2,h3,p,li,tr,.nc-row,.nc-kpi,.nc-mini');
-    var out = [];
-    for (var i = 0; i < nodes.length && out.length < 260; i++) {
-      var r = nodes[i].getBoundingClientRect();
-      if (r.width < 8 || r.height < 6) continue;
-      var x = r.left - base.left;
-      var y = r.top - base.top;
-      var n = Math.min(4, Math.max(1, Math.round(r.width / 90)));
-      for (var j = 0; j < n; j++) {
-        out.push({
-          x: clamp(x + rand(i * 7 + j) * r.width, 2, item.w - 2),
-          y: clamp(y + rand(i * 13 + j * 3) * r.height, 2, item.h - 2),
-          edge: rand(i + j * 19)
-        });
-      }
-    }
-    if (!out.length) {
-      for (var k = 0; k < 180; k++) {
-        out.push({
-          x: rand(k * 3) * item.w,
-          y: rand(k * 5 + 1) * item.h,
-          edge: rand(k)
-        });
-      }
-    }
-    item.targets = out;
-  };
-
-  Scene.prototype._renderScroll = function () {
-    if (this._mode() === 'off') return;
-    var vh = window.innerHeight || 800;
-    for (var i = 0; i < this.scrollEls.length; i++) {
-      var it = this.scrollEls[i];
-      var r = it.el.getBoundingClientRect();
-      if (r.bottom < -80 || r.top > vh + 120) {
-        if (it.p !== 1) {
-          it.p = 1;
-          it.el.style.setProperty('--ns-reveal', '1');
-          it.ctx.clearRect(0, 0, it.cv.width, it.cv.height);
-        }
-        continue;
-      }
-      if (!it.targets) this._collectTargets(it);
-      var denom = Math.max(220, vh * 0.62 + it.h * 0.25);
-      var p = clamp((vh * 0.96 - r.top) / denom, 0, 1);
-      if (Math.abs(p - it.p) < 0.004 && p !== 0 && p !== 1) continue;
-      it.p = p;
-      it.el.style.setProperty('--ns-reveal', p.toFixed(3));
-      this._drawParticles(it, p);
-    }
-  };
-
-  Scene.prototype._drawParticles = function (it, p) {
-    var ctx = it.ctx;
-    var w = it.cv.width, h = it.cv.height;
-    ctx.clearRect(0, 0, w, h);
-    if (p >= 0.999) return;
-    var dpr = it.dpr;
-    var frontier = h * p;
-    var count = this._mode() === 'light' ? 180 : 420;
-    ctx.save();
-    // Unassembled part: pixel ghosts sampled from the real section geometry.
-    for (var g = 0; g < Math.min(count, it.targets.length); g++) {
-      var gt = it.targets[g];
-      var gy = gt.y * dpr;
-      if (gy < frontier) continue;
-      var gl = clamp((p - gt.edge * 0.55) / 0.45, 0, 1);
-      var ga = (1 - gl) * 0.30;
-      if (ga <= 0.02) continue;
-      var gs = (2 + rand(g * 11) * 4) * dpr;
-      ctx.fillStyle = 'rgba(8,9,11,' + ga.toFixed(3) + ')';
-      ctx.fillRect(Math.round(gt.x * dpr), Math.round(gy), gs, gs);
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    for (var i = 0; i < Math.min(count, it.targets.length); i++) {
-      var t = it.targets[i];
-      var tx = t.x * dpr, ty = t.y * dpr;
-      var local = clamp((p - t.edge * 0.55) / 0.45, 0, 1);
-      var ease = 1 - Math.pow(1 - local, 3);
-      var sx = tx + (rand(i * 31) - 0.5) * 70 * dpr;
-      var sy = ty + (rand(i * 17 + 3) + 0.25) * 110 * dpr;
-      var x = lerp(sx, tx, ease);
-      var y = lerp(sy, ty, ease);
-      var size = (2 + rand(i * 7) * 2.4) * dpr * (1 - ease * 0.35);
-      var a = (1 - ease) * 0.72 + 0.16;
-      if (y < frontier - 24 * dpr) continue;
-      ctx.fillStyle = 'rgba(196,214,240,' + a.toFixed(3) + ')';
-      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, size), Math.max(1, size));
-      if (rand(i * 5) > 0.82) {
-        ctx.fillStyle = 'rgba(169,198,255,' + (a * 0.8).toFixed(3) + ')';
-        ctx.fillRect(Math.round(x + size), Math.round(y - size), 1.4 * dpr, 1.4 * dpr);
-      }
-    }
-    // dithered frontier band: the unassembled edge, not a fade
-    var band = Math.max(30, 52 * dpr);
-    for (var by = 0; by < band; by += 2 * dpr) {
-      var yy = frontier - band * 0.35 + by;
-      if (yy < 0 || yy > h) continue;
-      var alpha = (1 - by / band) * 0.5;
-      for (var bx = (by % 4) * dpr; bx < w; bx += 3 * dpr) {
-        if (rand(bx * 0.13 + by * 0.37 + Math.floor(p * 100)) > 0.42) continue;
-        ctx.fillStyle = 'rgba(198,212,236,' + alpha.toFixed(3) + ')';
-        ctx.fillRect(bx, yy, 1.8 * dpr, 1.8 * dpr);
-      }
-    }
-    ctx.fillStyle = 'rgba(233,235,239,0.45)';
-    ctx.fillRect(0, Math.round(frontier), w, Math.max(1, dpr));
-    ctx.restore();
-  };
-
-  // ── Decrypt Reveal ───────────────────────────────────────────────────────
+  // ── Decrypt Reveal (original Canvas UI engine, raster compatibility) ─────
   Scene.prototype.reveal = function (el, opts) {
+    var self = this;
     if (!el || this.reduced || this._mode() === 'off') return;
-    opts = opts || {};
-    var active = document.activeElement;
-    if (active && el.contains(active)) {
-      var tag = (active.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' ||
-          active.isContentEditable) return;
-    }
-    var r = el.getBoundingClientRect();
-    if (r.width < 40 || r.height < 30) return;
-    var cv = document.createElement('canvas');
-    cv.className = 'nc-reveal-canvas';
-    cv.setAttribute('aria-hidden', 'true');
-    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    cv.width = Math.round(r.width * dpr);
-    cv.height = Math.round(r.height * dpr);
-    cv.style.width = Math.round(r.width) + 'px';
-    cv.style.height = Math.round(r.height) + 'px';
-    cv.style.left = Math.round(r.left) + 'px';
-    cv.style.top = Math.round(r.top) + 'px';
-    document.body.appendChild(cv);
-    var d = {
-      cv: cv, ctx: cv.getContext('2d'), t0: performance.now(),
-      dur: opts.duration || (this._mode() === 'light' ? 220 : 340),
-      from: opts.from || 'top', w: cv.width, h: cv.height, dpr: dpr
-    };
-    this.decrypts.push(d);
-    this.overlays.push(cv);
-    this._wake();
-  };
-
-  Scene.prototype._renderDecrypts = function (dt) {
-    var now = performance.now();
-    for (var i = this.decrypts.length - 1; i >= 0; i--) {
-      var d = this.decrypts[i];
-      var p = clamp((now - d.t0) / d.dur, 0, 1);
-      var ctx = d.ctx;
-      var w = d.w, h = d.h;
-      var frontier = d.from === 'bottom' ? h * p : h * (1 - p);
-      var cell = 10 * d.dpr;
-      ctx.clearRect(0, 0, w, h);
-      // a dark veil + glyph structure over the not-yet-revealed part
-      var top = d.from === 'bottom' ? 0 : 0;
-      var veilY = d.from === 'bottom' ? frontier : 0;
-      var veilH = d.from === 'bottom' ? h - frontier : frontier;
-      if (veilH > 0) {
-        ctx.fillStyle = 'rgba(8,9,11,0.88)';
-        ctx.fillRect(0, veilY, w, veilH);
+    if (!window.NeuralVendor || !NeuralVendor.ready()) return;
+    var seq = ++this.vendor.revealSeq;
+    var snapPromise = opts && opts.snap ? Promise.resolve(opts.snap) : NeuralVendor.snapshot(el);
+    snapPromise.then(function (snap) {
+      if (seq !== self.vendor.revealSeq || self._mode() === 'off' || self.reduced) return;
+      var r = el.getBoundingClientRect();
+      if (r.width < 24 || r.height < 24) return;
+      var out = document.createElement('canvas');
+      out.className = 'nc-vendor-overlay nc-decrypt-overlay';
+      out.setAttribute('aria-hidden', 'true');
+      out.style.cssText = 'position:fixed;left:' + Math.round(r.left) + 'px;top:' +
+        Math.round(r.top) + 'px;width:' + Math.round(r.width) + 'px;height:' +
+        Math.round(r.height) + 'px;z-index:35;pointer-events:none;display:block;';
+      self.root.appendChild(out);
+      self.overlays.push(out);
+      var src = document.createElement('canvas');
+      var engine = NeuralVendor.createDecryptReveal({
+        source: src, content: el, output: out, raster: true
+      }, {
+        radius: Math.max(460, Math.hypot(r.width, r.height) * 0.62),
+        softness: 0.5, cell: 10, aspect: 0.75, colored: 0.85,
+        color: '#a9c6ff', brightness: 1.15, legibility: 1, contrast: 1.15,
+        exposure: 1.05, scramble: 0.12, scrambleSpeed: 6, edgeWidth: 0.2,
+        edgeFlicker: 1, edgeGlow: 2, edgeTint: 0.65, aberration: 6,
+        passthrough: 0.15, threshold: 0.005, background: '#08090b',
+        smoothing: 0.2
+      });
+      if (!engine) { if (out.parentNode) out.parentNode.removeChild(out); return; }
+      if (!out.width || out.width < 2) engine.resize();
+      src.width = Math.max(2, out.width);
+      src.height = Math.max(2, out.height);
+      var sctx = src.getContext('2d');
+      sctx.clearRect(0, 0, src.width, src.height);
+      sctx.drawImage(snap, 0, 0, src.width, src.height);
+      engine.resize();
+      var start = performance.now();
+      var duration = 560;
+      var cleaned = false;
+      function cleanup() {
+        if (cleaned) return;
+        cleaned = true;
+        try { engine.destroy(); } catch (e) {}
+        if (out.parentNode) out.parentNode.removeChild(out);
+        if (src) { src.width = 0; src.height = 0; }
       }
-      ctx.font = Math.round(9 * d.dpr) + 'px ui-monospace, monospace';
-      ctx.textBaseline = 'middle';
-      for (var y = 0; y < h; y += cell) {
-        var inVeil = d.from === 'bottom' ? y > frontier : y < frontier;
-        if (!inVeil) continue;
-        var fade = clamp(Math.abs(y - frontier) / (cell * 4), 0, 1);
-        for (var x = 0; x < w; x += cell * 0.9) {
-          var seed = Math.floor(x / cell) * 17 + Math.floor(y / cell) * 31 +
-                     Math.floor(now / 42);
-          if (rand(seed) < 0.22) continue;
-          var ch = NEURAL_CHARS[Math.floor(rand(seed + 7) * NEURAL_CHARS.length)];
-          ctx.fillStyle = 'rgba(196,206,222,' +
-            ((0.35 + rand(seed + 3) * 0.5) * (1 - fade * 0.3)).toFixed(3) + ')';
-          ctx.fillText(ch, x, y);
+      self.vendor.revealCleanups.push(cleanup);
+      function sweep(now) {
+        if (seq !== self.vendor.revealSeq || !out.isConnected) { cleanup(); return; }
+        var p = Math.min(1, (now - start) / duration);
+        var x = r.left + r.width * (p < 0.5 ? p * 2 : 1 - (p - 0.5) * 2);
+        var y = r.top + r.height * (0.25 + 0.5 * Math.sin(p * Math.PI * 2) * 0.5 + 0.25);
+        try {
+          var parent = out.parentElement || self.root;
+          parent.dispatchEvent(new PointerEvent('pointermove', {
+            clientX: x, clientY: y, bubbles: true
+          }));
+        } catch (e) {}
+        if (p < 1) requestAnimationFrame(sweep);
+        else {
+          try {
+            var parent2 = out.parentElement || self.root;
+            parent2.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+          } catch (e) {}
+          setTimeout(cleanup, 120);
         }
       }
-      // flickering boundary with a restrained RGB fringe
-      if (p < 1) {
-        var gy = frontier;
-        ctx.fillStyle = 'rgba(233,235,239,0.55)';
-        ctx.fillRect(0, gy - 1, w, 1.4 * d.dpr);
-        ctx.fillStyle = 'rgba(169,198,255,0.35)';
-        ctx.fillRect(0, gy - 2.5 * d.dpr, w, 1);
-        ctx.fillStyle = 'rgba(240,128,136,0.20)';
-        ctx.fillRect(0, gy + 1.5 * d.dpr, w, 1);
-        for (var gx = 0; gx < w; gx += 7 * d.dpr) {
-          if (rand(gx + Math.floor(now / 30)) > 0.7) {
-            ctx.fillStyle = 'rgba(233,235,239,0.28)';
-            ctx.fillRect(gx, gy + (rand(gx) - 0.5) * 6 * d.dpr, 3 * d.dpr, 1);
-          }
-        }
-      }
-      if (p >= 1) {
-        ctx.clearRect(0, 0, w, h);
-        if (d.cv.parentNode) d.cv.parentNode.removeChild(d.cv);
-        this.decrypts.splice(i, 1);
-      }
-    }
+      requestAnimationFrame(sweep);
+    }).catch(function () {});
   };
 
-  // ── Particle Select ──────────────────────────────────────────────────────
-  Scene.prototype.selectBurst = function (fromRect, toRect, mode) {
-    if (this.reduced || this._mode() === 'off' || !fromRect || !toRect) return;
-    var cv = document.createElement('canvas');
-    cv.className = 'nc-select-canvas';
-    cv.setAttribute('aria-hidden', 'true');
-    var vw = window.innerWidth, vh = window.innerHeight;
-    cv.width = Math.round(vw * Math.min(1.5, window.devicePixelRatio || 1));
-    cv.height = Math.round(vh * Math.min(1.5, window.devicePixelRatio || 1));
-    cv.style.width = vw + 'px';
-    cv.style.height = vh + 'px';
-    document.body.appendChild(cv);
-    var dpr = cv.width / vw;
-    var n = this._mode() === 'light' ? 44 : 84;
-    var parts = [];
-    for (var i = 0; i < n; i++) {
-      var t = rand(i * 13);
-      var sx = fromRect.left + rand(i * 7) * fromRect.width;
-      var sy = fromRect.top + rand(i * 11) * fromRect.height;
-      var tx = toRect.left + rand(i * 17) * toRect.width;
-      var ty = toRect.top + rand(i * 23) * toRect.height;
-      if (mode === 'close') { var tmp = sx; sx = tx; tx = tmp; tmp = sy; sy = ty; ty = tmp; }
-      parts.push({ sx: sx, sy: sy, tx: tx, ty: ty, d: rand(i * 3) * 0.18 });
-    }
-    var b = { cv: cv, ctx: cv.getContext('2d'), t0: performance.now(),
-              dur: 240, parts: parts, dpr: dpr };
-    this.selectBursts.push(b);
-    this.overlays.push(cv);
-    this._wake();
-  };
-
-  Scene.prototype._renderBursts = function () {
-    var now = performance.now();
-    for (var i = this.selectBursts.length - 1; i >= 0; i--) {
-      var b = this.selectBursts[i];
-      var p = clamp((now - b.t0) / b.dur, 0, 1);
-      var ctx = b.ctx;
-      ctx.clearRect(0, 0, b.cv.width, b.cv.height);
-      var ease = 1 - Math.pow(1 - p, 3);
-      for (var j = 0; j < b.parts.length; j++) {
-        var q = b.parts[j];
-        var lp = clamp((p - q.d) / (1 - q.d), 0, 1);
-        var e = 1 - Math.pow(1 - lp, 3);
-        var x = lerp(q.sx, q.tx, e) * b.dpr;
-        var y = lerp(q.sy, q.ty, e) * b.dpr;
-        var a = Math.sin(Math.PI * lp) * 0.85;
-        ctx.fillStyle = 'rgba(169,198,255,' + a.toFixed(3) + ')';
-        var s = (1.8 + rand(j * 5) * 2.2) * b.dpr;
-        ctx.fillRect(x, y, s, s);
-      }
-      if (p >= 1) {
-        if (b.cv.parentNode) b.cv.parentNode.removeChild(b.cv);
-        this.selectBursts.splice(i, 1);
-      }
-    }
-  };
+  // selectBurst is retained as a no-op compatibility hook: the original
+  // Canvas UI ParticleSelect renders its own particle trajectory.
+  Scene.prototype.selectBurst = function () {};
+  Scene.prototype._renderBursts = function () {};
+  Scene.prototype._renderDecrypts = function () {};
 
   Scene.prototype.getStats = function () {
     return {

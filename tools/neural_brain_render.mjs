@@ -60,20 +60,32 @@ function fbm(x, y, z) {
 // x: left-right, y: up, z: front(+)/back(-).
 const LAT = 56, LON = 72;
 function surfacePoint(theta, phi) {
-  // theta: longitude 0..2pi, phi: 0 top .. pi bottom
+  // theta: longitude 0..2pi, phi: 0 top .. pi bottom.
+  // Owner amendment §6.4: strict side silhouette. Camera looks along Z, so
+  // X is the anterior(+)/posterior(-) long axis and Z is brain width.
   const sp = Math.sin(phi), cp = Math.cos(phi);
-  let x = 1.02 * sp * Math.cos(theta);
+  let x = 1.16 * sp * Math.cos(theta);
   let y = 0.70 * cp;
-  let z = 0.94 * sp * Math.sin(theta);
-  // flatten the underside, slope the front, widen the temporal lobes
-  if (y < -0.34) y = -0.34 + (y + 0.34) * 0.62;
-  if (y > 0.58) y = 0.58 + (y - 0.58) * 0.55;
-  const front = Math.max(0, z) * 0.06;
-  y -= front * Math.max(0, y + 0.15);
-  const shelf = Math.pow(Math.max(0, -y - 0.02), 0.8) *
-                Math.max(0, 1 - Math.abs(z + 0.05) * 0.72);
+  let z = 0.68 * sp * Math.sin(theta);
+  // frontal lobe fuller and higher at +X; occipital taper at -X
+  if (x > 0.15) {
+    const f = Math.min(1, (x - 0.15) / 0.9);
+    y += 0.055 * f * Math.max(0, cp + 0.15);
+    z *= 1 + 0.05 * f;
+  } else {
+    const o = Math.min(1, (0.15 - x) / 1.0);
+    y -= 0.055 * o;
+    z *= 1 - 0.10 * o;
+  }
+  // temporal lobe shelf low-mid, sloping underside
+  if (y < -0.30) y = -0.30 + (y + 0.30) * 0.55;
+  if (y > 0.60) y = 0.60 + (y - 0.60) * 0.48;
+  const shelf = Math.pow(Math.max(0, -y - 0.02), 0.78) *
+                Math.max(0, 1 - Math.abs((x - 0.10) / 0.62));
   const sx = x < 0 ? -1 : 1;
-  x += sx * 0.13 * shelf;
+  x += sx * 0.11 * shelf;
+  // widen temporal region slightly in Z
+  z *= 1 + 0.07 * Math.max(0, -y) * Math.max(0, 1 - Math.abs(x - 0.1));
   // gyri: two interfering fold systems with sharp sulci between them
   const a = 8.2 * theta + 2.7 * Math.sin(3.0 * phi + 0.6) +
             1.4 * Math.sin(5.0 * theta);
@@ -87,15 +99,16 @@ function surfacePoint(theta, phi) {
   const g3 = Math.sin(19.0 * theta + 7.0 * phi + 1.0) *
              Math.sin(13.0 * phi - 4.0 * theta);
   const fine = fbm(x * 7.0 + 11, y * 7.0 + 5, z * 7.0 + 7) - 0.5;
-  let disp = 0.030 * g2 + 0.014 * g3 + 0.030 * fine
-             - 0.075 * groove + 0.012 * ridge;
+  let disp = 0.040 * g2 + 0.018 * g3 + 0.034 * fine
+             - 0.105 * groove + 0.020 * ridge;
   // midline longitudinal fissure (only on the upper part)
-  const fissure = Math.exp(-Math.pow(x / 0.060, 2)) *
-                  Math.max(0, y + 0.02) * 1.4;
-  disp -= 0.20 * fissure;
-  const len = Math.hypot(x, y, z) || 1;
+  const fissure = Math.exp(-Math.pow((y - 0.26) / 0.055, 2)) *
+                  Math.max(0, 1 - Math.abs(x) * 0.55) * (z > -0.05 ? 1 : 0.25);
+  disp -= 0.13 * fissure;
+  // Preserve the elongated side-view proportions; displacement scales the
+  // base surface instead of re-normalising it to a sphere.
   const r = 1 + disp;
-  return [x / len * r, y / len * r, z / len * r, r, fissure + groove * 0.7];
+  return [x * r, y * r, z * r, r, fissure + groove * 0.7];
 }
 
 function buildMesh() {
@@ -117,16 +130,16 @@ function buildMesh() {
     }
   }
   // brainstem: tapered tube downward from the base
-  const baseY = -0.55, tipY = -1.02;
+  const baseY = -0.46, tipY = -0.92;
   const ring = 14, seg = 10;
   const stemStart = verts.length;
   for (let k = 0; k <= seg; k++) {
     const t = k / seg;
     const yy = baseY + (tipY - baseY) * t;
-    const rr = 0.145 * (1 - 0.55 * t) * (1 + 0.08 * Math.sin(t * 9));
+    const rr = 0.13 * (1 - 0.55 * t) * (1 + 0.08 * Math.sin(t * 9));
     for (let j = 0; j <= ring; j++) {
       const a = 2 * Math.PI * j / ring;
-      verts.push([Math.cos(a) * rr, yy, Math.sin(a) * rr * 0.9,
+      verts.push([-0.05 + Math.cos(a) * rr * 0.9, yy, Math.sin(a) * rr * 0.7,
                   1, 0]);
     }
   }
@@ -147,9 +160,9 @@ function buildMesh() {
       const sp = Math.sin(phi), cp = Math.cos(phi);
       let rr = 1 + 0.045 * Math.sin(15 * phi + 1.5 * Math.sin(6 * theta)) *
                    Math.sin(6 * theta);
-      let x = 0.42 * sp * Math.cos(theta) * rr;
-      let y = 0.25 * cp * rr - 0.40;
-      let z = 0.30 * sp * Math.sin(theta) * rr - 0.66;
+      let x = 0.34 * sp * Math.cos(theta) * rr - 0.62;
+      let y = 0.25 * cp * rr - 0.34;
+      let z = 0.28 * sp * Math.sin(theta) * rr - 0.04;
       verts.push([x, y, z, rr, 0.08 * Math.max(0, cp)]);
     }
   }
@@ -222,8 +235,8 @@ function renderFrame(mesh, yaw, pitch) {
     const z2 = y * sp + z * cp;
     return [x, y2, z2];
   });
-  const S = 108 * SS;               // pixels per unit at 2x
-  const cx = RW / 2, cyy = RH * 0.51;
+  const S = 132 * SS;               // pixels per unit at 2x
+  const cx = RW / 2, cyy = RH * 0.47;
   const proj = P.map((p) => {
     const persp = 3.4 / (3.4 + p[2]);
     return [cx + p[0] * S * persp, cyy - p[1] * S * persp, p[2]];
@@ -332,35 +345,37 @@ function renderFrame(mesh, yaw, pitch) {
         rgba[i * 4 + 3] = 0;
         continue;
       }
-      let l = Math.pow(Math.max(0, smallL[i]), 0.78) + blur[i] * 1.25;
-      // ordered dither (8x8) + fine deterministic grain
+      let l = Math.pow(Math.max(0, smallL[i]), 0.68) * 1.18 + blur[i] * 1.55;
+      // ordered dither (8x8) + fine deterministic grain, denser white/ice
       const b = BAYER[y & 7][x & 7] / 64 - 0.5;
       const grain = hash3(x * 13 + 7, y * 17 + 3, 5) - 0.5;
       const sparkle = hash3(x * 3 + 1, y * 3 + 2, 9) - 0.5;
-      l += b * 0.20 + grain * 0.08 + sparkle * 0.22;
-      l = Math.max(0, Math.min(1.35, l));
+      l += b * 0.34 + grain * 0.12 + sparkle * 0.28;
+      l = Math.max(0, Math.min(1.45, l));
       // palette: near-black blue -> deep blue -> ice -> white
       let r, g, bl;
-      if (l < 0.30) {
-        const t = l / 0.30;
-        r = 2 + 6 * t; g = 5 + 14 * t; bl = 13 + 32 * t;
-      } else if (l < 0.58) {
-        const t = (l - 0.30) / 0.28;
-        r = 8 + 18 * t; g = 19 + 50 * t; bl = 45 + 75 * t;
-      } else if (l < 0.74) {
-        const t = (l - 0.58) / 0.16;
-        r = 26 + 94 * t; g = 69 + 125 * t; bl = 120 + 105 * t;
+      if (l < 0.24) {
+        const t = l / 0.24;
+        r = 2 + 5 * t; g = 5 + 12 * t; bl = 14 + 30 * t;
+      } else if (l < 0.48) {
+        const t = (l - 0.24) / 0.24;
+        r = 7 + 22 * t; g = 17 + 55 * t; bl = 44 + 82 * t;
+      } else if (l < 0.66) {
+        const t = (l - 0.48) / 0.18;
+        r = 29 + 105 * t; g = 72 + 130 * t; bl = 126 + 96 * t;
       } else {
-        const t = Math.min(1, (l - 0.74) / 0.36);
-        r = 120 + 125 * t; g = 194 + 55 * t; bl = 225 + 30 * t;
+        const t = Math.min(1, (l - 0.66) / 0.34);
+        r = 134 + 118 * t; g = 202 + 50 * t; bl = 222 + 33 * t;
       }
       // scanlines and subtle horizontal signal jitter
       if (y % 2 === 0) { r *= 0.86; g *= 0.90; bl *= 0.95; }
+      const bEdge = BAYER[y & 7][x & 7] / 64 - 0.5;
       const edge = Math.pow(1 - a, 1.6);
       rgba[i * 4] = r;
       rgba[i * 4 + 1] = g;
-      rgba[i * 4 + 2] = Math.min(255, bl + edge * 55);
-      rgba[i * 4 + 3] = Math.round(255 * Math.pow(a, 0.8));
+      rgba[i * 4 + 2] = Math.min(255, bl + edge * 32);
+      const ragged = a > 0.55 ? 1 : (a + bEdge * 0.55 > 0.34 ? 1 : 0);
+      rgba[i * 4 + 3] = ragged ? 255 : Math.round(180 * Math.max(0, a - 0.18));
     }
   }
   return rgba;
@@ -412,8 +427,8 @@ const atlas = Buffer.alloc(AW * AH * 4);
 const previews = [];
 for (let i = 0; i < COUNT; i++) {
   const phase = 2 * Math.PI * i / COUNT;
-  const yaw = (22 * Math.PI / 180) * Math.sin(phase);
-  const pitch = (-9 * Math.PI / 180) + (2 * Math.PI / 180) * Math.cos(phase * 2);
+  const yaw = (18 * Math.PI / 180) * Math.sin(phase);
+  const pitch = (-2 * Math.PI / 180) + (1.2 * Math.PI / 180) * Math.cos(phase * 2);
   const frame = renderFrame(mesh, yaw, pitch);
   const col = i % COLS, row = Math.floor(i / COLS);
   for (let y = 0; y < FH; y++) {

@@ -458,6 +458,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(parsed.path)
         query = urllib.parse.parse_qs(parsed.query)
 
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/preview/boot.js":
             self._send(200, BOOT_JS.encode(), TEXT_TYPES[".js"], head=head)
             return
