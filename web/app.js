@@ -7026,15 +7026,42 @@
   function shopAdminSavedFixedPrice(product, pricingMode, storedMode) {
     if (!product) return '';
     if (pricingMode === 'tiers' || storedMode === 'tiers') return '';
-    if (product.saved_price_xtr !== null && product.saved_price_xtr !== undefined) {
+    var paymentMode = String(product.payment_mode || '').toLowerCase();
+    var freeLayer = paymentMode === 'free'
+      || String(product.global_payment_mode || '') === 'free';
+    // A free layer keeps the saved paid configuration visible/editable even
+    // though the effective price is 0.
+    if (freeLayer) {
+      if (product.saved_price_xtr !== null
+          && product.saved_price_xtr !== undefined) {
+        return product.saved_price_xtr;
+      }
+      if (storedMode === 'free'
+          || String(product.saved_pricing_mode || '') === 'free') {
+        return 0;
+      }
+      if (product.price_xtr !== null && product.price_xtr !== undefined) {
+        return product.price_xtr;
+      }
+      if (product.price_xtr_raw !== null
+          && product.price_xtr_raw !== undefined) {
+        return product.price_xtr_raw;
+      }
+      return '';
+    }
+    // Paid layer: the canonical effective fixed price is the applied config.
+    // Dormant legacy local free/zero keys under explicit inherit are ignored
+    // even if raw saved fields still carry their historical values.
+    if (product.price_xtr !== null && product.price_xtr !== undefined) {
+      return product.price_xtr;
+    }
+    if (product.saved_price_xtr !== null
+        && product.saved_price_xtr !== undefined) {
       return product.saved_price_xtr;
     }
     if (storedMode === 'free'
         || String(product.saved_pricing_mode || '') === 'free') {
       return 0;
-    }
-    if (product.price_xtr !== null && product.price_xtr !== undefined) {
-      return product.price_xtr;
     }
     if (product.price_xtr_raw !== null && product.price_xtr_raw !== undefined) {
       return product.price_xtr_raw;
@@ -40610,6 +40637,14 @@
         }
         return 'Общая настройка (наследуется).' + (detail ? ' ' + detail : '')
           + ' Изменения общих настроек применяются и к этому чату.';
+      },
+      shopAdminShowPriceScope: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return false;
+        // When the vote tab is selected, the vote card owns the single
+        // visible source/reset control; the tariff block must not repeat it.
+        return !(d.key === 'personality' && d.voteMethod
+          && d.selectedMethod === 'vote');
       },
       shopAdminCanResetPrice: function (ctxOverride) {
         var d = this.shopAdminDraft;

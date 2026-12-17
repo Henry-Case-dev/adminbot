@@ -3023,6 +3023,19 @@ class ShopCatalog:
                 saved = self._saved_paid_shape(spec)
                 if saved is not None:
                     price, tiers, state, issue, mode, source = saved
+                    # The recovered paid shape is the active saved pricing
+                    # configuration; do not keep reporting ignored dormant
+                    # legacy free/zero keys as saved_pricing_*.
+                    saved_mode = mode.value
+                    saved_price = (int(price)
+                                   if state is PriceState.CONFIGURED
+                                   and price is not None and not tiers
+                                   else None)
+                    saved_source = (source.value
+                                    if source is not None else None)
+                    saved_state = state
+                    saved_issue = issue
+                    saved_free_upto = None
                     payment_source = (ps.layer_source.value
                                       if ps.layer_source is not None
                                       else source.value)

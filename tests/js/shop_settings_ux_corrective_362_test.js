@@ -712,7 +712,7 @@ const pOpen = (async function openBehaviour() {
 
 // Personality vote method keeps its own local override/source/reset; reset
 // targets personality_vote only and leaves immediate local config intact.
-(async function voteMethodLocalOverride() {
+const pVote = (async function voteMethodLocalOverride() {
   const c = ctx({ activeChatId: -100 });
   const immediate = {
     key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
@@ -752,12 +752,17 @@ const pOpen = (async function openBehaviour() {
     c, d.voteMethod), '50 ★');
   assert.strictEqual(methods.shopAdminCanResetPrice.call(
     c, d.voteMethod), true);
-  // Switch selected tab to vote: selected block uses vote source/reset.
+  // Switch selected tab to vote: selected block uses vote source/reset, and
+  // the tariff block yields to the vote card so only one control renders.
+  assert.strictEqual(methods.shopAdminShowPriceScope.call(c), true);
   methods.shopAdminSelectPersonalityMethod.call(c, d, 'vote');
   assert.strictEqual(methods.shopAdminActiveMethod.call(c, d), d.voteMethod);
+  assert.strictEqual(methods.shopAdminShowPriceScope.call(c), false,
+    'vote tab hides duplicate tariff-block source/reset');
   assert.ok(methods.shopAdminPriceSourceText.call(c).indexOf(
     'Настройка этого чата. Действует: 50 ★.') >= 0);
   methods.shopAdminSelectPersonalityMethod.call(c, d, 'immediate');
+  assert.strictEqual(methods.shopAdminShowPriceScope.call(c), true);
   assert.ok(methods.shopAdminPriceSourceText.call(c).indexOf('123') >= 0);
 
   let captured = null;
@@ -781,9 +786,104 @@ const pOpen = (async function openBehaviour() {
     'index.html'), 'utf8');
   assert.ok(html.includes('data-shop-admin-method-price-reset="vote"'));
   assert.ok(html.includes('data-shop-admin-vote-price-source'));
+  assert.ok(html.includes('shopAdminShowPriceScope()'),
+    'templates guard tariff source/reset against vote-card duplicate');
 })();
 
-Promise.all([pSave, pOpen]).then(function () {
+// Dormant legacy local free/zero keys under explicit inherit: the editor
+// shows the effective global paid price/source and offers no reset, even if
+// the payload still carries raw saved 0/free fields.
+const pDormant = (async function dormantLegacyPricing() {
+  const c = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'task', title: 'Поручения', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', price_xtr: 500,
+    price_state: 'configured', price_state_raw: 'zero',
+    price_xtr_raw: 0, saved_pricing_mode: 'free', saved_price_xtr: 0,
+    tiers_supported: false, local_pricing_override: false,
+  });
+  const d = c.shopAdminDraft;
+  assert.strictEqual(d.priceXtr, 500,
+    'dormant legacy 0 is not the active Task price');
+  assert.strictEqual(d.paymentMode, 'inherit');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(c), false,
+    'dormant legacy keys do not show a false reset');
+  const src = methods.shopAdminPriceSourceText.call(c);
+  assert.ok(src.indexOf('Общая настройка (наследуется)') >= 0, src);
+  assert.ok(src.indexOf('Действует: 500 ★') >= 0, src);
+  assert.ok(src.indexOf('бесплатно') < 0, src);
+
+  // Canonical server recovery also reports saved_price_xtr=500/fixed.
+  const recovered = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(recovered, {
+    key: 'task', title: 'Поручения', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', price_xtr: 500,
+    price_state: 'configured', price_state_raw: 'zero',
+    price_xtr_raw: 0, saved_pricing_mode: 'fixed', saved_price_xtr: 500,
+    tiers_supported: false, local_pricing_override: false,
+  });
+  assert.strictEqual(recovered.shopAdminDraft.priceXtr, 500);
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(recovered), false);
+  assert.ok(methods.shopAdminPriceSourceText.call(recovered).indexOf(
+    'Действует: 500 ★') >= 0);
+
+  // Generations dormant legacy keeps effective global package price.
+  const image = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(image, {
+    key: 'image_generation', title: 'Генерации', enabled: true,
+    scope: 'chat', pricing_mode: 'fixed', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', price_xtr: 40,
+    price_state: 'configured', price_state_raw: 'zero', price_xtr_raw: 0,
+    saved_pricing_mode: 'free', saved_price_xtr: 0,
+    tiers_supported: false, local_pricing_override: false,
+    image_billing: { pack_size: 5, free_daily: 0, stars_enabled: true,
+                     resume_pending: true },
+  });
+  assert.strictEqual(image.shopAdminDraft.priceXtr, 40,
+    'Generations ignores dormant legacy local 0');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(image), false);
+  assert.ok(methods.shopAdminPriceSourceText.call(image).indexOf(
+    'Действует: 40 ★') >= 0);
+
+  // Personality vote companion dormant legacy shows effective global 25.
+  const persona = ctx({ activeChatId: -100 });
+  persona.shopAdminOverview = { products: [
+    { key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+      pricing_mode: 'tiers', pricing_source: 'global_product',
+      payment_mode: 'paid', payment_override: 'inherit',
+      global_payment_mode: 'services', tiers_supported: true,
+      has_tiers: true, tiers_raw_present: true, saved_pricing_mode: 'tiers',
+      tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+                price_xtr: 100, order: 0 }],
+      price_state: 'configured', price_xtr: null,
+      local_pricing_override: false },
+    { key: 'personality_vote', title: 'Личность', enabled: true,
+      scope: 'chat', pricing_mode: 'fixed', pricing_source: 'global_product',
+      payment_mode: 'paid', payment_override: 'inherit',
+      global_payment_mode: 'services', tiers_supported: false,
+      saved_pricing_mode: 'free', saved_price_xtr: 0,
+      price_xtr: 25, price_state: 'configured', price_state_raw: 'zero',
+      price_xtr_raw: 0, local_pricing_override: false },
+  ] };
+  methods.shopAdminOpenEditor.call(persona,
+    persona.shopAdminOverview.products[0]);
+  const vote = persona.shopAdminDraft.voteMethod;
+  assert.strictEqual(vote.priceXtr, 25,
+    'vote companion ignores dormant legacy local 0');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(persona, vote), false,
+    'dormant vote legacy has no reset');
+  const voteSrc = methods.shopAdminPriceSourceText.call(persona, vote);
+  assert.ok(voteSrc.indexOf('Действует: 25 ★') >= 0, voteSrc);
+  assert.ok(voteSrc.indexOf('Общая настройка (наследуется)') >= 0, voteSrc);
+  assert.ok(voteSrc.indexOf('бесплатно') < 0, voteSrc);
+})();
+
+Promise.all([pSave, pOpen, pVote, pDormant]).then(function () {
   console.log('SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK');
 }).catch(function (err) {
   console.error(err);

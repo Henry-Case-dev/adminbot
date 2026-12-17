@@ -554,3 +554,161 @@ def test_raw_price_view_reports_active_local_config_with_explicit_inherit(
     assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
     assert effective.price_xtr == 25
     assert view["local_pricing_override"] is False
+
+
+def test_dormant_legacy_pricing_is_not_reported_as_active_saved_config(
+        monkeypatch):
+    """Dormant legacy task/vote/image free keys under explicit inherit.
+
+    The resolver must recover the active global paid saved shape, so admin
+    payload canonical saved_* fields match the effective config instead of
+    the ignored local free/zero markers. Raw local diagnostics stay truthful
+    and local_pricing_override remains false; the frontend uses the
+    effective price/source and renders no reset button.
+    """
+    from types import SimpleNamespace
+    from services.shop_catalog import (
+        PRODUCT_SPECS,
+        ConfigSource,
+        PriceState,
+        PricingMode,
+    )
+    from tests.support.shop_catalog_factory import test_scope as make_scope
+    from web.api.shop import _product_payload, _raw_price_view
+
+    class _Cache:
+        def __init__(self, values):
+            self.values = dict(values)
+
+        def get(self, key, default=None):
+            return self.values.get(key, default)
+
+    class _Resolver:
+        def __init__(self, scope):
+            self.scope = scope
+
+        def cached_scope(self, _chat_id):
+            return self.scope
+
+    def payload_view(key, global_values, overrides):
+        catalog = make_catalog(
+            global_values, chat_id=CHAT, overrides=overrides,
+            migration_state="applied")
+        scope = make_scope(chat_id=CHAT, overrides=overrides)
+        service = SimpleNamespace(resolver=_Resolver(scope))
+        monkeypatch.setattr("web.api.shop.get_shop_service", lambda: service)
+        request = SimpleNamespace(app=SimpleNamespace(
+            state=SimpleNamespace(cache=_Cache(global_values))))
+        effective = catalog.effective(key)
+        payload = _product_payload(effective, CHAT, updated_at="rev")
+        payload.update(_raw_price_view(
+            request, PRODUCT_SPECS[key], chat_id=CHAT,
+            catalog=catalog, effective=effective))
+        return effective, payload
+
+    task_global = {
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 500,
+        "shop.products.task.payment_mode": "paid",
+    }
+    task_dormant = {
+        "shop.products.task.pricing_mode": "free",
+        "shop.products.task.price_xtr": 0,
+        "shop.products.task.payment_mode": "inherit",
+    }
+    effective, payload = payload_view(
+        ProductKey.TASK, task_global, task_dormant)
+    assert effective.pricing_mode is PricingMode.FIXED
+    assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert effective.price_xtr == 500
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 500
+    assert effective.saved_pricing_source == "global_product"
+    assert payload["price_xtr"] == 500
+    assert payload["pricing_source"] == "global_product"
+    assert payload["saved_pricing_mode"] == "fixed"
+    assert payload["saved_price_xtr"] == 500
+    assert payload["local_pricing_override"] is False
+    assert payload["price_state"] == "configured"
+    # Raw local diagnostics still record the dormant saved keys; they are not
+    # hidden, just not treated as the active config.
+    assert payload["price_state_raw"] == "zero"
+    assert payload["price_xtr_raw"] == 0
+
+    vote_global = {
+        "shop.products.personality_vote.pricing_mode": "fixed",
+        "shop.products.personality_vote.price_xtr": 25,
+        "shop.products.personality_vote.payment_mode": "paid",
+    }
+    vote_dormant = {
+        "shop.products.personality_vote.pricing_mode": "free",
+        "shop.products.personality_vote.price_xtr": 0,
+        "shop.products.personality_vote.payment_mode": "inherit",
+    }
+    effective, payload = payload_view(
+        ProductKey.PERSONALITY_VOTE, vote_global, vote_dormant)
+    assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert effective.price_xtr == 25
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 25
+    assert payload["saved_pricing_mode"] == "fixed"
+    assert payload["saved_price_xtr"] == 25
+    assert payload["local_pricing_override"] is False
+
+    image_global = {
+        "shop.products.image_generation.pricing_mode": "fixed",
+        "billing.image_pack_price_xtr": 40,
+        "shop.products.image_generation.payment_mode": "paid",
+    }
+    image_dormant = {
+        "shop.products.image_generation.pricing_mode": "free",
+        "shop.products.image_generation.price_xtr": 0,
+        "shop.products.image_generation.payment_mode": "inherit",
+    }
+    effective, payload = payload_view(
+        ProductKey.IMAGE_GENERATION, image_global, image_dormant)
+    assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert effective.price_xtr == 40
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 40
+    assert payload["saved_pricing_mode"] == "fixed"
+    assert payload["saved_price_xtr"] == 40
+    assert payload["local_pricing_override"] is False
+
+    pers_global = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 100, "label": "1 час"}],
+        "shop.products.personality.payment_mode": "paid",
+    }
+    pers_dormant = {
+        "shop.products.personality.pricing_mode": "free",
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.payment_mode": "inherit",
+    }
+    effective, payload = payload_view(
+        ProductKey.PERSONALITY, pers_global, pers_dormant)
+    assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert effective.pricing_mode is PricingMode.TIERS
+    assert [t.price_xtr for t in effective.tiers] == [100]
+    assert effective.saved_pricing_mode == "tiers"
+    assert effective.saved_price_xtr is None
+    assert effective.saved_price_state is PriceState.CONFIGURED
+    assert payload["saved_pricing_mode"] == "tiers"
+    assert payload["saved_price_xtr"] is None
+    assert payload["local_pricing_override"] is False
+
+    # Free layer still reports the real saved paid configuration.
+    task_free_global = {
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 75,
+        "shop.products.task.payment_mode": "free",
+    }
+    effective, payload = payload_view(
+        ProductKey.TASK, task_free_global, {})
+    assert effective.payment_mode == "free"
+    assert effective.price_xtr == 0
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 75
+    assert payload["saved_pricing_mode"] == "fixed"
+    assert payload["saved_price_xtr"] == 75

@@ -1670,12 +1670,33 @@ def scenario_e(browser):
         ed.locator('[data-shop-admin-method-tab="vote"]').click()
         page.wait_for_timeout(100)
         vote_selected_source = ed.locator(
-            '[data-shop-admin-price-source]').first.inner_text()
-        check('e.vote_tab_selected_source_visible',
+            '[data-shop-admin-vote-price-source]').inner_text()
+        visible_vote_sources = ed.locator(
+            '[data-shop-admin-vote-price-source]:visible').count()
+        visible_tariff_sources = ed.locator(
+            '[data-shop-admin-price-source]:visible').count()
+        visible_vote_resets = ed.locator(
+            '[data-shop-admin-method-price-reset="vote"]:visible').count()
+        visible_tariff_resets = ed.locator(
+            '[data-shop-admin-price-reset]:visible').count()
+        modal_text = ed.inner_text()
+        check('e.vote_tab_selected_single_source_reset',
               'Настройка этого чата' in vote_selected_source
               and '50' in vote_selected_source
-              and ed.locator('[data-shop-admin-price-reset]').is_visible(),
-              vote_selected_source)
+              and visible_vote_sources == 1
+              and visible_tariff_sources == 0
+              and visible_vote_resets == 1
+              and visible_tariff_resets == 0
+              and modal_text.count(
+                  'Настройка этого чата. Действует: 50 ★.') == 1
+              and modal_text.count('Вернуть общую настройку') == 1,
+              {'source': vote_selected_source,
+               'sources': [visible_vote_sources, visible_tariff_sources],
+               'resets': [visible_vote_resets, visible_tariff_resets],
+               'text_count': modal_text.count(
+                   'Настройка этого чата. Действует: 50 ★.'),
+               'button_text_count': modal_text.count(
+                   'Вернуть общую настройку')})
         screenshot(page, 'scenario-e-vote-method-source-reset.png')
         ed.locator('[data-shop-admin-method-tab="immediate"]').click()
         page.wait_for_timeout(100)
@@ -1731,6 +1752,151 @@ def scenario_e(browser):
         stand.stop()
 
 
+def scenario_f(browser):
+    print('--- Scenario F: dormant legacy pricing ignored under inherit ---',
+          flush=True)
+    root = BASE_TMP / 'f'
+    if root.exists():
+        shutil.rmtree(root)
+    stand = Stand(root, 48136)
+    stand.start()
+    try:
+        meta = stand.meta
+        chat_a = meta['chats'][0]['chat_id']
+        st, cfg = api(stand.base, meta, 'POST', '/__stand__/config', body={
+            'set': {
+                'shop.payment_mode': 'services',
+                'shop.products.task.pricing_mode': 'fixed',
+                'shop.products.task.price_xtr': 500,
+                'shop.products.task.payment_mode': 'paid',
+                'shop.products.personality_vote.pricing_mode': 'fixed',
+                'shop.products.personality_vote.price_xtr': 25,
+                'shop.products.personality_vote.payment_mode': 'paid',
+                'shop.products.image_generation.pricing_mode': 'fixed',
+                'shop.products.image_generation.price_xtr': 55,
+                'billing.image_pack_price_xtr': 55,
+                'shop.products.image_generation.payment_mode': 'paid',
+            },
+        })
+        check('f.global_paid_config_set', st == 200, cfg)
+        dormant = {
+            'shop.products.task.pricing_mode': 'free',
+            'shop.products.task.price_xtr': 0,
+            'shop.products.task.payment_mode': 'inherit',
+            'shop.products.personality_vote.pricing_mode': 'free',
+            'shop.products.personality_vote.price_xtr': 0,
+            'shop.products.personality_vote.payment_mode': 'inherit',
+            'shop.products.image_generation.pricing_mode': 'free',
+            'shop.products.image_generation.price_xtr': 0,
+            'shop.products.image_generation.payment_mode': 'inherit',
+        }
+        st, chat_cfg = api(stand.base, meta, 'POST',
+                           '/__stand__/chat_config', body={
+                               'chat_id': chat_a, 'overrides': dormant,
+                           })
+        check('f.dormant_legacy_chat_overrides_set',
+              st == 200 and all(
+                  chat_cfg.get('overrides', {}).get(k) == v
+                  for k, v in dormant.items()), chat_cfg)
+        task = overview_product(stand.base, meta, 'task', chat_id=chat_a)
+        vote = overview_product(stand.base, meta, 'personality_vote',
+                                chat_id=chat_a)
+        image = overview_product(stand.base, meta, 'image_generation',
+                                 chat_id=chat_a)
+        check('f.task_payload_effective_saved_global',
+              task and task.get('pricing_source') == 'global_product'
+              and task.get('price_xtr') == 500
+              and task.get('saved_pricing_mode') == 'fixed'
+              and task.get('saved_price_xtr') == 500
+              and task.get('local_pricing_override') is False,
+              task)
+        check('f.vote_payload_effective_saved_global',
+              vote and vote.get('pricing_source') == 'global_product'
+              and vote.get('price_xtr') == 25
+              and vote.get('saved_pricing_mode') == 'fixed'
+              and vote.get('saved_price_xtr') == 25
+              and vote.get('local_pricing_override') is False,
+              vote)
+        check('f.image_payload_effective_saved_global',
+              image and image.get('pricing_source') == 'global_product'
+              and image.get('price_xtr') == 55
+              and image.get('saved_pricing_mode') == 'fixed'
+              and image.get('saved_price_xtr') == 55
+              and image.get('local_pricing_override') is False,
+              image)
+
+        ctx, page, errs = open_ctx(browser, meta, owner=True, chat_id=chat_a)
+        goto_shop(page, stand.base)
+        open_admin(page)
+        ed = open_category(page, 'task')
+        task_value = ed.locator('[data-shop-admin-price]').input_value()
+        task_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.task_dormant_editor_shows_effective_global',
+              task_value == '500'
+              and 'Общая настройка (наследуется)' in task_source
+              and 'Действует: 500 ★' in task_source
+              and 'бесплатно' not in task_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'value': task_value, 'source': task_source})
+        screenshot(page, 'scenario-f-task-dormant-legacy.png')
+        close_editor(page)
+
+        ed = open_category(page, 'image_generation')
+        image_value = ed.locator('[data-shop-admin-price]').input_value()
+        image_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.image_dormant_editor_shows_effective_global',
+              image_value == '55'
+              and 'Общая настройка (наследуется)' in image_source
+              and 'Действует: 55 ★' in image_source
+              and 'бесплатно' not in image_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'value': image_value, 'source': image_source})
+        close_editor(page)
+
+        ed = open_category(page, 'personality')
+        vote_value = ed.locator(
+            '[data-shop-admin-method-price="vote"]').input_value()
+        vote_source = ed.locator(
+            '[data-shop-admin-vote-price-source]').inner_text()
+        check('f.vote_dormant_editor_shows_effective_global',
+              vote_value == '25'
+              and 'Общая настройка (наследуется)' in vote_source
+              and 'Действует: 25 ★' in vote_source
+              and 'бесплатно' not in vote_source
+              and ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]').count() == 0,
+              {'value': vote_value, 'source': vote_source})
+        ed.locator('[data-shop-admin-method-tab="vote"]').click()
+        page.wait_for_timeout(100)
+        selected_vote_source = ed.locator(
+            '[data-shop-admin-vote-price-source]').inner_text()
+        check('f.vote_tab_dormant_single_global_source_no_reset',
+              'Общая настройка (наследуется)' in selected_vote_source
+              and 'Действует: 25 ★' in selected_vote_source
+              and ed.locator(
+                  '[data-shop-admin-vote-price-source]:visible').count() == 1
+              and ed.locator(
+                  '[data-shop-admin-price-source]:visible').count() == 0
+              and ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]:visible'
+              ).count() == 0,
+              selected_vote_source)
+        screenshot(page, 'scenario-f-vote-dormant-legacy.png')
+        close_editor(page)
+        check('f.page_no_errors', not errs, errs)
+        CAPTURED['scenario_f'] = {
+            'task': task, 'vote': vote, 'image': image,
+            'task_editor': {'value': task_value, 'source': task_source},
+            'image_editor': {'value': image_value, 'source': image_source},
+            'vote_editor': {'value': vote_value, 'source': vote_source},
+        }
+        ctx.close()
+    finally:
+        stand.stop()
+
+
 def main():
     BASE_TMP.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
@@ -1743,6 +1909,7 @@ def main():
             scenario_c(browser)
             scenario_d(browser)
             scenario_e(browser)
+            scenario_f(browser)
         finally:
             browser.close()
     payload = {

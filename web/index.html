@@ -19100,7 +19100,7 @@
                              data-shop-admin-saved-tariffs
                              v-if="shopAdminShowTariffs(shopAdminDraft)">
                       <summary data-shop-admin-tariffs-summary>{{ shopAdminIsFreeDraft(shopAdminDraft) ? 'Сохраненные тарифы и цены' : 'Тарифы' }}</summary>
-                      <div v-if="shopAdminCanResetPrice()" class="shop-field">
+                      <div v-if="shopAdminCanResetPrice() && shopAdminShowPriceScope()" class="shop-field">
                         <button type="button" class="btn-ghost text-xs"
                                 data-shop-admin-price-reset
                                 :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
@@ -19109,7 +19109,7 @@
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
                       </div>
-                      <div v-if="shopAdminDraft.chatId != null"
+                      <div v-if="shopAdminDraft.chatId != null && shopAdminShowPriceScope()"
                            class="shop-hint" data-shop-admin-price-source>
                         {{ shopAdminPriceSourceText() }}
                       </div>
@@ -19995,7 +19995,7 @@
                              data-shop-admin-saved-tariffs
                              v-if="shopAdminShowTariffs(shopAdminDraft)">
                       <summary data-shop-admin-tariffs-summary>{{ shopAdminIsFreeDraft(shopAdminDraft) ? 'Сохраненные тарифы и цены' : 'Тарифы' }}</summary>
-                      <div v-if="shopAdminCanResetPrice()" class="shop-field">
+                      <div v-if="shopAdminCanResetPrice() && shopAdminShowPriceScope()" class="shop-field">
                         <button type="button" class="btn-ghost text-xs"
                                 data-shop-admin-price-reset
                                 :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
@@ -20004,7 +20004,7 @@
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
                       </div>
-                      <div v-if="shopAdminDraft.chatId != null"
+                      <div v-if="shopAdminDraft.chatId != null && shopAdminShowPriceScope()"
                            class="shop-hint" data-shop-admin-price-source>
                         {{ shopAdminPriceSourceText() }}
                       </div>

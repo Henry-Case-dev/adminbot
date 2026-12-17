@@ -172,10 +172,20 @@ PASS e.personality_vote_local_with_inherit_active
 PASS e.immediate_local_still_active
 PASS e.vote_card_own_source_and_reset_visible
 PASS e.immediate_selected_source_visible
-PASS e.vote_tab_selected_source_visible
+PASS e.vote_tab_selected_single_source_reset
 PASS e.immediate_tab_selected_source_visible
 PASS e.vote_reset_only_vote_local_keys
 PASS e.vote_reset_keeps_immediate_local
 PASS e.after_reset_vote_inherited_no_reset
 PASS e.page_no_errors
-TOTAL 180 FAILED 0
+PASS f.global_paid_config_set
+PASS f.dormant_legacy_chat_overrides_set
+PASS f.task_payload_effective_saved_global
+PASS f.vote_payload_effective_saved_global
+PASS f.image_payload_effective_saved_global
+PASS f.task_dormant_editor_shows_effective_global
+PASS f.image_dormant_editor_shows_effective_global
+PASS f.vote_dormant_editor_shows_effective_global
+PASS f.vote_tab_dormant_single_global_source_no_reset
+PASS f.page_no_errors
+TOTAL 190 FAILED 0
