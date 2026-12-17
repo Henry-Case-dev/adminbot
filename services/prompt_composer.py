@@ -863,37 +863,71 @@ async def resolve_core_ref(chat_id: int, *,
             personality_user_key,
             lineage_of,
         )
-        temporary = None
+        # Two independent scopes may carry an overlay at once: a chat-wide
+        # paid temporary personality and a participant-scoped behavior/paid
+        # overlay.  A participant temporary replacement is more specific and
+        # wins for that speaker.  When the chat-wide personality is a paid
+        # temporary replacement, a participant partial behavior overlay must
+        # not shadow it and silently restore permanent layers; instead its
+        # compatible text is appended to the authoritative temporary Core.
+        raw_user = None
+        user_doc = None
         if speaker_user_id is not None:
-            # A participant-scoped behavior applies only while answering that
-            # speaker; it never changes the chat-wide Core.
             raw_user = await _chat_override(
                 int(chat_id), personality_user_key(speaker_user_id))
-            temporary = active_personality(raw_user)
-        if temporary is None:
-            raw_temporary = await _chat_override(
-                int(chat_id), PERSONALITY_OVERRIDE_KEY)
-            temporary = active_personality(raw_temporary)
-        if temporary is not None:
-            text = core_text_of(temporary)
-            if text.strip():
-                from services import prompt_registry as _pr
-                lineage = lineage_of(temporary, chat_id=int(chat_id))
-                return CoreRef(
-                    text=text,
-                    revision=("shop:" + _pr.sha12(text)),
-                    source=str(lineage.get("source") or SOURCE_TEMPORARY),
-                    document_revision=str(lineage.get("revision") or ""),
-                    detail_level="full",
-                    compact_words=len(text.split()),
-                    origin=str(lineage.get("origin") or ORIGIN_SHOP_PURCHASE),
-                    enabled=True,
-                    detail_reason="shop_temporary",
-                    chat_id=int(lineage.get("chat_id") or int(chat_id)),
-                    order_id=str(lineage.get("order_id") or ""),
-                    directive_id=str(lineage.get("directive_id") or ""),
-                    expires_at=float(lineage.get("expires_at") or 0.0),
-                )
+            user_doc = active_personality(raw_user)
+        raw_chat = await _chat_override(
+            int(chat_id), PERSONALITY_OVERRIDE_KEY)
+        chat_doc = active_personality(raw_chat)
+        user_lineage = (lineage_of(user_doc, chat_id=int(chat_id))
+                        if user_doc is not None else {})
+        chat_lineage = (lineage_of(chat_doc, chat_id=int(chat_id))
+                        if chat_doc is not None else {})
+        user_is_temporary = bool(
+            user_doc is not None
+            and str(user_lineage.get("source") or "") == SOURCE_TEMPORARY)
+        chat_is_temporary = bool(
+            chat_doc is not None
+            and str(chat_lineage.get("source") or "") == SOURCE_TEMPORARY)
+        chosen = None
+        lineage: dict = {}
+        text = ""
+        if user_is_temporary:
+            chosen, lineage = user_doc, user_lineage
+            text = core_text_of(user_doc)
+        elif chat_is_temporary:
+            chosen, lineage = chat_doc, chat_lineage
+            base_text = core_text_of(chat_doc).strip()
+            partial = ""
+            if user_doc is not None:
+                partial = core_text_of(user_doc).strip()
+            if partial and partial not in base_text:
+                text = (base_text + "\n\n" + partial) if base_text else partial
+            else:
+                text = base_text
+        elif user_doc is not None:
+            chosen, lineage = user_doc, user_lineage
+            text = core_text_of(user_doc)
+        elif chat_doc is not None:
+            chosen, lineage = chat_doc, chat_lineage
+            text = core_text_of(chat_doc)
+        if chosen is not None and text.strip():
+            from services import prompt_registry as _pr
+            return CoreRef(
+                text=text,
+                revision=("shop:" + _pr.sha12(text)),
+                source=str(lineage.get("source") or SOURCE_TEMPORARY),
+                document_revision=str(lineage.get("revision") or ""),
+                detail_level="full",
+                compact_words=len(text.split()),
+                origin=str(lineage.get("origin") or ORIGIN_SHOP_PURCHASE),
+                enabled=True,
+                detail_reason="shop_temporary",
+                chat_id=int(lineage.get("chat_id") or int(chat_id)),
+                order_id=str(lineage.get("order_id") or ""),
+                directive_id=str(lineage.get("directive_id") or ""),
+                expires_at=float(lineage.get("expires_at") or 0.0),
+            )
     except Exception:      # pragma: no cover — overlay must not break replies
         logger.warning("[composer] temporary personality unreadable",
                        exc_info=True)
@@ -1975,11 +2009,12 @@ def _compose(plan: PromptPlan) -> PromptManifest:
         if plan.speech is not None:
             ordered.append((plan.speech, "l1"))
         for block, owner in ordered:
-            if temporary_effective and owner == "experience":
-                reason = "replaced_by_temporary_personality"
-            else:
-                reason = _block_reason(
-                    block, _ABSENT_REASON[LAYER_CONTEXT_LESSONS])
+            # Experience lessons are filtered by their owner (the direct
+            # path keeps technical lessons and drops only incompatible social
+            # preferences under a full temporary personality).  The composer
+            # must not blanket-suppress the remaining functional lessons.
+            reason = _block_reason(
+                block, _ABSENT_REASON[LAYER_CONTEXT_LESSONS])
             rendered = not reason
             if rendered:
                 _append(parts, block.text)
@@ -2508,6 +2543,7 @@ def _base_block_id(base_key: str) -> str:
 def _fallback_manifest(plan: PromptPlan) -> PromptManifest:
     """Последний рубеж: композер никогда не бросает."""
     base = str(plan.base_prompt or "")
+    system = base
     trace = _trace(LAYER_CHANNEL_CONTRACT,
                    block_id=(str(getattr(plan, "base_block_id", "") or "")
                              or "channel_canon"),
@@ -2515,20 +2551,38 @@ def _fallback_manifest(plan: PromptPlan) -> PromptManifest:
                    source=str(plan.base_source or "default"),
                    revision=sha12(base), rendered=bool(base.strip()),
                    skip_reason="compose_error")
+    traces = [trace]
     versions = {"composer": "w2", "channel": sha12(base)}
+    try:
+        gates = plan.gates if isinstance(plan.gates, GateState) \
+            else gates_from_config()
+        core = plan.core
+        if (plan.profile in _CORE_PROFILES and gates.character_core_enabled
+                and core_is_temporary(core)):
+            core_text = simplify_core_for_prompt(str(core.text or ""))
+            if core_text.strip():
+                system = _joined([base, core_text])
+                versions["core"] = str(core.revision or sha12(core_text))
+                traces.append(_trace(
+                    LAYER_CORE, block_id="core", text=core_text,
+                    owner="core", source=core.source,
+                    revision=str(core.revision or sha12(core_text)),
+                    rendered=True, detail=core_detail_label(core)))
+    except Exception:      # pragma: no cover — fallback remains fail-open
+        pass
     return PromptManifest(
-        system=base,
+        system=system,
         user_parts=tuple(str(p) for p in (plan.user_parts or ())),
-        layers=(trace,),
+        layers=tuple(traces),
         versions=versions,
         flags={},
         conflicts=(),
-        manifest_id=_manifest_id(base, plan.user_parts or (), versions),
+        manifest_id=_manifest_id(system, plan.user_parts or (), versions),
         profile=str(plan.profile or ""),
         writer=str(plan.writer or ""),
         chat_id=int(plan.chat_id or 0),
         run_id=(str(plan.run_id) if plan.run_id else None),
-        tokens_total=estimate_tokens(base),
+        tokens_total=estimate_tokens(system),
         context_representation=str(plan.context_representation or ""),
         speech_projection=dict(plan.speech_projection or {}),
         self_correction=dict(plan.self_correction or {}),

@@ -44,6 +44,22 @@ LESSON_TYPES = frozenset({
     "tool_usage", "retrieval", "context", "social_preference",
     "failure_pattern",
 })
+#: Under a full temporary personality, incompatible social preferences/habits
+#: are replaced, while technical lessons remain functional and truthful.
+TEMPORARY_PERSONALITY_EXCLUDED_LESSON_TYPES = frozenset({
+    "social_preference",
+})
+
+
+def filter_lessons_for_temporary_personality(lessons, *, temporary: bool):
+    """Drop only incompatible character/social lessons under a temp Core."""
+    refs = tuple(lessons or ())
+    if not temporary:
+        return refs
+    return tuple(
+        ref for ref in refs
+        if str(getattr(ref, "type", "") or "")
+        not in TEMPORARY_PERSONALITY_EXCLUDED_LESSON_TYPES)
 LESSON_STATUSES = frozenset({
     "candidate", "validated", "active", "suspended", "superseded",
 })

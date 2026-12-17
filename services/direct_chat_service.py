@@ -7786,7 +7786,9 @@ class DirectChatService:
                     persona, [t.get("text") for t in traits], enabled=True,
                     chat_id=chat_id,
                     temporary_personality=str(getattr(
-                        _decision_ctx, "temporary_personality", "") or ""))
+                        _decision_ctx, "temporary_personality", "") or ""),
+                    self_model_prompt_active=bool(getattr(
+                        _decision_ctx, "self_model_prompt_active", False)))
                 if persona_block:
                     system_prompt = system_prompt + "\n\n" + persona_block
                     # Для verbalizer (System2) — та же владельческая основа
@@ -7813,19 +7815,26 @@ class DirectChatService:
             # ≤5, одна транзакция) + событие `applied` (≤1 на ход). K1/K4 OFF
             # → пусто (байт-паритет 2.58.58).
             _lessons_block = ""     # ASAP 7 (F1): capture для L2 Writer
+            _temp_lessons_active = bool(str(getattr(
+                _decision_ctx, "temporary_personality", "") or "").strip())
             if evidence_bundle is not None \
                     and getattr(evidence_bundle, "lessons", ()):
                 try:
                     from services import mca_experience as _mca_exp
-                    _lessons_block = _mca_exp.render_lessons_block(
-                        evidence_bundle.lessons)
+                    _lesson_refs = (
+                        _mca_exp.filter_lessons_for_temporary_personality(
+                            evidence_bundle.lessons,
+                            temporary=_temp_lessons_active))
+                    if _lesson_refs:
+                        _lessons_block = _mca_exp.render_lessons_block(
+                            _lesson_refs)
                     if _lessons_block:
                         system_prompt = (system_prompt + "\n\n"
                                          + _lessons_block)
                         if getattr(self, "db", None) is not None:
                             await _mca_exp.get_service(self.db) \
                                 .record_applications(
-                                    evidence_bundle.lessons,
+                                    _lesson_refs,
                                     application_ref=(correlation_id or
                                                      evidence_bundle
                                                      .context_version),
@@ -14434,13 +14443,21 @@ class DirectChatService:
                         _est_core)
                     traits = [] if _est_temp else await bot_persona.get_traits(
                         int(getattr(settings, "PERSONA_TRAITS_MAX", 50) or 50))
+                    _est_sm_active = False
                     if _est_temp:
                         persona = dataclasses.replace(
                             persona, name="", biography="", overrides="")
+                        try:
+                            _est_sm_active = bool(
+                                await mca_gates.self_model_enabled_for_chat(
+                                    chat_id))
+                        except Exception:
+                            _est_sm_active = False
                     persona_block = bot_persona.build_persona_prompt_block(
                         persona, [t.get("text") for t in traits], enabled=True,
                         chat_id=chat_id,
-                        temporary_personality=_est_temp)
+                        temporary_personality=_est_temp,
+                        self_model_prompt_active=_est_sm_active)
                     if persona_block:
                         external += count_tokens(persona_block)
                         if mca_gates.character_layers_enabled():
@@ -22643,11 +22660,15 @@ class DirectChatService:
     # ── ASAP 8 (F6, §13.2): инициативные решение/генерация СУЩЕСТВУЮЩИМ
     # Direct-контуром (L1-модель + L2 Writer). Третьего Writer нет (§13.2).
 
-    async def _initiative_persona_block(self, chat_id: int) -> str:
+    async def _initiative_persona_block(self, chat_id: int, *,
+                                        run_id: str | None = None,
+                                        speaker_user_id: int | None = None
+                                        ) -> str:
         """Кадр личности/self-model для инициативного контекста — тот же
         владелец основы, что у direct-промпта (persona gate per-chat; K1
         слои уважаются). Fail-open → ''."""
-        block, _ctx = await self._initiative_character(chat_id)
+        block, _ctx = await self._initiative_character(
+            chat_id, run_id=run_id, speaker_user_id=speaker_user_id)
         return block
 
     async def _initiative_character(self, chat_id: int, *,
@@ -22993,7 +23014,19 @@ class DirectChatService:
         # B2/R1: MemoryManager может отдавать sqlite3.Row; нормализуем на
         # live-сайте, чтобы окно/raw count не выглядели пустыми.
         window = _l1.normalize_window_rows(window)
-        persona_block = await self._initiative_persona_block(chat_id)
+        try:
+            _init_speaker_uid = next((
+                int(_v) for _v in (
+                    getattr(resolved_delivery,
+                            "semantic_addressee_user_id", None),
+                    getattr(l1_plan, "target_user_id", None),
+                    (intent_row or {}).get("addressee_user_id"),
+                ) if _v is not None and int(_v) > 0), None)
+        except (TypeError, ValueError):
+            _init_speaker_uid = None
+        persona_block = await self._initiative_persona_block(
+            chat_id, run_id=correlation_id,
+            speaker_user_id=_init_speaker_uid)
         row = intent_row or {}
         goal = str(row.get("goal") or "").strip()
         kind = str(row.get("kind") or "")
@@ -23477,16 +23510,6 @@ class DirectChatService:
             _init_selection_budget = (
                 max(1, _init_primary_budget - _init_context_tokens)
                 if _init_primary_budget else None)
-            try:
-                _init_speaker_uid = next((
-                    int(_v) for _v in (
-                        getattr(resolved_delivery,
-                                "semantic_addressee_user_id", None),
-                        getattr(l1_plan, "target_user_id", None),
-                        (intent_row or {}).get("addressee_user_id"),
-                    ) if _v is not None and int(_v) > 0), None)
-            except (TypeError, ValueError):
-                _init_speaker_uid = None
             result = await self._l2_write_answer(
                 chat_id, _goal_query, temperature=temperature,
                 correlation_id=correlation_id,

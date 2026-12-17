@@ -15,7 +15,7 @@ import time
 
 import pytest
 
-from services import bot_persona, chat_params, hot_config as hot
+from services import bot_persona, chat_params, mca_gates, hot_config as hot
 from services import prompt_composer as pc
 from services import style_policy as sp
 from services.shop_personality_session import (
@@ -32,7 +32,7 @@ OLD_BIO = "СТАРАЯ БИОГРАФИЯ"
 OLD_CHARACTER = "СТАРЫЙ ХАРАКТЕР"
 OLD_TRAIT_RULE = "СТАРОЕ ПРАВИЛО ХАРАКТЕРА"
 OLD_SELF_MODEL = "СТАРЫЙ SELF MODEL"
-OLD_LESSON = "СТАРЫЙ УРОК ОПЫТА"
+TECHNICAL_LESSON = "ТЕХНИЧЕСКИЙ УРОК ОПЫТА"
 OLD_EXPRESSION = "СТАРЫЕ НАСТРОЙКИ ВЫРАЖЕНИЯ"
 OLD_FINAL = "СТАРЫЙ ФИНАЛЬНЫЙ КОНТРАКТ РЕЧИ"
 OLD_HUMOR = "СТАРЫЙ ПРИЁМ ЮМОРА"
@@ -131,7 +131,7 @@ def test_temporary_core_replaces_conflicting_character_layers():
                 "</Character_Rules>"),
             revision="id-old", source="chat"),
         self_model=pc.SelfModelRef(text=OLD_SELF_MODEL, revision="sm-old"),
-        lessons=(pc.LessonRef(text=OLD_LESSON, revision="l-old"),),
+        lessons=(pc.LessonRef(text=TECHNICAL_LESSON, revision="l-old"),),
         scoped_requests=(pc.Block(
             "style_requests", CURRENT_STYLE, owner="l1",
             source="participant"),),
@@ -164,7 +164,7 @@ def test_temporary_core_replaces_conflicting_character_layers():
     assert system.count(TEMP) == 1
     for forbidden in (
             OLD_BIO, OLD_CHARACTER, OLD_TRAIT_RULE, OLD_SELF_MODEL,
-            OLD_LESSON, OLD_EXPRESSION, OLD_FINAL, OLD_HUMOR, OLD_SAMPLE,
+            OLD_EXPRESSION, OLD_FINAL, OLD_HUMOR, OLD_SAMPLE,
             OLD_EXAMPLES, OLD_STYLE, psb.speech_base_block()):
         assert forbidden not in system, forbidden
     # Functional/current layers survive.
@@ -173,6 +173,7 @@ def test_temporary_core_replaces_conflicting_character_layers():
     assert CURRENT_STYLE in system
     assert CURRENT_SPEECH in system
     assert PLAN in system
+    assert TECHNICAL_LESSON in system
     assert "КАНАЛ: технические правила" in system
     by_layer = {}
     for trace in manifest.layers:
@@ -193,8 +194,8 @@ def test_temporary_core_replaces_conflicting_character_layers():
                for t in manifest.layers)
     lesson_traces = [t for t in manifest.layers
                      if t.block_id == "verified_lessons"]
-    assert lesson_traces and not lesson_traces[0].rendered
-    assert lesson_traces[0].skip_reason == "replaced_by_temporary_personality"
+    assert lesson_traces and lesson_traces[0].rendered
+    assert lesson_traces[0].skip_reason == ""
 
 
 @pytest.mark.asyncio
@@ -227,10 +228,13 @@ async def test_character_context_and_l1_profile_use_temporary_snapshot(
     assert ctx.persona.biography == "" and ctx.persona.overrides == ""
     block = bot_persona.build_persona_prompt_block(
         ctx.persona, [], enabled=True, chat_id=CHAT,
-        temporary_personality=ctx.temporary_personality)
+        temporary_personality=ctx.temporary_personality,
+        self_model_prompt_active=ctx.self_model_prompt_active)
     assert TEMP in block
     assert OLD_BIO not in block and OLD_CHARACTER not in block
-    assert "не раскрываешь" in block.lower() or "НЕ раскрываешь" in block
+    from services import mca_self_model as msm
+    assert msm.SELF_MODEL_FALSE_BLOCK in block
+    assert bot_persona._NO_AI_DISCLOSURE_BLOCK not in block
     profile = bot_persona.build_decision_profile_block(
         ctx, chat_id=CHAT)
     assert TEMP in profile
@@ -462,3 +466,192 @@ async def test_composer_failure_fallback_still_carries_temporary_personality(
     assert manifest is None
     assert "BASE CHANNEL" in system
     assert TEMP in system
+
+
+@pytest.mark.asyncio
+async def test_temporary_ai_disclosure_follows_active_character_path(monkeypatch):
+    from services import mca_self_model as msm
+    _install_cache(monkeypatch)
+
+    async def _persona(chat_id):
+        return bot_persona.BotPersona(
+            name="Имя", biography=OLD_BIO, overrides=OLD_CHARACTER,
+            is_aware_ai=False)
+
+    async def _no_traits(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(bot_persona, "resolve_bot_persona", _persona)
+    monkeypatch.setattr(bot_persona, "get_traits", _no_traits)
+    monkeypatch.setattr(bot_persona, "reset_turn_frame", lambda: None)
+
+    async def _on(chat_id):
+        return True
+
+    async def _off(chat_id):
+        return False
+
+    monkeypatch.setattr(mca_gates, "self_model_enabled_for_chat", _on)
+    ctx_on = await bot_persona.resolve_character_context(
+        CHAT, run_id="disclosure-on")
+    assert ctx_on.self_model_prompt_active is True
+    block_on = bot_persona.build_persona_prompt_block(
+        ctx_on.persona, [], enabled=True, chat_id=CHAT,
+        temporary_personality=ctx_on.temporary_personality,
+        self_model_prompt_active=ctx_on.self_model_prompt_active)
+    assert TEMP in block_on
+    assert msm.SELF_MODEL_FALSE_BLOCK in block_on
+    assert bot_persona._NO_AI_DISCLOSURE_BLOCK not in block_on
+
+    monkeypatch.setattr(mca_gates, "self_model_enabled_for_chat", _off)
+    ctx_off = await bot_persona.resolve_character_context(
+        CHAT, run_id="disclosure-off")
+    assert ctx_off.self_model_prompt_active is False
+    block_off = bot_persona.build_persona_prompt_block(
+        ctx_off.persona, [], enabled=True, chat_id=CHAT,
+        temporary_personality=ctx_off.temporary_personality,
+        self_model_prompt_active=ctx_off.self_model_prompt_active)
+    assert TEMP in block_off
+    assert bot_persona._NO_AI_DISCLOSURE_BLOCK in block_off
+    assert msm.SELF_MODEL_FALSE_BLOCK not in block_off
+
+
+@pytest.mark.asyncio
+async def test_chat_temporary_personality_not_shadowed_by_participant_behavior(
+        monkeypatch):
+    chat_doc = _overlay(CHAT, text="ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ")
+    user_doc = _overlay(CHAT, text="ПАРТНЁРСКОЕ ПОВЕДЕНИЕ")
+    user_doc["source"] = "managed_directive_behavior"
+    user_doc["target_user_id"] = 7
+    cache = FakeChatCache({
+        CHAT: {
+            PERSONALITY_OVERRIDE_KEY: chat_doc,
+            personality_user_key(7): user_doc,
+        },
+    })
+    chat_params.set_chat_params_cache(cache)
+    hot.set_config_cache(FakeHot({
+        "character.core": {
+            "enabled": True, "detail_level": "full",
+            "full_text": BASE_CORE, "compact_text": BASE_CORE,
+        },
+        "character.expression": {
+            "enabled": True, "profanity": "frequent", "wit": "high",
+            "sharpness": "sharp", "verbosity": "normal",
+        },
+        "flags.unified_composer_enabled": True,
+        "flags.character_core_enabled": True,
+        "flags.speech_style_policy_enabled": True,
+    }))
+
+    async def _persona(chat_id):
+        return bot_persona.BotPersona(
+            name="Имя", biography=OLD_BIO, overrides=OLD_CHARACTER,
+            is_aware_ai=True)
+
+    async def _traits(*args, **kwargs):
+        return [{"text": OLD_TRAIT_RULE}]
+
+    async def _off(chat_id):
+        return False
+
+    monkeypatch.setattr(bot_persona, "resolve_bot_persona", _persona)
+    monkeypatch.setattr(bot_persona, "get_traits", _traits)
+    monkeypatch.setattr(bot_persona, "reset_turn_frame", lambda: None)
+    monkeypatch.setattr(mca_gates, "self_model_enabled_for_chat", _off)
+
+    ref7 = await pc.resolve_core_ref(CHAT, speaker_user_id=7)
+    assert pc.core_is_temporary(ref7)
+    assert "ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ" in ref7.text
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" in ref7.text
+
+    ref8 = await pc.resolve_core_ref(CHAT, speaker_user_id=8)
+    assert pc.core_is_temporary(ref8)
+    assert "ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ" in ref8.text
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" not in ref8.text
+
+    ctx7 = await bot_persona.resolve_character_context(
+        CHAT, speaker_user_id=7, run_id="compose-temp-user")
+    assert ctx7.temporary_personality == ref7.text
+    assert ctx7.traits == ()
+    system, manifest = await pc.compose_speech_system(
+        chat_id=CHAT, writer="l2_writer", run_id="compose-temp-user",
+        speaker_user_id=7, base_prompt="BASE CHANNEL",
+        identity_text=f"<Persona>Характер: {OLD_CHARACTER}</Persona>",
+        gates=pc.GateState(
+            unified_composer_enabled=True, character_core_enabled=True,
+            speech_style_policy_enabled=True, persona_enabled=True,
+            character_layers_enabled=True,
+            smart_verbalizer_modes_enabled=True, response_plan_enabled=True))
+    assert manifest is not None
+    assert system.count("ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ") == 1
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" in system
+    assert OLD_CHARACTER not in system
+
+    # Participant partial expiry leaves the chat-wide temp effective.
+    user_doc["expires_at"] = 1
+    pc.reset_state()
+    ref7_after_user = await pc.resolve_core_ref(CHAT, speaker_user_id=7)
+    assert pc.core_is_temporary(ref7_after_user)
+    assert "ОБЩАЯ ВРЕМЕННАЯ ЛИЧНОСТЬ" in ref7_after_user.text
+    assert "ПАРТНЁРСКОЕ ПОВЕДЕНИЕ" not in ref7_after_user.text
+
+    # Chat temp expiry restores the permanent personality and old layers.
+    chat_doc["expires_at"] = 1
+    pc.reset_state()
+    ref7_expired = await pc.resolve_core_ref(CHAT, speaker_user_id=7)
+    assert not pc.core_is_temporary(ref7_expired)
+    ctx_restored = await bot_persona.resolve_character_context(
+        CHAT, speaker_user_id=7, run_id="compose-restore")
+    assert ctx_restored.temporary_personality == ""
+    assert ctx_restored.persona.biography == OLD_BIO
+    assert ctx_restored.traits == (OLD_TRAIT_RULE,)
+
+
+def test_social_preference_lessons_dropped_under_temporary_personality():
+    from types import SimpleNamespace
+    from services.mca_experience import (
+        filter_lessons_for_temporary_personality,
+    )
+    social = SimpleNamespace(type="social_preference", recommendation="x")
+    tool = SimpleNamespace(type="tool_usage", recommendation="y")
+    retrieval = SimpleNamespace(type="retrieval", recommendation="z")
+    refs = (social, tool, retrieval)
+    assert filter_lessons_for_temporary_personality(
+        refs, temporary=True) == (tool, retrieval)
+    assert filter_lessons_for_temporary_personality(
+        refs, temporary=False) == refs
+
+
+@pytest.mark.asyncio
+async def test_authorial_composer_off_fallback_keeps_temporary_personality(
+        monkeypatch):
+    from services import mca_authorial_speech as authorial
+    _install_cache(monkeypatch)
+    monkeypatch.setattr(pc, "composer_enabled_now", lambda gates: False)
+    system, manifest = await authorial.authorial_system(
+        chat_id=CHAT, writer="nostalgia_writer", genre="nostalgia",
+        legacy_canon="LEGACY CANON",
+        core_canon="FUNCTIONAL CORE CANON")
+    assert manifest is None
+    assert TEMP in system
+    assert "FUNCTIONAL CORE CANON" in system
+    assert "LEGACY CANON" not in system
+
+
+@pytest.mark.asyncio
+async def test_composer_internal_failure_fallback_keeps_temporary_core(
+        monkeypatch):
+    _install_cache(monkeypatch)
+
+    def _boom(plan):
+        raise RuntimeError("compose failed")
+
+    monkeypatch.setattr(pc, "_compose", _boom)
+    system, manifest = await pc.compose_speech_system(
+        chat_id=CHAT, writer="l2_writer", base_prompt="BASE CHANNEL",
+        gates=pc.GateState(unified_composer_enabled=True))
+    assert manifest is not None
+    assert "BASE CHANNEL" in manifest.system
+    assert TEMP in manifest.system
+    assert any(t.layer == "core" and t.rendered for t in manifest.layers)

@@ -197,6 +197,9 @@ class CharacterReadContext:
     # text, when a paid replacement overrides permanent character layers.
     core_ref: object | None = None
     temporary_personality: str = ""
+    # True when the chat's active character path renders from BehaviorFrame
+    # (SelfModel frame wording for AI-disclosure); false for legacy persona.
+    self_model_prompt_active: bool = False
 
 
 # ── Резолв scope ────────────────────────────────────────────────────────────
@@ -273,7 +276,8 @@ def build_persona_prompt_block(persona: BotPersona,
                                *, enabled: bool | None = None,
                                frame=None,
                                chat_id: int | None = None,
-                               temporary_personality: str = "") -> str:
+                               temporary_personality: str = "",
+                               self_model_prompt_active: bool = False) -> str:
     """Блок <Persona> для хвоста системного промпта (spec §3.2).
 
     Пусто/флаг OFF → '' (промпт байт-в-байт прежний). Пустые секции не
@@ -305,10 +309,19 @@ def build_persona_prompt_block(persona: BotPersona,
     if temp_text:
         # Full temporary personality replaces the permanent persona prose,
         # behavior rules and mood.  Only the owner's AI-disclosure setting is
-        # functional and stays.
+        # functional and stays: when this chat's active character path renders
+        # from BehaviorFrame, keep its current False wording instead of
+        # rolling back to the legacy absolute prohibition.
         block = "<Persona>\n" + temp_text + "\n</Persona>"
         if not persona.is_aware_ai:
-            block = block + "\n" + _NO_AI_DISCLOSURE_BLOCK
+            disclosure = _NO_AI_DISCLOSURE_BLOCK
+            if self_model_prompt_active:
+                try:
+                    from services import mca_self_model as msm
+                    disclosure = msm.SELF_MODEL_FALSE_BLOCK
+                except Exception:
+                    pass
+            block = block + "\n" + disclosure
         return block
     # ── mca-18: кадр запуска → рендер из BehaviorFrame (одна точка сборки).
     if frame is None:
@@ -445,7 +458,9 @@ async def resolve_character_block(chat_id: int, *, run_id: str | None = None,
                 ctx.persona, [str(t) for t in (ctx.traits or ())],
                 enabled=True, chat_id=chat_id,
                 temporary_personality=str(getattr(
-                    ctx, "temporary_personality", "") or ""))
+                    ctx, "temporary_personality", "") or ""),
+                self_model_prompt_active=bool(getattr(
+                    ctx, "self_model_prompt_active", False)))
             rules = build_character_rules_block()
             if block and rules:
                 block = block + "\n\n" + rules
@@ -838,6 +853,14 @@ async def resolve_character_context(chat_id: int | None, *,
     if temp_text:
         # Full temporary personality: permanent prose/traits/frame are not
         # consulted or pinned for this turn; restore is automatic next turn.
+        # Keep only the functional fact that the chat's character path uses
+        # SelfModel wording so AI-disclosure does not regress to legacy text.
+        self_model_prompt_active = False
+        try:
+            self_model_prompt_active = bool(
+                await mca_gates.self_model_enabled_for_chat(chat_id))
+        except Exception:
+            self_model_prompt_active = False
         try:
             from services import mca_self_model as msm
             msm.clear_run_frame()
@@ -848,7 +871,8 @@ async def resolve_character_context(chat_id: int | None, *,
         return CharacterReadContext(
             persona=persona, traits=(), traits_scope="global",
             frame_version=None, core_ref=core_ref,
-            temporary_personality=temp_text)
+            temporary_personality=temp_text,
+            self_model_prompt_active=self_model_prompt_active)
     if await mca_gates.self_model_enabled_for_chat(chat_id):
         # mca-18: snapshot+frame на запуск; ошибки → честное событие,
         # legacy-рендер (промпт не рушится). MOD-ACL-UX-01 M2.1: решение
