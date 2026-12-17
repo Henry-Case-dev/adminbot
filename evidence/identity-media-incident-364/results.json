@@ -4334,5 +4334,104 @@
         }
       ]
     }
+  ],
+  "production_trace_evidence": "evidence/identity-media-incident-364/PRODUCTION_TRACE.md",
+  "root_cause_fix_map": [
+    {
+      "incident": "identity/name-role conflation",
+      "production_trace": "80f8a0c5e1ef4470becc3d3b75379720",
+      "root_cause": "Writer context conflated speaker (42115912, alias Макс) with reply-parent author (138811255, alias Леха); identity directory/membership/memory were distinct and correct.",
+      "product_commit": "92546aff67ea4bb3bc76ee63e9d2478896cdc730",
+      "files": [
+        "services/turn_message_refs.py",
+        "services/social_turn_frame.py",
+        "services/direct_chat_service.py",
+        "services/direct_l1.py"
+      ],
+      "tests": [
+        "test_identity_roles_keep_names_bound_to_user_ids",
+        "test_identity_overlapping_alias_and_nickname_change",
+        "test_identity_production_case_generic_no_name_swap",
+        "test_identity_third_person_discussion_not_addressee_or_speaker"
+      ],
+      "live_scenarios": [
+        "13",
+        "14",
+        "15",
+        "16"
+      ]
+    },
+    {
+      "incident": "feedspot HTML stub delivered as document",
+      "production_trace": "80f8a0c5e1ef4470becc3d3b75379720",
+      "root_cause": "5370-byte Cloudflare HTML challenge (sha256 34b9ab4a...) sniffed as application/octet-stream/.bin -> document; old sniff_mime did not reject HTML and FSInputFile leaked .bin.",
+      "product_commit": "92546aff67ea4bb3bc76ee63e9d2478896cdc730",
+      "files": [
+        "services/media_artifacts.py",
+        "services/media_send.py",
+        "services/universal_capabilities.py"
+      ],
+      "tests": [
+        "test_media_validate_bytes_real_image_and_bad_payloads",
+        "test_media_real_image_delivered_as_photo_even_bin",
+        "test_media_rejected_payload_never_delivered_and_truthful_error",
+        "test_media_valid_document_preserved"
+      ],
+      "live_scenarios": [
+        "17",
+        "18",
+        "19",
+        "20"
+      ]
+    },
+    {
+      "incident": "external search substituted adjacent history photo",
+      "production_trace": "e15a75aded3e45279c3465f732af8767",
+      "root_cause": "fetch_media failed download_failed; model passed explicit history asset_id (baseline universal_capabilities.py:757 explicit asset_id branch) to send_media; no typed origin guard rejected non-external artifact; latent source=auto context fallback same class.",
+      "product_commit": "92546aff67ea4bb3bc76ee63e9d2478896cdc730",
+      "files": [
+        "services/media_artifacts.py",
+        "services/media_references.py",
+        "services/tool_router.py",
+        "services/direct_l1.py",
+        "services/direct_chat_service.py",
+        "services/universal_capabilities.py"
+      ],
+      "tests": [
+        "test_source_grounding_external_request_rejects_history_asset",
+        "test_source_grounding_external_fetch_works_and_auto_does_not_substitute",
+        "test_source_grounding_intentional_history_resend_still_works",
+        "test_source_grounding_prior_external_artifact_not_substituted",
+        "test_source_grounding_plan_helper_distinguishes_external_and_history"
+      ],
+      "live_scenarios": [
+        "21",
+        "22"
+      ]
+    },
+    {
+      "incident": "live Telegram 1422 replied to stale 1419",
+      "production_trace": "292894c3f1ca4fc5b181936d79d5f180",
+      "root_cause": "L1 selected target row 2488287 (tg 1419, older same-author message) instead of current 1421/reply parent 1420; no structural stale same-author guard.",
+      "product_commit": "92546aff67ea4bb3bc76ee63e9d2478896cdc730",
+      "files": [
+        "services/chat_delivery_decision.py",
+        "services/direct_l1.py",
+        "services/direct_chat_service.py"
+      ],
+      "tests": [
+        "test_live_reply_to_bot_targets_current_not_stale_1419",
+        "test_live_reply_to_bot_full_direct_turn_never_stale_1419"
+      ],
+      "live_scenarios": [
+        "23"
+      ]
+    }
+  ],
+  "evidence_limits": [
+    "Production trace was read-only via SQLite mode=ro, journalctl and read-only bytes; no production mutation/deploy.",
+    "Raw tool-call arguments are not persisted (R17 args_fingerprint); HTTP status/Content-Type for feedspot response not persisted. Actual 5370-byte HTML file and sha256 verified.",
+    "Raw Writer prompt not persisted; root cause reconstructed from mca_events/direct_turn_context, actual output text and baseline code.",
+    "Full source trace details and sanitized facts: evidence/identity-media-incident-364/PRODUCTION_TRACE.md; attempts: attempts.md."
   ]
 }
