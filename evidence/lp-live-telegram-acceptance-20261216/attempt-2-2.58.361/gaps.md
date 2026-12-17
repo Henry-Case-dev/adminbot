@@ -14,17 +14,23 @@ screenshots.
 Message `1414` visibly carries inline buttons in Telegram Web and `messages` text includes
 their labels, but:
 
-1. Direct gateway `click` on message `1414` with text `Мои покупки` fails with
-   `internal_error` / `BrowserBotIdentityUnverified`:
-   `tools/telegram_e2e/browser_identity.py` `BOT_IDENTITY_JS` finds no canonical bot numeric
-   id in the current WebA DOM/persisted state (`status.bot_identity.verified=false`,
-   `source=none`), and message `1414` extraction has `sender_id=null`. Guard refuses before
-   clicking (no mutation).
-2. Scenario `click_inline_button` path (`raw/scenario-click-mine.json`) fails with
-   `ScenarioError: message has no enabled inline controls`: message extraction counts
-   `buttons=0` because the current WebA inline-control DOM is not matched by the gateway's
-   `_INLINE_CONTROL_SELECTORS`/painted-oracle path even though button labels are in the
-   bubble text.
+1. Direct gateway `click` on message `1414` with text `Мои покупки` returned raw
+   `ok=false`, `code=internal_error`, `message="internal browser runner error"`
+   (`raw/click-shop-mine.json`). The raw JSON has no typed error class; the running gateway
+   log excerpt records the actual guard failure `error=BrowserBotIdentityUnverified` for
+   request `lp-live-361-click-mine` (`raw/gateway-log-excerpt.txt`). Indirect evidence:
+   `status-pre.json` has `bot_identity.verified=false`, `source=none`; message `1414`
+   extraction has `sender_id=null`. The running gateway PID `1580608` was launched from a
+   separate worktree (`raw/process-gateway.txt`), whose tooling differs from this older
+   evidence-branch base (the snapshot's `browser_identity.py` does not contain
+   `BOT_IDENTITY_JS`); the concrete typed reason is therefore evidenced by the gateway log,
+   not by snapshot source. Guard refused before clicking (no mutation).
+2. Scenario `click_inline_button` path (`raw/scenario-click-mine.json`) returned
+   `ScenarioError: message has no enabled inline controls`. No `buttons` count field is
+   stored in that raw response; `buttons=0` is an inference from the runner code
+   (`browser.py` refuses with this message when `total == 0`), not a saved extraction
+   value. The button labels are present in the bubble text, so the current WebA control DOM
+   was not matched by the gateway button selector/painted-oracle path.
 
 Impact: shop panel Back/Close/navigation, product screens, native button actions, native
 poll creation/voting, and any action requiring an inline press cannot be proven live until

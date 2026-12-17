@@ -1,0 +1,5 @@
+2026-12-16 23:55:28,997 WARNING tools.telegram_e2e.browser_gateway op failed op=send request_id=lp-live-361-shop-cmd code=internal_error error=BrowserBotIdentityUnverified
+2026-12-16 23:57:28,381 WARNING tools.telegram_e2e.browser_gateway op failed op=click request_id=lp-live-361-click-mine code=internal_error error=BrowserBotIdentityUnverified
+2026-12-16 23:57:28,392 INFO tools.telegram_e2e.browser_gateway request op=click ok=False duration_ms=28
+2026-12-16 23:58:48,490 INFO tools.telegram_e2e.browser_gateway request op=scenario ok=True duration_ms=60
+2026-12-16 23:58:48,727 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=28

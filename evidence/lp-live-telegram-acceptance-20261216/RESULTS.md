@@ -1,6 +1,8 @@
-# RESULTS — LP-LIVE-TELEGRAM-ACCEPTANCE-01 (2026-12-16 UTC)
+# RESULTS — LP-LIVE-TELEGRAM-ACCEPTANCE-01 attempt 1 (historical, 2026-12-16 UTC)
 
-Overall verdict: **BLOCKED — live Telegram Web transport unavailable**. No mutating live action was executed, no message was sent or deleted, and no purchase/payment was attempted.
+> **Superseded outcome:** this file documents attempt 1 (gateway PID 3878259, blocked transport). Current result on production 2.58.361 is **PARTIAL LIVE ACCEPTANCE** in `attempt-2-2.58.361/RESULTS.md` (real message delivery 1411/1412 and `/shop` panel 1414 verified; native button/vote/member gaps documented).
+
+Attempt 1 verdict: **BLOCKED — live Telegram Web transport unavailable**. No mutating live action was executed, no message was sent or deleted, and no purchase/payment was attempted.
 
 ## Per-check results
 

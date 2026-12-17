@@ -25,6 +25,7 @@ Commands (all recorded raw JSON under `raw/`):
 - `screenshot --label lp-live-361-shop-panel` -> `raw/screenshot-shop-panel.json`
   (path copied to `png/live-shop-panel-2.58.361.png`)
 - `curl -fsS https://admin-bot.duckdns.org/healthz` -> `raw/public-health.json` (`version 2.58.361`)
+- Gateway diagnostics: `raw/gateway-log-excerpt.txt` (typed click/send guard lines), `raw/process-gateway.txt` (importantly gateway PID 1580608 cwd is a separate `E2E-WEB-A-TITLE-20261216` worktree).
 
 Earlier failed attempt (`send "/shop@PERMsoc_bot"` direct before bare `/shop`) recorded in
 `raw/send-shop-command.json` and wait failure in `raw/wait-shop-panel.json`; no message was

@@ -1,0 +1,4 @@
+gateway_pid=1580608
+cwd=/scratch/worktrees/b09e23f3a1543f6e/E2E-WEB-A-TITLE-20261216
+cmd=/scratch/cache/tool-venvs/telegram-e2e/bin/python -m tools.telegram_e2e.browser_gateway serve --headless --log-level INFO 
+profile_dir=/home/node/.local/share/AdminbotE2E/profile (exists=yes)

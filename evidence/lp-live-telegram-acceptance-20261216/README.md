@@ -1,4 +1,4 @@
-# LP-LIVE-TELEGRAM-ACCEPTANCE-01 — live Telegram acceptance evidence (blocked transport)
+# LP-LIVE-TELEGRAM-ACCEPTANCE-01 — live Telegram acceptance evidence (attempt 1 blocked; attempt 2 partial live on 2.58.361)
 
 - Task: `LP-LIVE-TELEGRAM-ACCEPTANCE-01`
 - Date: 2026-12-16 (UTC)
@@ -6,9 +6,9 @@
 - Branch: `evidence/lp-live-telegram-acceptance-20261216`
 - Worktree: `/scratch/worktrees/b09e23f3a1543f6e/LP-LIVE-TELEGRAM-ACCEPT-20261216`
 - Scope: evidence only; no product, API, workflow or profile edits.
-- Outcome: **BLOCKED by Telegram Web browser transport degradation** after the first read attempt. No live Telegram action was executed.
+- Outcome: **Attempt 1 (historical, gateway PID 3878259): BLOCKED** by Telegram Web transport degradation; no live action executed. **Current attempt 2 (production 2.58.361, gateway PID 1580608): PARTIAL LIVE ACCEPTANCE** — real message delivery `1411`/bot reply `1412` and rendered `/shop` panel `1414` verified; native button/vote/member checks remain unproven due current WebA adapter limits (see `attempt-2-2.58.361/RESULTS.md`).
 
-## Verified transport and identity facts (before degradation)
+## Attempt 1 historical record — verified transport and identity facts (before degradation)
 
 The already-running gateway (`gateway_pid=3878259`, loopback endpoint `127.0.0.1:8799`, `mode=launch`, `profile_persistence=persisted`) initially reported:
 
@@ -22,7 +22,7 @@ The already-running gateway (`gateway_pid=3878259`, loopback endpoint `127.0.0.1
 
 Raw initial responses: `raw/auth-status-initial.json`, `raw/diagnose-initial.json`.
 
-## Transport failure observed
+## Attempt 1 historical record — transport failure observed
 
 The first read-only `messages --limit 20` request failed with `ui_automation_error`:
 `Telegram Web page is not recognizable as a logged-in chat (unrecognized_page)`
@@ -38,7 +38,7 @@ After that failure the gateway page entered a persistent `page_loading` / `unrec
 
 Raw current responses: `raw/status-after-wait.json`, `raw/auth-status-current.json`, `raw/diagnose-current.json`, `raw/screenshot-error.json`, `raw/messages-retry-error.json`, `raw/gateway-request-log.txt`.
 
-## Live actions
+## Attempt 1 historical record — live actions
 
 None of the required mutating live checks could be executed because the transport never returned to an authenticated chat surface:
 
@@ -51,7 +51,7 @@ None of the required mutating live checks could be executed because the transpor
 
 No message IDs, poll IDs or member states were produced. See `RESULTS.md` and `gaps.md` for per-action status and exact gaps.
 
-## Safety constraints preserved
+## Attempt 1 historical record — safety constraints preserved
 
 - Gateway PID `3878259` was not stopped or restarted.
 - No second gateway, native browser, Playwright context or other Chromium was started on the durable profile.
@@ -60,7 +60,7 @@ No message IDs, poll IDs or member states were produced. See `RESULTS.md` and `g
 - No production data was mutated; only read-only gateway requests were issued.
 - Evidence contains sanitized gateway responses only (no cookies, tokens, CDP URLs, QR/profile data or private chat contents).
 
-## Evidence inventory
+## Attempt 1 historical record — evidence inventory
 
 - `identity.json` — sanitized verified identity/chat facts and transport state.
 - `RESULTS.md` — per-required-check expected/actual/result/message id/poll/member state.
@@ -69,7 +69,7 @@ No message IDs, poll IDs or member states were produced. See `RESULTS.md` and `g
 - `raw/` — sanitized raw gateway JSON responses, request log excerpt, and process-safety notes.
 - `SHA256SUMS` — checksums for the evidence files.
 
-No screenshots were produced because `screenshot` failed with `network_unavailable` while the page was in `page_loading`.
+Attempt 1 produced no screenshot because `screenshot` failed with `network_unavailable` while the page was in `page_loading`; attempt 2 screenshot is `attempt-2-2.58.361/png/live-shop-panel-2.58.361.png`.
 
 
 ## Attempt 2 — 2026-12-16 UTC (production 2.58.361, gateway PID 1580608)

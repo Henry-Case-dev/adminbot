@@ -1,4 +1,6 @@
-# Gaps and blockers — LP-LIVE-TELEGRAM-ACCEPTANCE-01
+# Gaps and blockers — LP-LIVE-TELEGRAM-ACCEPTANCE-01 attempt 1 (historical)
+
+> **Superseded:** attempt 1 transport blocker was resolved on gateway PID 1580608. Current gaps and partial live results on production 2.58.361 are in `attempt-2-2.58.361/gaps.md` and `attempt-2-2.58.361/RESULTS.md`. The text below is retained as historical attempt-1 record.
 
 ## G1. Telegram Web transport degraded to unrecognized page (blocking all live checks)
 
