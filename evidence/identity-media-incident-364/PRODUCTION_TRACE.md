@@ -182,8 +182,11 @@ digest/manifest и фактические события); причина уст
     `services/universal_capabilities.py:757 in send_media` →
     `services/media_references.py:1168 in ensure_artifact_for_reference` →
     `services/media_references.py:1002 in resolve_candidates`. В baseline
-    `f88f071d` строка 757 — ветка `if asset_id:` (явный artifact_id), а
-    строка 1168 — ветка `if explicit_asset:`. Значит, это **не**
+    `f88f071d` строка 757 — вызов `ensure_artifact_for_reference` внутри
+    ветки `if asset_id:` (строка 752, явный artifact_id); строка 1168 —
+    вызов `resolve_candidates` внутри ветки `if explicit_asset:` (строка
+    1155); строка 1002 — цикл перебора кандидатов внутри
+    `resolve_candidates`. Значит, это **не**
     автоматический fallback `source=auto`/`_load_reply_media_to_path(...,
     allow_context=True)`: модель передала явный artifact reference, а
     старый `send_media` принял его без проверки происхождения;
