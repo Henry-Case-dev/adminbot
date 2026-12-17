@@ -14,7 +14,7 @@ Command:
     tests/test_shop_core.py \
     tests/test_shop_durable.py \
     tests/test_shop_claims_conflict.py
-Result: 406 passed, 19 warnings in 63.27s
+Result: 406 passed, 19 warnings in 52.07s
 These suites exercise real owner-free privilege, ordinary-member checkout,
 commercial path parity, moderation ACL/admin rights/authority priority,
 inheritance reset and durable order/claim stores without CacheAccessPort

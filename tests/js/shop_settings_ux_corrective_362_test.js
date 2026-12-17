@@ -709,6 +709,80 @@ const pOpen = (async function openBehaviour() {
     'Generations section exposes reset control for active local config');
 }
 
+
+// Personality vote method keeps its own local override/source/reset; reset
+// targets personality_vote only and leaves immediate local config intact.
+(async function voteMethodLocalOverride() {
+  const c = ctx({ activeChatId: -100 });
+  const immediate = {
+    key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+    pricing_mode: 'tiers', pricing_source: 'global_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', tiers_supported: true,
+    has_tiers: true, tiers_raw_present: true, saved_pricing_mode: 'tiers',
+    tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 123, order: 0 }],
+    price_state: 'configured', price_xtr: null,
+    local_pricing_override: true,
+  };
+  const vote = {
+    key: 'personality_vote', title: 'Личность', enabled: true,
+    scope: 'chat', pricing_mode: 'fixed', pricing_source: 'chat_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', tiers_supported: false,
+    saved_pricing_mode: 'fixed', price_xtr: 50,
+    price_state: 'configured', price_state_raw: 'paid',
+    local_pricing_override: true,
+  };
+  c.shopAdminOverview = { products: [immediate, vote] };
+  methods.shopAdminOpenEditor.call(c, immediate);
+  const d = c.shopAdminDraft;
+  assert.strictEqual(d.voteMethod.hasLocalPricingOverride, true,
+    'companion carries local_pricing_override');
+  assert.strictEqual(d.voteMethod.pricingSource, 'chat_product');
+  assert.strictEqual(d.hasLocalPricingOverride, true);
+  // Selected immediate source is own.
+  assert.ok(methods.shopAdminPriceSourceText.call(c).indexOf(
+    'Настройка этого чата') >= 0);
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(c), true);
+  // Vote card source helper works even while immediate is selected.
+  assert.ok(methods.shopAdminPriceSourceText.call(
+    c, d.voteMethod).indexOf('Действует: 50 ★') >= 0);
+  assert.strictEqual(methods.shopAdminPriceSummary.call(
+    c, d.voteMethod), '50 ★');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(
+    c, d.voteMethod), true);
+  // Switch selected tab to vote: selected block uses vote source/reset.
+  methods.shopAdminSelectPersonalityMethod.call(c, d, 'vote');
+  assert.strictEqual(methods.shopAdminActiveMethod.call(c, d), d.voteMethod);
+  assert.ok(methods.shopAdminPriceSourceText.call(c).indexOf(
+    'Настройка этого чата. Действует: 50 ★.') >= 0);
+  methods.shopAdminSelectPersonalityMethod.call(c, d, 'immediate');
+  assert.ok(methods.shopAdminPriceSourceText.call(c).indexOf('123') >= 0);
+
+  let captured = null;
+  c.api = async function (path, options) {
+    captured = { path: path, body: JSON.parse(options.body),
+                 chatId: options.chatId };
+    return { ok: true, scope: { chat_id: -100 },
+             product: { local_pricing_override: false,
+                        price_label: '25 ★' } };
+  };
+  d.selectedMethod = 'vote';
+  const ok = await methods.shopAdminResetPrice.call(c);
+  assert.strictEqual(ok, true);
+  assert.strictEqual(captured.path,
+    '/api/shop/admin/catalog/personality_vote');
+  assert.strictEqual(captured.body.mode, 'inherit');
+  assert.strictEqual(captured.chatId, -100);
+  assert.strictEqual(d.hasLocalPricingOverride, true,
+    'resetting vote does not alter immediate local config');
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(html.includes('data-shop-admin-method-price-reset="vote"'));
+  assert.ok(html.includes('data-shop-admin-vote-price-source'));
+})();
+
 Promise.all([pSave, pOpen]).then(function () {
   console.log('SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK');
 }).catch(function (err) {

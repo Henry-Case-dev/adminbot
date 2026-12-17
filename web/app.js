@@ -38925,6 +38925,9 @@
           enabledInitial: product.enabled !== false,
           supportsIndefinite: supportsIndefinite,
           tiersSupported: tiersSupported,
+          productScope: String(product.scope || 'chat'),
+          hasLocalPricingOverride: product.local_pricing_override === true,
+          pricingSource: String(product.pricing_source || ''),
           minDuration: Number(product.min_duration_seconds || 0) || 0,
           maxDuration: (product.max_duration_seconds == null)
             ? null : Number(product.max_duration_seconds),
@@ -40517,14 +40520,34 @@
         }
         return false;
       },
-      shopAdminPriceSummary: function () {
+      shopAdminVotePricingChanged: function (d) {
+        if (!d || !d.voteMethod) return false;
+        var vm = d.voteMethod;
+        if (vm.pricingIntent === true || vm.priceTouched === true) return true;
+        try {
+          var base = vm.original ? JSON.parse(vm.original) : null;
+          var cur = JSON.parse(JSON.stringify(
+            this.shopAdminCompanionSnapshot(vm)));
+          return !base || JSON.stringify(cur) !== JSON.stringify(base);
+        } catch (e) {
+          return true;
+        }
+      },
+      shopAdminPriceSummary: function (ctxOverride) {
         var d = this.shopAdminDraft;
         if (!d) return '';
-        if (this.shopAdminIsFreeDraft && this.shopAdminIsFreeDraft(d)) {
-          return 'бесплатно';
-        }
-        if (d.key === 'moderation' || d.pricingMode === 'tiers') {
-          var rows = (d.tiers || []).map(function (t) {
+        var active = this.shopAdminActiveMethod
+          ? this.shopAdminActiveMethod(d) : d;
+        var ctx = ctxOverride || active || d;
+        var isPersonalityMethod = !!(d.key === 'personality' && d.voteMethod);
+        var free = isPersonalityMethod
+          ? !!(this.shopAdminMethodIsFree
+               && this.shopAdminMethodIsFree(ctx))
+          : !!(this.shopAdminIsFreeDraft && this.shopAdminIsFreeDraft(d));
+        if (free) return 'бесплатно';
+        if (ctx.key === 'moderation' || d.key === 'moderation'
+            || ctx.pricingMode === 'tiers') {
+          var rows = (ctx.tiers || []).map(function (t) {
             var raw = t.price_xtr;
             return (raw === '' || raw == null) ? 0 : Number(raw);
           }).filter(function (value) { return isFinite(value); });
@@ -40534,10 +40557,10 @@
           if (max === 0) return 'бесплатно';
           return (min === max ? String(min) : (min + '–' + max)) + ' ★';
         }
-        if (d.priceUnknown && !d.priceTouched) return 'цена не задана';
-        if (d.priceNeedsExplicit && !d.priceTouched) return 'цена не задана';
-        if (d.priceXtr === '' || d.priceXtr == null) return 'бесплатно';
-        var value = Number(d.priceXtr);
+        if (ctx.priceUnknown && !ctx.priceTouched) return 'цена не задана';
+        if (ctx.priceNeedsExplicit && !ctx.priceTouched) return 'цена не задана';
+        if (ctx.priceXtr === '' || ctx.priceXtr == null) return 'бесплатно';
+        var value = Number(ctx.priceXtr);
         if (!isFinite(value) || value < 0) return 'цена не задана';
         return value === 0 ? 'бесплатно' : (value + ' ★');
       },
@@ -40545,15 +40568,23 @@
         var d = this.shopAdminDraft;
         return !!d && d.chatId != null;
       },
-      shopAdminPriceSourceText: function () {
+      shopAdminPriceSourceText: function (ctxOverride) {
         var d = this.shopAdminDraft;
         if (!d) return '';
-        var summary = this.shopAdminPriceSummary();
-        var prefix = d.key === 'moderation' ? 'Тарифы: ' : 'Действует: ';
-        var future = d.key === 'moderation' ? 'Тарифы: ' : 'Будет: ';
+        var active = this.shopAdminActiveMethod
+          ? this.shopAdminActiveMethod(d) : d;
+        var ctx = ctxOverride || active || d;
+        var isVote = !!(d.key === 'personality' && d.voteMethod
+          && ctx === d.voteMethod);
+        var summary = this.shopAdminPriceSummary(ctx);
+        var isMod = ctx.key === 'moderation' || d.key === 'moderation';
+        var prefix = isMod ? 'Тарифы: ' : 'Действует: ';
+        var future = isMod ? 'Тарифы: ' : 'Будет: ';
         var detail = summary ? prefix + summary + '.' : '';
         var futureDetail = summary ? future + summary + '.' : '';
-        var pending = this.shopAdminPricingChanged(d);
+        var pending = isVote
+          ? this.shopAdminVotePricingChanged(d)
+          : this.shopAdminPricingChanged(d);
         if (!this.shopAdminHasChatPrice()) {
           // The global scope is the source; it has no parent to inherit from.
           if (pending) {
@@ -40565,26 +40596,34 @@
         if (pending) {
           // The saved source is still the old one until the request succeeds;
           // do not present the unsaved draft as the effective price.
-          return (d.hasLocalPricingOverride
+          return (ctx.hasLocalPricingOverride
             ? 'После сохранения изменится настройка этого чата.'
             : 'После сохранения появится настройка этого чата.')
             + (futureDetail ? ' ' + futureDetail : '');
         }
-        if (d.hasLocalPricingOverride) {
+        if (ctx.hasLocalPricingOverride === true) {
           return 'Настройка этого чата.' + (detail ? ' ' + detail : '');
         }
-        if (d.productScope === 'global') {
+        if ((ctx.productScope || d.productScope) === 'global') {
           // A global resource has no chat parent; do not imply one.
           return 'Общие настройки бота.' + (detail ? ' ' + detail : '');
         }
         return 'Общая настройка (наследуется).' + (detail ? ' ' + detail : '')
           + ' Изменения общих настроек применяются и к этому чату.';
       },
-      shopAdminCanResetPrice: function () {
+      shopAdminCanResetPrice: function (ctxOverride) {
         var d = this.shopAdminDraft;
-        return !!d && this.shopAdminHasChatPrice()
-          && d.hasLocalPricingOverride === true
+        if (!d || !this.shopAdminHasChatPrice()) return false;
+        var ctx = ctxOverride || (this.shopAdminActiveMethod
+          ? this.shopAdminActiveMethod(d) : d);
+        return !!ctx && ctx.hasLocalPricingOverride === true
           && !d.saving && !d.resetting;
+      },
+      shopAdminResetPersonalityVotePrice: function () {
+        var d = this.shopAdminDraft;
+        if (!d || !d.voteMethod) return false;
+        d.selectedMethod = 'vote';
+        return this.shopAdminResetPrice();
       },
       shopAdminAuthorityPrioritySourceText: function (d) {
         if (!d) return '';
@@ -41066,11 +41105,16 @@
         var d = this.shopAdminDraft;
         if (!d || d.saving || d.resetting) return false;
         if (!this.shopAdminCanResetPrice()) return false;
-        var question = d.key === 'moderation'
-          ? 'Вернуть цены к общей настройке? Настройки цен этого чата '
-            + 'будут удалены'
-          : 'Вернуть цену к общей настройке? Настройка цены этого чата '
-            + 'будет удалена';
+        var isVoteQuestion = !!(d.key === 'personality' && d.voteMethod
+          && d.selectedMethod === 'vote');
+        var question = isVoteQuestion
+          ? 'Вернуть цену способа «Через голосование» к общей настройке? '
+            + 'Настройка цены этого способа в этом чате будет удалена'
+          : (d.key === 'moderation'
+            ? 'Вернуть цены к общей настройке? Настройки цен этого чата '
+              + 'будут удалены'
+            : 'Вернуть цену к общей настройке? Настройка цены этого чата '
+              + 'будет удалена');
         if (this.shopAdminDraftDirty()) {
           question += ', несохранённые изменения будут потеряны';
         }
@@ -41078,6 +41122,9 @@
         var ok = false;
         try { ok = window.confirm(question); } catch (e) { ok = false; }
         if (!ok) return false;
+        var isVoteReset = !!(d.key === 'personality' && d.voteMethod
+          && d.selectedMethod === 'vote');
+        var resetKey = isVoteReset ? 'personality_vote' : d.key;
         var body = { mode: 'inherit' };
         // Bind the deletion to the chat whose editor opened, not to a newer
         // scope selection.
@@ -41090,7 +41137,7 @@
         this.shopAdminNotice = '';
         try {
           var resp = await this.api(
-            '/api/shop/admin/catalog/' + encodeURIComponent(d.key),
+            '/api/shop/admin/catalog/' + encodeURIComponent(resetKey),
             {
               method: 'POST',
               body: JSON.stringify(body),
@@ -41118,11 +41165,17 @@
           var priceLabel = product.price_label
             ? String(product.price_label) : '';
           this.shopAdminCloseEditorNow();
-          this.shopAdminNotice = d.key === 'moderation'
-            ? 'Настройки цен этого чата удалены. Действует общая настройка'
-              + (priceLabel ? ': ' + priceLabel + '.' : '.')
-            : 'Настройка цены этого чата удалена. Действует общая настройка'
+          if (isVoteReset) {
+            this.shopAdminNotice = 'Настройка цены способа «Через голосование» '
+              + 'этого чата удалена. Действует общая настройка'
               + (priceLabel ? ': ' + priceLabel + '.' : '.');
+          } else {
+            this.shopAdminNotice = d.key === 'moderation'
+              ? 'Настройки цен этого чата удалены. Действует общая настройка'
+                + (priceLabel ? ': ' + priceLabel + '.' : '.')
+              : 'Настройка цены этого чата удалена. Действует общая настройка'
+                + (priceLabel ? ': ' + priceLabel + '.' : '.');
+          }
           await this.loadShop();
           if (typeof this.loadShopAdminOverview === 'function') {
             await this.loadShopAdminOverview();

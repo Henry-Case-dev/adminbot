@@ -19454,6 +19454,24 @@
                                 {{ shopAdminVotePriceError() }}
                               </div>
                             </div>
+                            <div v-if="shopAdminDraft.chatId != null"
+                                 class="shop-field"
+                                 data-shop-admin-method-price-scope="vote">
+                              <div class="shop-hint"
+                                   data-shop-admin-vote-price-source>
+                                {{ shopAdminPriceSourceText(shopAdminDraft.voteMethod) }}
+                              </div>
+                              <div v-if="shopAdminCanResetPrice(shopAdminDraft.voteMethod)"
+                                   class="shop-field">
+                                <button type="button" class="btn-ghost text-xs"
+                                        data-shop-admin-method-price-reset="vote"
+                                        :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                        @click="shopAdminResetPersonalityVotePrice()">
+                                  {{ shopAdminDraft.resetting
+                                    ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                                </button>
+                              </div>
+                            </div>
                           </div>
                           <div class="shop-hint">Тарифы ниже показываются для выбранного способа.</div>
                         </section>

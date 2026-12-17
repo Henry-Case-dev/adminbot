@@ -1602,6 +1602,135 @@ def scenario_d(browser):
         stand.stop()
 
 
+def scenario_e(browser):
+    print('--- Scenario E: personality vote local override/reset ---', flush=True)
+    root = BASE_TMP / 'e'
+    if root.exists():
+        shutil.rmtree(root)
+    stand = Stand(root, 48135)
+    stand.start()
+    try:
+        meta = stand.meta
+        chat_a = meta['chats'][0]['chat_id']
+        ctx, page, errs = open_ctx(browser, meta, owner=True, chat_id=chat_a)
+        goto_shop(page, stand.base)
+        open_admin(page)
+        # Immediate method: local tier override 123.
+        ed = open_category(page, 'personality')
+        details = ed.locator('[data-shop-admin-saved-tariffs]')
+        if details.get_attribute('open') is None:
+            details.locator('summary').click()
+            page.wait_for_timeout(120)
+        ed.locator('[data-shop-tier-price]').first.fill('123')
+        save_editor(page)
+        # Vote method: local fixed price 50, then explicit inherit marker.
+        ed = open_category(page, 'personality')
+        ed.locator('[data-shop-admin-method-price="vote"]').fill('50')
+        save_editor(page)
+        ed = open_category(page, 'personality')
+        ed.locator(
+            '[data-shop-admin-method-payment-option="vote:paid"]').click()
+        save_editor(page)
+        ed = open_category(page, 'personality')
+        ed.locator(
+            '[data-shop-admin-method-payment-option="vote:inherit"]').click()
+        save_editor(page)
+        imm = overview_product(stand.base, meta, 'personality', chat_id=chat_a)
+        vote = overview_product(stand.base, meta, 'personality_vote',
+                                chat_id=chat_a)
+        check('e.personality_vote_local_with_inherit_active',
+              vote and vote.get('payment_override') == 'inherit'
+              and vote.get('local_pricing_override') is True
+              and vote.get('pricing_source') == 'chat_product'
+              and vote.get('price_xtr') == 50,
+              vote)
+        check('e.immediate_local_still_active',
+              imm and imm.get('local_pricing_override') is True
+              and imm.get('pricing_source') == 'chat_product'
+              and (imm.get('tiers') or [{}])[0].get('price_xtr') == 123,
+              imm)
+
+        ed = open_category(page, 'personality')
+        imm_source = ed.locator('[data-shop-admin-price-source]').first.inner_text()
+        vote_source = ed.locator(
+            '[data-shop-admin-vote-price-source]').inner_text()
+        check('e.vote_card_own_source_and_reset_visible',
+              ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]').count() == 1
+              and ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]').is_visible()
+              and 'Настройка этого чата' in vote_source
+              and '50' in vote_source
+              and 'Общая настройка (наследуется)' not in vote_source,
+              vote_source)
+        check('e.immediate_selected_source_visible',
+              'Настройка этого чата' in imm_source and '123' in imm_source,
+              imm_source)
+        # Switching selected method tabs updates the selected source/reset.
+        ed.locator('[data-shop-admin-method-tab="vote"]').click()
+        page.wait_for_timeout(100)
+        vote_selected_source = ed.locator(
+            '[data-shop-admin-price-source]').first.inner_text()
+        check('e.vote_tab_selected_source_visible',
+              'Настройка этого чата' in vote_selected_source
+              and '50' in vote_selected_source
+              and ed.locator('[data-shop-admin-price-reset]').is_visible(),
+              vote_selected_source)
+        screenshot(page, 'scenario-e-vote-method-source-reset.png')
+        ed.locator('[data-shop-admin-method-tab="immediate"]').click()
+        page.wait_for_timeout(100)
+        imm_selected_source = ed.locator(
+            '[data-shop-admin-price-source]').first.inner_text()
+        check('e.immediate_tab_selected_source_visible',
+              'Настройка этого чата' in imm_selected_source
+              and '123' in imm_selected_source,
+              imm_selected_source)
+
+        # Reset the vote method via its card while immediate is selected:
+        # only personality_vote keys are removed; immediate stays local.
+        page.once('dialog', lambda dialog: dialog.accept())
+        ed.locator('[data-shop-admin-method-price-reset="vote"]').click()
+        page.wait_for_selector('[data-shop-admin-editor]', state='detached',
+                               timeout=20000)
+        page.wait_for_timeout(300)
+        vote_after = overview_product(stand.base, meta, 'personality_vote',
+                                      chat_id=chat_a)
+        imm_after = overview_product(stand.base, meta, 'personality',
+                                     chat_id=chat_a)
+        check('e.vote_reset_only_vote_local_keys',
+              vote_after
+              and vote_after.get('local_pricing_override') is False
+              and vote_after.get('pricing_source') == 'global_product'
+              and vote_after.get('price_xtr') == 25,
+              vote_after)
+        check('e.vote_reset_keeps_immediate_local',
+              imm_after
+              and imm_after.get('local_pricing_override') is True
+              and imm_after.get('pricing_source') == 'chat_product'
+              and (imm_after.get('tiers') or [{}])[0].get('price_xtr') == 123,
+              imm_after)
+        ed = open_category(page, 'personality')
+        check('e.after_reset_vote_inherited_no_reset',
+              ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]').count() == 0
+              and 'Общая настройка (наследуется)' in
+              ed.locator('[data-shop-admin-vote-price-source]').inner_text()
+              and ed.locator('[data-shop-admin-price-reset]').is_visible(),
+              ed.locator('[data-shop-admin-vote-price-source]').inner_text())
+        screenshot(page, 'scenario-e-after-vote-reset.png')
+        close_editor(page)
+        check('e.page_no_errors', not errs, errs)
+        CAPTURED['scenario_e'] = {
+            'vote_before': vote,
+            'immediate_before': imm,
+            'vote_after': vote_after,
+            'immediate_after': imm_after,
+        }
+        ctx.close()
+    finally:
+        stand.stop()
+
+
 def main():
     BASE_TMP.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
@@ -1613,6 +1742,7 @@ def main():
             scenario_b(browser)
             scenario_c(browser)
             scenario_d(browser)
+            scenario_e(browser)
         finally:
             browser.close()
     payload = {

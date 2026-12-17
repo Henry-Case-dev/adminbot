@@ -168,4 +168,14 @@ PASS d.other_editor_generations
 PASS d.generations_320_scrolled_visible
 PASS d.generations_320_no_errors
 PASS d.page_no_errors
-TOTAL 170 FAILED 0
+PASS e.personality_vote_local_with_inherit_active
+PASS e.immediate_local_still_active
+PASS e.vote_card_own_source_and_reset_visible
+PASS e.immediate_selected_source_visible
+PASS e.vote_tab_selected_source_visible
+PASS e.immediate_tab_selected_source_visible
+PASS e.vote_reset_only_vote_local_keys
+PASS e.vote_reset_keeps_immediate_local
+PASS e.after_reset_vote_inherited_no_reset
+PASS e.page_no_errors
+TOTAL 180 FAILED 0

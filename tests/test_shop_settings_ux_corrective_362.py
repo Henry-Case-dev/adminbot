@@ -491,3 +491,66 @@ def test_raw_price_view_reports_active_local_config_with_explicit_inherit(
         ProductKey.MODERATION, mod_global, mod_dormant)
     assert catalog.price_for_duration(ProductKey.MODERATION, 3600) == 100
     assert view["local_pricing_override"] is False
+
+    # Personality vote method: local fixed price 50 + explicit inherit is
+    # active, reported as local, and reset removes only vote keys.
+    from services.shop_catalog import ConfigSource
+    from web.api.shop import CatalogUpdateRequest, _pricing_write_plan
+
+    vote_global = {
+        "shop.products.personality_vote.pricing_mode": "fixed",
+        "shop.products.personality_vote.price_xtr": 25,
+        "shop.products.personality_vote.payment_mode": "paid",
+    }
+    vote_overrides = {
+        "shop.products.personality_vote.pricing_mode": "fixed",
+        "shop.products.personality_vote.price_xtr": 50,
+        "shop.products.personality_vote.payment_mode": "inherit",
+        "shop.products.personality.tiers": [
+            {"tier_id": "p1", "name": "Час",
+             "duration_seconds": 3600, "price_xtr": 123}],
+        "shop.products.personality.pricing_mode": "tiers",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.PERSONALITY_VOTE, vote_global, vote_overrides)
+    assert effective.pricing_source is ConfigSource.CHAT_PRODUCT
+    assert effective.price_xtr == 50
+    assert view["local_pricing_override"] is True
+    assert view["price_xtr_raw"] == 50
+    items, removed = _pricing_write_plan(
+        PRODUCT_SPECS[ProductKey.PERSONALITY_VOTE],
+        CatalogUpdateRequest(mode="inherit"),
+        chat_id=CHAT, catalog=catalog)
+    assert items == []
+    assert set(removed) == {
+        "shop.products.personality_vote.pricing_mode",
+        "shop.products.personality_vote.price_xtr",
+        "shop.products.personality_vote.tiers",
+        "shop.products.personality_vote.payment_mode",
+    }
+    assert not any(key.startswith("shop.products.personality.") for key in removed)
+    after_vote = dict(vote_overrides)
+    for key in removed:
+        after_vote.pop(key, None)
+    after_cat = make_catalog(
+        vote_global, chat_id=CHAT, overrides=after_vote,
+        migration_state="applied")
+    vote_after = after_cat.effective(ProductKey.PERSONALITY_VOTE)
+    assert vote_after.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert vote_after.price_xtr == 25
+    imm_after = after_cat.effective(ProductKey.PERSONALITY)
+    assert imm_after.pricing_source is ConfigSource.CHAT_PRODUCT
+    assert [t.price_xtr for t in imm_after.tiers] == [123]
+
+    # Dormant legacy vote free/zero keys under explicit inherit are not a
+    # false local override/reset.
+    vote_dormant = {
+        "shop.products.personality_vote.pricing_mode": "free",
+        "shop.products.personality_vote.price_xtr": 0,
+        "shop.products.personality_vote.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.PERSONALITY_VOTE, vote_global, vote_dormant)
+    assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+    assert effective.price_xtr == 25
+    assert view["local_pricing_override"] is False
