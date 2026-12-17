@@ -1,0 +1,43 @@
+NOSTALGIA-OUTPUT-TRUNCATION-01 — deterministic checks (retained evidence)
+
+product_commit: 984b8f3ec82d2895d32d0e65b57cba674ce40ee1
+base_commit: f88f071d60124adeb3bd70880b8c5fa6dbcda63c
+branch: fix/2.58.364-nostalgia-output
+recorded_at_utc: 2026-12-17T18:16:12Z
+env: ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /scratch/oc-abvenv312/bin/python
+
+[1] Generator check
+command: python tools/gen_param_registry_round1025.py --check
+exit_code: 0
+output: CHECK OK: реестр 768 == REGISTRY, карта полна, R17-чисто, TSV/map идемпотентны.
+
+[2] Focused deterministic tests
+command: pytest -q tests/test_nostalgia_output_truncation_364.py tests/test_nostalgia_prompts.py tests/test_smoke_round1016_nostalgia_persona.py tests/test_round1025_f8_registry.py tests/test_param_catalog.py tests/test_mca09_intents_block_d_round1040.py tests/test_ur_d_writer.py::TestChunkedDelivery tests/test_mca10b_random_applications_block_d_round1041.py::test_blockE_f8_check_green_and_baselines tests/test_mca19_block_f_round1043.py::test_screen_map_and_registry_artifacts_regenerated tests/test_webapp_access_matrix_read.py
+exit_code: 0
+result:
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+...............................................                          [100%]
+=============================== warnings summary ===============================
+191 passed, 2 warnings in 13.80s
+
+Coverage notes:
+- test_nostalgia_output_truncation_364.py: 20 tests; removed key absent from active runtime + generated registry TSV/screen-map/meta + baselines (and gen --check); paragraphs preserved for Direct, legacy nostalgia and unified initiative at <400/>400/>4096 incl. exact delivered text, ledger and initiative_recheck chars; lossless chunk_text paragraph boundary; l2_continuation honesty.
+- test_round1025_f8_registry.py + test_param_catalog.py: registry 768/741 categorized, fixture/baseline 768/368, hidden 100, generator --check, TSV/screen-map completeness, settings/count invariants.
+- test_mca09_intents_block_d_round1040.py + test_ur_d_writer.py::TestChunkedDelivery: existing lossless chunking contract after paragraph-preserving boundary fix.
+- test_nostalgia_prompts.py, test_smoke_round1016_nostalgia_persona.py: prompt/persona regressions green.
+
+[3] compileall
+command: python -m compileall -q config services handlers web tests tools
+exit_code: 0
+stdout/stderr: (empty)
+
+[4] git diff --check
+exit_code: 0
+stdout/stderr: (empty)
+
+Pre-existing baseline observations (not introduced by this change; on current base HEAD 0bfdc88c9):
+- tests/test_nostalgia_worker.py / tests/test_nostalgia_w2.py delegated publication tests fail due mca_random_source provider_reserve 'no active connection' fallback (verified one case on clean HEAD with changes stashed).
+- tests/test_ur_d_writer.py::TestUnifiedWriterPath::test_initiative_window_from_shared_selection_no_hard_cap fails baseline tiny-budget marker expectation.
+- tests/test_ia_inventory_round1025.py::TestIaMapCoverage::test_no_orphan_tabs expects removed static MODULES variable in web/app.js.
+- tests/test_cfg03_param_audit.py stale shop/dynamic consumer lists; tests/test_prompt_field_audit.py one hidden prompt surface.

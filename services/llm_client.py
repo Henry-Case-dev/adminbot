@@ -4522,6 +4522,23 @@ class LLMClient:
     }
 
     @_instrument_logical_call
+    async def _generate_worker_completion(
+            self, role: str, messages: list[dict[str, str]],
+            *, temperature: float | None = None,
+            chat_id: int | None = None,
+            task_id: str | None = None) -> LLMCompletion:
+        from services.model_slots import resolve_task_text_profiles
+
+        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
+        if slug is None:
+            raise ValueError(f"unknown worker role: {role!r}")
+        task_id = task_id or self._WORKER_TASKS[slug]
+        profiles = resolve_task_text_profiles(task_id)
+        return await self._generate_role_with_metadata(
+            "service", messages, temperature=temperature, chat_id=chat_id,
+            module="worker", step=str(role or "worker"),
+            profiles_override=profiles)
+
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,
                               chat_id: int | None = None,
@@ -4536,18 +4553,21 @@ class LLMClient:
         next, and the effective service chain (→ answers → answers reserve) is
         the honest fallback. Пустые поля → shared service chain (главная —
         terminal fallback). R17: ключи не логируются."""
-        from services.model_slots import resolve_task_text_profiles
-
-        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
-        if slug is None:
-            raise ValueError(f"unknown worker role: {role!r}")
-        task_id = task_id or self._WORKER_TASKS[slug]
-        profiles = resolve_task_text_profiles(task_id)
-        completion = await self._generate_role_with_metadata(
-            "service", messages, temperature=temperature, chat_id=chat_id,
-            module="worker", step=str(role or "worker"),
-            profiles_override=profiles)
+        completion = await self._generate_worker_completion(
+            role, messages, temperature=temperature, chat_id=chat_id,
+            task_id=task_id)
         return completion.text
+
+    async def generate_worker_with_metadata(
+            self, role: str, messages: list[dict[str, str]],
+            *, temperature: float | None = None,
+            chat_id: int | None = None,
+            task_id: str | None = None) -> LLMCompletion:
+        """Тот же worker-вызов, но с ``finish_reason``/usage для продолжения
+        обрезанного ответа через существующий ``services.l2_continuation``."""
+        return await self._generate_worker_completion(
+            role, messages, temperature=temperature, chat_id=chat_id,
+            task_id=task_id)
 
     @_instrument_logical_call
     async def generate_chat(self, messages, *, temperature: float | None = None,

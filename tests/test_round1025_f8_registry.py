@@ -244,7 +244,12 @@ class TestRegistry:
         # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
         # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
         # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
-        assert len(delta) == 302
+        # SHOP-AUCTION-01 (Wave 2 B): +3 auction-ключа → delta 302.
+        # SHOP-CONFIG-SIMPLIFICATION-01 / F8 reissue: фактическая дельта 368
+        # (769/768 REGISTRY, ключ удалённой настройки входил в inventory 10.14).
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 ключ (механическое обрезание) →
+        # REGISTRY 769→768, delta остаётся 368.
+        assert len(delta) == 368
         new_rows = {r["internal_key"] for r in _read_registry_rows()
                     if r["status"] == "new"}
         assert new_rows == delta
@@ -291,7 +296,13 @@ class TestRegistry:
         # limits.chat_current_question_max_chars (символьный потолок снят);
         # значения читаемы по PG-ключу, из пользовательского редактирования
         # выведены → 19.
-        assert len(hidden) == 19
+        # SHOP-CONFIG-SIMPLIFICATION-01 / SHOP-AUCTION-01 reissue: +81 hidden —
+        # shop.payment_mode, shop.moderation.actions.* (pricing_mode/tiers/
+        # enabled/free_upto_seconds/price_xtr), shop.products.* (payment_mode/
+        # pricing_mode/tiers/enabled/price_xtr), shop.votes.* —
+        # фактическое состояние каталога (100). NOSTALGIA-OUTPUT-TRUNCATION-01:
+        # удалён 1 не-hidden ключ, hidden-набор не менялся.
+        assert len(hidden) == 100
         hidden_keys = {r["internal_key"] for r in hidden}
         assert hidden_keys == {
             "flags.chat_mood_enabled",
@@ -313,6 +324,87 @@ class TestRegistry:
             "reactions.chat_mood_negative_words",
             "reactions.chat_mood_positive_words",
             "reactions.goodmorning_tz",
+            "shop.moderation.actions.delete_message.enabled",
+            "shop.moderation.actions.delete_message.free_upto_seconds",
+            "shop.moderation.actions.delete_message.price_xtr",
+            "shop.moderation.actions.delete_message.pricing_mode",
+            "shop.moderation.actions.delete_message.tiers",
+            "shop.moderation.actions.delete_new_messages.enabled",
+            "shop.moderation.actions.delete_new_messages.free_upto_seconds",
+            "shop.moderation.actions.delete_new_messages.price_xtr",
+            "shop.moderation.actions.delete_new_messages.pricing_mode",
+            "shop.moderation.actions.delete_new_messages.tiers",
+            "shop.moderation.actions.kick.enabled",
+            "shop.moderation.actions.kick.free_upto_seconds",
+            "shop.moderation.actions.kick.price_xtr",
+            "shop.moderation.actions.kick.pricing_mode",
+            "shop.moderation.actions.kick.tiers",
+            "shop.moderation.actions.media_allow.enabled",
+            "shop.moderation.actions.media_allow.free_upto_seconds",
+            "shop.moderation.actions.media_allow.price_xtr",
+            "shop.moderation.actions.media_allow.pricing_mode",
+            "shop.moderation.actions.media_allow.tiers",
+            "shop.moderation.actions.media_restrict.enabled",
+            "shop.moderation.actions.media_restrict.free_upto_seconds",
+            "shop.moderation.actions.media_restrict.price_xtr",
+            "shop.moderation.actions.media_restrict.pricing_mode",
+            "shop.moderation.actions.media_restrict.tiers",
+            "shop.moderation.actions.mute.enabled",
+            "shop.moderation.actions.mute.free_upto_seconds",
+            "shop.moderation.actions.mute.price_xtr",
+            "shop.moderation.actions.mute.pricing_mode",
+            "shop.moderation.actions.mute.tiers",
+            "shop.moderation.actions.temp_ban.enabled",
+            "shop.moderation.actions.temp_ban.free_upto_seconds",
+            "shop.moderation.actions.temp_ban.price_xtr",
+            "shop.moderation.actions.temp_ban.pricing_mode",
+            "shop.moderation.actions.temp_ban.tiers",
+            "shop.moderation.actions.unban.enabled",
+            "shop.moderation.actions.unban.free_upto_seconds",
+            "shop.moderation.actions.unban.price_xtr",
+            "shop.moderation.actions.unban.pricing_mode",
+            "shop.moderation.actions.unban.tiers",
+            "shop.moderation.actions.unmute.enabled",
+            "shop.moderation.actions.unmute.free_upto_seconds",
+            "shop.moderation.actions.unmute.price_xtr",
+            "shop.moderation.actions.unmute.pricing_mode",
+            "shop.moderation.actions.unmute.tiers",
+            "shop.payment_mode",
+            "shop.products.avatar.enabled",
+            "shop.products.avatar.payment_mode",
+            "shop.products.avatar.price_xtr",
+            "shop.products.avatar.pricing_mode",
+            "shop.products.avatar.tiers",
+            "shop.products.image_generation.enabled",
+            "shop.products.image_generation.payment_mode",
+            "shop.products.image_generation.price_xtr",
+            "shop.products.image_generation.pricing_mode",
+            "shop.products.image_generation.tiers",
+            "shop.products.moderation.enabled",
+            "shop.products.moderation.payment_mode",
+            "shop.products.moderation.price_xtr",
+            "shop.products.moderation.pricing_mode",
+            "shop.products.moderation.tiers",
+            "shop.products.personality.enabled",
+            "shop.products.personality.payment_mode",
+            "shop.products.personality.price_xtr",
+            "shop.products.personality.pricing_mode",
+            "shop.products.personality.tiers",
+            "shop.products.personality_vote.enabled",
+            "shop.products.personality_vote.payment_mode",
+            "shop.products.personality_vote.price_xtr",
+            "shop.products.personality_vote.pricing_mode",
+            "shop.products.personality_vote.tiers",
+            "shop.products.task.enabled",
+            "shop.products.task.payment_mode",
+            "shop.products.task.price_xtr",
+            "shop.products.task.pricing_mode",
+            "shop.products.task.tiers",
+            "shop.votes.adaptive_quorum",
+            "shop.votes.microgroup_owner_confirmation",
+            "shop.votes.poll_seconds",
+            "shop.votes.quorum",
+            "shop.votes.timers"
         }
         # hidden сохранён в реестре/правах, но вне UI.
         for r in hidden:
@@ -345,8 +437,9 @@ class TestRegistry:
         # переэмитированы генератором).
         # IMAGE-STARS-CREDITS v56: reissue под 700/299 (+5 ключей).
         # SHOP-AUCTION-01 (Wave 2 B): reissue под 703/302 (+3 ключа
-        # shop.auction.*, default ON).
-        assert "703" in meta and "411" in meta and "302" in meta
+        # shop.auction.*, default ON). SHOP-CONFIG-SIMPLIFICATION-01: reissue
+        # под 769/368. NOSTALGIA-OUTPUT-TRUNCATION-01: −1 ключ → 768/368.
+        assert "768" in meta and "411" in meta and "368" in meta
         from config.settings import APP_VERSION
         assert APP_VERSION in meta
 

@@ -623,18 +623,26 @@ class TestLLMAndSend:
         assert json.loads(rows[0]["meta"])["reason"] == "llm_error"
 
     @pytest.mark.asyncio
-    async def test_send_text_capped_at_max_send_chars(self, db,
-                                                      monkeypatch):
+    async def test_long_reply_preserved_full_without_cap(self, db,
+                                                          monkeypatch):
+        """NOSTALGIA-OUTPUT-TRUNCATION-01: старый ключ max_send_chars не
+        действует, полный текст модели уходит целиком (слова/абзацы)."""
         _patch_time(monkeypatch)
+        monkeypatch.setattr(nw, "_intent_delegation_enabled",
+                            lambda: False)
         _hot_cache(monkeypatch, {"memory.nostalgia_max_send_chars": 40,
                                  "memory.nostalgia_enabled": True})
         await self._candidate_setup(db)
-        llm = _FakeLLM("слово " * 100)
+        raw = "первый абзац " + "слово " * 100 + "\n\nвторой абзац"
+        llm = _FakeLLM(raw)
         bot = _FakeBot()
         w = _worker(db, llm, monkeypatch=monkeypatch, bot=bot)
         out = await w._process_chat(CHAT_ID, NOW, manual=True)
         assert out["sent"] == 1
-        assert len(bot.calls[0][1]) <= 40
+        sent_text = "".join(call[1] for call in bot.calls)
+        assert sent_text == raw.strip()
+        assert len(sent_text) > 40
+        assert "\n\n" in sent_text
 
     @pytest.mark.asyncio
     async def test_one_llm_call_one_send(self, db, monkeypatch):

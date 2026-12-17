@@ -1,0 +1,96 @@
+{
+  "incident": "NOSTALGIA-OUTPUT-TRUNCATION-01",
+  "access": "read-only SQLite on production, no production writes",
+  "deployed_commit": "f88f071d60124adeb3bd70880b8c5fa6dbcda63c",
+  "deployed_version": "2.58.363",
+  "chat": {
+    "id": -1004482340693,
+    "title_owner_context": "Нейрохуйня",
+    "note": "new chat id; mapping recorded in plans/owner-obs-diagnostics-2026-10-21.md"
+  },
+  "time": {
+    "sent_at_unix_utc": 1797528504,
+    "sent_at_utc": "2026-12-17T17:28:24Z",
+    "nostalgia_log_ts_unix_utc": 1797528495,
+    "nostalgia_log_ts_utc": "2026-12-17T17:28:15Z",
+    "production_server_local": "2026-12-17T22:28:24+05:00",
+    "owner_client_time": "2026-12-18T05:28:24+12:00",
+    "client_timezone_offset": "+12:00"
+  },
+  "nostalgia_log": {
+    "id": 833,
+    "chat_id": -1004482340693,
+    "kind": "year_back",
+    "status": "sent",
+    "meta_path": "initiative",
+    "meta_protocol": "say",
+    "meta_trigger": "schedule",
+    "meta_reason": "sent"
+  },
+  "trace_events": [
+    {
+      "event_id": 1178765,
+      "event_name": "nostalgia_text",
+      "stage": "nostalgia_text",
+      "ts_utc": "2026-12-17 17:28:23",
+      "status": "success",
+      "finish_reason": "generated",
+      "chars": 411,
+      "text_digest": "1577adeb6a18737b",
+      "decision": "nostalgia_generated"
+    },
+    {
+      "event_id": 1178770,
+      "event_name": "initiative_recheck",
+      "stage": "initiative_recheck",
+      "ts_utc": "2026-12-17 17:28:23",
+      "status": "success",
+      "finish_reason": "recheck_passed",
+      "chars": 400,
+      "text_digest": "cb8fc8810a4db1d3",
+      "decision": "recheck_passed"
+    },
+    {
+      "event_id": 1178771,
+      "event_name": "bot_output_recorded",
+      "ts_utc": "2026-12-17 17:28:24",
+      "status": "success"
+    },
+    {
+      "event_id": 1178772,
+      "event_name": "initiative_delivery_manifest",
+      "ts_utc": "2026-12-17 17:28:24",
+      "status": "success",
+      "reason_code": "initiative_delivered_manifest"
+    },
+    {
+      "event_id": 1178773,
+      "event_name": "initiative_decided",
+      "stage": "nostalgia_due",
+      "ts_utc": "2026-12-17 17:28:24",
+      "status": "success",
+      "reason_code": "default"
+    }
+  ],
+  "delivered_output": {
+    "output_id": 2864,
+    "chat_id": -1004482340693,
+    "tg_message_id": 22053,
+    "sent_at": 1797528504,
+    "output_kind": "initiative_reply",
+    "source_feature": "mca09_intents",
+    "delivery_status": "delivered",
+    "content_length": 400,
+    "content_hash": "1dcd8d6db6ebd8b50dd240b552108cc16fbafc60db3718e83b49ac12759965d4",
+    "tail_excerpt": "Так что Даня, телефоны не выкидывай, тебе ещё Алису кор",
+    "ends_mid_word": true
+  },
+  "root_cause": {
+    "path": "services/nostalgia_worker.py::NostalgiaWorker._candidate_llm_send -> services/nostalgia_prompts.py::clean_llm_text",
+    "config": "config/settings.py NOSTALGIA_MAX_SEND_CHARS = 400; hot override memory.nostalgia_max_send_chars",
+    "mechanism": "clean_llm_text(content, cap) collapsed whitespace and returned text[:cap].rstrip(); worker passed int(self._limit(\"max_send_chars\", settings.NOSTALGIA_MAX_SEND_CHARS) or 400). The raw LLM answer measured by nostalgia_text was 411 chars including the protocol first line \"SAY\"/\"SAY <slot>\" + newline; parse_nostalgia_answer strips that line, so the actual reply body was ~405-407 chars (still >400). The mechanical 400-char cap cut the parsed body to 400 (initiative_recheck event and mca_bot_outputs row), ending mid-word \"кор\".",
+    "confirmation": "Raw nostalgia_text chars=411 includes the protocol line; parsed body ~405-407 chars -> mechanical cap 400, and the delivered row is exactly 400 chars ending mid-word. The measured raw chars=411 value is unchanged; only its composition is clarified. No finish_reason=length truncation was involved (nostalgia_text finish_reason=generated).",
+    "raw_chars_note": "nostalgia_text chars=411 is the raw response BEFORE parse_nostalgia_answer; it includes the protocol first line `SAY`/`SAY <slot>` plus newline (meta.protocol=say). Parsed reply body is ~405–407 chars depending on slot form, still >400. Delivered length 400 is the mechanical cap, not the model body length."
+  },
+  "sanitization": "No secret, token, env value, phone or session data is included; chat content is reduced to lengths, hashes and the last 60 chars needed to prove mid-word mechanical cut."
+}

@@ -238,14 +238,15 @@ class TestStrictMatrix:
         assert resp.status_code == 503
 
     def test_global_admin_with_pool_gets_622(self, monkey_settings):
-        from services.param_catalog import REGISTRY
+        from services.param_catalog import (
+            EXPECTED_CATEGORIZED_PARAMS, REGISTRY)
         cache = _live_cache()
         client = _client(cache, monkey_settings)
         resp = client.get("/api/access/param_permissions", headers=_hdr())
         assert resp.status_code == 200
         items = resp.json()["items"]
         categorized = [s for s in REGISTRY.values() if s.category is not None]
-        assert len(items) == len(categorized) == 668
+        assert len(items) == len(categorized) == EXPECTED_CATEGORIZED_PARAMS
         assert items["limits.search_max_symbols"]["default"] is True
 
     def test_non_global_is_403_before_strict_read(self, monkey_settings):

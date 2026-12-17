@@ -156,6 +156,6 @@ class TestNostalgiaSmoke:
 
     def test_fail_open_text_helpers(self):
         assert clean_llm_text(None) == ""
-        assert clean_llm_text("  a\n\nb  ") == "a b"
+        assert clean_llm_text("  a\n\nb  ") == "a\n\nb"
         assert is_unchanged_response("UNCHANGED") is True
         assert is_unchanged_response("нормальный ответ") is False
