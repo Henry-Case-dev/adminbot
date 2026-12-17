@@ -2,7 +2,7 @@
 
 Ветка: `fix/2.58.362-self-capability-truth`; база ветки: `756de6e6d`
 (интеграционный релиз 2.58.361).
-Проверенный продуктовый кандидат: `93205e9db7c870b351df10f471649d102256f535`.
+Проверенный продуктовый кандидат: `1100a6f01b5d57cd974dce001f7ceda74421ed57`.
 Коммит с evidence/README идёт поверх него и продуктовый код не меняет.
 
 ## Причина и решение
@@ -25,7 +25,9 @@
   `services.bot_commands` — действия и команды; menu-команды описываются
   каноническими handler/gate-контрактами (`_COMMAND_CONTRACTS`) и реальными
   функциями handlers (`cmd_summary`, `cmd_info`, `menu_command`,
-  `shop_panel_command`), а не жёстко прописанными строками;
+  `shop_panel_command`), а не жёстко прописанными строками; при
+  отсутствии DI-зависимости (`/summary` без `_generator`) команда
+  честно unavailable, как и в реальном handler (`_UX_NOT_READY`);
 - `services.shop_catalog` (`ProductSpec`/`effective`) +
   `services.shop_context` + `services.shop_commercial_display` — цены, режимы
   оплаты, скидки/привилегии, пакеты, регистрация исполнителя/отмены;
@@ -135,7 +137,7 @@ ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
 ```
 
 Результат: **1048 passed**. В `tests/test_self_capability_truth_natural_01.py`
-21 тест: проекция/контракты, автоматом появляющаяся capability, оплата и
+20 тестов: проекция/контракты, автоматом появляющаяся capability, оплата и
 привилегии, disabled/changed, активное голосование, канонические мутации,
 DirectChat L1→Writer, on-demand detail, SelfModel, честный paid-media
 unknown/кэш/edit-unsupported, канонические analytics/command gates, кэш
@@ -150,15 +152,19 @@ unavailable и failure сценарии через реальный ToolRouter/h
 наполненного чата подаётся через `SQLiteHistoryMemory` (реальные строки
 `smart_messages` того же временного БД); внешний поиск ограничен явным
 `_UnavailableSearch` и возвращает честную структурированную ошибку, а не
-AttributeError. Каждый режим оплаты/привилегии проверяется в отдельном
-свежем изолированном стеке; динамическое изменение доступности
-(`personality_vote`) проверяется в одном чате между ходами.
+AttributeError. Каждый режим оплаты/привилегии, отключённое/включённое состояние
+(`personality_vote`), гипотетический и реальный запрос, а также
+отключённый/сбойный probe-инструменты проверяются в отдельных
+свежих изолированных стеках, чтобы прежний ответ бота или другой
+probe не маскировал текущую правду. В L1-правиле явный `@username`
+сохраняется в `service_params.target_username` без выдуманной
+подмены цели.
 
-Прогон на кандидате `93205e9db7c870b351df10f471649d102256f535`, модель
+Прогон на кандидате `1100a6f01b5d57cd974dce001f7ceda74421ed57`, модель
 `nano-gpt.com / deepseek/deepseek-v4.1-flash-1017-uncensored`,
-`started_at` 2026-12-17T06:12:43Z:
+`started_at` 2026-12-17T07:01:50Z:
 
-- **9 групп сценариев, 104 проверки, 60 реальных LLM-вызовов, verdict PASS,
+- **9 групп сценариев, 104 проверки, 59 реальных LLM-вызовов, verdict PASS,
   failed_checks=0** (`json/live_attempt.json`);
 - `overview`: «что умеешь?» — без побочных эффектов, с широким списком
   возможностей; L1 и Writer реально видят населённую историю;
