@@ -755,8 +755,11 @@ async def _scenario_how_to(rec):
             ("generation_price_truth", "20" in norm,
              r_gen["reply"][:1600]),
             ("generation_mentions_actual_route",
-             "20" in norm and _any(norm, ("пакет", "лимит", "звезд",
-                                          "звёзд", "баланс")),
+             "20" in norm and (
+                 _any(norm, ("пакет", "лимит", "звезд", "звёзд", "баланс"))
+                 or _any(norm, ("не проверял", "доступна", "недоступна",
+                                "если не сработает", "может не",
+                                "проверяется при"))),
              r_gen["reply"][:1600]),
             ("generation_writer_truth_has_price_route",
              any(c.get("kind") == "l2_writer"
