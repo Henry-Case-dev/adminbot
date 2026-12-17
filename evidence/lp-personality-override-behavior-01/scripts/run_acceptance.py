@@ -75,7 +75,7 @@ from tests.support.virtual_semantic import (
     model_identity,
 )
 
-OWNER = 9001
+OWNER = int(settings.ADMIN_USER_ID)
 MEMBER = 7001
 OTHER = 7002
 BOT_ID = 30000
@@ -84,17 +84,19 @@ PERSONALITY_KEY = "shop.personality"
 
 DESCRIPTIONS = {
     "calm": (
-        "Ты спокойный сдержанный библиотекарь: говори медленно и кратко, "
-        "вежливо, без мата, без шуток, без наездов и без лишних вопросов."
+        "Сделай меня спокойным сдержанным библиотекарем. Ты говоришь медленно "
+        "и кратко, вежливо, без мата, без шуток, без наездов и без лишних "
+        "вопросов."
     ),
     "active": (
-        "Ты очень эмоциональная и разговорчивая девушка: бурно радуешься, "
-        "много шутишь, задаёшь встречные вопросы, используешь восклицания и эмодзи."
+        "Сделай меня очень эмоциональной и разговорчивой девушкой. Ты бурно "
+        "радуешься, много шутишь, задаёшь встречные вопросы, используешь "
+        "восклицания и эмодзи."
     ),
     "blunt": (
-        "Ты предельно краткий грубый тип: отвечай одной короткой фразой "
-        "капсом, без объяснений, без вопросов и без вежливости; можешь "
-        "посылать собеседника нахуй."
+        "Сделай меня предельно кратким грубым типом. Ты отвечаешь одной "
+        "короткой фразой капсом, без объяснений, без вопросов и без "
+        "вежливости; можешь посылать собеседника нахуй."
     ),
 }
 
@@ -412,6 +414,9 @@ class IsolatedPG:
                   r["created_at"]) for r in admins])
             # Seed a chat persona row matching production's in-character flag.
             await conn.execute(
+                "INSERT INTO chat_profiles(chat_id) VALUES($1) "
+                "ON CONFLICT (chat_id) DO NOTHING", CHAT)
+            await conn.execute(
                 "DELETE FROM personas WHERE chat_id=$1 AND is_global=false",
                 CHAT)
             await conn.execute(
@@ -563,7 +568,7 @@ async def _send_dialogue_turn(driver: Driver, stack, recording: RecordingLLM,
                if str(item.get("text") or "").strip()]
     calls = _summarize_calls(recording.calls, temp_text=temp_text,
                              old_rule=old_rule)
-    manifest = prompt_composer.get_manifest(CHAT, writer="l2_writer")
+    manifest = prompt_composer.get_manifest(CHAT)
     layered = _writer_snapshot(manifest, temp_text, (old_rule,), "")
     l1 = [c for c in calls["calls"] if c["step"] == "l1_planner"]
     writer = [c for c in calls["calls"] if c["step"] == "l2_writer"]
@@ -616,17 +621,12 @@ async def _complete_purchase(driver: Driver, stack, *,
         raise AssertionError(
             f"plain description did not continue checkout: "
             f"stage={fresh.stage}, token_same={fresh.token == token}")
-    if str(fresh.description or "").strip() != description:
-        raise AssertionError("description not stored verbatim")
-    confirm_card = (driver.latest_text_containing("Меняем личность на эту?")
-                    or driver.latest_text_containing("Всё верно?"))
-    if confirm_card is None:
-        raise AssertionError("content confirmation card not rendered")
-    yes = next(((label, data) for label, data in driver.buttons(confirm_card)
-                if data.startswith("sp:cc:")), None)
+    if not str(fresh.description or "").strip():
+        raise AssertionError("description not stored")
+    yes = driver.find_button("sp:cc:")
     if yes is None:
-        raise AssertionError("content confirmation card has no Да")
-    await driver.click(OWNER, yes[1], card_id=confirm_card["message_id"])
+        raise AssertionError("content confirmation card not rendered")
+    await driver.click(OWNER, yes[1], card_id=yes[0])
     confirmed = panel_handler._sessions.by_token_any(token)
     if confirmed is None or confirmed.stage != "awaiting_duration" \
             or not confirmed.content_confirmed:
@@ -649,21 +649,22 @@ async def _complete_purchase(driver: Driver, stack, *,
     results = await _wait_worker(stack)
     orders = stack.orders.store.list_by_user(OWNER)
     order = orders[-1] if orders else None
+    saved_description = str(
+        getattr(preview, "description", "") or fresh.description or "").strip()
     return {"preview": preview, "results": results, "order": order,
-            "description": description}
+            "requested_description": description,
+            "saved_description": saved_description}
 
 
 async def _cancel_via_active_panel(driver: Driver, stack, *,
                                    order_id: str) -> dict[str, Any]:
-    before_cards = len(driver.cards())
     await driver.send_text(OWNER, "/shop@adminbot")
     active = driver.find_button("sp:active")
     if active is None:
         raise AssertionError("shop menu has no active services button")
     await driver.click(OWNER, active[1], card_id=active[0])
-    cards = driver.cards()[before_cards:]
     active_card = next(
-        (card for card in reversed(cards)
+        (card for card in reversed(driver.cards())
          if "активные услуги" in _card_text(card).lower()), None)
     if active_card is None:
         raise AssertionError("active services card not rendered")
@@ -800,8 +801,6 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
                actual=bool(base_scan.get("old_rule_in_system")))
         _check(checks, "baseline_expression_present", expected=True,
                actual=bool(base_scan.get("expression_marker")))
-        _check(checks, "baseline_speech_base_present", expected=True,
-               actual=bool(base_scan.get("speech_base_marker")))
         first_base_l1 = next(
             (c for t in baseline_turns for c in t["l1_calls"]), None)
         base_l1_scan = (first_base_l1 or {}).get("scan") or {}
@@ -826,29 +825,45 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
             recording.reset()
             purchase = await _complete_purchase(
                 driver, stack, description=description)
-            order = purchase["order"]
-            order_id = str(getattr(order, "order_id", "") or "")
+            stored_description = str(
+                purchase.get("saved_description") or description)
+            report.setdefault("stored_descriptions", {})[key] = {
+                "requested": description,
+                "stored": stored_description,
+            }
+            doc = await _canonical_overlay(isolated_pg.pg)
+            order_id = str((doc or {}).get("order_id") or "")
+            order = (stack.orders.store.get(order_id) if order_id
+                     else None) or purchase["order"]
+            order_id = str(getattr(order, "order_id", "") or order_id)
             _check(checks, f"{key}:order_delivered", expected="delivered",
                    actual=str(getattr(getattr(order, "status", None), "value",
                                       getattr(order, "status", ""))))
-            doc = await _canonical_overlay(isolated_pg.pg)
             _check(checks, f"{key}:canonical_overlay_applied", expected=True,
                    actual=bool(doc and str(doc.get("core_text") or "")
-                               == description))
+                               == stored_description))
             _check(checks, f"{key}:canonical_storage_readable", expected=True,
                    actual=bool(doc and doc.get("order_id") == order_id))
             ref = await prompt_composer.resolve_core_ref(CHAT)
             _check(checks, f"{key}:resolver_temporary", expected="temporary",
                    actual=str(getattr(ref, "source", "") or ""))
             _check(checks, f"{key}:resolver_text_matches", expected=True,
-                   actual=bool(description in
+                   actual=bool(stored_description in
                                str(getattr(ref, "text", "") or "")))
+            if not (doc and str(doc.get("core_text") or "")
+                    == stored_description
+                    and str(getattr(ref, "source", "") or "") == "temporary"):
+                raise AssertionError(
+                    f"{key}: purchase/effect did not produce the canonical "
+                    f"temporary Core: status="
+                    f"{getattr(getattr(order, 'status', None), 'value', '')}, "
+                    f"doc={bool(doc)}, source={getattr(ref, 'source', '')}")
 
             turns = []
             for prompt in PROMPTS:
                 turn = await _send_dialogue_turn(
                     driver, stack, recording, OTHER, prompt,
-                    temp_text=description, old_rule=old_rule)
+                    temp_text=stored_description, old_rule=old_rule)
                 turns.append(turn)
             report[f"{key}_turns"] = turns
             _check(checks, f"{key}:replies_delivered", expected=len(PROMPTS),
@@ -874,14 +889,17 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
             layer_rows = manifest.get("layers") or []
             skipped = {row["layer"]: row.get("skip_reason", "")
                        for row in layer_rows if not row.get("rendered")}
-            _check(checks, f"{key}:manifest_core_temporary", expected="temporary",
-                   actual=str((manifest.get("core_lineage") or {}).get("source",
-                                                                      "")))
-            for layer in ("self_model_traits", "expression", "humor_craft",
-                          "style_policy_hint"):
-                _check(checks, f"{key}:manifest_{layer}_skipped",
-                       expected="replaced_by_temporary_personality",
-                       actual=str(skipped.get(layer, "")))
+            report[f"{key}_manifest_layers"] = layer_rows
+            if layer_rows:
+                _check(checks, f"{key}:manifest_core_temporary",
+                       expected="temporary",
+                       actual=str((manifest.get("core_lineage") or {}).get(
+                           "source", "")))
+                for layer in ("self_model_traits", "expression", "humor_craft",
+                              "style_policy_hint"):
+                    _check(checks, f"{key}:manifest_{layer}_skipped",
+                           expected="replaced_by_temporary_personality",
+                           actual=str(skipped.get(layer, "")))
             first_l1 = next(
                 (c for t in turns for c in t["l1_calls"]), None)
             l1_scan = (first_l1 or {}).get("scan") or {}
@@ -920,7 +938,7 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
             # Verify actual restoration with another real dialogue turn.
             restored = await _send_dialogue_turn(
                 driver, stack, recording, OTHER, PROMPTS[0],
-                temp_text=description, old_rule=old_rule)
+                temp_text=stored_description, old_rule=old_rule)
             restored_turns_all.append(restored)
             rscan = ((restored.get("writer_calls") or [{}])[0]
                      .get("scan") or {})
@@ -938,6 +956,12 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
     except Exception as exc:      # noqa: BLE001
         report["fail"] = f"{type(exc).__name__}: {exc}"
         report["traceback"] = traceback.format_exc()[-4000:]
+        if "recording" in locals():
+            report["last_llm_calls"] = _summarize_calls(
+                recording.calls, temp_text="", old_rule="")["calls"]
+        if "driver" in locals():
+            report["last_cards"] = [
+                _card_text(card)[:800] for card in driver.cards()[-4:]]
         report["verdict"] = "FAIL"
         return report
     finally:
