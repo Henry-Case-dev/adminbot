@@ -1,5 +1,43 @@
 # EVIDENCE — Neural Console prototype
 
+## Final validation after second review fixes (product candidate `d2d72f2fd`, 2026-12-17)
+
+Independent non-author Playwright executor5 on exact snapshot `d2d72f2fde43c17c5fcd7b6f75c394d2f7bd715f` — **PASS**, 12/12 checks, no remaining defect in scope:
+
+- VHS is a thin translucent layer over crisp live DOM (computed opacity 0.06,
+  mix-blend-mode screen). Home/Settings 1440 and Settings 390×844 standard
+  viewport show readable select values/headings/labels and correct ON/OFF
+  switch markers (left 25px accent vs left 3px muted; 16×16 crops 100%
+  nonzero, differ 1128 px). Toggle off removes output/has-engine, on recreates it.
+- No periodic capture: idle 5 s with VHS on produced 0 html2canvas calls;
+  one text change +1; route change tied to DOM changes +5.
+- Particle Scroll restricted to home sections with `[data-particle-scroll]`:
+  Settings 390×844 has 0 overlays; Home 390×844 has 1 overlay with tuned
+  options point 0.92/band 180/spread 110/fade 0.55, particles confined to lower
+  frontier (y=708–769 of 770; 4.1% significant pixels; upper 75% clean); Home
+  1440 at scroll 420 visible-vs-hidden diff 458,689 px (>1000).
+- Regressions: old UI 0 errors; all neural configurations 0 console/page/
+  request/HTTP errors; mobile widths 390/390/390 and 360/360/360 with overflow
+  0; settings 7 fields, edit dirty `Не сохранено: 2`, POST 200, `Сохранено: 2`;
+  decrypt overlay cleaned 1.38–1.48 s (≤1.5 s); reduced frames 0/brain 0/no
+  overlays; Canvas2D backend canvas2d crisp hatch; legacy exit removes
+  neural console, scene null, 0 neural canvases/overlays/hidden select canvases,
+  stable 1300 ms; re-enter single scene.
+- Static: manifest 186/186 hashes/sizes; snapshot 183 files match Git at
+  `d2d72f2fd`; 10/10 node checks; py_compile rc 0.
+
+Screenshots: `screenshots-v2/` refreshed with executor5 names
+(`home-1440-vhs.png`, `settings-390x844-vhs.png`,
+`settings-390x844-vhs-off.png`, `home-390x844.png`,
+`home-1440-scroll-420.png`, ...). Transcript/raw under
+`evidence/review-source-inputs-admin-ui-r2/executor5/`.
+Limits: headless SwiftShader only; hardware GPU, real Telegram WebView/Mini
+App, iOS/Safari, safe-area/keyboard hardware and production backend not verified.
+
+---
+
+# EVIDENCE — Neural Console prototype (prior validation)
+
 ## Current review-fix validation (product candidate `074e37ab5`, 2026-12-17)
 
 Independent non-author Playwright executor (exact snapshot `074e37ab5c9521f246d8e603794db5db299adf0a`,
