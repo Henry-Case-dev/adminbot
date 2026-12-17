@@ -10,7 +10,7 @@ Result: `2411 passed, 2 failed` (only pre-existing baseline failures
 reproduced on base 864e7a2bd).
 
 Focused new contract file:
-`tests/test_shop_ux_copy_correction_01.py` — 7 passed.
+`tests/test_shop_ux_copy_correction_01.py` — 8 passed.
 `tests/test_shop_avatar_effect.py`, `tests/test_shop_moderation_intake.py`,
 `tests/test_shop_ux_overhaul_01.py`, `tests/test_shop_panel.py` — passed.
 
@@ -20,8 +20,8 @@ Focused new contract file:
 
 ## Rendered simulator / viewer
 ```
-ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /home/node/.venvs/adminbot/bin/python evidence/shop-ux-copy-correction-01/scripts/telegram_shop_copy_sim.py
-/home/node/.venvs/adminbot/bin/python evidence/shop-ux-copy-correction-01/scripts/playwright_viewer_checks.py
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 /home/node/.venvs/adminbot/bin/python evidence/shop-ux-copy-correction-2.58.357/scripts/telegram_shop_copy_sim.py
+/home/node/.venvs/adminbot/bin/python evidence/shop-ux-copy-correction-2.58.357/scripts/playwright_viewer_checks.py
 ```
 Result: simulator `PASS` (7 runs, 41 checks, 0 failed, candidate bc652da56a21a8057b86640807d076b7e4e4c6cd clean);
 viewer `150 passed, 0 failed`, 14 screenshots.

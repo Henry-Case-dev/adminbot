@@ -1,0 +1,51 @@
+{
+  "task": "SHOP-UX-COPY-CORRECTION-01",
+  "version": "2.58.357",
+  "branch": "fix/2.58.357-shop-ux-copy",
+  "base_ref": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "base_version": "2.58.356",
+  "base_product": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+  "candidate_code": "bc652da56a21a8057b86640807d076b7e4e4c6cd",
+  "candidate_tree": "96c1290e9b49da5db3dc6666cb5aba4df1cd9bc6",
+  "candidate_dirty": false,
+  "schema": {
+    "global_user_version": 65,
+    "shop_schema": 56,
+    "votes_schema": 55
+  },
+  "prompts": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "audit": "405/96/94/2/0",
+    "changed": false
+  },
+  "tests": {
+    "python_affected": {
+      "passed": 2411,
+      "failed": 2,
+      "baseline_identical_failures": [
+        "test_commercial_path_law13_e2e.py::test_d_owner_bypass_waives_payment_not_vote_or_checks",
+        "test_commercial_path_law13_e2e.py::test_k_execution_error_after_approval_refunds_and_never_claims_applied"
+      ]
+    },
+    "python_focus": {
+      "file": "tests/test_shop_ux_copy_correction_01.py",
+      "passed": 8
+    },
+    "js_targeted": "passed",
+    "node_check_app_js": "ok"
+  },
+  "rendered": {
+    "simulator": "tests/support/virtual_telegram_sim.py + tests/support/virtual_telegram_log.py + tests/support/virtual_semantic.py",
+    "viewer": "tools/virtual_sim_viewer/render.py",
+    "runs": 7,
+    "simulator_checks_passed": 41,
+    "simulator_checks_failed": 0,
+    "viewer_checks_passed": 150,
+    "viewer_checks_failed": 0,
+    "screenshots": 14,
+    "local_isolated_only": true,
+    "live_telegram": "not_run",
+    "independent_visual_review": "pending_separate_reviewer"
+  }
+}

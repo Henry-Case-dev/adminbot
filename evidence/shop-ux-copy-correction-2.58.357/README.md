@@ -1,6 +1,7 @@
 # SHOP-UX-COPY-CORRECTION-01 — Telegram shop owner copy (2.58.357)
 
-Base: `864e7a2bda60e493f7b03e5531f6545375727e6b` (2.58.356). Candidate code: `bc652da56a21a8057b86640807d076b7e4e4c6cd` on branch `fix/2.58.357-shop-ux-copy` (evidence commit follows).
+Base: `864e7a2bda60e493f7b03e5531f6545375727e6b` (2.58.356). Candidate code: `bc652da56a21a8057b86640807d076b7e4e4c6cd` (tree `96c1290e9b49da5db3dc6666cb5aba4df1cd9bc6`) on branch `fix/2.58.357-shop-ux-copy` (evidence commit follows).
+Summary and honest limits: `RESULTS.md`; machine-readable identity: `identity.json`; file hashes: `SHA256SUMS`.
 Owner reference: `plans/owner_inputs/2026-12-16-shop-ux-copy-correction.md`.
 
 ## Delivered scope
@@ -48,7 +49,7 @@ no legacy `⭐`, no forbidden technical/template tokens. Screenshots:
   `test_k_execution_error_after_approval_refunds_and_never_claims_applied`
   in `test_commercial_path_law13_e2e.py`, reproduced identically on base
   `864e7a2bd`; all other tests passed.
-- New focused contract file `tests/test_shop_ux_copy_correction_01.py`: 7 tests
+- New focused contract file `tests/test_shop_ux_copy_correction_01.py`: 8 tests
   including owner-free avatar preview, vote terms, replaced purchases, unavailable
   personality vote, short task clarification and indefinite active term.
 - JS: `tests/js/shop*.js`, `moderation_preview_selector_test.js`,
