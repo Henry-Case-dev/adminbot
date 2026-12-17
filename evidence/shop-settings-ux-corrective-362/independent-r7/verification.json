@@ -1,0 +1,1428 @@
+{
+  "verification": "independent SHOP-SETTINGS-UX-CORRECTIVE-01 r7 focused browser",
+  "candidate_head": "b41f82d0f7ca76f338d0c9babe589e84df6c2f47",
+  "implementation_commit": "93f388ec078c5f6b73f5a8e66dbc6ab5bb58b3ca",
+  "worktree": "/workspace/adminbot/.review-shop-settings-362-r7",
+  "verify_script": "/tmp/opencode/shop-review-exec-r7/scripts/verify_r7_exec.py",
+  "verify_script_sha256": "dfda9c1cf8b4ab0a21517e14440a3622f762c8cd73e6f58e31596b0dfeddbd11",
+  "started_at": "2026-12-17T13:11:10.125801+00:00",
+  "finished_at": "2026-12-17T13:13:24.061221+00:00",
+  "hashes": {
+    "services/shop_catalog.py": "d2fed0b05f5b6180c65a40742b075d533c93f52889eadd6757d200d64fd9a974",
+    "tests/test_shop_settings_ux_corrective_362.py": "3c5b76344437c1fee4d77a017ad5ad1be373ba58dcf5caa116fd014dc1df6be1",
+    "tests/js/shop_settings_ux_corrective_362_test.js": "11c8310160d6ab8c478e295608413862bafba854a84308c635a1ef8e232a4261"
+  },
+  "checks_total": 262,
+  "checks_passed": 262,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "check": "candidate.head",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "candidate.impl_ancestor",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "candidate.clean",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.meta.head",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.seed_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.seed_chat_overrides",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.baseline_chat_personality_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.global_free_button_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.global_free_api_mode",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.global_free_button_selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_personality.raw_legacy_diag",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.global_avatar.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_overrides_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_free_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_saved_summary",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_not_empty_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_tier_input_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.chat_ui_tier_edit_readable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_free_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_not_empty_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.avatar_ui_tier_edit_readable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.reload_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.reload_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.reload_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.whole_free.reload_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.marker_exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_new_process",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_marker_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_orders_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_seeded_same",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_free_values_persist",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_chat_overrides_persist",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.chat_personality.raw_legacy_diag",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart.global_avatar.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.restart_ui_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.no_document_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.panel_within_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.modal_body_no_horizontal_scroll",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.1440x900.price_visible_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.no_document_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.panel_within_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.modal_body_no_horizontal_scroll",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s3.390x844.price_visible_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.effective_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.effective_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_personality.raw_legacy_diag",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.effective_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.global_avatar.effective_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.chat_overrides_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.open_global_personality_no_red",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.ui_free_selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.api_personality_mode",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_personality.raw_legacy_diag",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.effective_payment_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.effective_price_tiers_zero",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.global_personality.effective_pricing_mode_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.avatar_remains_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_overrides_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_ui_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_ui_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.chat_ui_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.reload_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.reload_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_new_process",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_marker_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_persist",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_overrides_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.service_free.restart_ui_no_reset",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.back_paid.open_global_personality_no_red",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.effective_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_personality.effective_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.effective_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_personality.effective_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.has_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.tier_count",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.saved_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.resolver_saved_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.resolver_effective_fields",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.api_pricing_source_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.local_pricing_override_false",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.effective_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_avatar.effective_pricing_mode_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_overrides_untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_ui_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_ui_no_free_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.chat_ui_tier_editable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.avatar_ui_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.avatar_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.avatar_ui_tier_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.avatar_ui_tier_editable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s1.paid_restored.global_ui_services_selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.meta.head",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.seed_services",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.moderation_row_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.open_one_click_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.open_editor_title",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_save_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.no_tiers_empty_state_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_saved_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_no_tiers",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_payment_paid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_reopen_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_reopen_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.empty_zero_reopen_empty_grid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.four_tiers_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.four_tiers_save_enabled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.four_tiers_saved_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.paid_action_settings_saved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.paid_effective_mode",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.paid_snapshot_has_payment_mode",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_switch_open_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_save_changes_only_payment_mode",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_payment_option",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_details_collapsed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_tier_rows_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.free_reload_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.marker_exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_new_process",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_marker_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_orders_unchanged",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_seeded_same",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_free_persist",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_free_ui_selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_free_ui_details_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.restart_free_ui_rows_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_exact_settings",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_ui_selected",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_ui_rows_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_api_effective",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.return_paid_api_action_modes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_initial_api",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_open_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_both_controls_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_ui_initial_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_step1_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_step1_allow_saved_independent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_step1_reopen_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_step2_no_red_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_step2_authority_saved_independent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_reload_ui_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "s2.perms_reload_api_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "browser.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "browser.no_app_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "browser.no_unexpected_http_errors",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "browser_errors": [
+    {
+      "tag": "s1-global",
+      "pageerrors": [],
+      "console_errors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "location": {
+            "url": "http://127.0.0.1:18841/favicon.ico",
+            "line": 0,
+            "column": 0,
+            "lineNumber": 0,
+            "columnNumber": 0
+          }
+        }
+      ],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-chat-free",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-chat-free-after-restart",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-responsive-1440x900",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-responsive-390x844",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-chat-service-free",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s1-chat-paid-restored",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    },
+    {
+      "tag": "s2-global",
+      "pageerrors": [],
+      "console_errors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "location": {
+            "url": "http://127.0.0.1:18842/favicon.ico",
+            "line": 0,
+            "column": 0,
+            "lineNumber": 0,
+            "columnNumber": 0
+          }
+        }
+      ],
+      "bad_responses": []
+    },
+    {
+      "tag": "s2-chat-permissions",
+      "pageerrors": [],
+      "console_errors": [],
+      "bad_responses": []
+    }
+  ],
+  "browser_observations": {
+    "favicon_404_console_entries": 2,
+    "favicon_404_http_entries": 0,
+    "app_console_errors": 0
+  },
+  "screenshots": [
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-whole-shop-free-personality-chat-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-whole-shop-free-avatar-global-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-after-restart-free-personality-chat-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s3-personality-free-saved-tiers-1440x900.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s3-personality-free-saved-tiers-390x844.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-service-free-personality-chat-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-paid-restored-personality-chat-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s1-paid-restored-avatar-global-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s2-moderation-free-reload-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s2-moderation-after-restart-free-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s2-moderation-paid-restored-1440.png",
+    "/tmp/opencode/shop-review-exec-r7/evidence/png/s2-permissions-independent-persisted-1440.png"
+  ],
+  "results": "PASS"
+}
