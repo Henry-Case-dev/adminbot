@@ -20,13 +20,16 @@ from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
 from config.test_environment import (
+    TEST_BOT_ID,
     TEST_CHAT_ID,
     TEST_CHAT_TITLE,
     TEST_CHAT_WEB_PEER_ID,
+    TEST_CHAT_WEB_URL_CANDIDATES,
+    TEST_CHAT_WEB_URL_IDS,
 )
 from tools.telegram_e2e.browser_auth import PROFILE_UNKNOWN, PageState
 from tools.telegram_e2e.browser_guards import assert_allowed_navigation
-from tools.telegram_e2e.browser_identity import IDENTITY_JS
+from tools.telegram_e2e.browser_identity import BOT_IDENTITY_JS, IDENTITY_JS
 from tools.telegram_e2e.errors import (
     BrowserUiError,
     BrowserUnavailable,
@@ -34,6 +37,30 @@ from tools.telegram_e2e.errors import (
 )
 
 WEB_ORIGIN = "https://web.telegram.org"
+
+# Telegram Web reports a parallel-login conflict in the page itself.  These
+# strings are fixed product markers (English and the ``[Inactive]`` title
+# prefix); they mean "another tab/login owns the session", not a logout.  A
+# visible composer always wins over a stale notice.
+TAB_CONFLICT_MARKERS: tuple[str, ...] = (
+    "many logins",
+    "so conflict",
+    "[inactive]",
+    "keep only one tab open",
+)
+
+
+def detect_tab_conflict(*sources: str | tuple[str, ...] | list[str]) -> bool:
+    """Return True when page text reports a Telegram parallel-login conflict."""
+    chunks: list[str] = []
+    for source in sources:
+        if isinstance(source, str):
+            chunks.append(source)
+        else:
+            chunks.extend(str(item) for item in source)
+    lowered = "\n".join(chunks).casefold()
+    return any(marker in lowered for marker in TAB_CONFLICT_MARKERS)
+
 
 # Message bubbles carry a numeric id: WebK uses ``data-mid``, WebA
 # ``data-message-id``.  Querying both keeps one extraction path.
@@ -71,7 +98,9 @@ LOGIN_FORM_SELECTORS: tuple[str, ...] = (
 )
 
 CHAT_TITLE_SELECTORS: tuple[str, ...] = (
+    ".ChatInfo .fullName",
     ".ChatInfo .peer-title",
+    ".chat-info .fullName",
     ".chat-info .peer-title",
     "#column-center .peer-title",
     ".topbar .peer-title",
@@ -163,6 +192,12 @@ _INLINE_CONTROL_SELECTORS: tuple[str, ...] = (
     "[class*='InlineButtons'] a[href]",
     ".inline-buttons button",
     ".inline-buttons a[href]",
+    # Telegram Web A (current React build): the inline keyboard is a direct
+    # child of ``.message-content-wrapper`` alongside ``.message-content``;
+    # its own container class is generated.  Scope to the non-content child
+    # so poll/action buttons inside the message body are never counted.
+    ".message-content-wrapper > div:not(.message-content) button",
+    ".message-content-wrapper > div:not(.message-content) a[href]",
 )
 _INLINE_CONTROL_ENABLED_SUFFIX = (
     ":not([disabled]):not([aria-disabled='true']):not(.is-disabled)"
@@ -285,7 +320,68 @@ MESSAGE_EXTRACTION_JS = """
     const buttons = Array.from(
       node.querySelectorAll(__INLINE_BUTTON_SELECTORS__)
     ).filter((control) => __paintedOracle.controlPainted(control)).length;
-    return {id, own, text, media, buttons};
+    // Sender identity is exposed only as Telegram's own numeric peer id;
+    // the display name is never used as identity evidence.
+    const peerIdOf = (element) => {
+      if (!element || !element.getAttribute) return null;
+      const number = Number(element.getAttribute('data-peer-id'));
+      return Number.isSafeInteger(number) && number > 0 ? number : null;
+    };
+    const senderPeerId = (node) => {
+      // Telegram Web A: the sender avatar is a sibling wrapper inside the
+      // sender's group container, outside the message node itself.  Poll
+      // voter avatars live inside the message node and are never the sender.
+      const group = node.closest('.sender-group-container')
+        || (node.parentElement && node.parentElement.closest
+          ? node.parentElement.closest('.sender-group-container') : null);
+      if (group) {
+        const holders = Array.from(group.querySelectorAll('[data-peer-id]'));
+        for (const holder of holders) {
+          if (holder.closest('[data-mid], [data-message-id]')) continue;
+          const id = peerIdOf(holder);
+          if (id !== null) return id;
+        }
+      }
+      // Web K / legacy layouts expose the sender holder on an ancestor or
+      // directly inside the bubble.  Prefer ancestors before inner avatars,
+      // and skip poll-voter avatars in the inner fallback.
+      let ancestor = node;
+      for (let depth = 0; depth < 4 && ancestor; depth += 1) {
+        if (!ancestor.matches
+            || !ancestor.matches('[data-mid], [data-message-id]')) {
+          const id = peerIdOf(ancestor);
+          if (id !== null) return id;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      const inner = Array.from(node.querySelectorAll('[data-peer-id]'));
+      for (const holder of inner) {
+        if (holder.closest(
+          "[class*='poll'], [class*='Poll'], [class*='avatarGroup'], [class*='pollVoters']"
+        )) continue;
+        const id = peerIdOf(holder);
+        if (id !== null) return id;
+      }
+      return null;
+    };
+    const senderId = senderPeerId(node);
+    // Reply correlation: the quoted target is a bubble inside this message's
+    // reply container.  When the DOM does not expose it, replyTo stays null;
+    // an unproven reply retry must report unknown rather than guess.
+    const replyNode = node.querySelector(
+      '[class*="reply"] [data-mid], [class*="reply"] [data-message-id], '
+      + '.reply-to [data-mid], .reply-to [data-message-id]'
+    );
+    let replyTo = null;
+    if (replyNode) {
+      const replyRaw = replyNode.getAttribute('data-mid')
+        || replyNode.getAttribute('data-message-id') || '';
+      const replyNumber = Number(replyRaw);
+      if (Number.isSafeInteger(replyNumber) && replyNumber > 0) {
+        replyTo = replyNumber;
+      }
+    }
+    return {id, own, text, media, buttons, senderId, replyTo};
   }).filter(Boolean);
 }
 """
@@ -609,28 +705,51 @@ def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
             buttons = max(0, int(item.get("buttons") or 0))
         except (TypeError, ValueError):
             buttons = 0
+        sender_id = item.get("senderId")
+        if (
+            isinstance(sender_id, bool)
+            or not isinstance(sender_id, int)
+            or sender_id <= 0
+        ):
+            sender_id = None
+        reply_to = normalize_message_mid(item.get("replyTo"))
         result.append({
             "id": message_id,
             "own": bool(item.get("own")),
             "text": text,
             "media": media,
             "buttons": buttons,
+            "senderId": sender_id,
+            "replyTo": reply_to,
         })
     return result
 
 
-def web_peer_id(chat_id: int) -> int:
-    """Map a Bot API chat id to the peer id used in Telegram Web deep links.
+def _normalized_variant(variant: str | None) -> str:
+    return "k" if str(variant or "").lower() == "k" else "a"
 
-    Supergroups do not use the Bot API ``-100...`` id in the web hash: the
-    canonical test chat is opened by ``#-<raw peer id>``.  The mapping is
-    explicit in ``config/test_environment.py``; this function never derives it
-    by arithmetic and leaves other ids unchanged.
+
+def web_peer_id(chat_id: int, variant: str = "a") -> int:
+    """Map a Bot API chat id to the primary Telegram Web hash id.
+
+    The mapping is explicit in ``config/test_environment.py`` and is
+    variant-aware: Web A and Web K do not necessarily share the same hash
+    grammar.  This function never derives one from the other by arithmetic and
+    leaves non-canonical ids unchanged.
     """
     value = int(chat_id)
     if value == int(TEST_CHAT_ID):
-        return int(TEST_CHAT_WEB_PEER_ID)
+        return int(TEST_CHAT_WEB_URL_IDS[_normalized_variant(variant)])
     return value
+
+
+def web_peer_id_candidates(chat_id: int, variant: str = "a") -> tuple[int, ...]:
+    """Ordered explicit hash-id candidates for one web client variant."""
+    value = int(chat_id)
+    if value != int(TEST_CHAT_ID):
+        return (value,)
+    candidates = TEST_CHAT_WEB_URL_CANDIDATES[_normalized_variant(variant)]
+    return tuple(int(item) for item in candidates)
 
 
 def web_peer_id_from_url(url: str | None) -> int | None:
@@ -666,9 +785,31 @@ def web_peer_id_from_url(url: str | None) -> int | None:
 
 
 def chat_url(chat_id: int, variant: str = "a") -> str:
-    """Build the canonical deep link for a chat id on Telegram Web."""
-    normalized = "k" if str(variant).lower() == "k" else "a"
-    return f"{WEB_ORIGIN}/{normalized}/#{web_peer_id(chat_id)}"
+    """Build the primary canonical deep link for a chat id on Telegram Web."""
+    normalized = _normalized_variant(variant)
+    return f"{WEB_ORIGIN}/{normalized}/#{web_peer_id(chat_id, normalized)}"
+
+
+def chat_url_candidates(chat_id: int, variant: str = "a") -> tuple[str, ...]:
+    """Ordered deep links for both explicit hash grammars of one variant."""
+    normalized = _normalized_variant(variant)
+    return tuple(
+        f"{WEB_ORIGIN}/{normalized}/#{peer}"
+        for peer in web_peer_id_candidates(chat_id, normalized)
+    )
+
+
+def is_canonical_chat_url(
+    url: str | None, chat_id: int = TEST_CHAT_ID
+) -> bool:
+    """True only for a Telegram Web /a|k page whose hash is a canonical peer."""
+    peer = web_peer_id_from_url(url)
+    if peer is None:
+        return False
+    variant = variant_from_url(url)
+    if variant not in {"a", "k"}:
+        return False
+    return peer in web_peer_id_candidates(chat_id, variant)
 
 
 def variant_from_url(url: str | None) -> str:
@@ -745,6 +886,69 @@ class TelegramWebPage:
                 f"({type(exc).__name__}); check the network path or attach the "
                 "already-authenticated browser over CDP"
             ) from exc
+
+    async def open_canonical_chat(
+        self, chat_id: int, *, timeout_ms: int | None = None
+    ) -> int | None:
+        """Open the canonical chat, trying the explicit hash candidates.
+
+        Returns the peer id that actually opened the canonical chat, or
+        ``None`` when only a login/QR screen or a foreign page is visible.
+        It never opens a new tab and never tries a candidate after positive
+        login evidence: a login screen is not a wrong-hash symptom.
+        """
+        wait = max(0, int(self._timeout_ms if timeout_ms is None else timeout_ms))
+        for url in chat_url_candidates(chat_id, self.variant):
+            assert_allowed_navigation(url)
+            try:
+                await self._page.goto(
+                    url, wait_until="domcontentloaded", timeout=self._timeout_ms
+                )
+            except Exception:
+                continue
+            if await self.wait_for_chat_surface(wait):
+                return web_peer_id_from_url(getattr(self._page, "url", "") or "")
+            if await self._first_visible(QR_SELECTORS) is not None:
+                return None
+            if await self._first_visible(LOGIN_FORM_SELECTORS) is not None:
+                return None
+        return None
+
+    async def open_canonical_chat(
+        self, chat_id: int, *, timeout_ms: int | None = None
+    ) -> int | None:
+        """Open the canonical chat using the variant's explicit hash candidates.
+
+        Returns the peer id that produced a real chat surface.  ``None`` means
+        the page is not on the chat surface but is a real login/QR screen (the
+        next candidate must not be tried on a login screen).  A navigation
+        failure raises :class:`BrowserUnavailable`.
+        """
+        candidates = chat_url_candidates(chat_id, self.variant)
+        last_error: Exception | None = None
+        for url in candidates:
+            assert_allowed_navigation(url)
+            try:
+                await self._page.goto(
+                    url, wait_until="domcontentloaded",
+                    timeout=self._timeout_ms,
+                )
+            except Exception as exc:  # noqa: BLE001 - retried on next candidate
+                last_error = exc
+                continue
+            if await self.wait_for_chat_surface(timeout_ms):
+                return web_peer_id_from_url(url) or web_peer_id(
+                    chat_id, self.variant
+                )
+            state = await self.snapshot()
+            if state.has_qr or state.has_login_form:
+                return None
+        if last_error is not None:
+            raise BrowserUnavailable(
+                "Telegram Web navigation failed for every explicit chat URL "
+                f"({type(last_error).__name__}); check the network path"
+            ) from last_error
+        return None
 
     async def wait_for_chat_surface(self, timeout_ms: int | None = None) -> bool:
         """Wait until the opened chat shows its composer or canonical title.
@@ -891,6 +1095,11 @@ class TelegramWebPage:
             storage_present = value if isinstance(value, bool) else None
         except Exception:
             storage_present = None
+        page_title = ""
+        try:
+            page_title = await self._page.title()
+        except Exception:
+            page_title = ""
         return PageState(
             url=safe_page_url(url),
             has_composer=composer is not None,
@@ -903,6 +1112,9 @@ class TelegramWebPage:
             storage_present=storage_present,
             profile_persistence=self._profile_persistence,
             peer_id=web_peer_id_from_url(url),
+            tab_conflict=detect_tab_conflict(
+                notices, self._console_lines, page_title
+            ),
         )
 
     async def _chat_title(self) -> str | None:
@@ -924,6 +1136,18 @@ class TelegramWebPage:
         """
         try:
             raw = await self._page.evaluate(IDENTITY_JS)
+        except Exception:
+            return None
+        return raw if isinstance(raw, dict) else None
+
+    async def read_bot_identity(self) -> dict[str, Any] | None:
+        """Read the canonical bot's numeric id from Telegram Web's own state.
+
+        Only the persisted user map / public ``data-peer-id`` attribute is
+        inspected; no message body, cookie or token is returned.
+        """
+        try:
+            raw = await self._page.evaluate(BOT_IDENTITY_JS)
         except Exception:
             return None
         return raw if isinstance(raw, dict) else None

@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "click",
+  "request_id": "live-weba-shop-back-index-01",
+  "result": {
+    "message_id": 1418,
+    "button_index": 2,
+    "clicked": true
+  },
+  "error": null,
+  "duration_ms": 1613,
+  "gateway_pid": 3352764,
+  "produced_at": "2026-12-17T01:40:02.963426+00:00"
+}

@@ -177,6 +177,37 @@ class BrowserIdentityUnverified(BrowserAuthError):
     """The account identity could not be verified; sending is refused."""
 
 
+class BrowserBotIdentityMismatch(SafetyError):
+    """The target bot's numeric id contradicts the canonical Adminbot bot."""
+
+
+class BrowserBotIdentityUnverified(BrowserAuthError):
+    """The target bot's numeric id could not be verified; acting is refused."""
+
+
+class BrowserTabConflict(TelegramE2EError):
+    """More than one Telegram Web tab exists in the durable profile.
+
+    This is a tab-state conflict, not a logout.  The runner reuses/deduplicates
+    the canonical tab where possible and never starts a parallel login.
+    """
+
+    reason = "tab_conflict"
+    next_action = "close_extra_telegram_web_tabs"
+
+
+class BrowserProfileInUse(TelegramE2EError):
+    """Another live process (viewer or gateway) owns the durable profile."""
+
+
+class BrowserUnknownEffect(TelegramE2EError):
+    """A mutating call ended with an unknown result.
+
+    The caller must reconcile the visible/durable state before repeating it;
+    the gateway does not automatically replay the side effect.
+    """
+
+
 class ForbiddenAction(SafetyError):
     """A scenario step would automate login/logout/device/security actions."""
 

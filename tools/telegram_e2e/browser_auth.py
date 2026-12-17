@@ -26,6 +26,31 @@ SERVER_REVOKED = "server_revoked"
 SECURITY_NOTICE = "security_notice"
 UNKNOWN = "unknown"
 
+# Browser lifecycle states.  They are deliberately distinct from the auth
+# state: a tab conflict, a loading SPA, a lost CDP attachment and a genuine
+# login screen are different facts and must never be flattened into "logout".
+BROWSER_STARTING = "browser_starting"
+PAGE_LOADING = "page_loading"
+CONNECTION_LOST = "connection_lost"
+TAB_CONFLICT = "tab_conflict"
+ATTACHMENT_LOST = "attachment_lost"
+AUTH_REQUIRED = "auth_required"
+AUTHENTICATED_LIFECYCLE = AUTHENTICATED
+
+LIFECYCLE_STATES: tuple[str, ...] = (
+    BROWSER_STARTING,
+    PAGE_LOADING,
+    CONNECTION_LOST,
+    TAB_CONFLICT,
+    ATTACHMENT_LOST,
+    AUTH_REQUIRED,
+    AUTHENTICATED_LIFECYCLE,
+)
+
+NEXT_CLOSE_EXTRA_TABS = "close_extra_telegram_web_tabs"
+NEXT_REATTACH = "start_or_reconnect_the_existing_browser"
+NEXT_WAIT_PAGE = "wait_for_telegram_web_to_load"
+
 AUTH_STATES: tuple[str, ...] = (
     AUTHENTICATED,
     LOGIN_REQUIRED,
@@ -107,6 +132,10 @@ class PageState:
     # Numeric Telegram Web peer id parsed from a valid ``#<digits>`` fragment.
     # Other fragment/query content is never copied here.
     peer_id: int | None = None
+    # The page itself says another login/tab owns the session
+    # ("Many logins. So conflict.", "[Inactive]").  This is a tab conflict,
+    # never proof that the account was logged out.
+    tab_conflict: bool = False
 
 
 @dataclass(frozen=True)
