@@ -783,6 +783,7 @@ async def test_canonical_analytics_and_command_contracts(monkeypatch):
     monkeypatch.setattr(summary_h, "_summary_allowed_for_chat", _summary_ok)
     monkeypatch.setattr(summary_h, "_summary_user_denial",
                         lambda user_id: "")
+    monkeypatch.setattr(summary_h, "_generator", object())
     monkeypatch.setattr(info_h, "_service", object())
     monkeypatch.setattr(menu_h, "settings",
                         replace(menu_h.settings,
@@ -837,6 +838,18 @@ async def test_canonical_analytics_and_command_contracts(monkeypatch):
         assert view is not None and view.status == "disabled", (cmd, view)
         assert view.available is False
         assert view.reason_code == reason
+    # Allowed chat/viewer but missing DI generator must also be unavailable,
+    # matching the real cmd_summary refusal (_UX_NOT_READY).
+    monkeypatch.setattr(summary_h, "_summary_allowed_for_chat", _summary_ok)
+    monkeypatch.setattr(summary_h, "_summary_user_denial",
+                        lambda user_id: "")
+    monkeypatch.setattr(summary_h, "_generator", None)
+    truth_no_gen = await _truth(monkeypatch, cat)
+    no_gen = truth_no_gen.view("command.summary")
+    assert no_gen is not None and no_gen.status == "disabled"
+    assert no_gen.available is False
+    assert no_gen.reason_code == "summary_generator_unavailable"
+    assert "generator_not_initialized" in no_gen.detail
     assert service is not None
 
 

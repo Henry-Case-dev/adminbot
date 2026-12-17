@@ -721,6 +721,9 @@ async def command_available(chat_id=None, viewer_user_id=None):
             return False, "summary_admin_only", "viewer_not_admin"
         if denial == "allowlist":
             return False, "summary_not_allowed", "viewer_not_in_allowlist"
+    if _generator is None:
+        return (False, "summary_generator_unavailable",
+                "generator_not_initialized")
     return True, "", ""
 
 
