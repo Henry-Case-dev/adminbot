@@ -110,7 +110,9 @@
         if (this.instance) this.instance.setOptions({ value: this.activeValue() });
       },
       options: function () {
-        if (this.instance) this.instance.setOptions({ items: this.selectItems() });
+        if (this.instance) this.instance.setOptions({
+          items: this.selectItems(), value: this.activeValue()
+        });
       },
       label: function () { this.pushStatic(); },
       ariaLabel: function () { this.pushStatic(); },
@@ -121,14 +123,18 @@
       selectItems: function () {
         return (this.options || []).map(function (o) {
           return {
-            value: String(o.value),
+            value: 'v:' + String(o.value),
             label: String(o.label == null ? o.value : o.label),
             disabled: !!o.disabled
           };
         });
       },
       activeValue: function () {
-        return this.modelValue == null ? null : String(this.modelValue);
+        var target = 'v:' + String(this.modelValue);
+        var exists = (this.options || []).some(function (o) {
+          return 'v:' + String(o.value) === target;
+        });
+        return exists ? target : null;
       },
       pushStatic: function () {
         if (!this.instance) return;
@@ -140,7 +146,7 @@
         });
       },
       chooseValue: function (value) {
-        var v = String(value);
+        var v = String(value).replace(/^v:/, '');
         var match = null;
         (this.options || []).forEach(function (o) {
           if (String(o.value) === v) match = o;
@@ -495,6 +501,7 @@
         var self = this;
         this.$nextTick(function () {
           if (!self.active) return;
+          if (self.scene && self.scene.invalidateVhs) self.scene.invalidateVhs();
           self.attachParticles();
           if (self.scene && self.scene.attachBrain) self.scene.attachBrain();
           self.revealMain();
@@ -679,6 +686,7 @@
       },
       selectChat: function (v) {
         if (String(v) === String(this.chatId)) return;
+        if (this.scene && this.scene.invalidateVhs) this.scene.invalidateVhs();
         if (this.dirtyCount) {
           this.pendingChat = v;
           this.modal = 'chat';
@@ -891,7 +899,7 @@
       }
     },
     template: [
-      '<div v-show="active" class="neural-console" ref="root"',
+      '<div v-if="active" class="neural-console" ref="root"',
       '     :data-quality="quality"',
       '     :data-vhs="vhs && quality !== \'off\' ? \'on\' : \'off\'">',
       '  <div class="nc-bg" aria-hidden="true"><canvas data-neural-bg></canvas></div>',

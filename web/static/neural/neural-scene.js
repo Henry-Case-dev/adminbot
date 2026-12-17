@@ -798,6 +798,11 @@
       }
       if (this._brainIO) this._brainIO.disconnect();
       if (this.vendor.vhsObserver) { this.vendor.vhsObserver.disconnect(); this.vendor.vhsObserver = null; }
+      if (this._onVhsInput && this.root) {
+        this.root.removeEventListener('input', this._onVhsInput, true);
+        this.root.removeEventListener('change', this._onVhsInput, true);
+        this._onVhsInput = null;
+      }
       this._clearTransitions();
       this._disposeVhs();
       this.detachScroll();
@@ -846,20 +851,27 @@
   };
 
   // ── VHS (original Canvas UI GLSL engine, raster compatibility source) ────
-  Scene.prototype._initVhs = function () {
-    var self = this;
-    this.vendor.vhsSource = document.createElement('canvas');
+  Scene.prototype._ensureVhsOutput = function () {
     var box = this.root ? this.root.querySelector('.nc-vhs') : null;
-    if (!box) return;
+    if (!box) return null;
     var out = box.querySelector('canvas.nc-vhs-output');
     if (!out) {
       out = document.createElement('canvas');
       out.className = 'nc-vhs-output';
       out.setAttribute('aria-hidden', 'true');
-      out.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;pointer-events:none;';
+      out.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;pointer-events:none;visibility:hidden;';
       box.appendChild(out);
     }
     this.vendor.vhsOutput = out;
+    return out;
+  };
+
+  Scene.prototype._initVhs = function () {
+    var self = this;
+    this.vendor.vhsSource = document.createElement('canvas');
+    var box = this.root ? this.root.querySelector('.nc-vhs') : null;
+    if (!box) return;
+    this._ensureVhsOutput();
     if (typeof MutationObserver === 'function') {
       this.vendor.vhsObserver = new MutationObserver(function () {
         if (!self.vhs || self._mode() === 'off') return;
@@ -870,6 +882,13 @@
         childList: true, subtree: true, characterData: true
       });
     }
+    this._onVhsInput = function () {
+      if (!self.vhs || self._mode() === 'off') return;
+      if (self.vendor.vhsTimer) clearTimeout(self.vendor.vhsTimer);
+      self.vendor.vhsTimer = setTimeout(function () { self._refreshVhs(); }, 380);
+    };
+    this.root.addEventListener('input', this._onVhsInput, true);
+    this.root.addEventListener('change', this._onVhsInput, true);
   };
 
   Scene.prototype._disposeVhs = function () {
@@ -889,15 +908,21 @@
     if (this.vendor.vhsSource) { this.vendor.vhsSource.width = 0; this.vendor.vhsSource.height = 0; }
   };
 
+  Scene.prototype.invalidateVhs = function () {
+    if (this.vendor.vhsOutput) this.vendor.vhsOutput.style.visibility = 'hidden';
+  };
+
   Scene.prototype._refreshVhs = function () {
     var self = this;
     if (!this.vhs || this._mode() === 'off' || !this.visible) return;
-    if (!window.NeuralVendor || !NeuralVendor.ready() || !this.vendor.vhsOutput) return;
+    if (!window.NeuralVendor || !NeuralVendor.ready()) return;
+    if (!this._ensureVhsOutput()) return;
     if (this.vendor.vhsBusy) return;
     this.vendor.vhsBusy = true;
     NeuralVendor.snapshot(this.root).then(function (snap) {
       self.vendor.vhsBusy = false;
-      if (!self.vhs || self._mode() === 'off' || !self.vendor.vhsOutput) return;
+      if (!self.vhs || self._mode() === 'off') return;
+      if (!self._ensureVhsOutput()) return;
       var out = self.vendor.vhsOutput;
       var src = self.vendor.vhsSource;
       if (!self.vendor.vhs) {
@@ -920,7 +945,13 @@
       sctx.clearRect(0, 0, src.width, src.height);
       sctx.drawImage(snap, 0, 0, src.width, src.height);
       self.vendor.vhs.resize();
-    }).catch(function () { self.vendor.vhsBusy = false; });
+      out.style.visibility = 'visible';
+    }).catch(function () {
+      self.vendor.vhsBusy = false;
+      var box = self.root ? self.root.querySelector('.nc-vhs') : null;
+      if (box) box.classList.remove('has-engine');
+      if (self.vendor.vhsOutput) self.vendor.vhsOutput.style.visibility = 'hidden';
+    });
   };
 
   // ── Particle Scroll (original Canvas UI engine, raster compatibility) ────

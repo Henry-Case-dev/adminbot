@@ -12,6 +12,31 @@
 
   function snapshot(el, extra) {
     if (!root.html2canvas || !el) return Promise.reject(new Error('snapshot unavailable'));
+    // html2canvas 1.4.1 cannot parse CSS color-mix(); sanitize known runtime
+    // sheets for the capture only and restore them immediately after.
+    var restore = [];
+    try {
+      var styleEls = document.querySelectorAll('style');
+      for (var si = 0; si < styleEls.length; si++) {
+        var se = styleEls[si];
+        var oldText = se.textContent || '';
+        if (oldText.indexOf('color-mix') < 0) continue;
+        var newText = oldText.replace(
+          /color-mix\((?:[^()]|\([^()]*\))*\)/g,
+          'transparent'
+        );
+        se.textContent = newText;
+        (function (node, text) { restore.push(function () { node.textContent = text; }); })(se, oldText);
+      }
+      var links = document.querySelectorAll('link[rel="stylesheet"]');
+      for (var li = 0; li < links.length; li++) {
+        var ln = links[li];
+        if (!ln.href || ln.href.indexOf('liquidglass') < 0) continue;
+        var prev = ln.disabled;
+        ln.disabled = true;
+        (function (node, val) { restore.push(function () { node.disabled = val; }); })(ln, prev);
+      }
+    } catch (e) {}
     var opts = {
       backgroundColor: '#08090b',
       scale: Math.min(1.5, root.devicePixelRatio || 1),
@@ -24,8 +49,40 @@
           n.hasAttribute('data-neural-bg');
       }
     };
+    // html2canvas 1.4.1 fails parsing ::before/::after content on form
+    // controls; hide these pseudo elements only for the capture.
+    var pseudoStyle = document.createElement('style');
+    pseudoStyle.id = 'nc-snapshot-pseudo';
+    pseudoStyle.textContent = 'input::before,input::after,textarea::before,textarea::after,select::before,select::after{display:none!important;content:none!important}';
+    document.head.appendChild(pseudoStyle);
+    restore.push(function () { if (pseudoStyle.parentNode) pseudoStyle.parentNode.removeChild(pseudoStyle); });
     if (extra) for (var k in extra) opts[k] = extra[k];
-    return root.html2canvas(el, opts);
+    return root.html2canvas(el, opts).then(function (canvas) {
+      // Leave live form controls visible behind transparent holes: the VHS
+      // shader preserves alpha, while the surrounding UI stays opaque.
+      try {
+        var er = el.getBoundingClientRect();
+        var sx = canvas.width / Math.max(1, er.width);
+        var sy = canvas.height / Math.max(1, er.height);
+        var cctx = canvas.getContext('2d');
+        var controls = el.querySelectorAll('input,textarea,select');
+        for (var ci = 0; ci < controls.length; ci++) {
+          var cr = controls[ci].getBoundingClientRect();
+          if (cr.width < 2 || cr.height < 2) continue;
+          cctx.clearRect(
+            Math.floor((cr.left - er.left) * sx) - 1,
+            Math.floor((cr.top - er.top) * sy) - 1,
+            Math.ceil(cr.width * sx) + 2,
+            Math.ceil(cr.height * sy) + 2
+          );
+        }
+      } catch (e) {}
+      return canvas;
+    }).finally(function () {
+      for (var j = 0; j < restore.length; j++) {
+        try { restore[j](); } catch (e) {}
+      }
+    });
   }
 
   function drawSnapshotTo(source, snap) {
