@@ -345,27 +345,28 @@ function renderFrame(mesh, yaw, pitch) {
         rgba[i * 4 + 3] = 0;
         continue;
       }
-      let l = Math.pow(Math.max(0, smallL[i]), 0.68) * 1.18 + blur[i] * 1.55;
+      let l = Math.pow(Math.max(0, smallL[i]), 0.58) * 1.42 + blur[i] * 1.85;
       // ordered dither (8x8) + fine deterministic grain, denser white/ice
       const b = BAYER[y & 7][x & 7] / 64 - 0.5;
       const grain = hash3(x * 13 + 7, y * 17 + 3, 5) - 0.5;
       const sparkle = hash3(x * 3 + 1, y * 3 + 2, 9) - 0.5;
-      l += b * 0.34 + grain * 0.12 + sparkle * 0.28;
-      l = Math.max(0, Math.min(1.45, l));
+      l += b * 0.36 + grain * 0.12 + sparkle * 0.30;
+      if (sparkle > 0.24) l += 0.24;
+      l = Math.max(0, Math.min(1.55, l));
       // palette: near-black blue -> deep blue -> ice -> white
       let r, g, bl;
-      if (l < 0.24) {
-        const t = l / 0.24;
-        r = 2 + 5 * t; g = 5 + 12 * t; bl = 14 + 30 * t;
-      } else if (l < 0.48) {
-        const t = (l - 0.24) / 0.24;
-        r = 7 + 22 * t; g = 17 + 55 * t; bl = 44 + 82 * t;
-      } else if (l < 0.66) {
-        const t = (l - 0.48) / 0.18;
-        r = 29 + 105 * t; g = 72 + 130 * t; bl = 126 + 96 * t;
+      if (l < 0.20) {
+        const t = l / 0.20;
+        r = 2 + 5 * t; g = 5 + 14 * t; bl = 15 + 34 * t;
+      } else if (l < 0.40) {
+        const t = (l - 0.20) / 0.20;
+        r = 7 + 26 * t; g = 19 + 62 * t; bl = 49 + 90 * t;
+      } else if (l < 0.56) {
+        const t = (l - 0.40) / 0.16;
+        r = 33 + 112 * t; g = 81 + 130 * t; bl = 139 + 88 * t;
       } else {
-        const t = Math.min(1, (l - 0.66) / 0.34);
-        r = 134 + 118 * t; g = 202 + 50 * t; bl = 222 + 33 * t;
+        const t = Math.min(1, (l - 0.56) / 0.34);
+        r = 145 + 108 * t; g = 211 + 42 * t; bl = 227 + 28 * t;
       }
       // scanlines and subtle horizontal signal jitter
       if (y % 2 === 0) { r *= 0.86; g *= 0.90; bl *= 0.95; }
