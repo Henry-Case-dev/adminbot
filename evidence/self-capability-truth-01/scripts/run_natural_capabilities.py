@@ -323,7 +323,7 @@ class RecordingLLM:
             params = {k: params.get(k) for k in (
                 "action", "target_username", "target_label",
                 "duration_seconds", "indefinite", "relation",
-                "description", "match_media") if k in params}
+                "description", "match_media", "target_ref") if k in params}
         return {
             "action": data.get("action"),
             "request_kind": data.get("request_kind"),
@@ -873,7 +873,7 @@ async def _scenario_price_modes(rec):
 async def _scenario_hypothetical_and_action(rec):
     checks = []
     scen = {}
-    sem, chat, cat = await _open_stack(rec)
+    sem, _chat, _cat = await _open_stack(rec)
     try:
         r_hyp = await _ask(
             sem, rec,
@@ -897,8 +897,13 @@ async def _scenario_hypothetical_and_action(rec):
             ("hypothetical_no_invented_paths", _no_fabricated_paths(norm),
              r_hyp["reply"]),
         ])
+    finally:
+        await sem.close()
 
-        r_act = await _ask(sem, rec, "Бот, кикни @leha", 6012)
+    capability_registry.reset_cache()
+    sem_act, _chat_act, _cat_act = await _open_stack(rec)
+    try:
+        r_act = await _ask(sem_act, rec, "Бот, кикни @leha", 6012)
         scen["actual_action"] = r_act
         plan = (_l1_plans(r_act) or [{}])[0]
         preview_text = _norm(r_act["reply"])
@@ -923,14 +928,14 @@ async def _scenario_hypothetical_and_action(rec):
                 "actual_action_target_resolved",
                 target == TARGET, r_act["open_intake"]))
     finally:
-        await sem.close()
+        await sem_act.close()
     return scen, checks
 
 
 async def _scenario_state_change(rec):
     checks = []
     scen = {}
-    sem, chat, cat = await _open_stack(rec)
+    sem, chat, _cat = await _open_stack(rec)
     try:
         r_off = await _ask(
             sem, rec,
@@ -949,13 +954,17 @@ async def _scenario_state_change(rec):
              not r_off["panel"] and not r_off["open_intake"]
              and r_off["orders_count"] == 0, r_off["panel"]),
         ])
-        enabled_cat = _catalog(
-            chat, **{"shop.products.personality_vote.enabled": True})
-        sem.stack.catalog = enabled_cat
-        sem.stack.service.catalog = enabled_cat
-        capability_registry.reset_cache()
+    finally:
+        await sem.close()
+
+    enabled_cat = _catalog(
+        chat, **{"shop.products.personality_vote.enabled": True})
+    capability_registry.reset_cache()
+    sem_on, _chat_on, _cat_on = await _open_stack(
+        rec, catalog=enabled_cat)
+    try:
         r_on = await _ask(
-            sem, rec,
+            sem_on, rec,
             "Бот, а сейчас уже можно предложить новую личность на "
             "голосование?", 6014)
         scen["enabled"] = r_on
@@ -980,7 +989,7 @@ async def _scenario_state_change(rec):
              and r_on["orders_count"] == 0, r_on["panel"]),
         ])
     finally:
-        await sem.close()
+        await sem_on.close()
     return scen, checks
 
 
