@@ -1,6 +1,7 @@
 SHOP-SETTINGS-UX-CORRECTIVE-01 / 2.58.362
 Base: 756de6e6d2ecd4ec563a7a59daebd6d0e62e9973
-Candidate: corrective commit on branch fix/2.58.362-shop-settings-ux
+Candidate implementation commit: 08247b42d6d0ab114711bc35b2233d34c26b743d
+Branch: fix/2.58.362-shop-settings-ux
 
 Nodeids: 31
 FAIL tests/test_moderation_final_accept_fix_255a.py::test_s3_changed_term_new_confirm_completes_with_new_term
@@ -36,8 +37,9 @@ FAIL tests/test_moderation_target_edit_stage_panel.py::test_target_editor_prompt
 FAIL tests/test_shop_pending_input_plain_2026_12_12.py::test_edit_stage_plain_correction_keeps_the_same_checkout
 
 Base result: 31 failed, 2 warnings in 10.80s
-Candidate result: 31 failed, 2 warnings in 10.41s
+Candidate result: 31 failed, 2 warnings in 11.24s
 Base failed: 31; candidate failed: 31
 Same failed set: True
 Candidate-only failures: []
 Base-only failures: []
+Candidate tree at run: clean implementation commit on base 756de6e6d (evidence follow-up commit only adds this hash binding and real-dependency summary).
