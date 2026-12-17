@@ -7758,17 +7758,30 @@ class ToolRouter:
                 "[tools] download failed | tool=download_media | error=%s",
                 type(exc).__name__)
             return _download_status("error", "Не удалось скачать видео")
-        if cooldown is not None and ctx.user_id is not None:
-            # D279: успешный download жжёт кулдаун (провал — нет).
-            await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
         try:
-            await send_media(ctx.bot, ctx.chat_id, path,
-                             reply_to=ctx.reply_to_message_id)
-        except Exception as exc:
-            logger.warning(
-                "[tools] media send failed | tool=download_media | error=%s",
-                type(exc).__name__)
-            return _download_status("error", "Не удалось отправить файл")
+            from services import media_artifacts as _store
+            try:
+                _store.validate_media_file(
+                    path, filename=getattr(path, "name", "") or "",
+                    require_known_media=True)
+            except _store.MediaContentError as exc:
+                logger.warning(
+                    "[tools] downloaded media rejected | tool=download_media "
+                    "| reason=%s", exc.reason)
+                return _download_status(
+                    "error",
+                    exc.message or "Скачанный файл не является медиа")
+            if cooldown is not None and ctx.user_id is not None:
+                # D279: успешный download жжёт кулдаун (провал — нет).
+                await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
+            try:
+                await send_media(ctx.bot, ctx.chat_id, path,
+                                 reply_to=ctx.reply_to_message_id)
+            except Exception as exc:
+                logger.warning(
+                    "[tools] media send failed | tool=download_media | "
+                    "error=%s", type(exc).__name__)
+                return _download_status("error", "Не удалось отправить файл")
         finally:
             try:
                 path.unlink(missing_ok=True)

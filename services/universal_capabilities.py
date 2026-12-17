@@ -154,20 +154,33 @@ class _MediaFetchError(Exception):
 
 
 def _origin_allowed(origin: str, ctx) -> bool:
-    """External-source turn must not be satisfied by chat-history media."""
+    """External-source turn must not be satisfied by chat-history media.
+
+    Current-message/reply media belongs to this turn's request and remains
+    valid (e.g. "перешли это фото" with media_fetch+send_media); only prior
+    chat history / stale non-external artifacts are rejected.  Freshness of
+    current/reply artifacts is checked separately in send_media.
+    """
     if not bool(getattr(ctx, "external_media_required", False)):
         return True
     from services import media_artifacts as _store
-    return (str(origin or "").strip().lower()
-            in _store.EXTERNAL_ORIGINS)
+    norm = str(origin or "").strip().lower()
+    return (norm in _store.EXTERNAL_ORIGINS
+            or norm in (_store.ORIGIN_CURRENT, _store.ORIGIN_REPLY))
 
 
-def _read_head(path: Path, size: int = 64) -> bytes:
-    try:
-        with path.open("rb") as handle:
-            return handle.read(size)
-    except OSError:
-        return b""
+def _same_turn_message_ids(ctx) -> set[int]:
+    ids: set[int] = set()
+    for attr in ("reply_to_message_id", "reply_source_message_id",
+                 "media_target_message_id"):
+        raw = getattr(ctx, attr, None)
+        if raw is None or isinstance(raw, bool):
+            continue
+        try:
+            ids.add(int(raw))
+        except (TypeError, ValueError):
+            continue
+    return ids
 
 
 def _validate_downloaded_media(path: Path, *, filename: str = "",
@@ -461,8 +474,7 @@ async def _download_link_to_path(router, ctx, url: str) -> dict:
                                        "Файл больше допустимого размера")
             filename = Path(p.name or "").name or                 Path(text.split("?", 1)[0]).name or "media.bin"
             mime, kind = _validate_downloaded_media(
-                p, filename=filename, require_known_media=True,
-                trust_media_extension=True)
+                p, filename=filename, require_known_media=True)
             await _cooldown_touch(cooldown, ctx)
             return {"path": p, "filename": filename, "mime": mime,
                     "kind": kind, "origin": "external_download", "temp": True}
@@ -568,17 +580,25 @@ async def _load_reply_media_to_path(router, ctx, *,
             raise _MediaFetchError("too_many_bytes",
                                    "Файл больше допустимого размера")
         native_kind = str(getattr(native, "kind", "") or "")
-        mime = {
+        declared_mime = {
             "voice": "audio/ogg",
             "video_note": "video/mp4",
             "video": "video/mp4",
             "audio": "audio/mpeg",
-        }.get(native_kind, "") or _store.sniff_mime(
-            _read_head(p), filename=p.name)
+        }.get(native_kind, "")
         suffix = native_media.media_suffix(native) if hasattr(
             native_media, "media_suffix") else ""
         filename = f"{native_kind or 'media'}{suffix or p.suffix}"
-        kind = _store.kind_for_mime(mime, filename) or native_kind
+        try:
+            mime, kind = _store.validate_media_file(
+                p, filename=filename, declared_mime=declared_mime,
+                require_known_media=True)
+        except _store.MediaContentError as exc:
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise _MediaFetchError(exc.reason, exc.message) from exc
         source_msg = getattr(native, "source", None)
         src_id = getattr(source_msg, "message_id", None) if source_msg is not None else None
         origin = (_store.ORIGIN_CURRENT
@@ -641,11 +661,17 @@ async def _load_reply_media_to_path(router, ctx, *,
                                    else "download_failed")
                     continue
                 declared = str((row or {}).get("mime") or "")
-                filename = f"{row.get('asset_kind') or 'media'}.bin"
-                mime = declared or _store.sniff_mime(
-                    _read_head(tmp_path), filename=filename)
-                kind = _store.kind_for_mime(
-                    mime, str((row or {}).get("asset_kind") or ""))
+                row_kind = str((row or {}).get("asset_kind") or "")
+                filename = (str((row or {}).get("filename") or "").strip()
+                            or f"{row_kind or 'media'}.bin")
+                try:
+                    mime, kind = _store.validate_media_file(
+                        tmp_path, filename=filename, declared_mime=declared,
+                        require_known_media=True)
+                except _store.MediaContentError as exc:
+                    tmp_path.unlink(missing_ok=True)
+                    last_reason = exc.reason
+                    continue
                 origin = (_store.ORIGIN_CURRENT
                           if target_id == getattr(
                               ctx, "reply_to_message_id", None)
@@ -807,6 +833,7 @@ async def send_media(router, arguments: dict, ctx) -> str:
     artifact = None
     origin = ""
     fresh_external = False
+    in_turn_media = False
     mime = filename = kind = ""
     try:
         if source == "reply":
@@ -816,6 +843,8 @@ async def send_media(router, arguments: dict, ctx) -> str:
             mime, filename, kind = (fetched["mime"], fetched["filename"],
                                     fetched["kind"])
             origin = str(fetched.get("origin") or _store.ORIGIN_CHAT_HISTORY)
+            in_turn_media = origin in (_store.ORIGIN_CURRENT,
+                                       _store.ORIGIN_REPLY)
         else:
             if media_arg.startswith("ar1:"):
                 ref = _ar.decode_ref_token(media_arg)
@@ -858,6 +887,11 @@ async def send_media(router, arguments: dict, ctx) -> str:
                         and str(asset_id) in _turn_ids)
                 except Exception:
                     fresh_external = False
+                in_turn_media = fresh_external or (
+                    origin in (_store.ORIGIN_CURRENT, _store.ORIGIN_REPLY)
+                    and getattr(artifact, "tg_message_id", None) is not None
+                    and int(artifact.tg_message_id)
+                    in _same_turn_message_ids(ctx))
             elif source in ("auto", "link") and (
                     media_arg.startswith("http://")
                     or media_arg.startswith("https://")):
@@ -898,6 +932,11 @@ async def send_media(router, arguments: dict, ctx) -> str:
                         and str(media_arg) in _turn_ids)
                 except Exception:
                     fresh_external = False
+                in_turn_media = fresh_external or (
+                    origin in (_store.ORIGIN_CURRENT, _store.ORIGIN_REPLY)
+                    and getattr(artifact, "tg_message_id", None) is not None
+                    and int(artifact.tg_message_id)
+                    in _same_turn_message_ids(ctx))
             elif source == "auto":
                 fetched = await _load_reply_media_to_path(
                     router, ctx, allow_context=True)
@@ -907,11 +946,13 @@ async def send_media(router, arguments: dict, ctx) -> str:
                                         fetched["kind"])
                 origin = str(fetched.get("origin")
                              or _store.ORIGIN_CHAT_HISTORY)
+                in_turn_media = origin in (_store.ORIGIN_CURRENT,
+                                           _store.ORIGIN_REPLY)
             else:
                 return _error("no_media", "Не указан источник медиа")
         if not _origin_allowed(origin, ctx) or (
                 bool(getattr(ctx, "external_media_required", False))
-                and not fresh_external):
+                and not (fresh_external or in_turn_media)):
             raise _MediaFetchError(
                 "source_mismatch",
                 "Для внешнего запроса нужен результат внешнего поиска или "

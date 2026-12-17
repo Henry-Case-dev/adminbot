@@ -48,6 +48,7 @@ from tools.video_downloader import DownloadError, ProbeResult
 CHAT_ID = -1001234567890
 USER_ID = 10
 URL = "https://example.com/watch?v=1"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 _FIRST_NINE = [
     "query_chat_memory", "dig_into_lore", "execute_web_search",
@@ -79,7 +80,7 @@ class _NativeBot:
 
     @staticmethod
     def _payload() -> bytes:
-        return b"DATA" * 100
+        return _VALID_MP4
 
     async def _download(self, file_id, destination=None):
         from pathlib import Path

@@ -230,6 +230,11 @@ async def _media_turn(case: dict, env, *, user_id: int, text: str,
     await base._attach_links_and_trace(case, env, turn)
     sent = list(env.session.media_sent[start:])
     case.setdefault("media_sent", []).extend(_jsonable_media(sent))
+    plans = [p for p in reversed(getattr(env.observer, "plans", ()) or ())
+             if p.get("kind") == "direct_l1"
+             and p.get("message_id") == int(tg_id)]
+    if plans:
+        case["plans"].append(plans[0])
     _record_tool_calls(case, env)
     return sent
 

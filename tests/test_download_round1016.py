@@ -39,6 +39,7 @@ USER_ID = 10
 _YT = "https://youtu.be/ABCDEFGHIJK"
 _TIKTOK = "https://www.tiktok.com/@user/video/1234567890"
 _MP4 = "https://cdn.example.com/secret-clip-777.mp4"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 # ── фейки ────────────────────────────────────────────────────────────────
@@ -119,7 +120,7 @@ class TestToolDownload:
     async def test_direct_mp4_still_works(self, monkeypatch, tmp_path):
         _gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         bot = _FakeBot()
@@ -506,7 +507,7 @@ def _direct_client(statuses):
     class _Resp:
         def __init__(self, status):
             self.status_code = status
-            self.headers = {"content-length": "3"}
+            self.headers = {"content-length": str(len(_VALID_MP4))}
 
         async def __aenter__(self):
             return self
@@ -516,7 +517,7 @@ def _direct_client(statuses):
 
         def aiter_bytes(self, n):
             async def _gen():
-                yield b"abc"
+                yield _VALID_MP4
             return _gen()
 
     class _Client:
@@ -557,7 +558,7 @@ class TestNoSecretsLogging:
         with caplog.at_level(logging.INFO, logger="tools.video_downloader"):
             await dl.download_direct(_SECRET_URL)
         assert "direct downloaded" in caplog.text
-        assert "bytes=3" in caplog.text
+        assert f"bytes={len(_VALID_MP4)}" in caplog.text
         for leak in ("secret-token-abc", "cdn.example.com",
                      "TOPSECRETSIGNATURE", _SECRET_URL):
             assert leak not in caplog.text, leak

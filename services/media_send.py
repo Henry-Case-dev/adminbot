@@ -1,10 +1,9 @@
 """Раунд 10.15 (F8, T-1614/ADR-1015-3 §6) — общая отправка медиа-файла.
 
-Тонкий враппер над существующим `handlers/video_download._send_file`
-(FSInputFile + supports_streaming=True, реплай, фолбэк на документ) без
-импорта хендлера в сервисный слой (риск layering §12). Используется
-инструментом `download_media` (tool_router): бэкенд сам шлёт MP4 в Telegram,
-а в LLM возвращается фиктивный `tool_response` (модель не «печатает» видео).
+Каноническая проверка байтов + маршрутизация по фактическому типу через
+`send_media_asset` (фото/анимация/видео/документ/аудио). Используется
+инструментом `download_media` (tool_router) и native-путём: бэкенд сам шлёт
+файл в Telegram, а в LLM возвращается фиктивный `tool_response`.
 
 Файл НЕ удаляется здесь — очистку делает вызывающий (finally).
 """
@@ -12,7 +11,7 @@ import logging
 from pathlib import Path
 
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import FSInputFile, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 logger = logging.getLogger(__name__)
@@ -60,35 +59,23 @@ async def send_quality_menu(bot, chat_id: int, *, reply_to, title, qualities,
 
 async def send_media(bot, chat_id: int, path: Path,
                      reply_to: int | None = None,
-                     caption: str | None = None) -> None:
-    """Отправить файл в чат (видео со streaming; фолбэк — документ).
+                     caption: str | None = None):
+    """Validate downloaded bytes and deliver via canonical media routing.
 
-    R17: в логи — только chat_id/имя файла, без URL/подписи.
+    Rejects HTML/JSON/XML/text/corrupt files before any Telegram call: no
+    silent document fallback for garbage.  Valid video, image and document
+    bytes are routed by their factual type; returns the transport result.
+    R17: в логи — только chat_id, без URL/подписи.
     """
-    file = FSInputFile(str(Path(path).absolute()))
-    try:
-        if reply_to:
-            await bot.send_video(chat_id, file, supports_streaming=True,
-                                 caption=caption,
-                                 reply_to_message_id=reply_to)
-        else:
-            await bot.send_video(chat_id, file, supports_streaming=True,
-                                 caption=caption)
-    except TelegramBadRequest:
-        # таргет реплая исчез / тип не видео — шлём документом
-        try:
-            if reply_to:
-                await bot.send_document(
-                    chat_id, FSInputFile(str(Path(path).absolute())),
-                    reply_to_message_id=reply_to, caption=caption)
-            else:
-                await bot.send_document(
-                    chat_id, FSInputFile(str(Path(path).absolute())),
-                    caption=caption)
-        except TelegramBadRequest:
-            await bot.send_document(chat_id,
-                                    FSInputFile(str(Path(path).absolute())))
+    from services import media_artifacts as _store
+    source = Path(path)
+    mime, kind = _store.validate_media_file(
+        source, filename=source.name, require_known_media=True)
+    sent = await send_media_asset(
+        bot, chat_id, path=source, mime=mime, kind=kind,
+        filename=source.name, reply_to=reply_to, caption=caption)
     logger.info("[media_send] sent | chat=%s", chat_id)
+    return sent
 
 
 SUPPORTED_MEDIA_KINDS = frozenset({

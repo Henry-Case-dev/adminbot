@@ -306,8 +306,10 @@ def sniff_mime(data: bytes, *, filename: str = "", declared_mime: str = ""
         return "image/gif"
     if blob[:4] == b"RIFF" and blob[8:12] == b"WEBP":
         return "image/webp"
+    if len(blob) >= 12 and blob[:4] == b"RIFF" and blob[8:12] == b"AVI ":
+        return "video/x-msvideo"
     if len(blob) >= 12 and blob[4:8] == b"ftyp":
-        return "video/mp4"
+        return "video/quicktime" if blob[8:12] == b"qt  " else "video/mp4"
     if blob[:4] == b"\x1a\x45\xdf\xa3":
         return "video/webm"
     if blob[:4] == b"OggS":
@@ -435,6 +437,117 @@ def _image_complete(blob: bytes, mime: str) -> bool:
         return False
 
 
+def _read_vint(buf: bytes, pos: int) -> tuple[int | None, int]:
+    """Read an EBML variable-length integer; ``(None, pos)`` if incomplete."""
+    if pos < 0 or pos >= len(buf):
+        return None, pos
+    first = buf[pos]
+    if first == 0:
+        return None, pos
+    mask = 0x80
+    length = 1
+    while length <= 8 and not (first & mask):
+        mask >>= 1
+        length += 1
+    if length > 8 or pos + length > len(buf):
+        return None, pos
+    value = first & (mask - 1)
+    for i in range(1, length):
+        value = (value << 8) | buf[pos + i]
+    return value, pos + length
+
+
+def _iso_bmff_complete(path: Path, size: int) -> bool:
+    """Top-level ISO BMFF box structure (MP4/MOV): ftyp + media box, intact."""
+    try:
+        with path.open("rb") as fh:
+            offset = 0
+            seen_ftyp = False
+            seen_media = False
+            boxes = 0
+            while offset + 8 <= size and boxes < 10000:
+                fh.seek(offset)
+                hdr = fh.read(16)
+                if len(hdr) < 8:
+                    return False
+                box_size = struct.unpack(">I", hdr[:4])[0]
+                box_type = hdr[4:8]
+                if box_type == b"ftyp":
+                    seen_ftyp = True
+                if box_type in (b"moov", b"mdat", b"moof"):
+                    seen_media = True
+                if box_size == 1:
+                    if len(hdr) < 16:
+                        return False
+                    box_size = struct.unpack(">Q", hdr[8:16])[0]
+                    header = 16
+                elif box_size == 0:
+                    box_size = size - offset
+                    header = 8
+                else:
+                    header = 8
+                if box_size < header or offset + box_size > size:
+                    return False
+                offset += box_size
+                boxes += 1
+            if boxes >= 10000:
+                return bool(seen_ftyp and seen_media)
+            return bool(seen_ftyp and seen_media and offset == size)
+    except Exception:
+        return False
+
+
+def _ebml_complete(path: Path, size: int) -> bool:
+    """EBML/Matroska/WebM header + Segment boundary check."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(64)
+        if len(head) < 6 or head[:4] != b"\x1a\x45\xdf\xa3":
+            return False
+        header_size, pos = _read_vint(head, 4)
+        if header_size is None or header_size <= 0:
+            return False
+        segment_pos = pos + int(header_size)
+        if segment_pos + 8 > size:
+            return False
+        with path.open("rb") as fh:
+            fh.seek(segment_pos)
+            tail = fh.read(16)
+        if len(tail) < 5 or tail[:4] != b"\x18\x53\x80\x67":
+            return False
+        seg_size, _end = _read_vint(tail, 4)
+        if seg_size is None:
+            return False
+        return size > segment_pos + 5
+    except Exception:
+        return False
+
+
+def _avi_complete(path: Path, size: int) -> bool:
+    """RIFF/AVI container header consistency."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(12)
+        if len(head) < 12 or head[:4] != b"RIFF" or head[8:12] != b"AVI ":
+            return False
+        declared = struct.unpack("<I", head[4:8])[0]
+        total = int(declared) + 8
+        return total >= 16 and total <= size
+    except Exception:
+        return False
+
+
+def _video_complete(path: Path, mime: str, size: int) -> bool:
+    m = normalize_mime(mime)
+    if m in ("video/mp4", "video/quicktime"):
+        return _iso_bmff_complete(path, size)
+    if m in ("video/webm", "video/x-matroska"):
+        return _ebml_complete(path, size)
+    if m == "video/x-msvideo":
+        return _avi_complete(path, size)
+    return False
+
+
 def _explicit_document_mime(filename: str, declared_mime: str = "") -> str:
     mime = normalize_mime(declared_mime, filename)
     if mime and mime != "application/octet-stream":
@@ -476,10 +589,12 @@ def validate_media_file(path, *, filename: str = "", declared_mime: str = "",
     """Validate fetched bytes and return ``(mime, kind)``.
 
     Bytes, not HTTP status/URL extension, decide the format.  HTML/JSON/XML
-    error or auth stubs and corrupt/truncated images are rejected as failed
-    downloads instead of being sent as documents.  Valid images with a wrong
-    extension (e.g. ``.bin``) are still recognised as photos, and explicit
-    valid documents (PDF/office/archive/known text) remain documents.
+    error or auth stubs, corrupt/truncated images and structurally invalid
+    video containers are rejected as failed downloads instead of being sent
+    as documents.  Valid media with a wrong extension (e.g. ``.bin``) is still
+    recognised by its bytes, and explicit valid documents (PDF/office/archive/
+    known text) remain documents.  ``trust_media_extension`` is kept for
+    caller compatibility and never bypasses byte/structural validation.
     """
     p = Path(path)
     try:
@@ -520,18 +635,22 @@ def validate_media_file(path, *, filename: str = "", declared_mime: str = "",
         raise MediaContentError("corrupt_media",
                                 "Файл изображения повреждён или неполный")
     # Format must come from bytes, not from a misleading filename/URL suffix.
+    # Extension never makes arbitrary bytes a video/audio file: structural
+    # checks below reject HTML/JSON/text/corrupt or unknown binary payloads.
     byte_mime = sniff_mime(head, filename="", declared_mime="")
     hinted = normalize_mime("", filename)
     mime = byte_mime or ""
+    if mime.startswith("video/"):
+        if mime == "video/webm" and hinted == "video/x-matroska":
+            mime = hinted
+        if not _video_complete(p, mime, size):
+            raise MediaContentError("corrupt_media",
+                                    "Файл видео повреждён или неполный")
     if mime in ("", "application/octet-stream"):
-        if hinted.startswith(("image/", "video/", "audio/")) and not (
-                trust_media_extension
-                and hinted.startswith(("video/", "audio/"))):
+        if hinted.startswith(("image/", "video/", "audio/")):
             raise MediaContentError(
                 "not_media",
                 "Ссылка вернула не медиафайл (содержимое не совпадает с типом)")
-        if trust_media_extension and hinted.startswith(("video/", "audio/")):
-            mime = hinted
         if head[:4] == b"%PDF":
             mime = "application/pdf"
         elif head[:4] in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"):

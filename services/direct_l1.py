@@ -5004,27 +5004,32 @@ def reset_turn_trace(chat_id: int | None = None) -> None:
         pass
 
 
-def plan_requires_external_media(plan, *, resolved_url: str = "") -> bool:
+def plan_requires_external_media(plan, *, resolved_url: str = "",
+                                 previous_external: bool = False) -> bool:
     """Structured turn signal: the user asked for external media acquisition.
 
-    Derived only from the L1 plan fields and explicit URL extraction already
-    present in ToolContext; no phrase tables or keyword classifiers.  When
-    true, history/context media cannot replace a missing external result.
+    Derived only from typed L1 plan fields, explicit URL extraction and a
+    pre-existing external requirement already present in ToolContext; no
+    phrase tables or keyword classifiers.  Mere ``media_fetch``/``send_media``
+    capability is NOT external: those tools also resend current/reply media
+    (``source=reply``/``current``), which stays grounded in this turn.  When
+    true, chat-history/context media cannot replace a missing external result.
     """
     if plan is None:
         return False
     caps = {str(c or "").strip().lower()
             for c in (getattr(plan, "capabilities_needed", ()) or ())}
-    media_caps = caps & {"media_fetch", "send_media"}
-    if not media_caps:
+    if not (caps & {"media_fetch", "send_media"}):
         return False
-    if "media_fetch" in caps or "web_search" in caps:
+    if bool(previous_external):
+        return True
+    if SEARCH_CAPABILITY in caps:
         return True
     origin = str(getattr(plan, "knowledge_origin", "") or "").strip().lower()
-    if origin in ("open_world", "mixed"):
+    if origin in OPEN_WORLD_ORIGINS:
         return True
     intent = str(getattr(plan, "search_intent", "") or "").strip().lower()
-    if intent in ("required", "beneficial"):
+    if intent in (SEARCH_REQUIRED, SEARCH_BENEFICIAL):
         return True
     if str(resolved_url or "").strip():
         return True

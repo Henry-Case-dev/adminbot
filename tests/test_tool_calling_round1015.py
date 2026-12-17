@@ -44,6 +44,7 @@ from services.tool_schemas import (
 CHAT_ID = -1001234567890
 _URL = "https://cdn.example.com/secret-video-98765.mp4"
 _YT_URL = "https://youtu.be/ABCDEFGHIJK"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 # ── общие фейки ──────────────────────────────────────────────────────────
@@ -238,7 +239,7 @@ class TestToolLoopIntegration:
         файл → в LLM ушёл фиктивный {"status":"success",...}."""
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader))
@@ -297,7 +298,7 @@ class TestToolLoopIntegration:
             self, monkeypatch, tmp_path):
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader))
@@ -352,7 +353,7 @@ class TestDownloadCooldown:
         _set_download_gate(monkeypatch, True)
         tracker = self._tracker()
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader,
@@ -366,7 +367,7 @@ class TestDownloadCooldown:
     async def test_no_cooldown_provider_is_noop(self, monkeypatch, tmp_path):
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         out = await ToolRouter(_deps(downloader=downloader)).dispatch(

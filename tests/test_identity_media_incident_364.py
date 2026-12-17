@@ -16,7 +16,7 @@ import time
 import types
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -44,6 +44,12 @@ HTML_STUB = (b'<!DOCTYPE html><html lang="en"><head><title>Just a moment...'
              b'</title><meta http-equiv="Content-Type" content="text/html;'
              b' charset=UTF-8"></head><body>challenge</body></html>')
 JSON_AUTH = b'{"status":"error","error":"unauthorized","message":"auth required"}'
+XML_STUB = b'<?xml version="1.0"?><error><code>denied</code></error>'
+MP4 = bytes.fromhex(
+    "0000001c6674797069736f6d0000020069736f6d69736f326d703431"
+    "000000086d6f6f76000000186d64617400000000000000000000000000000000")
+GIF = (b"GIF89a" + b"\x01\x00\x01\x00" + b"\x80\x00\x00"
+       + b"\x00" * 6 + b";")
 
 
 def _resolver(mapping: dict[int, str]) -> AliasResolver:
@@ -409,6 +415,8 @@ class _FakeBot:
     def __init__(self):
         self.photo: list = []
         self.document: list = []
+        self.video: list = []
+        self.animation: list = []
         self.text: list = []
 
     async def send_photo(self, chat_id, photo, **kwargs):
@@ -420,6 +428,16 @@ class _FakeBot:
         data = Path(document.path).read_bytes()
         self.document.append((chat_id, data, kwargs))
         return SimpleNamespace(message_id=7002)
+
+    async def send_video(self, chat_id, video, **kwargs):
+        data = Path(video.path).read_bytes()
+        self.video.append((chat_id, data, kwargs))
+        return SimpleNamespace(message_id=7004)
+
+    async def send_animation(self, chat_id, animation, **kwargs):
+        data = Path(animation.path).read_bytes()
+        self.animation.append((chat_id, data, kwargs))
+        return SimpleNamespace(message_id=7005)
 
     async def send_message(self, chat_id, text, **kwargs):
         self.text.append((chat_id, text))
@@ -487,10 +505,36 @@ def test_media_validate_bytes_real_image_and_bad_payloads(tmp_path):
         media_artifacts.validate_media_file(
             p_json, filename="auth.png", declared_mime="image/png")
     assert exc.value.reason == "json_not_media"
+    p_xml = d / "feed.xml"
+    p_xml.write_bytes(XML_STUB)
+    with pytest.raises(media_artifacts.MediaContentError) as exc:
+        media_artifacts.validate_media_file(
+            p_xml, filename="feed.png", declared_mime="image/png")
+    assert exc.value.reason == "xml_not_media"
     p_pdf = d / "doc.pdf"
     p_pdf.write_bytes(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
     assert media_artifacts.validate_media_file(
         p_pdf, filename="doc.pdf") == ("application/pdf", "document")
+    # Video/GIF bytes are structurally validated; wrong extension cannot turn
+    # HTML/JSON/XML/text/corrupt bytes into a media attachment.
+    p_mp4 = d / "clip.mp4"
+    p_mp4.write_bytes(MP4)
+    assert media_artifacts.validate_media_file(
+        p_mp4, filename="clip.mp4") == ("video/mp4", "video")
+    p_gif = d / "clip.gif"
+    p_gif.write_bytes(GIF)
+    assert media_artifacts.validate_media_file(
+        p_gif, filename="clip.gif") == ("image/gif", "animation")
+    for suffix in (".mp4", ".gif"):
+        for idx, payload in enumerate((HTML_STUB, JSON_AUTH, XML_STUB,
+                                       b"not a media file",
+                                       MP4[:20], GIF[:10])):
+            p_bad = d / f"bad{idx}{suffix}"
+            p_bad.write_bytes(payload)
+            with pytest.raises(media_artifacts.MediaContentError):
+                media_artifacts.validate_media_file(
+                    p_bad, filename=p_bad.name,
+                    trust_media_extension=True)
 
 
 @pytest.mark.asyncio
@@ -554,6 +598,98 @@ async def test_media_valid_document_preserved(media_env):
     assert out["kind"] == "document"
     assert out["mime"] == "application/pdf"
     assert bot.document and not bot.photo
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("suffix,payload", [
+    (".mp4", HTML_STUB),
+    (".mp4", JSON_AUTH),
+    (".mp4", XML_STUB),
+    (".mp4", b"plain text garbage"),
+    (".mp4", MP4[:20]),
+    (".gif", HTML_STUB),
+    (".gif", JSON_AUTH),
+    (".gif", b"GIF89a" + b"\x01\x00\x01\x00" + b"\x00" * 4),
+])
+async def test_download_media_rejects_invalid_bytes_not_document(
+        media_env, monkeypatch, tmp_path, suffix, payload):
+    """Legacy download_media validates canonical bytes before any send."""
+    from services import media_download
+    from services.tool_router import ToolDeps, ToolContext, ToolRouter
+
+    async def _enabled(chat_id):
+        return True
+
+    monkeypatch.setattr(media_download, "module_enabled", _enabled)
+    path = tmp_path / f"clip{suffix}"
+    path.write_bytes(payload)
+
+    class _Downloader:
+        async def download(self, url, quality=None):
+            return path
+
+    bot = _FakeBot()
+    router = ToolRouter(ToolDeps(search=MagicMock(), memory=MagicMock(),
+                                 db=None, downloader=_Downloader()))
+    out = json.loads(await router.dispatch(
+        "download_media", {"url": f"https://example.com/clip{suffix}"},
+        ToolContext(CHAT, "скачай файл", bot=bot, user_id=1)))
+    assert out["status"] == "error"
+    assert out.get("message")
+    assert bot.document == [] and bot.video == []
+    assert bot.photo == [] and bot.animation == []
+    assert not path.exists()
+    # media_send legacy wrapper raises typed validation error before sending.
+    path.write_bytes(payload)
+    from services import media_send
+    with pytest.raises(media_artifacts.MediaContentError) as exc:
+        await media_send.send_media(bot, CHAT, path)
+    assert exc.value.reason in ("html_not_media", "json_not_media",
+                                "xml_not_media", "not_media", "corrupt_media")
+    assert bot.document == [] and bot.video == []
+    path.unlink(missing_ok=True)
+
+
+@pytest.mark.asyncio
+async def test_download_media_valid_video_and_gif_delivered_by_type(
+        media_env, monkeypatch, tmp_path):
+    from services import media_download
+    from services.tool_router import ToolDeps, ToolContext, ToolRouter
+
+    async def _enabled(chat_id):
+        return True
+
+    monkeypatch.setattr(media_download, "module_enabled", _enabled)
+    for suffix, payload, attr in ((".mp4", MP4, "video"),
+                                   (".gif", GIF, "animation")):
+        path = tmp_path / f"good{suffix}"
+        path.write_bytes(payload)
+
+        class _Downloader:
+            def __init__(self, p):
+                self.p = p
+
+            async def download(self, url, quality=None):
+                return self.p
+
+        bot = _FakeBot()
+        router = ToolRouter(ToolDeps(search=MagicMock(), memory=MagicMock(),
+                                     db=None, downloader=_Downloader(path)))
+        out = json.loads(await router.dispatch(
+            "download_media", {"url": f"https://example.com/good{suffix}"},
+            ToolContext(CHAT, "скачай файл", bot=bot, user_id=1)))
+        assert out["status"] == "success", out
+        assert len(getattr(bot, attr)) == 1
+        assert getattr(bot, attr)[0][1] == payload
+        assert bot.document == []
+        assert not path.exists()
+    # Valid explicit documents remain documents in the legacy wrapper.
+    from services import media_send
+    pdf = tmp_path / "doc.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
+    bot2 = _FakeBot()
+    await media_send.send_media(bot2, CHAT, pdf)
+    assert bot2.document and bot2.document[0][1] == pdf.read_bytes()
 
 
 # ── 3. live 2.58.363 stale reply-target regression ─────────────────────────
@@ -772,8 +908,196 @@ def test_source_grounding_plan_helper_distinguishes_external_and_history():
     assert l1.plan_requires_external_media(external) is True
     history = l1.L1Plan(capabilities_needed=("send_media",))
     assert l1.plan_requires_external_media(history) is False
+    # media_fetch+send_media alone is not external: it can resend current/
+    # reply media via source=reply/current within the same turn.
+    reply = l1.L1Plan(
+        capabilities_needed=("media_fetch", "send_media"),
+        knowledge_origin="conversation_only",
+        search_intent="not_applicable")
+    assert l1.plan_requires_external_media(reply) is False
+    open_world = l1.L1Plan(
+        capabilities_needed=("media_fetch", "send_media"),
+        knowledge_origin="open_world")
+    assert l1.plan_requires_external_media(open_world) is True
+    mixed = l1.L1Plan(
+        capabilities_needed=("media_fetch", "send_media"),
+        knowledge_origin="mixed")
+    assert l1.plan_requires_external_media(mixed) is True
+    required = l1.L1Plan(
+        capabilities_needed=("media_fetch", "send_media"),
+        search_intent="required")
+    assert l1.plan_requires_external_media(required) is True
+    beneficial = l1.L1Plan(
+        capabilities_needed=("media_fetch", "send_media"),
+        search_intent="beneficial")
+    assert l1.plan_requires_external_media(beneficial) is True
     link = l1.L1Plan(capabilities_needed=("media_fetch", "send_media"))
     assert l1.plan_requires_external_media(
         link, resolved_url="https://example.com/x.png") is True
+    assert l1.plan_requires_external_media(
+        reply, previous_external=True) is True
     info_only = l1.L1Plan(capabilities_needed=("web_search",))
     assert l1.plan_requires_external_media(info_only) is False
+
+
+@pytest.mark.asyncio
+async def test_source_grounding_reply_current_photo_resend_not_external(
+        media_env, monkeypatch, tmp_path):
+    """Natural reply/current photo resend with media_fetch+send_media is not
+    an external turn; a valid .bin image from current/reply stays allowed."""
+    from services import direct_l1 as l1
+    from services import media_download
+    from services import media_references as mr
+    from services.tool_router import ToolDeps, ToolContext, ToolRouter
+
+    async def _enabled(chat_id):
+        return True
+
+    monkeypatch.setattr(media_download, "module_enabled", _enabled)
+
+    async def fake_download_api(bot_arg, file_id, destination, **kwargs):
+        Path(destination).write_bytes(PNG)
+
+    monkeypatch.setattr(media_download, "download_api_file_to_path",
+                        fake_download_api)
+
+    class _Db:
+        async def get_media_assets_for_message(self, chat_id, message_id):
+            return [{"file_id": "fid-reply-bin",
+                     "mime": "application/octet-stream",
+                     "asset_kind": "document",
+                     "filename": "fetch_media_demo.bin"}]
+
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "response_act": "answer", "extent": "auto",
+        "confidence": 0.9, "delivery": "reply",
+        "capabilities_needed": ["media_fetch", "send_media"],
+        "knowledge_origin": "conversation_only",
+        "search_intent": "not_applicable"})
+    assert plan is not None
+    # Natural request wording is not consulted: only the structured plan.
+    external = l1.plan_requires_external_media(plan)
+    assert external is False
+    router = ToolRouter(ToolDeps(search=MagicMock(), memory=MagicMock(),
+                                 db=_Db(), downloader=None))
+    bot = _FakeBot()
+    reply_ctx = ToolContext(
+        CHAT, "перешли это фото", bot=bot, user_id=1,
+        reply_to_message_id=100, reply_source_message_id=55,
+        media_target_message_id=55, external_media_required=external)
+    fetched = json.loads(await uc.fetch_media(
+        router, {"source": "reply"}, reply_ctx))
+    assert fetched["status"] == "ok", fetched
+    assert fetched["origin"] == media_artifacts.ORIGIN_REPLY
+    assert fetched["artifact"]["mime"] == "image/png"
+    assert fetched["artifact"]["kind"] == "photo"
+    sent = json.loads(await uc.send_media(
+        router, {"source": "reply"}, reply_ctx))
+    assert sent["status"] == "success", sent
+    assert sent["kind"] == "photo" and sent["mime"] == "image/png"
+    assert sent["origin"] == media_artifacts.ORIGIN_REPLY
+    assert bot.photo and bot.photo[-1][1] == PNG and not bot.document
+
+    current_ctx = ToolContext(
+        CHAT, "пришли это фото", bot=bot, user_id=1,
+        reply_to_message_id=100, media_target_message_id=100,
+        external_media_required=external)
+    auto = json.loads(await uc.send_media(
+        router, {"source": "auto"}, current_ctx))
+    assert auto["status"] == "success", auto
+    assert auto["origin"] == media_artifacts.ORIGIN_CURRENT
+    assert auto["kind"] == "photo"
+    assert bot.photo[-1][1] == PNG and not bot.document
+
+    # The same media on an actual external-search plan is still blocked when
+    # chat history is offered instead of a fresh external result.
+    ext_plan = l1.normalize_l1_plan({
+        "action": "reply", "response_act": "answer", "extent": "auto",
+        "confidence": 0.9, "capabilities_needed": [
+            "web_search", "media_fetch", "send_media"],
+        "knowledge_origin": "open_world", "search_intent": "required"})
+    assert l1.plan_requires_external_media(ext_plan) is True
+    history = await media_artifacts.persist_bytes_async(
+        CHAT, PNG, filename="history.png", mime="image/png",
+        kind="photo", origin=media_artifacts.ORIGIN_CHAT_HISTORY)
+    saved = mr.collect_saved_candidates(CHAT)
+    ext_ctx = ToolContext(
+        CHAT, "найди в интернете и пришли фото", bot=bot, user_id=1,
+        external_media_required=True)
+    setattr(ext_ctx, "available_media_refs", saved)
+    blocked = json.loads(await uc.send_media(
+        router, {"asset_id": history.asset_id}, ext_ctx))
+    assert blocked["status"] == "error"
+    assert blocked["reason"] == "source_mismatch"
+
+
+@pytest.mark.asyncio
+async def test_source_grounding_natural_reply_photo_direct_turn_no_external(
+        tmp_path, monkeypatch):
+    """Full DirectChatService natural turn: reply photo resend plan with
+    media_fetch+send_media must not set external_media_required."""
+    from config.settings import Settings
+    from services import direct_chat_service as dcs_mod
+    from tests.test_direct_chat import _make_service
+    from tests.test_direct_chat_addressee_social_362 import (
+        _Bot, _Memory, _ScriptLLM)
+
+    monkeypatch.setattr(Settings, "DIRECT_L1_ENABLED", True)
+    monkeypatch.setattr(Settings, "DIRECT_DECISION_MAKING_ENABLED", True)
+    monkeypatch.setattr(Settings, "PERSONA_ENABLED", False)
+    db = await _db(tmp_path)
+    try:
+        parent_row = await _insert(db, tg_id=9501, user_id=USER_B,
+                                   author_name="Сосед", text="вот фото",
+                                   age_s=30)
+        cur_row = await _insert(db, tg_id=9502, user_id=USER_A,
+                                author_name="Автор", text="перешли это фото",
+                                age_s=10, reply_to_id=9501)
+        rows = [
+            {"id": parent_row, "tg_message_id": 9501, "user_id": USER_B,
+             "author_name": "Сосед", "text": "вот фото",
+             "timestamp": int(time.time()) - 30, "media_type": "text",
+             "reply_to_id": None},
+            {"id": cur_row, "tg_message_id": 9502, "user_id": USER_A,
+             "author_name": "Автор", "text": "перешли это фото",
+             "timestamp": int(time.time()) - 10, "media_type": "text",
+             "reply_to_id": 9501},
+        ]
+        plan_json = json.dumps({
+            "action": "reply", "response_act": "answer", "extent": "auto",
+            "confidence": 0.9, "delivery": "reply",
+            "target_message_id": cur_row, "target_user_id": USER_A,
+            "capabilities_needed": ["media_fetch", "send_media"],
+            "knowledge_origin": "conversation_only",
+            "search_intent": "not_applicable"}, ensure_ascii=False)
+        llm = _ScriptLLM([plan_json], l2="Готово")
+        captured = {}
+
+        async def fake_tool_phase(**kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(raw=None)
+
+        monkeypatch.setattr(dcs_mod._dx, "run_tool_phase",
+                            fake_tool_phase)
+        svc = _make_service(memory=_Memory(rows), db=db, llm=llm,
+                            tool_router=MagicMock())
+        svc._build_user_content = AsyncMock(return_value=[])
+        svc._image_pre_gate_block = AsyncMock(return_value=None)
+        svc._dig_pre_gate_block = AsyncMock(return_value=None)
+        bot = _Bot()
+        parent = _live_message(tg_id=9501, user_id=USER_B,
+                               first_name="Сосед", text="вот фото")
+        parent.photo = [SimpleNamespace(
+            file_id="fid-reply-photo", file_unique_id="u-reply-photo",
+            width=1, height=1)]
+        msg = _live_message(tg_id=9502, user_id=USER_A,
+                            first_name="Автор",
+                            text="перешли это фото", reply=parent)
+        await svc.handle(bot, msg, SimpleNamespace(id=USER_A))
+        ctx = captured.get("ctx")
+        assert ctx is not None
+        assert ctx.external_media_required is False
+        assert "media_fetch" in captured["plan"].capabilities_needed
+        assert "send_media" in captured["plan"].capabilities_needed
+    finally:
+        await db.close()

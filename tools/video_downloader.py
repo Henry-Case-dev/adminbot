@@ -188,6 +188,7 @@ _DOWNLOAD_REASON_TO_CODE = {
     "cobalt_unsupported": "validation_failed",
     "destination_blocked": "destination_blocked",
     "direct_http_4xx": "client_error",
+    "direct_not_media": "validation_failed",
     "tunnel_http": "client_error",
     "cobalt_down": "provider_unavailable",
     "probe_failed": "provider_unavailable",
@@ -580,6 +581,19 @@ class VideoDownloader:
                                         logger.debug(
                                             "[videodl] progress_cb failed",
                                             exc_info=True)
+                try:
+                    from services import media_artifacts as _store
+                    _store.validate_media_file(
+                        out_path, filename=out_path.name,
+                        require_known_media=True)
+                except _store.MediaContentError as exc:
+                    out_path.unlink(missing_ok=True)
+                    logger.warning(
+                        "[videodl] direct content rejected | reason=%s",
+                        exc.reason)
+                    raise DownloadError(
+                        "direct download content is not valid media",
+                        reason="direct_not_media") from exc
                 logger.info("[videodl] direct downloaded | "
                             "bytes=%d | ext=%s", size, ext)
                 return out_path

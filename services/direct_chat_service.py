@@ -23315,7 +23315,10 @@ class DirectChatService:
                 chat_id, _goal_query, correlation_id=correlation_id)
             try:
                 _init_tool_ctx.external_media_required = (
-                    _l1.plan_requires_external_media(plan))
+                    _l1.plan_requires_external_media(
+                        plan,
+                        resolved_url=(resolve_context_url(_goal_query)
+                                      or "")))
             except Exception:
                 pass
             _init_tool_ctx.evidence_budget_chars = _init_ev_cap

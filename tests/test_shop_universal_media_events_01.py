@@ -34,8 +34,9 @@ USER = 501
 OTHER_USER = 7002
 BOT_ID = 12345
 NOW = 1_760_000_000
-PNG = (b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-       + b"\x00\x00\x00\rIHDR" + b"\x00" * 64)
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010804000000"
+    "b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082")
 # Monday 2026-12-14 10:00 UTC
 MONDAY_10 = int(datetime(2026, 12, 14, 10, 0,
                          tzinfo=timezone.utc).timestamp())
