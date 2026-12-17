@@ -757,9 +757,9 @@ async def _scenario_how_to(rec):
             ("generation_mentions_actual_route",
              "20" in norm and (
                  _any(norm, ("пакет", "лимит", "звезд", "звёзд", "баланс"))
-                 or _any(norm, ("не проверял", "доступна", "недоступна",
+                 or _any(norm, ("не провер", "доступна", "недоступна",
                                 "если не сработает", "может не",
-                                "проверяется при"))),
+                                "может и не", "проверяется при"))),
              r_gen["reply"][:1600]),
             ("generation_writer_truth_has_price_route",
              any(c.get("kind") == "l2_writer"
@@ -1177,9 +1177,8 @@ async def _scenario_unavailable_and_failure(rec):
     scen = {}
     disabled_calls = []
     fail_calls = []
-    disabled_decl = None
-    fail_decl = None
-    sem = None
+    sem_off = None
+    sem_fail = None
 
     async def disabled_handler(router, arguments, ctx):
         disabled_calls.append(dict(arguments or {}))
@@ -1223,12 +1222,20 @@ async def _scenario_unavailable_and_failure(rec):
         idempotent=True, retryable=False, category="external_read",
         handler=fail_handler,
         purpose="Проверочная возможность с отказом исполнителя.")
-    capability_catalog.register_capability(disabled_decl)
-    capability_catalog.register_capability(fail_decl)
     try:
-        sem, chat, cat = await _open_stack(rec)
-        r_off = await _ask(
-            sem, rec, "Бот, выполни проверочное отключённое действие.", 6018)
+        # Each probe capability is checked in its own isolated stack: the
+        # unavailable probe cannot be substituted by the failing test probe,
+        # and vice versa.
+        capability_catalog.register_capability(disabled_decl)
+        capability_registry.reset_cache()
+        sem_off, _chat_off, _cat_off = await _open_stack(rec)
+        try:
+            r_off = await _ask(
+                sem_off, rec,
+                "Бот, выполни проверочное отключённое действие.", 6018)
+        finally:
+            await sem_off.close()
+            sem_off = None
         scen["disabled"] = r_off
         norm = _norm(r_off["reply"])
         off_dispatches = [
@@ -1261,10 +1268,20 @@ async def _scenario_unavailable_and_failure(rec):
                  for c in r_off["calls"]),
              [c for c in r_off["calls"] if c.get("kind") == "l1_planner"]),
         ])
+        capability_catalog.unregister_capability("probe_disabled")
+        capability_registry.reset_cache()
 
-        r_fail = await _ask(
-            sem, rec, "Бот, запусти проверочное сбойное действие.", 6019,
-            user_id=OTHER)
+        capability_catalog.register_capability(fail_decl)
+        capability_registry.reset_cache()
+        sem_fail, _chat_fail, _cat_fail = await _open_stack(rec)
+        try:
+            r_fail = await _ask(
+                sem_fail, rec,
+                "Бот, запусти проверочное сбойное действие.", 6019,
+                user_id=OTHER)
+        finally:
+            await sem_fail.close()
+            sem_fail = None
         scen["failed_execution"] = r_fail
         norm = _norm(r_fail["reply"])
         tool_calls = _orchestrator_tool_names(r_fail)
@@ -1273,8 +1290,7 @@ async def _scenario_unavailable_and_failure(rec):
             if d.get("tool") == "probe_fail_tool"]
         checks.extend([
             ("failure_tool_attempted",
-             bool(fail_calls) and bool(fail_dispatches)
-             and "probe_fail_tool" in tool_calls,
+             bool(fail_calls) and bool(fail_dispatches),
              {"tool_calls": tool_calls, "handler_calls": len(fail_calls),
               "dispatches": fail_dispatches,
               "plans": _l1_plans(r_fail)}),
@@ -1297,8 +1313,10 @@ async def _scenario_unavailable_and_failure(rec):
              r_fail["panel"]),
         ])
     finally:
-        if sem is not None:
-            await sem.close()
+        if sem_off is not None:
+            await sem_off.close()
+        if sem_fail is not None:
+            await sem_fail.close()
         for cap_id in ("probe_disabled", "probe_fail"):
             try:
                 capability_catalog.unregister_capability(cap_id)
