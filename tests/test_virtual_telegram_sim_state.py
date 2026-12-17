@@ -106,10 +106,14 @@ async def test_restrict_get_ban_unban_and_until_expiry(tmp_path):
         await bot.unban_chat_member(chat_id=DEFAULT_CHAT, user_id=12,
                                     only_if_banned=True)
         unbanned = await _get(bot, 12)
-        run.check("unbanned_status", expected="member",
+        run.check("unbanned_status", expected="left",
                   actual=_status(unbanned))
-        run.check("unbanned_is_member", expected=True,
-                  actual=bool(getattr(unbanned, "is_member", True)))
+        run.check("unbanned_is_member", expected=False,
+                  actual=bool(getattr(unbanned, "is_member", False)))
+        session.join_chat(12)
+        rejoined = await _get(bot, 12)
+        run.check("rejoined_after_unban", expected="member",
+                  actual=_status(rejoined))
         verdict = "PASS" if all(c["ok"] for c in run.checks) else "FAIL"
     except Exception as exc:      # noqa: BLE001 - the log must record the FAIL
         run.error(f"{exc.__class__.__name__}: {exc}")
@@ -265,6 +269,210 @@ async def test_configured_participants_identity_and_membership_changes():
         run.finish(verdict, virtual_state=session.export_state())
         await _close(bot)
     assert load_run(run.run_id).summary["verdict"] == "PASS"
+
+
+@pytest.mark.asyncio
+async def test_membership_semantics_ban_kick_unban_leave_rejoin_and_roles():
+    run = start_run(
+        scenario="virtual-state-membership-semantics", seed=8,
+        config={"now": NOW, "members": [11, 12]},
+        expected=("ban is kicked; unban is left (never auto-rejoin); "
+                  "kick is left and can rejoin; restrictions/roles preserved"))
+    session = _session(members={11: "member", 12: "member"}, participants=[
+        VirtualParticipant(13, "administrator", first_name="Admin")])
+    bot = Bot(BOT_TOKEN, session=session)
+    run.attach_session(session)
+    verdict = "FAIL"
+    try:
+        owner = await _get(bot, DEFAULT_OWNER)
+        admin = await _get(bot, 13)
+        run.check("owner_is_creator", expected="creator",
+                  actual=_status(owner))
+        run.check("admin_is_administrator", expected="administrator",
+                  actual=_status(admin))
+
+        # A member restriction stays restricted until expiry and then returns
+        # to ordinary member.
+        until = NOW + 60
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=False),
+            until_date=until, use_independent_chat_permissions=True)
+        restricted = await _get(bot, 11)
+        run.check("member_restricted", expected="restricted",
+                  actual=_status(restricted))
+        run.check("member_restricted_is_member", expected=True,
+                  actual=bool(getattr(restricted, "is_member", False)))
+        session.advance_to(until - 1)
+        run.check("still_restricted_before_expiry", expected="restricted",
+                  actual=_status(await _get(bot, 11)))
+        session.advance_to(until)
+        expired = await _get(bot, 11)
+        run.check("expiry_returns_member", expected="member",
+                  actual=_status(expired))
+        run.check("expiry_clears_until", expected=0,
+                  actual=_until(expired))
+
+        # Explicit unmute restores an unrestricted member.
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=True),
+            until_date=NOW + 120, use_independent_chat_permissions=True)
+        run.check("second_restriction_applied", expected="restricted",
+                  actual=_status(await _get(bot, 11)))
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=True),
+            use_independent_chat_permissions=True)
+        run.check("explicit_unmute_member", expected="member",
+                  actual=_status(await _get(bot, 11)))
+
+        # An indefinite media-only restriction (send_messages stays True)
+        # also remains restricted until explicitly restored.
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=True,
+                                        can_send_photos=False),
+            use_independent_chat_permissions=True)
+        media = await _get(bot, 11)
+        run.check("media_indefinite_restricted", expected="restricted",
+                  actual=_status(media))
+        run.check("media_indefinite_is_member", expected=True,
+                  actual=bool(getattr(media, "is_member", False)))
+        run.check("media_indefinite_text_allowed", expected=True,
+                  actual=bool(getattr(media, "can_send_messages", False)))
+        run.check("media_indefinite_photos_denied", expected=False,
+                  actual=bool(getattr(media, "can_send_photos", True)))
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=True,
+                                        can_send_photos=True),
+            use_independent_chat_permissions=True)
+        run.check("media_indefinite_restored", expected="member",
+                  actual=_status(await _get(bot, 11)))
+
+        # Voluntary leave is left and does not keep a restriction.
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=11,
+            permissions=ChatPermissions(can_send_messages=False),
+            use_independent_chat_permissions=True)
+        session.exit_chat(11)
+        left = await _get(bot, 11)
+        run.check("voluntary_leave_is_left", expected="left",
+                  actual=_status(left))
+        run.check("voluntary_leave_not_member", expected=False,
+                  actual=bool(getattr(left, "is_member", False)))
+        left_event = await session.chat_member_event(11, joined=False,
+                                                     at=NOW)
+        run.check("leave_event_new_status", expected="left",
+                  actual=_status(left_event.new_chat_member))
+        session.join_chat(11)
+        run.check("rejoin_after_leave", expected="member",
+                  actual=_status(await _get(bot, 11)))
+
+        # Ban: kicked/banned and cannot rejoin until unbanned.
+        ban_until = NOW + 90
+        await bot.ban_chat_member(chat_id=DEFAULT_CHAT, user_id=12,
+                                  until_date=ban_until)
+        banned = await _get(bot, 12)
+        run.check("ban_status", expected="kicked",
+                  actual=_status(banned))
+        run.check("ban_not_member", expected=False,
+                  actual=bool(getattr(banned, "is_member", False)))
+        run.check("ban_until_date", expected=ban_until,
+                  actual=_until(banned))
+        session.join_chat(12)
+        run.check("banned_cannot_rejoin", expected="kicked",
+                  actual=_status(await _get(bot, 12)))
+        deny_restrict = await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=12,
+            permissions=ChatPermissions(can_send_messages=False),
+            use_independent_chat_permissions=True)
+        run.check("restrict_absent_does_not_resurrect", expected="kicked",
+                  actual=_status(await _get(bot, 12)))
+        run.check("restrict_absent_returns_ok", expected=True,
+                  actual=bool(deny_restrict))
+
+        # Explicit unban removes the ban but returns absence, not membership;
+        # the user can then rejoin via a join event/link.
+        await bot.unban_chat_member(chat_id=DEFAULT_CHAT, user_id=12,
+                                    only_if_banned=True)
+        unbanned = await _get(bot, 12)
+        run.check("unban_status_left", expected="left",
+                  actual=_status(unbanned))
+        run.check("unban_not_member", expected=False,
+                  actual=bool(getattr(unbanned, "is_member", False)))
+        run.check("unban_clears_until", expected=0,
+                  actual=_until(unbanned))
+        restrict_left = await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=12,
+            permissions=ChatPermissions(can_send_messages=False),
+            use_independent_chat_permissions=True)
+        run.check("restrict_left_stays_absent", expected="left",
+                  actual=_status(await _get(bot, 12)))
+        run.check("restrict_left_returns_ok", expected=True,
+                  actual=bool(restrict_left))
+        join_event = await session.chat_member_event(12, joined=True, at=NOW)
+        run.check("join_event_old_left", expected="left",
+                  actual=_status(join_event.old_chat_member))
+        run.check("join_event_new_member", expected="member",
+                  actual=_status(join_event.new_chat_member))
+        run.check("rejoin_after_unban", expected="member",
+                  actual=_status(await _get(bot, 12)))
+
+        # Kick is ban + immediate unban: absence without a lingering ban, so
+        # the participant can rejoin right away.
+        await bot.ban_chat_member(chat_id=DEFAULT_CHAT, user_id=11)
+        await bot.unban_chat_member(chat_id=DEFAULT_CHAT, user_id=11,
+                                    only_if_banned=True)
+        kicked = await _get(bot, 11)
+        run.check("kick_is_left", expected="left",
+                  actual=_status(kicked))
+        run.check("kick_not_member", expected=False,
+                  actual=bool(getattr(kicked, "is_member", False)))
+        session.join_chat(11)
+        run.check("kick_can_rejoin", expected="member",
+                  actual=_status(await _get(bot, 11)))
+
+        # Temporary ban expiry also yields absence, not rebirth as a member.
+        await bot.ban_chat_member(chat_id=DEFAULT_CHAT, user_id=11,
+                                  until_date=NOW + 100)
+        run.check("temporary_ban_status", expected="kicked",
+                  actual=_status(await _get(bot, 11)))
+        session.advance_to(NOW + 100)
+        ban_expired = await _get(bot, 11)
+        run.check("temporary_ban_expiry_left", expected="left",
+                  actual=_status(ban_expired))
+        run.check("temporary_ban_expiry_not_member", expected=False,
+                  actual=bool(getattr(ban_expired, "is_member", False)))
+        session.join_chat(11)
+        run.check("rejoin_after_temp_ban", expected="member",
+                  actual=_status(await _get(bot, 11)))
+
+        # Admin/owner roles are never silently rewritten by restrictions or
+        # bans; the explicit demotion path is separate.
+        await bot.restrict_chat_member(
+            chat_id=DEFAULT_CHAT, user_id=13,
+            permissions=ChatPermissions(can_send_messages=False),
+            use_independent_chat_permissions=True)
+        await bot.ban_chat_member(chat_id=DEFAULT_CHAT, user_id=13)
+        await bot.unban_chat_member(chat_id=DEFAULT_CHAT, user_id=13,
+                                    only_if_banned=True)
+        run.check("admin_preserved", expected="administrator",
+                  actual=_status(await _get(bot, 13)))
+        await bot.ban_chat_member(chat_id=DEFAULT_CHAT,
+                                  user_id=DEFAULT_OWNER)
+        run.check("owner_preserved", expected="creator",
+                  actual=_status(await _get(bot, DEFAULT_OWNER)))
+        verdict = "PASS" if all(c["ok"] for c in run.checks) else "FAIL"
+    except Exception as exc:      # noqa: BLE001
+        run.error(f"{exc.__class__.__name__}: {exc}")
+        raise
+    finally:
+        run.finish(verdict, virtual_state=session.export_state())
+        await _close(bot)
+    loaded = load_run(run.run_id)
+    assert loaded.summary["verdict"] == "PASS"
 
 
 @pytest.mark.asyncio

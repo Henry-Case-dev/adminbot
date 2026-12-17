@@ -348,11 +348,63 @@ async def test_moderation_apply_unmute_and_expiry_are_visible(
 
 
 @pytest.mark.asyncio
+async def test_kick_product_effect_is_absence_and_allows_rejoin(
+        tmp_path, monkeypatch):
+    _set_policy(monkeypatch)
+    run = start_run(scenario="moderation-kick-absence", seed=28,
+                    config={"poll_seconds": POLL_SECONDS},
+                    expected="kick -> left absence; join returns member")
+    stack = None
+    verdict = "FAIL"
+    try:
+        stack = await build_stack(tmp_path, price=0, member_count=8,
+                                  participants=_fixed_people(), seed=28,
+                                  strict=True)
+        run.attach_session(stack.session)
+        stack.run_log = run
+        order, vote = await _open_moderation(stack, capability="kick",
+                                             duration_seconds=600)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(POLL_SECONDS + 1)
+        await stack.run_vote_worker()
+        _log_vote(run, stack, vote.vote_id, order.order_id)
+        kicked = await _member(stack, DEFAULT_TARGET)
+        row = stack.vote_store.get(vote.vote_id)
+        run.check("kick_status_left", expected="left",
+                  actual=_status(kicked))
+        run.check("kick_not_member", expected=False,
+                  actual=bool(getattr(kicked, "is_member", False)))
+        run.check("kick_vote_executed", expected=votes.VOTE_EXECUTED,
+                  actual=row.state)
+        run.check("kick_order_delivered", expected=OrderStatus.DELIVERED,
+                  actual=stack.shop_store.get(order.order_id).status)
+        run.check("kick_is_ban_then_unban", expected=(1, 1),
+                  actual=(len(stack.session.banned),
+                          len(stack.session.unbanned)))
+
+        # Absence without a lingering ban means the user can return later.
+        event = await stack.membership_transition(DEFAULT_TARGET,
+                                                  joined=True)
+        run.check("join_event_new_member", expected="member",
+                  actual=_status(event.new_chat_member))
+        run.check("rejoined_after_kick", expected="member",
+                  actual=_status(await _member(stack, DEFAULT_TARGET)))
+        verdict = "PASS" if all(check["ok"] for check in run.checks) else "FAIL"
+    except Exception as exc:      # noqa: BLE001
+        run.error(f"{exc.__class__.__name__}: {exc}")
+        raise
+    finally:
+        _finish(run, verdict, stack)
+        await _maybe_close(stack)
+    assert load_run(run.run_id).summary["verdict"] == "PASS"
+
+
+@pytest.mark.asyncio
 async def test_ban_and_unban_virtual_state(tmp_path, monkeypatch):
     _set_policy(monkeypatch)
     run = start_run(scenario="moderation-ban-unban", seed=22,
                     config={"poll_seconds": POLL_SECONDS},
-                    expected="ban -> kicked, unban -> member")
+                    expected="ban -> kicked, unban -> left (no auto-rejoin)")
     stack = None
     verdict = "FAIL"
     try:
@@ -373,6 +425,30 @@ async def test_ban_and_unban_virtual_state(tmp_path, monkeypatch):
                   actual=bool(getattr(banned, "is_member", False)))
         run.check("ban_vote_executed", expected=votes.VOTE_EXECUTED,
                   actual=stack.vote_store.get(vote.vote_id).state)
+
+        # A legitimate purchased unban lifts the ban but does not return the
+        # target to the chat: real Telegram leaves them absent.
+        unban_target_order, unban_target_vote = await _open_moderation(
+            stack, capability="unban", target=DEFAULT_TARGET,
+            duration_seconds=3600)
+        await stack.cast(unban_target_vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(POLL_SECONDS + 1)
+        await stack.run_vote_worker()
+        _log_vote(run, stack, unban_target_vote.vote_id,
+                  unban_target_order.order_id)
+        unbanned_target = await _member(stack, DEFAULT_TARGET)
+        unban_target_row = stack.vote_store.get(unban_target_vote.vote_id)
+        run.check("unban_vote_executed",
+                  expected=votes.VOTE_EXECUTED,
+                  actual=unban_target_row.state)
+        run.check("unban_status_left", expected="left",
+                  actual=_status(unbanned_target))
+        run.check("unban_not_member", expected=False,
+                  actual=bool(getattr(unbanned_target, "is_member", False)))
+        run.check("unban_order_delivered",
+                  expected=OrderStatus.DELIVERED,
+                  actual=stack.shop_store.get(
+                      unban_target_order.order_id).status)
 
         # A purchased unban also needs a shop-origin ban; a manually banned
         # target stays protected and visibly banned.
