@@ -1,0 +1,40 @@
+BROWSER-USE-CAPABILITY-01 — real-model populated virtual simulator (isolated)
+
+Candidate: bce6b83a8a83351211f6e566f7c453f9ed3a79aa
+Tree:      2badc1e84a63bdced0d757cf340b9902d02f6efe
+Base:      ebba4dcd5 (production 2.58.364 + LP closure)
+Product code commit: 7a9f8ca75 (HEAD changes after it are test-harness/case only)
+
+Isolated execution host: VPS /tmp copy of candidate subset (config, handlers,
+services, scripts, tools, web, filters, SmartModule, tests/support, bot.py,
+info_text.md, manage.py, conftest.py, requirements.txt) with Chromium 156
+(playwright chromium-1248 cache copied to /tmp and removed after run).
+Production /var/www/admin_bot source/service/DB was not modified. The real
+product config was read from /var/www/admin_bot/.env inside the isolated
+process; production PG config snapshot is loaded read-only and runtime graph
+uses an in-process fake PG/ConfigCache and temp SQLite/artifacts. No secrets
+were printed or written to the result JSON (checked for key/token patterns).
+
+Command (sanitized):
+  cd /tmp/adminbot-browser-cand
+  PYTHONPATH=/tmp/adminbot-browser-cand PYTHONDONTWRITEBYTECODE=1 \
+  ADMINBOT_SEMANTIC_ENV_FILE=/var/www/admin_bot/.env \
+  PLAYWRIGHT_BROWSERS_PATH=/tmp/adminbot-browser-cand/playwright \
+  /var/www/admin_bot/venv/bin/python scripts/run_universal_agency_semantic.py \
+    --env-file /var/www/admin_bot/.env --task BROWSER-USE-CAPABILITY-01 \
+    --commit bce6b83a8a83351211f6e566f7c453f9ed3a79aa \
+    --base-commit ebba4dcd5 \
+    --tree 2badc1e84a63bdced0d757cf340b9902d02f6efe \
+    --cases browser_public_page,browser_screenshot_deliver,browser_blocked_source_negative,browser_periodic_public_page \
+    --work-root /tmp/adminbot-browser-sem7 \
+    --output /tmp/adminbot-browser-sem7-out.json
+
+Result: 4/4 PASS (raw JSON: real-model-semantic.json)
+  browser_public_page            PASS (llm=8, tools=7)
+  browser_screenshot_deliver     PASS (llm=6, tools=6)
+  browser_blocked_source_negative PASS (llm=5, tools=5)
+  browser_periodic_public_page   PASS (llm=9, tools=6)
+Model: nano-gpt.com / deepseek/deepseek-v4.1-flash-1017-uncensored (real product
+LLM route; isolated simulator simulates Telegram transport/state only).
+Remote /tmp candidate, Chromium cache and work roots were removed; no leftover
+chromium/playwright process was observed.

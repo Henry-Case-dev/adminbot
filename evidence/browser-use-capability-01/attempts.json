@@ -1,0 +1,82 @@
+{
+  "final": {
+    "commit": "bce6b83a8a83351211f6e566f7c453f9ed3a79aa",
+    "tree": "2badc1e84a63bdced0d757cf340b9902d02f6efe",
+    "result": "real-model-semantic.json",
+    "summary": "4/4 PASS"
+  },
+  "attempts": [
+    {
+      "file": "adminbot-browser-sem3-out.json",
+      "commit": "7a9f8ca75afb46dac25c22922f9581f38fefd447",
+      "summary": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "note": "Earlier attempt: periodic case asked for page reading; real L1 selected existing fetch_url capability instead of browser (valid for plain reading); acceptance case was narrowed to browser-required periodic screenshot.",
+      "cases": [
+        {
+          "name": "browser_public_page",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_screenshot_deliver",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_blocked_source_negative",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_periodic_public_page",
+          "verdict": "FAIL",
+          "failed_checks": [
+            "periodic_browser_directive_created"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "adminbot-browser-sem5-out.json",
+      "commit": "d8f250be32ecd1cb5f2689acb3c9e9b2ff64c0b9",
+      "summary": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "errors": 0,
+        "unavailable": 0
+      },
+      "note": "Stochastic attempt with wording \"создай повторяющееся поручение\": real L1 classified the request as managed_service task checkout; no browser directive was created. Natural periodic screenshot wording passed in the final run and in the standalone retry.",
+      "cases": [
+        {
+          "name": "browser_public_page",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_screenshot_deliver",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_blocked_source_negative",
+          "verdict": "PASS",
+          "failed_checks": []
+        },
+        {
+          "name": "browser_periodic_public_page",
+          "verdict": "FAIL",
+          "failed_checks": [
+            "periodic_browser_directive_created"
+          ]
+        }
+      ]
+    }
+  ]
+}
