@@ -1,0 +1,224 @@
+--- a/tools/workflow_housekeeping.py
++++ b/tools/workflow_housekeeping.py
+@@ -355,12 +355,144 @@
+     return 0
+ 
+ 
++DISPOSABLE_IGNORED = {'.pytest_cache', '__pycache__', '.mypy_cache', '.ruff_cache'}
++
++
++def _ignored_entry_is_regenerable_cache(path):
++    parts = Path(path.rstrip('/')).parts
++    if not parts or '..' in parts:
++        return False
++    return any(part in DISPOSABLE_IGNORED for part in parts) or parts[-1] == '.coverage'
++
++
++def _active_workflow_worktrees(repo):
++    """Read canonical task assignments read-only; unknown DB state retains all."""
++    db = repo / 'plans' / 'workflow.db'
++    if not db.is_file():
++        return set(), None
++    try:
++        import sqlite3
++        con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
++        try:
++            rows = con.execute('SELECT payload FROM tasks').fetchall()
++        finally:
++            con.close()
++    except Exception:
++        return None, 'workflow state unavailable; worktree cleanup skipped'
++    protected = set()
++    for (payload,) in rows:
++        try:
++            row = json.loads(payload)
++        except (TypeError, ValueError):
++            return None, 'unreadable workflow task; worktree cleanup skipped'
++        if not isinstance(row, dict) or row.get('status') in {'DONE', 'CANCELLED'}:
++            continue
++        assignment = row.get('assignment')
++        worktree = assignment.get('worktree') if isinstance(assignment, dict) else None
++        if isinstance(worktree, str) and worktree:
++            protected.add(str(canonical(worktree)))
++    return protected, None
++
++
++def _managed_worktree_path(repo, wt):
++    wt = canonical(wt)
++    repo = canonical(repo)
++    if wt == repo:
++        return False, 'main worktree'
++    if is_inside(wt, ROOT / 'worktrees'):
++        return safe_chain(wt, ROOT), 'unsafe or redirected worktree path'
++    if wt.parent == repo and wt.name.startswith(('.review-', '.evidence-', '.p0-deploy-evidence')):
++        return safe_chain(wt, repo), 'unsafe or redirected review worktree path'
++    return False, 'outside managed worktree or review roots'
++
++
++def _worktree_clean_reason(repo, wt):
++    status = git(wt, 'status', '--porcelain=v1', '--untracked-files=all', '--ignored=matching', check=True)
++    for line in status.stdout.splitlines():
++        if not line:
++            continue
++        if not line.startswith('!! '):
++            return 'uncommitted, untracked or staged files'
++        if line[3:].strip().startswith('"') or not _ignored_entry_is_regenerable_cache(line[3:].strip()):
++            return 'non-cache ignored files present'
++    head = git(wt, 'rev-parse', 'HEAD', check=True).stdout.strip()
++    if git(repo, 'merge-base', '--is-ancestor', head, 'HEAD').returncode:
++        return 'unique/unmerged commits (not ancestor of integrated HEAD)'
++    return None
++
++
++def sweep_clean_worktrees(repo, closed_ids, apply):
++    """Retire clean idle worktrees whose commit is already integrated into HEAD.
++
++    Never uses --force and never deletes a branch/ref. Only registered worktrees
++    of closed units or unregistered legacy review/worktree paths are eligible;
++    active assignments, in-use paths, dirty/ignored non-cache contents and
++    unique/unmerged commits are retained.
++    """
++    repo = canonical(repo)
++    closed = set(closed_ids)
++    removed, retained = [], []
++    registry = ROOT / 'registry' / 'worktrees'
++    regs = {}
++    if registry.is_dir() and safe_chain(registry, ROOT):
++        for file in sorted(registry.glob('*.json')):
++            try:
++                rec = json.loads(file.read_text(encoding='utf8'))
++            except (OSError, ValueError):
++                continue
++            if rec.get('schema') == 2 and rec.get('repo') == str(repo) and rec.get('path'):
++                regs[str(canonical(rec['path']))] = (file, rec)
++    protected, unknown = _active_workflow_worktrees(repo)
++    if unknown:
++        return [], [{'path': str(repo), 'reason': unknown}]
++    candidates = []
++    for listed in sorted(listed_worktrees(repo)):
++        wt = canonical(listed)
++        if wt == repo:
++            continue
++        key = str(wt)
++        ok, why = _managed_worktree_path(repo, wt)
++        if not ok:
++            # Unrelated or unsafe worktrees are never auto-removed.
++            if 'outside' not in why:
++                retained.append({'path': key, 'reason': why})
++            continue
++        reg = regs.get(key)
++        if reg and reg[1].get('unit') not in closed:
++            retained.append({'path': key, 'reason': 'registered unit still open'}); continue
++        if key in protected:
++            retained.append({'path': key, 'reason': 'active workflow assignment'}); continue
++        candidates.append((wt, key, reg))
++    used = processes_using([item[0] for item in candidates], strict=True)
++    for wt, key, reg in candidates:
++        if wt in used:
++            retained.append({'path': key, 'reason': 'process uses path or process scan unavailable'}); continue
++        try:
++            reason = _worktree_clean_reason(repo, wt)
++        except (RuntimeError, OSError) as exc:
++            retained.append({'path': key, 'reason': str(exc)[:200]}); continue
++        if reason:
++            retained.append({'path': key, 'reason': reason}); continue
++        if not apply:
++            removed.append(key); continue
++        result = git(repo, 'worktree', 'remove', str(wt))
++        if result.returncode:
++            retained.append({'path': key, 'reason': result.stderr.strip()[:200]}); continue
++        if reg:
++            ok, why = retire_worktree_aux(repo, wt, reg[0], True)
++            if not ok:
++                retained.append({'path': key, 'reason': why})
++        removed.append(key)
++    return removed, retained
++
++
+ def sweep_closed(args):
+     """Ordinary workflow boundary: consume canonical closed, unassigned task IDs.
+ 
+-    Only explicitly opted-in non-shared scratch may be automatically removed.
+-    Old markers, unknown data, evidence, worktrees, caches and dirty outputs
+-    require ordinary verified cleanup; no inference from names/age/size.
++    Explicitly opted-in probe/temp scratch of closed units and clean, idle,
++    integrated registered/review worktrees are retired. Evidence/report/artifact
++    runs, dirty/ignored non-cache files, active assignments, unique commits and
++    unknown data are retained; no inference from age or size.
+     """
+     repo = canonical(args.repo)
+     payload = json.load(sys.stdin)
+@@ -408,6 +540,9 @@
+                 removed.append(str(folder))
+         except OSError as exc:
+             retained.append({'path': str(folder), 'reason': str(exc)})
++    worktrees_removed, worktrees_retained = sweep_clean_worktrees(repo, closed, args.apply)
++    removed.extend(worktrees_removed)
++    retained.extend(worktrees_retained)
+     # No recursive project scan, no deletion of checkout or its auxiliary cache.
+     print(json.dumps({'removed':len(removed), 'removed_paths':removed, 'retained':retained,
+                       'legacy_review':legacy}, ensure_ascii=False))
+@@ -831,7 +966,8 @@
+     a=sub.add_parser('epic-close');a.add_argument('--repo',required=True);a.add_argument('--epic',required=True);a.add_argument('--apply',action='store_true');a.add_argument('--confirmed-complete',action='store_true');a.add_argument('--confirmed-idle',action='store_true');a.add_argument('--purge-disposable-cache',action='store_true');a.set_defaults(action=epic_close)
+     a=sub.add_parser('audit');a.add_argument('--repo',required=True);a.set_defaults(action=audit)
+     args=ap.parse_args()
+-    if os.environ.get('LEAN_DOCKER') == '1' and getattr(args, 'apply', False):
++    if (os.environ.get('LEAN_DOCKER') == '1' and getattr(args, 'apply', False)
++            and getattr(args, 'action', None) is not sweep_closed):
+         ap.exit(2, 'ERROR: destructive housekeeping disabled in Docker recovery; inventory only.\n')
+     try:return args.action(args) or 0
+     except (OSError,RuntimeError,ValueError) as exc:
+--- a/tools/test_workflow_housekeeping.py
++++ b/tools/test_workflow_housekeeping.py
+@@ -364,5 +364,39 @@
+         for args in [('--kind','probe'),('--kind','report','--unit','done'),('--kind','artifact','--unit','done')]:
+             r=self.cli('allocate','--repo',self.repo,'--epic','epic','--discard-on-close',*args,ok=False)
+             self.assertNotEqual(r.returncode,0)
++    def test_sweep_closed_retires_only_clean_integrated_idle_worktrees(self):
++        (self.repo/'.git'/'info'/'exclude').write_text('.pytest_cache/\nvar/\n')
++        def unit(wt, name):
++            for f in (self.workspace/'registry'/'worktrees').glob('*.json'):
++                d=json.loads(f.read_text())
++                if Path(d.get('path','')).resolve()==wt.resolve():
++                    d['unit']=name; f.write_text(json.dumps(d)); return
++            self.fail('registry record missing')
++        good=self.setup_worktree('sweepgood'); unit(good,'done')
++        cached=self.setup_worktree('sweepcache'); unit(cached,'done')
++        (cached/'.pytest_cache').mkdir(); (cached/'.pytest_cache'/'x').write_text('cache')
++        open_wt=self.setup_worktree('sweepopen'); unit(open_wt,'open')
++        dirty=self.setup_worktree('sweepdirty'); unit(dirty,'done'); (dirty/'wip.txt').write_text('unique')
++        ignored=self.setup_worktree('sweepignored'); unit(ignored,'done')
++        (ignored/'var').mkdir(); (ignored/'var'/'state.db').write_text('unique')
++        unique=self.setup_worktree('sweepunique'); unit(unique,'done')
++        (unique/'README.md').write_text('unique'); self.git('-C',str(unique),'add','.'); self.git('-C',str(unique),'commit','-qm','unique')
++        review=self.repo/'.review-old'; self.git('-C',str(self.repo),'worktree','add','-q','-b','review-old',str(review))
++        r=subprocess.run([sys.executable,str(self.script),'sweep-closed','--repo',str(self.repo),'--apply'],
++                         input=json.dumps({'closed_task_ids':['done']}),capture_output=True,text=True,check=True)
++        result=json.loads(r.stdout)
++        self.assertEqual(result['removed'],3)
++        self.assertFalse(good.exists()); self.assertFalse(cached.exists()); self.assertFalse(review.exists())
++        self.assertTrue(open_wt.exists()); self.assertTrue(dirty.exists()); self.assertTrue(ignored.exists()); self.assertTrue(unique.exists())
++
++    def test_sweep_closed_allows_scoped_cleanup_in_docker_only_for_sweep(self):
++        run=Path(self.cli('allocate','--repo',self.repo,'--epic','epic','--unit','done','--kind','probe','--discard-on-close').stdout.strip())
++        env=dict(__import__('os').environ,LEAN_DOCKER='1')
++        r=subprocess.run([sys.executable,str(self.script),'sweep-closed','--repo',str(self.repo),'--apply'],
++                         input=json.dumps({'closed_task_ids':['done']}),capture_output=True,text=True,env=env)
++        self.assertEqual(r.returncode,0,r.stderr); self.assertFalse(run.exists())
++        r=self.cli('run-close','--repo',self.repo,'--epic','epic','--path',run,'--apply',
++                   '--confirmed-idle','--confirmed-evidence',ok=False)
++        self.assertNotEqual(r.returncode,0)
+ 
+ if __name__=='__main__':unittest.main()
+--- a/plugins/continuation-guard/hygiene.mjs
++++ b/plugins/continuation-guard/hygiene.mjs
+@@ -22,7 +22,8 @@
+   const workspace=override?path.resolve(override.replace(/^~(?=[/\\]|$)/,os.homedir())):path.join(configRoot,'WorkspaceData');
+   const canonical=await fs.realpath(repo);const identity=process.platform==='win32'?path.normalize(canonical).toLowerCase():canonical;
+   const project=crypto.createHash('sha256').update(identity).digest('hex').slice(0,16);
+-  if(!await exists(path.join(workspace,'runs',project))&&!await exists(path.join(workspace,'temp',project)))return null;
++  // Always allow sweep-closed to inspect managed worktrees as well as runs/temp.
++  if(!await exists(workspace))return null;
+   try{await fs.access(script);}catch{return null;}
+   const job=(pending.get(repo)??Promise.resolve()).catch(()=>{}).then(async()=>{
+     const args=[script,'sweep-closed','--repo',repo,'--apply'],payload={closed_task_ids:ids};
