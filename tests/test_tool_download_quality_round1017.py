@@ -41,6 +41,7 @@ USER_ID = 10
 _YT = "https://youtu.be/ABCDEFGHIJK"
 _TIKTOK = "https://www.tiktok.com/@user/video/1234567890"
 _MP4 = "https://cdn.example.com/secret-clip-777.mp4?key=TOPSECRETSIGNATURE"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 # ── фейки/хелперы ────────────────────────────────────────────────────────
@@ -152,7 +153,7 @@ class TestToolQualityCallback:
     async def test_callback_downloads_chosen_quality(self, monkeypatch,
                                                      tmp_path):
         path = tmp_path / "out.mp4"
-        path.write_bytes(b"x")
+        path.write_bytes(_VALID_MP4)
         dl = _mk_downloader(download_result=path)
         monkeypatch.setattr(vd, "_downloader", dl)
         monkeypatch.setattr(vd, "_cooldown", CooldownTracker(1800.0))
@@ -223,7 +224,7 @@ class TestNoMenuBranches:
     async def test_direct_mp4_immediate(self, monkeypatch, tmp_path):
         _gate(monkeypatch, True)
         path = tmp_path / "d.mp4"
-        path.write_bytes(b"x")
+        path.write_bytes(_VALID_MP4)
         dl = _mk_downloader(download_result=path)
         bot = _FakeBot()
         out = await ToolRouter(_deps(downloader=dl)).dispatch(
@@ -237,7 +238,7 @@ class TestNoMenuBranches:
     async def test_explicit_quality_no_menu(self, monkeypatch, tmp_path):
         _gate(monkeypatch, True)
         path = tmp_path / "q.mp4"
-        path.write_bytes(b"x")
+        path.write_bytes(_VALID_MP4)
         dl = _mk_downloader(download_result=path)
         bot = _FakeBot()
         out = await ToolRouter(_deps(downloader=dl)).dispatch(
@@ -256,7 +257,7 @@ class TestFallbackAndFailures:
     async def test_probe_fail_bounded_fallback(self, monkeypatch, tmp_path):
         _gate(monkeypatch, True)
         path = tmp_path / "fb.mp4"
-        path.write_bytes(b"x")
+        path.write_bytes(_VALID_MP4)
         dl = _mk_downloader(
             probe_exc=DownloadError("probe", reason="probe_failed"),
             download_result=path)

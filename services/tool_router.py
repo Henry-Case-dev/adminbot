@@ -2257,6 +2257,7 @@ class ToolContext:
                  reply_to_message_id=None, user_id=None,
                  reply_source_message_id=None, reply_source_text="",
                  media_target_message_id=None,
+                 external_media_required: bool = False,
                  lore_verbatim_instruction: bool = True,
                  correlation_id: str | None = None,
                  native_media=None,
@@ -2285,6 +2286,16 @@ class ToolContext:
         self.reply_source_message_id = reply_source_message_id
         self.reply_source_text = str(reply_source_text or "")
         self.media_target_message_id = media_target_message_id
+        #: Typed turn requirement: when the L1 plan asks for external
+        #: search/download of media, chat-history/context images are not a
+        #: valid substitute for a missing external result.  Set from the
+        #: structured plan (not from phrase heuristics) and carried through
+        #: simple/adaptive/action-router execution.
+        self.external_media_required = bool(external_media_required)
+        #: Artifacts actually fetched from the external source in THIS turn.
+        #: Used by external-media grounding so a saved history artifact cannot
+        #: substitute a missing current external result.
+        self.turn_fetched_media_ids: set[str] = set()
         self.user_id = user_id
         # F7 (ADR-1023-7 D4): сквозной id ответа — прокидывается в
         # инструменты, которые пишут телеметрию (generate_image → step='image').
@@ -7747,17 +7758,30 @@ class ToolRouter:
                 "[tools] download failed | tool=download_media | error=%s",
                 type(exc).__name__)
             return _download_status("error", "Не удалось скачать видео")
-        if cooldown is not None and ctx.user_id is not None:
-            # D279: успешный download жжёт кулдаун (провал — нет).
-            await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
         try:
-            await send_media(ctx.bot, ctx.chat_id, path,
-                             reply_to=ctx.reply_to_message_id)
-        except Exception as exc:
-            logger.warning(
-                "[tools] media send failed | tool=download_media | error=%s",
-                type(exc).__name__)
-            return _download_status("error", "Не удалось отправить файл")
+            from services import media_artifacts as _store
+            try:
+                _store.validate_media_file(
+                    path, filename=getattr(path, "name", "") or "",
+                    require_known_media=True)
+            except _store.MediaContentError as exc:
+                logger.warning(
+                    "[tools] downloaded media rejected | tool=download_media "
+                    "| reason=%s", exc.reason)
+                return _download_status(
+                    "error",
+                    exc.message or "Скачанный файл не является медиа")
+            if cooldown is not None and ctx.user_id is not None:
+                # D279: успешный download жжёт кулдаун (провал — нет).
+                await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
+            try:
+                await send_media(ctx.bot, ctx.chat_id, path,
+                                 reply_to=ctx.reply_to_message_id)
+            except Exception as exc:
+                logger.warning(
+                    "[tools] media send failed | tool=download_media | "
+                    "error=%s", type(exc).__name__)
+                return _download_status("error", "Не удалось отправить файл")
         finally:
             try:
                 path.unlink(missing_ok=True)

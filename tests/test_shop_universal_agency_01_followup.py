@@ -52,7 +52,8 @@ from services.tool_router import ToolContext, ToolDeps, ToolRouter
 CHAT = -1001234567890
 OTHER_CHAT = -1009999999999
 USER = 1
-PNG = b"\x89PNG\r\n\x1a\n" + b"followup-media-payload" * 8
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082")
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 NEW_CAPABILITIES = (
     "send_message", "send_media", "media_fetch", "participants",
     "parameters_read", "parameters_write", "behavior_modules_read",
@@ -170,7 +171,7 @@ class _StreamFetcher:
 
 
 class _FakeDownloader:
-    def __init__(self, payload=b"video-bytes", *, error=None, delay=0.0):
+    def __init__(self, payload=_VALID_MP4, *, error=None, delay=0.0):
         self.payload = payload
         self.error = error
         self.delay = delay
@@ -393,7 +394,7 @@ async def test_b2_platform_downloader_oversize_timeout_and_reply_paths(
     bot = _FakeBot()
     ctx = _ctx(bot=bot, query="скачай видео")
     # Valid platform URL through canonical VideoDownloader contract.
-    downloader = _FakeDownloader(b"platform-video")
+    downloader = _FakeDownloader(_VALID_MP4)
     router = _router(bot=bot, downloader=downloader)
     ok = json.loads(await router.dispatch(
         "fetch_media", {"url": "https://youtube.com/watch?v=abc"}, ctx))
@@ -403,7 +404,7 @@ async def test_b2_platform_downloader_oversize_timeout_and_reply_paths(
     artifact = media_artifacts.load_artifact(ok["artifact"]["asset_id"],
                                              chat_id=CHAT)
     assert artifact is not None and artifact.path.read_bytes() == \
-        b"platform-video"
+        _VALID_MP4
     # Oversize protection uses the canonical limit; failed download leaves no
     # artifact and no partial success.
     monkeypatch.setattr("services.tool_router._DOWNLOAD_NATIVE_MAX_BYTES", 5)
@@ -426,7 +427,7 @@ async def test_b2_platform_downloader_oversize_timeout_and_reply_paths(
 
     async def fake_download_api(bot_arg, file_id, destination, **kwargs):
         replies["calls"].append((file_id, kwargs))
-        Path(destination).write_bytes(b"reply-photo")
+        Path(destination).write_bytes(PNG)
 
     monkeypatch.setattr(media_download, "download_api_file_to_path",
                         fake_download_api)

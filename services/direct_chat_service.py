@@ -4349,7 +4349,8 @@ def _project_delivered_turn(snapshot, style_outcome=None) -> None:
 async def _social_frame_for_turn(chat_id, message=None, *, bundle=None,
                                  window=None, opportunity=None,
                                  requester_user_id=None,
-                                 trusted_refs=None):
+                                 trusted_refs=None,
+                                 alias_resolver=None):
     """EVOL social (доп. директива §§1–3): кадр текущего хода.
 
     Дешёвый ДЕТЕРМИНИРОВАННЫЙ адаптер: собирает `SocialTurnFrame` из уже
@@ -4382,7 +4383,8 @@ async def _social_frame_for_turn(chat_id, message=None, *, bundle=None,
             chat_id=chat_id, message=message, bundle=bundle, window=window,
             opportunity=opportunity, relations=relations,
             relation_skip_user_id=requester_user_id,
-            trusted_refs=trusted_refs)
+            trusted_refs=trusted_refs,
+            alias_resolver=alias_resolver)
     except Exception:
         logger.warning("[social] frame unavailable — legacy path | chat=%s",
                        chat_id, exc_info=True)
@@ -8582,6 +8584,23 @@ class DirectChatService:
             # Writer'ом перечитывается ФАКТИЧЕСКАЯ версия расшифровки.
             user_blocks = await self._refresh_turn_voice_evidence(
                 _voice_bundle, user_blocks)
+            _reply_pre = getattr(message, "reply_to_message", None)
+            _reply_text_pre = ((getattr(_reply_pre, "text", None)
+                                or getattr(_reply_pre, "caption", None) or "")
+                               if _reply_pre is not None else "")
+            _external_media_required = _l1.plan_requires_external_media(
+                l1_plan,
+                resolved_url=(resolve_context_url(query, _reply_text_pre)
+                              or ""))
+            if _external_media_required:
+                # Chat-history media references are not valid candidates for
+                # an external acquisition turn; keep them out of the Writer/
+                # tool prompt as well (the typed origin guard is the final
+                # enforcement inside send_media/fetch_media).
+                user_blocks = [
+                    block for block in (user_blocks or ())
+                    if not str(block).lstrip().startswith(
+                        "<MediaReferences")]
             payload = build_messages(system_prompt, user_blocks,
                                      time_line=_with_time_zone_legend(time_line))
             # UR-20.8 (UR-F шаг 1): Writer реально подал строку часов —
@@ -8616,16 +8635,18 @@ class DirectChatService:
             _media_target_id = self._resolved_media_target_id(
                 message, _reply_message, own_media=_own_media,
                 readiness=_media_readiness)
+            _ctx_resolved_url = resolve_context_url(query, _reply_text)
             tool_ctx = ToolContext(chat_id, query, bot=bot,
                                    reply_to_message_id=message.message_id,
                                    reply_source_message_id=getattr(
                                        _reply_message, "message_id", None),
                                    reply_source_text=_reply_text,
                                    media_target_message_id=_media_target_id,
+                                   external_media_required=(
+                                       _external_media_required),
                                    user_id=user_id,
                                    correlation_id=correlation_id,
-                                   resolved_url=resolve_context_url(
-                                       query, _reply_text),
+                                   resolved_url=_ctx_resolved_url,
                                    native_media=
                                    native_media_module.resolve_message_media(
                                        message),
@@ -8652,16 +8673,25 @@ class DirectChatService:
                                    lore_verbatim_instruction=
                                    lore_verbatim_allowed(
                                        l1_plan, response_plan))
-            if _media_candidates:
+            _tool_media_candidates = list(_media_candidates or ())
+            _tool_media_block = _media_refs_block
+            if _external_media_required and _tool_media_candidates:
+                # External media request: prior chat/history media candidates
+                # are not a valid substitute for a missing external
+                # search/fetch result. Intentional history resend turns do
+                # not set external_media_required and keep the full list.
+                _tool_media_candidates = []
+                _tool_media_block = ""
+            if _tool_media_candidates:
                 try:
                     setattr(tool_ctx, "available_media_refs",
-                            list(_media_candidates))
+                            list(_tool_media_candidates))
                 except Exception:
                     pass
-            if _media_refs_block:
+            if _tool_media_block:
                 try:
                     setattr(tool_ctx, "media_references_block",
-                            _media_refs_block)
+                            _tool_media_block)
                 except Exception:
                     pass
             # MCA-07 (T-3852): тот же единственный bundle доступен инструментам
@@ -10631,6 +10661,19 @@ class DirectChatService:
                         meta["repair"] = 1
                         meta["delivery_repair"] = "repaired"
                     delivery_error = _cdd.delivery_validation_error(plan)
+                    if delivery_error and "target_message_id" in delivery_error:
+                        _cur_ref = getattr(
+                            getattr(req, "message_refs", None),
+                            "current", None)
+                        try:
+                            _cur_row = int(getattr(_cur_ref, "row_id", None))
+                        except (TypeError, ValueError):
+                            _cur_row = 0
+                        if _cur_row > 0:
+                            delivery_error = (
+                                delivery_error
+                                + " Для входящего сообщения используй "
+                                f"target_message_id={_cur_row}.")
                     if delivery_error and not delivery_repair_attempted:
                         # Unresolved semantic text plan that names a target or
                         # addressee: one existing L1 repair prompt with the
@@ -10900,7 +10943,8 @@ class DirectChatService:
         # прежний L1. Ошибка адаптера → пустой кадр (старый путь).
         _social_frame = await _social_frame_for_turn(
             chat_id, message, bundle=bundle, window=window,
-            requester_user_id=user_id, trusted_refs=_turn_refs_obj)
+            requester_user_id=user_id, trusted_refs=_turn_refs_obj,
+            alias_resolver=getattr(self, "aliases", None))
         _social_line = _stf.render_context_lines(_social_frame)
         _social_hint = _stf.render_writer_hint(_social_frame)
         meta["social_attribution"] = (
@@ -14471,8 +14515,25 @@ class DirectChatService:
         # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
         # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
         active = await self._active_participants(chat_id)
+        live_names: dict[int, str] = {}
+        for holder in (message, getattr(message, "reply_to_message", None)):
+            if holder is None:
+                continue
+            user_obj = getattr(holder, "from_user", None)
+            uid = getattr(user_obj, "id", None)
+            if uid is None:
+                continue
+            parts = [str(getattr(user_obj, attr, "") or "").strip()
+                     for attr in ("first_name", "last_name")]
+            name = " ".join(p for p in parts if p).strip()
+            if name:
+                try:
+                    live_names[int(uid)] = name
+                except (TypeError, ValueError):
+                    continue
         roster, suffix_map = self._participant_roster(
-            window, active, self._turn_usernames(message))
+            window, active, self._turn_usernames(message),
+            live_names=live_names)
         blocks: list[tuple[str, str]] = []
         alias_map = self._alias_map_block(roster)
         if alias_map:
@@ -20025,7 +20086,8 @@ class DirectChatService:
 
     def _participant_roster(self, window: list,
                             participants: list | None = None,
-                            usernames: dict[int, str] | None = None
+                            usernames: dict[int, str] | None = None,
+                            live_names: dict[int, str] | None = None
                             ) -> tuple[list[tuple[int, str]], dict[int, str]]:
         """Раунд 8 (C2/C3/T-793/T-794): (roster, suffix_map) для карты и
         внутренних рендеров. roster — [(uid, display)] в порядке активности
@@ -20062,11 +20124,20 @@ class DirectChatService:
             uids = [uid for uid in window_authors]
         uids = uids[:cap]
         displays: dict[int, str] = {}
+        current_names = live_names or {}
         for uid in uids:
-            author = window_authors.get(uid)
+            author = current_names.get(uid)
+            if not author:
+                author = window_authors.get(uid)
             if author is None:
                 author = extras.get(uid) if participants else None
-            displays[uid] = self.aliases.resolve(uid, author, None)
+            display = self.aliases.resolve(uid, author, None)
+            # Never expose a numeric user_id as a display name when a known
+            # current nickname exists; conflict/unknown falls back honestly.
+            if (display == str(uid) and author
+                    and str(author).strip() != str(uid)):
+                display = str(author).strip()
+            displays[uid] = display
         collisions: dict[str, list[int]] = {}
         for uid, name in displays.items():
             collisions.setdefault(str(name).casefold(), []).append(uid)
@@ -23168,7 +23239,8 @@ class DirectChatService:
             try:
                 _init_frame = await _social_frame_for_turn(
                     chat_id, None, window=window, opportunity=row,
-                    requester_user_id=None)
+                    requester_user_id=None,
+                    alias_resolver=getattr(self, "aliases", None))
                 _init_hint = _stf.render_writer_hint(_init_frame)
             except Exception:
                 _init_hint = ""
@@ -23241,6 +23313,14 @@ class DirectChatService:
                 other_chars=_init_ev_others + _EVIDENCE_NOTE_RESERVE_CHARS)
             _init_tool_ctx = ToolContext(
                 chat_id, _goal_query, correlation_id=correlation_id)
+            try:
+                _init_tool_ctx.external_media_required = (
+                    _l1.plan_requires_external_media(
+                        plan,
+                        resolved_url=(resolve_context_url(_goal_query)
+                                      or "")))
+            except Exception:
+                pass
             _init_tool_ctx.evidence_budget_chars = _init_ev_cap
             # §1.6/§3.4 (волна 3): тот же claim-key и тот же reuse, что в
             # Direct — инициатива не отдельный контур.

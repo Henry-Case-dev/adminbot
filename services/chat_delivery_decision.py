@@ -309,6 +309,52 @@ def _target_ref_from_row(row, refs=None, row_id=None):
     return None
 
 
+def _stale_same_author_window_target(refs, *, target_ref: dict,
+                                      target_row_id) -> bool:
+    """A reply to a newer message by the same author must not jump back to an
+    older window message from that author (live 2.58.363: user replied to the
+    bot's answer, L1 picked the previous user message two steps back).
+
+    This is structural: current author == target author, the target is not the
+    current message or the direct reply-parent, and the current message itself
+    replies to somebody else.  Explicit quoted-parent targets remain valid
+    (the reply-parent anchor is not stale).
+    """
+    try:
+        if refs is None or refs.current is None or target_ref is None:
+            return False
+        current = refs.current
+        target_row = _positive_int(target_row_id)
+        if target_row is not None and current.row_id == target_row:
+            return False
+        target_uid = _positive_int(target_ref.get("author_uid"))
+        if (target_uid is None or current.author_user_id is None
+                or target_uid != int(current.author_user_id)):
+            return False
+        rp = refs.reply_parent
+        if rp is None:
+            return False
+        if rp.row_id is not None and target_row == rp.row_id:
+            return False
+        if (rp.tg_message_id is not None
+                and _positive_int(target_ref.get("tg_id")) == rp.tg_message_id):
+            return False
+        if rp.author_user_id is not None \
+                and rp.author_user_id == current.author_user_id:
+            return False
+        target_tg = _positive_int(target_ref.get("tg_id"))
+        if (target_tg is not None and rp.tg_message_id is not None
+                and target_tg < int(rp.tg_message_id)):
+            return True
+        target_ts = _positive_int(target_ref.get("timestamp")) or 0
+        rp_ts = _positive_int(getattr(rp, "timestamp", None)) or 0
+        if target_ts and rp_ts and target_ts < rp_ts:
+            return True
+        return False
+    except Exception:
+        return False
+
+
 async def _validate_target(plan, refs, *, db, chat_id: int, now: int,
                            require_visible: bool,
                            semantic_addressee: int | None
@@ -344,6 +390,9 @@ async def _validate_target(plan, refs, *, db, chat_id: int, now: int,
         author = info.get("author_uid")
         if author != int(semantic_addressee):
             return None, R_TARGET_ADDRESSEE_MISMATCH
+    if _stale_same_author_window_target(refs, target_ref=info,
+                                        target_row_id=target):
+        return None, R_TARGET_STALE
     return info, ""
 
 

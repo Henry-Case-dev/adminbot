@@ -28,7 +28,9 @@ import mimetypes
 import os
 import re
 import shutil
+import struct
 import time
+import zlib
 from pathlib import Path
 
 from services import action_runtime as _ar
@@ -36,6 +38,23 @@ from services import action_runtime as _ar
 logger = logging.getLogger(__name__)
 
 ASSET_ID_RE = re.compile(r"^med_[0-9a-f]{32}$")
+# Typed media origin: where the bytes/content came from.  The same artifact
+# can travel through several tools, so origin is persisted with its metadata
+# and reported in tool results instead of being guessed later.
+ORIGIN_CURRENT = "current_message"
+ORIGIN_REPLY = "reply"
+ORIGIN_CHAT_HISTORY = "chat_history"
+ORIGIN_EVENT = "event_attachment"
+ORIGIN_PREVIOUS = "previous_step"
+ORIGIN_EXTERNAL_LINK = "external_link"
+ORIGIN_EXTERNAL_DOWNLOAD = "external_download"
+ORIGIN_WEB_SEARCH = "web_search"
+ORIGIN_GENERATED = "generated_image"
+ORIGIN_WEB_SCREENSHOT = "web_screenshot"
+EXTERNAL_ORIGINS = frozenset({
+    ORIGIN_EXTERNAL_LINK, ORIGIN_EXTERNAL_DOWNLOAD, ORIGIN_WEB_SEARCH,
+    ORIGIN_WEB_SCREENSHOT,
+})
 STORE_SUBDIR = "media_artifacts"
 META_SUBDIR = "meta"
 REFS_SUBDIR = "refs"
@@ -139,6 +158,8 @@ class MediaArtifact:
     telegram_file_unique_id: str = ""
     tg_message_id: int | None = None
     source: str = ""
+    #: Typed provenance (current_message/reply/chat_history/external_link/...)
+    origin: str = ""
 
     def as_ref(self):
         return _ar.ArtifactRef(
@@ -161,6 +182,7 @@ class MediaArtifact:
             "bytes": int(self.byte_size),
             "sha256": self.sha256,
             "stored": bool(self.stored),
+            "origin": effective_origin(self),
         }
 
     def reference_dict(self) -> dict:
@@ -171,6 +193,41 @@ class MediaArtifact:
         if self.source:
             data["source"] = self.source
         return data
+
+
+def origin_for_source(source: str) -> str:
+    """Canonical origin from a media_references source token."""
+    src = str(source or "").strip().lower()
+    if src in (ORIGIN_EXTERNAL_LINK, ORIGIN_EXTERNAL_DOWNLOAD,
+               ORIGIN_WEB_SEARCH, ORIGIN_WEB_SCREENSHOT,
+               ORIGIN_GENERATED, ORIGIN_CURRENT, ORIGIN_REPLY,
+               ORIGIN_EVENT, ORIGIN_CHAT_HISTORY):
+        return src
+    if src == "current":
+        return ORIGIN_CURRENT
+    if src == "reply":
+        return ORIGIN_REPLY
+    if src == "event":
+        return ORIGIN_EVENT
+    return ORIGIN_CHAT_HISTORY
+
+
+def effective_origin(artifact_or_source, origin: str = "") -> str:
+    """Canonical origin for an artifact (legacy metadata → chat_history)."""
+    if isinstance(artifact_or_source, MediaArtifact):
+        raw = str(artifact_or_source.origin or "").strip().lower()
+        source = str(artifact_or_source.source or "").strip().lower()
+    else:
+        raw = str(origin or "").strip().lower()
+        source = str(artifact_or_source or "").strip().lower()
+    if raw:
+        return raw
+    if source in (ORIGIN_EXTERNAL_LINK, ORIGIN_EXTERNAL_DOWNLOAD,
+                  ORIGIN_WEB_SEARCH, ORIGIN_GENERATED,
+                  ORIGIN_WEB_SCREENSHOT, ORIGIN_CURRENT, ORIGIN_REPLY,
+                  ORIGIN_EVENT):
+        return source
+    return ORIGIN_CHAT_HISTORY
 
 
 def _legacy_dir() -> Path:
@@ -226,6 +283,14 @@ def sniff_mime(data: bytes, *, filename: str = "", declared_mime: str = ""
     blob = bytes(data or b"")
     if not blob:
         return ""
+    bad = _unsupported_text(blob)
+    if bad is not None:
+        reason = str(bad[0] or "")
+        if reason.startswith("json"):
+            return "application/json"
+        if reason.startswith("html") or reason.startswith("xml"):
+            return "text/html"
+        return "application/octet-stream"
     try:
         from services import mca_vision as _vision
         sniffed = _vision.sniff_image(blob)
@@ -241,8 +306,10 @@ def sniff_mime(data: bytes, *, filename: str = "", declared_mime: str = ""
         return "image/gif"
     if blob[:4] == b"RIFF" and blob[8:12] == b"WEBP":
         return "image/webp"
+    if len(blob) >= 12 and blob[:4] == b"RIFF" and blob[8:12] == b"AVI ":
+        return "video/x-msvideo"
     if len(blob) >= 12 and blob[4:8] == b"ftyp":
-        return "video/mp4"
+        return "video/quicktime" if blob[8:12] == b"qt  " else "video/mp4"
     if blob[:4] == b"\x1a\x45\xdf\xa3":
         return "video/webm"
     if blob[:4] == b"OggS":
@@ -255,6 +322,12 @@ def sniff_mime(data: bytes, *, filename: str = "", declared_mime: str = ""
         return "audio/flac"
     if blob[:4] == b"%PDF":
         return "application/pdf"
+    if blob[:4] == b"PK\x03\x04":
+        return "application/zip"
+    if blob[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        return "application/vnd.ms-office"
+    if blob[:5].lower() == b"{\\rtf":
+        return "application/rtf"
     declared = normalize_mime(declared_mime, filename)
     if declared:
         return declared
@@ -273,6 +346,342 @@ def kind_for_mime(mime: str, filename: str = "") -> str:
     if m.startswith("audio/"):
         return "voice" if (m == "audio/ogg" and suffix == ".ogg") else "audio"
     return "document"
+
+
+class MediaContentError(ValueError):
+    """Typed rejection of fetched bytes that are not usable media."""
+
+    def __init__(self, reason: str, message: str = "") -> None:
+        super().__init__(reason)
+        self.reason = str(reason or "not_media")
+        self.message = str(message or "")
+
+
+def _unsupported_text(head: bytes) -> tuple[str, str] | None:
+    raw = bytes(head or b"").lstrip(b"\xef\xbb\xbf \t\r\n")
+    low = raw[:512].lower()
+    if low.startswith((b"<!doctype html", b"<html", b"<head", b"<body",
+                       b"<script", b"<title", b"<!--")) or \
+            b"<title>just a moment" in low:
+        return ("html_not_media",
+                "Источник вернул HTML-страницу или заглушку вместо медиа")
+    if raw[:1] in (b"{", b"["):
+        return ("json_not_media",
+                "Источник вернул JSON-ответ вместо медиа")
+    if low.startswith(b"<?xml") and b"<svg" not in low:
+        return ("xml_not_media",
+                "Источник вернул XML-ответ вместо медиа")
+    return None
+
+
+def _image_magic_prefix(head: bytes) -> bool:
+    b = bytes(head or b"")
+    return (b[:8] == b"\x89PNG\r\n\x1a\n"
+            or b[:2] == b"\xff\xd8"
+            or b[:6] in (b"GIF87a", b"GIF89a")
+            or (b[:4] == b"RIFF" and b[8:12] == b"WEBP")
+            or b[:2] == b"BM")
+
+
+def _image_complete(blob: bytes, mime: str) -> bool:
+    """Structural completeness check (stdlib) for fetched image bytes."""
+    try:
+        if mime == "image/png":
+            if blob[:8] != b"\x89PNG\r\n\x1a\n" or len(blob) < 33:
+                return False
+            pos = 8
+            seen_ihdr = False
+            seen_iend = False
+            while pos + 12 <= len(blob):
+                length = struct.unpack(">I", blob[pos:pos + 4])[0]
+                ctype = blob[pos + 4:pos + 8]
+                end = pos + 8 + length
+                if length > len(blob) - pos - 12 or end + 4 > len(blob):
+                    return False
+                data = blob[pos + 8:end]
+                crc = struct.unpack(">I", blob[end:end + 4])[0]
+                if (zlib.crc32(ctype + data) & 0xFFFFFFFF) != crc:
+                    return False
+                if pos == 8:
+                    if ctype != b"IHDR" or length != 13:
+                        return False
+                    seen_ihdr = True
+                if ctype == b"IEND":
+                    if length != 0:
+                        return False
+                    seen_iend = True
+                    pos = end + 4
+                    break
+                pos = end + 4
+            return bool(seen_ihdr and seen_iend and pos == len(blob))
+        if mime == "image/jpeg":
+            return (blob[:2] == b"\xff\xd8"
+                    and blob.rfind(b"\xff\xd9") >= 2
+                    and blob.rfind(b"\xff\xd9") + 2 == len(blob))
+        if mime == "image/gif":
+            return (blob[:6] in (b"GIF87a", b"GIF89a")
+                    and len(blob) >= 14
+                    and blob.rstrip(b"\x00").endswith(b";"))
+        if mime == "image/webp":
+            if len(blob) < 16 or blob[:4] != b"RIFF" or blob[8:12] != b"WEBP":
+                return False
+            riff_size = struct.unpack("<I", blob[4:8])[0]
+            return riff_size + 8 == len(blob)
+        if mime == "image/bmp":
+            if len(blob) < 26 or blob[:2] != b"BM":
+                return False
+            declared_size = struct.unpack("<I", blob[2:6])[0]
+            return declared_size in (0, len(blob))
+        return True
+    except Exception:
+        return False
+
+
+def _read_vint(buf: bytes, pos: int) -> tuple[int | None, int]:
+    """Read an EBML variable-length integer; ``(None, pos)`` if incomplete."""
+    if pos < 0 or pos >= len(buf):
+        return None, pos
+    first = buf[pos]
+    if first == 0:
+        return None, pos
+    mask = 0x80
+    length = 1
+    while length <= 8 and not (first & mask):
+        mask >>= 1
+        length += 1
+    if length > 8 or pos + length > len(buf):
+        return None, pos
+    value = first & (mask - 1)
+    for i in range(1, length):
+        value = (value << 8) | buf[pos + i]
+    return value, pos + length
+
+
+def _iso_bmff_complete(path: Path, size: int) -> bool:
+    """Top-level ISO BMFF box structure (MP4/MOV): ftyp + media box, intact."""
+    try:
+        with path.open("rb") as fh:
+            offset = 0
+            seen_ftyp = False
+            seen_media = False
+            boxes = 0
+            while offset + 8 <= size and boxes < 10000:
+                fh.seek(offset)
+                hdr = fh.read(16)
+                if len(hdr) < 8:
+                    return False
+                box_size = struct.unpack(">I", hdr[:4])[0]
+                box_type = hdr[4:8]
+                if box_type == b"ftyp":
+                    seen_ftyp = True
+                if box_type in (b"moov", b"mdat", b"moof"):
+                    seen_media = True
+                if box_size == 1:
+                    if len(hdr) < 16:
+                        return False
+                    box_size = struct.unpack(">Q", hdr[8:16])[0]
+                    header = 16
+                elif box_size == 0:
+                    box_size = size - offset
+                    header = 8
+                else:
+                    header = 8
+                if box_size < header or offset + box_size > size:
+                    return False
+                offset += box_size
+                boxes += 1
+            if boxes >= 10000:
+                return bool(seen_ftyp and seen_media)
+            return bool(seen_ftyp and seen_media and offset == size)
+    except Exception:
+        return False
+
+
+def _ebml_complete(path: Path, size: int) -> bool:
+    """EBML/Matroska/WebM header + Segment boundary check."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(64)
+        if len(head) < 6 or head[:4] != b"\x1a\x45\xdf\xa3":
+            return False
+        header_size, pos = _read_vint(head, 4)
+        if header_size is None or header_size <= 0:
+            return False
+        segment_pos = pos + int(header_size)
+        if segment_pos + 8 > size:
+            return False
+        with path.open("rb") as fh:
+            fh.seek(segment_pos)
+            tail = fh.read(16)
+        if len(tail) < 5 or tail[:4] != b"\x18\x53\x80\x67":
+            return False
+        seg_size, _end = _read_vint(tail, 4)
+        if seg_size is None:
+            return False
+        return size > segment_pos + 5
+    except Exception:
+        return False
+
+
+def _avi_complete(path: Path, size: int) -> bool:
+    """RIFF/AVI container header consistency."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(12)
+        if len(head) < 12 or head[:4] != b"RIFF" or head[8:12] != b"AVI ":
+            return False
+        declared = struct.unpack("<I", head[4:8])[0]
+        total = int(declared) + 8
+        return total >= 16 and total <= size
+    except Exception:
+        return False
+
+
+def _video_complete(path: Path, mime: str, size: int) -> bool:
+    m = normalize_mime(mime)
+    if m in ("video/mp4", "video/quicktime"):
+        return _iso_bmff_complete(path, size)
+    if m in ("video/webm", "video/x-matroska"):
+        return _ebml_complete(path, size)
+    if m == "video/x-msvideo":
+        return _avi_complete(path, size)
+    return False
+
+
+def _explicit_document_mime(filename: str, declared_mime: str = "") -> str:
+    mime = normalize_mime(declared_mime, filename)
+    if mime and mime != "application/octet-stream":
+        return mime
+    suffix = Path(str(filename or "")).suffix.lower()
+    if suffix in (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+                  ".txt", ".csv", ".md", ".rtf", ".odt", ".ods", ".odp",
+                  ".zip", ".rar", ".7z", ".epub", ".fb2", ".djvu"):
+        guessed = mimetypes.guess_type(f"x{suffix}")[0] or ""
+        return guessed or "application/octet-stream"
+    return ""
+
+
+_DOCUMENT_SUFFIXES = frozenset({
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt",
+    ".ods", ".odp", ".rtf", ".txt", ".csv", ".md", ".zip", ".rar", ".7z",
+    ".tar", ".gz", ".epub", ".fb2", ".djvu",
+})
+
+
+def _document_bytes_ok(head: bytes, filename: str) -> bool:
+    suffix = Path(str(filename or "")).suffix.lower()
+    if suffix in _DOCUMENT_SUFFIXES:
+        return True
+    if head[:4] == b"%PDF":
+        return True
+    if head[:4] == b"PK\x03\x04":
+        return True
+    if head[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        return True
+    if head[:5].lower() == b"{\\rtf":
+        return True
+    return False
+
+
+def validate_media_file(path, *, filename: str = "", declared_mime: str = "",
+                        require_known_media: bool = True,
+                        trust_media_extension: bool = False) -> tuple[str, str]:
+    """Validate fetched bytes and return ``(mime, kind)``.
+
+    Bytes, not HTTP status/URL extension, decide the format.  HTML/JSON/XML
+    error or auth stubs, corrupt/truncated images and structurally invalid
+    video containers are rejected as failed downloads instead of being sent
+    as documents.  Valid media with a wrong extension (e.g. ``.bin``) is still
+    recognised by its bytes, and explicit valid documents (PDF/office/archive/
+    known text) remain documents.  ``trust_media_extension`` is kept for
+    caller compatibility and never bypasses byte/structural validation.
+    """
+    p = Path(path)
+    try:
+        size = int(p.stat().st_size)
+    except OSError as exc:
+        raise MediaContentError("download_failed", "Файл недоступен") from exc
+    if size <= 0:
+        raise MediaContentError("download_failed", "Пустой файл")
+    try:
+        with p.open("rb") as fh:
+            head = fh.read(4096)
+    except OSError as exc:
+        raise MediaContentError("download_failed", "Файл недоступен") from exc
+    bad = _unsupported_text(head)
+    if bad is not None:
+        raise MediaContentError(*bad)
+    # Sniff actual image format from bytes (existing mca_vision helper).
+    image_sniff = None
+    try:
+        from services import mca_vision as _vision
+        image_sniff = _vision.sniff_image(head)
+    except Exception:
+        image_sniff = None
+    if image_sniff is not None:
+        mime, width, height = image_sniff
+        if int(width or 0) <= 0 or int(height or 0) <= 0:
+            raise MediaContentError("corrupt_media",
+                                    "Файл изображения повреждён или неполный")
+        try:
+            blob = p.read_bytes()
+        except OSError as exc:
+            raise MediaContentError("download_failed", "Файл недоступен") from exc
+        if not _image_complete(blob, mime):
+            raise MediaContentError("corrupt_media",
+                                    "Файл изображения повреждён или неполный")
+        return mime, kind_for_mime(mime, filename)
+    if _image_magic_prefix(head):
+        raise MediaContentError("corrupt_media",
+                                "Файл изображения повреждён или неполный")
+    # Format must come from bytes, not from a misleading filename/URL suffix.
+    # Extension never makes arbitrary bytes a video/audio file: structural
+    # checks below reject HTML/JSON/text/corrupt or unknown binary payloads.
+    byte_mime = sniff_mime(head, filename="", declared_mime="")
+    hinted = normalize_mime("", filename)
+    mime = byte_mime or ""
+    if mime.startswith("video/"):
+        if mime == "video/webm" and hinted == "video/x-matroska":
+            mime = hinted
+        if not _video_complete(p, mime, size):
+            raise MediaContentError("corrupt_media",
+                                    "Файл видео повреждён или неполный")
+    if mime in ("", "application/octet-stream"):
+        if hinted.startswith(("image/", "video/", "audio/")):
+            raise MediaContentError(
+                "not_media",
+                "Ссылка вернула не медиафайл (содержимое не совпадает с типом)")
+        if head[:4] == b"%PDF":
+            mime = "application/pdf"
+        elif head[:4] in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"):
+            mime = "application/zip"
+        elif head[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+            mime = "application/x-ole-storage"
+        elif head.lstrip(b"\xef\xbb\xbf \t\r\n")[:5] == b"{\\rtf":
+            mime = "application/rtf"
+        else:
+            mime = _explicit_document_mime(filename, declared_mime) or mime
+    kind = kind_for_mime(mime, filename)
+    if kind == "photo" or str(mime).startswith("image/"):
+        raise MediaContentError("corrupt_media",
+                                "Файл изображения повреждён или неполный")
+    if kind == "document":
+        if mime in ("text/html", "application/json"):
+            raise MediaContentError("not_media",
+                                    "Источник вернул не медиафайл")
+        if not _document_bytes_ok(head, filename):
+            printish = sum(1 for b in head
+                           if 32 <= b < 127 or b in (9, 10, 13))
+            if head and printish / len(head) > 0.85:
+                raise MediaContentError(
+                    "not_media",
+                    "Источник вернул текст/заглушку вместо медиа")
+            if require_known_media and (
+                    mime in ("", "application/octet-stream")):
+                raise MediaContentError(
+                    "not_media",
+                    "Файл не распознан как поддерживаемое медиа или документ")
+    return mime, kind
 
 
 def _suffix(mime: str, filename: str = "") -> str:
@@ -377,6 +786,9 @@ def _write_meta(artifact: MediaArtifact, *, created_at: float | None = None
     source = str(artifact.source or existing.get("source") or "")
     if source:
         payload["source"] = source
+    origin = str(artifact.origin or existing.get("origin") or "")
+    if origin:
+        payload["origin"] = origin
     _write_json_atomic(_meta_path(artifact.asset_id), payload)
 
 
@@ -805,11 +1217,13 @@ def _artifact_from_path(chat_id: int, path: Path, *, asset_id: str,
         telegram_file_id=str(meta.get("file_id") or ""),
         telegram_file_unique_id=str(meta.get("file_unique_id") or ""),
         tg_message_id=_int_or_none_meta(meta.get("tg_message_id")),
-        source=str(meta.get("source") or ""))
+        source=str(meta.get("source") or ""),
+        origin=str(meta.get("origin") or ""))
 
 
 def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
-                  mime: str = "", kind: str = "", db=None) -> MediaArtifact:
+                  mime: str = "", kind: str = "", db=None,
+                  origin: str = "") -> MediaArtifact:
     """Persist bytes in the durable media store (sync helper)."""
     blob = bytes(content or b"")
     if not blob:
@@ -830,7 +1244,7 @@ def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
         asset_id=asset_id, chat_id=int(chat_id), path=target,
         filename=Path(str(filename or "")).name or target.name,
         mime=resolved_mime, kind=resolved_kind, sha256=digest,
-        byte_size=len(blob), stored=True)
+        byte_size=len(blob), stored=True, origin=origin or "")
     _write_meta(artifact)
     try:
         protected = _protected_ids_sync({asset_id})
@@ -849,7 +1263,8 @@ def persist_bytes(chat_id: int, content: bytes, *, filename: str = "",
 
 async def persist_bytes_async(chat_id: int, content: bytes, *,
                               filename: str = "", mime: str = "",
-                              kind: str = "", db=None
+                              kind: str = "", db=None,
+                              origin: str = ""
                               ) -> MediaArtifact:
     blob = bytes(content or b"")
     if not blob:
@@ -870,7 +1285,7 @@ async def persist_bytes_async(chat_id: int, content: bytes, *,
         asset_id=asset_id, chat_id=int(chat_id), path=target,
         filename=Path(str(filename or "")).name or target.name,
         mime=resolved_mime, kind=resolved_kind, sha256=digest,
-        byte_size=len(blob), stored=True)
+        byte_size=len(blob), stored=True, origin=origin or "")
     _write_meta(artifact)
     await _record_metadata(db, artifact)
     await prune_artifacts(db=db)
@@ -879,7 +1294,8 @@ async def persist_bytes_async(chat_id: int, content: bytes, *,
 
 async def persist_path_async(chat_id: int, source_path, *, filename: str = "",
                              mime: str = "", kind: str = "",
-                             db=None, move_source: bool = False
+                             db=None, move_source: bool = False,
+                             origin: str = ""
                              ) -> MediaArtifact:
     """Persist an already downloaded file without loading it all into RAM."""
     src = Path(source_path)
@@ -888,7 +1304,7 @@ async def persist_path_async(chat_id: int, source_path, *, filename: str = "",
     digest, size = _file_digest(src)
     if size <= 0:
         raise ValueError("empty media content")
-    head = _read_head(src)
+    head = _read_head(src, size=4096)
     name_hint = str(filename or src.name)
     declared = str(mime or "")
     resolved_mime = sniff_mime(head, filename=name_hint,
@@ -919,7 +1335,7 @@ async def persist_path_async(chat_id: int, source_path, *, filename: str = "",
         asset_id=asset_id, chat_id=int(chat_id), path=target,
         filename=Path(str(filename or "")).name or src.name or target.name,
         mime=resolved_mime, kind=resolved_kind, sha256=digest,
-        byte_size=size, stored=True)
+        byte_size=size, stored=True, origin=origin or "")
     _write_meta(artifact)
     await _record_metadata(db, artifact)
     await prune_artifacts(db=db)
@@ -991,7 +1407,8 @@ def _reference_from_meta(asset_id: str, chat_id: int) -> MediaArtifact | None:
         telegram_file_id=str(meta.get("file_id") or ""),
         telegram_file_unique_id=str(meta.get("file_unique_id") or ""),
         tg_message_id=_int_or_none_meta(meta.get("tg_message_id")),
-        source=str(meta.get("source") or ""))
+        source=str(meta.get("source") or ""),
+        origin=str(meta.get("origin") or ""))
 
 
 def load_reference(asset_id: str, *, chat_id: int) -> MediaArtifact | None:
@@ -1008,7 +1425,7 @@ def register_telegram_reference(
         chat_id: int, *, kind: str, file_id: str,
         file_unique_id: str = "", mime: str = "", filename: str = "",
         byte_size: int | None = None, message_id: int | None = None,
-        db=None) -> MediaArtifact:
+        db=None, origin: str = "") -> MediaArtifact:
     """Persist durable metadata for an incoming Telegram attachment.
 
     No bytes are downloaded here: the long-lived Telegram ``file_id`` is stored
@@ -1043,7 +1460,8 @@ def register_telegram_reference(
             telegram_file_unique_id=str(file_unique_id or ""),
             tg_message_id=(int(message_id) if message_id is not None else
                            stored.tg_message_id),
-            source="telegram")
+            source="telegram",
+            origin=(origin or stored.origin or ORIGIN_CHAT_HISTORY))
         _write_meta(artifact)
         return artifact
     suffix = _suffix(resolved_mime, resolved_filename)
@@ -1056,7 +1474,7 @@ def register_telegram_reference(
         telegram_file_id=resolved_file_id,
         telegram_file_unique_id=str(file_unique_id or ""),
         tg_message_id=(int(message_id) if message_id is not None else None),
-        source="telegram")
+        source="telegram", origin=(origin or ORIGIN_CHAT_HISTORY))
     _write_meta(artifact)
     if db is not None and hasattr(db, "upsert_media_asset"):
         try:
@@ -1071,7 +1489,8 @@ def register_telegram_reference(
 async def store_telegram_bytes_async(
         chat_id: int, content: bytes, *, kind: str, mime: str = "",
         filename: str = "", file_id: str = "", file_unique_id: str = "",
-        message_id: int | None = None, asset_id: str = "", db=None
+        message_id: int | None = None, asset_id: str = "", db=None,
+        origin: str = ""
         ) -> MediaArtifact:
     """Persist actual bytes of a Telegram attachment under its durable id."""
     blob = bytes(content or b"")
@@ -1109,7 +1528,7 @@ async def store_telegram_bytes_async(
         telegram_file_id=str(file_id or ""),
         telegram_file_unique_id=str(file_unique_id or ""),
         tg_message_id=(int(message_id) if message_id is not None else None),
-        source="telegram")
+        source="telegram", origin=(origin or ORIGIN_CHAT_HISTORY))
     _write_meta(artifact)
     if db is not None and hasattr(db, "upsert_media_asset"):
         await _record_metadata(db, artifact)
@@ -1179,7 +1598,8 @@ async def hydrate_telegram_reference(asset_id: str, *, chat_id: int, bot,
             telegram_file_id=reference.telegram_file_id,
             telegram_file_unique_id=reference.telegram_file_unique_id,
             tg_message_id=reference.tg_message_id,
-            source=reference.source or "telegram")
+            source=reference.source or "telegram",
+            origin=reference.origin or ORIGIN_CHAT_HISTORY)
         _write_meta(artifact)
         if db is not None:
             await _record_metadata(db, artifact)
@@ -1269,6 +1689,11 @@ def stored_path(asset_id: str, chat_id: int) -> Path | None:
 
 __all__ = [
     "MediaArtifact", "ASSET_ID_RE", "STORE_SUBDIR", "media_dir",
+    "ORIGIN_CURRENT", "ORIGIN_REPLY", "ORIGIN_CHAT_HISTORY",
+    "ORIGIN_EVENT", "ORIGIN_PREVIOUS", "ORIGIN_EXTERNAL_LINK",
+    "ORIGIN_EXTERNAL_DOWNLOAD", "ORIGIN_WEB_SEARCH",
+    "ORIGIN_GENERATED", "ORIGIN_WEB_SCREENSHOT", "ORIGIN_PREVIOUS",
+    "EXTERNAL_ORIGINS", "origin_for_source", "effective_origin",
     "sniff_mime", "normalize_mime", "kind_for_mime", "persist_bytes",
     "persist_bytes_async", "persist_path_async", "load_artifact",
     "load_reference", "register_telegram_reference",
