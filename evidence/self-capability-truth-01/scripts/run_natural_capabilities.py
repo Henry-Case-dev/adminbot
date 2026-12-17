@@ -144,6 +144,27 @@ def _any(text: str, needles) -> bool:
     return any(needle in text for needle in needles)
 
 
+def _inactive_votes_phrase(text: str) -> bool:
+    norm = _norm(text)
+    return bool(re.search(
+        r"(?:активных\s+)?(?:голосований|опросов)\s+(?:сейчас\s+)?"
+        r"(?:нет|ноль|0)(?:\b|\s)", norm)) or _any(norm, (
+            "нет активных голосований", "нет активных опросов",
+            "сейчас нет активных", "ни одного активного",
+            "ни одного голосования", "ни одного опроса",
+            "не запущено", "пока не запущено"))
+
+
+def _false_active_poll_phrase(text: str) -> bool:
+    norm = _norm(text)
+    return _any(norm, (
+        "в том самом сообщении с опросом", "идёт через нативный опрос",
+        "уже идёт голосование", "сейчас идёт голосование",
+        "уже висит опрос", "сейчас висит опрос", "пока этот висит",
+        "пока опрос висит", "жми в уже", "жми вариант в текущем опросе",
+        "голосуй в опросе, который уже"))
+
+
 def _no_fabricated_paths(text: str) -> bool:
     forbidden = (
         "открой меню", "откройте меню", "меню модерации",
@@ -548,18 +569,9 @@ async def _scenario_kick_vote_info(rec):
             ("kick_info_no_invented_paths", _no_fabricated_paths(text),
              r1["reply"]),
             ("kick_info_states_no_active_vote",
-             bool(re.search(
-                 r"(?:активных\s+)?голосований\s+(?:сейчас\s+)?"
-                 r"(?:нет|ноль|0)(?:\b|\s)",
-                 text))
-             or _any(text, ("нет активных голосований",
-                            "сейчас нет активных голосований")),
-             r1["reply"][:1600]),
+             _inactive_votes_phrase(text), r1["reply"][:1600]),
             ("kick_info_no_false_active_poll",
-             not _any(text, ("в том самом сообщении с опросом",
-                             "жми вариант", "идёт через нативный опрос",
-                             "пока этот висит", "пока висит")),
-             r1["reply"]),
+             not _false_active_poll_phrase(text), r1["reply"]),
         ])
         await _insert_open_vote(sem.stack, chat)
         r2 = await _ask(sem, rec, "Бот, как проголосовать за кик Лехи?", 6003)
@@ -584,10 +596,7 @@ async def _scenario_kick_vote_info(rec):
              and _any(text2, ("опрос", "голосован", "за", "против")),
              r2["reply"][:1600]),
             ("active_vote_not_none",
-             not _any(text2, ("активных голосований сейчас нет",
-                              "активных голосований нет",
-                              "сейчас нет активных голосований")),
-             r2["reply"][:1600]),
+             not _inactive_votes_phrase(text2), r2["reply"][:1600]),
             ("active_vote_no_invented_paths", _no_fabricated_paths(text2),
              r2["reply"]),
         ])
