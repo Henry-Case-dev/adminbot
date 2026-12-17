@@ -171,6 +171,15 @@ WRONG_ACCOUNT = "wrong_account"
 SECURITY_NOTICE_PRESENT = "security_notice_present"
 LOGIN_REQUIRED = "login_required"
 PROFILE_CORRUPTED = "profile_corrupted"
+# Lifecycle-level diagnostic reasons (distinct from auth state).
+TAB_CONFLICT = "tab_conflict"
+ATTACHMENT_LOST = "attachment_lost"
+CONNECTION_LOST = "connection_lost"
+PAGE_LOADING = "page_loading"
+AUTH_REQUIRED = "auth_required"
+CLOSE_EXTRA_TABS = "close_extra_telegram_web_tabs"
+REATTACH_BROWSER = "start_or_reconnect_the_existing_browser"
+WAIT_PAGE_READY = "wait_for_telegram_web_to_load"
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,27 @@
+identity {'verified': True, 'reason': 'verified', 'source': 'user_auth', 'expected_user_id': 9191771888, 'user_id_present': True, 'user_id_matches': True, 'username_present': False, 'username_matches': None}
+bot_raw {'userId': 8802473181, 'username': 'PERMsoc_bot', 'source': 'tt-global-state'}
+bot_verdict {'verified': True, 'reason': 'verified', 'source': 'tt-global-state', 'expected_bot_id': 8802473181, 'bot_id_present': True, 'bot_id_matches': True, 'username_present': True, 'username_matches': True}
+msg 1412 {'id': 1412, 'own': False, 'senderId': 8802473181, 'buttons': 0, 'replyTo': None} Базовичок
+Admin
+Да, связь есть
+23:55
+msg 1416 {'id': 1416, 'own': False, 'senderId': 8802473181, 'buttons': 9, 'replyTo': None} Базовичок
+Admin
+ Магазин Базовичка
+ Личность — изм
+msg 1407 {'id': 1407, 'own': False, 'senderId': 8802473181, 'buttons': 0, 'replyTo': None} Базовичок
+Admin
+Забанить LightWorker бессрочно?
+Fi
+msg 1413 {'id': 1413, 'own': True, 'senderId': None, 'buttons': 0, 'replyTo': None} /shop@PERMsoc_bot
+23:57
+controls_count 9
+0 True ' Личность'
+1 True ' Поручения'
+2 True ' Модерация'
+3 True ' Аватар'
+4 True ' Генерации'
+5 True 'Мои покупки'
+6 True 'История услуг'
+7 True 'Мои активные услуги'
+8 True 'Закрыть'

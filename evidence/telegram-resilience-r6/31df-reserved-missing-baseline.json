@@ -1,0 +1,99 @@
+{
+  "version": 2,
+  "requests": {
+    "completed-text": {
+      "state": "completed",
+      "signature": "d59a3171da6cdca6235bdbf7dec6bef6366409705d5b8532c120f327d288d0bd",
+      "fingerprint": "d59a3171da6cdca6235bdbf7dec6bef6366409705d5b8532c120f327d288d0bd",
+      "op": "send",
+      "reservation": {
+        "kind": "text",
+        "text": "completed-text",
+        "message_id": null,
+        "reply": false,
+        "baseline": 0
+      },
+      "response": {
+        "protocol": 1,
+        "ok": true,
+        "op": "send",
+        "request_id": "completed-text",
+        "result": {
+          "message_id": 1,
+          "date": null,
+          "media_kind": "text",
+          "text": "completed-text",
+          "sender_id": null,
+          "chat_id": -1005778012842
+        },
+        "error": null,
+        "duration_ms": 14,
+        "gateway_pid": 575200,
+        "produced_at": "2026-12-12T09:34:05.367116+00:00"
+      }
+    },
+    "reserved-text": {
+      "state": "reserved",
+      "signature": "c6f6a005decb19e5434b094744a7944a482348663b4a63f3541baa5dba8e9c35",
+      "fingerprint": "c6f6a005decb19e5434b094744a7944a482348663b4a63f3541baa5dba8e9c35",
+      "op": "send",
+      "reservation": {
+        "kind": "text",
+        "text": "reserved-text",
+        "message_id": null,
+        "reply": false
+      },
+      "response": null
+    },
+    "reserved-reply": {
+      "state": "reserved",
+      "signature": "1a9223f0b0f1baf4c0a7b38a577cc778a54a9c05ffd175b1ebd029976b787031",
+      "fingerprint": "1a9223f0b0f1baf4c0a7b38a577cc778a54a9c05ffd175b1ebd029976b787031",
+      "op": "send",
+      "reservation": {
+        "kind": "text",
+        "text": "reserved-reply",
+        "message_id": 42,
+        "reply": true,
+        "baseline": 1
+      },
+      "response": null
+    }
+  },
+  "completed": {
+    "completed-text": {
+      "protocol": 1,
+      "ok": true,
+      "op": "send",
+      "request_id": "completed-text",
+      "result": {
+        "message_id": 1,
+        "date": null,
+        "media_kind": "text",
+        "text": "completed-text",
+        "sender_id": null,
+        "chat_id": -1005778012842
+      },
+      "error": null,
+      "duration_ms": 14,
+      "gateway_pid": 575200,
+      "produced_at": "2026-12-12T09:34:05.367116+00:00"
+    }
+  },
+  "pending": {
+    "reserved-text": {
+      "kind": "text",
+      "text": "reserved-text",
+      "message_id": null,
+      "reply": false,
+      "baseline": 1
+    },
+    "reserved-reply": {
+      "kind": "text",
+      "text": "reserved-reply",
+      "message_id": 42,
+      "reply": true,
+      "baseline": 1
+    }
+  }
+}

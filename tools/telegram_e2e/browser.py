@@ -59,8 +59,12 @@ from tools.telegram_e2e.browser_auth import (
     classify_auth,
 )
 from tools.telegram_e2e.browser_identity import (
+    BotIdentity,
     WebIdentity,
+    compare_bot_identity,
+    parse_bot_identity_payload,
     parse_identity_payload,
+    require_bot_verified,
 )
 from tools.telegram_e2e.errors import (
     BrowserAttachError,
@@ -87,6 +91,7 @@ from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE, assert_test
 from tools.telegram_e2e.telegram_web import (
     DeleteOutcome,
     TelegramWebPage,
+    is_canonical_chat_url,
     parse_dom_messages,
     variant_from_url,
 )
@@ -221,6 +226,22 @@ def resolve_launch_options(
     executable_text = (
         str(raw_executable).strip() if raw_executable is not None else ""
     )
+    if (
+        not channel_text
+        and not executable_text
+        and os.name == "posix"
+    ):
+        # The Docker/CI host ships the distro Chromium; using it keeps the
+        # primary contour on the same browser binary as the live viewer and
+        # avoids depending on Playwright's separately downloaded build.
+        for candidate in (
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+            "/usr/bin/google-chrome",
+        ):
+            if Path(candidate).is_file():
+                executable_text = candidate
+                break
     return validate_launch(
         BrowserLaunch(
             channel=channel_text or None,
@@ -359,10 +380,48 @@ def resolve_browser_target(
 
 
 def _headless_default() -> bool:
+    """Explicit override wins; otherwise use a real display when one exists.
+
+    The Docker/CI host has no X server.  A headful launch there fails before
+    the durable profile is usable, so the default is headless on POSIX without
+    ``DISPLAY``.  A local desktop or the live viewer can still force a display
+    or an explicit headful run.
+    """
     raw = os.getenv(HEADLESS_ENV)
     if raw is None or raw.strip() == "":
+        if os.name == "posix" and not os.getenv("DISPLAY"):
+            return True
         return False
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def clear_stale_profile_lock(profile: Path) -> None:
+    """Remove a Chromium SingletonLock left by a dead process only.
+
+    A Docker restart/container recreation can leave the symlink pointing at a
+    PID from the old container.  The profile data is preserved; removing a
+    stale *runtime* lock lets one live Chromium start.  A lock owned by a live
+    process is never touched.
+    """
+    lock = profile / "SingletonLock"
+    try:
+        target = os.readlink(lock)
+    except OSError:
+        return
+    try:
+        pid = int(str(target).rsplit("-", 1)[-1])
+    except (TypeError, ValueError):
+        return
+    try:
+        os.kill(pid, 0)
+        return
+    except OSError:
+        pass
+    for name in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+        try:
+            (profile / name).unlink()
+        except OSError:
+            pass
 
 
 def _import_playwright() -> Any:
@@ -426,6 +485,8 @@ class BrowserSession:
             else browser_auth.PROFILE_UNKNOWN
         )
         self.adapter: TelegramWebPage | None = None
+        self.tab_count = 0
+        self.tab_conflict = False
 
     async def __aenter__(self) -> "BrowserSession":
         await self.open()
@@ -463,17 +524,55 @@ class BrowserSession:
                 "dedicated profile"
             ) from exc
 
-        page = self._page
+        if self.target.mode == MODE_PERSISTENT:
+            # We own this profile: deduplicate only when a canonical chat tab
+            # proves which tab is the working one.  Attach mode never closes
+            # the owner's tabs; it only reports the conflict.
+            await self.reconcile_telegram_tabs()
+        else:
+            self.tab_count = len(self.telegram_pages())
+            self.tab_conflict = self.tab_count > 1
+
+        self.adapter = self._build_adapter(self._page)
+        return self.adapter
+
+    def _build_adapter(self, page: Any) -> TelegramWebPage:
         page.on("console", self._record_console)
         page.on("pageerror", self._record_page_error)
-        self.adapter = TelegramWebPage(
+        return TelegramWebPage(
             page,
             variant=variant_from_url(getattr(page, "url", None)),
             timeout_ms=self.timeout_ms,
             console_lines=self._console_lines,
             profile_persistence=self.persistence,
         )
-        return self.adapter
+
+    async def refresh_telegram_tabs(self) -> None:
+        """Reconcile the live Telegram tab set on every probe, not only open.
+
+        A tab may be opened or closed after the session was created (the
+        owner closed the working tab, Telegram opened a parallel login, a
+        crash left two tabs).  ``launch``-mode profiles are deduplicated;
+        attached owner tabs are only counted, never closed.  When the
+        surviving page is not the page bound to the current adapter, the
+        adapter is rebuilt so later operations act on the real tab.
+        """
+        if self.target.mode == MODE_PERSISTENT:
+            await self.reconcile_telegram_tabs()
+        else:
+            pages = self.telegram_pages()
+            self.tab_count = len(pages)
+            self.tab_conflict = self.tab_count > 1
+            # A closed working tab leaves the session bound to a dead page;
+            # rebind to the surviving owner tab without closing anything.
+            if pages and self._page not in pages:
+                self._page = pages[0]
+        if (
+            self.adapter is not None
+            and self._page is not None
+            and getattr(self.adapter, "_page", None) is not self._page
+        ):
+            self.adapter = self._build_adapter(self._page)
 
     async def _attach_cdp(self) -> None:
         assert self._playwright is not None
@@ -555,11 +654,68 @@ class BrowserSession:
             next_action=NEXT_START_SHORTCUT,
         )
 
+
+    def telegram_pages(self) -> list[Any]:
+        """Return the Telegram Web pages in this context (no side effects)."""
+        context = self._context
+        if context is None:
+            return []
+        return [
+            page for page in list(getattr(context, "pages", []) or [])
+            if "web.telegram.org" in (getattr(page, "url", "") or "")
+        ]
+
+    async def reconcile_telegram_tabs(self) -> tuple[int, int]:
+        """Keep one working Telegram Web tab per profile.
+
+        If a canonical chat tab exists, duplicate Telegram tabs are closed and
+        the canonical one is reused.  If no canonical tab exists, the count is
+        returned as a conflict and no tab is closed or replaced: the caller
+        must report ``tab_conflict`` instead of starting a parallel login.
+        Returns ``(remaining_count, closed_count)``.
+        """
+        pages = self.telegram_pages()
+        self.tab_count = len(pages)
+        if len(pages) <= 1:
+            # Even with one tab, a previously bound page may have been closed
+            # externally; rebind to the live survivor (never close it).
+            if pages:
+                self._page = pages[0]
+            self.tab_conflict = False
+            return len(pages), 0
+        canonical = [
+            page for page in pages
+            if is_canonical_chat_url(getattr(page, "url", "") or "")
+        ]
+        if not canonical:
+            self.tab_conflict = True
+            # Keep the session usable for diagnostics/status: bind the first
+            # live page but never close any owner tab.
+            if pages and self._page not in pages:
+                self._page = pages[0]
+            return len(pages), 0
+        keep = canonical[0]
+        closed = 0
+        for page in pages:
+            if page is keep:
+                continue
+            try:
+                await page.close()
+                closed += 1
+            except Exception:
+                continue
+        self._page = keep
+        remaining = len(self.telegram_pages())
+        self.tab_count = remaining
+        self.tab_conflict = remaining > 1
+        return remaining, closed
+
     async def _launch_persistent(self) -> None:
         assert self._playwright is not None
         profile = self.target.profile_dir
         assert profile is not None
         profile.mkdir(parents=True, exist_ok=True)
+        clear_stale_profile_lock(profile)
         kwargs: dict[str, Any] = {
             "user_data_dir": str(profile),
             "headless": self.headless,
@@ -803,6 +959,24 @@ class BrowserRunner:
             return WebIdentity(None, None, "none")
         return parse_identity_payload(payload)
 
+    async def read_bot_identity(self) -> BotIdentity:
+        """Read the canonical bot's own persisted identity, if present."""
+        method = getattr(self.page, "read_bot_identity", None)
+        if method is None:
+            return BotIdentity(None, None, "none")
+        try:
+            payload = await method()
+        except Exception:
+            return BotIdentity(None, None, "none")
+        return parse_bot_identity_payload(payload)
+
+    async def require_bot_identity(self) -> BotIdentity:
+        """Refuse a bot-targeting action unless the numeric bot id matches."""
+        identity = await self.read_bot_identity()
+        verdict = compare_bot_identity(identity)
+        require_bot_verified(verdict)
+        return identity
+
     async def capture_failure_screenshot(self, label: str) -> str | None:
         """Best-effort screenshot outside the repository; never raises.
 
@@ -860,9 +1034,19 @@ class BrowserRunner:
             date=None,
             media_kind=media_kind,
             text=item.get("text") or None,
-            sender_id=None,
+            sender_id=(
+                item.get("senderId")
+                if isinstance(item.get("senderId"), int)
+                and not isinstance(item.get("senderId"), bool)
+                and item.get("senderId") > 0
+                else None
+            ),
             chat_id=self.chat_id,
-            raw={"out": bool(item.get("own")), "buttons": int(item.get("buttons") or 0)},
+            raw={
+                "out": bool(item.get("own")),
+                "buttons": int(item.get("buttons") or 0),
+                "replyTo": item.get("replyTo"),
+            },
         )
 
     async def get_messages(

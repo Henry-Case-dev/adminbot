@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "click",
+  "request_id": "live-weba-shop-personality-01",
+  "result": {
+    "message_id": 1418,
+    "button_text": "Личность",
+    "clicked": true
+  },
+  "error": null,
+  "duration_ms": 1627,
+  "gateway_pid": 3352764,
+  "produced_at": "2026-12-17T01:39:46.201878+00:00"
+}

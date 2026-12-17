@@ -148,13 +148,23 @@ class GatewayClient:
         scenario_token: str | None = None,
         wait_seconds: float = 0.0,
         timeout: float | None = None,
+        request_id: str | None = None,
     ) -> Response:
+        """Send one request.
+
+        ``request_id`` is the stable logical request identity.  A caller that
+        may retry the same logical mutating operation must reuse it so the
+        runner replays the recorded response (or refuses to resend an
+        ambiguous effect) instead of repeating it.  Omitting it creates a new
+        identity; two independent sends with identical text are separate
+        requests and remain independent.
+        """
         request = parse_request(
             {
                 "protocol": 1,
                 "op": op,
                 "args": args or {},
-                "request_id": uuid.uuid4().hex,
+                "request_id": request_id or uuid.uuid4().hex,
                 "owner": owner or self.owner,
                 "scenario_token": scenario_token,
                 "wait_seconds": wait_seconds,

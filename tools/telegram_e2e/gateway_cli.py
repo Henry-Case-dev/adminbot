@@ -106,6 +106,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--owner", default=None, help="human/agent label for logs and locks")
     parser.add_argument("--scenario-token", default=None)
     parser.add_argument(
+        "--request-id", default=None,
+        help=(
+            "stable logical request id; reuse it when retrying the same "
+            "mutating operation so the runner replays the recorded response "
+            "instead of repeating the side effect"
+        ),
+    )
+    parser.add_argument(
         "--wait-lock", type=float, default=0.0,
         help="bounded seconds to wait for the scenario lock",
     )
@@ -466,6 +474,7 @@ def main(argv: list[str] | None = None) -> int:
                     "protocol": 1,
                     "op": op,
                     "args": payload,
+                    "request_id": args.request_id,
                     "owner": args.owner,
                     "scenario_token": args.scenario_token,
                     "wait_seconds": args.wait_lock,
@@ -504,6 +513,7 @@ def main(argv: list[str] | None = None) -> int:
                 scenario_token=args.scenario_token,
                 wait_seconds=args.wait_lock,
                 timeout=effective_timeout,
+                request_id=args.request_id,
             )
         finally:
             client.close()

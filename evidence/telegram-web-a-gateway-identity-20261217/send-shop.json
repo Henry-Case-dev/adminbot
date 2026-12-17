@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "send",
+  "request_id": "697d30f338e145ddb1aadcfb75bb9d9c",
+  "result": {
+    "message_id": 1417,
+    "date": null,
+    "media_kind": "text",
+    "text": "/shop@PERMsoc_bot\n01:38",
+    "sender_id": null,
+    "chat_id": -1005778012842
+  },
+  "error": null,
+  "duration_ms": 2756,
+  "gateway_pid": 3352764,
+  "produced_at": "2026-12-17T01:38:49.405416+00:00"
+}
