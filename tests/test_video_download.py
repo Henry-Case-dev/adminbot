@@ -36,6 +36,7 @@ CHAT_ID = -1001234567890
 USER_ID = 111
 URL = "https://example.com/watch?v=1"
 URL2 = "https://youtu.be/dQw4w9WgXcQ"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 @pytest.fixture(autouse=True)
@@ -1399,9 +1400,11 @@ class TestYtdlpDownloadHotfix:
         from tools import video_downloader as vdm
         captured = []
 
+        half = len(_VALID_MP4) // 2
+
         class _Resp:
             status_code = 200
-            headers = {"content-length": "6"}
+            headers = {"content-length": str(len(_VALID_MP4))}
 
             async def __aenter__(self):
                 return self
@@ -1411,8 +1414,8 @@ class TestYtdlpDownloadHotfix:
 
             def aiter_bytes(self, n):
                 async def _gen():
-                    yield b"aaa"
-                    yield b"bbb"
+                    yield _VALID_MP4[:half]
+                    yield _VALID_MP4[half:]
                 return _gen()
 
         class _Client:
@@ -1434,8 +1437,8 @@ class TestYtdlpDownloadHotfix:
                                  progress_cb=captured.append)
         assert [c["status"] for c in captured] == \
             ["downloading", "downloading"]
-        assert captured[-1]["downloaded_bytes"] == 6
-        assert captured[-1]["total_bytes"] == 6
+        assert captured[-1]["downloaded_bytes"] == len(_VALID_MP4)
+        assert captured[-1]["total_bytes"] == len(_VALID_MP4)
 
     @pytest.mark.asyncio
     async def test_innocent_sign_in_phrase_in_description_ok(
@@ -1874,7 +1877,7 @@ class TestDirectMedia:
     @pytest.mark.asyncio
     async def test_direct_download_success(self, tmp_path, monkeypatch):
         from tools import video_downloader as vdm
-        chunks = [b"data1", b"data2"]
+        chunks = [_VALID_MP4[:20], _VALID_MP4[20:]]
 
         class _Resp:
             """Объект-«ответ»: status_code + aiter_bytes + async-CM (его
@@ -1919,8 +1922,58 @@ class TestDirectMedia:
         monkeypatch.setattr(vdm.httpx, "AsyncClient", _Client)
         dl = VideoDownloader("http://localhost:9000/", str(tmp_path / "d"))
         path = await dl.download_direct("https://2ch.su/a.mp4?t=1")
-        assert path.read_bytes() == b"data1data2"
+        assert path.read_bytes() == _VALID_MP4
         assert calls["n"] == 2        # 403 → referer-retry → успех
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("suffix,payload", [
+        (".mp4", b"<!DOCTYPE html><html><title>Just a moment...</title></html>"),
+        (".mp4", b'{"status":"error","error":"denied"}'),
+        (".mp4", b"<?xml version=\"1.0\"?><error>denied</error>"),
+        (".mp4", b"plain text garbage"),
+        (".mp4", _VALID_MP4[:20]),
+        (".gif", b"<!DOCTYPE html><html><body>challenge</body></html>"),
+        (".gif", b'{"status":"error"}'),
+        (".gif", b"GIF89a\x01\x00\x01\x00"),
+    ])
+    async def test_direct_download_rejects_invalid_media_bytes(
+            self, tmp_path, monkeypatch, suffix, payload):
+        """HTTP 200 HTML/JSON/XML/text/corrupt body is rejected, not saved."""
+        from tools import video_downloader as vdm
+
+        class _Resp:
+            status_code = 200
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            def aiter_bytes(self, n):
+                async def _gen():
+                    yield payload
+                return _gen()
+
+        class _Client:
+            def __init__(self, *a, **kw):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            def stream(self, method, url, headers=None):
+                return _Resp()
+
+        monkeypatch.setattr(vdm.httpx, "AsyncClient", _Client)
+        dl = VideoDownloader("http://localhost:9000/", str(tmp_path / "d"))
+        with pytest.raises(vdm.DownloadError) as exc:
+            await dl.download_direct(f"https://2ch.su/a{suffix}")
+        assert exc.value.reason == "direct_not_media"
+        assert list((tmp_path / "d").glob("vd_*")) == []
 
     @pytest.mark.asyncio
     async def test_direct_download_all_403_fails(self, tmp_path, monkeypatch):
@@ -2020,8 +2073,8 @@ class TestDirectMedia:
 
             def aiter_bytes(self, n):
                 async def _gen():
-                    yield b"hello"
-                    yield b"-direct"
+                    yield _VALID_MP4[:20]
+                    yield _VALID_MP4[20:]
                 return _gen()
 
         class _Client:
@@ -2074,7 +2127,7 @@ class TestDirectMedia:
 
             def aiter_bytes(self, n):
                 async def _gen():
-                    yield b"hello"
+                    yield _VALID_MP4
                 return _gen()
 
         class _Client:

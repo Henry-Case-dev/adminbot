@@ -444,6 +444,29 @@ class TestContextOverflowRecovery:
         assert "вопрос</Current_Question>" in second or "вопрос" in second
 
     @pytest.mark.asyncio
+    async def test_l2_without_disclosed_limit_uses_stage_budget_once(self):
+        """P0 2026-12-16: provider rejected without a numeric limit; the
+        stage's own resolved input budget still drives one recovery repack."""
+        from services.llm_client import LLMContextOverflowError
+
+        err = LLMContextOverflowError("LLM context overflow (400)")
+        err.context_info = None
+        err.context_recovery = None
+        blocks = ["<Current_Question>вопрос</Current_Question>"] + [
+            "<Global_Context>" + ("строка окна " * 400) + "</Global_Context>"
+        ] * 12
+        llm = _MetadataLLM([err, _completion("ответ после пересборки")])
+        svc = _make_service(llm=llm)
+        text, _mode = await svc._l2_write_answer(
+            CHAT, "вопрос", temperature=0.5, user_blocks=blocks,
+            primary_budget_tokens=1500)
+        assert text == "ответ после пересборки"
+        assert llm.steps() == ["l2_writer", "l2_recovery"]
+        first = str(llm.calls[0]["messages"][1]["content"])
+        second = str(llm.calls[1]["messages"][1]["content"])
+        assert len(second) < len(first)
+
+    @pytest.mark.asyncio
     async def test_l2_without_recovery_plan_does_not_retry(self):
         """D6: лимит не раскрыт → нет выдуманного бюджета и нет второго
         платного вызова; ошибка остаётся вызывающему."""

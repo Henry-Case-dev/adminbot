@@ -47,6 +47,7 @@ def _stack(*, values=None, effects=None):
     if effects is None:
         effects = ShopEffectRegistry()
         add_effect(effects)
+        add_effect(effects, ProductKey.PERSONALITY_VOTE)
     stack = make_stack(effects=effects,
                        values=values if values is not None else settings_values())
     panel_handler.setup_shop_panel(stack.service)
@@ -102,7 +103,7 @@ async def test_disabled_product_disappears_and_stale_button_cannot_buy():
     card = FakeCallback("sp:p:task", bot=stack.bot)
     await panel_handler.shop_panel_callback(card)
     text = card.message.edited[-1][0]
-    assert "временно недоступна" in text.lower()
+    assert "услуга сейчас отключена" in text.lower()
     assert not any(data.startswith("sp:start:task") for data in flat_data(card.message))
 
 
@@ -131,28 +132,29 @@ async def test_personality_is_one_section_with_two_ways():
     choice = FakeCallback("sp:per", bot=stack.bot, message=message)
     await panel_handler.shop_panel_callback(choice)
     labels = flat_labels(choice.message)
-    assert "Изменить сразу" in labels
-    assert "Через голосование" in labels
+    assert "Изменить личность" in labels
+    assert "Предложить через голосование" in labels
     data = flat_data(choice.message)
     assert "sp:start:personality:0" in data
     assert "sp:start:personality_vote:0" in data
 
 
 @pytest.mark.asyncio
-async def test_personality_one_enabled_way_skips_choice_screen():
+async def test_personality_one_enabled_way_shows_single_valid_way():
     values = settings_values()
     values["shop.products.personality.enabled"] = False
     stack = _stack(values=values)
     message = _open(stack)
     await panel_handler.open_shop_panel(message)
-    assert "🧠 Личность" not in flat_labels(message)
-    assert "🗳 Личность через голосование" in flat_labels(message)
+    assert "🧠 Личность" in flat_labels(message)
+    await panel_handler.shop_panel_callback(
+        FakeCallback("sp:per", bot=stack.bot, message=message))
+    edited = message.edited[-1][0]
+    assert "Можно изменить личность через голосование в чате." in edited
+    assert "Изменить личность" not in flat_labels(message)
+    assert "Предложить через голосование" in flat_labels(message)
     assert "sp:start:personality_vote:0" in flat_data(message)
-    # A stale «both ways» callback resolves directly to the single way.
-    stale = FakeCallback("sp:per", bot=stack.bot)
-    await panel_handler.shop_panel_callback(stale)
-    assert "Через голосование" in stale.message.edited[-1][0] or \
-        "Личность через голосование" in stale.message.edited[-1][0]
+    assert "sp:start:personality:0" not in flat_data(message)
 
 
 @pytest.mark.asyncio
@@ -198,9 +200,9 @@ def test_compact_terms_text_has_single_rule_only():
         cleanup_guaranteed=True, free=True)
     assert free == "Бесплатно. Одобрено, если «За» больше «Против»."
     paid = moderation.build_terms_text(
-        intent, quorum=0, poll_seconds=600, price_text="75 ⭐",
+        intent, quorum=0, poll_seconds=600, price_text="75 ★",
         cleanup_guaranteed=True, free=False)
-    assert "Оплачено: 75 ⭐" in paid
+    assert "Оплачено: 75 ★" in paid
     assert "При отклонении — возврат" in paid
     for text in (free, paid):
         lowered = text.lower()
@@ -261,10 +263,9 @@ async def test_content_confirmation_blocks_commerce_until_yes():
     session = await _describe(stack, "доброжелательный библиотекарь")
     assert session.stage == "awaiting_content_confirm"
     text = stack.bot.edited[-1]["text"]
-    assert text.startswith("Меняем личность на эту?")
+    assert text.startswith("Меняем мою личность на:")
     assert "доброжелательный библиотекарь" in text
-    assert "Личность для Тестовая" in text
-    assert "Всё верно?" in text
+    assert "Все верно?" in text
     data = _callback_data(_edited_markup(stack))
     assert any(item.startswith("sp:cc:") for item in data)
     assert any(item.startswith("sp:ce:") for item in data)
@@ -310,9 +311,9 @@ async def test_content_yes_shows_real_tariffs_then_final_card():
     session = panel_handler._sessions.get(CHAT, 7001)
     assert session.stage == "preview"
     final = stack.bot.edited[-1]["text"]
-    assert "Характер: доброжелательный библиотекарь" in final
-    assert "Срок: 1 час" in final
-    assert "10 ⭐" in final
+    assert "Личность: доброжелательный библиотекарь" in final
+    assert "Срок личности: 1 час" in final
+    assert "10 ★" in final
     data = _callback_data(_edited_markup(stack))
     assert not any(item.startswith("sp:nd:") for item in data)
     assert any(item.startswith("sp:c:") for item in data)
@@ -471,8 +472,11 @@ async def test_admin_effective_values_reach_the_shop():
     message = FakeMessage("/shop", bot=stack.bot, message_id=500)
     await panel_handler.open_shop_panel(message)
     labels = flat_labels(message)
-    assert "🧠 Личность" not in labels
-    assert "🗳 Личность через голосование" in labels
+    assert "🧠 Личность" in labels
+    assert "🗳 Личность через голосование" not in labels
+    await panel_handler.shop_panel_callback(
+        FakeCallback("sp:per", bot=stack.bot, message=message))
+    assert "Предложить через голосование" in flat_labels(message)
 
 
 @pytest.mark.asyncio
@@ -488,7 +492,7 @@ async def test_vote_way_starts_content_first():
     session = await _describe(stack, "язвительный")
     assert session.stage == "awaiting_content_confirm"
     text = stack.bot.edited[-1]["text"]
-    assert text.startswith("Предлагаем эту личность?")
+    assert text.startswith("Предлагаем новую личность:")
     # The intake/vote confirm cannot run before «Да».
     stale = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot,
                          message=FakeMessage(

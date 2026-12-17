@@ -103,7 +103,7 @@ class _Cache:
     def get(self, key, default=None):
         return self.values.get(key, default)
 
-    async def set_many(self, items) -> None:
+    async def set_many(self, items, **kwargs) -> None:
         entries = list(items)
         self.written.extend(entries)
         for item in entries:
@@ -112,6 +112,8 @@ class _Cache:
             except (TypeError, IndexError):
                 continue
             self.values[key] = value
+        for key in (kwargs.get("removed") or ()):
+            self.values.pop(key, None)
 
     def get_role(self, telegram_id: int):
         return self._admins.get(int(telegram_id), "user")
@@ -314,15 +316,15 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     assert task["availability"]["state"] == "available"
     assert task["availability"]["reasons"] == []
     # IMAGE-STARS-CREDITS + SHOP-PRICE-FREE-SEMANTICS-01: NULL price = free;
-    # package sells without prompt. requires_prompt is UI-lane surface.
+    # package sells without prompt. requires_prompt is explicit product
+    # metadata, not a product-key special case; the package needs no prompt.
     image = products["image_generation"]
     assert image["price_state"] == "configured"
     assert image["price_xtr"] == 0
     assert image["availability"]["state"] == "available"
     assert image["price_semantics"] == "free_zero"
     assert image["requires_target"] is False
-    # UI still renders the optional prompt field for a blocked request resume.
-    assert image["requires_prompt"] is True
+    assert image["requires_prompt"] is False
     personality = products["personality"]
     assert personality["price_state"] == "configured"
     assert [t["price_xtr"] for t in personality["tiers"]] == [10, 25, 50]
@@ -1078,6 +1080,33 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert orders[-1].quote.terms["target"]["plan"] == WEB_TASK_PLAN
 
 
+def test_admin_overview_disabled_product_has_no_active_test_run(monkeypatch):
+    """A disabled product must not advertise an actionable admin test run."""
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.task.enabled": False,
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 25,
+        "shop.products.personality.enabled": True,
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 10,
+    }))
+    h = _Harness(catalog=catalog)
+    with _admin_client(monkeypatch, h) as client:
+        resp = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID, chat_id=CHAT_ID))
+        assert resp.status_code == 200, resp.text
+        products = {p["key"]: p for p in resp.json()["products"]}
+    task = products["task"]
+    assert task["enabled"] is False
+    assert task["availability"]["state"] == "unavailable"
+    assert task["purchasable"] is False
+    assert task["admin_run_available"] is False
+    # Enabled product keeps the admin test flow available.
+    personality = products["personality"]
+    assert personality["enabled"] is True
+    assert personality["admin_run_available"] is True
+
+
 def test_admin_overview_is_global_admin_only_and_honest(harness):
     assert harness.get("/api/shop/admin/overview",
                        headers=headers(USER_ID)).status_code == 403
@@ -1124,14 +1153,17 @@ def test_admin_catalog_editor_distinguishes_null_zero_and_paid(monkeypatch):
                 "limits") in cache.written
         assert ("shop.products.personality.tiers", None,
                 "limits") in cache.written
-        # Reset = explicit global free (not "delete and guess a mode").
+        # Reset = explicit global free layer; saved config is preserved.
+        cache.written.clear()
         resp = client.post(
             "/api/shop/admin/catalog/personality",
             headers=headers(ADMIN_ID, chat_id=None),
             json={"reset": True})
         assert resp.status_code == 200, resp.text
-        assert ("shop.products.personality.price_xtr", 0,
+        assert ("shop.products.personality.payment_mode", "free",
                 "limits") in cache.written
+        assert ("shop.products.personality.price_xtr", 0,
+                "limits") not in cache.written
         # Invalid tier is rejected, not silently coerced.
         resp = client.post(
             "/api/shop/admin/catalog/personality",
@@ -1367,9 +1399,13 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
             headers=headers(ADMIN_ID, chat_id=None), json={"reset": True})
         assert resp.status_code == 200, resp.text
         written = set(cache.written)
-        assert ("billing.image_pack_price_xtr", 0, "limits") in written
-        assert ("shop.products.image_generation.price_xtr", 0,
+        # SHOP-CONFIG-SIMPLIFICATION-01: global reset toggles the free layer
+        # without rewriting/deleting saved prices or tariffs.
+        assert ("shop.products.image_generation.payment_mode", "free",
                 "limits") in written
+        assert ("billing.image_pack_price_xtr", 0, "limits") not in written
+        assert ("shop.products.image_generation.price_xtr", 0,
+                "limits") not in written
 
 
 def test_admin_image_chat_scope_save_contract_and_reload(monkeypatch):
@@ -1658,13 +1694,14 @@ class _ActionDb:
 
 
 def _make_order(h: _Harness, product: ProductKey, *, chat_id: int,
-                duration: int = 3600):
+                duration: int = 3600, target=None):
     draft = h.orders.create_draft(
         buyer_user_id=USER_ID, product_key=product, chat_id=chat_id)
     quoted = h.orders.freeze_quote(
         draft.order_id,
         context=OfferContext(chat_id=chat_id,
-                             viewer=ViewerContext(user_id=USER_ID)),
+                             viewer=ViewerContext(user_id=USER_ID),
+                             target=target),
         expected_version=draft.version,
         idempotency_key=f"quote:{draft.order_id}",
         duration_seconds=duration)
@@ -2070,6 +2107,9 @@ def test_admin_avatar_upload_validation_and_reference(monkeypatch, tmp_path):
         assert body["asset_id"].startswith("avat_")
         assert body["target"]["asset_id"] == body["asset_id"]
         assert body["target"]["description"] == "a.png"
+        assert body["note"] == ("Изображение сохранено. Его можно использовать "
+                                "при запуске смены аватара.")
+        assert "asset_id" not in body["note"]
         assert (tmp_path / (body["asset_id"] + ".png")).exists()
 
         bad = client.post(
@@ -3293,7 +3333,7 @@ def test_web_paid_checkout_refuses_an_unreachable_schedule_before_any_invoice(
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
         assert "успевает 1 из 3" in message, message
-        assert "Подтвердите обновлённое расписание" in message, message
+        assert "Подтверди обновлённое расписание" in message, message
         assert "не списаны" in message, message
         # No invoice was created and nothing was marked as sent.
         assert h.bot.invoices == []
@@ -3328,7 +3368,7 @@ def test_web_free_checkout_refuses_an_unreachable_schedule_without_invoice(
         assert body["reason"] == "schedule_unreachable", body
         message = body["message"]
         assert "успевает 1 из 3" in message, message
-        assert "Подтвердите обновлённое расписание" in message, message
+        assert "Подтверди обновлённое расписание" in message, message
         # A free run has no invoice; the unconfirmed attempt is released.
         assert h.bot.invoices == []
         order = h.store.get(body["order_id"])
@@ -3365,3 +3405,210 @@ def test_conflict_price_label_uses_canonical_star_glyph():
     assert payload is not None
     assert payload["price_label"] == "200 ★"
     assert "\u2b50" not in payload["price_label"]
+
+
+def test_prompt_required_metadata_controls_web_validation(monkeypatch):
+    """The explicit requires_prompt metadata drives UI + server validation."""
+    from dataclasses import replace
+    import services.shop_catalog as catalog_mod
+
+    spec = replace(PRODUCT_SPECS[ProductKey.IMAGE_GENERATION],
+                   requires_prompt=True)
+    monkeypatch.setitem(catalog_mod.PRODUCT_SPECS,
+                        ProductKey.IMAGE_GENERATION, spec)
+    h = _Harness(catalog=_image_catalog(price=10))
+    with _client_for(monkeypatch, h) as client:
+        data = _catalog_of(client)
+        image = next(p for p in data["products"]
+                     if p["key"] == "image_generation")
+        assert image["requires_prompt"] is True
+        missing = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation"})
+        assert missing.status_code == 200, missing.text
+        body = missing.json()
+        assert body["status"] == "target_required", body
+        assert body["reason"] == "prompt_required", body
+        short = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "ab"}})
+        assert short.status_code == 200, short.text
+        assert short.json()["status"] == "target_invalid", short.json()
+        assert short.json()["reason"] == "prompt_invalid"
+        ok = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "кот в космосе"}})
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["status"] == "invoice_created", ok.json()
+    assert h.bot.invoices
+
+
+def test_active_effect_status_and_stop_endpoint_are_truthful(monkeypatch):
+    from services import shop_personality_effect as pe
+    from services.shop_orders import ACTIVE_SESSION_CANCELLED_REASON
+    from tests.test_shop_panel import FakeEffect
+
+    values = {
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.enabled": True,
+    }
+    h = _Harness(catalog=ShopCatalog(settings=MappingSettings(values)))
+    with _client_for(monkeypatch, h) as client:
+        body = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality",
+                  "duration_seconds": 3600}).json()
+        order_id = body["order_id"]
+        order = h.orders.store.get(order_id)
+        order = h.orders.start_execution(
+            order.order_id, expected_version=order.version,
+            idempotency_key="active-exec")
+        h.orders.mark_delivered(
+            order.order_id, expected_version=order.version,
+            idempotency_key="active-deliver",
+            execution_ref="directive:active")
+        fake = FakeEffect(live=True)
+        pe.set_default_effect(fake)
+        try:
+            row = client.get("/api/shop/orders",
+                             headers=headers(USER_ID)).json()["orders"][0]
+            assert row["active"] is True
+            assert row["status_label"] != "Выполнено"
+            assert row["status_label"].startswith(("Действует до", "Действует"))
+            assert row["can_cancel"] is True
+            assert row["cancel_kind"] == "stop"
+            assert row["cancel_label"] == "Остановить"
+
+            foreign = client.post(
+                f"/api/shop/orders/{order_id}/cancel",
+                headers=headers(OTHER_ID))
+            assert foreign.status_code == 404
+            assert fake.calls == []
+
+            stopped = client.post(
+                f"/api/shop/orders/{order_id}/cancel",
+                headers=headers(USER_ID))
+            assert stopped.status_code == 200, stopped.text
+            result = stopped.json()
+            assert result["ok"] is True
+            assert result["action"] == "stopped"
+            assert result["message"] == "Действие остановлено."
+            assert len(fake.calls) == 1
+            _called, kwargs = fake.calls[0]
+            assert kwargs["actor_source"] == "shop_web"
+            assert kwargs["reason"] == ACTIVE_SESSION_CANCELLED_REASON
+            stored = h.orders.store.get(order_id)
+            assert stored.failure_reason == ACTIVE_SESSION_CANCELLED_REASON
+            row = client.get("/api/shop/orders",
+                             headers=headers(USER_ID)).json()["orders"][0]
+            assert row["active"] is False
+            assert row["status_label"] == "Отменено"
+            assert row["can_cancel"] is False
+            # Idempotent second stop: already stopped, no second effect call.
+            again = client.post(
+                f"/api/shop/orders/{order_id}/cancel",
+                headers=headers(USER_ID))
+            assert again.status_code == 200, again.text
+            assert again.json()["action"] == "already_stopped"
+            assert len(fake.calls) == 1
+        finally:
+            pe.set_default_effect(None)
+
+
+def test_active_executing_cancel_endpoint_and_paid_refusal(monkeypatch):
+    values = {
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.enabled": True,
+    }
+    h = _Harness(catalog=ShopCatalog(settings=MappingSettings(values)))
+    with _client_for(monkeypatch, h) as client:
+        body = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality",
+                  "duration_seconds": 3600}).json()
+        order = h.orders.store.get(body["order_id"])
+        h.orders.start_execution(
+            order.order_id, expected_version=order.version,
+            idempotency_key="cancel-exec")
+        row = client.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"][0]
+        assert row["active"] is True
+        assert row["status_label"] != "Выполнено"
+        assert row["can_cancel"] is True
+        assert row["cancel_kind"] == "cancel"
+        assert row["cancel_label"] == "Отменить"
+        resp = client.post(
+            f"/api/shop/orders/{order.order_id}/cancel",
+            headers=headers(USER_ID))
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["action"] == "cancelled"
+        stored = h.orders.store.get(order.order_id)
+        assert stored.status is OrderStatus.CANCELLED
+        row = client.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"][0]
+        assert row["active"] is False
+        assert row["status_label"] == "Отменено"
+        assert row["can_cancel"] is False
+
+    # A paid order is not cancelled by the buyer button (refund path instead).
+    h2 = _Harness()
+    with _client_for(monkeypatch, h2) as client:
+        body = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality",
+                  "duration_seconds": 3600}).json()
+        _pay(h2, body["order_id"], "paid-cancel-charge")
+        row = client.get("/api/shop/orders",
+                         headers=headers(USER_ID)).json()["orders"][0]
+        assert row["can_cancel"] is False
+        refused = client.post(
+            f"/api/shop/orders/{body['order_id']}/cancel",
+            headers=headers(USER_ID))
+        assert refused.status_code == 409, refused.text
+        assert "Оплаченный заказ нельзя отменить" in refused.json()["detail"]
+
+
+def test_purchases_label_replaced_service_truthfully(monkeypatch):
+    h = _Harness()
+    order = _make_order(h, ProductKey.PERSONALITY, chat_id=CHAT_ID)
+    h.store.replacements_for_replaced = lambda order_id: (
+        types.SimpleNamespace(state="applied",
+                              created_at=int(time.time())),)
+    with _client_for(monkeypatch, h) as client:
+        response = client.get(f"/api/shop/orders/{order.order_id}",
+                              headers=headers(USER_ID))
+        assert response.status_code == 200, response.text
+        row = response.json()["order"]
+        assert row["status_label"].startswith("Заменена новой услугой")
+        assert row["active"] is False
+
+
+def test_vote_active_until_uses_real_vote_closes_at(monkeypatch):
+    h = _Harness()
+    order = _make_order(
+        h, ProductKey.PERSONALITY_VOTE, chat_id=CHAT_ID, duration=86400,
+        target={"proposal": "Мудрый библиотекарь"})
+    vote_created = int(time.time()) - 60
+    vote_closes = vote_created + 600
+    lifecycle = types.SimpleNamespace(
+        vote_status_for_order=lambda order_id: "vote_open",
+        store=types.SimpleNamespace(list_for_order=lambda order_id: [
+            types.SimpleNamespace(created_at=vote_created,
+                                  closes_at=vote_closes, state="open")]),
+    )
+    monkeypatch.setattr("handlers.shop_votes.get_shop_lifecycle",
+                        lambda: lifecycle)
+    with _client_for(monkeypatch, h) as client:
+        response = client.get(f"/api/shop/orders/{order.order_id}",
+                              headers=headers(USER_ID))
+        assert response.status_code == 200, response.text
+        row = response.json()["order"]
+        assert row["display_status"] == "vote_open"
+        assert row["active"] is True
+        assert row["active_until"] == datetime.fromtimestamp(
+            vote_closes, tz=timezone.utc).isoformat()
+        # Not the role quote TTL (86400 s) from the order.
+        assert row["duration_seconds"] == 86400
+        assert row["active_until"] != order.quote.frozen_at.isoformat()

@@ -930,7 +930,7 @@ class TestBounds:
     def test_canon_twelve_tools(self):
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback);
         # CURRENT-STATE-AWARENESS-01: → 20 (+search_social_sources, +get_current_state).
-        assert len(TOOL_CALLING_TOOLS) == 20
+        assert len(TOOL_CALLING_TOOLS) == 31
 
     def test_kill_switch_not_in_catalog(self):
         assert "DIRECT_DECISION_MAKING_ENABLED" not in pc.REGISTRY

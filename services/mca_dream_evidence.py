@@ -40,6 +40,7 @@ LEGACY_STATUS_MAP: dict[str, str] = {
     "budget_skip": "budget",
     "daily_limit": "budget",
     "no_memory": "disabled",
+    "gate_disabled": "disabled",
 }
 
 # Служебные внутренние reason-коды (отчёт/трассировка), НЕ статусы результата.

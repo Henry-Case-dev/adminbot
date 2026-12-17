@@ -14,12 +14,14 @@ handlers, stores, lifecycle, payments and effects stay real, exactly as in
 from __future__ import annotations
 
 import random
+from pathlib import Path
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
 from aiogram.types import (
     Chat,
+    File,
     ChatMemberAdministrator,
     ChatMemberBanned,
     ChatMemberLeft,
@@ -222,6 +224,11 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         self.bot_admins.update(
             int(participant.user_id) for participant in participants
             if participant.role == "bot")
+        # Simulated Telegram media storage (Bot API boundary only).
+        self.media_sent: list[dict[str, Any]] = []
+        self.files: dict[str, dict[str, Any]] = {}
+        self.file_contents: dict[str, bytes] = {}
+        self.send_media_raises: dict[str, bool] = {}
 
     # -- external truth helpers -------------------------------------------
     def _emit(self, kind: str, **data: Any) -> None:
@@ -263,6 +270,14 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
             "rich_messages": [dict(item) for item in self.rich_messages],
             "polls": [self.poll_snapshot(poll_id) for poll_id in self.polls],
             "pinned": [[int(cid), int(mid)] for cid, mid in self.pinned],
+            "media_sent": [dict(item) for item in self.media_sent],
+            "files": [
+                {"file_id": file_id,
+                 "file_path": str(meta.get("file_path") or ""),
+                 "size": int(meta.get("size") or 0),
+                 "mime": str(meta.get("mime") or "")}
+                for file_id, meta in sorted(self.files.items())
+            ],
             "logs": {
                 "restricted": list(self.restricted),
                 "banned": list(self.banned),
@@ -316,24 +331,97 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
                           permissions: Mapping[str, bool] | None = None
                           ) -> VirtualMemberState:
         """Scenario-side membership change (join/leave/return/manual state)."""
+        uid = int(user_id)
         status = _ROLE_TO_STATUS.get(str(role_or_status), str(role_or_status))
         if status not in ("member", "administrator", "creator", "restricted",
                           "kicked", "left"):
             raise ValueError(f"unknown member status: {role_or_status!r}")
-        participant = self._person(int(user_id))
+        if self._is_owner(uid):
+            status = "creator"
+        participant = self._person(uid)
+        is_member = status in _MEMBER_STATUSES
+        if status == "restricted" and uid in self.restricted_nonmembers:
+            is_member = False
         state = VirtualMemberState(
-            user_id=int(user_id), status=status,
-            is_member=status in _MEMBER_STATUSES,
-            until_date=int(until_date),
+            user_id=uid, status=status,
+            is_member=is_member,
+            until_date=(int(until_date)
+                        if status in ("restricted", "kicked") else 0),
             permissions=dict(permissions or {}),
-            first_name=participant.first_name or f"U{int(user_id)}",
+            first_name=participant.first_name or f"U{uid}",
             last_name=participant.last_name,
             username=participant.username,
             is_bot=participant.is_bot,
-            prior_status=("member" if status in ("kicked", "left")
+            prior_status=("left" if status in ("kicked", "left")
                           else status))
-        self.member_states[int(user_id)] = state
-        return replace(state)
+        self.member_states[uid] = state
+        self.members[uid] = status
+        return replace(self._state_for(uid))
+
+    def exit_chat(self, user_id: int) -> None:
+        """Voluntary leave: absent, with no lingering restriction or ban."""
+        uid = int(user_id)
+        state = self._state_for(uid)
+        if self._is_owner(uid) or state.status in ("creator", "owner"):
+            return
+        if state.status in ("kicked", "banned"):
+            # Already absent; a voluntary exit does not lift the ban.
+            return
+        mutable = self._mutable_state(uid)
+        mutable.status = "left"
+        mutable.is_member = False
+        mutable.until_date = 0
+        mutable.permissions = {}
+        mutable.prior_status = "left"
+        self.members[uid] = "left"
+
+    def join_chat(self, user_id: int) -> None:
+        """Join/rejoin via invite link or a new_chat_members update.
+
+        A banned/kicked user cannot return until the ban is lifted.  An
+        already present participant keeps their role/restriction; an absent
+        ordinary user becomes an ordinary member.
+        """
+        uid = int(user_id)
+        state = self._state_for(uid)
+        if state.status in ("kicked", "banned"):
+            return
+        if state.status in _MEMBER_STATUSES or state.status == "owner":
+            return
+        mutable = self._mutable_state(uid)
+        mutable.status = "member"
+        mutable.is_member = True
+        mutable.until_date = 0
+        mutable.permissions = {}
+        mutable.prior_status = "member"
+        self.members[uid] = "member"
+
+    async def chat_member_event(self, user_id: int, *, joined: bool,
+                                at: int | None = None, username: str = "",
+                                first_name: str = "") -> Any:
+        """Build a real ChatMemberUpdated for an exit/return transition."""
+        from aiogram.types import ChatMemberUpdated
+        uid = int(user_id)
+        state = self._state_for(uid)
+        first = str(first_name or state.first_name or f"U{uid}")
+        same_name = str(username or state.username or f"u{uid}")
+        user = User(
+            id=uid, is_bot=bool(state.is_bot),
+            first_name=first,
+            username=same_name)
+        old = self._member(uid)
+        if joined:
+            self.join_chat(uid)
+        else:
+            self.exit_chat(uid)
+        new = self._member(uid)
+        moment = datetime.fromtimestamp(
+            int(at if at is not None else self.clock["now"]), timezone.utc)
+        return ChatMemberUpdated(
+            chat=Chat(id=int(self.chat_id), type=self.chat_type,
+                      title="Тестовая"),
+            from_user=user, date=moment,
+            old_chat_member=old, new_chat_member=new)
 
     def set_username(self, user_id: int, username: str | None) -> None:
         participant = self._person(int(user_id))
@@ -341,6 +429,161 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         state = self.member_states.get(int(user_id))
         if state is not None:
             state.username = username
+
+    # -- simulated Bot API media (external Telegram boundary) -------------
+    def register_file(self, file_id: str, data: bytes, *,
+                      file_path: str,
+                      mime: str = "application/octet-stream") -> None:
+        """Expose synthetic bytes as a Telegram file for getFile/download."""
+        if not file_id or not file_path:
+            raise ValueError("file_id and file_path are required")
+        blob = bytes(data)
+        self.files[str(file_id)] = {
+            "file_id": str(file_id),
+            "file_path": str(file_path),
+            "size": len(blob),
+            "mime": str(mime or ""),
+        }
+        self.file_contents[str(file_path)] = blob
+
+    @staticmethod
+    def _input_file_bytes(source: Any) -> tuple[bytes, str]:
+        """Read FSInputFile/BufferedInputFile without contacting Telegram."""
+        raw_path = getattr(source, "path", None)
+        if raw_path is not None:
+            try:
+                return Path(raw_path).read_bytes(), str(
+                    getattr(source, "filename", "")
+                    or Path(raw_path).name)
+            except OSError:
+                return b"", str(getattr(source, "filename", "")
+                                or Path(raw_path).name)
+        raw_data = getattr(source, "data", None)
+        if raw_data is not None:
+            return bytes(raw_data), str(
+                getattr(source, "filename", "") or "file")
+        if isinstance(source, (bytes, bytearray)):
+            return bytes(source), "file"
+        return b"", str(source or "file")
+
+    async def stream_content(
+            self, url: str = "", headers: dict[str, Any] | None = None,
+            timeout: int = 30, chunk_size: int = 65536,
+            raise_for_status: bool = True):  # pragma: no cover - async gen
+        """Simulated Bot API file download over aiogram's cloud seam.
+
+        Matches a registered ``file_path`` inside the synthetic file URL and
+        yields the stored bytes in chunks.  Unknown files fail loudly rather
+        than returning invented content.
+        """
+        matched = None
+        for path, data in self.file_contents.items():
+            if path and path in str(url or ""):
+                matched = data
+                break
+        if matched is None:
+            raise RuntimeError("Telegram file not found in simulator")
+        for start in range(0, len(matched), max(1, int(chunk_size or 1))):
+            yield matched[start:start + max(1, int(chunk_size or 1))]
+
+    def _record_sent_media(self, method: Any, kind: str) -> dict[str, Any]:
+        field = getattr(method, kind, None)
+        if isinstance(field, (list, tuple)):
+            field = field[-1] if field else None
+        data, filename = self._input_file_bytes(field)
+        import hashlib as _hashlib
+        return {
+            "kind": kind,
+            "chat_id": int(getattr(method, "chat_id", self.chat_id)),
+            "message_id": int(
+                (getattr(method, "_vsim_message_id", 0) or 0)),
+            "filename": filename,
+            "caption": str(getattr(method, "caption", "") or ""),
+            "reply_to_message_id": getattr(method, "reply_to_message_id", None),
+            "size": len(data),
+            "sha256": _hashlib.sha256(data).hexdigest(),
+            "data": data,
+        }
+
+    def _virtual_SendMedia(self, bot, method):
+        name = type(method).__name__
+        kind = name[len("Send"):].lower()
+        if kind == "videonote":
+            kind = "video_note"
+        if self.send_media_raises.get(name) or self.send_media_raises.get(
+                kind):
+            raise RuntimeError(f"simulated {name} failure")
+        message_id = self._next_id()
+        method._vsim_message_id = message_id  # type: ignore[attr-defined]
+        entry = self._record_sent_media(method, kind)
+        entry["method"] = name
+        self.media_sent.append(entry)
+        text = entry.get("caption") or f"[{kind}]"
+        stored = {
+            "chat_id": int(getattr(method, "chat_id", self.chat_id)),
+            "message_id": message_id,
+            "text": str(text),
+            "media_kind": kind,
+            "reply_markup": None,
+        }
+        self.messages.append(stored)
+        self._emit("media_sent", message_id=message_id,
+                   chat_id=stored["chat_id"], media_kind=kind,
+                   filename=entry["filename"], size=entry["size"],
+                   mime=entry.get("mime") or "")
+        return self._message_model(
+            message_id=message_id, chat_id=stored["chat_id"],
+            text=str(text))
+
+    async def _virtual_SendPhoto(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVideo(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendDocument(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendAudio(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVoice(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendAnimation(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendSticker(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_SendVideoNote(self, bot, method):
+        return self._virtual_SendMedia(bot, method)
+
+    async def _virtual_GetFile(self, bot, method):
+        file_id = str(getattr(method, "file_id", "") or "")
+        meta = self.files.get(file_id)
+        if meta is None:
+            raise RuntimeError("Bad Request: invalid file_id or unavailable")
+        return File(
+            file_id=file_id,
+            file_unique_id=str(meta.get("file_unique_id") or file_id),
+            file_size=int(meta.get("size") or 0),
+            file_path=str(meta.get("file_path") or ""))
+
+    def _message_model(self, *, message_id: int, chat_id: int,
+                       text: str = "") -> Any:
+        from aiogram.types import Message, Chat, User
+        return Message(
+            message_id=int(message_id), date=self._now_dt(),
+            chat=Chat(id=int(chat_id), type=self.chat_type,
+                      title="Виртуальная тестовая"),
+            from_user=User(id=self._bot_user_id, is_bot=True,
+                           first_name="Adminbot", username="adminbot"),
+            text=text)
+
+    @property
+    def _bot_user_id(self) -> int:
+        return int(BOT_ID)
 
     def advance_to(self, epoch: int) -> None:
         """Move the virtual clock and process due Telegram-side events."""
@@ -358,16 +601,38 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
                            message_id=poll.get("message_id"),
                            closed_at=closes_at,
                            total=len(poll.get("ballots") or {}))
-        for state in self.member_states.values():
-            if (state.status == "restricted" and state.until_date > 0
-                    and moment >= state.until_date):
-                expired_at = int(state.until_date)
-                state.status = "member"
-                state.is_member = True
+        known_ids = (set(self.member_states) | set(self.people)
+                     | set(self.members))
+        for user_id in sorted(known_ids):
+            current = self._state_for(user_id)
+            if (current.status == "restricted" and current.until_date > 0
+                    and moment >= current.until_date):
+                expired_at = int(current.until_date)
+                was_member = bool(current.is_member)
+                state = self._mutable_state(user_id)
+                state.status = "member" if was_member else "left"
+                state.is_member = was_member
                 state.until_date = 0
                 state.permissions = {}
-                self._emit("restriction_expired", user_id=state.user_id,
-                           status="member", until_date=expired_at)
+                self.members[user_id] = state.status
+                self._emit("restriction_expired", user_id=user_id,
+                           status=state.status, until_date=expired_at)
+            elif (current.status in ("kicked", "banned")
+                    and current.until_date > 0
+                    and moment >= current.until_date):
+                # A temporary ban expires into ordinary absence: the user is
+                # unbanned and may rejoin, but is not returned automatically.
+                expired_at = int(current.until_date)
+                state = self._mutable_state(user_id)
+                state.status = "left"
+                state.is_member = False
+                state.until_date = 0
+                state.permissions = {}
+                state.prior_status = "left"
+                self.members[user_id] = "left"
+                self._emit("unban_applied", user_id=user_id,
+                           status="left", until_date=expired_at,
+                           expired=True)
 
     def make_poll(self, poll_id: str, *, closed: bool | None = None) -> Poll:
         poll = self.polls[poll_id]
@@ -602,6 +867,36 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
             )
         return self._member(user_id)
 
+    def _is_owner(self, user_id: int) -> bool:
+        return self.owner_id is not None \
+            and int(user_id) == int(self.owner_id)
+
+    async def _virtual_PromoteChatMember(self, bot, method):
+        """Explicit admin grant/demotion; never touches the chat owner."""
+        user_id = int(method.user_id)
+        state = self._state_for(user_id)
+        if self._is_owner(user_id) or state.status in ("creator", "owner"):
+            return True
+        rights = [getattr(method, name, None) for name in (
+            "can_manage_chat", "can_delete_messages", "can_manage_video_chats",
+            "can_restrict_members", "can_promote_members", "can_change_info",
+            "can_invite_users", "can_post_stories", "can_edit_stories",
+            "can_delete_stories", "can_send_welcome_messages",
+            "can_pin_messages", "can_manage_topics")]
+        flags = [bool(value) for value in rights if isinstance(value, bool)]
+        all_false = bool(flags) and not any(flags)
+        mutable = self._mutable_state(user_id)
+        if all_false:
+            if mutable.status == "administrator":
+                mutable.status = "member"
+                mutable.is_member = True
+                self.members[user_id] = "member"
+        elif mutable.status in ("member", "restricted", "administrator"):
+            mutable.status = "administrator"
+            mutable.is_member = True
+            self.members[user_id] = "administrator"
+        return True
+
     async def _virtual_RestrictChatMember(self, bot, method):
         user_id = int(method.user_id)
         until_date = int(getattr(method, "until_date", 0) or 0)
@@ -612,19 +907,34 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
             "permissions": getattr(method, "permissions", None),
             "virtual_permissions": dict(permissions),
         })
-        state = self._mutable_state(user_id)
-        was_member = state.is_member or state.status in _MEMBER_STATUSES
-        state.until_date = until_date
-        state.permissions = permissions
-        state.is_member = bool(was_member)
+        state = self._state_for(user_id)
+        if self._is_owner(user_id) or state.status in ("creator", "owner"):
+            # The chat owner is never demoted or restricted.
+            return True
+        if state.status == "administrator":
+            # Restrictions apply to ordinary members; admin moderation
+            # explicitly demotes through promote_chat_member first.
+            return True
+        if state.status not in ("member", "restricted"):
+            # Absent (left/kicked) participants are not resurrected into a
+            # restricted membership by RestrictChatMember.
+            return True
         muted = permissions.get("can_send_messages") is False
-        state.status = "restricted" if (muted or until_date > 0) else "member"
+        denied = any(value is False for value in permissions.values())
+        mutable = self._mutable_state(user_id)
+        mutable.until_date = until_date
+        mutable.permissions = permissions
+        mutable.is_member = True
         if user_id in self.restricted_nonmembers:
-            state.is_member = False
+            mutable.is_member = False
+        mutable.status = ("restricted"
+                          if (denied or until_date > 0) else "member")
+        mutable.prior_status = mutable.status
+        self.members[user_id] = mutable.status
         self._emit("restriction_applied", user_id=user_id,
-                   status=state.status, until_date=until_date,
+                   status=mutable.status, until_date=until_date,
                    muted=bool(muted), permissions=dict(permissions),
-                   is_member=bool(state.is_member))
+                   is_member=bool(mutable.is_member))
         return True
 
     async def _virtual_BanChatMember(self, bot, method):
@@ -635,13 +945,22 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         self.banned.append({"chat_id": int(method.chat_id),
                             "user_id": user_id,
                             "until_date": until_date})
-        state = self._mutable_state(user_id)
-        if state.status in _MEMBER_STATUSES:
-            state.prior_status = state.status
-        state.status = "kicked"
-        state.is_member = False
-        state.until_date = until_date
-        state.permissions = {}
+        state = self._state_for(user_id)
+        if self._is_owner(user_id) or state.status in ("creator", "owner"):
+            # The chat owner cannot be banned.
+            return True
+        if state.status == "administrator":
+            # An administrator is banned only after the explicit demotion
+            # step; a bare ban must not silently discard the admin role.
+            return True
+        mutable = self._mutable_state(user_id)
+        if mutable.status != "kicked":
+            mutable.prior_status = mutable.status
+        mutable.status = "kicked"
+        mutable.is_member = False
+        mutable.until_date = until_date
+        mutable.permissions = {}
+        self.members[user_id] = "kicked"
         self._emit("ban_applied", user_id=user_id, status="kicked",
                    until_date=until_date)
         return True
@@ -650,16 +969,28 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
         user_id = int(method.user_id)
         self.unbanned.append({"chat_id": int(method.chat_id),
                               "user_id": user_id})
-        state = self._mutable_state(user_id)
-        restore = (state.prior_status
-                   if state.prior_status in _MEMBER_STATUSES else "member")
-        state.status = restore
-        state.is_member = True
-        state.until_date = 0
-        state.permissions = {}
-        state.prior_status = "member"
-        self._emit("unban_applied", user_id=user_id, status=restore,
-                   until_date=0)
+        state = self._state_for(user_id)
+        was_banned = state.status in ("kicked", "banned")
+        if was_banned:
+            # Unban removes the ban so the user may join again, but Telegram
+            # never returns them to the chat automatically: they become an
+            # absent ``left`` participant, not a member.
+            mutable = self._mutable_state(user_id)
+            mutable.status = "left"
+            mutable.is_member = False
+            mutable.until_date = 0
+            mutable.permissions = {}
+            mutable.prior_status = "left"
+            self.members[user_id] = "left"
+            result_status = "left"
+            result_until = 0
+        else:
+            # A non-banned member/restricted/left participant keeps their
+            # actual membership; unban never resurrects or alters it.
+            result_status = state.status
+            result_until = int(state.until_date)
+        self._emit("unban_applied", user_id=user_id,
+                   status=result_status, until_date=result_until)
         return True
 
     # -- virtual member state ---------------------------------------------
@@ -673,18 +1004,34 @@ class VirtualTelegramSession(_base.FakeTelegramSession):
 
     def _state_for(self, user_id: int) -> VirtualMemberState:
         user_id = int(user_id)
-        override = self.member_states.get(user_id)
-        if override is not None:
-            return override
         participant = self._person(user_id)
-        if self.owner_id is not None and user_id == int(self.owner_id):
-            role_status = "creator"
-            is_member = True
-            prior = "creator"
-        elif user_id in self.people:
+        override = self.member_states.get(user_id)
+        if self._is_owner(user_id):
+            # The configured owner is always the creator, never overwritten
+            # by a membership mutation.
+            return VirtualMemberState(
+                user_id=user_id, status="creator", is_member=True,
+                until_date=0, permissions={},
+                first_name=participant.first_name or f"U{user_id}",
+                last_name=participant.last_name,
+                username=participant.username,
+                is_bot=participant.is_bot, prior_status="creator")
+        if override is not None:
+            role_status = override.status
+            is_member = (bool(override.is_member)
+                         and role_status in _MEMBER_STATUSES)
+            if role_status in ("kicked", "banned", "left"):
+                is_member = False
+            if (role_status == "restricted"
+                    and user_id in self.restricted_nonmembers):
+                is_member = False
+            if is_member != bool(override.is_member):
+                return replace(override, is_member=is_member)
+            return override
+        if user_id in self.people:
             role_status = participant.status
             is_member = role_status in _MEMBER_STATUSES
-            prior = "member"
+            prior = "creator" if role_status == "creator" else "member"
         else:
             role_status = self.members.get(user_id, "left")
             is_member = role_status in _MEMBER_STATUSES

@@ -139,9 +139,10 @@ async def test_v28_upgrade_from_v27_simulated(tmp_path):
         cur = await db2.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version = 28")
         assert (await cur.fetchone())["c"] == 1
-        # backup-guard: перед применением v28 сделан pre-migration backup
-        backups = list(tmp_path.glob("pre_migration_*.db"))
-        assert backups, "backup-guard не выполнен"
+        # backup-guard: unified current verified snapshot создан
+        assert (tmp_path / "local_database_current.manifest.json").is_file()
+        assert list(tmp_path.glob("local_database_current.db*")), \
+            "backup-guard не выполнен"
     finally:
         await db2.close()
 

@@ -1,0 +1,19 @@
+{
+  "task": "SHOP-UNIVERSAL-SELF-CODE-READ-01",
+  "candidate_commit": "f953ffcbe008258bd639eff571acd6a76c7ac1d5",
+  "candidate_tree": "da79449482708713f7b66655348c429f2b4e1473",
+  "main_run": "real-model/main-run.json (6/7 PASS; source_own_moderation_en_natural answer empty)",
+  "retry": "real-model/retry-moderation.json (1/1 PASS for source_own_moderation_en_natural)",
+  "composition": "7/7 PASS on exact candidate",
+  "external_rate_limit_note": "Earlier attempts hit shared GitHub unauth API 403 rate_limit (preserved in attempts/out-final3-f953ffcbe.json and out-ext-retry4-f953ffcbe.json); final4 run passed external repo regression and was repeated in main-run.",
+  "hash_binding_mismatches": [],
+  "cases_in_final_main": {
+    "source_own_memory_f1": "PASS",
+    "source_own_sqlite_mixed_natural": "PASS",
+    "source_own_scheduler_natural": "PASS",
+    "source_own_moderation_en_natural": "FAIL",
+    "source_own_media_en_natural": "PASS",
+    "source_named_symbol_regression": "PASS",
+    "source_external_repo_regression": "PASS"
+  }
+}

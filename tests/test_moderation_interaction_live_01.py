@@ -317,7 +317,7 @@ async def test_clicked_duration_option_reprices_and_keeps_action_and_target():
         field="duration", duration_seconds=3600)
     assert edited.status == STATUS_PREVIEW
     assert "на 1 час" in edited.text
-    assert "10 ⭐" in edited.text
+    assert "10 ★" in edited.text
     # The goal (action) and the verified addressee are retained.
     stored = stack.intake_store.session(outcome.session_id)
     assert stored.intent["capability"] == "mute"

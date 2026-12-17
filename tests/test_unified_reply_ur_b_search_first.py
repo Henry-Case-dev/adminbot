@@ -961,17 +961,20 @@ class TestAdaptiveProgressNotCount:
         assert len(router.dispatched) == 2
 
     @pytest.mark.asyncio
-    async def test_repeated_arguments_still_stop_before_the_limit(self):
+    async def test_repeated_arguments_without_new_result_stop_safely(self):
         class _SameArgs(_EndlessOrchestratorLLM):
             async def generate(self, messages, **kwargs):
                 self.calls += 1
+                if self.calls > self.SAFETY:
+                    raise AssertionError("same-args no-progress loop")
                 return json.dumps({
                     "action": "call_tool", "tool": "execute_web_search",
                     "arguments": {"query": "один и тот же"}, "reason": "loop"})
 
-        llm, router, result = await _run_endless(llm=_SameArgs())
+        static = _FreshMaterialRouter(text="неизменный результат поиска")
+        llm, router, result = await _run_endless(llm=_SameArgs(), router=static)
         assert llm.calls == 2
-        assert len(router.dispatched) == 1
+        assert len(router.dispatched) == 2
         assert result.chain_meta["reason"] == "cycle_detected"
 
     @pytest.mark.asyncio

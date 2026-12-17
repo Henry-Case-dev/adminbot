@@ -1,0 +1,87 @@
+{
+  "config": {
+    "aliases_chat": "",
+    "aliases_global": {
+      "5005": "Лёха",
+      "55001": "Славик",
+      "55002": "Костик",
+      "55003": "Оля",
+      "6003": "Лёха"
+    },
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 9001,
+        "username": "owner_test"
+      },
+      {
+        "name": "Администратор",
+        "role": "administrator",
+        "user_id": 9002,
+        "username": "chat_admin"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "irina_test"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "oleg_test"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 5005,
+        "username": "alex_petrov"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 6003,
+        "username": "alex_sidorov"
+      },
+      {
+        "name": "Вячеслав",
+        "role": "member",
+        "user_id": 55001,
+        "username": "slav_renamed"
+      },
+      {
+        "name": "Константин",
+        "role": "member",
+        "user_id": 55002,
+        "username": "kost_test"
+      },
+      {
+        "name": "Ольга",
+        "role": "member",
+        "user_id": 55003,
+        "username": "olya_test"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 42,
+        "username": "adminbot"
+      }
+    ]
+  },
+  "expected": "English natural own-code moderation question reads own source and answers from real symbols",
+  "run_id": "vtsim-20261215T163912Z-accept-source_own_moderation_en_natural-796ded",
+  "scenario": "accept-source_own_moderation_en_natural",
+  "seed": 17,
+  "started_at": "2026-12-15T16:39:12.117+00:00",
+  "version": {
+    "commit": "f953ffcbe008258bd639eff571acd6a76c7ac1d5",
+    "dirty": null,
+    "repo": "/tmp/opencode/selfcode-clone",
+    "tree": "da79449482708713f7b66655348c429f2b4e1473"
+  }
+}

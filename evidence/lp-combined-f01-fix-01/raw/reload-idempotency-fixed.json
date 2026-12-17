@@ -1,0 +1,76 @@
+{
+  "product_worktree_head": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "chat_id": -1005778012843,
+  "key": "prompts.checkup_system_prompt",
+  "post1": {
+    "status": 200,
+    "response": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:08:32+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:80aa33de7a29",
+          "sha256_12": "fec59a41dfa2"
+        }
+      ]
+    },
+    "value_matches_v1": true,
+    "effective_revision_id": "rev:80aa33de7a29"
+  },
+  "post2_same_op_changed_payload": {
+    "status": 409,
+    "response": {
+      "detail": {
+        "code": "operation_id_conflict",
+        "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.",
+        "applied": []
+      }
+    },
+    "value_matches_v1": true,
+    "effective_revision_id": "rev:80aa33de7a29"
+  },
+  "retry_original": {
+    "status": 200,
+    "same_response": true,
+    "value_matches_v1": true,
+    "effective_revision_id": "rev:80aa33de7a29"
+  },
+  "post3_new_op_v2": {
+    "status": 200,
+    "response": {
+      "updated": [
+        "prompts.checkup_system_prompt"
+      ],
+      "inherit": [],
+      "chat_id": -1005778012843,
+      "revalidated": false,
+      "updated_at": "2026-12-15T10:08:33+00:00",
+      "prompt_snapshots": [
+        {
+          "key": "prompts.checkup_system_prompt",
+          "revision_id": "rev:15e1dffbc061",
+          "sha256_12": "2ad82d44b9c4"
+        }
+      ]
+    },
+    "value_matches_v2": true,
+    "effective_revision_id": "rev:15e1dffbc061"
+  },
+  "checks": {
+    "post1_applies_v1": true,
+    "post2_same_op_changed_payload_conflicts": true,
+    "post2_does_not_apply_or_create_revision": true,
+    "exact_retry_idempotent": true,
+    "unique_op_applies_v2": true,
+    "unique_op_creates_new_revision": true,
+    "both_revisions_preserved_in_history": true,
+    "revision_hashes_match_values": true
+  },
+  "all_pass": true
+}

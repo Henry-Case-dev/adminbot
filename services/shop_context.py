@@ -21,6 +21,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -233,6 +234,21 @@ class ShopContextProvider:
         except Exception:      # noqa: BLE001 — нет исполнителя = недоступно
             logger.warning("[shop] executor availability failed — closed",
                            exc_info=True)
+            return False
+
+    # SELF-CAPABILITY-TRUTH-NATURAL-01: read-only introspection of the
+    # already registered product executors for the capability self-view.  It
+    # reuses the same registry as checkout availability and never mutates it.
+    def executor_registered(self, product_key: ProductKey | str) -> bool:
+        return self._executor_available(product_key)
+
+    def cancel_registered(self, product_key: ProductKey | str) -> bool:
+        try:
+            getter = getattr(self._effects, "cancel_handler_for", None)
+            if not callable(getter):
+                return False
+            return getter(product_key) is not None
+        except Exception:      # noqa: BLE001 — no handler = honest False
             return False
 
     def _typed_target(self, product_key: ProductKey, *,
@@ -651,8 +667,17 @@ class StoreSlotPort:
         reader = getattr(self._store, "active_slot_orders", None)
         if reader is None:
             return SlotState(False, None, "slot_store_unavailable")
+        # Targeted read-only projection without event/idempotency hydration;
+        # off the event loop so a large shop history cannot stall intake.
+        try:
+            try:
+                orders = await asyncio.to_thread(reader, hydrate_meta=False)
+            except TypeError:
+                orders = await asyncio.to_thread(reader)
+        except Exception:      # noqa: BLE001 — read failure is not free slot
+            return SlotState(False, None, "slot_store_unavailable")
         occupied_until: datetime | None = None
-        for order in reader():
+        for order in orders:
             if order.order_id == exclude_order_id or order.quote is None:
                 continue
             spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)

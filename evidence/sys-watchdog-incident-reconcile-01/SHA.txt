@@ -1,0 +1,18 @@
+base: 03cfcb3cd0fccd06d196f52e3150c2ed5e264f48
+product_commit: 6c42e13de6abf62a8ed7e63db3feb6c5bc63be76
+main_branch: fix/sys-watchdog-incident-2026-12-15
+prod_head_read_only: 960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d
+6c42e13de fix(watchdog): preserve terminal job evidence for incident reconciliation
+ .../sys-watchdog-incident-reconcile-01/gaps.md     |   6 +
+ .../sys-watchdog-incident-reconcile-01/identity.md |   9 +
+ .../prod-sanitized/active-incidents-snapshot.json  | 508 +++++++++++++++++++++
+ .../prod-sanitized/prod-schema.json                |  71 +++
+ .../prod-sanitized/reconcile-simulation.json       |  56 +++
+ .../root-cause.md                                  |  36 ++
+ .../sys-watchdog-incident-reconcile-01/tests.md    |  19 +
+ services/database.py                               |  45 ++
+ services/mca_incidents.py                          | 265 ++++++++++-
+ services/mca_watchdog.py                           |   7 +-
+ services/task_supervisor.py                        |  23 +-
+ tests/test_sys_watchdog_incident_reconcile_01.py   | 298 ++++++++++++
+ 12 files changed, 1318 insertions(+), 25 deletions(-)

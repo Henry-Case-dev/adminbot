@@ -1,0 +1,460 @@
+[case] source_own_memory_f1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+model_capacity: unknown model 'deepseek/deepseek-v4.1-flash-1017-uncensored' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797350913 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=a6f793bb4a134bd190b1b48ef26fed6a | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 3, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {"extent": "compact", "status": "pass", "words": 160, "reason": ""}, "repetition": [], "payload": true, "payload_status": "ok", "elapsed_ms": 1.542, "repair_used": 0, "text_chars": 1075, "text_sha12": "f6d89e836de6", "notes": [], "rules": [{"rule_id": "quotation_marks.hard.no_graphic", "kind": "quotation_marks", "status": "repaired", "reason": "quotes_removed", "source": "preset"}]}
+  -> PASS (llm=2, tools=1)
+[case] source_own_scheduler_natural
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.6s | reason=status=429
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.1s | reason=status=429
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+mca_event=style_policy | ts=1797350930 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=5d246cbba8c1496dac90ac56e1846001 | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 2, "repaired": 1, "exempted": 1, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 1, "repaired": 1, "extent": {"extent": "compact", "status": "pass", "words": 222, "reason": ""}, "repetition": [], "payload": true, "payload_status": "ok", "elapsed_ms": 2.463, "repair_used": 0, "text_chars": 1874, "text_sha12": "716553e72620", "notes": [], "rules": [{"rule_id": "trailing_period.hard.strip", "kind": "trailing_period", "status": "repaired", "reason": "trailing_period_removed", "source": "preset"}]}
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+  -> PASS (llm=2, tools=1)
+[case] source_own_moderation_en_natural
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.7s | reason=status=429
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+  -> PASS (llm=2, tools=1)
+[case] source_own_media_en_natural
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.5s | reason=status=429
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.1s | reason=status=429
+  -> PASS (llm=2, tools=1)
+[case] source_named_symbol_regression
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.4s | reason=status=429
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.7s | reason=status=429
+  -> PASS (llm=2, tools=1)
+[case] source_external_repo_regression
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.5s | reason=status=429
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=style_policy | ts=1797350978 | event_name=style_policy | outcome=success | level=WARN | component=style_policy | stage=direct_pre_send | chat_id=-1005778012842 | trace_id=40d1958ec58e46858ae6312a1b9f8c46 | usage_json={"context": "regular", "applied": true, "skip_reason": "", "policy_revision": "g13.548c080d50c8", "policy_source": "global", "styled": true, "denied": false, "counts": {"pass": 3, "repaired": 1, "exempted": 0, "conflict": 0, "failed": 0, "denied": 0, "not_applicable": 0}, "conflicts": [], "failed": [], "exempted": 0, "repaired": 1, "extent": {"extent": "compact", "status": "pass", "words": 55, "reason": ""}, "repetition": [], "payload": true, "payload_status": "ok", "elapsed_ms": 0.884, "repair_used": 0, "text_chars": 374, "text_sha12": "bedb7232a708", "notes": [], "rules": [{"rule_id": "trailing_period.hard.strip", "kind": "trailing_period", "status": "repaired", "reason": "trailing_period_removed", "source": "preset"}]}
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.0s | reason=status=429
+  -> PASS (llm=2, tools=1)
+{"total": 6, "passed": 6, "failed": 0, "errors": 0, "unavailable": 0}

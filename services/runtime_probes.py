@@ -145,7 +145,28 @@ READ_SCOPES: tuple[str, ...] = (
 )
 
 #: Значения аргумента ``scope`` инструмента (закрытый набор, ТЗ §10).
-REQUEST_SCOPES: tuple[str, ...] = ("current_chat", "host", "instance")
+#: Единый набор для схемы инструмента, каталога и валидатора collector:
+#: включает ``repo``, потому что repo-scoped probes (deploy.identity/
+#: deploy.traceback) публикуют его как read_scope; иначе модель, передавшая
+#: read_scope из каталога в scope, получала бы invalid_scope.
+REQUEST_SCOPES: tuple[str, ...] = (
+    "current_chat", "host", "instance", READ_SCOPE_REPO,
+)
+
+
+def allowed_request_scopes(spec: "ProbeSpec") -> tuple[str, ...]:
+    """Допустимые значения аргумента ``scope`` для конкретного probe.
+
+    Chat-scoped данные никогда не пересекают границу чата: такой probe
+    принимает только ``current_chat``. Публичные технические probes
+    (instance/host/repo) принимают любой публичный scope и дефолтный
+    ``current_chat``; фактическую границу чтения всё равно несёт
+    ``read_scope`` probe, а не запрошенный label. Это один авторитетный
+    источник для схемы, каталога и collector'а — без расхождений между ними.
+    """
+    if spec.read_scope == READ_SCOPE_CURRENT_CHAT:
+        return (READ_SCOPE_CURRENT_CHAT,)
+    return REQUEST_SCOPES
 
 #: Ключи, которые не принимает НИ ОДИН probe даже если какой-то модуль
 #: попытается объявить их в схеме: LLM не меняет unit/scope/пути/SQL.
@@ -353,6 +374,7 @@ def probe_catalog(*, deps: ProbeDeps | None = None,
             "title": spec.title,
             "description": spec.description,
             "read_scope": spec.read_scope,
+            "request_scopes": list(allowed_request_scopes(spec)),
             "declared": True,
             "configured": not missing,
             "arguments": {
@@ -372,6 +394,7 @@ def probe_catalog(*, deps: ProbeDeps | None = None,
     return {
         "schema": "self-diag-01/d3-catalog-v1",
         "areas": list(AREAS),
+        "scope_values": list(REQUEST_SCOPES),
         "probes": entries,
         "status": bundle.STATUS_OK if entries else bundle.STATUS_NOT_CHECKED,
     }
@@ -1589,6 +1612,27 @@ async def _probe_media_stt(ctx: ProbeContext) -> ProbeObservation:
 
 # ── llm / telemetry ───────────────────────────────────────────────────────
 
+def _probe_safe_metric_value(value, *, depth: int = 0):
+    """R17-safe JSON-значение метрик (числа/коды/enum, без текстов/секретов)."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return log_ring.sanitize(value)[:160]
+    if depth >= 4:
+        return None
+    if isinstance(value, dict):
+        out = {}
+        for key, item in list(value.items())[:64]:
+            clean = _probe_safe_metric_value(item, depth=depth + 1)
+            if clean is not None:
+                out[str(key)[:80]] = clean
+        return out
+    if isinstance(value, (list, tuple)):
+        return [_probe_safe_metric_value(item, depth=depth + 1)
+                for item in list(value)[:32]]
+    return None
+
+
 async def _probe_llm_telemetry(ctx: ProbeContext) -> ProbeObservation:
     db = ctx.deps.db
     if db is None:
@@ -1604,18 +1648,38 @@ async def _probe_llm_telemetry(ctx: ProbeContext) -> ProbeObservation:
             source_id="llm:telemetry", reason_code="metrics_unavailable",
             not_checked=("provider_counters",))
     groups = metrics.get("metrics") or {}
+    try:
+        from services.llm_client import llm_stats as _llm_stats
+        live_llm = _llm_stats()
+        live_transport = {
+            "requests": live_llm.get("requests"),
+            "timeouts": live_llm.get("timeouts"),
+            "fallbacks": live_llm.get("fallbacks"),
+            "interrupted": {
+                "budget_exhausted": live_llm.get("budget_exhausted"),
+                "read_timeouts": live_llm.get("read_timeouts"),
+            },
+            "latency": live_llm.get("latency"),
+        }
+    except Exception:
+        live_transport = None
     facts = {
         "available": bool(metrics.get("available")),
         "events_total": metrics.get("events_total"),
         "errors_total": metrics.get("errors_total"),
         "degraded_share": metrics.get("degraded_share"),
         "groups": {
-            name: {k: v for k, v in (group or {}).items()
-                   if isinstance(v, (int, float, bool))}
+            name: {
+                k: _probe_safe_metric_value(v)
+                for k, v in (group or {}).items()
+                if not isinstance(v, (dict, list, tuple))
+                or name == "providers"
+            }
             for name, group in groups.items()
             if name in ("providers", "cost", "tasks", "cache", "lock",
                         "degradations")
         },
+        "transport": _probe_safe_metric_value(live_transport),
     }
     return _observation(
         "llm",

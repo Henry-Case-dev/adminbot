@@ -307,7 +307,13 @@ async def test_anchor_provenance_round_trips_and_stays_immutable(tmp_path):
 
 @pytest.mark.asyncio
 async def test_idle_temporary_window_is_still_cleaned(tmp_path):
-    """We keep protected history, not the legitimate disposable UI path."""
+    """We keep protected history; an idle checkout window loses its controls.
+
+    SHOP-CHECKOUT-UX-LIFECYCLE-01 (approved): an abandoned checkout expires
+    terminally after its short wait, its old window is edited to a
+    non-interactive expired card and detached from the durable draft (never
+    deleting protected user history). The old draft cannot be resumed.
+    """
     clock = [NOW]
     stack = _stack(effects=_effects(), values=_values())
     store = _durable(stack, tmp_path / "panel.db", clock)
@@ -319,9 +325,15 @@ async def test_idle_temporary_window_is_still_cleaned(tmp_path):
         assert store.save(draft) is not None
         clock[0] = NOW + timedelta(minutes=31)
         result = await panel_handler.sweep_shop_windows(now=clock[0])
-        assert (CHAT, 501) in stack.bot.deleted
-        assert result["drafts"] == 1
-        assert store.by_token_any(draft.token).session_message_id is None
+        assert (CHAT, 501) not in stack.bot.deleted
+        assert result["timed_out"] == 1
+        edits = [item for item in stack.bot.edited
+                 if int(item.get("message_id") or 0) == 501]
+        assert len(edits) == 1
+        assert edits[0].get("reply_markup") is None
+        fresh = store.by_token_any(draft.token)
+        assert fresh is not None and fresh.stage == "expired"
+        assert fresh.session_message_id is None
     finally:
         store.close()
 

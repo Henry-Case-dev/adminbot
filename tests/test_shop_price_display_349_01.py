@@ -30,6 +30,7 @@ from services.shop_catalog import (
     PriceState,
     ProductKey,
     ShopCatalog,
+    UnavailableReason,
     ViewerContext,
 )
 from services.shop_moderation_intake import (
@@ -53,8 +54,10 @@ from tests.test_shop_web import (
     ADMIN_ID,
     TEST_TOKEN,
     USER_ID,
+    WEB_TASK_PLAN,
     _Cache,
     _Harness,
+    _TaskPlannerStub,
     headers,
 )
 from web.api import deps as deps_mod
@@ -204,10 +207,12 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
     owner_card = panel.product_view(
         ShopProductOffer(owner_offer.product, owner_offer.effective,
                          (owner_offer,)))
-    assert "500 ⭐" in member_card.text
+    assert "500 ★" in member_card.text
     assert FOR_YOU_FREE not in member_card.text
-    assert "500 ⭐" in owner_card.text
-    assert owner_card.text.count(FOR_YOU_FREE) == 1
+    # Owner sees the actual free checkout, not the member's public price.
+    assert "500 ★" not in owner_card.text
+    assert "Бесплатно" in owner_card.text
+    assert FOR_YOU_FREE not in owner_card.text
     assert "Цена: Бесплатно" not in owner_card.text
 
     session = PanelSession(
@@ -218,10 +223,12 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
                                         viewer_user_id=MEMBER)
     owner_preview = panel.preview_view(session, owner_offer,
                                        viewer_user_id=OWNER_ID)
-    assert "Стоимость: 500 ⭐" in member_preview.text
+    assert "Стоимость: 500 ★" in member_preview.text
     assert FOR_YOU_FREE not in member_preview.text
-    assert "Стоимость: 500 ⭐" in owner_preview.text
-    assert f"{FOR_YOU_FREE} · 0 ⭐" in owner_preview.text
+    # Owner preview shows actual free without a stale public price/privilege.
+    assert "Стоимость: Бесплатно" in owner_preview.text
+    assert "500 ★" not in owner_preview.text
+    assert FOR_YOU_FREE not in owner_preview.text
     assert "Оплата звёздами Telegram" not in owner_preview.text
     assert "привилегия владельца" not in owner_preview.text
 
@@ -275,8 +282,8 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
     assert "Стоимость: Бесплатно" in free_preview.text
     assert FOR_YOU_FREE not in free_preview.text
 
-    # Missing/invalid required config is not silently free: member blocked,
-    # owner still runs with the public price shown unavailable.
+    # Missing/invalid required config is not free for anyone: owner and
+    # member get the same truthful configuration error and no free label.
     bad_catalog = _task_catalog(override_price="abc")
     bad_member = bad_catalog.evaluate(
         ProductKey.TASK,
@@ -292,12 +299,139 @@ def test_owner_task_500_shows_real_chat_price_everywhere_and_member_keeps_it():
         bad_member.product, bad_member.effective, (bad_member,)))
     bad_owner_card = panel.product_view(ShopProductOffer(
         bad_owner.product, bad_owner.effective, (bad_owner,)))
-    assert "Недоступно" in bad_member_card.text
-    assert "Бесплатно" not in bad_member_card.text
-    assert "Недоступно" in bad_owner_card.text
-    assert FOR_YOU_FREE in bad_owner_card.text
-    assert bad_member.can_purchase is False
-    assert bad_owner.can_purchase is True
+    for offer, card in ((bad_member, bad_member_card),
+                        (bad_owner, bad_owner_card)):
+        assert offer.can_purchase is False
+        assert UnavailableReason.INVALID_PRICE in offer.reasons
+        assert offer.authorization_options == ()
+        assert offer.effective_price_xtr is None
+        assert offer.price_xtr is None
+        assert "Недоступно" in card.text
+        assert "Бесплатно" not in card.text
+        assert FOR_YOU_FREE not in card.text
+        assert "цена настроена некорректно" in card.text.lower()
+    assert bad_member_card.text == bad_owner_card.text
+
+
+def test_invalid_and_missing_required_task_price_same_error_owner_member_surfaces(
+        monkeypatch):
+    """Telegram/Web/Mini App project the same cancellation for both roles.
+
+    Invalid fixed mode and a required fixed price missing both block the owner
+    exactly like an ordinary member: no privilege label, no free amount and
+    the same configuration error throughout the shared surfaces.
+    """
+    catalogs = {
+        "invalid": _task_catalog(override_price="abc"),
+        "missing": make_catalog(
+            {
+                "shop.products.task.enabled": True,
+                "shop.products.task.pricing_mode": "fixed",
+            },
+            chat_id=CHAT, overrides={}, migration_state="applied"),
+    }
+    session_owner = PanelSession(
+        token="owner-invalid", chat_id=CHAT, user_id=OWNER_ID,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="preview", description="Напомни полить цветы")
+    session_member = PanelSession(
+        token="member-invalid", chat_id=CHAT, user_id=MEMBER,
+        product_key=ProductKey.TASK, duration_seconds=3600,
+        stage="preview", description="Напомни полить цветы")
+
+    monkeypatch.setattr(
+        deps_mod, "settings", types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+
+    for label, catalog in catalogs.items():
+        assert catalog.effective(ProductKey.TASK).price_state is PriceState.INVALID
+        offers = {}
+        for role, viewer in (("owner", _owner_viewer()),
+                             ("member", _member_viewer())):
+            offer = catalog.evaluate(
+                ProductKey.TASK,
+                OfferContext(chat_id=CHAT, viewer=viewer,
+                             target={"text": "Напомни полить цветы"},
+                             executor_available=True))
+            offers[role] = offer
+            assert offer.can_purchase is False, (label, role)
+            assert offer.can_execute is False, (label, role)
+            assert UnavailableReason.INVALID_PRICE in offer.reasons
+            assert offer.authorization_options == ()
+            assert offer.effective_price_xtr is None
+            assert offer.price_xtr is None
+            assert offer.price_kind == "unavailable"
+        assert offers["owner"].reasons == offers["member"].reasons
+
+        # Telegram card/preview: identical truthful refusal, no free label.
+        views = {
+            role: panel.product_view(ShopProductOffer(
+                offer.product, offer.effective, (offer,)))
+            for role, offer in offers.items()
+        }
+        assert views["owner"].text == views["member"].text
+        assert "цена настроена некорректно" in views["owner"].text.lower()
+        assert FOR_YOU_FREE not in views["owner"].text
+        assert "Бесплатно" not in views["owner"].text
+        previews = {
+            "owner": panel.preview_view(session_owner,
+                                        offers["owner"],
+                                        viewer_user_id=OWNER_ID),
+            "member": panel.preview_view(session_member,
+                                         offers["member"],
+                                         viewer_user_id=MEMBER),
+        }
+        assert previews["owner"].text == previews["member"].text
+        assert "Стоимость: Недоступно" in previews["owner"].text
+        assert "цена настроена некорректно" in previews["owner"].text.lower()
+        assert FOR_YOU_FREE not in previews["owner"].text
+        preview_buttons = [
+            button.text for row in previews["owner"].rows for button in row]
+        assert not any("Запустить" in text for text in preview_buttons)
+
+        # Web/Mini App catalog + checkout use the same canonical projection.
+        harness = _Harness(catalog=catalog)
+        harness.service.set_task_planner(
+            _TaskPlannerStub([WEB_TASK_PLAN, WEB_TASK_PLAN]))
+        monkeypatch.setattr(handlers_shop, "_shop_service", harness.service)
+        with TestClient(harness.app(_Cache())) as client:
+            payloads = {}
+            for role, user_id in (("owner", ADMIN_ID), ("member", USER_ID)):
+                payload = client.get(
+                    "/api/shop/catalog",
+                    headers=headers(user_id, chat_id=CHAT))
+                assert payload.status_code == 200, payload.text
+                product = {p["key"]: p for p in payload.json()["products"]}[
+                    "task"]
+                payloads[role] = product
+                assert product["storefront_price_label"] == "Недоступно"
+                assert product["price_state"] == "invalid"
+                assert product["privilege_label"] == ""
+                assert product["payable_price_xtr"] is None
+                assert product["availability"]["state"] == "not_configured"
+                assert product["availability"]["reasons"] == ["invalid_price"]
+            assert payloads["owner"]["storefront_price_label"] == \
+                payloads["member"]["storefront_price_label"]
+            assert payloads["owner"]["privilege_label"] == \
+                payloads["member"]["privilege_label"]
+            assert payloads["owner"]["payable_price_xtr"] == \
+                payloads["member"]["payable_price_xtr"]
+
+            checkouts = {}
+            for role, user_id in (("owner", ADMIN_ID), ("member", USER_ID)):
+                resp = client.post(
+                    "/api/shop/checkout",
+                    headers=headers(user_id, chat_id=CHAT),
+                    json={"product_key": "task",
+                          "target": {"text": "Напомни полить цветы"},
+                          "kind": "user"})
+                assert resp.status_code == 200, resp.text
+                checkouts[role] = resp.json()
+                assert checkouts[role]["status"] == "not_configured"
+                assert checkouts[role]["reason"] == "invalid_price"
+            assert checkouts["owner"] == checkouts["member"]
+            assert harness.store.list_by_user(ADMIN_ID) == []
+            assert harness.store.list_by_user(USER_ID) == []
+            assert harness.bot.invoices == []
 
 
 @pytest.mark.asyncio
@@ -307,33 +441,34 @@ async def test_moderation_storefront_shows_dynamic_grid_conditions_and_hides_dis
     member_card, member_view = await _moderation_card(catalog, owner=False)
 
     # Available actions only; disabled/unconfigured variants excluded.
-    assert "Мут — Бесплатно до 1 дня, далее по тарифам" in owner_card.text
-    assert "Запрет медиа — Бесплатно до 3 дней, далее по тарифам" in \
-        owner_card.text
-    assert "Бан — По тарифам" in owner_card.text
-    assert "Разбан — 321 ⭐" in owner_card.text
-    assert "Кик — Бесплатно" in owner_card.text
+    assert "Предложи замутить, кикнуть или забанить участника" in owner_card.text
+    assert ("Решение принимается голосованием. Если голосов за больше, чем "
+            "против, я выполню действие.") in owner_card.text
     assert "Удаление новых сообщений" not in owner_card.text
     assert "Удаление одного сообщения" not in owner_card.text
     assert "Снятие запрета медиа" not in owner_card.text
 
-    # Telegram owner card: every configured grid price is real; owner note is
-    # a single compact line; member sees no personal label.
-    for price in ("111 ⭐", "555 ⭐", "777 ⭐", "3333 ⭐"):
-        assert price in owner_card.text
+    # Owner sees actual free for every action; no misleading public prices.
+    for line in ("Мут — Бесплатно", "Бан — Бесплатно",
+                 "Запрет медиа — Бесплатно", "Снятие мута — Бесплатно",
+                 "Разбан — Бесплатно", "Кик — Бесплатно"):
+        assert line in owner_card.text, line
+    for price in ("111 ★", "555 ★", "777 ★", "3333 ★"):
+        assert price not in owner_card.text
         assert price in member_card.text
-    assert owner_card.text.count(FOR_YOU_FREE) == 1
+    assert FOR_YOU_FREE not in owner_card.text
     assert FOR_YOU_FREE not in member_card.text
-    assert "Мут — Бесплатно до 1 дня, далее по тарифам" in member_card.text
-    assert "Запрет медиа — Бесплатно до 3 дней, далее по тарифам" in \
-        member_card.text
+    assert ("Мут — Бесплатно до 1 дня, далее по тарифам "
+            "(7 дней — 777 ★; бессрочно — 3333 ★)"
+            in member_card.text)
+    assert ("Запрет медиа — Бесплатно до 3 дней, далее по тарифам"
+            in member_card.text)
     assert "Бан — По тарифам" in member_card.text
     owner_buttons = [b.text for row in owner_card.rows for b in row]
     member_buttons = [b.text for row in member_card.rows for b in row]
-    assert any(b.endswith("111 ⭐") for b in owner_buttons), owner_buttons
-    assert any(b.endswith("3333 ⭐") for b in owner_buttons), owner_buttons
-    assert all("бесплатно" not in b.lower() for b in owner_buttons)
-    assert member_buttons == owner_buttons
+    assert owner_buttons == member_buttons == [
+        "Предложить модерацию", "← Назад", "Закрыть"]
+    assert all("★" not in b for b in owner_buttons)
     assert owner_view.moderation and member_view.moderation
     owner_keys = {r["key"] for r in owner_view.moderation["actions"]}
     member_keys = {r["key"] for r in member_view.moderation["actions"]}
@@ -421,7 +556,7 @@ def test_web_catalog_uses_shared_display_and_hides_disabled_product(monkeypatch)
         "Бесплатно до 1 дня, далее по тарифам")
     assert display["media_restrict"]["condition_label"] == (
         "Бесплатно до 3 дней, далее по тарифам")
-    assert display["unban"]["condition_label"] == "321 ⭐"
+    assert display["unban"]["condition_label"] == "321 ★"
     assert "delete_new_messages" not in display
     assert "delete_message" not in display
     assert "media_allow" not in display
@@ -467,21 +602,22 @@ async def test_moderation_free_action_with_all_tiers_disabled_is_not_advertised(
     assert mute_effective.pricing_mode.value == "free"
     assert mute_effective.has_tiers
     assert mute_effective.purchasable_tiers == ()
-    # Canonical evaluate rejects this term as TIER_DISABLED; the storefront
-    # must not advertise an unbuyable free action.
+    # SHOP-CONFIG-SIMPLIFICATION-01: a free action does not depend on saved
+    # tariff availability; saved disabled tariffs are temporarily not applied.
     mute_offer = catalog.evaluate(
         ProductKey.MODERATION,
         OfferContext(chat_id=CHAT, viewer=_member_viewer(),
                      target={"action_key": "mute", "target_user_id": TARGET},
                      executor_available=True, vote_available=True),
         duration_seconds=HOUR)
-    assert mute_offer.can_purchase is False
+    assert mute_offer.can_purchase is True
+    assert mute_offer.price_kind == "free"
     keys = {row["key"] for row in view.moderation["actions"]}
-    assert "mute" not in keys
-    assert "Мут —" not in card.text
+    assert "mute" in keys
+    assert "Мут — Бесплатно" in card.text
     # Independent one-shot pricing remains available and displayed.
     assert "unban" in keys
-    assert "Разбан — 321 ⭐" in card.text
+    assert "Разбан — 321 ★" in card.text
 
 
 @pytest.mark.asyncio
@@ -536,8 +672,9 @@ async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
         assert fresh.preview["public_price_xtr"] == 999
         assert fresh.preview["price_xtr"] == 0
         assert fresh.preview["privilege_label"] == FOR_YOU_FREE
-        assert "Стоимость: 999 ⭐." in fresh.text
-        assert f"{FOR_YOU_FREE} · 0 ⭐" in fresh.text
+        assert "Бесплатно. Решает голосование." in fresh.text
+        assert "999 ★" not in fresh.text
+        assert FOR_YOU_FREE not in fresh.text
 
         done = await intake.confirm(
             user_id=OWNER_ID, chat_id=CHAT, session_id=preview.session_id,
@@ -551,7 +688,7 @@ async def test_owner_public_tariff_change_mid_checkout_requires_new_preview(
             AuthorizationSource.ADMIN_BYPASS
         assert order.quote.list_price_xtr == 999
         assert order.quote.actual_price_xtr == 0
-        assert panel.order_price_text(order) == f"999 ⭐ · {FOR_YOU_FREE}"
+        assert panel.order_price_text(order) == "Бесплатно"
     finally:
         await stack.close()
 
@@ -574,7 +711,7 @@ async def test_global_chat_inheritance_override_and_reopen_stay_independent():
     override_card, _ = await _moderation_card(chat_override, owner=False)
     assert "Мут — Бесплатно до 1 дня, далее по тарифам" in global_card.text
     assert "Мут —" not in override_card.text
-    assert "Разбан — 321 ⭐" in global_card.text
+    assert "Разбан — 321 ★" in global_card.text
     assert "Разбан — Бесплатно" in override_card.text
 
     # Global scope is unchanged; reopening a fresh catalog with the same
@@ -582,7 +719,7 @@ async def test_global_chat_inheritance_override_and_reopen_stay_independent():
     fresh = _moderation_catalog()
     reopened_card, _ = await _moderation_card(fresh, owner=False)
     assert "Мут — Бесплатно до 1 дня, далее по тарифам" in reopened_card.text
-    assert "Разбан — 321 ⭐" in reopened_card.text
+    assert "Разбан — 321 ★" in reopened_card.text
     assert global_catalog.effective(
         ProductKey.MODERATION, action_key="mute").free_upto_seconds == DAY
 
@@ -661,16 +798,17 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert preview["price_xtr"] == 0
         assert preview["payable_price_xtr"] == 0
         assert preview["privilege_label"] == FOR_YOU_FREE
-        assert preview["price_text"] == "555 ⭐"
-        assert "Стоимость: 555 ⭐." in owner_preview.text
-        assert f"{FOR_YOU_FREE} · 0 ⭐" in owner_preview.text
-        assert "Бесплатно. Решает голосование." not in owner_preview.text
+        assert preview["price_text"] == "555 ★"
+        assert "Бесплатно. Решает голосование." in owner_preview.text
+        assert "555 ★" not in owner_preview.text
+        assert FOR_YOU_FREE not in owner_preview.text
+        assert "0 ★" not in owner_preview.text
         options = {int(row["seconds"]): row
                    for row in preview["duration_options"]
                    if row.get("seconds")}
-        assert options[DAY]["price_text"] == "555 ⭐"
+        assert options[DAY]["price_text"] == "555 ★"
         assert options[DAY]["privilege_label"] == FOR_YOU_FREE
-        assert options[HOUR]["price_text"] == "111 ⭐"
+        assert options[HOUR]["price_text"] == "111 ★"
         assert [b["label"] for b in preview["buttons"]][0] == \
             "Начать голосование"
 
@@ -688,12 +826,11 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
             AuthorizationSource.ADMIN_BYPASS
         assert owner_order.quote.list_price_xtr == 555
         assert owner_order.quote.actual_price_xtr == 0
-        assert panel.order_price_text(owner_order) == (
-            f"555 ⭐ · {FOR_YOU_FREE}")
+        assert panel.order_price_text(owner_order) == "Бесплатно"
         owner_payload = await shop_api._order_payload(
             stack.service, owner_order, viewer_id=OWNER_ID)
         assert owner_payload["price_display_label"] == (
-            f"555 ⭐ · {FOR_YOU_FREE}")
+            f"555 ★ · {FOR_YOU_FREE}")
         assert owner_payload["list_price_xtr"] == 555
         assert owner_payload["payable_price_xtr"] == 0
         assert owner_payload["privilege_label"] == FOR_YOU_FREE
@@ -709,11 +846,11 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert mprev["effective_price_xtr"] == 555
         assert mprev["price_xtr"] == 555
         assert mprev["privilege_label"] == ""
-        assert mprev["price_text"] == "555 ⭐"
-        assert ("555 ⭐. При отклонении голосования — возврат."
+        assert mprev["price_text"] == "555 ★"
+        assert ("555 ★. При отклонении голосования — возврат."
                 in member_preview.text)
         assert FOR_YOU_FREE not in member_preview.text
-        assert [b["label"] for b in mprev["buttons"]][0] == "Оплатить 555 ⭐"
+        assert [b["label"] for b in mprev["buttons"]][0] == "Оплатить 555 ★"
         member_confirm = await member_intake.confirm(
             user_id=MEMBER, chat_id=CHAT,
             session_id=member_preview.session_id,
@@ -726,10 +863,10 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert member_order.quote.authorization_source is \
             AuthorizationSource.STARS
         assert member_order.quote.actual_price_xtr == 555
-        assert panel.order_price_text(member_order) == "555 ⭐"
+        assert panel.order_price_text(member_order) == "555 ★"
         member_payload = await shop_api._order_payload(
             stack.service, member_order, viewer_id=MEMBER)
-        assert member_payload["price_display_label"] == "555 ⭐"
+        assert member_payload["price_display_label"] == "555 ★"
         assert member_payload["privilege_label"] == ""
         assert member_payload["amount_xtr"] == 555
 
@@ -745,7 +882,7 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         paid_order = stack.orders.store.get(member_order.order_id)
         assert paid_order.payment is not None
         assert paid_order.payment.amount_xtr == 555
-        assert panel.order_price_text(paid_order) == "555 ⭐"
+        assert panel.order_price_text(paid_order) == "555 ★"
 
         # Free-for-all action: mute free up to 1 day is Бесплатно for everyone,
         # never owner-privilege wording, even for the owner.
@@ -785,9 +922,11 @@ async def test_moderation_preview_checkout_history_snapshot_and_price_change(
         assert day_offer.effective_price_xtr == 999
         # Old orders retain their frozen 555 snapshot and labels.
         assert panel.order_price_text(stack.orders.store.get(
-            owner_order.order_id)) == f"555 ⭐ · {FOR_YOU_FREE}"
+            owner_order.order_id)) == "Бесплатно"
         assert panel.order_price_text(stack.orders.store.get(
-            member_order.order_id)) == "555 ⭐"
-        assert panel.purchases_text([owner_order]).count(FOR_YOU_FREE) == 1
+            member_order.order_id)) == "555 ★"
+        owner_history = panel.purchases_text([owner_order])
+        assert "Бесплатно" in owner_history
+        assert FOR_YOU_FREE not in owner_history
     finally:
         await stack.close()

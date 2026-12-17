@@ -486,6 +486,11 @@ class CapabilityVerdict:
     image_input: bool | None
     checked_at: float
     detail: str = ""           # R17-safe: класс ошибки, без тела/ключей
+    # P0E 16.12.2026: 429 — временный лимит, не «нет vision». Кулдаун
+    # хранится в самом вердикте (секунды от checked_at), streak — для
+    # контролируемого экспоненциального backoff без спама probe.
+    retry_after: float = 0.0
+    rate_limit_streak: int = 0
 
 
 _CAPABILITY_CACHE: dict[str, tuple[CapabilityVerdict, float]] = {}
@@ -497,6 +502,12 @@ _TRANSIENT_CAPABILITIES = frozenset({"access_error", "rate_limited",
                                      "unavailable", "pending"})
 _TRANSIENT_TTL_ENV = "MCA_VISION_TRANSIENT_TTL_SECONDS"
 _TRANSIENT_TTL_DEFAULT = 90.0
+# P0E 16.12.2026: 429/rate limit — управляемый cooldown вместо probe каждые
+# 90 секунд (в проде 90 probe/сутки). База 5 минут, экспонента до 1 часа,
+# Retry-After провайдера уважается (как нижняя граница, максимум 24ч).
+VISION_RATE_LIMIT_COOLDOWN_BASE_SECONDS = 300.0
+VISION_RATE_LIMIT_COOLDOWN_MAX_SECONDS = 3600.0
+VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS = 86400.0
 
 
 def reset_capability_cache() -> None:
@@ -522,7 +533,10 @@ def _transient_ttl() -> float:
 
 
 def _capability_ttl_for(verdict: CapabilityVerdict) -> float:
+    retry_after = float(getattr(verdict, "retry_after", 0.0) or 0.0)
     if verdict.capability in _TRANSIENT_CAPABILITIES:
+        if retry_after > 0:
+            return max(_transient_ttl(), retry_after)
         return _transient_ttl()
     return _capability_ttl()
 
@@ -787,6 +801,32 @@ def _data_url(data: bytes, mime: str) -> str:
     return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
 
+def _parse_retry_after_seconds(value) -> float:
+    """Retry-After (секунды или HTTP-date) → неотрицательные секунды (R17)."""
+    raw = str(value or "").strip()
+    if not raw:
+        return 0.0
+    try:
+        seconds = float(raw)
+        return max(0.0, min(VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS,
+                            seconds))
+    except (TypeError, ValueError):
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        import datetime as _dt
+        parsed = parsedate_to_datetime(raw)
+        if parsed is None:
+            return 0.0
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=_dt.timezone.utc)
+        delta = (parsed - _dt.datetime.now(_dt.timezone.utc)).total_seconds()
+        return max(0.0, min(VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS,
+                            delta))
+    except Exception:
+        return 0.0
+
+
 async def _default_transport(url: str, *, payload: dict, headers: dict,
                              timeout: float) -> tuple[int, dict]:
     """OpenAI-совместимый POST /chat/completions. Ключ — только в заголовке
@@ -798,6 +838,23 @@ async def _default_transport(url: str, *, payload: dict, headers: dict,
         except Exception:
             body = {}
         return response.status_code, body
+
+
+async def _default_probe_transport(url: str, *, payload: dict,
+                                   headers: dict, timeout: float
+                                   ) -> tuple[int, dict, float]:
+    """Транспорт пробы: тот же запрос + Retry-After (без раскрытия заголовков).
+    Отдельная функция сохраняет прежний 2-элементный контракт основного
+    `_default_transport` (анализ/совместимость)."""
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        response = await client.post(url, json=payload, headers=headers)
+        try:
+            body = response.json()
+        except Exception:
+            body = {}
+        retry_after = _parse_retry_after_seconds(
+            response.headers.get("retry-after"))
+        return response.status_code, body, retry_after
 
 
 # ── D4/D5: разбор семантики ответа провайдера (R17-safe) ────────────────────
@@ -968,9 +1025,31 @@ async def probe_connection(route: VisionRoute | None = None, *,
     Результат кешируется по (endpoint, model, config_revision): временные
     сбои — коротким TTL, постоянные вердикты — длинным (D6)."""
     route = route or resolve_route()
-    transport = transport or _default_transport
+    transport = transport or _default_probe_transport
 
     def _finish(verdict: CapabilityVerdict) -> CapabilityVerdict:
+        if verdict.capability == "rate_limited":
+            prev = cached_capability(route)
+            prev_verdict = prev[0] if prev is not None else None
+            prev_streak = (
+                int(getattr(prev_verdict, "rate_limit_streak", 0) or 0)
+                if prev_verdict is not None
+                and prev_verdict.capability == "rate_limited" else 0)
+            streak = prev_streak + 1
+            # Header Retry-After, если есть — нижняя граница; иначе
+            # экспоненциальный cooldown 5 мин → 10 → 20 ... до часа.
+            if float(getattr(verdict, "retry_after", 0.0) or 0.0) > 0:
+                cooldown = max(_transient_ttl(), float(verdict.retry_after))
+            else:
+                cooldown = min(
+                    VISION_RATE_LIMIT_COOLDOWN_MAX_SECONDS,
+                    VISION_RATE_LIMIT_COOLDOWN_BASE_SECONDS
+                    * (2 ** min(max(0, streak - 1), 8)))
+            verdict = dataclasses.replace(
+                verdict,
+                retry_after=min(VISION_RATE_LIMIT_RETRY_AFTER_MAX_SECONDS,
+                                float(cooldown)),
+                rate_limit_streak=streak)
         store_capability(route, verdict)
         _emit_probe(verdict, route)
         return verdict
@@ -990,23 +1069,29 @@ async def probe_connection(route: VisionRoute | None = None, *,
     images = probe_images()
 
     async def _call(payload: dict, timeout: float):
-        """(status, body, error_kind): ok | timeout | transport."""
+        """(status, body, error_kind, retry_after): ok|timeout|transport."""
         try:
-            status, body = await transport(url, payload=payload,
-                                           headers=headers, timeout=timeout)
-            return int(status), (body if isinstance(body, dict) else {}), "ok"
+            result = await transport(url, payload=payload,
+                                     headers=headers, timeout=timeout)
+            retry_after = 0.0
+            if isinstance(result, tuple) and len(result) >= 3:
+                status, body, retry_after = result[0], result[1], result[2]
+            else:
+                status, body = result
+            return (int(status), (body if isinstance(body, dict) else {}),
+                    "ok", _parse_retry_after_seconds(retry_after))
         except (httpx.TimeoutException, TimeoutError):
-            return 0, {}, "timeout"
+            return 0, {}, "timeout", 0.0
         except httpx.HTTPError:
-            return 0, {}, "transport"
+            return 0, {}, "transport", 0.0
         except Exception as exc:
             # R17: только класс ошибки — сообщение httpx может содержать URL.
             logger.debug("[vision] probe transport failed | class=%s",
                          type(exc).__name__)
-            return 0, {}, "transport"
+            return 0, {}, "transport", 0.0
 
     # 1) image-ступень — основное изображение.
-    status, body, err = await _call(
+    status, body, err, retry_after = await _call(
         _image_probe_payload(route, images[0]), _PROBE_TIMEOUT_SECONDS)
     if err == "timeout":
         return _finish(_transient("timeout"))
@@ -1015,6 +1100,9 @@ async def probe_connection(route: VisionRoute | None = None, *,
     if 200 <= status < 300:
         return _finish(_classify_success(body, route))
     verdict_img = _classify_probe(status, body, image_stage=True)
+    if verdict_img.capability == "rate_limited" and retry_after > 0:
+        verdict_img = dataclasses.replace(verdict_img,
+                                          retry_after=retry_after)
     if verdict_img.capability in ("access_error", "rate_limited"):
         return _finish(verdict_img)
     if verdict_img.capability == "no_vision":
@@ -1026,7 +1114,7 @@ async def probe_connection(route: VisionRoute | None = None, *,
 
     # 1a) Похоже на некорректное изображение → второе валидное изображение.
     if _looks_like_image_rejection(text):
-        status2, body2, err2 = await _call(
+        status2, body2, err2, retry2 = await _call(
             _image_probe_payload(route, images[1]), _PROBE_TIMEOUT_SECONDS)
         if err2 == "timeout":
             return _finish(_transient("timeout"))
@@ -1035,6 +1123,8 @@ async def probe_connection(route: VisionRoute | None = None, *,
         if 200 <= status2 < 300:
             return _finish(_classify_success(body2, route))
         verdict2 = _classify_probe(status2, body2, image_stage=True)
+        if verdict2.capability == "rate_limited" and retry2 > 0:
+            verdict2 = dataclasses.replace(verdict2, retry_after=retry2)
         if verdict2.capability in ("access_error", "rate_limited"):
             return _finish(verdict2)
         if verdict2.capability == "no_vision":
@@ -1045,7 +1135,7 @@ async def probe_connection(route: VisionRoute | None = None, *,
     # 1b) Контрольная ТЕКСТОВАЯ ступень — «модель доступна?» (D4/D5).
     # 400 сам по себе НЕ доказывает отсутствие vision: текст OK + image 4xx
     # даёт честное «изображение не принято» (transient), не no_vision.
-    t_status, t_body, t_err = await _call(
+    t_status, t_body, t_err, t_retry = await _call(
         _text_probe_payload(route), _PROBE_TEXT_TIMEOUT_SECONDS)
     if t_err == "timeout":
         return _finish(_transient("timeout"))
@@ -1054,6 +1144,8 @@ async def probe_connection(route: VisionRoute | None = None, *,
     if 200 <= t_status < 300:
         return _finish(_transient(f"image_rejected/http_{status}_text_ok"))
     verdict_text = _classify_probe(t_status, t_body, image_stage=False)
+    if verdict_text.capability == "rate_limited" and t_retry > 0:
+        verdict_text = dataclasses.replace(verdict_text, retry_after=t_retry)
     if verdict_text.capability in ("access_error", "rate_limited"):
         return _finish(verdict_text)
     if verdict_text.detail.startswith("model_not_found"):
@@ -1662,7 +1754,11 @@ def _emit_probe(verdict: CapabilityVerdict, route: VisionRoute) -> None:
             component="vision.media",
             model=route.model,
             error_json={"capability": verdict.capability,
-                        "detail": str(verdict.detail or "")[:80]},
+                        "detail": str(verdict.detail or "")[:80],
+                        **({"retry_after_seconds": int(
+                            verdict.retry_after)}
+                           if float(getattr(verdict, "retry_after", 0.0)
+                                      or 0.0) > 0 else {})},
         )
     except Exception:      # pragma: no cover - события не роняют пробу
         logger.debug("[vision] probe event failed", exc_info=True)
@@ -3294,6 +3390,18 @@ VISION_TICK_SECONDS = 5                   # heartbeat-стиль mca-09 (тик 
 # задачами, каждая фаза bounded, уборка реже тика (write-нагрузка).
 VISION_MAINTENANCE_SECONDS = 30.0         # каденс уборки (recover/expire)
 VISION_SWEEP_STAGE_TIMEOUT_SECONDS = 30.0  # bounded-фаза фонового sweep
+
+
+def _sweep_stage_budget(timeout: float) -> float:
+    """Внутренний бюджет стадии: завершиться/сохранить частичный прогресс
+    до внешнего wait_for, не увеличивая сам таймаут."""
+    try:
+        value = float(timeout)
+    except (TypeError, ValueError):
+        value = VISION_SWEEP_STAGE_TIMEOUT_SECONDS
+    return max(0.05, value - min(2.0, value * 0.1))
+
+
 ALBUM_GRACE_SECONDS = 6                   # bounded ожидание siblings альбома
 ALBUM_MAX_GRACE_EXTENSIONS = 4            # ≤ ~30с ожидания, дальше — обработка
 RETRY_BASE_SECONDS = 30                   # backoff/jitter (D20)
@@ -3925,6 +4033,34 @@ _STATUS_BY_REASON = {
     "vision_failed": "failed",
 }
 
+#: Capability-причины, при которых джоба НЕ терминальна (временная
+#: доступность провайдера), а получает тот же bounded retry/backoff.
+_CAPABILITY_PERMANENT_DETAILS = (
+    "not_configured", "api_type_unsupported", "vision_key_missing",
+    "model_not_found", "image_rejected", "image_http",
+    "image_modality_unsupported",
+)
+
+
+def _capability_state_retryable(state) -> bool:
+    """Временный capability-отказ (429/5xx/timeout/transport/empty) → retry.
+
+    Постоянные причины (конфигурация/нет модели/модальность/отказ картинки)
+    и auth/access остаются честным терминальным исходом.
+    """
+    capability = str(getattr(state, "capability", "") or "")
+    reason = str(getattr(state, "reason", "") or "")
+    detail = str(getattr(state, "detail", "") or "").lower()
+    if capability == "rate_limited" or reason == "vision_rate_limited":
+        return True
+    if capability == "unavailable":
+        if any(detail == item or detail.startswith(item)
+               for item in _CAPABILITY_PERMANENT_DETAILS):
+            return False
+        return detail.startswith(("timeout", "transport", "http_5",
+                                  "empty_completion"))
+    return False
+
 
 async def _next_granule_revision(db, asset_id: str, scope: str,
                                  route: VisionRoute) -> int:
@@ -4052,6 +4188,17 @@ async def process_asset_job(job: dict, *, db=None, bot=None,
                            chat_id, exc_info=True)
         state = await resolve_effective_state(chat_id)
     if not state.effective_enabled:
+        if _capability_state_retryable(state):
+            # P0E 16.12.2026: временный 429/5xx/timeout capability — НЕ
+            # «нет vision» и не терминальная потеря актива: тот же bounded
+            # retry/backoff durable-очереди, курсор/гранула не теряются.
+            await _finish_analysis_or_job(
+                db, None, 0, job, _finish, state.reason,
+                _STATUS_BY_REASON.get(state.reason, "unavailable"),
+                chat_id=chat_id, asset_id=asset_id, stage="ingest",
+                detail=str(getattr(state, "detail", "") or ""))
+            _note_job_outcome(state.reason)
+            return
         await _finish("failed", state.reason)
         pipeline_stage_event("ingest", "skipped", reason_code=state.reason,
                              chat_id=chat_id, operation_id=asset_id)
@@ -4503,6 +4650,7 @@ class VisionMediaWorker:
         self._maint_task: asyncio.Task | None = None
         self._maint_at = 0.0
         self._backfill_task: asyncio.Task | None = None
+        self._last_tick_at = 0.0
         # S5B/W-06: период heartbeat — документированный
         # `MCA_JOB_HEARTBEAT_SECONDS` (не локальная константа 30 с).
         self._heartbeat_seconds = float(max(1, mca_gates.job_heartbeat_seconds()))
@@ -4523,6 +4671,7 @@ class VisionMediaWorker:
         self._maint_task = None
         self._maint_at = 0.0
         self._backfill_task = None
+        self._last_tick_at = time.monotonic()
         self._scheduler = AsyncIOScheduler(timezone=self._tz_name)
         self._scheduler.add_job(self._tick, "interval",
                                 seconds=VISION_TICK_SECONDS,
@@ -4533,6 +4682,21 @@ class VisionMediaWorker:
         _RUNTIME["worker"] = self
         logger.info("[vision] media worker started | tick=%ss",
                     VISION_TICK_SECONDS)
+
+    def is_alive(self) -> bool:
+        """Жив ли планировщик воркера (для классификации queued-очереди).
+
+        Только процессная живость: без неё старые queued-задачи считаются
+        оставшимися без исполнителя; живой воркер в rate-limit/breaker/слотах
+        не должен объявляться потерянным владельцем."""
+        sched = self._scheduler
+        if sched is None or not sched.running:
+            return False
+        last = float(getattr(self, "_last_tick_at", 0.0) or 0.0)
+        if last <= 0:
+            return False
+        return (time.monotonic() - last) <= max(
+            30.0, float(VISION_TICK_SECONDS) * 6.0)
 
     def _background(self) -> list[asyncio.Task]:
         """Живые фоновые задачи: обработки/backfill + sweep'ы тика."""
@@ -4583,6 +4747,7 @@ class VisionMediaWorker:
         выбросить следующий тик — ни из-за долгого vision-вызова (D9), ни
         из-за занятой/залоченной БД (FIX2). Очередь не теряется: claim —
         атомарный CAS, уборка — отдельная задача."""
+        self._last_tick_at = time.monotonic()
         self._request_claim()
         self._request_maintenance()
 
@@ -4781,10 +4946,21 @@ class VisionMediaWorker:
         видел вечный `pending`). Теперь единый watchdog (`media_readiness`)
         проверяет фактическое состояние и bounded-образом возвращает задачу в
         очередь (fencing_token+1 → повторная запись старого воркера no-op) или
-        гарантирует терминальный исход. Второго журнала/воркера нет."""
+        гарантирует терминальный исход. Второго журнала/воркера нет.
+        Внутренний бюджет стадии сохраняет частичный прогресс до внешнего
+        таймаута; оставшееся продолжится следующим проходом."""
         try:
             from services import media_readiness
-            await media_readiness.watchdog_sweep(self._db, store=self._store)
+            summary = await media_readiness.watchdog_sweep(
+                self._db, store=self._store,
+                time_budget_seconds=_sweep_stage_budget(
+                    VISION_SWEEP_STAGE_TIMEOUT_SECONDS),
+                worker_alive=self.is_alive())
+            if summary.get("partial"):
+                logger.info(
+                    "[vision] watchdog sweep partial | actions=%s deferred=%s "
+                    "stranded=%s", len(summary.get("actions") or []),
+                    summary.get("deferred"), summary.get("stranded"))
         except Exception:
             logger.warning("[vision] watchdog sweep failed — legacy recover",
                            exc_info=True)
@@ -5682,7 +5858,17 @@ async def recognize_target(db, *, chat_id: int, reply_tg_id=None,
             return {"status": "pending",
                     "reason": "capability_check_pending",
                     "visible_reason": state.visible_reason}
-        return {"status": "disabled", "reason": state.reason,
+        capability = str(getattr(state, "capability", "") or "")
+        if capability == "disabled" or state.reason == "vision_disabled":
+            return {"status": "disabled", "reason": state.reason,
+                    "visible_reason": state.visible_reason}
+        if capability == "no_vision" or state.reason in (
+                "vision_unsupported", "main_model_no_vision"):
+            return {"status": "unsupported", "reason": state.reason,
+                    "visible_reason": state.visible_reason}
+        # Временная недоступность (rate limit/unavailable/access): честный
+        # unavailable с человеческой причиной, а не ложный disabled.
+        return {"status": "unavailable", "reason": state.reason,
                 "visible_reason": state.visible_reason}
     resolved = await resolve_target_assets(
         db, chat_id=chat_id, reply_tg_id=reply_tg_id,

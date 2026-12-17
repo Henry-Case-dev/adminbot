@@ -14,6 +14,7 @@ checkout unchanged.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from services import shop_catalog as catalog
@@ -130,12 +131,14 @@ async def _record_stop(service, order) -> bool:
     try:
         if latest.status is OrderStatus.EXECUTING:
             if not latest.has_payment_fact:
-                service.orders.cancel(
+                await asyncio.to_thread(
+                    service.orders.cancel,
                     latest.order_id, expected_version=latest.version,
                     idempotency_key=f"direct-stop:{latest.order_id}:{latest.version}",
                     reason="buyer_cancelled_from_chat")
             return True
-        service.orders.cancel_active_session(
+        await asyncio.to_thread(
+            service.orders.cancel_active_session,
             latest.order_id, expected_version=latest.version,
             idempotency_key=(
                 f"direct-stop:{latest.order_id}:{latest.version}"),
@@ -180,7 +183,7 @@ async def cancel_active_service(plan, message) -> bool:
     product = _plan_product(plan)
     if product is None:
         await _reply(message, "Не понял, какую услугу остановить. "
-                              "Назовите её.")
+                              "Назови её.")
         return True
     label = _PRODUCT_LABELS.get(product)
     if label is None:
@@ -197,7 +200,7 @@ async def cancel_active_service(plan, message) -> bool:
     target = getattr(plan, "cancel_target", None)
     absent = ("Активного поручения сейчас нет." if product is ProductKey.TASK
               else f"Активной {label} сейчас нет.")
-    unavailable = "Не удалось проверить активные услуги. Попробуйте позже."
+    unavailable = "Не удалось проверить активные услуги. Попробуй позже."
     try:
         orders = _owned_orders(service, user_id, product, int(chat.id), target)
         if not orders:
@@ -215,7 +218,7 @@ async def cancel_active_service(plan, message) -> bool:
         await _reply(message, unavailable)
         return True
     if order is None and live:
-        await _reply(message, "Уточните, какое действие остановить.")
+        await _reply(message, "Уточни, какое действие остановить.")
         return True
     stopped_word = "остановлено" if product is ProductKey.TASK else "остановлена"
     if not live and order is not None and active_session_cancelled(order):
@@ -234,11 +237,11 @@ async def cancel_active_service(plan, message) -> bool:
         stopped = False
     if not stopped:
         await _reply(message, "Не удалось остановить действие. "
-                              "Попробуйте позже.")
+                              "Попробуй позже.")
         return True
     if not await _record_stop(service, order):
         await _reply(message, "Действие остановлено, но заказ не удалось "
-                              "обновить. Напишите /paysupport.")
+                              "обновить. Напиши /paysupport.")
         return True
     logger.info("[shop-cancel] stopped | user=%s | product=%s | order=%s",
                 user_id, product.value, getattr(order, "order_id", "?"))

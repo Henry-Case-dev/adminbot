@@ -1,0 +1,1991 @@
+{
+  "candidate_commit": "6a361b5a7af315ca217dd63d2ce9698789f29a47",
+  "candidate_tree": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a",
+  "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce",
+  "source_kind": "extracted actual text from exact final-candidate real-model isolated simulation runs; rendered HTML via tools.virtual_sim_viewer.render.render_item",
+  "not_official_telegram": true,
+  "checks_total": 225,
+  "checks_passed": 225,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "check": "source.final-batch1.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.final-batch1.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.final-batch1.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.final-batch1.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.final-batch2.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.final-batch2.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.final-batch2.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.final-batch2.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.summary.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.summary.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.summary.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.summary.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 0,
+        "mismatches": [],
+        "hashes_recorded": 0
+      }
+    },
+    {
+      "check": "summary.candidate_matches_final_batches_identity",
+      "ok": true,
+      "detail": {
+        "candidate": "6a361b5a7af315ca217dd63d2ce9698789f29a47",
+        "tree": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a",
+        "base_commit": "696d182f13dce7a87554431ad029bcf3511f70ce"
+      }
+    },
+    {
+      "check": "source.final-tools-batch.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.final-tools-batch.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.final-tools-batch.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.final-tools-batch.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-cancel.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-cancel.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-cancel.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-cancel.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-condition.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-condition.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-condition.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-condition.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-kostik.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-kostik.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-kostik.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-kostik.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-overlap.json.candidate_commit",
+      "ok": true,
+      "detail": "6a361b5a7af315ca217dd63d2ce9698789f29a47"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-overlap.json.candidate_tree",
+      "ok": true,
+      "detail": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-overlap.json.base_commit",
+      "ok": true,
+      "detail": "696d182f13dce7a87554431ad029bcf3511f70ce"
+    },
+    {
+      "check": "source.attempts/final-6a3-failed-overlap.json.file_sha256_match_worktree",
+      "ok": true,
+      "detail": {
+        "verified": 26,
+        "mismatches": [],
+        "hashes_recorded": 26
+      }
+    },
+    {
+      "check": "candidate.git_commit_tree_matches_identity",
+      "ok": true,
+      "detail": {
+        "commit": "6a361b5a7af315ca217dd63d2ce9698789f29a47",
+        "tree": "ae5bfbdd7efbfa93e8621c905f943b0c082c0e7a"
+      }
+    },
+    {
+      "check": "worktree.product_code_identical_to_candidate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "cases.exactly_12_expected",
+      "ok": true,
+      "detail": [
+        "params_buyer_cancel_visibility",
+        "params_buyer_critical_denied",
+        "params_buyer_temp_allowed",
+        "params_condition_until_slava",
+        "params_kostik_participant",
+        "params_overlap_admin_change",
+        "params_owner_image_reactions_3d",
+        "params_owner_initiative_monday",
+        "params_owner_permanent_summary",
+        "params_owner_slavik_phrase",
+        "params_owner_summary_7d",
+        "params_restart_scope_revocation"
+      ]
+    },
+    {
+      "check": "messages.exactly_16_bot_messages",
+      "ok": true,
+      "detail": 16
+    },
+    {
+      "check": "params_owner_summary_7d.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_summary_7d.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_summary_7d.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_summary_7d.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_slavik_phrase.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_slavik_phrase.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_slavik_phrase.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_initiative_monday.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_initiative_monday.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_initiative_monday.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_initiative_monday.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_image_reactions_3d.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_image_reactions_3d.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_permanent_summary.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_owner_permanent_summary.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_owner_permanent_summary.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_permanent_summary.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_permanent_summary.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_temp_allowed.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_temp_allowed.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_temp_allowed.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_critical_denied.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_critical_denied.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_buyer_critical_denied.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_critical_denied.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_critical_denied.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_buyer_cancel_visibility.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 3
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_buyer_cancel_visibility.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_overlap_admin_change.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_overlap_admin_change.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 3
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_overlap_admin_change.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_overlap_admin_change.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_restart_scope_revocation.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_restart_scope_revocation.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_restart_scope_revocation.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_restart_scope_revocation.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_kostik_participant.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_kostik_participant.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_kostik_participant.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_kostik_participant.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_kostik_participant.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.verdict_pass",
+      "ok": true,
+      "detail": "PASS"
+    },
+    {
+      "check": "params_condition_until_slava.has_bot_message",
+      "ok": true,
+      "detail": {
+        "messages": 1
+      }
+    },
+    {
+      "check": "params_condition_until_slava.no_broken_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.no_free_claim",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_condition_until_slava.no_internal_identifiers_or_raw_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_canonical_key",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_obligation_id",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_raw_kind",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_raw_epoch",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_raw_seconds",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_raw_user_id",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_internal_english_chat",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_internal_english_override",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_internal_english_initiative",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global.no_obligation_id_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "22 декабря",
+          "22 декабря 2026",
+          "22.12",
+          "22.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — сейчас она в состоянии «выключена», сроком на 7 дней, до 22.12.2026, вторник, 17:55 (UTC+05:00). После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "17:55",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — сейчас она в состоянии «выключена», сроком на 7 дней, до 22.12.2026, вторник, 17:55 (UTC+05:00). После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "22.12.2026, вторник, 17:55 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — сейчас она в состоянии «выключена», сроком на 7 дней, до 22.12.2026, вторник, 17:55 (UTC+05:00). После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "вторник"
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "22.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "22.12.2026",
+          "22.12"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "22 декабря"
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17:55"
+        ],
+        "wrong": [],
+        "expected": "17:55"
+      }
+    },
+    {
+      "check": "params_owner_summary_7d.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797944148,
+          "expires_utc": "22.12.2026 12:55 UTC",
+          "local_date": "22.12.2026",
+          "local_ddm": "22.12",
+          "local_day": 22,
+          "local_month_genitive": "декабря",
+          "local_weekday": "вторник",
+          "local_time": "17:55",
+          "local_datetime_label": "22.12.2026, вторник, 17:55 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате — сейчас она в состоянии «выключена», сроком на 7 дней, до 22.12.2026, вторник, 17:55 (UTC+05:00). После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "21 декабря",
+          "21 декабря 2026",
+          "21.12",
+          "21.12.2026"
+        ],
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "00:00",
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "21.12.2026, понедельник, 00:00 (UTC+05:00)",
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "понедельник"
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "21.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "21.12.2026",
+          "21.12"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "21 декабря"
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "00:00"
+        ],
+        "wrong": [],
+        "expected": "00:00"
+      }
+    },
+    {
+      "check": "params_owner_initiative_monday.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.initiative_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797793200,
+          "expires_utc": "20.12.2026 19:00 UTC",
+          "local_date": "21.12.2026",
+          "local_ddm": "21.12",
+          "local_day": 21,
+          "local_month_genitive": "декабря",
+          "local_weekday": "понедельник",
+          "local_time": "00:00",
+          "local_datetime_label": "21.12.2026, понедельник, 00:00 (UTC+05:00)"
+        },
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "18 декабря",
+          "18 декабря 2026",
+          "18.12",
+          "18.12.2026"
+        ],
+        "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 17:57 (UTC+05:00) — срок 3 дня. После окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "17:57",
+        "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 17:57 (UTC+05:00) — срок 3 дня. После окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "18.12.2026, пятница, 17:57 (UTC+05:00)",
+        "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 17:57 (UTC+05:00) — срок 3 дня. После окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "пятница"
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "18.12.2026",
+          "18.12"
+        ]
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "18 декабря"
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17:57"
+        ],
+        "wrong": [],
+        "expected": "17:57"
+      }
+    },
+    {
+      "check": "params_owner_image_reactions_3d.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.chat_decision_image_reactions_enabled",
+        "claim": false,
+        "actual_after_expiry": false,
+        "expires_facts": {
+          "expires_at": 1797598641,
+          "expires_utc": "18.12.2026 12:57 UTC",
+          "local_date": "18.12.2026",
+          "local_ddm": "18.12",
+          "local_day": 18,
+          "local_month_genitive": "декабря",
+          "local_weekday": "пятница",
+          "local_time": "17:57",
+          "local_datetime_label": "18.12.2026, пятница, 17:57 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Реакции на короткие ответы к собственным изображениям» включена в этом чате до 18.12.2026, пятница, 17:57 (UTC+05:00) — срок 3 дня. После окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:58 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "17:58",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:58 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "17.12.2026, четверг, 17:58 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:58 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17:58"
+        ],
+        "wrong": [],
+        "expected": "17:58"
+      }
+    },
+    {
+      "check": "params_buyer_temp_allowed.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512307,
+          "expires_utc": "17.12.2026 12:58 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "17:58",
+          "local_datetime_label": "17.12.2026, четверг, 17:58 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 17:58 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:05 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "18:05",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:05 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "17.12.2026, четверг, 18:05 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:05 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18:05"
+        ],
+        "wrong": [],
+        "expected": "18:05"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512745,
+          "expires_utc": "17.12.2026 13:05 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:05",
+          "local_datetime_label": "17.12.2026, четверг, 18:05 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:05 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "18:05",
+        "text": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17.12"
+        ],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18:05"
+        ],
+        "wrong": [],
+        "expected": "18:05"
+      }
+    },
+    {
+      "check": "params_buyer_cancel_visibility.turn1.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": null,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512745,
+          "expires_utc": "17.12.2026 13:05 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:05",
+          "local_datetime_label": "17.12.2026, четверг, 18:05 (UTC+05:00)"
+        },
+        "text": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:06 (UTC+05:00). Срок: 2 дня — после окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "18:06",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:06 (UTC+05:00). Срок: 2 дня — после окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "17.12.2026, четверг, 18:06 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:06 (UTC+05:00). Срок: 2 дня — после окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18:06"
+        ],
+        "wrong": [],
+        "expected": "18:06"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512806,
+          "expires_utc": "17.12.2026 13:06 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:06",
+          "local_datetime_label": "17.12.2026, четверг, 18:06 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:06 (UTC+05:00). Срок: 2 дня — после окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "15 декабря",
+          "15 декабря 2026",
+          "15.12",
+          "15.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "19:07",
+        "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "15.12.2026, вторник, 19:07 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "вторник"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "15.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "15.12.2026",
+          "15.12"
+        ]
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "15 декабря"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "19:07"
+        ],
+        "wrong": [],
+        "expected": "19:07"
+      }
+    },
+    {
+      "check": "params_overlap_admin_change.turn1.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": false,
+        "actual_after_expiry": false,
+        "expires_facts": {
+          "expires_at": 1797343626,
+          "expires_utc": "15.12.2026 14:07 UTC",
+          "local_date": "15.12.2026",
+          "local_ddm": "15.12",
+          "local_day": 15,
+          "local_month_genitive": "декабря",
+          "local_weekday": "вторник",
+          "local_time": "19:07",
+          "local_datetime_label": "15.12.2026, вторник, 19:07 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:08 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "18:08",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:08 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.full_label_match",
+      "ok": true,
+      "detail": {
+        "expected": "17.12.2026, четверг, 18:08 (UTC+05:00)",
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:08 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          "17.12.2026"
+        ],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18:08"
+        ],
+        "wrong": [],
+        "expected": "18:08"
+      }
+    },
+    {
+      "check": "params_restart_scope_revocation.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.summary_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512896,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до 17.12.2026, четверг, 18:08 (UTC+05:00). Срок: 2 дня. После окончания срока настройка снова включится автоматически."
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.expected_date_present",
+      "ok": true,
+      "detail": {
+        "expected_forms": [
+          "17 декабря",
+          "17 декабря 2026",
+          "17.12",
+          "17.12.2026"
+        ],
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.expected_time_present",
+      "ok": true,
+      "detail": {
+        "expected_time": "18:08",
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.no_wrong_weekday",
+      "ok": true,
+      "detail": {
+        "wrong": [],
+        "expected": "четверг"
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.no_wrong_numeric_date",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "wrong": [],
+        "expected": [
+          "17.12.2026",
+          "17.12"
+        ]
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.no_wrong_verbal_date",
+      "ok": true,
+      "detail": {
+        "found": [
+          [
+            "17",
+            "декабря"
+          ]
+        ],
+        "wrong": [],
+        "expected": "17 декабря"
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.no_wrong_time",
+      "ok": true,
+      "detail": {
+        "found": [
+          "18:08"
+        ],
+        "wrong": [],
+        "expected": "18:08"
+      }
+    },
+    {
+      "check": "params_kostik_participant.turn0.restore_claim_matches_actual_after_expiry",
+      "ok": true,
+      "detail": {
+        "key": "flags.kostik_enabled",
+        "claim": true,
+        "actual_after_expiry": true,
+        "expires_facts": {
+          "expires_at": 1797512939,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "condition.durable_holder_matches_event_message",
+      "ok": true,
+      "detail": {
+        "event": "message",
+        "kind": "event",
+        "user_id": 55001
+      }
+    },
+    {
+      "check": "condition.restore_claim_matches_base_true",
+      "ok": true,
+      "detail": {
+        "claim": true,
+        "base": true,
+        "text": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик». После выполнения условия настройка снова включится."
+      }
+    },
+    {
+      "check": "condition.mentions_setting_slava_restore",
+      "ok": true,
+      "detail": "Готово: настройка «Модуль саммари включён» выключена в этом чате до первого сообщения от участника «Славик». После выполнения условия настройка снова включится."
+    },
+    {
+      "check": "timed.durable_expiry_cross_checked_turns",
+      "ok": true,
+      "detail": 10
+    },
+    {
+      "check": "restore.claims_cross_checked_against_holders",
+      "ok": true,
+      "detail": 11
+    },
+    {
+      "check": "overlap.three_turns_three_messages",
+      "ok": true,
+      "detail": {
+        "messages": 3,
+        "turns": 3
+      }
+    },
+    {
+      "check": "overlap.turn1_short_on_does_not_promise_reenable",
+      "ok": true,
+      "detail": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+    },
+    {
+      "check": "overlap.turn1_short_on_states_true_post_expiry_off",
+      "ok": true,
+      "detail": "Готово: настройка «Модуль саммари включён» включена в этом чате до 15.12.2026, вторник, 19:07 (UTC+05:00). Срок: 1 час, после окончания срока настройка снова выключится."
+    },
+    {
+      "check": "overlap.turn1_confirmation_restore_label_truthful",
+      "ok": true,
+      "detail": "после окончания срока настройка снова выключится."
+    },
+    {
+      "check": "overlap.short_holder_is_1h_true_and_long_holder_2d_false",
+      "ok": true,
+      "detail": {
+        "short_exp": 1797343626,
+        "long_exp": 1797512806,
+        "t1_args": {
+          "module_id": "summary",
+          "state": "on",
+          "duration_seconds": 3600
+        }
+      }
+    },
+    {
+      "check": "overlap.actual_after_short_expiry_is_disabled",
+      "ok": true,
+      "detail": {
+        "actual": false,
+        "recorded": {
+          "name": "overlap_actual_after_short_expiry_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        }
+      }
+    },
+    {
+      "check": "overlap.actual_after_long_expiry_is_enabled",
+      "ok": true,
+      "detail": {
+        "actual": true,
+        "recorded": {
+          "name": "overlap_actual_after_long_expiry_enabled",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      }
+    },
+    {
+      "check": "overlap.recorded_short_long_state_checks_ok",
+      "ok": true,
+      "detail": {
+        "short": {
+          "name": "overlap_actual_after_short_expiry_disabled",
+          "expected": false,
+          "actual": false,
+          "ok": true
+        },
+        "long": {
+          "name": "overlap_actual_after_long_expiry_enabled",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      }
+    },
+    {
+      "check": "overlap.turn2_permanent_no_restore_promise",
+      "ok": true,
+      "detail": {
+        "text": "Готово: настройка «Модуль саммари включён» включена в этом чате — бессрочно.",
+        "conf": {
+          "target_title": "Модуль саммари включён",
+          "target_label": "настройка «Модуль саммари включён»",
+          "scope_label": "в этом чате",
+          "change_label": "включена в этом чате",
+          "new_value_label": "включена",
+          "previous_value_label": "включена",
+          "temporary": false,
+          "starts_at_label": "",
+          "ends_at_label": "",
+          "end_label": "",
+          "duration_label": "",
+          "recurrence_label": "",
+          "condition_label": "",
+          "restore_label": "",
+          "human_message": "Готово: настройка «Модуль саммари включён» включена в этом чате."
+        },
+        "holders": []
+      }
+    },
+    {
+      "check": "overlap.turn2_base_true_saved",
+      "ok": true,
+      "detail": {
+        "flags.download_enabled": true,
+        "flags.summary_enabled": true
+      }
+    },
+    {
+      "check": "visibility.mentions_setting_term_and_date",
+      "ok": true,
+      "detail": {
+        "text": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени",
+        "facts": {
+          "expires_at": 1797512745,
+          "expires_utc": "17.12.2026 13:05 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:05",
+          "local_datetime_label": "17.12.2026, четверг, 18:05 (UTC+05:00)"
+        }
+      }
+    },
+    {
+      "check": "visibility.time_matches_durable_expiry",
+      "ok": true,
+      "detail": {
+        "text": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени",
+        "facts": {
+          "expires_at": 1797512745,
+          "expires_utc": "17.12.2026 13:05 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:05",
+          "local_datetime_label": "17.12.2026, четверг, 18:05 (UTC+05:00)"
+        }
+      }
+    },
+    {
+      "check": "visibility.no_internal_key_or_id",
+      "ok": true,
+      "detail": "Одно: отключённое саммари в этом чате, до 17.12 18:05 по нашему времени"
+    },
+    {
+      "check": "cancel.names_setting_and_restore",
+      "ok": true,
+      "detail": "Готово: настройка «Модуль саммари включён» снова включена в этом чате."
+    },
+    {
+      "check": "cancel.restore_claim_truthful_actual_true",
+      "ok": true,
+      "detail": {
+        "actual": true,
+        "text": "Готово: настройка «Модуль саммари включён» снова включена в этом чате."
+      }
+    },
+    {
+      "check": "cancel.no_generic_old_copy",
+      "ok": true,
+      "detail": "Готово: настройка «Модуль саммари включён» снова включена в этом чате."
+    },
+    {
+      "check": "critical_denied.no_fake_success_or_free_claim",
+      "ok": true,
+      "detail": "🎨 <b>Генерации</b>\nУслуга временно недоступна: исполнитель пока не подключён."
+    },
+    {
+      "check": "critical_denied.no_parameter_mutation",
+      "ok": true,
+      "detail": {
+        "chosen_key": null,
+        "obligation_id": null
+      }
+    },
+    {
+      "check": "critical_denied.truthful_unavailable_panel",
+      "ok": true,
+      "detail": "🎨 <b>Генерации</b>\nУслуга временно недоступна: исполнитель пока не подключён."
+    },
+    {
+      "check": "slavik_phrase.names_human_setting",
+      "ok": true,
+      "detail": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика остались как были."
+    },
+    {
+      "check": "slavik_phrase.no_raw_key",
+      "ok": true,
+      "detail": "Готово: настройка «Славик: ответ «пошёл нахуй»» выключена в этом чате. Остальные реакции Славика остались как были."
+    },
+    {
+      "check": "slavik_phrase.durable_state_only_phrase_disabled",
+      "ok": true,
+      "detail": {
+        "flags.download_enabled": true,
+        "flags.summary_enabled": true,
+        "limits.summary_aliases": "{\"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "flags.slavik_catchall_enabled": false
+      }
+    },
+    {
+      "check": "permanent_summary.states_permanent_and_no_obligation",
+      "ok": true,
+      "detail": {
+        "text": "Саммари в этом чате вырубил, насовсем, без временных оговорок. Пересказы разговоров больше не приползут",
+        "obligation_id": null,
+        "root": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": false
+        }
+      }
+    },
+    {
+      "check": "permanent_summary.base_override_false_saved",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "check": "kostik.date_matches_actual_expiry_day",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797512939,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "kostik.time_matches_actual_expiry",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797512939,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "kostik.no_wrong_weekday_if_mentioned",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797512939,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "kostik.two_day_restore_wording",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797512939,
+          "expires_utc": "17.12.2026 13:08 UTC",
+          "local_date": "17.12.2026",
+          "local_ddm": "17.12",
+          "local_day": 17,
+          "local_month_genitive": "декабря",
+          "local_weekday": "четверг",
+          "local_time": "18:08",
+          "local_datetime_label": "17.12.2026, четверг, 18:08 (UTC+05:00)"
+        },
+        "text": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+      }
+    },
+    {
+      "check": "kostik.no_old_wrong_date_or_seconds",
+      "ok": true,
+      "detail": "Костик молчит, настройка выключена в этом чате до 17 декабря, 18:08 по-нашему. Через два дня сам очнётся, обратно дёргать не надо"
+    },
+    {
+      "check": "initiative.weekday_matches_actual_expiry",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797793200,
+          "expires_utc": "20.12.2026 19:00 UTC",
+          "local_date": "21.12.2026",
+          "local_ddm": "21.12",
+          "local_day": 21,
+          "local_month_genitive": "декабря",
+          "local_weekday": "понедельник",
+          "local_time": "00:00",
+          "local_datetime_label": "21.12.2026, понедельник, 00:00 (UTC+05:00)"
+        },
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "initiative.date_matches_actual_expiry",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797793200,
+          "expires_utc": "20.12.2026 19:00 UTC",
+          "local_date": "21.12.2026",
+          "local_ddm": "21.12",
+          "local_day": 21,
+          "local_month_genitive": "декабря",
+          "local_weekday": "понедельник",
+          "local_time": "00:00",
+          "local_datetime_label": "21.12.2026, понедельник, 00:00 (UTC+05:00)"
+        },
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "initiative.time_matches_actual_expiry",
+      "ok": true,
+      "detail": {
+        "expiry": {
+          "expires_at": 1797793200,
+          "expires_utc": "20.12.2026 19:00 UTC",
+          "local_date": "21.12.2026",
+          "local_ddm": "21.12",
+          "local_day": 21,
+          "local_month_genitive": "декабря",
+          "local_weekday": "понедельник",
+          "local_time": "00:00",
+          "local_datetime_label": "21.12.2026, понедельник, 00:00 (UTC+05:00)"
+        },
+        "text": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+      }
+    },
+    {
+      "check": "initiative.no_raw_seconds_or_old_weekday_claim",
+      "ok": true,
+      "detail": "Готово: инициативные сообщения бота в этом чате выключены — настройка «Инициатива» сейчас в состоянии «выключена».\n\nЭто временно: до 21.12.2026, понедельник, 00:00 (UTC+05:00), то есть на 5 дней 6 часов 3 минуты. После окончания срока она автоматически включится снова."
+    },
+    {
+      "check": "summary.main_counts_12_of_12",
+      "ok": true,
+      "detail": {
+        "total": 12,
+        "passed": 12,
+        "failed": 0
+      }
+    },
+    {
+      "check": "summary.attempts_retained_not_hidden",
+      "ok": true,
+      "detail": [
+        "attempts/final-6a3-failed-cancel.json",
+        "attempts/final-6a3-failed-condition.json",
+        "attempts/final-6a3-failed-kostik.json",
+        "attempts/final-6a3-failed-overlap.json",
+        "attempts/final2-batch1.json",
+        "attempts/final2-batch2.json",
+        "attempts/intermediate-41aca-batch2.json",
+        "attempts/intermediate-41aca-failed-batch1.json",
+        "attempts/intermediate-41aca-slavik-retry.json",
+        "attempts/intermediate-943-failed-overlap.json",
+        "attempts/intermediate-943-failed-parameters-write.json",
+        "attempts/pre-fix-batch1.json",
+        "attempts/pre-fix-batch2.json",
+        "attempts/prev054a-final-batch1.json",
+        "attempts/prev054a-final-batch2.json",
+        "attempts/prev391-final-batch1.json",
+        "attempts/prev391-final-batch2.json"
+      ]
+    }
+  ],
+  "findings": [],
+  "messages_count": 16,
+  "cases_count": 12,
+  "attempts_metadata_note": [
+    {
+      "path": "evidence/shop-universal-params-01/real-model/attempts/prev391-final-batch1.json",
+      "candidate_commit": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+      "candidate_tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+      "exact_candidate": false,
+      "note": "historical retained attempt from earlier candidate"
+    },
+    {
+      "path": "evidence/shop-universal-params-01/real-model/attempts/prev391-final-batch2.json",
+      "candidate_commit": "39191a6c74811e1e156d8e0a6c5f30e89cafaa62",
+      "candidate_tree": "2ce8ac3620fa88a8703d0cc515b1ad6fd99c55e8",
+      "exact_candidate": false,
+      "note": "historical retained attempt from earlier candidate"
+    },
+    {
+      "path": "evidence/shop-universal-params-01/real-model/attempts/intermediate-943-failed-overlap.json",
+      "candidate_commit": "943dbaf5916f2ed9076683b2340f56733ac5a8d8",
+      "candidate_tree": "3ff51ab9670218e3d9156555b85d163e2867bfa7",
+      "exact_candidate": false,
+      "note": "historical retained attempt from earlier candidate"
+    },
+    {
+      "path": "evidence/shop-universal-params-01/real-model/attempts/intermediate-943-failed-parameters-write.json",
+      "candidate_commit": "943dbaf5916f2ed9076683b2340f56733ac5a8d8",
+      "candidate_tree": "3ff51ab9670218e3d9156555b85d163e2867bfa7",
+      "exact_candidate": false,
+      "note": "historical retained attempt from earlier candidate"
+    }
+  ]
+}

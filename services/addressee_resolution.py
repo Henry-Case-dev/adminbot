@@ -39,6 +39,14 @@ logger = logging.getLogger(__name__)
 #: Telegram username syntax (formal protocol token, not a semantic hint).
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{4,32}$")
 
+#: Canonical human description of the identification inputs this resolver
+#: actually accepts.  Consumers (L1/Writer self-capability truth) render this
+#: single string instead of duplicating a parallel capability list.
+NATURAL_TARGET_HELP = (
+    "Участника лучше указать @username; также подходит ответ на его "
+    "сообщение, имя, ник или известный алиас — если однозначно, иначе "
+    "переспрошу.")
+
 #: Telegram message links: private-supergroup ``/c/<peer>/<id>`` or
 #: public ``/<username>/<id>``.  Forum/topic links carry an extra topic id
 #: (``.../<topic>/<id>``); the final number is always the message id.
@@ -639,7 +647,8 @@ async def resolve_username(
 
 async def resolve_explicit_identity(
         value: str, kind: str, *, chat_id: int, db=None, bot=None,
-        mtproto=None, allow_banned: bool = False
+        mtproto=None, allow_banned: bool = False,
+        allow_absent: bool = False
 ) -> tuple[AddresseeCandidate | None, str]:
     """Resolve a model-named username/display name with a typed status.
 
@@ -654,7 +663,7 @@ async def resolve_explicit_identity(
     )
     result = await resolve_explicit(
         value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto,
-        allow_banned=allow_banned)
+        allow_banned=allow_banned, allow_absent=allow_absent)
     if result.status == RESOLVED and result.match is not None:
         match = result.match
         return AddresseeCandidate(
@@ -679,7 +688,8 @@ async def _verified_member(lookup_member, user_id: int) -> bool | None:
 
 __all__ = [
     "AddresseeCandidate", "AddresseeRoster", "MESSAGE_LINK_RE",
-    "USERNAME_RE", "build_roster", "known_participants",
+    "USERNAME_RE", "NATURAL_TARGET_HELP", "build_roster",
+    "known_participants",
     "known_participants_roster", "resolve_explicit_identity",
     "resolve_username",
 ]

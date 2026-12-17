@@ -29,6 +29,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.types import (
     Chat,
+    ChatPermissions,
     ChatMemberAdministrator,
     ChatMemberBanned,
     ChatMemberLeft,
@@ -43,10 +44,12 @@ from aiogram.types import (
     User,
 )
 
+from handlers import moderation_join
 from handlers.direct_chat import direct_chat_router
 from handlers.shop_panel import shop_panel_router
 from handlers.shop_votes import setup_shop_votes, shop_votes_router
 from services import action_grants
+from services import moderation_interaction as _interaction
 from services import shop_votes as votes
 from services.database import DatabaseService
 from services.shop_catalog import (
@@ -118,6 +121,14 @@ def _dispatcher() -> Dispatcher:
 
 
 
+_SEND_PERMISSION_FIELDS = (
+    "can_send_messages", "can_send_audios", "can_send_documents",
+    "can_send_photos", "can_send_videos", "can_send_video_notes",
+    "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
+    "can_add_web_page_previews",
+)
+
+
 class FakeTelegramSession(BaseSession):
     """Local Telegram replacement behind the real ``aiogram.Bot`` API.
 
@@ -135,6 +146,10 @@ class FakeTelegramSession(BaseSession):
         self.owner_id = owner_id
         self.member_count = int(member_count)
         self.members = {int(k): str(v) for k, v in (members or {}).items()}
+        # Native per-member restriction state, so the next GetChatMember
+        # observes exactly what Telegram would report after an accepted call.
+        self.member_permissions: dict[int, dict[str, bool]] = {}
+        self.member_until: dict[int, int] = {}
         self.chat_type = chat_type
         self.bot_can_restrict = bool(bot_can_restrict)
         self.bot_can_delete = bool(bot_can_delete)
@@ -182,6 +197,48 @@ class FakeTelegramSession(BaseSession):
 
     def poll_total(self, poll_id: str) -> int:
         return len(self.polls[poll_id]["ballots"])
+
+    # -- membership lifecycle (Telegram external truth only) ----------------
+    def exit_chat(self, user_id: int) -> None:
+        """Voluntary exit: Telegram drops the native restriction state."""
+        uid = int(user_id)
+        self.members[uid] = "left"
+        self.member_permissions.pop(uid, None)
+        self.member_until.pop(uid, None)
+
+    def join_chat(self, user_id: int) -> None:
+        """Return/join: Telegram resets a former member to ordinary member."""
+        uid = int(user_id)
+        self.members[uid] = "member"
+        self.member_permissions.pop(uid, None)
+        self.member_until.pop(uid, None)
+
+    async def chat_member_event(self, user_id: int, *, joined: bool,
+                                at: int | None = None, username: str = "",
+                                first_name: str = "") -> ChatMemberUpdated:
+        """Build a real ChatMemberUpdated for an exit/return transition."""
+        from aiogram.types import ChatMemberUpdated
+        uid = int(user_id)
+        user = User(
+            id=uid, is_bot=False,
+            first_name=str(first_name or f"U{uid}"),
+            username=str(username or f"u{uid}"))
+        current = str(self.members.get(uid) or "left")
+        if joined:
+            old = self._member(uid, status=current)
+            self.join_chat(uid)
+            new = self._member(uid, status=self.members.get(uid, "member"))
+        else:
+            old = self._member(uid, status=current)
+            self.exit_chat(uid)
+            new = self._member(uid, status="left")
+        moment = datetime.fromtimestamp(
+            int(at if at is not None else time.time()), timezone.utc)
+        return ChatMemberUpdated(
+            chat=Chat(id=int(self.chat_id), type=self.chat_type,
+                      title="Тестовая"),
+            from_user=user, date=moment,
+            old_chat_member=old, new_chat_member=new)
 
     def make_poll(self, poll_id: str, *, closed: bool) -> Poll:
         poll = self.polls[poll_id]
@@ -298,8 +355,11 @@ class FakeTelegramSession(BaseSession):
             })
             return True
         if name == "GetChat":
-            return Chat(id=int(method.chat_id), type=self.chat_type,
-                        title="Тестовая")
+            return Chat(
+                id=int(method.chat_id), type=self.chat_type,
+                title="Тестовая",
+                permissions=ChatPermissions(
+                    **{field: True for field in _SEND_PERMISSION_FIELDS}))
         if name == "GetChatMemberCount":
             return int(self.member_count)
         if name == "GetChatAdministrators":
@@ -340,21 +400,64 @@ class FakeTelegramSession(BaseSession):
             return self._member(user_id,
                                 status=self.members.get(user_id, "left"))
         if name == "RestrictChatMember":
+            user_id = int(method.user_id)
+            until = int(getattr(method, "until_date", 0) or 0)
+            permissions = getattr(method, "permissions", None)
+            raw = {}
+            if permissions is not None:
+                for field in _SEND_PERMISSION_FIELDS:
+                    value = getattr(permissions, field, None)
+                    if value is not None:
+                        raw[field] = bool(value)
+            if not raw:
+                raw = {field: True for field in _SEND_PERMISSION_FIELDS}
+            prior = self.members.get(user_id)
             self.restricted.append({
-                "chat_id": int(method.chat_id), "user_id": int(method.user_id),
-                "until_date": int(getattr(method, "until_date", 0) or 0),
-                "permissions": getattr(method, "permissions", None),
+                "chat_id": int(method.chat_id), "user_id": user_id,
+                "until_date": until,
+                "permissions": permissions,
             })
+            if prior not in ("member", "restricted", "administrator",
+                             "creator"):
+                # Telegram accepts the request for an absent participant but
+                # keeps no durable per-member restriction; the deferred guard
+                # must apply it after the return.
+                return True
+            self.member_permissions[user_id] = raw
+            self.member_until[user_id] = until
+            self.members[user_id] = (
+                "member" if all(raw.get(field, True)
+                                for field in _SEND_PERMISSION_FIELDS)
+                else "restricted")
             return True
         if name == "BanChatMember":
             if self.ban_raises:
                 raise RuntimeError("simulated Telegram ban failure")
+            user_id = int(method.user_id)
+            prior = self.members.get(user_id)
             self.banned.append({"chat_id": int(method.chat_id),
-                                "user_id": int(method.user_id)})
+                                "user_id": user_id})
+            if prior not in ("member", "restricted", "administrator",
+                             "creator"):
+                # The production fact: an HTTP 200 for an absent target does
+                # not prove a persisted ban.  Keep the actual membership so
+                # the guard re-applies on return.
+                return True
+            self.member_until[user_id] = int(
+                getattr(method, "until_date", 0) or 0)
+            self.member_permissions[user_id] = {
+                field: False for field in _SEND_PERMISSION_FIELDS}
+            self.members[user_id] = "kicked"
             return True
         if name == "UnbanChatMember":
+            user_id = int(method.user_id)
             self.unbanned.append({"chat_id": int(method.chat_id),
-                                  "user_id": int(method.user_id)})
+                                  "user_id": user_id})
+            self.member_until[user_id] = 0
+            self.member_permissions.pop(user_id, None)
+            self.members[user_id] = (
+                "left" if bool(getattr(method, "only_if_banned", False))
+                else "member")
             return True
         if name == "RefundStarPayment":
             if self.refund_raises:
@@ -436,29 +539,25 @@ class FakeTelegramSession(BaseSession):
                 can_pin_messages=True,
             )
         if status == "restricted":
+            stored = dict(self.member_permissions.get(int(user_id)) or {})
+            values = {field: bool(stored.get(field, True))
+                      for field in _SEND_PERMISSION_FIELDS}
             return ChatMemberRestricted(
                 user=user,
                 is_member=is_member,
-                can_send_messages=True,
-                can_send_audios=True,
-                can_send_documents=True,
-                can_send_photos=True,
-                can_send_videos=True,
-                can_send_video_notes=True,
-                can_send_voice_notes=True,
-                can_send_polls=True,
-                can_send_other_messages=True,
-                can_add_web_page_previews=True,
-                can_react_to_messages=True,
-                can_edit_tag=False,
                 can_change_info=False,
                 can_invite_users=False,
                 can_pin_messages=False,
                 can_manage_topics=False,
-                until_date=0,
+                can_react_to_messages=False,
+                can_edit_tag=False,
+                until_date=int(self.member_until.get(int(user_id), 0) or 0),
+                **values,
             )
         if status in ("kicked", "banned"):
-            return ChatMemberBanned(user=user, until_date=0)
+            return ChatMemberBanned(
+                user=user,
+                until_date=int(self.member_until.get(int(user_id), 0) or 0))
         if status == "left":
             return ChatMemberLeft(user=user)
         return ChatMemberMember(user=user)
@@ -546,6 +645,17 @@ class VoteSimStack:
         self.update_id += 1
         await self.dispatcher.feed_update(
             self.bot, Update(update_id=self.update_id, **kwargs))
+
+    async def membership_transition(self, user_id: int, *, joined: bool,
+                                    username: str = "",
+                                    first_name: str = ""):
+        """Simulate an exit/return through the real membership join handler."""
+        event = await self.session.chat_member_event(
+            int(user_id), joined=joined, at=int(self.clock["now"]),
+            username=username, first_name=first_name)
+        moderation_join.setup_moderation_join(self.db, self.bot)
+        await moderation_join.on_chat_member(event)
+        return event
 
     async def cast(self, vote_id: str, user_id: int,
                    option: int | None) -> None:
@@ -711,6 +821,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                                           now_fn=lambda: clock["now"])
     dispatcher = _dispatcher()
     setup_shop_votes(intake=None, lifecycle=lifecycle)
+    moderation_join.setup_moderation_join(db=db, bot=bot)
     stack = VoteSimStack(
         path=path, db=db, shop_store=shop_store, catalog=catalog,
         orders=orders, vote_store=vote_store, session=session, bot=bot,

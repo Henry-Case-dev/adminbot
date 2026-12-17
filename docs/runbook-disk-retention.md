@@ -1,100 +1,207 @@
-# Runbook: retention диска (F9, ADR-1024-2)
+# Runbook: единый бэкап БД и retention диска
 
-Применяется @DevOps на сервере. Секретов в файле нет (R17).
+Применяется @DevOps на production VPS `192.255.209.205` (`/var/www/admin_bot`).
+Политика закрепляет распоряжение владельца 2026-12-15 §8; секретов в файле нет
+(R17).
 
-## Политика (владелец, UPD3 №5)
+## 1. Политика хранения (2026-12-15 §8)
 
-- Бэкапы БД (`local_database_*.db` + `memory_rebuild_*.db`) — **ровно 1**
-  новейший. Хранить 3+ запрещено.
-- Деплой-копии (`pre_deploy_*.db`, legacy `predeploy-*.db`, старые
-  `pre_t*.db`, а также runtime `pre_migration_*.db` backup-guard'а) —
-  **2 новейших** (rollback-readiness). Все это rollback-копии релиза и делят
-  один пул keep=2; ротируют CLI `disk cleanup`, ежедневный
-  `memory_backup._rotate` и сразу создание pre-migration копии. WAL/SHM-
-  компаньоны уходят вместе со своей копией. Backup-guard live-БД пишет
-  `pre_migration_*.db` в канонический `backups/` (не в корень checkout).
-- `imported_history_*.jsonl` и любые архивы истории сообщений —
-  **неприкосновенны** (бессрочно).
-- Прочие не-history JSONL — окно **180 дней**.
-- Логи journald — **7 дней**, `SystemMaxUse=500M`.
+- **Не более одной постоянной актуальной проверенной полной копии** базы
+  Adminbot SQLite на VPS. Канонический снимок —
+  `backups/local_database_current.db.zst` (или `...current.db`, если сжатие
+  недоступно/не дало выигрыша) вместе с
+  `backups/local_database_current.manifest.json`.
+- Ежедневный, pre-deploy, pre-migration, rollback и memory-rebuild safety
+  используют **один общий снимок**. Отдельные пулы `local_database_YYYYMMDD.db`,
+  `pre_deploy_*.db`, `predeploy-*.db`, `pre_t*.db`, `pre_migration_*.db`,
+  `memory_rebuild_*.db` больше не создаются и удаляются после появления
+  проверенного current snapshot.
+- Рабочая БД `local_database.db` и её `-wal`/`-shm` — не резервная копия и
+  никогда не удаляются retention/cleanup.
+- `facts_*.txt` — одна пара к текущему снимку. `imported_history_*.jsonl` и
+  любые архивы истории сообщений неприкосновенны (бессрочно). Прочие
+  не-history JSONL — окно 180 дней. Логи journald — 7 дней
+  (`MaxRetentionSec=7d`, `SystemMaxUse=500M`).
+- Самостоятельные наборы данных — PostgreSQL dump, необходимые конфигурации,
+  медиа/аудио/плейлисты и данные **Vanilla Dream Radio**, активные медиа
+  поручений — не подпадают под SQLite full-copy паттерны и не удаляются
+  политикой Adminbot. Не вмешиваться в работу радио и его данные.
+- Новый снимок может существовать временным файлом **только** на период
+  создания, проверки целостности и атомарной публикации. Предыдущая
+  проверенная копия не удаляется до подтверждения новой; при сбое/нехватке
+  места/нехватке прав остаётся последний проверенный снимок. Система не должна
+  оставаться без рабочей резервной копии.
 
-## Аудит и очистка (код)
+## 2. Формат, целостность и атомарность
+
+`services/memory_backup.py` использует существующий единый lifecycle:
+
+1. Копия снимается через **SQLite Online Backup API** отдельным read-only
+   соединением с зафиксированным WAL-снимком (бот не блокируется). Fallback:
+   `VACUUM INTO`, затем `sqlite3` CLI, если доступен.
+2. Временный файл на том же диске проверяется: `PRAGMA integrity_check == ok`,
+   `PRAGMA user_version`, размер и SHA-256.
+3. При наличии `zstd` CLI и достаточного места выполняется потоковое сжатие
+   (`zstd -3 --check -T1`) и проверочная распаковка с сверкой SHA-256. Если
+   сжатый файл не меньше 95 % исходного или сжатие недоступно, честно
+   сохраняется несжатый SQLite-файл (`.db`, `compression=none`).
+4. Файл публикуется атомарным `os.replace`; рядом пишется pending-manifest,
+   который атомарно становится `local_database_current.manifest.json`.
+   Прерванный процесс восстанавливается при следующем запуске: проверяется
+   соответствие pending-manifest опубликованному файлу, временные файлы
+   подчищаются, старая проверенная копия остаётся валидной.
+5. Проверка свободного места до начала: минимум `1.25 × (DB+WAL)` для
+   несжатого снимка; для попытки сжатия требуется `2.10 ×`. Если места хватает
+   только на несжатый вариант — используется он; если меньше минимума —
+   операция откладывается/отклоняется с сохранением предыдущей копии.
+6. Manifest хранит формат/сжатие, размеры, SHA-256 (сжатого и содержимого),
+   `user_version`, `integrity_check`, источник, назначения (`purposes`) и
+   отметки переиспользования.
+
+Восстановление/проверка всегда доступны штатной воспроизводимой командой
+(раздел 5): `manage.py backup verify` и `manage.py backup restore`.
+
+### Переиспользование снимка
+
+Свежий проверенный снимок переиспользуется по умолчанию в течение 3600 с
+(переопределяется `ADMINBOT_BACKUP_REUSE_SECONDS`) и при совпадении
+`user_version`. Поэтому daily job, pre-deploy и pre-migration guard не создают
+повторные почти идентичные 11-гигабайтные копии. Назначения фиксируются в
+`purposes` manifest.
+
+## 3. Классификация релиза: когда нужен новый снимок
+
+| Ситуация | Новый полный снимок ради релиза? | Действие |
+|---|---|---|
+| Только код/документация/UI/конфиг без изменения схемы и данных; **доказана** совместимость старого кода с актуальной схемой | **Нет** | `backup ensure --purpose deploy --release-class code-only --old-code-schema-compatible yes`: переиспользует существующий проверенный снимок; штатный code-only rollback |
+| Есть DDL/миграция схемы | Да, актуальный проверенный снимок | `backup ensure --purpose deploy --release-class ddl` (или `--has-ddl`); pre-migration guard переиспользует свежий снимок |
+| Необратимое изменение данных | Да, актуальный проверенный снимок | `--irreversible-data-change` / `--release-class irreversible`; без возможности восстановления операцию не запускать |
+| Совместимость старого кода не доказана (`unknown`) или несовместим | Да; нельзя считать отсутствие нового DDL гарантией безопасного отката | классифицируется `unproven`/`incompatible`, создаётся проверенный снимок |
+
+Обычный code-only релиз не создаёт новую 11-гигабайтную копию только ради
+деплоя. Если подходящего проверенного снимка нет, команда `backup ensure`
+завершается ошибкой (fail-closed), а не создаёт скрытый новый полный backup;
+сначала нужно восстановить штатный daily snapshot/adopt.
+
+## 4. Команды
 
 ```bash
 cd /var/www/admin_bot && source venv/bin/activate
-python manage.py disk audit              # read-only снимок
-python manage.py disk cleanup            # dry-run (ничего не удаляет)
-python manage.py disk cleanup --apply    # удаление; verify свежего бэкапа
+
+# READ-ONLY состояние: manifest, проверяемость, legacy-копии, свободное место
+python manage.py backup status
+python manage.py backup status --verify
+
+# Создать/переиспользовать единый current snapshot
+python manage.py backup ensure --purpose daily
+python manage.py backup ensure --purpose deploy --release-class code-only \
+    --old-code-schema-compatible yes
+python manage.py backup ensure --purpose deploy --release-class ddl
+python manage.py backup ensure --purpose deploy --release-class ddl --json
+
+# Проверка целостности (sha256, распаковка, PRAGMA integrity_check)
+python manage.py backup verify
+python manage.py backup verify --checksum-only
+
+# Однократный переход со старых копий: принять существующую проверенную
+# legacy-копию как current snapshot БЕЗ создания новой копии
+python manage.py backup adopt --expected-user-version <N>
+python manage.py backup verify
+
+# Retention/аудит диска (dry-run по умолчанию; удаление только с --apply)
+python manage.py disk audit
+python manage.py disk cleanup
+python manage.py disk cleanup --apply
 ```
 
-`--dir <path>` (можно несколько раз) переопределяет каталог; без флага
-берётся `reactions.memory_backup_dir` (hot-config) → `MEMORY_BACKUP_DIR`
-(по умолчанию `backups/` — там же лежат деплой-копии).
+`disk cleanup --apply` fail-closed: без валидного свежего снимка (не входящего
+в удаляемый набор) очистка не удаляет ничего. Manifest-referenced current
+snapshot защищён; остальные legacy-полные копии удаляются, их точные `-wal`/
+`-shm`-компаньоны снимаются только вместе с собственной копией. Рабочая БД,
+история, PostgreSQL, конфиги, медиа и данные радио не матчатся паттернами и
+не трогаются.
 
-План `cleanup` включает:
-`db_backup` (keep 1), `deploy_backup` (keep 2, `reason=deploy_keep_newest_2`;
-включая `pre_migration_*.db`), `facts_export` (keep 1),
-`jsonl_retention` (>180 дней). Живая `local_database.db` и её `-wal`/`-shm`
-не матчатся ни одним паттерном и не удаляются; call-site миграции
-дополнительно подрезает семейство `pre_migration_*` до 1, а общий
-rollback-пул — до 2 новейших.
+## 5. Точная процедура восстановления
 
-Первопричина инцидента 16.11.2026: в паттерне был только `pre_t*.db`, поэтому
-фактические имена деплой-копий (`pre_deploy_*`, `predeploy-*`) не ротировались
-никогда — 17 копий (44G) накопились за 4 дня, диск дошёл до 94%. Копии лежали
-вместе с `*.db-wal`/`*.db-shm`, которые тоже не попадали ни в один паттерн:
-`apply_cleanup` удаляет компаньоны строго вместе со своей копией (точные имена
-`<copy>.db-wal`/`<copy>.db-shm`, без масок). `apply_cleanup` дополнительно
-исполняет `prune_deploy_backups(keep=2)` сам — частично поданный план не
-отменяет политику; при fail-closed отказе (нет свежего daily/safety-бэкапа)
-не удаляется ничего, включая деплой-копии.
+Восстановление в живую БД выполняется **только при остановленном** `admin_bot`
+(остановить, не перезапускать до завершения restore). Команда `backup restore`
+проверяет SHA-256, декомпрессию и `PRAGMA integrity_check` во временном файле;
+только после успешной проверки атомарно заменяет цель и (при `--force`) убирает
+устаревшие `target-wal`/`target-shm`/`target-journal`.
 
-## После каждого деплоя (обязательный шаг)
+```bash
+cd /var/www/admin_bot && source venv/bin/activate
 
-Реальный production-деплой этой линии — **ручной SSH** на `192.255.209.205`
-(`root`, каталог `/var/www/admin_bot`): `git pull --ff-only` →
-`systemctl restart admin_bot` → проверка healthz/version. Сразу после этого
-выполняется retention-шаг:
+# 1. Остановить бота (и убедиться, что процесс остановлен)
+systemctl stop admin_bot
+systemctl is-active admin_bot || true
 
-1. `python manage.py disk audit` — read-only снимок: категория
-   `deploy_backup`, размеры и свободное место;
-2. `python manage.py disk cleanup --apply` — исполняет план и deploy-пул
-   (keep=2); fail-closed verify свежего daily/safety-бэкапа сохраняется —
-   без него не удаляется ничего;
-3. staging-копии `/tmp/predeploy-*.db`, `/tmp/pre_deploy_*.db`,
-   `/tmp/pre_t*.db` удаляются сразу после переноса в `backups/` — они не
-   должны переживать прогон.
+# 2. Проверить текущий снимок и его метаданные
+python manage.py backup status --verify
+python manage.py backup verify
 
-`plans/archive/legacy-root-scripts/deploy_v2.9.2.py` — **исторический** деплой-харнесс (старый хост
-`198.46.175.136`/`nik`); это НЕ production-маршрут 2.58.205, и полагаться на
-его автоочистку нельзя. Если шаг `disk cleanup --apply` пропущен, ежедневный
-`memory_backup._rotate` всё равно подрежет деплой-пул до 2 новейших
-автоматически — это страховка, а не замена обязательного шага.
+# 3. Восстановить в рабочую БД (атомарно, после проверки целостности)
+python manage.py backup restore \
+    --target /var/www/admin_bot/local_database.db --force
 
-## Первопричина 14.12.2026 (P0-PROD-DISK-20261214)
+# 4. Запустить бота и проверить здоровье/версию
+systemctl start admin_bot
+systemctl status admin_bot --no-pager
+curl -fsS http://127.0.0.1:8000/healthz
+journalctl -u admin_bot -n 50 --no-pager
+```
 
-После DDL-релиза 2.58.348 backup-guard создал `pre_migration_*.db` в корне
-`/var/www/admin_bot` (мимо `backups/` и мимо `disk audit/cleanup`) поверх двух
-`pre_deploy_*` и daily: четыре полные копии БД (~47G) + живая БД (~12G), а
-в `/tmp` накопились ~7G забытых candidate/test-копий, не входящих ни в один
-retention-паттерн. Исправлено в существующем механизме: `pre_migration_*`
-пишется в канонический `backups/` и входит в общий deploy-пул keep=2;
-создание копии сразу исполняет `prune_deploy_backups(keep=2)`. Тяжёлые
-candidate/test-копии (`/tmp/vsem-*`, `/tmp/opencode/*` worktree-копии) на
-проде не хранить — запускать такие прогоны вне production либо удалять сразу.
+Сам current snapshot при restore не удаляется и остаётся единственной
+постоянной резервной копией. Если нужен только предпросмотр/проверка, укажите
+новый путь `--target` без `--force`. Для PostgreSQL и конфигураций
+используются их собственные механизмы восстановления; радио не затрагивается.
 
-## Хвосты, которые нельзя оставлять на проде
+## 6. Деплой, миграции и откат
 
-- `/root/deploy-*`, `/root/vmq*` — временные деплой/исследовательские
-  каталоги: держать вне прода либо удалять сразу по завершении (они не
-  входят в автоматические паттерны retention).
-- `/tmp/predeploy-*`, `/tmp/pre_deploy_*`, `/tmp/pre_t*` — staging-копии
-  БД: после переноса в `backups/` удаляются сразу; вручную — `rm -f` по этим
-  трём маскам только после проверки, что копия уже перенесена.
-- Исследовательские корпуса/выгрузки и полные копии БД — не хранить на
-  production; тяжёлые прогоны выполнять вне сервера (P0-PROD-DISK-01).
+### Обычный code-only релиз
 
-## Логи journald — 7 дней (применяет @DevOps)
+1. `python manage.py backup status --verify` — убедиться, что проверенный
+   current snapshot есть.
+2. `python manage.py backup ensure --purpose deploy --release-class code-only --old-code-schema-compatible yes`
+   — не создаёт новую полную копию, переиспользует проверенный снимок (stale/
+   отсутствующий снимок → fail-closed).
+3. `git pull --ff-only`, `python tools/release_manifest.py`,
+   `systemctl restart admin_bot`, проверка health/версии.
+4. `python manage.py disk audit && python manage.py disk cleanup --apply`
+   (идемпотентно; при отсутствии лишних копий `deleted=0`).
+
+### Релиз с DDL/миграцией или необратимой операцией
+
+1. `python manage.py backup ensure --purpose deploy --release-class ddl`
+   (или `--irreversible-data-change`) — создаёт/переиспользует свежий
+   проверенный снимок атомарно, сохраняя предыдущий до проверки нового.
+2. Стартовый migration guard (`services/database.py` → `migration_backup`)
+   переиспользует этот свежий снимок; при его отсутствии/нехватке места
+   миграция не применяется (fail-closed).
+3. После деплоя — health/версия и `disk cleanup --apply`.
+
+### Откат
+
+- **Только код** (совместимость схемы доказана): `git revert`/возврат на
+  проверенный SHA + `systemctl restart admin_bot`; существующий проверенный
+  snapshot остаётся единственной копией, новый полный backup не нужен.
+- **После применённой миграции/изменения данных**: остановить `admin_bot`,
+  восстановить current snapshot по разделу 5, проверить health. Перед
+  необратимой операцией без проверенного снимка операцию не выполнять.
+- Vanilla Dream Radio и его данные не затрагиваются ни деплоем, ни cleanup,
+  ни restore Adminbot.
+
+## 7. Будущее внешнее хранилище
+
+Граница хранения вынесена в `services/backup_storage.py` (`BackupStorage`,
+`LocalFilesystemBackupStorage`). Сейчас поддерживается только локальный
+каталог и он полностью самостоятелен; удалённый VPS/платное хранилище не
+арендуются и не требуются. Будущий защищённый remote-store реализует тот же
+интерфейс (`temp_path`/`publish_file`/`promote`/`open_binary`/`copy_to_local`
+и т.д.) без переписывания жизненного цикла, проверки целостности, retention
+или restore-политики.
+
+## 8. Логи journald — 7 дней (применяет @DevOps)
 
 Файл `/etc/systemd/journald.conf.d/retention.conf`:
 
@@ -117,8 +224,20 @@ sudo systemctl restart systemd-journald
 journalctl --disk-usage
 ```
 
-## Откат
+## 9. Хвосты и ограничения
 
-- Retention — вернуть прежние значения env / `DISK_RETENTION_ENABLED=false`.
-- Удалённые бэкапы/JSONL восстановимы только из внешних бэкапов — поэтому
-  `--apply` идёт с fail-closed verify (`services/disk_retention.py`).
+- `/root/deploy-*`, `/root/vmq*`, `/tmp/predeploy-*`, `/tmp/pre_deploy_*`,
+  `/tmp/pre_t*`, тяжёлые candidate/test-копии — не хранить на production;
+  запускать тяжёлые прогоны вне сервера и убирать временные файлы после
+  переноса/завершения.
+- Исторические материалы (`docs/deploy-disk-retention-t4506.md`,
+  `plans/archive/...`, старые evidence) описывают прежние пулы keep=2 и
+  являются историей; действующая политика — этот runbook.
+- `tools/disk_retention.py` — HISTORICAL old-host whitelist script (T-4506),
+  текущий каталог `backups/` и single-copy lifecycle им не управляются;
+  default DB-anchor rule приведён к одному новейшему (без current-month пула),
+  denylist сохранён как дополнительная защита; лишние legacy-копии DevOps
+  проверяет явно через `manage.py backup`/`disk`.
+- Kill-switch retention: `DISK_RETENTION_ENABLED=false` (runtime) /
+  `ADMINBOT_DISK_RETENTION_ENABLED=0` (server-side `tools/disk_retention.py`).
+  Отключение не удаляет данные и не ослабляет fail-closed verify.

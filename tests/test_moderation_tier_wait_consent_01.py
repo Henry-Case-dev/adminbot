@@ -153,7 +153,7 @@ async def test_paid_warning_becoming_free_at_timeout_requires_consent(tmp_path):
         wait = dict(session.tier_wait or {})
         assert int(wait["chosen_duration_seconds"]) == 3600
         warning_text = stack.bot.sent[-1]["text"]
-        assert "50 ⭐" in warning_text
+        assert "50 ★" in warning_text
         assert "Без подтверждения оплата не спишется" in warning_text
         intake_id = session.intake_session_id
         assert stack.orders.store.list_by_user(BUYER) == []

@@ -157,6 +157,14 @@ METERED_EVIDENCE_READ_ONLY = frozenset({
     "read_source_code",
 })
 
+# Canonical capability declarations may mark their tool as metered /
+# read-only; synchronize the sets through the single registry.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_tool_loop()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
+
 
 def cost_limited_tool(name: str) -> bool:
     """Попадает ли вызов под «денежный» счётчик платных операций.
@@ -521,7 +529,20 @@ def _payload_continuation(data) -> dict:
     if not isinstance(data, dict):
         return {}
     value = data.get("continuation")
-    return value if isinstance(value, dict) else {}
+    if isinstance(value, dict):
+        return value
+    # Some diagnostic tools already expose their paging token as top-level
+    # next_cursor / probe_next_cursor (inspect_runtime). Treat those through
+    # the same continuation contract so the research loop can offer/follow
+    # the next page without inventing a second field in the tool payload.
+    for key in ("next_cursor", "probe_next_cursor"):
+        token = data.get(key)
+        if isinstance(token, str) and token.strip():
+            token = token.strip()
+            return {"kind": key, "cursor": token, "remaining": True,
+                    "reason": "output_budget",
+                    "next_arguments": {"cursor": token}}
+    return {}
 
 
 def _payload_remainder_lines(data) -> int:
@@ -540,6 +561,16 @@ def _payload_remainder_lines(data) -> int:
 def _safe_code(value) -> str:
     """Машинный код/причина в одну строку (R17-safe, без переносов)."""
     return " ".join(str(value or "").split())[:64]
+
+
+def _safe_token(value, limit: int = 1024) -> str:
+    """Opaque continuation token без переносов/управляющих символов.
+
+    Не режется 64-символьным лимитом кодов: подписанный cursor инспектора
+    длиннее и обязан передаваться модели целиком, иначе следующий вызов
+    получит обрезанный токен и не сможет продолжить страницу.
+    """
+    return " ".join(str(value or "").split())[:int(limit)]
 
 
 def _truncation_is_open(data, request) -> bool:
@@ -626,6 +657,19 @@ def _research_gaps(items, requests_by_fp=None) -> list[dict]:
                       tool_result.STATUS_CANCELLED):
             gap = {"kind": "failed", "tool": tool, "code": code,
                    "retryable": bool(item.get("retryable")), "token": ""}
+        elif item.get("partial"):
+            # A partial result is information, not a silent complete success:
+            # the research/composition state stays honest (partial), the
+            # Writer sees the limitation, and dependants may still use the
+            # available portion.
+            continuation = _payload_continuation(data)
+            item_code = str(item.get("error_code") or "")
+            gap_code = (continuation.get("reason") or item_code
+                        or ("partial" if item.get("truncated") else "")
+                        or code or "partial")
+            gap = {"kind": "incomplete", "tool": tool,
+                   "code": _safe_code(gap_code), "retryable": False,
+                   "token": _safe_token(continuation.get("cursor") or "")}
         elif status == tool_result.STATUS_DENIED:
             gap = {"kind": "unavailable", "tool": tool, "code": code,
                    "retryable": False, "token": ""}
@@ -635,7 +679,7 @@ def _research_gaps(items, requests_by_fp=None) -> list[dict]:
                        "retryable": False, "token": ""}
         elif _is_source_payload(data):
             continuation = _payload_continuation(data)
-            token = str(continuation.get("cursor") or "")
+            token = _safe_token(continuation.get("cursor") or "")
             outcome = _payload_outcome(data)
             request = (requests_by_fp or {}).get(
                 str(item.get("args_fingerprint") or ""))
@@ -790,14 +834,19 @@ def _research_state(items, *, stop_reason: str = "", degraded: bool = False,
 
 
 def _research_signature(state) -> tuple:
-    """Отпечаток состояния: повтор того же состояния не предлагаем снова."""
+    """Отпечаток состояния: повтор того же состояния не предлагаем снова.
+
+    Continuation token входит в отпечаток: та же неполная выдача с НОВЫМ
+    cursor — это следующий шаг исследования (страница), а не повтор того же
+    состояния; повтор с тем же token по-прежнему не предлагается дважды."""
     value = state if isinstance(state, dict) else {}
     gaps = list(value.get("gaps") or ())
     return (str(value.get("status") or ""),
             str(value.get("cause") or ""),
             tuple(sorted((str(gap.get("kind") or ""),
                           str(gap.get("tool") or ""),
-                          str(gap.get("code") or "")) for gap in gaps)))
+                          str(gap.get("code") or ""),
+                          str(gap.get("token") or "")) for gap in gaps)))
 
 
 def _gap_line(gap) -> str:
@@ -843,7 +892,7 @@ def _continuation_directive(state) -> str:
     token = str(continuation.get("token") or "")
     if token:
         lines.append("Сохранённое продолжение предыдущего результата "
-                     "(тот же вызов с этим cursor): " + token[:400])
+                     "(тот же вызов с этим cursor): " + token[:1024])
     elif "remaining_fragments" in options:
         lines.append("Продолжение предыдущего результата — в поле "
                      "continuation.next_arguments (передай эти аргументы "
@@ -2450,6 +2499,9 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 # (г) failure_policy (§19 + AR-C2): optional → limitation;
                 # required → limitation + блокировка ТОЛЬКО транзитивных
                 # зависимых (независимые ветки сохраняют результаты).
+                if info.get("partial"):
+                    plan_limitations.append(
+                        f"шаг {step['step_id']} выполнен частично")
                 if status not in (tool_result.STATUS_OK,
                                   tool_result.STATUS_EMPTY):
                     err = str(info.get("error_code")

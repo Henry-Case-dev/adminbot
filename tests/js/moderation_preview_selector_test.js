@@ -188,26 +188,25 @@ const sharedGrid = (function oneSharedGrid() {
   };
   const views = methods.shopTiers.call({}, product);
   assert.strictEqual(views.length, 2,
-    'storefront reads the same shared moderation grid');
+    'storefront reads the same shared moderation grid in the admin model');
+  // SHOP-CONFIG-SIMPLIFICATION-01: an explicit free mode is rendered as a
+  // simple «Бесплатно» and saved tariffs are temporarily not applied.
   assert.deepStrictEqual(
     methods.shopStorefrontTiers.call({ shopTiers: methods.shopTiers },
       product).map(function (t) { return t.name; }),
-    ['Час', 'Неделя']);
+    []);
   assert.strictEqual(
-    methods.shopStorefrontPriceLabel.call({}, product), 'Тарифы',
-    'a product-level FREE reference is not advertised as free');
+    methods.shopStorefrontPriceLabel.call({}, product), 'Бесплатно');
   const resolved = methods.shopPriceLabel.call({}, product, views[0]);
-  assert.notStrictEqual(resolved, 'Бесплатно',
-    'the shared grid wins over the product-level free reference');
+  assert.strictEqual(resolved, 'Бесплатно');
   assert.strictEqual(
-    methods.shopAdminPriceLabel.call({}, product).indexOf('Час'), 0,
-    'admin shows the same grid instead of a free product label');
+    methods.shopAdminPriceLabel.call({}, product), 'Бесплатно');
   const emptyGrid = Object.assign({}, product, {
     moderation: { shared_tiers: [] },
   });
   assert.strictEqual(
-    methods.shopStorefrontPriceLabel.call({}, emptyGrid), 'Недоступно',
-    'an authoritative empty grid is not advertised as free');
+    methods.shopStorefrontPriceLabel.call({}, emptyGrid), 'Бесплатно',
+    'free mode does not require any saved tariff grid');
   return true;
 })();
 
@@ -256,11 +255,13 @@ const htmlContract = (function markup() {
   assert.ok(html.includes('shopAdminPreviewTierPrice'));
   assert.ok(html.includes('shopAdminPreviewTierDuration'),
     'the inline preview renders the deduplicated duration label');
-  assert.ok(html.includes('data-shop-admin-one-shot-missing'));
-  assert.ok(html.includes('В пределах полномочий бота в Telegram.'));
+  assert.ok(!html.includes('data-shop-admin-one-shot-missing'),
+    'empty/zero one-shot price is valid free, never a missing-price warning');
+  assert.ok(html.includes('Пустая цена или 0 — бесплатно.'));
+  assert.ok(html.includes('Если выключено, администраторов нельзя модерировать через бота.'));
   assert.ok(html.includes('shop-os-row'),
     'one-shot rows use the compact availability/name/price line');
-  assert.ok(html.includes('>Тарифы</div>')
+  assert.ok(html.includes('data-shop-admin-tariffs-summary')
     && html.includes('>Длительные действия</div>')
     && html.includes('>Разовые действия</div>')
     && html.includes('>Полномочия</div>'),

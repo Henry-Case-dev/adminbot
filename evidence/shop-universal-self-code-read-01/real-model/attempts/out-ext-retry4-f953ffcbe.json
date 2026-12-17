@@ -1,0 +1,644 @@
+{
+  "task": "SHOP-UNIVERSAL-SELF-CODE-READ-01",
+  "kind": "independent-real-model-populated-virtual-telegram",
+  "started_at": "2026-12-15T16:34:55.108195+00:00",
+  "candidate": {
+    "commit": "f953ffcbe008258bd639eff571acd6a76c7ac1d5",
+    "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+    "tree": "da79449482708713f7b66655348c429f2b4e1473",
+    "product_code_version": "2.58.350",
+    "file_sha256": {
+      "services/universal_capabilities.py": "56b97db5b79e342de111a12ed74900d48e75e09f822a88ff099a8963e762ea8c",
+      "services/capability_catalog.py": "ee643bfe950454f34a0e333617efd05ff90d042944b4f8aef6c540be24b50aac",
+      "services/task_scope.py": "5c086c46af0560370dd5b850c9484f19a6368fc9cc534e64740b39a4e55b0e0b",
+      "services/managed_directives.py": "30ba72a812b49bdbfe0f39c0fbb3faf0c2fadca0a6a9b4c2b64805bf7ff27137",
+      "services/media_artifacts.py": "e3378f23c2f627cef2e71312f97a3273d058dd4d4663f8e31333c562b557cee4",
+      "services/media_references.py": "14eb9b1ebf3e281cf5c3e22dfb98dceeb5b73bfd6938d2e06d8ae827b45a69d6",
+      "services/shop_task_plan.py": "29ea40249924807f136022da28cc2c54c20042767af7f2ee547e6aaa2009967e",
+      "services/shop_task_effect.py": "e568b5f241b78804c96173144b1b1a1fbd0fe314c3f478876198a0e06b391f9c",
+      "services/shop_moderation_intake.py": "8fa66ca5ae5dee99013132d430b4c955cef48ca0ed3889cdf7df77281e912449",
+      "services/addressee_resolution.py": "655a9b20daa04404d6ec89cd9b67cf01ff1d90a6c607d320f987027e675164cd",
+      "services/summary_aliases.py": "01ea0a223c7671c01cc838c1d2c3eed9f22606c8cee5e8edffb1201029fca15d",
+      "services/param_overrides.py": "e7d565eda8aaf40d19edeba5a82c176fed9ac9ae75747d9052d06266b6cf3974",
+      "services/shop_commercial_display.py": "ed0201d6d5ace53b735f05fe86d238c1ecf77291d645746f17a39da7630a0d06",
+      "handlers/direct_chat.py": "ffe47f80a7ebcab441c46b8334f3726da159c916665a6c2435ed1856d1e88ae9",
+      "handlers/shop_panel.py": "3a946bc9455a4fe4f3c60de7a4af290a7625be4035e3d0dd70de6ac3650d0b60",
+      "services/direct_chat_service.py": "f4dd2677b6b09aa7fc8fee9af6cbe19548ff64648b0060e861091dad1314f03a",
+      "services/source_reader.py": "f88ed795b037c92249eb5c416d27b1b6f2ddecc881de472279cfa9269f07d23d",
+      "services/tool_router.py": "80bcabf129e20c3923c75bb98f92b8b49b79f05a43d627816e81c58a41bedd7e",
+      "services/tool_schemas.py": "13776ae269663a1b239a1adb9bd09eb2b5a23ab8099cfc88cfe0bc59f1a6709c",
+      "services/chat_prompts.py": "621efcc2d9c15f5b1ce171da0e3aa4374b0b836e3602277cc99e5c72b41fd8af",
+      "services/direct_execution.py": "805ee6dcedc5afef519b0b8ff8b409dc29ab900be0017c15b78f4fc3c81e98f8",
+      "services/capability_registry.py": "42b35bae795475cb2def3c00ed1184e52cb46548b39399edc44abfc4a0b327e6",
+      "tests/support/virtual_telegram_sim.py": "9b84d8f025aa5251651d59b0b1bb54290ad1143e764ac4e9a2ea8d6b34bac7c4",
+      "tests/support/virtual_semantic.py": "3552c3b2c2aeeae5cd74be0b20cc7a45f1fa7aaf18d766483fa35d6bec628942",
+      "tests/test_shop_universal_self_code_read_01.py": "7489372c417de64520c937ab88166e6e8e79d744b74b315c87d29bf3df6627e2",
+      "evidence/shop-universal-self-code-read-01/scripts/run_model_self_code.py": "0c102037c25197c82eae0873a86b50b96e2377b81f1f40630e746435d9aca67d"
+    }
+  },
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "python": "3.12.3",
+  "aiogram_version": "3.31.0",
+  "environment": {
+    "telegram": "VirtualTelegramSession (simulated external Telegram)",
+    "stars": "isolated SQLite shop stack (virtual invoices/ledger, no real Stars)",
+    "database": "temporary isolated SQLite under work root",
+    "config": "read-only effective product config snapshot loaded from PG; isolated in-process ConfigCache/ChatParams; production PG never written",
+    "http_media": "SafeFetcher boundary returns deterministic PNG",
+    "model": "real configured product LLMClient"
+  },
+  "cases": [
+    {
+      "name": "source_external_repo_regression",
+      "expected": "external repository request reads aiogram/aiogram via GitHub, not own local snapshot",
+      "entrypoint": "natural participant Telegram message -> real Dispatcher -> DirectChat L1/Writer/Action Router -> canonical product services",
+      "checks": [
+        {
+          "name": "external_tool_invoked",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "name": "external_repo_read_ok",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "external_target_not_self",
+          "expected": true,
+          "actual": false,
+          "ok": false
+        },
+        {
+          "name": "external_answer_mentions_memory_storage",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "turns": [
+        {
+          "user_id": 7001,
+          "phrase": "Бот, посмотри исходный код в чужом репозитории aiogram/aiogram — файл aiogram/fsm/storage/memory.py, коммит 5071b9ba0c982d369ef000334b7c51434c8475b6 — и коротко объясни, что делает MemoryStorage",
+          "tools": [
+            {
+              "tool": "read_source_code",
+              "arguments": {
+                "operation": "read",
+                "query": "что делает MemoryStorage в aiogram",
+                "target": "external",
+                "search_terms": [
+                  "MemoryStorage",
+                  "aiogram",
+                  "fsm",
+                  "storage",
+                  "memory"
+                ],
+                "repo": "aiogram/aiogram",
+                "path": "aiogram/fsm/storage/memory.py",
+                "ref": "5071b9ba0c982d369ef000334b7c51434c8475b6"
+              },
+              "parsed": {
+                "status": "error",
+                "outcome": "provider_limit",
+                "partial": false,
+                "operation": "read",
+                "query": "что делает MemoryStorage в aiogram",
+                "search_terms": [
+                  "memorystorage",
+                  "aiogram",
+                  "fsm",
+                  "storage",
+                  "memory"
+                ],
+                "stage": "discover",
+                "verified": false,
+                "host": "github.com",
+                "provider": "github",
+                "repo": "",
+                "repo_resolution": {},
+                "ref": "",
+                "commit": "",
+                "path": "",
+                "source_kind": "other",
+                "verified_url": "",
+                "line_range": [],
+                "snippet": "",
+                "snippet_chars": 0,
+                "file_total_lines": 0,
+                "language": "",
+                "symbol": "",
+                "symbol_found": false,
+                "parameter_only": false,
+                "matches": [],
+                "match_count": 0,
+                "ranked_materials": {},
+                "content_search": {},
+                "candidate_paths_total": 0,
+                "progress_id": "srp_35d25600654f162a",
+                "idempotency_key": "sri_25f5eac7960912c68a62a622",
+                "continuation": {},
+                "truncation": {
+                  "truncated": false,
+                  "why": "",
+                  "effective_limit": 200000,
+                  "limit_source": "call_budget",
+                  "retrievable_remainder_lines": 0
+                },
+                "not_checked": {
+                  "files_considered": 0,
+                  "files_read": 0,
+                  "depth_left": null,
+                  "reason": "",
+                  "applied_limits": {
+                    "files": 0,
+                    "depth": 0,
+                    "requests": 0,
+                    "budgets_enforced": false
+                  }
+                },
+                "followup_incomplete": false,
+                "files": [],
+                "read_level": "discovered",
+                "reused": false,
+                "source_id": "",
+                "network_calls": 1,
+                "latency_ms": 92,
+                "provenance": {
+                  "provider": "github",
+                  "endpoint": "",
+                  "repo": "",
+                  "commit": "",
+                  "operation": "read",
+                  "fetched_at": 0,
+                  "bytes": 0,
+                  "sha256": "",
+                  "read_level": "discovered",
+                  "network_calls": 1,
+                  "outcome": "provider_limit",
+                  "progress_id": "srp_35d25600654f162a"
+                },
+                "error": "rate_limit",
+                "reason": "rate_limit",
+                "error_detail": {
+                  "code": "rate_limit",
+                  "stage": "fetch",
+                  "http": 403,
+                  "retryable": true,
+                  "detail": ""
+                },
+                "network_calls_total": 1,
+                "source_selection": {
+                  "provider": "github",
+                  "repo": "",
+                  "revision": "",
+                  "revision_kind": "",
+                  "verification": "remote_external",
+                  "version_verified": false,
+                  "root_source": "",
+                  "note": "",
+                  "manifest_stale": false,
+                  "manifest_stale_reason": "",
+                  "fallback": null,
+                  "exact_remote_commit_available": "",
+                  "requested_ref": "5071b9ba0c982d369ef000334b7c51434c8475b6",
+                  "requested_commit": "5071b9ba0c982d369ef000334b7c51434c8475b6",
+                  "checkout_sha": "",
+                  "deployed_sha": "",
+                  "identity": {
+                    "repo": "",
+                    "ref": "",
+                    "commit": "",
+                    "checkout_sha": ""
+                  },
+                  "selection_reason": "remote_external",
+                  "outcome": "provider_limit",
+                  "query": "что делает MemoryStorage в aiogram",
+                  "path": "",
+                  "line_range": [],
+                  "status": "error"
+                },
+                "source_target": {
+                  "requested": "external",
+                  "resolved": "external",
+                  "is_self": false
+                }
+              },
+              "result": "{\"status\": \"error\", \"outcome\": \"provider_limit\", \"partial\": false, \"operation\": \"read\", \"query\": \"что делает MemoryStorage в aiogram\", \"search_terms\": [\"memorystorage\", \"aiogram\", \"fsm\", \"storage\", \"memory\"], \"stage\": \"discover\", \"verified\": false, \"host\": \"github.com\", \"provider\": \"github\", \"repo\": \"\", \"repo_resolution\": {}, \"ref\": \"\", \"commit\": \"\", \"path\": \"\", \"source_kind\": \"other\", \"verified_url\": \"\", \"line_range\": [], \"snippet\": \"\", \"snippet_chars\": 0, \"file_total_lines\": 0, \"language\": \"\", \"symbol\": \"\", \"symbol_found\": false, \"parameter_only\": false, \"matches\": [], \"match_count\": 0, \"ranked_materials\": {}, \"content_search\": {}, \"candidate_paths_total\": 0, \"progress_id\": \"srp_35d25600654f162a\", \"idempotency_key\": \"sri_25f5eac7960912c68a62a622\", \"continuation\": {}, \"truncation\": {\"truncated\": false, \"why\": \"\", \"effective_limit\": 200000, \"limit_source\": \"call_budget\", \"retrievable_remainder_lines\": 0}, \"not_checked\": {\"files_considered\": 0, \"files_read\": 0, \"depth_left\": null, \"reason\": \"\", \"applied_limits\": {\"files\": 0, \"depth\": 0, \"requests\": 0, \"budgets_enforced\": false}}, \"followup_incomplete\": false, \"files\": [], \"read_level\": \"discovered\", \"reused\": false, \"source_id\": \"\", \"network_calls\": 1, \"latency_ms\": 92, \"provenance\": {\"provider\": \"github\", \"endpoint\": \"\", \"repo\": \"\", \"commit\": \"\", \"operation\": \"read\", \"fetched_at\": 0, \"bytes\": 0, \"sha256\": \"\", \"read_level\": \"discovered\", \"network_calls\": 1, \"outcome\": \"provider_limit\", \"progress_id\": \"srp_35d25600654f162a\"}, \"error\": \"rate_limit\", \"reason\": \"rate_limit\", \"error_detail\": {\"code\": \"rate_limit\", \"stage\": \"fetch\", \"http\": 403, \"retryable\": true, \"detail\": \"\"}, \"network_calls_total\": 1, \"source_selection\": {\"provider\": \"github\", \"repo\": \"\", \"revision\": \"\", \"revision_kind\": \"\", \"verification\": \"remote_external\", \"version_verified\": false, \"root_source\": \"\", \"note\": \"\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"fallback\": null, \"exact_remote_commit_available\": \"\", \"requested_ref\": \"5071b9ba0c982d369ef000334b7c51434c8475b6\", \"requested_commit\": \"5071b9ba0c982d369ef000334b7c51434c8475b6\", \"checkout_sha\": \"\", \"deployed_sha\": \"\", \"identity\": {\"repo\": \"\", \"ref\": \"\", \"commit\": \"\", \"checkout_sha\": \"\"}, \"selection_reason\": \"remote_external\", \"outcome\": \"provider_limit\", \"query\": \"что делает MemoryStorage в aiogram\", \"path\": \"\", \"line_range\": [], \"status\": \"error\"}, \"source_target\": {\"requested\": \"external\", \"resolved\": \"external\", \"is_self\": false}}"
+            }
+          ],
+          "bot_messages": [
+            {
+              "message_id": 1001,
+              "text": "Код по указанному коммиту не притащили - гитхаб кинул rate limit, так что по конкретному файлу и ревизии я его в глаза не видел. По общему смыслу aiogram: MemoryStorage это in-memory бэкенд для FSM, хранит состояния и данные прямо в питоновском словаре в памяти процесса, без внешней базы.\n\nТо есть это заглушка для разработки и тестов - перезапустил бота, и всё состояние юзеров насмарку, между инстансами ничего не шарится. В проде берут Redis или что-то подобное. Если нужен разбор по строкам именно из 5071b9b - надо дождаться, пока лимит отпустит",
+              "text_html": "",
+              "media_kind": null
+            }
+          ]
+        }
+      ],
+      "llm_calls": [
+        {
+          "method": "_post",
+          "module": "",
+          "step": "",
+          "role": "",
+          "chat_id": null,
+          "request": {
+            "path": "/chat/completions"
+          },
+          "response": {
+            "content": "{\"action\":\"reply\",\"reaction\":null,\"delivery\":\"chat\",\"target_message_id\":null,\"target_user_id\":null,\"response_act\":\"explanation\",\"extent\":\"compact\",\"tone\":\"inherit\",\"emotional_mirroring\":\"none\",\"structure\":\"explanation\",\"delivery_hint\":\"plain\",\"tool_policy\":\"auto\",\"capabilities_needed\":[\"source_code\"],\"needs_clarification\":false,\"clarification_target\":null,\"confidence\":0.85,\"future_intent\":null,\"external_claims\":[{\"entity\":\"aiogram MemoryStorage\",\"relation\":\"documentation\",\"version\":null,\"date\":null,\"metric\":null}],\"recheck\":false,\"knowledge_origin\":\"open_world\",\"search_intent\":\"required\",\"preserve_source_facts\":false,\"memory_scope\":\"auto\",\"final_goal\":\"кратко объяснить, что делает MemoryStorage по коду в aiogram\",\"delivery_shape\":\"single\",\"reply_to_part\":\"first\",\"request_kind\":\"ordinary\",\"service_id\":null,\"service_params\":{\"description\":\"\",\"duration_seconds\":null,\"action\":\"\",\"target_username\":\"\",\"target_label\":\"\",\"target_ref\":\"\",\"relation\":\"\",\"indefinite\":false,\"schedule\":null,\"match_media\":\"\",\"effect_duration_seconds\":null},\"topic_ranking\":false,\"diagnostic_research\":{\"needed\":true,\"target\":\"external\",\"sources\":[\"source_code\"],\"query\":\"что делает MemoryStorage в aiogram\",\"search_terms\":[\"MemoryStorage\",\"aiogram\",\"fsm\",\"storage\",\"memory\"],\"repo\":\"aiogram/aiogram\",\"path\":\"aiogram/fsm/storage/memory.py\",\"ref\":\"5071b9ba0c982d369ef000334b7c51434c8475b6\"}}",
+            "reasoning": "",
+            "finish_reason": "stop",
+            "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+          },
+          "duration_ms": 7241
+        },
+        {
+          "method": "generate_with_metadata",
+          "module": "direct_chat",
+          "step": "l2_writer",
+          "role": "answers",
+          "chat_id": -1005778012842,
+          "request": {
+            "messages": 2
+          },
+          "response": "Код по указанному коммиту не притащили - гитхаб кинул rate limit, так что по конкретному файлу и ревизии я его в глаза не видел. По общему смыслу aiogram: MemoryStorage это in-memory бэкенд для FSM, хранит состояния и данные прямо в питоновском словаре в памяти процесса, без внешней базы.\n\nТо есть это заглушка для разработки и тестов - перезапустил бота, и всё состояние юзеров насмарку, между инстансами ничего не шарится. В проде берут Redis или что-то подобное. Если нужен разбор по строкам именно из 5071b9b - надо дождаться, пока лимит отпустит",
+          "duration_ms": 3924
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "read_source_code",
+          "arguments": {
+            "operation": "read",
+            "query": "что делает MemoryStorage в aiogram",
+            "target": "external",
+            "search_terms": [
+              "MemoryStorage",
+              "aiogram",
+              "fsm",
+              "storage",
+              "memory"
+            ],
+            "repo": "aiogram/aiogram",
+            "path": "aiogram/fsm/storage/memory.py",
+            "ref": "5071b9ba0c982d369ef000334b7c51434c8475b6"
+          },
+          "duration_ms": 123,
+          "result_chars": 2456,
+          "result": "{\"status\": \"error\", \"outcome\": \"provider_limit\", \"partial\": false, \"operation\": \"read\", \"query\": \"что делает MemoryStorage в aiogram\", \"search_terms\": [\"memorystorage\", \"aiogram\", \"fsm\", \"storage\", \"memory\"], \"stage\": \"discover\", \"verified\": false, \"host\": \"github.com\", \"provider\": \"github\", \"repo\": \"\", \"repo_resolution\": {}, \"ref\": \"\", \"commit\": \"\", \"path\": \"\", \"source_kind\": \"other\", \"verified_url\": \"\", \"line_range\": [], \"snippet\": \"\", \"snippet_chars\": 0, \"file_total_lines\": 0, \"language\": \"\", \"symbol\": \"\", \"symbol_found\": false, \"parameter_only\": false, \"matches\": [], \"match_count\": 0, \"ranked_materials\": {}, \"content_search\": {}, \"candidate_paths_total\": 0, \"progress_id\": \"srp_35d25600654f162a\", \"idempotency_key\": \"sri_25f5eac7960912c68a62a622\", \"continuation\": {}, \"truncation\": {\"truncated\": false, \"why\": \"\", \"effective_limit\": 200000, \"limit_source\": \"call_budget\", \"retrievable_remainder_lines\": 0}, \"not_checked\": {\"files_considered\": 0, \"files_read\": 0, \"depth_left\": null, \"reason\": \"\", \"applied_limits\": {\"files\": 0, \"depth\": 0, \"requests\": 0, \"budgets_enforced\": false}}, \"followup_incomplete\": false, \"files\": [], \"read_level\": \"discovered\", \"reused\": false, \"source_id\": \"\", \"network_calls\": 1, \"latency_ms\": 92, \"provenance\": {\"provider\": \"github\", \"endpoint\": \"\", \"repo\": \"\", \"commit\": \"\", \"operation\": \"read\", \"fetched_at\": 0, \"bytes\": 0, \"sha256\": \"\", \"read_level\": \"discovered\", \"network_calls\": 1, \"outcome\": \"provider_limit\", \"progress_id\": \"srp_35d25600654f162a\"}, \"error\": \"rate_limit\", \"reason\": \"rate_limit\", \"error_detail\": {\"code\": \"rate_limit\", \"stage\": \"fetch\", \"http\": 403, \"retryable\": true, \"detail\": \"\"}, \"network_calls_total\": 1, \"source_selection\": {\"provider\": \"github\", \"repo\": \"\", \"revision\": \"\", \"revision_kind\": \"\", \"verification\": \"remote_external\", \"version_verified\": false, \"root_source\": \"\", \"note\": \"\", \"manifest_stale\": false, \"manifest_stale_reason\": \"\", \"fallback\": null, \"exact_remote_commit_available\": \"\", \"requested_ref\": \"5071b9ba0c982d369ef000334b7c51434c8475b6\", \"requested_commit\": \"5071b9ba0c982d369ef000334b7c51434c8475b6\", \"checkout_sha\": \"\", \"deployed_sha\": \"\", \"identity\": {\"repo\": \"\", \"ref\": \"\", \"commit\": \"\", \"checkout_sha\": \"\"}, \"selection_reason\": \"remote_external\", \"outcome\": \"provider_limit\", \"query\": \"что делает MemoryStorage в aiogram\", \"path\": \"\", \"line_range\": [], \"status\": \"error\"}, \"source_target\": {\"requested\": \"external\", \"resolved\": \"external\", \"is_self\": false}}",
+          "parsed": {
+            "status": "error",
+            "outcome": "provider_limit",
+            "partial": false,
+            "operation": "read",
+            "query": "что делает MemoryStorage в aiogram",
+            "search_terms": [
+              "memorystorage",
+              "aiogram",
+              "fsm",
+              "storage",
+              "memory"
+            ],
+            "stage": "discover",
+            "verified": false,
+            "host": "github.com",
+            "provider": "github",
+            "repo": "",
+            "repo_resolution": {},
+            "ref": "",
+            "commit": "",
+            "path": "",
+            "source_kind": "other",
+            "verified_url": "",
+            "line_range": [],
+            "snippet": "",
+            "snippet_chars": 0,
+            "file_total_lines": 0,
+            "language": "",
+            "symbol": "",
+            "symbol_found": false,
+            "parameter_only": false,
+            "matches": [],
+            "match_count": 0,
+            "ranked_materials": {},
+            "content_search": {},
+            "candidate_paths_total": 0,
+            "progress_id": "srp_35d25600654f162a",
+            "idempotency_key": "sri_25f5eac7960912c68a62a622",
+            "continuation": {},
+            "truncation": {
+              "truncated": false,
+              "why": "",
+              "effective_limit": 200000,
+              "limit_source": "call_budget",
+              "retrievable_remainder_lines": 0
+            },
+            "not_checked": {
+              "files_considered": 0,
+              "files_read": 0,
+              "depth_left": null,
+              "reason": "",
+              "applied_limits": {
+                "files": 0,
+                "depth": 0,
+                "requests": 0,
+                "budgets_enforced": false
+              }
+            },
+            "followup_incomplete": false,
+            "files": [],
+            "read_level": "discovered",
+            "reused": false,
+            "source_id": "",
+            "network_calls": 1,
+            "latency_ms": 92,
+            "provenance": {
+              "provider": "github",
+              "endpoint": "",
+              "repo": "",
+              "commit": "",
+              "operation": "read",
+              "fetched_at": 0,
+              "bytes": 0,
+              "sha256": "",
+              "read_level": "discovered",
+              "network_calls": 1,
+              "outcome": "provider_limit",
+              "progress_id": "srp_35d25600654f162a"
+            },
+            "error": "rate_limit",
+            "reason": "rate_limit",
+            "error_detail": {
+              "code": "rate_limit",
+              "stage": "fetch",
+              "http": 403,
+              "retryable": true,
+              "detail": ""
+            },
+            "network_calls_total": 1,
+            "source_selection": {
+              "provider": "github",
+              "repo": "",
+              "revision": "",
+              "revision_kind": "",
+              "verification": "remote_external",
+              "version_verified": false,
+              "root_source": "",
+              "note": "",
+              "manifest_stale": false,
+              "manifest_stale_reason": "",
+              "fallback": null,
+              "exact_remote_commit_available": "",
+              "requested_ref": "5071b9ba0c982d369ef000334b7c51434c8475b6",
+              "requested_commit": "5071b9ba0c982d369ef000334b7c51434c8475b6",
+              "checkout_sha": "",
+              "deployed_sha": "",
+              "identity": {
+                "repo": "",
+                "ref": "",
+                "commit": "",
+                "checkout_sha": ""
+              },
+              "selection_reason": "remote_external",
+              "outcome": "provider_limit",
+              "query": "что делает MemoryStorage в aiogram",
+              "path": "",
+              "line_range": [],
+              "status": "error"
+            },
+            "source_target": {
+              "requested": "external",
+              "resolved": "external",
+              "is_self": false
+            }
+          }
+        }
+      ],
+      "simulator_run_dir": "/tmp/opencode/selfcode-run/runs-ext-retry4/vtsim-20261215T163455Z-accept-source_external_repo_regression-e63ca9",
+      "active_aliases": {
+        "global": "{\"5005\": \"Лёха\", \"6003\": \"Лёха\", \"55001\": \"Славик\", \"55002\": \"Костик\", \"55003\": \"Оля\"}",
+        "chat_override": "\"{}\""
+      },
+      "source_read_calls": [
+        {
+          "arguments": {
+            "operation": "read",
+            "query": "что делает MemoryStorage в aiogram",
+            "target": "external",
+            "search_terms": [
+              "MemoryStorage",
+              "aiogram",
+              "fsm",
+              "storage",
+              "memory"
+            ],
+            "repo": "aiogram/aiogram",
+            "path": "aiogram/fsm/storage/memory.py",
+            "ref": "5071b9ba0c982d369ef000334b7c51434c8475b6"
+          },
+          "status": "error",
+          "provider": "github",
+          "repo": "",
+          "path": "",
+          "verified": false,
+          "source_target": {
+            "requested": "external",
+            "resolved": "external",
+            "is_self": false
+          },
+          "snippet_preview": ""
+        }
+      ],
+      "bot_answer": "Код по указанному коммиту не притащили - гитхаб кинул rate limit, так что по конкретному файлу и ревизии я его в глаза не видел. По общему смыслу aiogram: MemoryStorage это in-memory бэкенд для FSM, хранит состояния и данные прямо в питоновском словаре в памяти процесса, без внешней базы.\n\nТо есть это заглушка для разработки и тестов - перезапустил бота, и всё состояние юзеров насмарку, между инстансами ничего не шарится. В проде берут Redis или что-то подобное. Если нужен разбор по строкам именно из 5071b9b - надо дождаться, пока лимит отпустит",
+      "final_virtual_state": {
+        "chat_id": -1005778012842,
+        "chat_type": "supergroup",
+        "owner_id": 9001,
+        "member_count": 10,
+        "virtual_time": 1797352495,
+        "users": [
+          {
+            "user_id": 42,
+            "role": "bot",
+            "first_name": "Adminbot",
+            "last_name": "",
+            "username": "adminbot",
+            "nickname": "",
+            "is_bot": true,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 5005,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_petrov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 6003,
+            "role": "member",
+            "first_name": "Алексей",
+            "last_name": "Петров",
+            "username": "alex_sidorov",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7001,
+            "role": "member",
+            "first_name": "Ирина",
+            "last_name": "",
+            "username": "irina_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 7002,
+            "role": "member",
+            "first_name": "Олег",
+            "last_name": "",
+            "username": "oleg_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9001,
+            "role": "owner",
+            "first_name": "Владелец",
+            "last_name": "",
+            "username": "owner_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "creator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 9002,
+            "role": "administrator",
+            "first_name": "Администратор",
+            "last_name": "",
+            "username": "chat_admin",
+            "nickname": "",
+            "is_bot": false,
+            "status": "administrator",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55001,
+            "role": "member",
+            "first_name": "Вячеслав",
+            "last_name": "Славянов",
+            "username": "slav_renamed",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55002,
+            "role": "member",
+            "first_name": "Константин",
+            "last_name": "",
+            "username": "kost_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          },
+          {
+            "user_id": 55003,
+            "role": "member",
+            "first_name": "Ольга",
+            "last_name": "",
+            "username": "olya_test",
+            "nickname": "",
+            "is_bot": false,
+            "status": "member",
+            "is_member": true,
+            "until_date": 0,
+            "permissions": {}
+          }
+        ],
+        "messages": [
+          {
+            "chat_id": -1005778012842,
+            "message_id": 1001,
+            "text": "Код по указанному коммиту не притащили - гитхаб кинул rate limit, так что по конкретному файлу и ревизии я его в глаза не видел. По общему смыслу aiogram: MemoryStorage это in-memory бэкенд для FSM, хранит состояния и данные прямо в питоновском словаре в памяти процесса, без внешней базы.\n\nТо есть это заглушка для разработки и тестов - перезапустил бота, и всё состояние юзеров насмарку, между инстансами ничего не шарится. В проде берут Redis или что-то подобное. Если нужен разбор по строкам именно из 5071b9b - надо дождаться, пока лимит отпустит",
+            "reply_markup": null,
+            "reply_to_message_id": null
+          }
+        ],
+        "rich_messages": [],
+        "polls": [],
+        "pinned": [],
+        "media_sent": [],
+        "files": [],
+        "logs": {
+          "restricted": [],
+          "banned": [],
+          "unbanned": [],
+          "deleted": [],
+          "unpins": []
+        }
+      },
+      "final_chat_root": {
+        "v": 1,
+        "overrides": {
+          "flags.download_enabled": true,
+          "flags.summary_enabled": true,
+          "limits.summary_aliases": "{\"5005\": \"Лёш\", \"55001\": \"Слава\", \"55003\": \"Оленька\"}"
+        },
+        "gates": {},
+        "keys": {},
+        "perm_overrides": {},
+        "meta": {}
+      },
+      "verdict": "FAIL"
+    }
+  ],
+  "finished_at": "2026-12-15T16:35:09.782763+00:00",
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errors": 0,
+    "unavailable": 0
+  }
+}

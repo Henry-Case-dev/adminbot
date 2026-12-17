@@ -1,0 +1,5 @@
+NODE_CHECK_OK
+OK prompt operation_id reload: all checks
+PVR_RELOAD_EXIT=0
+PVR-S4-CARD-OK
+PVR_CARD_EXIT=0

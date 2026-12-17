@@ -1,0 +1,566 @@
+OPS-BACKUP-SINGLE-COPY-01 — independent non-author test execution (R2 follow-up)
+Date: 2026-12-15 UTC
+Worktree: /scratch/worktrees/b09e23f3a1543f6e/OPS-BACKUP-SINGLE-COPY-01
+Branch: ops/backup-single-copy-2026-12-15
+Checked-out HEAD: 8e4992e17b25dd9af87265bb48ea2c27511b126c
+Product candidate: ddbccd47a785fbffbbe3fe80a576a50dc42a2532
+Python: /scratch/oc-abvenv312/bin/python (3.12.16)
+Executor: independent non-author test executor; no product/test/source edits, no deploy.
+
+SCOPE / CLEANLINESS CHECK BEFORE TESTING:
+git rev-parse HEAD
+  8e4992e17b25dd9af87265bb48ea2c27511b126c
+git diff --name-only 8e4992e..HEAD -- services config manage.py tools tests web handlers
+  (empty — no product/test diff vs bound evidence head)
+git diff --check 8e4992e..HEAD
+  rc=0
+git diff --name-only a763df8..HEAD -- services manage.py tools tests
+  manage.py
+  services/backup_storage.py
+  services/disk_retention.py
+  services/memory_backup.py
+  services/memory_rebuild.py
+  tests/test_backup_single_copy.py
+  tests/test_disk_retention_deploy_backups.py
+  tests/test_disk_retention_round1024.py
+  tests/test_disk_retention_server_t4506.py
+  tests/test_mca08_style_form.py
+  tests/test_mca09_intents_block_a_round1040.py
+  tests/test_mca10b_random_applications_block_a_round1041.py
+  tests/test_mca14_schema_additive_round1027.py
+  tests/test_mca16_experience_block_a_round1039.py
+  tests/test_mca18_self_model_block_a_round1042.py
+  tests/test_memory_backup.py
+  tests/test_memory_communities_migration.py
+  tests/test_memory_consolidation_round1021.py
+  tests/test_memory_identity.py
+  tests/test_memory_rebuild_round1021.py
+  tools/disk_retention.py
+
+COMMAND 1 — collect node list (same 18 files):
+/scratch/oc-abvenv312/bin/python -m pytest --collect-only -q \
+  tests/test_backup_single_copy.py \
+  tests/test_memory_backup.py \
+  tests/test_disk_retention_round1024.py \
+  tests/test_disk_retention_deploy_backups.py \
+  tests/test_disk_retention_server_t4506.py \
+  tests/test_mca14_schema_additive_round1027.py \
+  tests/test_memory_rebuild_round1021.py \
+  tests/test_memory_consolidation_round1021.py \
+  tests/test_mca17_perimeter_events.py \
+  tests/test_mca10b_random_applications_block_a_round1041.py \
+  tests/test_mca08_style_form.py \
+  tests/test_mca09_intents_block_a_round1040.py \
+  tests/test_mca16_experience_block_a_round1039.py \
+  tests/test_mca18_self_model_block_a_round1042.py \
+  tests/test_lp11a_memory_topics.py \
+  tests/test_fc_trust_s6_run_link.py \
+  tests/test_asap7_direct_settings.py \
+  tests/test_t5150_startup_migrations_round1046.py
+RESULT: rc=0, 429 tests collected in 5.49s (non-node deprecation warning emitted by pytest collection only).
+
+COMMAND 2 — full focused suite (exact same 18 files/options as evidence/tests.txt):
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_backup_single_copy.py \
+  tests/test_memory_backup.py \
+  tests/test_disk_retention_round1024.py \
+  tests/test_disk_retention_deploy_backups.py \
+  tests/test_disk_retention_server_t4506.py \
+  tests/test_mca14_schema_additive_round1027.py \
+  tests/test_memory_rebuild_round1021.py \
+  tests/test_memory_consolidation_round1021.py \
+  tests/test_mca17_perimeter_events.py \
+  tests/test_mca10b_random_applications_block_a_round1041.py \
+  tests/test_mca08_style_form.py \
+  tests/test_mca09_intents_block_a_round1040.py \
+  tests/test_mca16_experience_block_a_round1039.py \
+  tests/test_mca18_self_model_block_a_round1042.py \
+  tests/test_lp11a_memory_topics.py \
+  tests/test_fc_trust_s6_run_link.py \
+  tests/test_asap7_direct_settings.py \
+  tests/test_t5150_startup_migrations_round1046.py \
+  --disable-warnings
+Started: 2026-12-15T16:42:07Z
+Finished: 2026-12-15T16:43:47Z
+RESULT: rc=0 — 429 passed, 2 warnings in 92.22s (0:01:32); 0 failed, 0 errors, 0 skipped.
+Warnings: pre-existing pytest-asyncio asyncio_default_fixture_loop_scope deprecation; "WARNING: closed 7 leaked aiosqlite connection(s)" teardown notice.
+
+COMMAND 3 — verbose per-node outcome for critical backup suite:
+/scratch/oc-abvenv312/bin/python -m pytest -v tests/test_backup_single_copy.py --disable-warnings
+RESULT: rc=0 — 25 passed, 1 warning in 2.71s; 0 failed.
+  tests/test_backup_single_copy.py::test_release_decision_code_only_vs_ddl_vs_irreversible PASSED [  4%]
+  tests/test_backup_single_copy.py::test_code_only_release_reuses_existing_snapshot_without_new_copy PASSED [  8%]
+  tests/test_backup_single_copy.py::test_code_only_release_without_existing_backup_refuses_to_create PASSED [ 12%]
+  tests/test_backup_single_copy.py::test_ddl_release_creates_snapshot_and_reuses_fresh_then_replaces PASSED [ 16%]
+  tests/test_backup_single_copy.py::test_irreversible_release_requires_snapshot_even_if_code_compatible PASSED [ 20%]
+  tests/test_backup_single_copy.py::test_integrity_failure_preserves_old_verified_copy_and_manifest PASSED [ 24%]
+  tests/test_backup_single_copy.py::test_copy_failure_midway_cleans_temp_and_preserves_old PASSED [ 28%]
+  tests/test_backup_single_copy.py::test_interrupted_publish_pending_manifest_is_recovered PASSED [ 32%]
+  tests/test_backup_single_copy.py::test_stale_pending_manifest_and_orphan_temp_do_not_break_old_snapshot PASSED [ 36%]
+  tests/test_backup_single_copy.py::test_insufficient_space_defers_and_preserves_old_copy PASSED [ 40%]
+  tests/test_backup_single_copy.py::test_insufficient_space_for_compression_falls_back_uncompressed PASSED [ 44%]
+  tests/test_backup_single_copy.py::test_daily_and_pre_migration_reuse_one_snapshot PASSED [ 48%]
+  tests/test_backup_single_copy.py::test_memory_rebuild_safety_reuses_daily_snapshot PASSED [ 52%]
+  tests/test_backup_single_copy.py::test_compression_roundtrip_restore_and_corruption_detection PASSED [ 56%]
+  tests/test_backup_single_copy.py::test_compression_unavailable_falls_back_honestly PASSED [ 60%]
+  tests/test_backup_single_copy.py::test_ineffective_compression_is_not_kept PASSED [ 64%]
+  tests/test_backup_single_copy.py::test_restore_requires_stopped_target_and_removes_stale_sidecars_on_force PASSED [ 68%]
+  tests/test_backup_single_copy.py::test_adopt_legacy_snapshot_renames_without_new_copy_and_cleanup_spares_others PASSED [ 72%]
+  tests/test_backup_single_copy.py::test_cli_backup_status_ensure_verify_restore PASSED [ 76%]
+  tests/test_backup_single_copy.py::test_corrupted_current_same_size_fail_closed_and_no_destructive_prune PASSED [ 80%]
+  tests/test_backup_single_copy.py::test_incomplete_or_invalid_manifest_blocks_prune PASSED [ 84%]
+  tests/test_backup_single_copy.py::test_sidecars_dropped_for_removed_local_database_and_rebuild_copies PASSED [ 88%]
+  tests/test_backup_single_copy.py::test_direct_prune_drops_sidecars_for_db_backup_family PASSED [ 92%]
+  tests/test_backup_single_copy.py::test_stale_code_only_release_refuses_new_snapshot_and_creates_none PASSED [ 96%]
+  tests/test_backup_single_copy.py::test_reuse_window_env_and_cli_override PASSED [100%]
+
+COMMAND 4 — compileall on changed services/manage/tools/tests:
+/scratch/oc-abvenv312/bin/python -m compileall -q \\
+  services/backup_storage.py services/memory_backup.py \\
+  services/disk_retention.py services/memory_rebuild.py manage.py \\
+  tools/disk_retention.py tests/test_backup_single_copy.py \\
+  tests/test_disk_retention_deploy_backups.py \\
+  tests/test_disk_retention_round1024.py \\
+  tests/test_disk_retention_server_t4506.py tests/test_memory_backup.py \\
+  tests/test_memory_rebuild_round1021.py \\
+  tests/test_memory_consolidation_round1021.py \\
+  tests/test_mca14_schema_additive_round1027.py
+RESULT: rc=0
+
+COMMAND 5 — whitespace check:
+git diff --check
+RESULT: rc=0
+
+NODE LIST / OUTCOMES (all 429 collected nodes; full suite passed all):
+tests/test_backup_single_copy.py::test_release_decision_code_only_vs_ddl_vs_irreversible
+tests/test_backup_single_copy.py::test_code_only_release_reuses_existing_snapshot_without_new_copy
+tests/test_backup_single_copy.py::test_code_only_release_without_existing_backup_refuses_to_create
+tests/test_backup_single_copy.py::test_ddl_release_creates_snapshot_and_reuses_fresh_then_replaces
+tests/test_backup_single_copy.py::test_irreversible_release_requires_snapshot_even_if_code_compatible
+tests/test_backup_single_copy.py::test_integrity_failure_preserves_old_verified_copy_and_manifest
+tests/test_backup_single_copy.py::test_copy_failure_midway_cleans_temp_and_preserves_old
+tests/test_backup_single_copy.py::test_interrupted_publish_pending_manifest_is_recovered
+tests/test_backup_single_copy.py::test_stale_pending_manifest_and_orphan_temp_do_not_break_old_snapshot
+tests/test_backup_single_copy.py::test_insufficient_space_defers_and_preserves_old_copy
+tests/test_backup_single_copy.py::test_insufficient_space_for_compression_falls_back_uncompressed
+tests/test_backup_single_copy.py::test_daily_and_pre_migration_reuse_one_snapshot
+tests/test_backup_single_copy.py::test_memory_rebuild_safety_reuses_daily_snapshot
+tests/test_backup_single_copy.py::test_compression_roundtrip_restore_and_corruption_detection
+tests/test_backup_single_copy.py::test_compression_unavailable_falls_back_honestly
+tests/test_backup_single_copy.py::test_ineffective_compression_is_not_kept
+tests/test_backup_single_copy.py::test_restore_requires_stopped_target_and_removes_stale_sidecars_on_force
+tests/test_backup_single_copy.py::test_adopt_legacy_snapshot_renames_without_new_copy_and_cleanup_spares_others
+tests/test_backup_single_copy.py::test_cli_backup_status_ensure_verify_restore
+tests/test_backup_single_copy.py::test_corrupted_current_same_size_fail_closed_and_no_destructive_prune
+tests/test_backup_single_copy.py::test_incomplete_or_invalid_manifest_blocks_prune
+tests/test_backup_single_copy.py::test_sidecars_dropped_for_removed_local_database_and_rebuild_copies
+tests/test_backup_single_copy.py::test_direct_prune_drops_sidecars_for_db_backup_family
+tests/test_backup_single_copy.py::test_stale_code_only_release_refuses_new_snapshot_and_creates_none
+tests/test_backup_single_copy.py::test_reuse_window_env_and_cli_override
+tests/test_memory_backup.py::TestBackupAndExport::test_creates_backup_and_readable_export
+tests/test_memory_backup.py::TestBackupAndExport::test_empty_memory_skips_lazily
+tests/test_memory_backup.py::TestBackupAndExport::test_rotation_keeps_exactly_one
+tests/test_memory_backup.py::TestBackupAndExport::test_rotation_hot_key_override_ignored
+tests/test_memory_backup.py::TestBackupAndExport::test_in_memory_snapshot_failure_preserves_old_copy
+tests/test_memory_backup.py::TestBackupAndExport::test_subprocess_missing_sqlite_quiet_warning
+tests/test_memory_backup.py::TestBackupAndExport::test_parse_hour_invalid_falls_back
+tests/test_memory_backup.py::TestMigrationBackupLocationAndPool::test_live_db_migration_backup_goes_to_canonical_backup_dir
+tests/test_memory_backup.py::TestMigrationBackupLocationAndPool::test_migration_backup_enforces_single_current_snapshot
+tests/test_disk_retention_round1024.py::TestPruneDbBackups::test_covers_both_prefixes_keeps_one_newest
+tests/test_disk_retention_round1024.py::TestPruneDbBackups::test_keep_param_is_clamped_to_single_copy
+tests/test_disk_retention_round1024.py::TestPruneDbBackups::test_facts_exports_keep_one
+tests/test_disk_retention_round1024.py::TestPruneDbBackups::test_safety_backup_prunes_old_memory_rebuild
+tests/test_disk_retention_round1024.py::TestHistoryImmutable::test_name_deny_list
+tests/test_disk_retention_round1024.py::TestHistoryImmutable::test_content_sniff_detects_raw_history
+tests/test_disk_retention_round1024.py::TestHistoryImmutable::test_content_sniff_telegram_export_root
+tests/test_disk_retention_round1024.py::TestHistoryImmutable::test_never_in_plan_and_never_deleted
+tests/test_disk_retention_round1024.py::TestHistoryImmutable::test_hard_even_if_flag_false
+tests/test_disk_retention_round1024.py::TestFailClosedHistory::test_unreadable_jsonl_is_history
+tests/test_disk_retention_round1024.py::TestFailClosedHistory::test_apply_blocks_immutable_item_in_plan
+tests/test_disk_retention_round1024.py::TestFailClosedHistory::test_sniff_history_excluded_end_to_end
+tests/test_disk_retention_round1024.py::TestJsonlWindow::test_old_deleted_fresh_kept
+tests/test_disk_retention_round1024.py::TestFailClosed::test_abort_without_valid_backup
+tests/test_disk_retention_round1024.py::TestFailClosed::test_apply_with_valid_backup
+tests/test_disk_retention_round1024.py::TestFailClosed::test_idempotent_second_apply
+tests/test_disk_retention_round1024.py::TestFailClosed::test_empty_plan_is_noop
+tests/test_disk_retention_round1024.py::TestCli::test_dry_run_does_not_delete_then_apply
+tests/test_disk_retention_round1024.py::TestCli::test_audit_is_read_only
+tests/test_disk_retention_round1024.py::TestCli::test_cleanup_aborts_without_backup
+tests/test_disk_retention_round1024.py::TestForecast::test_deterministic_on_fixtures
+tests/test_disk_retention_round1024.py::TestForecast::test_empty_dirs_zero
+tests/test_disk_retention_round1024.py::TestEgress::test_no_secret_in_logs_or_output
+tests/test_disk_retention_round1024.py::TestFlags::test_log_retention_default_7
+tests/test_disk_retention_round1024.py::TestFlags::test_db_keep_capped_at_one
+tests/test_disk_retention_round1024.py::TestFlags::test_kill_switch_disables_retention
+tests/test_disk_retention_round1024.py::TestDefaultDirs::test_uses_hot_config_resolver
+tests/test_disk_retention_round1024.py::TestDefaultDirs::test_falls_back_to_settings
+tests/test_disk_retention_round1024.py::TestLogRetention::test_default_is_7
+tests/test_disk_retention_round1024.py::TestLogRetention::test_journald_snippet_has_retention
+tests/test_disk_retention_round1024.py::TestLogRetention::test_audit_reports_log_retention
+tests/test_disk_retention_deploy_backups.py::test_classify_recognises_legacy_full_copy_names[pre_deploy_258205_20261115T094514Z.db]
+tests/test_disk_retention_deploy_backups.py::test_classify_recognises_legacy_full_copy_names[predeploy-258175.db]
+tests/test_disk_retention_deploy_backups.py::test_classify_recognises_legacy_full_copy_names[predeploy-258198-final-20261112T212408Z.db]
+tests/test_disk_retention_deploy_backups.py::test_classify_recognises_legacy_full_copy_names[pre_t5216_20261006_232333.db]
+tests/test_disk_retention_deploy_backups.py::test_classify_recognises_legacy_full_copy_names[pre_migration_20261214_181920.db]
+tests/test_disk_retention_deploy_backups.py::test_current_compressed_snapshot_is_classified_and_protected
+tests/test_disk_retention_deploy_backups.py::test_prune_full_pool_keeps_one_newest_across_all_families
+tests/test_disk_retention_deploy_backups.py::test_manifest_current_survives_even_if_older_than_legacy
+tests/test_disk_retention_deploy_backups.py::test_prune_rotates_all_legacy_schemes_to_one
+tests/test_disk_retention_deploy_backups.py::test_classify_marks_legacy_deploy_copies_and_audit_counts_them
+tests/test_disk_retention_deploy_backups.py::test_prune_deploy_backups_legacy_pre_t_still_works
+tests/test_disk_retention_deploy_backups.py::test_prune_spares_non_full_copy_files
+tests/test_disk_retention_deploy_backups.py::test_pre_migration_legacy_copy_joins_unified_pool
+tests/test_disk_retention_deploy_backups.py::test_pre_migration_sidecars_dropped_with_its_copy
+tests/test_disk_retention_deploy_backups.py::test_keep_is_hard_clamped_to_single_copy[1]
+tests/test_disk_retention_deploy_backups.py::test_keep_is_hard_clamped_to_single_copy[0]
+tests/test_disk_retention_deploy_backups.py::test_keep_is_hard_clamped_to_single_copy[-5]
+tests/test_disk_retention_deploy_backups.py::test_keep_is_hard_clamped_to_single_copy[2]
+tests/test_disk_retention_deploy_backups.py::test_keep_is_hard_clamped_to_single_copy[5]
+tests/test_disk_retention_deploy_backups.py::test_prune_is_idempotent
+tests/test_disk_retention_deploy_backups.py::test_kill_switch_spares_full_copies
+tests/test_disk_retention_deploy_backups.py::test_prune_removes_wal_shm_of_deleted_backup_only
+tests/test_disk_retention_deploy_backups.py::test_cli_apply_drops_sidecars_of_removed_copy_only
+tests/test_disk_retention_deploy_backups.py::test_plan_cleanup_marks_all_but_protected_current
+tests/test_disk_retention_deploy_backups.py::test_deploy_only_plan_keeps_single_newest_and_is_safe
+tests/test_disk_retention_deploy_backups.py::test_empty_plan_response_contains_deploy_pruned
+tests/test_disk_retention_deploy_backups.py::test_apply_aborts_before_rotation_without_any_valid_backup
+tests/test_disk_retention_deploy_backups.py::test_second_apply_is_idempotent
+tests/test_disk_retention_deploy_backups.py::test_apply_cleanup_enforces_single_pool_on_partial_plan
+tests/test_disk_retention_deploy_backups.py::test_cli_plan_and_apply_enforce_single_pool
+tests/test_disk_retention_deploy_backups.py::test_cli_audit_reports_legacy_deploy_backup_category
+tests/test_disk_retention_deploy_backups.py::test_cli_cleanup_apply_rotates_full_pool_and_spares_live_db
+tests/test_disk_retention_deploy_backups.py::test_live_database_wal_shm_never_touched
+tests/test_disk_retention_deploy_backups.py::test_prod_shaped_fixture_rotates_17_copies_to_one
+tests/test_disk_retention_deploy_backups.py::test_daily_rotate_prunes_full_pool_to_one
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_working_db_wal_shm_never_selected
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_named_db_copies_and_anchors_denied
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_adhoc_bak_is_not_denied_but_gated_by_its_own_rule
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_denied_dir_segments_even_inside_whitelist
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_deny_reason_unit_cases
+tests/test_disk_retention_server_t4506.py::TestDenylist::test_apply_never_deletes_denied_even_in_forged_plan
+tests/test_disk_retention_server_t4506.py::TestPolicyAge::test_age_boundary_is_strict
+tests/test_disk_retention_server_t4506.py::TestPolicyAge::test_fresh_files_untouched
+tests/test_disk_retention_server_t4506.py::TestPolicyKeepNewest::test_keep_newest_two
+tests/test_disk_retention_server_t4506.py::TestPolicyKeepNewest::test_denied_file_occupies_keep_slot
+tests/test_disk_retention_server_t4506.py::TestPolicyKeepNewest::test_rank_roots_count_toward_newest_but_never_deleted
+tests/test_disk_retention_server_t4506.py::TestPolicyCurrentMonth::test_current_month_kept_previous_month_selected
+tests/test_disk_retention_server_t4506.py::TestPolicyMaxTotalBytes::test_cap_keeps_newest_bytes_deletes_older
+tests/test_disk_retention_server_t4506.py::TestPolicyMaxTotalBytes::test_cap_not_exceeded_no_candidates
+tests/test_disk_retention_server_t4506.py::TestAuditReplayAnchors::test_pre_mca_v19_selected_protected_anchors_kept
+tests/test_disk_retention_server_t4506.py::TestDryRunAndApply::test_dry_run_default_deletes_nothing
+tests/test_disk_retention_server_t4506.py::TestDryRunAndApply::test_apply_deletes_exactly_selected
+tests/test_disk_retention_server_t4506.py::TestDryRunAndApply::test_repeated_run_is_noop
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_sibling_dir_never_scanned_or_deleted
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_parent_root_not_deleted_only_files
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_forged_plan_outside_roots_blocked
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_forged_plan_unknown_rule_blocked
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_forged_plan_pattern_mismatch_blocked
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_symlink_escape_blocked
+tests/test_disk_retention_server_t4506.py::TestWhitelistContainment::test_directories_are_never_unlinked
+tests/test_disk_retention_server_t4506.py::TestOwnerConfirmGate::test_rule_excluded_without_flag
+tests/test_disk_retention_server_t4506.py::TestOwnerConfirmGate::test_segment_guard_independent_of_rule
+tests/test_disk_retention_server_t4506.py::TestOwnerConfirmGate::test_with_owner_confirm_old_selected_fresh_kept
+tests/test_disk_retention_server_t4506.py::TestKillSwitch::test_env_default_on
+tests/test_disk_retention_server_t4506.py::TestKillSwitch::test_disabled_build_plan_is_empty
+tests/test_disk_retention_server_t4506.py::TestKillSwitch::test_main_disabled_noop
+tests/test_disk_retention_server_t4506.py::TestRotatedLogs::test_only_rotated_selected_active_log_kept
+tests/test_disk_retention_server_t4506.py::TestReportAndDf::test_df_snapshot_on_existing_root
+tests/test_disk_retention_server_t4506.py::TestReportAndDf::test_render_report_dry_run_has_plan_and_protection
+tests/test_disk_retention_server_t4506.py::TestReportAndDf::test_render_report_apply_shows_freed
+tests/test_disk_retention_server_t4506.py::TestReportAndDf::test_human_bytes
+tests/test_disk_retention_server_t4506.py::TestAptClean::test_run_apt_clean_argv_no_shell
+tests/test_disk_retention_server_t4506.py::TestAptClean::test_run_apt_clean_missing_binary_not_fatal
+tests/test_disk_retention_server_t4506.py::TestAptClean::test_main_dry_run_never_runs_apt
+tests/test_disk_retention_server_t4506.py::TestAptClean::test_main_apply_with_apt_invokes_once
+tests/test_disk_retention_server_t4506.py::TestCli::test_dry_run_is_default_and_exit_zero
+tests/test_disk_retention_server_t4506.py::TestCli::test_json_output_parseable
+tests/test_disk_retention_server_t4506.py::TestCli::test_apply_without_candidates_is_safe_noop
+tests/test_disk_retention_server_t4506.py::TestCli::test_apply_and_dry_run_mutually_exclusive
+tests/test_disk_retention_server_t4506.py::TestCli::test_default_rules_contract
+tests/test_disk_retention_server_t4506.py::TestCli::test_adhoc_bak_pattern_spares_working_db
+tests/test_mca14_schema_additive_round1027.py::test_v13_book_and_user_version
+tests/test_mca14_schema_additive_round1027.py::test_idempotent_reinitialize_zero_duplicates
+tests/test_mca14_schema_additive_round1027.py::test_legacy_v12_backfill
+tests/test_mca14_schema_additive_round1027.py::test_migration_steps_ordered_and_distinct
+tests/test_mca14_schema_additive_round1027.py::test_kill_switch_off_legacy_path
+tests/test_mca14_schema_additive_round1027.py::test_migration_backup_created_and_readable
+tests/test_mca14_schema_additive_round1027.py::test_migration_backup_memory_none
+tests/test_mca14_schema_additive_round1027.py::test_migration_backup_insufficient_space
+tests/test_mca14_schema_additive_round1027.py::test_migration_fails_if_backup_fails
+tests/test_mca14_schema_additive_round1027.py::test_legacy_ids_preserved
+tests/test_mca14_schema_additive_round1027.py::test_new_nullable_columns_are_null
+tests/test_mca14_schema_additive_round1027.py::test_v14_v15_tables_and_order
+tests/test_mca14_schema_additive_round1027.py::test_v14_v15_idempotent
+tests/test_mca14_schema_additive_round1027.py::test_v14_v15_indices_present
+tests/test_mca14_schema_additive_round1027.py::test_legacy_v12_gains_v14_v15
+tests/test_mca14_schema_additive_round1027.py::test_fresh_init_failure_on_early_step_recovers
+tests/test_mca14_schema_additive_round1027.py::test_prune_migration_backups_unified_single_copy
+tests/test_memory_rebuild_round1021.py::TestGuardAllowlist::test_raw_history_never_allowed
+tests/test_memory_rebuild_round1021.py::TestGuardAllowlist::test_unknown_table_rejected
+tests/test_memory_rebuild_round1021.py::TestGuardAllowlist::test_derived_allowed
+tests/test_memory_rebuild_round1021.py::TestGuardAllowlist::test_guarded_delete_aborts_and_keeps_rows
+tests/test_memory_rebuild_round1021.py::TestRawHistoryInvariant::test_sanitize_does_not_mutate_smart_messages
+tests/test_memory_rebuild_round1021.py::TestRawHistoryInvariant::test_rebuild_does_not_mutate_smart_messages
+tests/test_memory_rebuild_round1021.py::TestSafetyNet::test_archive_matches_candidates_and_is_written
+tests/test_memory_rebuild_round1021.py::TestSafetyNet::test_archive_mismatch_aborts_delete
+tests/test_memory_rebuild_round1021.py::TestSafetyNet::test_backup_unavailable_aborts
+tests/test_memory_rebuild_round1021.py::TestSafetyNet::test_fsync_called_before_delete
+tests/test_memory_rebuild_round1021.py::TestPortraitResetAndRestore::test_rebuild_resets_portrait_and_rebuilds_one
+tests/test_memory_rebuild_round1021.py::TestPortraitResetAndRestore::test_rebuild_idempotent_second_run
+tests/test_memory_rebuild_round1021.py::TestPortraitResetAndRestore::test_dry_run_counts_portraits_but_keeps
+tests/test_memory_rebuild_round1021.py::TestPortraitResetAndRestore::test_point_restore_from_jsonl
+tests/test_memory_rebuild_round1021.py::TestOverrides::test_overrides_untouched_by_default
+tests/test_memory_rebuild_round1021.py::TestOverrides::test_overrides_reset_with_flag
+tests/test_memory_rebuild_round1021.py::TestDryRun::test_sanitize_dry_run_writes_nothing
+tests/test_memory_rebuild_round1021.py::TestDryRun::test_rebuild_dry_run_writes_nothing
+tests/test_memory_rebuild_round1021.py::TestDryRun::test_rebuild_without_pipeline_aborts
+tests/test_memory_rebuild_round1021.py::TestBeliefValidator::test_count_agnostic_valid_and_invalid
+tests/test_memory_rebuild_round1021.py::TestBeliefValidator::test_sanitize_removes_invalid_belief_only
+tests/test_memory_rebuild_round1021.py::TestTargetChatGuard::test_all_excludes_target
+tests/test_memory_rebuild_round1021.py::TestTargetChatGuard::test_explicit_target_requires_flag
+tests/test_memory_rebuild_round1021.py::TestTargetChatGuard::test_explicit_target_with_flag_allowed
+tests/test_memory_rebuild_round1021.py::TestTargetChatGuard::test_scope_required
+tests/test_memory_rebuild_round1021.py::TestTargetChatGuard::test_consolidate_optional_scope
+tests/test_memory_rebuild_round1021.py::TestCliContract::test_default_is_apply
+tests/test_memory_rebuild_round1021.py::TestCliContract::test_subcommands_present
+tests/test_memory_consolidation_round1021.py::TestAudit::test_flags_off_branch_a
+tests/test_memory_consolidation_round1021.py::TestAudit::test_no_dream_runs_branch_a
+tests/test_memory_consolidation_round1021.py::TestAudit::test_no_paradigms_branch_b
+tests/test_memory_consolidation_round1021.py::TestAudit::test_ok_with_paradigm
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_idempotent_and_dedup
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_dry_run_writes_nothing
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_min_sources_skips_weak
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_ranking_prefers_more_sources
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_cap_limits_writes_per_run
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_no_db_path_is_fail_closed
+tests/test_memory_consolidation_round1021.py::TestConsolidate::test_allow_no_backup_explicit_opt_in
+tests/test_memory_consolidation_round1021.py::TestConsolidateSafety::test_backup_and_archive_before_write
+tests/test_memory_consolidation_round1021.py::TestConsolidateSafety::test_backup_then_archive_then_write_order
+tests/test_memory_consolidation_round1021.py::TestConsolidateSafety::test_archive_mismatch_aborts_write
+tests/test_memory_consolidation_round1021.py::TestConsolidateSafety::test_dry_run_no_backup_no_archive
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_enabled_updates_then_idempotent
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_disabled_is_noop
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_custom_untouched
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_missing_key_forced_to_new
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_pg_unavailable_skip
+tests/test_memory_consolidation_round1021.py::TestThresholdMigration::test_default_gate_off
+tests/test_memory_consolidation_round1021.py::TestObservability::test_meta_metrics_rendered
+tests/test_memory_consolidation_round1021.py::TestObservability::test_metrics_fail_open
+tests/test_mca17_perimeter_events.py::test_ingestion_live_success_emit_after_persist
+tests/test_mca17_perimeter_events.py::test_ingestion_live_failed_emit_on_persist_error
+tests/test_mca17_perimeter_events.py::test_ingestion_live_emit_fail_open
+tests/test_mca17_perimeter_events.py::test_chat_id_migration_success_emit
+tests/test_mca17_perimeter_events.py::test_chat_id_migration_failed_emit
+tests/test_mca17_perimeter_events.py::test_import_batch_failed_emit_notable
+tests/test_mca17_perimeter_events.py::test_import_history_fts_terminal_success
+tests/test_mca17_perimeter_events.py::test_goodmorning_run_success_and_silent_and_skipped
+tests/test_mca17_perimeter_events.py::test_goodmorning_run_failed_emit_on_delivery_error
+tests/test_mca17_perimeter_events.py::test_media_download_success_emit
+tests/test_mca17_perimeter_events.py::test_media_download_busy_skipped_and_failed_reason_map
+tests/test_mca17_perimeter_events.py::test_media_download_unexpected_exception_no_invented_reason
+tests/test_mca17_perimeter_events.py::test_image_generate_success_and_deny_and_send_failed
+tests/test_mca17_perimeter_events.py::test_image_generate_generation_failed_and_already
+tests/test_mca17_perimeter_events.py::test_factcheck_run_success_emit
+tests/test_mca17_perimeter_events.py::test_factcheck_run_failed_reason_map
+tests/test_mca17_perimeter_events.py::test_factcheck_run_distinct_from_temporal_events
+tests/test_mca17_perimeter_events.py::test_retention_success_and_skip_and_silent
+tests/test_mca17_perimeter_events.py::test_backup_memory_success_and_skipped
+tests/test_mca17_perimeter_events.py::test_backup_memory_failed_emit_on_job_error
+tests/test_mca10b_random_applications_block_a_round1041.py::test_purposes_sanctioned_extension_and_single_map
+tests/test_mca10b_random_applications_block_a_round1041.py::test_ui_replay_creates_no_draw
+tests/test_mca10b_random_applications_block_a_round1041.py::test_unknown_purpose_rejected
+tests/test_mca10b_random_applications_block_a_round1041.py::test_request_result_reproducible_from_journal
+tests/test_mca10b_random_applications_block_a_round1041.py::test_one_check_one_draw_A29
+tests/test_mca10b_random_applications_block_a_round1041.py::test_empty_pool_normal_outcome_without_draw
+tests/test_mca10b_random_applications_block_a_round1041.py::test_randomness_does_not_substitute_retrieval_addressee
+tests/test_mca10b_random_applications_block_a_round1041.py::test_kill_switch_registry_73_and_defaults
+tests/test_mca10b_random_applications_block_a_round1041.py::test_master_off_bit_parity
+tests/test_mca10b_random_applications_block_a_round1041.py::test_per_use_off_disables_only_itself
+tests/test_mca10b_random_applications_block_a_round1041.py::test_exploration_job_key_unique_per_package
+tests/test_mca10b_random_applications_block_a_round1041.py::test_direction_no_lottery_after_job_completion
+tests/test_mca10b_random_applications_block_a_round1041.py::test_ddl_v30_fresh_and_idempotent
+tests/test_mca10b_random_applications_block_a_round1041.py::test_ddl_v30_simulation_from_v29_with_backup
+tests/test_mca10b_random_applications_block_a_round1041.py::test_off_parity_gate_matrix_focused
+tests/test_mca10b_random_applications_block_a_round1041.py::test_handle_initiative_one_check_per_operation
+tests/test_mca10b_random_applications_block_a_round1041.py::test_handle_initiative_master_off_bit_parity
+tests/test_mca08_style_form.py::TestStyleRequestsDdl::test_v26_fresh_db_table_indexes_book_idempotent
+tests/test_mca08_style_form.py::TestStyleRequestsDdl::test_migration_step_registered
+tests/test_mca08_style_form.py::TestStyleRequestsDdl::test_check_constraint_rejects_bad_scope
+tests/test_mca08_style_form.py::TestStyleRequestsDdl::test_v25_to_v26_backup_guard_and_apply
+tests/test_mca08_style_form.py::TestStyleRequestsDdl::test_pg_no_op_and_no_catalog_delta
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0411\u043e\u0442, \u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043a\u043e\u0440\u043e\u0447\u0435-verbosity-short-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043a\u043e\u0440\u043e\u0447\u0435, \u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430-verbosity-short-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0441\u043e \u043c\u043d\u043e\u0439 \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a-humor-off-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435 \u0433\u043e\u0432\u043e\u0440\u0438 \u043f\u0440\u044f\u043c\u043e-directness-direct-chat-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0434\u043b\u044f \u0432\u0441\u0435\u0445 \u0431\u0435\u0437 \u0441\u043c\u0430\u0439\u043b\u043e\u0432-emoji-off-chat-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0432\u043e\u043e\u0431\u0449\u0435 \u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435-verbosity-long-chat-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043f\u043e \u0442\u0435\u043c\u0435 \u0440\u044b\u0431\u0430\u043b\u043a\u0430 \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a-humor-off-topic-\u0440\u044b\u0431\u0430\u043b\u043a\u0430]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043a\u043e\u0433\u0434\u0430 \u0440\u0435\u0447\u044c \u043e \u043c\u0430\u0448\u0438\u043d\u0430\u0445 \u2014 \u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435-verbosity-long-topic-\u043c\u0430\u0448\u0438\u043d\u0430\u0445]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u0435\u0441\u043b\u0438 \u0440\u0430\u0437\u0433\u043e\u0432\u043e\u0440 \u043e \u043a\u0443\u0445\u043d\u0435, \u0431\u0435\u0437 \u0441\u043c\u0430\u0439\u043b\u043e\u0432-emoji-off-topic-\u043a\u0443\u0445\u043d\u0435]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043e\u0431\u0440\u0430\u0449\u0430\u0439\u0441\u044f \u043d\u0430 \xab\u0442\u044b\xbb-address-ty-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043d\u0435 \u0448\u0443\u0442\u0438-humor-off-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_clean_matches[\u043c\u043e\u0436\u043d\u043e \u0448\u0443\u0442\u0438\u0442\u044c-humor-on-participant-None]
+tests/test_mca08_style_form.py::TestStyleParser::test_ambiguous_skipped_not_recorded[\u0411\u043e\u0442, \u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043a\u043e\u0440\u043e\u0447\u0435 \u0438 \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a]
+tests/test_mca08_style_form.py::TestStyleParser::test_ambiguous_skipped_not_recorded[\u043f\u043e \u0442\u0435\u043c\u0435 \u0440\u044b\u0431\u0430\u043b\u043a\u0430 \u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435 \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a]
+tests/test_mca08_style_form.py::TestStyleParser::test_ambiguous_skipped_not_recorded[\u043f\u043e \u0442\u0435\u043c\u0435 \u0445! \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a]
+tests/test_mca08_style_form.py::TestStyleParser::test_ambiguous_skipped_not_recorded[\u043c\u043d\u0435 \u0432\u0447\u0435\u0440\u0430 \u0441\u043a\u0430\u0437\u0430\u043b\u0438 \u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a, \u0447\u0442\u043e \u0441\u043c\u0435\u0448\u043d\u043e]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u043f\u0440\u0438\u0432\u0435\u0442, \u043a\u0430\u043a \u0434\u0435\u043b\u0430?]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u043f\u043e\u0447\u0435\u043c\u0443?]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u0448\u0443\u0447\u0443, \u044f \u0432\u0447\u0435\u0440\u0430 \u0431\u044b\u043b \u043d\u0430 \u041c\u0430\u0440\u0441\u0435]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u0442\u044b \u043c\u0435\u043d\u044f \u0434\u043e\u0441\u0442\u0430\u043b]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u0444\u043e\u0440\u043c\u0430 \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442 \u0444\u0430\u043a\u0442\u044b]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u043e\u043a]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[...]
+tests/test_mca08_style_form.py::TestStyleParser::test_not_a_request_is_silent[\u0440\u0430\u0441\u0441\u043a\u0430\u0436\u0438, \u043a\u0430\u043a \u0432\u044b \u0432\u0447\u0435\u0440\u0430 \u0432\u0441\u0442\u0440\u0435\u0447\u0430\u043b\u0438\u0441\u044c]
+tests/test_mca08_style_form.py::TestStyleParser::test_quoted_directive_is_not_a_request[\xab\u043e\u0442\u0432\u0435\u0447\u0430\u0439 \u043a\u043e\u0440\u043e\u0447\u0435\xbb]
+tests/test_mca08_style_form.py::TestStyleParser::test_quoted_directive_is_not_a_request[\u201c\u0431\u0435\u0437 \u0448\u0443\u0442\u043e\u043a\u201d]
+tests/test_mca08_style_form.py::TestStyleParser::test_quoted_directive_is_not_a_request["\u0433\u043e\u0432\u043e\u0440\u0438 \u043f\u0440\u044f\u043c\u043e"]
+tests/test_mca08_style_form.py::TestStyleParser::test_quoted_directive_is_not_a_request["\u043e\u0431\u0440\u0430\u0449\u0430\u0439\u0441\u044f \u043d\u0430 \xab\u0442\u044b\xbb"]
+tests/test_mca08_style_form.py::TestStyleParser::test_quote_detector_structure
+tests/test_mca08_style_form.py::TestStyleParser::test_directive_only_for_command
+tests/test_mca08_style_form.py::TestStyleParser::test_topic_key_validation
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_participant_recorded_and_scoped_to_author
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_quoted_request_does_not_change_settings
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_chat_topic_denied_without_admin
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_chat_admin_via_lore_store
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_rights_error_fail_closed
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_ambiguity_event_only_for_lookalikes
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_budgets_per_chat_and_per_hour_no_event_noise
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_supersede_and_reverse_directives
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_priority_participant_over_topic_over_chat
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_latest_within_scope_wins
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_ttl_chat_topic_and_lazy_filter
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_expire_sweep_bounded_and_events
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_reset_idempotent_and_admin_boundaries
+tests/test_mca08_style_form.py::TestStyleIngestRights::test_command_grammar
+tests/test_mca08_style_form.py::TestStyleExplicitOnlyAntiMaximization::test_silence_jokes_provocations_never_mutate
+tests/test_mca08_style_form.py::TestStyleExplicitOnlyAntiMaximization::test_repetition_does_not_escalate
+tests/test_mca08_style_form.py::TestStyleExplicitOnlyAntiMaximization::test_single_writer_and_no_counter_paths
+tests/test_mca08_style_form.py::TestStyleRender::test_canon_tags_and_escaping
+tests/test_mca08_style_form.py::TestStyleRender::test_cap_600
+tests/test_mca08_style_form.py::TestStyleRender::test_empty_rows_no_block
+tests/test_mca08_style_form.py::TestStyleDirectIntegration::test_style_block_between_rules_and_speech
+tests/test_mca08_style_form.py::TestStyleDirectIntegration::test_participant_request_not_applied_to_other_user
+tests/test_mca08_style_form.py::TestStyleDirectIntegration::test_style_before_speech_in_tail
+tests/test_mca08_style_form.py::TestStyleDirectIntegration::test_reply_to_another_user_not_ingested
+tests/test_mca08_style_form.py::TestStyleDirectIntegration::test_k3_off_byte_parity_and_no_write
+tests/test_mca08_style_form.py::TestStyleFormKillSwitches::test_registered_default_on_and_resolvers
+tests/test_mca08_style_form.py::TestStyleFormKillSwitches::test_reason_codes_plus_nine_total
+tests/test_mca08_style_form.py::TestFormContractGuards::test_clean_form_change_passes
+tests/test_mca08_style_form.py::TestFormContractGuards::test_rejects[\u0443 \u043c\u0435\u043d\u044f 2 000 \u0440\u0443\u0431\u043b\u0435\u0439 \u0438 \u043d\u0435 \u0431\u044b\u043b\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438-form_guard_rejected]
+tests/test_mca08_style_form.py::TestFormContractGuards::test_rejects[\u0443 \u043c\u0435\u043d\u044f 1 000 \u0440\u0443\u0431\u043b\u0435\u0439 \u0438 \u0431\u044b\u043b\u043e \u0432\u0440\u0435\u043c\u044f-form_guard_rejected]
+tests/test_mca08_style_form.py::TestFormContractGuards::test_rejects[\u0443 \u043c\u0435\u043d\u044f 1 000 \u0440\u0443\u0431\u043b\u0435\u0439 fact:12 \u0438 \u043d\u0435 \u0431\u044b\u043b\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438-form_guard_leak_blocked]
+tests/test_mca08_style_form.py::TestFormContractGuards::test_rejects[\u0443 \u043c\u0435\u043d\u044f 1 000 \u0440\u0443\u0431\u043b\u0435\u0439 <thought>x</thought> \u0438 \u043d\u0435 \u0431\u044b\u043b\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438-form_guard_leak_blocked]
+tests/test_mca08_style_form.py::TestFormContractGuards::test_rejects[\u0443 \u043c\u0435\u043d\u044f 1 000 \u0440\u0443\u0431\u043b\u0435\u0439 <<< [\u042d\u0422\u041e \u0422\u0412\u041e\u042f \u0422\u0415\u041a\u0423\u0429\u0410\u042f \u041a\u041e\u041c\u0410\u041d\u0414\u0410] \u0438 \u043d\u0435 \u0431\u044b\u043b\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438-form_guard_leak_blocked]
+tests/test_mca08_style_form.py::TestFormContractGuards::test_added_negation_rejected
+tests/test_mca08_style_form.py::TestFormContractGuards::test_number_normalization_variants
+tests/test_mca08_style_form.py::TestFormContractGuards::test_roster_names_g3
+tests/test_mca08_style_form.py::TestFormContractGuards::test_addressee_field_does_not_break
+tests/test_mca08_style_form.py::TestFormContractGuards::test_no_action_or_fact_layer_touch
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_reject_delivers_source_without_second_author
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_reject_is_not_retried_at_any_budget
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_no_fallback_text_keeps_author_text_and_asks_clarification
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_first_candidate_is_delivered_when_form_ok
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_k4_off_ignores_contract_and_stats_parity
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_default_params_byte_parity
+tests/test_mca08_style_form.py::TestVerbalizeFormFlow::test_style_hit_never_retries_without_form
+tests/test_mca08_style_form.py::TestObservabilityRegistry::test_direct_reply_stages_and_style_process
+tests/test_mca08_style_form.py::TestObservabilityRegistry::test_declared_events_really_emitted_in_code
+tests/test_mca08_style_form.py::TestObservabilityRegistry::test_off_status_is_honest_not_run_disabled
+tests/test_mca09_intents_block_a_round1040.py::test_v29_fresh_schema_book_and_idempotent_reinit
+tests/test_mca09_intents_block_a_round1040.py::test_v29_upgrade_from_v28_simulated
+tests/test_mca09_intents_block_a_round1040.py::test_intent_fields_and_crud
+tests/test_mca09_intents_block_a_round1040.py::test_intent_r17_safe_canonical_text
+tests/test_mca09_intents_block_a_round1040.py::test_source_refs_mca04a_durable_links
+tests/test_mca09_intents_block_a_round1040.py::test_no_second_store_static
+tests/test_mca09_intents_block_a_round1040.py::test_discipline_not_every_phrase_creates_obligation
+tests/test_mca09_intents_block_a_round1040.py::test_attempts_bounded_not_nagging
+tests/test_mca09_intents_block_a_round1040.py::test_lifecycle_transitions_and_terminal_guard
+tests/test_mca09_intents_block_a_round1040.py::test_a15_answered_closed_without_question
+tests/test_mca09_intents_block_a_round1040.py::test_expired_via_hygiene
+tests/test_mca09_intents_block_a_round1040.py::test_dedup_merge_no_monotonic_growth
+tests/test_mca09_intents_block_a_round1040.py::test_reinterest_record_due_visible
+tests/test_mca09_intents_block_a_round1040.py::test_archive_completed_retention
+tests/test_mca09_intents_block_a_round1040.py::test_no_hard_product_limit
+tests/test_mca09_intents_block_a_round1040.py::test_k1_off_no_writes_reads_events
+tests/test_mca16_experience_block_a_round1039.py::test_v28_fresh_schema_book_and_idempotent_reinit
+tests/test_mca16_experience_block_a_round1039.py::test_v28_upgrade_from_v27_simulated
+tests/test_mca16_experience_block_a_round1039.py::test_episode_fields_and_r17
+tests/test_mca16_experience_block_a_round1039.py::test_episode_idempotency_and_restart
+tests/test_mca16_experience_block_a_round1039.py::test_episode_requires_typed_ref
+tests/test_mca16_experience_block_a_round1039.py::test_lesson_scope_isolation
+tests/test_mca16_experience_block_a_round1039.py::test_global_anonymity
+tests/test_mca16_experience_block_a_round1039.py::test_lesson_cannot_change_system_effects
+tests/test_mca16_experience_block_a_round1039.py::test_lesson_grounding_source_refs
+tests/test_mca16_experience_block_a_round1039.py::test_selection_relevance_gate_beats_utility
+tests/test_mca16_experience_block_a_round1039.py::test_selection_utility_ranking_and_bounded_block
+tests/test_mca16_experience_block_a_round1039.py::test_selection_bounded_tokens_and_suspended_excluded
+tests/test_mca16_experience_block_a_round1039.py::test_bundle_lessons_additive_separate_type
+tests/test_mca16_experience_block_a_round1039.py::test_build_evidence_bundle_carries_lessons
+tests/test_mca16_experience_block_a_round1039.py::test_utility_neutral_unknown_and_upgrade
+tests/test_mca16_experience_block_a_round1039.py::test_utility_only_applied_lessons
+tests/test_mca16_experience_block_a_round1039.py::test_application_journal_dedup_and_unknown
+tests/test_mca16_experience_block_a_round1039.py::test_k1_off_inert
+tests/test_mca16_experience_block_a_round1039.py::test_k4_off_no_lessons_but_capture_continues
+tests/test_mca16_experience_block_a_round1039.py::test_notable_events_sanctioned_codes
+tests/test_mca16_experience_block_a_round1039.py::test_sanctioned_registries
+tests/test_mca18_self_model_block_a_round1042.py::test_v31_fresh_schema_book_seed_and_idempotent_reinit
+tests/test_mca18_self_model_block_a_round1042.py::test_v31_upgrade_from_v30_simulated_with_backup_readback
+tests/test_mca18_self_model_block_a_round1042.py::test_v31_pg_noop
+tests/test_mca18_self_model_block_a_round1042.py::test_rebind_keeps_agent_id
+tests/test_mca18_self_model_block_a_round1042.py::test_persona_enabled_states
+tests/test_mca18_self_model_block_a_round1042.py::test_is_aware_ai_states
+tests/test_mca18_self_model_block_a_round1042.py::test_snapshot_fields_and_versioning
+tests/test_mca18_self_model_block_a_round1042.py::test_persona_version_stable_across_model_change
+tests/test_mca18_self_model_block_a_round1042.py::test_empty_persona_distinct_true_false_and_authorship
+tests/test_mca18_self_model_block_a_round1042.py::test_snapshot_error_not_masked
+tests/test_mca18_self_model_block_a_round1042.py::test_k1_off_disabled_no_reads
+tests/test_mca18_self_model_block_a_round1042.py::test_capabilities_from_tool_registry_not_biography
+tests/test_mca18_self_model_block_a_round1042.py::test_kill_switches_registered_and_default_on
+tests/test_mca18_self_model_block_a_round1042.py::test_off_parity_bot_persona_untouched
+tests/test_lp11a_memory_topics.py::test_migration_v51_additive_and_idempotent
+tests/test_lp11a_memory_topics.py::test_v50_db_upgrades_to_v51_without_touching_existing_data
+tests/test_lp11a_memory_topics.py::test_exact_counts_series_first_last_and_no_double_counting
+tests/test_lp11a_memory_topics.py::test_burst_gap_and_return_markers
+tests/test_lp11a_memory_topics.py::test_unknown_period_is_null_and_coverage_gap_is_partial
+tests/test_lp11a_memory_topics.py::test_reaggregation_and_linking_are_idempotent
+tests/test_lp11a_memory_topics.py::test_merge_and_split_keep_stable_ids_without_duplicate_links
+tests/test_lp11a_memory_topics.py::test_api_rbac_chat_scope_and_read_only
+tests/test_lp11a_memory_topics.py::test_api_router_paths_and_registration
+tests/test_fc_trust_s6_run_link.py::TestMigrationV50::test_v49_to_v50_adds_columns_and_keeps_rows
+tests/test_fc_trust_s6_run_link.py::TestMigrationV50::test_reapply_is_noop
+tests/test_fc_trust_s6_run_link.py::TestMigrationV50::test_rollback_sql_restores_v49_shape
+tests/test_fc_trust_s6_run_link.py::TestRunLink::test_envelope_run_links_pipeline_and_ledger
+tests/test_fc_trust_s6_run_link.py::TestRunLink::test_deliver_stage_appended_after_send
+tests/test_fc_trust_s6_run_link.py::TestRunLink::test_legacy_branch_writes_run
+tests/test_fc_trust_s6_run_link.py::TestRunLink::test_record_temporal_run_without_pipeline_id_self_links
+tests/test_asap7_direct_settings.py::test_catalog_l1_group_and_slots
+tests/test_asap7_direct_settings.py::test_catalog_l1_env_fallback_defaults_from_f1_classvars
+tests/test_asap7_direct_settings.py::test_slot_effective_equals_configured
+tests/test_asap7_direct_settings.py::test_pg_ddl_contains_plan_meta_alter
+tests/test_asap7_direct_settings.py::test_migration_v35_idempotent_twice
+tests/test_asap7_direct_settings.py::test_backup_guard_fires_before_pending_step
+tests/test_asap7_direct_settings.py::test_durable_axes_shape_and_rates
+tests/test_asap7_direct_settings.py::test_durable_axes_empty_is_honest_none
+tests/test_asap7_direct_settings.py::test_durable_axes_survive_restart
+tests/test_asap7_direct_settings.py::test_durable_axes_sql_targets_l1_planner
+tests/test_asap7_direct_settings.py::test_record_writes_plan_meta_whitelisted
+tests/test_asap7_direct_settings.py::test_record_plan_meta_junk_becomes_null
+tests/test_asap7_direct_settings.py::test_sanitize_plan_meta_boundaries
+tests/test_asap7_direct_settings.py::test_ui_l1_planner_card_markers
+tests/test_asap7_direct_settings.py::test_ui_pipeline_widget_l1_axes_block
+tests/test_asap7_direct_settings.py::test_planned_tools_comparison_carries_resolved
+tests/test_asap7_direct_settings.py::test_build_graph_includes_l1_planner_node
+tests/test_asap7_direct_settings.py::test_ui_r17_no_prompt_in_direct_regions
+tests/test_asap7_direct_settings.py::test_l1_usage_row_receives_plan_meta
+tests/test_asap7_direct_settings.py::test_l1_plan_meta_sanitization_invariant
+tests/test_t5150_startup_migrations_round1046.py::test_a_ddl_window_survives_lock_longer_than_base_5s
+tests/test_t5150_startup_migrations_round1046.py::test_b_step_retry_recovers_after_locked
+tests/test_t5150_startup_migrations_round1046.py::test_c_without_mechanism_lock_kills_startup
+tests/test_t5150_startup_migrations_round1046.py::test_d_migration_chain_full_log_trail
+tests/test_t5150_startup_migrations_round1046.py::test_e_v32_db_applies_v33_once_with_guard
+tests/test_t5150_startup_migrations_round1046.py::test_e2_v33_db_applies_v34_once_with_guard
+tests/test_t5150_startup_migrations_round1046.py::test_f_startup_order_migrations_before_workers_and_web
+
+FAILURES: none.
+POST-TEST CLEANLINESS: git status --porcelain showed no product/test/source modifications; only this evidence file is added and committed.

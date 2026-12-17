@@ -463,7 +463,7 @@ async def test_shop_command_routes_to_native_panel():
     assert "Магазин" in text
     # The main view is live state; the product navigation lives in the
     # keyboard (asserted below), not in a duplicated static text list.
-    assert "Сейчас нет активных услуг." in text
+    assert "Выбери услугу, с оформлением я помогу." in text
     assert "personality" not in text
     assert "цена не задана" not in text.lower()
     assert "Купить: /shop buy" not in text

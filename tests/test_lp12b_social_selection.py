@@ -65,9 +65,9 @@ def _batch_result(status=sc.STATUS_OK, operation=sc.OP_READ):
 
 def test_tool_canon_is_20_and_append_only():
     names = [t["function"]["name"] for t in ts.TOOL_CALLING_TOOLS]
-    assert len(names) == 20
-    assert names[-2] == TOOL
-    assert names[-1] == "get_current_state"
+    assert len(names) == 31
+    assert names[18] == TOOL
+    assert names[19] == "get_current_state"
     assert names[:18] == [
         "query_chat_memory", "dig_into_lore", "execute_web_search",
         "summarize_video", "download_media", "get_bot_health",
@@ -140,13 +140,14 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
                  ' "delivery_shape": "single|multi",\n'
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC19
-        + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION).replace(
-        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
-        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
-        cp._DIRECT_L1_INTENT_UPDATE_PA5,
-        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+        cp._strip_artificial_goal_caps((
+            cp.PREV_DIRECT_L1_PLANNER_SC19
+            + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION).replace(
+            cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+            cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
+            cp._DIRECT_L1_INTENT_UPDATE_PA5,
+            cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
     assert cp.PREV_DIRECT_L1_PLANNER_SC0.count(
         cp._DIRECT_L1_PLANNER_RULES_P0GM) == 1
     # прочие секции — ровно один раз
@@ -157,7 +158,8 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
                     cp._DIRECT_L1_SEARCH_AXIS_EVR4,
                     cp._DIRECT_L1_SOURCE_FACTS_EVR5,
                     cp._DIRECT_L1_MEMORY_SCOPE_EVR6,
-                    cp._DIRECT_L1_FINAL_GOAL_P0GM,
+                    cp._strip_artificial_goal_caps(
+                        cp._DIRECT_L1_FINAL_GOAL_P0GM),
                     cp._DIRECT_L1_MEDIA_ACTIONS_P0GM):
         assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT.count(section) == 1
     # второго классификатора/словаря нет: маркеры не расширены
@@ -182,17 +184,20 @@ def test_prompt_migration_first_step_and_rollback():
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in pm.PROMPT_MIGRATIONS[key]
     assert pm.ROLLBACK_MIGRATIONS[key][0] == (
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-        cp.PREV_DIRECT_L1_PLANNER_SC19)
+        cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01)
     assert pm.ROLLBACK_MIGRATIONS[key][1] == (
+        cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
+        cp.PREV_DIRECT_L1_PLANNER_SC19)
+    assert pm.ROLLBACK_MIGRATIONS[key][2] == (
         cp.PREV_DIRECT_L1_PLANNER_SC19,
         cp.PREV_DIRECT_L1_PLANNER_SC18)
-    assert pm.ROLLBACK_MIGRATIONS[key][2] == (
+    assert pm.ROLLBACK_MIGRATIONS[key][3] == (
         cp.PREV_DIRECT_L1_PLANNER_SC18,
         cp.PREV_DIRECT_L1_PLANNER_SC17)
-    assert pm.ROLLBACK_MIGRATIONS[key][3] == (
+    assert pm.ROLLBACK_MIGRATIONS[key][4] == (
         cp.PREV_DIRECT_L1_PLANNER_SC17,
         cp.PREV_DIRECT_L1_PLANNER_SC16)
-    assert pm.ROLLBACK_MIGRATIONS[key][4] == (
+    assert pm.ROLLBACK_MIGRATIONS[key][5] == (
         cp.PREV_DIRECT_L1_PLANNER_SC16,
         cp.PREV_DIRECT_L1_PLANNER_SC15)
 

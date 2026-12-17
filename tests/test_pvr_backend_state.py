@@ -773,3 +773,98 @@ def test_api_config_save_is_idempotent_by_operation_id(env):
     assert second.status_code == 200, second.text
     assert second.json()["skipped_same"] == [PG_KEY]
     assert set(env.journal.revisions) == revs
+
+
+def test_api_config_reused_operation_id_with_changed_payload_conflicts(env):
+    """F-01 (LP-COMBINED-F01-FIX-01): тот же operation_id с ДРУГИМ payload
+    не получает старый кэшированный успех — явный 409, без записи; точный
+    повтор исходного payload остаётся идемпотентным; новый operation_id
+    применяет V2 и создаёт новую ревизию."""
+    v1 = "F-01 V1: первая правка владельца.\n"
+    v2 = "F-01 V2: изменённая правка с тем же operation_id.\n"
+    body1 = {"items": [{"key": PG_KEY, "value": v1}],
+             "operation_id": "op-f01-fixed-id"}
+    first = env.client.post("/api/config", json=body1,
+                            headers=_hdr(ADMIN_ID))
+    assert first.status_code == 200, first.text
+    assert _run(env.journal.read_global(PG_KEY)) == v1
+    view1 = env.client.get(f"/api/prompts/{PG_KEY}/versions",
+                           headers=_hdr(ADMIN_ID)).json()
+    rev1 = view1["effective_revision_id"]
+    revs_before = set(env.journal.revisions)
+    acts_before = len(env.journal.activations)
+
+    conflict_body = {"items": [{"key": PG_KEY, "value": v2}],
+                     "operation_id": "op-f01-fixed-id"}
+    conflict = env.client.post("/api/config", json=conflict_body,
+                               headers=_hdr(ADMIN_ID))
+    assert conflict.status_code == 409, conflict.text
+    detail = conflict.json()["detail"]
+    assert detail["code"] == "operation_id_conflict", detail
+    assert detail["applied"] == []
+    assert _run(env.journal.read_global(PG_KEY)) == v1
+    assert set(env.journal.revisions) == revs_before
+    assert len(env.journal.activations) == acts_before
+    view_still = env.client.get(f"/api/prompts/{PG_KEY}/versions",
+                                headers=_hdr(ADMIN_ID)).json()
+    assert view_still["effective_revision_id"] == rev1
+    assert view_still["effective_content_hash"] == pr.sha12(v1)
+
+    # Точный повтор исходного запроса всё ещё идемпотентен.
+    retry = env.client.post("/api/config", json=body1,
+                            headers=_hdr(ADMIN_ID))
+    assert retry.status_code == 200, retry.text
+    assert retry.json() == first.json()
+    assert set(env.journal.revisions) == revs_before
+    assert len(env.journal.activations) == acts_before
+
+    # Новый operation_id (как после reload с уникальным nonce) применяет V2.
+    body2 = {"items": [{"key": PG_KEY, "value": v2}],
+             "operation_id": "op-f01-new-page-1"}
+    second = env.client.post("/api/config", json=body2,
+                             headers=_hdr(ADMIN_ID))
+    assert second.status_code == 200, second.text
+    assert _run(env.journal.read_global(PG_KEY)) == v2
+    view2 = env.client.get(f"/api/prompts/{PG_KEY}/versions",
+                           headers=_hdr(ADMIN_ID)).json()
+    assert view2["effective_revision_id"] != rev1
+    assert view2["effective_content_hash"] == pr.sha12(v2)
+    assert view2["effective_status"] == "matched"
+    assert rev1 in env.journal.revisions
+    assert v1 in {r.body for r in env.journal.revisions.values()}
+    assert v2 in {r.body for r in env.journal.revisions.values()}
+
+
+def test_prompt_operation_cache_reservation_is_payload_bound():
+    """F-01: незавершённая операция резервирует operation_id под payload;
+    другой payload получает конфликт, тот же — pending, ошибка освобождает
+    резервацию для честного повтора."""
+    routes_mod._PROMPT_OP_RESULTS.clear()
+    items_a = [prp.PromptWriteItem(block_id=BLOCK, text=MANUAL_M)]
+    items_b = [prp.PromptWriteItem(block_id=BLOCK, text="ДРУГОЙ ТЕКСТ.\n")]
+    fp_a = routes_mod._prompt_operation_fingerprint(
+        items_a, scope="global", chat_id=None, actor="owner",
+        reason="owner_edit", kind="manual_edit")
+    fp_b = routes_mod._prompt_operation_fingerprint(
+        items_b, scope="global", chat_id=None, actor="owner",
+        reason="owner_edit", kind="manual_edit")
+    assert fp_a != fp_b
+    try:
+        state, cached = routes_mod._prompt_operation_begin(
+            "op-f01-conc", "global", None, fp_a)
+        assert (state, cached) == ("reserved", None)
+        state, cached = routes_mod._prompt_operation_begin(
+            "op-f01-conc", "global", None, fp_b)
+        assert (state, cached) == ("conflict", None)
+        state, cached = routes_mod._prompt_operation_begin(
+            "op-f01-conc", "global", None, fp_a)
+        assert (state, cached) == ("pending", None)
+        routes_mod._prompt_operation_release(
+            "op-f01-conc", "global", None, fp_a)
+        state, _ = routes_mod._prompt_operation_begin(
+            "op-f01-conc", "global", None, fp_b)
+        assert state == "reserved"
+        routes_mod._prompt_operation_release(
+            "op-f01-conc", "global", None, fp_b)
+    finally:
+        routes_mod._PROMPT_OP_RESULTS.clear()

@@ -1,0 +1,161 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [
+    {
+      "chat_id": -1005778012842,
+      "disable_notification": false,
+      "html": "Посмотрел, но по куску кода видно только часть картины - полного файла голосования в выдаче нет, так что расскажу то, что реально читается.\n\nГолосование за модерацию - это не отдельный скрипт, а связка: <code>handlers/shop_votes.py</code> ловит команду и свободный текст, <code>services/shop_moderation_intake.py</code> собирает сессию чекаута (durable, в таблице <code>shop_checkout_sessions</code>), а <code>services/shop_votes.py</code> держит саму модель голоса - состояния вроде <code>VOTE_OPEN</code>, <code>VOTE_APPROVED</code>, <code>VOTE_EXECUTING</code>, <code>VOTE_EXECUTED</code>, <code>VOTE_REJECTED</code>. Голос считается по плану из <code>shop_vote_policy</code>: порог одобрения, сравнение (в коде торчит <code>COMPARISON_STRICTLY_GREATER</code>), таймер опроса.\n\nКворум считается от факта, а не с потолка: <code>count_eligible_voters</code> берёт <code>getChatMemberCount</code> и вычитает этого бота. Если Telegram число не дал - <code>None</code>, и настроенный кворум не понижается наугад.\n\nДальше исполнение идёт через <code>execute_capability</code> в <code>shop_moderation_intent.py</code>. Оно завязано на durable-журнал эффектов <code>obligation_effects</code>: сначала пишется <code>pending</code>, потом тратится грант (<code>action_grant_usages</code>), потом уже вызов в Telegram, и результат помечается <code>applied</code>/<code>failed</code>/<code>unknown</code>. На случай краха посреди вызова есть <code>resolve_own_reservation</code> и <code>reconcile_execution</code> - повтор не шлётся вслепую, а состояние досверяется по факту.\n\nРесурс блокируется по паре цель+действие (<code>moderation:&lt;chat&gt;:user:&lt;id&gt;:execution</code>), чтобы два исполнителя не подрались за одного человека.\n\nЧего не видно: конкретной формулы порога и как именно поллы принимают ответы - их файл в выдачу не попал, только упоминания. Так что детали подсчёта голосов скажу только по исходнику <code>shop_votes</code> и <code>shop_vote_policy</code>",
+      "message_id": 1001,
+      "message_thread_id": null,
+      "reply_parameters": null
+    }
+  ],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797352684
+}

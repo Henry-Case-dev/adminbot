@@ -177,10 +177,34 @@ def test_explicitly_invalid_action_is_not_silently_a_purchase():
 def test_cancel_without_known_service_degrades_and_never_buys():
     plan = normalize_l1_plan({
         "action": "reply", "request_kind": "managed_service",
-        "service_id": "avatar", "service_action": "cancel"})
+        "service_id": "free_money", "service_action": "cancel"})
     assert plan.request_kind == REQUEST_KIND_ORDINARY
     assert plan.request_kind_is_degraded() is True
     assert plan.service_action == SERVICE_ACTION_START
+
+
+@pytest.mark.parametrize("service_id", ["avatar", "personality_vote"])
+def test_cancel_plan_keeps_known_non_session_product_without_buying(
+        service_id):
+    plan = _cancel_plan(service_id)
+    assert plan.request_kind == REQUEST_KIND_MANAGED_SERVICE
+    assert plan.service_id == service_id
+    assert plan.wants_service_cancel() is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("service_id", ["avatar", "personality_vote"])
+async def test_cancel_non_session_product_replies_and_never_buys(service_id):
+    stack = _setup(make_stack(effects=_effects(),
+                              values=_free_personality_values()))
+    message = FakeMessage("бот, останови это", user_id=BUYER,
+                          chat_id=CHAT, message_id=460, bot=stack.bot)
+    assert await cancel_handler.execute_service_request(
+        _cancel_plan(service_id), message) is True
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+    assert panel_handler._sessions.get(CHAT, BUYER) is None
+    assert message.answers and "нечего" in message.answers[-1][0].lower()
 
 
 def test_ordinary_cancel_is_kept_for_free_task_but_drops_service_fields():

@@ -1,0 +1,473 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+...F..F................................................................. [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+....................................................F................... [ 49%]
+..................F.......F..FF......................................... [ 54%]
+........................................................................ [ 59%]
+........................................................................ [ 64%]
+........................................................................ [ 69%]
+........................................................................ [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+............                                                             [100%]
+WARNING: closed 19 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+____________________ test_canon_schema_has_delivery_fields _____________________
+
+    def test_canon_schema_has_delivery_fields():
+        """§3: delivery/target_message_id/target_user_id в схеме; action-enum
+        и правила 1-7 прежние (совместимость с L1Plan и маршрутами).
+        ASAP 2 (§4.1 asap2 source): между секцией участия и ПРАВИЛАМИ вставлен
+        контракт «УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА» (текст владельца)."""
+        canon = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # POST-ASAP5 W1: активный канон = прежние байты + секция понимания
+        # POST-ASAP5 W2: правило 4 — ред. PA5W2 (семантика своевременного поиска)
+        # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5): + секция «ВНЕШНИЕ УТВЕРЖДЕНИЯ»
+        # и optional-поле external_claims в схеме (слепок EVR0 — байты PA5W2).
+        # EVOL W17: к тем же байтам добавлен контракт двух фаз (EVR2).
+        # ASAP-FC-VOICE-01 / B: + одно правило статуса секции [ПРОФИЛЬ РЕШЕНИЙ]
+        # (EVR3); байты EVR2 не тронуты.
+        # UNIFIED-REPLY UR-06/UR-03: к байтам EVR3 добавлена ось поиска
+        # (knowledge_origin/search_intent) — суффикс + две строки в схеме.
+        # RLR-03.3: поверх EVR4 — поле preserve_source_facts (суффикс + строка).
+        # VMQ-MEM-TIME (§2): поверх EVR5 — поле memory_scope (суффикс + строка).
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR4 == (
+            (cp.PREV_DIRECT_L1_PLANNER_EVR0
+             + cp._DIRECT_L1_EXTERNAL_CLAIMS_EVR1).replace(
+            ' "confidence": 0.0,\n "future_intent": null}',
+            ' "confidence": 0.0,\n "future_intent": null,\n'
+            ' "external_claims": [],\n'
+            ' "recheck": false}', 1)
+            + cp._DIRECT_L1_TWO_PHASE_EVR2
+            + cp._DIRECT_L1_DECISION_PROFILE_EVR3).replace(
+            ' "recheck": false}',
+            ' "recheck": false,\n'
+            ' "knowledge_origin": "",\n'
+            ' "search_intent": ""}', 1) + cp._DIRECT_L1_SEARCH_AXIS_EVR4
+        evr5 = cp.PREV_DIRECT_L1_PLANNER_EVR4.replace(
+            ' "search_intent": ""}',
+            ' "search_intent": "",\n'
+            ' "preserve_source_facts": false}', 1) \
+            + cp._DIRECT_L1_SOURCE_FACTS_EVR5
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR5 == evr5
+        # VMQ-MEM-TIME (§2): слепок EVR6 = EVR5 + поле memory_scope;
+        # P0-GOAL-MEDIA (25.11.2026): активный канон = EVR6 + редакция правил P0GM
+        # (правило 7: конечный результат vs материал) + final_goal + абзацы.
+        evr6 = evr5.replace(
+            ' "preserve_source_facts": false}',
+            ' "preserve_source_facts": false,\n'
+            ' "memory_scope": "auto"}', 1) \
+            + cp._DIRECT_L1_MEMORY_SCOPE_EVR6
+        assert cp.PREV_DIRECT_L1_PLANNER_EVR6 == evr6
+        # P0T-REPLY-01 (28.11.2026): активный канон = слепок P0GM с РОВНО одной
+        # точечной заменой секции участия R3 → R4 (область Direct + источник цели
+        # «окно или сообщение текущего хода»); прочие байты P0GM неизменны.
+        p0gm = (
+            evr6.replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
+                         cp._DIRECT_L1_PLANNER_RULES_P0GM)
+            .replace(' "memory_scope": "auto"}',
+                     ' "memory_scope": "auto",\n "final_goal": ""}', 1)
+            + cp._DIRECT_L1_FINAL_GOAL_P0GM
+            + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM)
+        assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm
+        # LP-12-B (01.12.2026, §12.1): активный канон = R4 с РОВНО одной заменой
+        # ПРАВИЛ P0GM → SC12 (правило 4: пять смысловых приоритетов источников).
+        assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm.replace(
+            cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+        assert cp.PREV_DIRECT_L1_PLANNER_SC13 == (
+            cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+                cp._DIRECT_L1_PLANNER_RULES_P0GM,
+                cp._DIRECT_L1_PLANNER_RULES_SC12)
+            .replace(' "final_goal": ""}',
+                     ' "final_goal": "",\n'
+                     ' "delivery_shape": "single|multi",\n'
+                     ' "reply_to_part": "first|each"}', 1)
+            + cp._DIRECT_L1_DELIVERY_SHAPE)
+        sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+            .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                     cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+            + cp._DIRECT_L1_SERVICE_PARAMS)
+        assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+>       assert canon == (
+            sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                         cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
+E       assert 'СИСТЕМНАЯ РО...вия в ответе.' == 'СИСТЕМНАЯ РО...ем без чисел.'
+E         
+E         Skipping 1626 identical leading characters in diff, use -v to show
+E           ": "",
+E         +   "relation": "",
+E             "indefinite": false, "schedule": null, "match_media": "", "effect_duration_seconds": null},
+E            "topic_ranking": false}
+E           ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_l1_l1d_contract.py:135: AssertionError
+______________ test_migration_ladder_leads_prod_109_to_new_canon _______________
+
+    def test_migration_ladder_leads_prod_109_to_new_canon():
+        steps = PROMPT_MIGRATIONS["prompts.direct_l1_planner_system_prompt"]
+        targets = {src: dst for src, dst in steps}
+        assert targets[PREV_DIRECT_L1_PLANNER_1022] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_1021,
+                                           PREV_DIRECT_L1_PLANNER_BASE,
+                                           PREV_DIRECT_L1_PLANNER_L1D)
+        assert targets[PREV_DIRECT_L1_PLANNER_1021] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_BASE] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # W1 (§3.7): прод-канон 2.58.110 (ace6246bd360) ведёт на секцию
+        # «ВЫБОР УЧАСТИЯ»; прежний канон заморожен байт-в-байт.
+        assert targets[PREV_DIRECT_L1_PLANNER_L1D] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_L1D == (
+            _DIRECT_L1_PLANNER_BASE_L1D + _DIRECT_L1_PLANNER_RULES_W1)
+        assert "ФОРМА УЧАСТИЯ" in PREV_DIRECT_L1_PLANNER_L1D
+        assert "ФОРМА УЧАСТИЯ" not in DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert "ВЫБОР УЧАСТИЯ" in DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # ASAP 2 (§4.1): прод-канон 2.58.111 (f8ab20121c0265e0, канон W1)
+        # ведёт на контракт уточнений; байты слепка точны.
+        assert targets[PREV_DIRECT_L1_PLANNER_W1] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_W1 == (
+            _DIRECT_L1_PLANNER_BASE + _DIRECT_L1_PLANNER_RULES_W1)
+        assert hashlib.sha256(
+            PREV_DIRECT_L1_PLANNER_W1.encode("utf-8")).hexdigest()[:16] == \
+            "f8ab20121c0265e0"
+        assert "УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА" in \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert "УТОЧНЕНИЯ И ПРОДОЛЖЕНИЕ ДИАЛОГА" not in PREV_DIRECT_L1_PLANNER_W1
+        # SPEECH-INIT-FIX R3: прод-канон 2.58.113 (W1 + контракт уточнений)
+        # ведёт на усиленную секцию участия; слепок точен.
+        # SPEECH-CANON R3b: R3-канон ведёт на канон с усилением продолжения;
+        # откат снимает только ступень R3b (на слепок R3).
+        from services.chat_prompts import PREV_DIRECT_L1_PLANNER_R3
+        assert targets[PREV_DIRECT_L1_PLANNER_CLAR] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_CLAR == (
+            _DIRECT_L1_PLANNER_BASE + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_PLANNER_RULES_R3B)
+        assert targets[PREV_DIRECT_L1_PLANNER_R3] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_R3 == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_PLANNER_RULES_R3B)
+        assert PREV_DIRECT_L1_PLANNER_R3 not in targets.values()
+        from services.chat_prompts import PREV_DIRECT_L1_PLANNER_R3B
+        assert targets[PREV_DIRECT_L1_PLANNER_R3B] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_R3B == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_CONTINUATION_R3B + _DIRECT_L1_PLANNER_RULES_R3B)
+        # P0-CORRECTIVE: верхняя ступень — текущие активные байты до правки
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_P0CS,
+                                           PREV_DIRECT_L1_PLANNER_P0CS2,
+                                           PREV_DIRECT_L1_PLANNER_P0CINT,
+                                           PREV_DIRECT_L1_PLANNER_P0CINTR2,
+                                           _DIRECT_L1_PLANNER_RULES_P0CS)
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CS] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CS2] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CINT] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert targets[PREV_DIRECT_L1_PLANNER_P0CINTR2] == \
+            DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        assert PREV_DIRECT_L1_PLANNER_P0CS == (
+            _DIRECT_L1_PLANNER_BASE_R3 + _DIRECT_L1_CLARIFICATION_CONTRACT
+            + _DIRECT_L1_CONTINUATION_R3B + _DIRECT_L1_PLANNER_RULES_P0CS)
+        assert PREV_DIRECT_L1_PLANNER_P0CS != DIRECT_L1_PLANNER_SYSTEM_PROMPT
+        # ступени-источники не являются целями прямого маппинга (нет циклов)
+        assert PREV_DIRECT_L1_PLANNER_P0CS not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CS2 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CINT not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_P0CINTR2 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_R3B not in targets.values()
+        from services.chat_prompts import (PREV_DIRECT_L1_PLANNER_PA5W1,
+                                           PREV_DIRECT_L1_PLANNER_PA5W2)
+        assert PREV_DIRECT_L1_PLANNER_PA5W1 not in targets.values()
+        assert PREV_DIRECT_L1_PLANNER_PA5W2 not in targets.values()
+        from services.prompt_migrations import ROLLBACK_MIGRATIONS
+        # ADR-1013-3: цепочка отката L1 —
+        # active→SC13→SC12→SC0→P0GM→EVR6→…→2.58.113
+>       assert ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] == [
+            (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+             cp.PREV_DIRECT_L1_PLANNER_SC17),
+            (cp.PREV_DIRECT_L1_PLANNER_SC17,
+             cp.PREV_DIRECT_L1_PLANNER_SC16),
+            (cp.PREV_DIRECT_L1_PLANNER_SC16,
+             cp.PREV_DIRECT_L1_PLANNER_SC15),
+            (cp.PREV_DIRECT_L1_PLANNER_SC15,
+             cp.PREV_DIRECT_L1_PLANNER_SC14),
+            (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
+            (cp.PREV_DIRECT_L1_PLANNER_SC13, cp.PREV_DIRECT_L1_PLANNER_SC12),
+            (cp.PREV_DIRECT_L1_PLANNER_SC12, cp.PREV_DIRECT_L1_PLANNER_SC0),
+            (cp.PREV_DIRECT_L1_PLANNER_SC0, cp.PREV_DIRECT_L1_PLANNER_P0GM),
+            (cp.PREV_DIRECT_L1_PLANNER_P0GM, cp.PREV_DIRECT_L1_PLANNER_EVR6),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR6, cp.PREV_DIRECT_L1_PLANNER_EVR5),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR5, cp.PREV_DIRECT_L1_PLANNER_EVR4),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR4, cp.PREV_DIRECT_L1_PLANNER_EVR3),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR3, cp.PREV_DIRECT_L1_PLANNER_EVR2),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR2, cp.PREV_DIRECT_L1_PLANNER_EVR1),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR1, cp.PREV_DIRECT_L1_PLANNER_EVR0),
+            (cp.PREV_DIRECT_L1_PLANNER_EVR0, PREV_DIRECT_L1_PLANNER_PA5W2),
+            (PREV_DIRECT_L1_PLANNER_PA5W2, PREV_DIRECT_L1_PLANNER_PA5W1),
+            (PREV_DIRECT_L1_PLANNER_PA5W1, PREV_DIRECT_L1_PLANNER_P0CINTR2),
+            (PREV_DIRECT_L1_PLANNER_P0CINTR2, PREV_DIRECT_L1_PLANNER_P0CINT),
+            (PREV_DIRECT_L1_PLANNER_P0CINT, PREV_DIRECT_L1_PLANNER_P0CS2),
+            (PREV_DIRECT_L1_PLANNER_P0CS2, PREV_DIRECT_L1_PLANNER_P0CS),
+            (PREV_DIRECT_L1_PLANNER_P0CS, PREV_DIRECT_L1_PLANNER_R3B),
+            (PREV_DIRECT_L1_PLANNER_R3B, PREV_DIRECT_L1_PLANNER_R3),
+            (PREV_DIRECT_L1_PLANNER_R3, PREV_DIRECT_L1_PLANNER_CLAR)]
+E       assert [('СИСТЕМНАЯ ...льной.'), ...] == [('СИСТЕМНАЯ ...мента.'), ...]
+E         
+E         At index 0 diff: ('СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в групповом чате. Ты НЕ пишешь ответ\nпользователю. Ты анализируешь сообщение и контекст разговора и возвращаешь\nплан ответа строго одной JSON-строкой, без пояснений и без markdown.\n\nСХЕМА JSON (все поля обязательны):\n{"action": "reply|react|silent", "reaction": "<эмодзи или null>",\n "delivery": "chat|reply|null", "target_message_id": null,\n "target_user_id": null,\n "response_act": "answer|agreement|disagreement|banter|tease|hostile_rebuff|emotional_reply|support|clarification|explanation|research|c...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_direct_l1_l1d_contract.py:308: AssertionError
+__________ test_executor_never_sends_a_telegram_term_above_the_window __________
+
+    @pytest.mark.asyncio
+    async def test_executor_never_sends_a_telegram_term_above_the_window():
+        class _Bot:
+            def __init__(self):
+                self.until_date = None
+    
+            async def restrict_chat_member(self, **kwargs):
+                self.until_date = int(kwargs["until_date"])
+    
+        now = int(time.time())
+        bot = _Bot()
+        outcome = await moderation.execute_capability(
+            bot, chat_id=CHAT,
+            intent={"capability": moderation.CAP_MUTE, "target_user_id": TARGET},
+            until_ts=now + 400 * 86400)
+>       assert outcome.ok
+E       AssertionError: assert False
+E        +  where False = ExecutionOutcome(ok=False, ref='', reason='target_unavailable', rule_id='', effect_state='', compat='authority_compat_...8966152, 'end': 1831903752}]}, sub_index=0, next_sub_index=None, expected_until=1828966152, admin_rights_snapshot=None).ok
+
+tests/test_moderation_durable_slice_corrective.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.shop_moderation_intent:shop_moderation_intent.py:3838 [shop-moderation] moderation state unavailable | chat=-1001234567890 | target=555
+Traceback (most recent call last):
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/shop_moderation_intent.py", line 3835, in read_moderation_state
+    member = await bot.get_chat_member(chat_id=int(chat_id),
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_Bot' object has no attribute 'get_chat_member'. Did you mean: 'restrict_chat_member'?
+__________ test_bot_mention_with_reply_target_uses_named_participant ___________
+
+    @pytest.mark.asyncio
+    async def test_bot_mention_with_reply_target_uses_named_participant():
+        """A bot mention is the addressee; the replied participant is the target."""
+        stack = _make_tiered_stack()
+        stack.bot.username = "PERMsoc_bot"
+        make_intake(stack, payload=[_payload("mute", 3600)])
+        reply = _target_message()
+        message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                              bot=stack.bot, message_id=847,
+                              reply_to_message=reply)
+        assert await panel_handler.execute_service_request(
+            _plan("mute", message.text, 3600, username="PERMsoc_bot",
+                  label="PERMsoc_bot", relation="new"), message) is True
+        assert stack.bot.sent, "no moderation answer rendered"
+        sent = stack.bot.sent[-1]["text"]
+>       assert "@light34" in sent
+E       AssertionError: assert '@light34' in 'Возможны несколько участников. Кого ты имеешь в виду? Напиши @username или Telegram ID либо ответь на сообщение участника.'
+
+tests/test_moderation_interaction_live_01.py:719: AssertionError
+_______ test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer ________
+
+    @pytest.mark.asyncio
+    async def test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer():
+        """B7: a panel prompt reply that resolves nothing must reach Direct."""
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        clarification = json.dumps({
+            "capability": "mute", "duration_seconds": 3600,
+            "target_ref": "", "needs_clarification": True,
+            "question": "Кого именно замутить на 1 час?",
+        })
+        # The panel hook and a later Direct turn use the same intake parser; both
+        # answers are the same clarification, which is exactly the no-progress
+        # case.
+        intake = make_intake(stack, payload=lambda _messages: clarification)
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = panel_handler._sessions.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=panel_handler.ProductKey.MODERATION,
+            duration_seconds=3600, stage="awaiting_description",
+            panel_message_id=877)
+        session.session_message_id = 877
+        session.intake_session_id = created.session_id
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message("Кого именно замутить на 1 час?", 877,
+                          user=_bot_user())
+        reply = _message("как сам?", 878,
+                         user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=1, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent)
+E       assert False
+E        +  where False = any(<generator object test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer.<locals>.<genexpr> at 0x7481d4231ff0>)
+
+tests/test_moderation_interaction_live_220.py:202: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+_______________ test_param_drift_with_same_panel_falls_to_direct _______________
+
+    @pytest.mark.asyncio
+    async def test_param_drift_with_same_panel_falls_to_direct():
+        """msg889/894: a re-parse may change a parameter, the card may not.
+    
+        The parser returns the same question but a different duration.  The
+        rendered clarification is byte-identical, so the panel edit is a
+        "message is not modified" no-op and the turn must reach Direct, not be
+        swallowed as delivered.
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[_clarification(),
+                                             _clarification(duration_seconds=7200)])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+    
+        await _dispatcher().feed_update(bot, Update(update_id=10, message=reply))
+    
+        sent = [item["text"] for item in bot.sent]
+>       assert any("Ответ: как сам?" in text for text in sent), (
+            "same-question clarification with param drift swallowed the turn")
+E       AssertionError: same-question clarification with param drift swallowed the turn
+E       assert False
+E        +  where False = any(<generator object test_param_drift_with_same_panel_falls_to_direct.<locals>.<genexpr> at 0x7481d42c02b0>)
+
+tests/test_moderation_interaction_live_230.py:273: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+__________ test_no_progress_restores_durable_params_for_next_preview ___________
+
+    @pytest.mark.asyncio
+    async def test_no_progress_restores_durable_params_for_next_preview():
+        """msg889→894: the failed reparse must not corrupt the durable draft.
+    
+        The no-op reply returns to Direct, but the reparsed duration (7200) was
+        already written.  The durable intake row must be restored to 3600, and a
+        later target-only reply must preview the original 1-hour term, not
+        "На 2 ч тарифа нет".
+        """
+        stack = make_stack(effects=_effects(), values=_values())
+        panel_handler.setup_shop_panel(stack.service)
+        intake = make_intake(stack, payload=[
+            _clarification(),
+            _clarification(duration_seconds=7200),
+            _payload("mute", None),
+        ])
+        created = await intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть на час")
+        assert created.session_id
+        session = await _open_panel(intake, created)
+    
+        llm = DirectEchoLLM()
+        direct_handler.setup_direct_chat(
+            _make_service(llm), BOT_ID, BOT_USERNAME)
+        bot = RecordingBot(fail_edit=True)
+        prompt = _message(QUESTION, 877, user=_bot_user())
+        reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+        dp = _dispatcher()
+        await dp.feed_update(bot, Update(update_id=20, message=reply))
+    
+        # Durable intake store, not the in-memory panel session.
+        stored = stack.intake_store.session(created.session_id)
+        assert stored is not None
+>       assert int(stored.intent["params"]["duration_seconds"]) == 3600
+E       assert 7200 == 3600
+E        +  where 7200 = int(7200)
+
+tests/test_moderation_interaction_live_230.py:315: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/tmp/opencode/shop-params-integration/base-c55c98c1c/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+=============================== warnings summary ===============================
+../../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_shop_web.py: 14 warnings
+  /tmp/opencode/shop-params-integration/base-c55c98c1c/web/api/shop.py:1352: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    return datetime.utcfromtimestamp(numeric).replace(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
+FAILED tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
+FAILED tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+FAILED tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+FAILED tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+FAILED tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+FAILED tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+7 failed, 1445 passed, 16 warnings in 209.62s (0:03:29)

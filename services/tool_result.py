@@ -54,9 +54,12 @@ CATEGORY_MEMORY_READ = "memory_read"
 CATEGORY_EXTERNAL_READ = "external_read"
 CATEGORY_PAID_MEDIA = "paid_media"
 CATEGORY_ADMIN = "admin"
+#: Universal Action Router side effect (send message/media, config write).
+#: Not idempotent: a blind repeat after success/delivery_unknown is blocked.
+CATEGORY_EXTERNAL_WRITE = "external_write"
 CATEGORIES = frozenset({
     CATEGORY_MEMORY_READ, CATEGORY_EXTERNAL_READ, CATEGORY_PAID_MEDIA,
-    CATEGORY_ADMIN,
+    CATEGORY_ADMIN, CATEGORY_EXTERNAL_WRITE,
 })
 
 #: канон 12 → категория. Неизвестный инструмент → external_read (консервативно),
@@ -185,7 +188,18 @@ def category_for(tool: str) -> str:
 
 
 def is_idempotent(tool: str) -> bool:
-    """True — read-only категория (повтор безопасен); paid_media → False."""
+    """True — read-only/идемпотентная операция (повтор безопасен).
+
+    A canonical catalog declaration's ``idempotent`` flag is authoritative for
+    tools registered through the universal capability mechanism; legacy tools
+    keep the category-based rule."""
+    try:
+        from services import capability_catalog as _catalog
+        decl = _catalog.declaration_for_tool(tool)
+        if decl is not None:
+            return bool(decl.idempotent)
+    except Exception:
+        pass
     return category_for(tool) in IDEMPOTENT_CATEGORIES
 
 
@@ -633,3 +647,11 @@ def make_envelope(round_index: int, name: str, fingerprint: str, info: dict,
         "evidence_refs": list(info.get("evidence_refs") or []),
         "partial": bool(info.get("partial")),
     }
+
+
+# Canonical catalog declarations register categories in place.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_loaded_views()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass

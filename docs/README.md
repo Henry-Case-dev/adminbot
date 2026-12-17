@@ -20,8 +20,9 @@ runtime-код, тесты и закреплённые руководства.
 
 ## Runbooks и руководства
 
-- [Retention диска](runbook-disk-retention.md) — политика хранения бэкапов и
-  очистки диска на сервере.
+- [Единый бэкап БД и retention диска](runbook-disk-retention.md) — политика
+  одного проверенного current snapshot, классификация релизов, деплой,
+  миграции, восстановление и очистка диска на сервере.
 - [Telegram Web runner](runbook-telegram-e2e-browser-runner.md) — настройка и
   работа воспроизводимого E2E-раннера в тестовом чате.
 - [Просмотр виртуальных прогонов](runbook-virtual-sim-viewer.md) — локальный

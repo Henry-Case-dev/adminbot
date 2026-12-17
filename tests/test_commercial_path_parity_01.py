@@ -311,7 +311,7 @@ def test_zero_price_card_uses_a_free_confirm_label():
     free = _preview_keyboard("session", free=True)
     assert free.inline_keyboard[0][0].text == "Начать голосование"
     paid = _preview_keyboard("session", free=False, price=200)
-    assert paid.inline_keyboard[0][0].text == "Оплатить 200 ⭐"
+    assert paid.inline_keyboard[0][0].text == "Оплатить 200 ★"
 
 
 @pytest.mark.asyncio
@@ -399,7 +399,7 @@ async def test_paid_kick_natural_path_charges_and_executes(tmp_path,
         assert preview.preview["free"] is False
         assert preview.preview["owner_privilege"] is False
         labels = [b["label"] for b in preview.preview["buttons"]]
-        assert labels[0] == f"Оплатить {KICK_PRICE} ⭐"
+        assert labels[0] == f"Оплатить {KICK_PRICE} ★"
         assert "На какой срок" not in preview.text
         assert stack.orders.store.list_by_user(DEFAULT_BUYER) == []
 

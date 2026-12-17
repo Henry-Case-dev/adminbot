@@ -1,0 +1,29 @@
+# Reproduction commands for LP-COMBINED-F01-FIX-01
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01
+# Product fix commit: d04d56a435767df12dfc498ef97bf93f7f748251
+
+# 1) Isolated local real-app stand HTTP proof (external boundaries simulated)
+git show c2dfdef83e80933366c02995783a05d4ce999f77:evidence/lp-combined-visual-accept-01/scripts/stand.py > /tmp/opencode/lp-f01-stand/stand.py
+/scratch/oc-abvenv312/bin/python /tmp/opencode/lp-f01-stand/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-f01-stand/root --port 47994
+STAND_URL=http://127.0.0.1:47994 \
+STAND_META=/tmp/opencode/lp-f01-stand/root/meta.json \
+/scratch/oc-abvenv312/bin/python evidence/lp-combined-f01-fix-01/scripts/reload_fixed_probe.py
+
+# 2) Focused pytest regressions and relevant prompt suites
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_pvr_backend_state.py::test_api_config_reused_operation_id_with_changed_payload_conflicts \
+  tests/test_pvr_backend_state.py::test_prompt_operation_cache_reservation_is_payload_bound \
+  tests/test_pvr_backend_state.py::test_api_config_save_is_idempotent_by_operation_id \
+  tests/test_prompt_library_inheritance_01.py::test_save_after_reload_conflict_same_op_and_applies_with_new_op
+/scratch/oc-abvenv312/bin/python -m pytest -q \
+  tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py \
+  tests/test_pvr_rev01_prompt_conflict_no_write.py tests/test_evol018_prompt_audit.py \
+  tests/test_prompt_versioning_enforcement.py tests/test_prompt_readback.py \
+  tests/test_prompt_migrations.py tests/test_asap8_f4_prompt_truth.py
+
+# 3) JS/Node and Python compile checks
+node --check web/app.js && node --check tests/js/prompt_operation_id_reload_test.js
+node tests/js/prompt_operation_id_reload_test.js
+/scratch/oc-abvenv312/bin/python -m py_compile web/api/routes.py \
+  tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py

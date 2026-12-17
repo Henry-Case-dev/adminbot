@@ -1,0 +1,619 @@
+{
+  "driver": "MCP Browser Use browser_exec (own Chromium, independent of Playwright)",
+  "base": "http://127.0.0.1:48022",
+  "candidate": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+  "candidate_tree": "881975ee5eac5dae9508632a0b6d91a1194f3712",
+  "checks": [
+    {
+      "check": "bu.identity.health_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.identity.candidate_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.identity.version_2_58_356",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.boot_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.no_admin_config_requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.no_admin_only_status_requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.no_false_access_toast",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.is_not_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.storefront_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.storefront_no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.storefront_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.1280x900.checkout_paid_footer_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.boot_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.no_admin_config_requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.no_admin_only_status_requests",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.no_false_access_toast",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.is_not_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.storefront_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.storefront_no_admin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.storefront_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.member.390x844.checkout_paid_footer_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.storefront_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.storefront_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.checkout_canonical_and_human_footer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.admin_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.editor_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_label_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_uploaded_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_saved_state_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_checkout_flow_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.avatar_preview_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.1440x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.storefront_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.storefront_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.checkout_canonical_and_human_footer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.admin_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.editor_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_label_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_uploaded_state",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_saved_state_human_no_ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_checkout_opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_checkout_flow_human",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.avatar_preview_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.owner.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.app_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.prompt_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.panel_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.panel_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.close_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.long_chat_title_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.no_overflow_and_title_constrained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.close_click_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1440x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.app_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.prompt_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.panel_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.panel_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.close_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.long_chat_title_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.no_overflow_and_title_constrained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.close_click_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.1280x900.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.app_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.prompt_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.panel_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.panel_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.close_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.long_chat_title_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.no_overflow_and_title_constrained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.close_click_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.390x844.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.app_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.prompt_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.panel_open",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.panel_in_viewport",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.close_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.long_chat_title_scope",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.no_overflow_and_title_constrained",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.close_click_closes",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.history.320x640.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.filter_loaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.legacy_skip_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.real_budget_and_gate_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.filter_human_labels",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.chat_humanized",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.filter_stacked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.sleep.320x640.raw_diagnostics",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.sleep.ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.sleep.humanized_now",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.nostalgia.ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.nostalgia.humanized_now",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.overview.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.verdict_pass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.messages_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.buttons_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.no_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.verdict_pass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.messages_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.buttons_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "bu.viewer.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "passed": 117,
+  "failed": 0,
+  "screenshots": [
+    "bu-member-boot-1280x900.png",
+    "bu-member-checkout-1280x900.png",
+    "bu-member-boot-390x844.png",
+    "bu-member-checkout-390x844.png",
+    "bu-owner-checkout-1440x900.png",
+    "bu-owner-avatar-upload-1440x900.png",
+    "bu-owner-avatar-checkout-1440x900.png",
+    "bu-owner-checkout-390x844.png",
+    "bu-owner-avatar-upload-390x844.png",
+    "bu-owner-avatar-checkout-390x844.png",
+    "bu-history-long-title-1440x900.png",
+    "bu-history-long-title-1280x900.png",
+    "bu-history-long-title-390x844.png",
+    "bu-history-long-title-320x640.png",
+    "bu-sleep-history-320x640.png",
+    "bu-sleep-overview-humanized.png",
+    "bu-nostalgia-overview-humanized.png",
+    "bu-viewer-lp356-tg-shop-star-prices-desktop1440.png",
+    "bu-viewer-lp356-tg-shop-star-prices-mobile390.png"
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "observations": {}
+}

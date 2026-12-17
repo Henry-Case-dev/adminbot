@@ -1,44 +1,34 @@
-"""F9 round 10.24 (ADR-1024-2): единый источник истины retention диска.
+"""F9 round 10.24 (ADR-1024-2) + 2026-12-15 single-copy backup policy.
 
-Политика владельца (UPD3 №5, жёсткая):
-  * Бэкапы БД (`local_database_*.db` + `memory_rebuild_*.db`) — хранить
-    **ровно 1** новейший (суммарно по обоим префиксам). 3+ запрещено.
-  * Деплой-копии (`pre_deploy_*.db`, legacy `predeploy-*.db`, `pre_t*.db`,
-    а также runtime `pre_migration_*.db`) — **2 новейших** (rollback-readiness);
-    пул входит в CLI cleanup, а WAL/SHM удалённой копии снимаются вместе с ней
-    (не остаются сиротами). `pre_migration_*` — тоже деплойная rollback-копия
-    (backup-guard перед DDL), поэтому делит пул с `pre_deploy_*`, а не живёт
-    отдельной вечной копией поверх keep=2.
-  * JSONL — окно **180 дней**, НО файлы с дампами/архивами **истории
-    сообщений** (`imported_history_*.jsonl` и любые history-подобные)
-    **неприкосновенны**: не удаляются никогда и не попадают в план очистки.
-  * Прочие не-history JSONL (снимки досье `memory_generated_*.jsonl`,
-    телеметрия, мусор) — удалять старше окна.
-  * Логи — **7 дней** (journald `SystemMaxUse`/`MaxRetentionSec`, применяет
-    @DevOps; здесь только числовой параметр/прогноз).
-
-Роль модуля — закрыть корневую причину +6.4 ГБ (ADR-1024-2 Context п.1):
-safety-бэкапы `memory_rebuild_*.db` (≈802 МБ) не покрывались ротацией,
-которая смотрела только `local_database_*`. Теперь `prune_db_backups`
-вызывается и из ежедневного бэкапа (`memory_backup._rotate`), и из
-`memory_rebuild.create_safety_backup` — единый путь ротации.
+Единый источник истины retention диска. Политика владельца (2026-12-15 §8,
+развитие UPD3 №5):
+  * На production VPS допускается не более **одной постоянной актуальной
+    проверенной полной резервной копии Adminbot SQLite** (`local_database_current`
+    + manifest). Ежедневные, pre-deploy, pre-migration, rollback и
+    memory-rebuild safety-копии не образуют независимые пулы: это один
+    unified full-copy набор, и старые legacy-копии удаляются после появления
+    проверенной текущей.
+  * Рабочая БД (`local_database.db`) и её `-wal`/`-shm` не матчатся ни одним
+    паттерном и не считаются резервной копией.
+  * `facts_*.txt` — 1 (пара к текущему снимку).
+  * JSONL — окно 180 дней, но файлы с дампами/архивами истории сообщений
+    (`imported_history_*.jsonl` и history-подобные) НЕПРИКОСНОВЕННЫ.
+  * Логи — 7 дней (journald, применяет @DevOps).
+  * Самостоятельные наборы данных (PostgreSQL dump, конфигурации, медиа и
+    данные Vanilla Dream Radio, рабочие файлы вне backup-каталога) не
+    попадают под SQLite full-copy паттерны и не удаляются.
 
 Гарантии безопасности:
-  * IMMUTABLE-файлы никогда не попадают в `plan_cleanup` (deny-list по имени
-    + content-sniff по ключам JSON — сырая история опознаётся и не удаляется).
-  * Sniff FAIL-CLOSED: непрочитанный `.jsonl` (OSError) считается историей —
-    сомнение трактуется в пользу сохранности (High/R2).
-  * `apply_cleanup` повторно классифицирует КАЖДЫЙ файл перед `unlink` и
-    блокирует `immutable` — примитив удаления не доверяет входному плану.
-  * `apply_cleanup(verify=True)` — fail-closed: без валидного свежего
-    `*.db`-бэкапа (size > 0, не в удаляемом наборе) удаление отменяется.
+  * `apply_cleanup(verify=True)` fail-closed: без валидного свежего
+    `*.db`/`*.db.zst`-бэкапа (не входящего в удаляемый набор) удаление
+    отменяется целиком. Manifest-referenced current snapshot защищён и не
+    попадает в план, пока manifest валиден.
   * WAL/SHM-компаньоны (`*.db-wal`/`*.db-shm`) удаляются ТОЛЬКО вместе с
-    собственной удаляемой деплой-копией (точные имена, без широких масок);
-    живая `local_database.db` и её `-wal`/`-shm` не матчатся паттернами и
-    не трогаются.
+    собственной удаляемой копией (точные имена, без широких масок).
+  * IMMUTABLE-история защищена classify + content-sniff (fail-closed) +
+    повторной проверкой перед unlink.
   * CLI по умолчанию dry-run; удаление — только с `--apply`.
-  * R16/R17/R18: в логи/отчёт идут только имена файлов, размеры, категории и
-    счётчики — без содержимого, путей-секретов и ключей.
+  * R16/R17/R18: в логи/отчёт только имена, размеры, категории, счётчики.
 """
 from __future__ import annotations
 
@@ -69,44 +59,30 @@ def _emit_retention(outcome: str, *, level: str = "INFO", **fields):
     except Exception:      # контракт не рвёт очистку
         pass
 
-# ── таксономия (ADR-1024-2 D2, spec §5) ─────────────────────────────────────
+# ── таксономия (единый full-copy набор) ───────────────────────────────────────
 
 IMMUTABLE_PATTERNS = ("imported_history_*.jsonl",)
-DB_BACKUP_PATTERNS = ("local_database_*.db", "memory_rebuild_*.db")
-# L-MCA14-1: pre-migration копии (`pre_migration_*.db`) — отдельное семейство
-# имён (call-site миграции подрезает старые копии этого семейства до 1).
-# Runtime-копия backup-guard'а создаётся в том же каноническом `backups/` и
-# входит в общий deploy/rollback-пул keep=2 (см. DEPLOY_BACKUP_PATTERNS):
-# иначе на каждом DDL-релизе рядом с pre_deploy_* появлялась вторая копия того
-# же состояния, и суммарно хранились daily + 2 deploy + pre_migration (4 копии).
-MIGRATION_BACKUP_PATTERNS = ("pre_migration_*.db",)
-# D1-disk-diag: деплой-бэкапы (`pre_t<ticket>_<stamp>.db`, ~1.3G за релизное
-# окно) создаёт тулинг деплоя; паттерн не входил ни в один prune-пул — копии
-# копились без ротации (3.9G, диск 92%). Отдельный пул: в DB_BACKUP_PATTERNS
-# нельзя (оба call-site держат «ровно 1»), в MIGRATION_BACKUP_PATTERNS нельзя
-# (call-site миграций передаёт keep=1 — снёс бы rollback-копии). keep=2
-# новейших — roll-back readiness (disk_diagnosis.md §5A/§5B).
-# P0-PROD-DISK-01: реальные имена деплой-копий — `pre_deploy_<ver>_<ts>.db`
-# (VACUUM INTO в /tmp → перенос в backups/) и legacy `predeploy-<...>.db`
-# (снимок backups/predeploy-258196-...). Голый `pre_t*.db` матчил только
-# старые /tmp-копии, поэтому audit видел их как `other`, а plan_cleanup —
-# candidates=0. Паттерны покрывают все три семейства; живая `local_database.db`
-# не матчится ни одним (`local_database_*.db` требует `_` после `database`).
-# P0-PROD-DISK-20261214: `pre_migration_*.db` (VACUUM INTO backup-guard'а перед
-# DDL) — такая же rollback-копия релиза. Она входила только в migration-prune
-# call-site (keep=1) и не участвовала в CLI/daily-пуле: после DDL-релиза в
-# `backups/`/корне оставались daily + 2 pre_deploy + pre_migration (4 полные
-# копии). Теперь она в общем rollback-пуле keep=2 (2 новейших среди deploy и
-# migration), а backup-guard пишет её в канонический `backups/`.
-# Копии на проде лежат вместе с `*.db-wal`/`*.db-shm`: сами они под паттерны
-# не попадают (это не `.db`), но снимаются вместе со своей копией
-# (`_drop_sidecars`), иначе остаются вечными сиротами.
+# Единый набор полных SQLite-копий Adminbot. `local_database_current.db` и
+# `local_database_current.db.zst` — канонический единственный current
+# snapshot; остальные имена — legacy-копии прежних механизмов, которые
+# подчищаются после появления проверенного current.
+DB_BACKUP_PATTERNS = (
+    "local_database_*.db",
+    "local_database_*.db.zst",
+    "memory_rebuild_*.db",
+    "memory_rebuild_*.db.zst",
+)
+MIGRATION_BACKUP_PATTERNS = ("pre_migration_*.db", "pre_migration_*.db.zst")
 DEPLOY_BACKUP_PATTERNS = (
     "pre_t*.db", "pre_deploy_*.db", "predeploy-*.db",
-    "pre_migration_*.db",
+    "pre_migration_*.db", "pre_deploy_*.db.zst", "predeploy-*.db.zst",
+    "pre_migration_*.db.zst",
 )
-# Пул деплой-копий: 2 новейших (rollback-readiness). Clamp ≥1 в prune.
-DEPLOY_BACKUP_KEEP = 2
+FULL_DB_BACKUP_PATTERNS = tuple(dict.fromkeys(
+    DB_BACKUP_PATTERNS + DEPLOY_BACKUP_PATTERNS))
+# Политика владельца 2026-12-15: один постоянный current snapshot, не два.
+DEPLOY_BACKUP_KEEP = 1
+DB_BACKUP_KEEP = 1
 
 FACTS_PATTERNS = ("facts_*.txt",)
 
@@ -275,6 +251,84 @@ def classify(path) -> str:
     return "other"
 
 
+def is_full_db_backup_name(name: str) -> bool:
+    """True for any full Adminbot SQLite backup copy filename (unified pool)."""
+    return _matches_any(str(name or ""), FULL_DB_BACKUP_PATTERNS)
+
+
+def _manifest_inspection(base: Path) -> tuple[dict | None, str]:
+    """Validate manifest and protected snapshot content (READ-ONLY, fail-closed).
+
+    Returns ``(manifest, "valid"|"absent"|"invalid")``.  A manifest is valid
+    only when the full schema is correct AND the referenced file exists with
+    matching size and actual SHA-256 (same-size corruption/substitution is
+    rejected).  Missing manifest is ``absent`` (legacy policy); any malformed,
+    missing-file, size-mismatch or checksum-mismatch manifest is ``invalid``
+    and callers must not perform destructive pruning.
+    """
+    from services.backup_storage import (
+        CURRENT_SNAPSHOT_MANIFEST, MAX_JSON_BYTES, sha256_file,
+        validate_snapshot_manifest,
+    )
+    path = base / CURRENT_SNAPSHOT_MANIFEST
+    if not path.exists() and not path.is_symlink():
+        return None, "absent"
+    try:
+        if path.is_symlink() or path.stat().st_size > MAX_JSON_BYTES:
+            return None, "invalid"
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return None, "invalid"
+    manifest = validate_snapshot_manifest(data)
+    if not manifest:
+        return None, "invalid"
+    filename = manifest["filename"]
+    target = base / filename
+    try:
+        if target.is_symlink() or not target.is_file():
+            return None, "invalid"
+        if target.stat().st_size != int(manifest["size_bytes"]):
+            return None, "invalid"
+        if sha256_file(target) != manifest["sha256"]:
+            return None, "invalid"
+    except (OSError, TypeError, ValueError):
+        return None, "invalid"
+    return manifest, "valid"
+
+
+def _manifest_paths_for_dir(base: Path) -> dict:
+    """Backward-compatible helper: valid manifest dict or empty dict."""
+    manifest, state = _manifest_inspection(base)
+    return manifest if state == "valid" and manifest else {}
+
+
+def _inspect_manifest_dirs(dirs) -> dict[str, tuple[dict | None, str]]:
+    out: dict[str, tuple[dict | None, str]] = {}
+    for entry in dirs or ():
+        base = Path(entry)
+        if base.is_dir():
+            key = str(base)
+            if key not in out:
+                out[key] = _manifest_inspection(base)
+    return out
+
+
+def _protected_current_paths(dirs) -> set[str]:
+    protected: set[str] = set()
+    for base_key, (manifest, state) in _inspect_manifest_dirs(dirs).items():
+        if state == "valid" and manifest:
+            protected.add(str(Path(base_key) / manifest["filename"]))
+    return protected
+
+
+def _invalid_manifest_dirs(dirs) -> set[str]:
+    return {
+        base_key
+        for base_key, (_, state) in _inspect_manifest_dirs(dirs).items()
+        if state == "invalid"
+    }
+
+
 # ── сбор файлов ─────────────────────────────────────────────────────────────
 
 def _collect(base: Path, patterns) -> list[Path]:
@@ -303,6 +357,17 @@ def _iter_files(dirs) -> list[Path]:
     return files
 
 
+def _all_full_db_backups(dirs) -> list[Path]:
+    """All full SQLite copies in `dirs`: one unified single-copy pool."""
+    out: dict[str, Path] = {}
+    for entry in dirs or ():
+        base = Path(entry)
+        if base.is_dir():
+            for path in _collect(base, FULL_DB_BACKUP_PATTERNS):
+                out[str(path)] = path
+    return list(out.values())
+
+
 def _all_db_backups(dirs) -> list[Path]:
     out: dict[str, Path] = {}
     for entry in dirs or ():
@@ -314,14 +379,8 @@ def _all_db_backups(dirs) -> list[Path]:
 
 
 def _all_deploy_backups(dirs) -> list[Path]:
-    """Все деплой-копии в `dirs` (все семейства `DEPLOY_BACKUP_PATTERNS`)."""
-    out: dict[str, Path] = {}
-    for entry in dirs or ():
-        base = Path(entry)
-        if base.is_dir():
-            for path in _collect(base, DEPLOY_BACKUP_PATTERNS):
-                out[str(path)] = path
-    return list(out.values())
+    """Legacy helper: full copy pool (kept for callers/tests)."""
+    return _all_full_db_backups(dirs)
 
 
 def _all_facts_exports(dirs) -> list[Path]:
@@ -339,8 +398,8 @@ def _newest_last(files) -> list[Path]:
 
 
 def _sidecar_paths(path: Path) -> list[Path]:
-    """WAL/SHM-компаньоны копии БД (реальные имена прода: `*.db-wal/-shm`)."""
-    return [Path(f"{path}{suffix}") for suffix in ("-wal", "-shm")]
+    """Exact WAL/SHM/journal companions of one DB copy (never a mask)."""
+    return [Path(f"{path}{suffix}") for suffix in ("-wal", "-shm", "-journal")]
 
 
 def _drop_sidecars(path: Path) -> int:
@@ -366,94 +425,76 @@ def _drop_sidecars(path: Path) -> int:
 
 # ── ротация бэкапов БД (единый источник; T-2258) ────────────────────────────
 
-def prune_db_backups(directory, *, keep: int = 1) -> list[str]:
-    """Удалить все `*.db`-бэкапы кроме `keep` новейших (ОБА префикса).
+def _prune_full_backups(directory, *, keep: int = 1) -> list[str]:
+    """Enforce at most one permanent current full SQLite copy in `directory`.
 
-    Возвращает список удалённых путей. Best-effort: ошибка unlink → WARNING,
-    прогон не падает. `keep` жёстко ≥ 1 (нельзя снести все бэкапы)."""
+    Manifest failure semantics are fail-closed:
+      * valid manifest (schema + size + actual SHA-256 verified): the
+        referenced current snapshot is protected and all other legacy full
+        copies are removed;
+      * no manifest: legacy policy protects the newest full copy and removes
+        older duplicates, never deleting the only copy;
+      * invalid/corrupted manifest: return [] without deleting anything.
+    `keep` is hard-clamped to 1 by the owner single-copy policy.
+    All legacy daily/migration/deploy/rebuild families share one pool; every
+    other full copy and its exact WAL/SHM/journal sidecars are removed.
+    Non-SQLite datasets (PG dumps, config dirs, facts, media, radio data,
+    live DB/WAL/SHM) never match patterns and stay untouched.
+    """
     if not _retention_enabled():
         logger.info("[disk_retention] prune_db_backups skipped (disabled)")
         return []
     base = Path(directory)
     if not base.is_dir():
         return []
-    keep = max(1, int(keep or 1))
+    manifest, state = _manifest_inspection(base)
+    if state == "invalid":
+        logger.warning("[disk_retention] prune aborted — current manifest or "
+                       "snapshot verification failed | dir=%s", base)
+        return []
+    if keep and int(keep) != 1:
+        logger.info("[disk_retention] keep=%s clamped to 1 by single-copy "
+                    "policy", keep)
+    files = _collect(base, FULL_DB_BACKUP_PATTERNS)
+    if not files:
+        return []
+    protected: set[str] = set()
+    if state == "valid" and manifest:
+        protected.add(str(base / manifest["filename"]))
+    keep_paths = [p for p in files if str(p) in protected]
+    if not keep_paths:
+        keep_paths = [max(_newest_last(files),
+                          key=lambda p: (_mtime_ns(p), p.name))]
+    keep_set = {str(p) for p in keep_paths}
     removed: list[str] = []
-    for old in _newest_last(_collect(base, DB_BACKUP_PATTERNS))[:-keep]:
+    for old in _newest_last(files):
+        if str(old) in keep_set:
+            continue
         try:
             old.unlink()
             removed.append(str(old))
-            logger.info("[disk_retention] db backup rotated out | name=%s",
+            logger.info("[disk_retention] full backup rotated out | name=%s",
                         old.name)
+            _drop_sidecars(old)
         except OSError:
-            logger.warning("[disk_retention] db backup unlink failed | "
+            logger.warning("[disk_retention] full backup unlink failed | "
                            "name=%s", old.name)
     return removed
+
+
+def prune_db_backups(directory, *, keep: int = 1) -> list[str]:
+    """Unified single-current full-copy rotation (all legacy families)."""
+    return _prune_full_backups(directory, keep=keep)
 
 
 def prune_migration_backups(directory, *, keep: int = 1) -> list[str]:
-    """L-MCA14-1: держать `keep` новейших `pre_migration_*.db`.
-
-    Отдельная ротация (не `prune_db_backups`): иначе вызов при миграции
-    сносил бы daily-бэкапы (`local_database_*`/`memory_rebuild_*`), а сами
-    pre-migration копии накапливались бы по одному на каждый апгрейд."""
-    if not _retention_enabled():
-        return []
-    base = Path(directory)
-    if not base.is_dir():
-        return []
-    keep = max(1, int(keep or 1))
-    removed: list[str] = []
-    for old in _newest_last(_collect(base, MIGRATION_BACKUP_PATTERNS))[:-keep]:
-        try:
-            old.unlink()
-            removed.append(str(old))
-            logger.info("[disk_retention] migration backup rotated out | "
-                        "name=%s", old.name)
-            _drop_sidecars(old)
-        except OSError:
-            logger.warning("[disk_retention] migration backup unlink failed | "
-                           "name=%s", old.name)
-    return removed
+    """Legacy compatibility alias: migration copies join the single pool."""
+    return _prune_full_backups(directory, keep=keep)
 
 
 def prune_deploy_backups(directory, *, keep: int = DEPLOY_BACKUP_KEEP) -> list[str]:
-    """P0-PROD-DISK-01: держать `keep` новейших деплой-бэкапов.
-
-    Покрывает все реальные семейства (`DEPLOY_BACKUP_PATTERNS`):
-    `pre_deploy_<ver>_<ts>.db` (VACUUM INTO из деплой-харнесса),
-    legacy `predeploy-<...>.db` (снимок в backups/), старые `pre_t*.db` и
-    `pre_migration_*.db` (backup-guard перед DDL). Все это rollback-копии
-    релиза и делят общий пул keep=2, без дублирующей четвёртой копии.
-
-    Отдельная ротация (как `prune_migration_backups`): тулинг деплоя кладёт
-    по копии ~1.3G за релизное окно, без ротации они не удалялись никогда.
-    Daily-бэкапы (`local_database_*`/`memory_rebuild_*`) не матчатся.
-    Вызывается из `plan_cleanup`/`apply_cleanup` (CLI `manage.py disk
-    cleanup`), из ежедневного `memory_backup._rotate` и сразу после создания
-    pre-migration копии (`memory_backup.migration_backup`).
-
-    Вместе с каждой снесённой копией удаляются её `-wal`/`-shm`-компаньоны
-    (`_drop_sidecars`): на проде копии лежали с WAL/SHM и те оставались
-    вечными сиротами вне любого паттерна."""
-    if not _retention_enabled():
-        return []
-    base = Path(directory)
-    if not base.is_dir():
-        return []
-    keep = max(1, int(keep or 1))
-    removed: list[str] = []
-    for old in _newest_last(_collect(base, DEPLOY_BACKUP_PATTERNS))[:-keep]:
-        try:
-            old.unlink()
-            removed.append(str(old))
-            logger.info("[disk_retention] deploy backup rotated out | "
-                        "name=%s", old.name)
-            _drop_sidecars(old)
-        except OSError:
-            logger.warning("[disk_retention] deploy backup unlink failed | "
-                           "name=%s", old.name)
-    return removed
+    """Legacy compatibility alias: deploy copies join the single pool."""
+    return _prune_full_backups(directory, keep=keep)
 
 
 def prune_facts_exports(directory, *, keep: int = 1) -> list[str]:
@@ -521,21 +562,44 @@ def _plan_item(path: Path, category: str, reason: str) -> dict:
 def plan_cleanup(dirs) -> list[dict]:
     """Кандидаты на удаление без побочных эффектов. IMMUTABLE исключены.
 
-    Кандидаты: DB-бэкапы за пределами `keep=1`; деплой-копии за пределами
-    `keep=2` (все семейства имён); `facts_*.txt` за пределами 1;
-    не-history JSONL старше окна (180 дней).
-    WAL/SHM-компаньоны в план НЕ входят (это не `.db` и не самостоятельные
-    кандидаты): они снимаются вместе со своей копией при `apply_cleanup`."""
+    Full SQLite copies are one unified pool: a valid manifest-referenced
+    current snapshot (verified by full schema + size + actual SHA-256) is
+    protected; otherwise the newest copy is kept. An invalid/corrupted
+    manifest makes the plan fail-closed empty (no destructive plan proposed).
+    `facts_*.txt` keeps one; non-history JSONL older than the window are
+    candidates. Working DB/WAL/SHM and non-SQLite datasets are never matched.
+    """
     if not _retention_enabled():
         return []
+    inspections = _inspect_manifest_dirs(dirs)
+    invalid = [base for base, (_, state) in inspections.items()
+               if state == "invalid"]
+    if invalid:
+        logger.warning("[disk_retention] cleanup plan deferred — current "
+                       "manifest/snapshot verification failed | dirs=%d",
+                       len(invalid))
+        return []
     plan: list[dict] = []
-    db_keep = _db_keep()
-    for old in _newest_last(_all_db_backups(dirs))[:-db_keep]:
-        plan.append(_plan_item(old, "db_backup", "db_keep_newest_1"))
-    deploy_keep = max(1, int(DEPLOY_BACKUP_KEEP))
-    for old in _newest_last(_all_deploy_backups(dirs))[:-deploy_keep]:
-        plan.append(_plan_item(old, "deploy_backup",
-                               f"deploy_keep_newest_{deploy_keep}"))
+    full_files = _all_full_db_backups(dirs)
+    protected = {
+        str(Path(base) / manifest["filename"])
+        for base, (manifest, state) in inspections.items()
+        if state == "valid" and manifest
+    }
+    if full_files:
+        keep_paths = [p for p in full_files if str(p) in protected]
+        if not keep_paths:
+            keep_paths = [max(_newest_last(full_files),
+                              key=lambda p: (_mtime_ns(p), p.name))]
+        keep_set = {str(p) for p in keep_paths}
+        for old in _newest_last(full_files):
+            if str(old) in keep_set:
+                continue
+            category = classify(old)
+            if category not in ("db_backup", "deploy_backup"):
+                category = "db_backup"
+            plan.append(_plan_item(old, category,
+                                   "single_current_backup_policy"))
     for old in _newest_last(_all_facts_exports(dirs))[:-1]:
         plan.append(_plan_item(old, "facts_export", "facts_keep_newest_1"))
     days = _jsonl_retention_days()
@@ -555,16 +619,39 @@ def plan_cleanup(dirs) -> list[dict]:
 # ── применение очистки (fail-closed; T-2258/D3) ─────────────────────────────
 
 def _valid_fresh_backups(dirs, *, exclude: set[str]) -> list[Path]:
+    """Fresh usable full backups not scheduled for deletion (fail-closed).
+
+    A manifest-referenced current snapshot counts only after full manifest
+    validation and actual SHA-256 verification in `_manifest_inspection`.
+    Legacy `.db` copies count only when no manifest exists in that directory
+    and the file is non-empty/fresh; unreferenced `.db.zst` never counts.
+    """
     now = time.time()
     valid: list[Path] = []
-    for path in _all_db_backups(dirs):
-        if str(path) in exclude:
+    inspections = _inspect_manifest_dirs(dirs)
+    for base_key, (manifest, state) in inspections.items():
+        base = Path(base_key)
+        if state == "invalid":
             continue
-        if _size(path) <= 0:
+        if state == "valid" and manifest:
+            path = base / manifest["filename"]
+            if str(path) in exclude or _size(path) <= 0:
+                continue
+            age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
+            if age_days <= FRESH_BACKUP_DAYS:
+                valid.append(path)
             continue
-        age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
-        if age_days <= FRESH_BACKUP_DAYS:
-            valid.append(path)
+        if state == "absent":
+            for path in _collect(base, FULL_DB_BACKUP_PATTERNS):
+                if str(path) in exclude:
+                    continue
+                if _size(path) <= 0:
+                    continue
+                if path.name.endswith(".db.zst"):
+                    continue
+                age_days = (now - (_mtime_ns(path) / 1_000_000_000)) / 86400.0
+                if age_days <= FRESH_BACKUP_DAYS:
+                    valid.append(path)
     return valid
 
 
@@ -574,11 +661,11 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
     `verify=True`: до удаления обязан существовать валидный свежий
     `*.db`-бэкап, НЕ входящий в план; иначе — abort без единого удаления.
     `dirs` — каталоги для проверки бэкапа (дефолт: родители элементов плана).
-    После плана исполняется deploy-ротация (`prune_deploy_backups`, keep=2):
-    для полного плана это no-op, но она добирает sidecar-файлы удалённых
-    копий и частично поданный план, т.е. lifecycle не зависит от вызывающего.
-    При `verify=True` отказ (нет свежего бэкапа) приоритетнее: до abort
-    ничего не удаляется, включая deploy-копии.
+    После плана исполняется единая ротация (`prune_db_backups`, один current
+    snapshot): для полного плана это no-op, но она добирает sidecar-файлы
+    удалённых копий и частично поданный план, т.е. lifecycle не зависит от
+    вызывающего. При `verify=True` отказ (нет свежего бэкапа) приоритетнее:
+    до abort ничего не удаляется, включая legacy-копии.
     Идемпотентно: отсутствующий файл считается уже удалённым (не ошибка)."""
     out = {"deleted": 0, "bytes_freed": 0, "aborted_reason": "",
            "skipped": 0, "errors": 0, "blocked": 0, "categories": {},
@@ -594,9 +681,24 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
         return out
     scan_dirs = list(dirs) if dirs else sorted(
         {str(Path(item["path"]).parent) for item in items})
+    inspections = _inspect_manifest_dirs(scan_dirs)
+    if any(state == "invalid" for _, state in inspections.values()):
+        logger.warning("[disk_retention] cleanup aborted — current manifest/"
+                       "snapshot verification failed (fail-closed)")
+        out["aborted_reason"] = "current_backup_unverified"
+        _emit_retention("skipped",
+                        reason_code="cleanup_deferred_dependency_unverified",
+                        usage_json={"candidates": len(items)})
+        return out
+    protected_current = {
+        str(Path(base) / manifest["filename"])
+        for base, (manifest, state) in inspections.items()
+        if state == "valid" and manifest
+    }
     if verify:
-        # P0-PROD-DISK-01: удаляемые деплой-копии тоже не подтверждают verify —
-        # страховкой считается только свежий daily/safety-бэкап.
+        # Удаляемые full-копии (daily/legacy deploy/migration/rebuild) не
+        # подтверждают verify — страховкой считается только свежий валидный
+        # снимок, не входящий в удаляемый набор.
         delete_paths = {str(item.get("path")) for item in items
                         if item.get("category") in
                         ("db_backup", "deploy_backup")}
@@ -626,11 +728,17 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
             logger.warning("[disk_retention] cleanup blocked immutable | "
                            "name=%s", path.name)
             continue
+        if str(path) in protected_current:
+            out["blocked"] += 1
+            logger.warning("[disk_retention] cleanup blocked protected "
+                           "current snapshot | name=%s", path.name)
+            continue
         try:
             size = _size(path)
             path.unlink()
-            if real_category == "deploy_backup":
-                # WAL/SHM удалённой деплой-копии — не оставляем сиротами.
+            if real_category in ("deploy_backup", "db_backup"):
+                # WAL/SHM/journal companions of ANY removed full copy (both
+                # legacy deploy and legacy db families) — no orphan sidecars.
                 size += _drop_sidecars(path)
             out["deleted"] += 1
             out["bytes_freed"] += size
@@ -647,10 +755,9 @@ def apply_cleanup(plan, *, verify: bool = True, dirs=None) -> dict:
     # `deploy_pruned` уже инициализирован в `out` (F2) — здесь только накопление.
     for entry in scan_dirs:
         try:
-            out["deploy_pruned"] += len(
-                prune_deploy_backups(entry, keep=DEPLOY_BACKUP_KEEP))
+            out["deploy_pruned"] += len(prune_db_backups(entry, keep=1))
         except Exception:
-            logger.warning("[disk_retention] deploy prune failed | dir=%s",
+            logger.warning("[disk_retention] full-backup prune failed | dir=%s",
                            entry, exc_info=True)
     logger.info("[disk_retention] cleanup done | deleted=%d freed=%d "
                 "skipped=%d blocked=%d deploy_pruned=%d", out["deleted"],

@@ -22,6 +22,7 @@ Deliberate boundaries:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -253,7 +254,8 @@ async def _finalize_shop_order_cancel(directive, *, owner: int, now: int
             return
         if getattr(order, "has_payment_fact", False):
             return
-        service.orders.cancel(
+        await asyncio.to_thread(
+            service.orders.cancel,
             order.order_id, expected_version=order.version,
             idempotency_key=f"chat-cancel:{order.order_id}:{order.version}",
             reason="buyer_cancelled_from_chat")
@@ -301,6 +303,63 @@ async def render_active_obligations(*, db, chat_id: int,
             line += f"; описание: {source}"
         lines.append(line)
     return "\n".join(lines)
+
+
+async def _cancel_done_text(target, *, chat_id: int) -> str:
+    """Human confirmation for a cancelled durable obligation.
+
+    Generic tasks keep the existing sentence. A temporary parameter/module
+    obligation names its human setting title and the concrete restored state
+    (for example «снова включена»), using canonical resolvers after the
+    holder was cleared by cancel_directive.
+    """
+    steps = getattr(target, "steps", ()) or ()
+    step = next((dict(item) for item in steps
+                 if isinstance(item, dict)
+                 and str(item.get("action") or "") == "parameter"), None)
+    if step is None:
+        return CANCEL_DONE_TEXT
+    try:
+        from services import chat_params
+        from services import feature_gates
+        from services import obligations_admin as oa
+        from services import param_catalog as pc
+        from services import param_overrides as po
+        domain = str(step.get("domain") or po.DOMAIN_OVERRIDE)
+        key = str(step.get("key") or "")
+        module_id = str(step.get("module_id") or "")
+        title = oa.parameter_title(
+            key if domain != po.DOMAIN_GATE else "", module_id) or "бота"
+        if domain == po.DOMAIN_GATE:
+            restored = bool(await feature_gates.gates_enabled(chat_id, key))
+        else:
+            spec = pc.get_by_pg_key(key)
+            default = None
+            if spec is not None:
+                from services.universal_capabilities import _catalog_default
+                default = _catalog_default(spec)
+            restored = await chat_params.get_chat_param(
+                chat_id, key, default)
+        root = await chat_params.get_all_chat_params(int(chat_id))
+        other = po.active_holder(root, key, domain=domain)
+        if other is not None:
+            if restored is True:
+                state = ("сейчас включена — действует другое временное "
+                         "изменение")
+            elif restored is False:
+                state = ("сейчас выключена — действует другое временное "
+                         "изменение")
+            else:
+                state = "сейчас действует другое временное изменение"
+        elif restored is True:
+            state = "снова включена"
+        elif restored is False:
+            state = "снова выключена"
+        else:
+            state = "вернулась к прежнему значению"
+        return f"Готово: настройка «{title}» {state} в этом чате."
+    except Exception:      # noqa: BLE001 — cancellation is already durable
+        return CANCEL_DONE_TEXT
 
 
 async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
@@ -567,7 +626,7 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
         if target.source_kind == _md.SOURCE_SHOP_ORDER:
             await _finalize_shop_order_cancel(
                 target, owner=owner, now=now)
-        await _reply(message, CANCEL_DONE_TEXT)
+        await _reply(message, await _cancel_done_text(target, chat_id=chat_id))
         logger.info("[free-task] cancelled | chat=%s | directive=%s | "
                     "source=%s | trigger=%s", chat_id, target.directive_id,
                     target.source_kind, (target.trigger or {}).get("kind"))
@@ -595,7 +654,8 @@ async def _cancel_free_plan(message, plan=None, *, chat_id: int, now: int
             if target.source_kind == _md.SOURCE_SHOP_ORDER:
                 await _finalize_shop_order_cancel(
                     target, owner=owner, now=now)
-            await _reply(message, CANCEL_DONE_TEXT)
+            await _reply(message, await _cancel_done_text(
+                target, chat_id=chat_id))
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
     state = str(getattr(current, "state", "") or "")
@@ -716,28 +776,55 @@ async def _active_tool_names_async(chat_id: int) -> tuple[str, ...]:
 
 def _safe_loop_tool_names(plan, goal: str, capabilities,
                           active_tools) -> tuple[str, ...]:
-    """Derive declared tools from the plan's structured capabilities.
+    """Derive declared tools from plan capabilities and the canonical registry.
 
-    This reuses the existing deterministic capability → step derivation (no
-    phrase matching, no hardcoded scenario table) and then subtracts every
-    non-free tool by the existing action-policy classification.
+    First reuses the deterministic capability → step derivation, then extends
+    with declared capability→tool mappings from ``direct_capabilities`` for
+    capabilities whose model-chosen arguments arrive in the tool loop.  Every
+    candidate must be actively announced and pass the existing action-policy
+    free-tool classification; unknown/inactive/forbidden tools fail closed.
     """
+    names: list[str] = []
+    active = {str(t or "").strip() for t in (active_tools or ())}
     try:
         from services import direct_execution
-        # ``required_caps`` already carries the task capabilities, so the same
-        # derivation works for an L1Plan and for a narrow test double without
-        # inventing a second capability mapping.
         steps, _ = direct_execution.derive_simple_steps(
             plan, query=str(goal or ""), announced=tuple(active_tools or ()),
             required_caps=tuple(capabilities or ()))
+        for step in steps:
+            tool = str(step.get("tool") or "").strip()
+            if tool and _md.is_free_loop_tool(tool) and tool not in names:
+                names.append(tool)
     except Exception:
         logger.debug("[free-task] step derivation failed", exc_info=True)
-        return ()
-    names: list[str] = []
-    for step in steps:
-        tool = str(step.get("tool") or "").strip()
-        if tool and _md.is_free_loop_tool(tool) and tool not in names:
-            names.append(tool)
+    try:
+        from services import direct_capabilities as _dc
+        for raw_cap in capabilities or ():
+            cap = str(raw_cap or "").strip().lower()
+            if not cap:
+                continue
+            candidates: list[str] = []
+            for tool in _dc.CAPABILITY_TOOLS.get(cap, ()) or ():
+                name = str(tool or "").strip()
+                if not name:
+                    continue
+                candidates.append(name)
+                companion = getattr(
+                    _dc, "DISCOVERY_COMPANIONS", {}).get(name)
+                if companion:
+                    candidates.append(str(companion))
+            for name in candidates:
+                if not name or name in names:
+                    continue
+                if active and name not in active:
+                    continue
+                if not active:
+                    continue
+                if _md.is_free_loop_tool(name):
+                    names.append(name)
+    except Exception:
+        logger.debug("[free-task] capability registry lookup failed",
+                     exc_info=True)
     return tuple(names)
 
 
@@ -787,7 +874,8 @@ def _stable_key(*, chat_id, message, plan, task, due: int) -> str:
         str(getattr(task, "repeat", "") or ""),
         str(getattr(task, "capabilities", ()) or ()),
         str(getattr(plan, "target_message_id", "") or ""),
-        str(getattr(plan, "target_user_id", "") or ""),
+        str(getattr(task, "target_message_id", "") or ""),
+        str(getattr(task, "target_user_id", "") or ""),
     ]
     return "free1:" + hashlib.sha256(
         "|".join(parts).encode("utf-8")).hexdigest()
@@ -969,11 +1057,11 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
             return {HANDLED: True, SUPPRESS_WRITER: True,
                     REASON: REASON_AMBIGUOUS_PLAN}
     targets: dict = {}
-    target_message = getattr(plan, "target_message_id", None)
+    target_message = getattr(task, "target_message_id", None)
     if isinstance(target_message, int) and not isinstance(target_message, bool) \
             and target_message > 0:
         targets["reply_to_message_id"] = int(target_message)
-    target_user = getattr(plan, "target_user_id", None)
+    target_user = getattr(task, "target_user_id", None)
     if isinstance(target_user, int) and not isinstance(target_user, bool) \
             and target_user > 0:
         targets["addressed_user_id"] = int(target_user)

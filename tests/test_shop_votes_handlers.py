@@ -194,7 +194,7 @@ async def test_confirm_cancel_edit_callbacks_go_through_intake():
     edit = FakeCallback("shopmod:edit:s3")
     await hv.shopmod_callback(edit)
     assert any(call[0] == "begin_edit" for call in intake.calls)
-    assert edit.message.replies[0][0].startswith("Опишите действие заново")
+    assert edit.message.replies[0][0].startswith("Опиши действие заново")
 
 
 @pytest.mark.asyncio

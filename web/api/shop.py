@@ -20,6 +20,7 @@ RBAC: все маршруты требуют подписанный Telegram ini
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import inspect
 import json
@@ -33,7 +34,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from handlers.shop import get_shop_service
 from services import action_grants as grants
@@ -48,6 +49,14 @@ from services.shop_commercial_display import (
 )
 from services.shop_catalog import (
     AuthorizationSource,
+    ConfigSource,
+    GLOBAL_PAYMENT_MODE_FREE,
+    GLOBAL_PAYMENT_MODE_KEY,
+    GLOBAL_PAYMENT_MODE_SERVICES,
+    PAYMENT_MODE_FREE,
+    PAYMENT_MODE_INHERIT,
+    PAYMENT_MODE_PAID,
+    product_payment_mode_key,
     OfferContext,
     PriceState,
     ProductKey,
@@ -56,6 +65,7 @@ from services.shop_catalog import (
     MODERATION_ACTION_POLICIES,
     MODERATION_ACTION_TITLES,
     MODERATION_ADMIN_ALLOWED_KEY,
+    MODERATION_AUTHORITY_PRIORITY_KEY,
     MODERATION_CAPABILITY_ACTION,
     MODERATION_DURATION_ACTIONS,
     MODERATION_ONESHOT_ACTIONS,
@@ -69,6 +79,8 @@ from services.shop_catalog import (
     action_supports_indefinite,
     canonicalize_tiers,
     duration_is_representable,
+    parse_price_xtr,
+    PriceInputError,
     moderation_enabled_key,
     moderation_free_upto_key,
     moderation_indefinite_conflict_key,
@@ -183,6 +195,9 @@ class CheckoutRequest(BaseModel):
     expected_bid: str | None = None
     product_key: str = Field(min_length=1, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
+    #: Free no-tariff indefinite term (owner 2026-12-16).  The executor and
+    #: product capability still decide whether indefinite is supported.
+    indefinite: bool = False
     #: Выбранный тариф (стабильный серверный id). При наличии сервер берёт
     #: цену/срок/бессрочность именно из этого варианта.
     tier_id: str | None = Field(default=None, max_length=64)
@@ -227,6 +242,8 @@ async def _catalog_for(service: Any, chat_id: int | None = None) -> ShopCatalog:
 def _price_semantics(effective: Any) -> str:
     if effective.price_state is PriceState.INVALID:
         return "invalid"
+    if effective.pricing_mode.value == "free":
+        return "free_zero"
     if effective.price_state is PriceState.MISSING:
         return "free_unset"
     if effective.has_tiers:
@@ -343,12 +360,19 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
             # the one-time migration, so a startup marker/apply and an admin
             # save cannot interleave. In-memory test caches ignore the keyword.
             await cache.set_many(items,
-                                 advisory_lock_key=GLOBAL_CONFIG_LOCK_KEY)
+                                 advisory_lock_key=GLOBAL_CONFIG_LOCK_KEY,
+                                 removed=removed)
         except TypeError:
-            # Legacy/in-memory cache without the additive keyword: no
-            # cross-process writer exists in that environment.
+            # Legacy/in-memory cache without the additive keywords: try
+            # removal explicitly, then the original items-only contract.
             try:
-                await cache.set_many(items)
+                try:
+                    await cache.set_many(items, removed=removed)
+                except TypeError:
+                    await cache.set_many(items)
+                    deleter = getattr(cache, "delete_many", None)
+                    if callable(deleter) and removed:
+                        await deleter(tuple(removed))
             except Exception as exc:      # noqa: BLE001
                 raise HTTPException(
                     status_code=503,
@@ -389,6 +413,40 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
         await resolver.invalidate(int(chat_id))
 
 
+async def _reconcile_moderation_priority(chat_id: int | None, *,
+                                          enabled: bool | None = None) -> None:
+    """Run existing moderation reconciliation immediately after setting save.
+
+    Disabling the priority switch must not immediately restore a restriction
+    that a manual administrator change already removed; the ON transition (and
+    startup reconciliation) restores active obligations.
+    """
+    if enabled is False:
+        return
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        from services import moderation_deferred
+        lifecycle = get_shop_lifecycle()
+        if lifecycle is None:
+            return
+        db = getattr(lifecycle, "_db", None)
+        bot = getattr(lifecycle, "_bot", None)
+        if db is None or bot is None:
+            return
+        now = None
+        getter = getattr(lifecycle, "_now", None)
+        if callable(getter):
+            try:
+                now = int(getter())
+            except Exception:
+                now = None
+        await moderation_deferred.reconcile_deferred_obligations(
+            db, bot, now=now, lifecycle=lifecycle, chat_id=chat_id)
+    except Exception:      # noqa: BLE001 — config save must not fail on reconcile
+        logger.warning("[shop-web] moderation priority reconcile failed | "
+                       "chat=%s", chat_id, exc_info=True)
+
+
 def _configured_price_is_paid(catalog: Any, product_key: str,
                               duration_seconds: int | None,
                               tier_id: str | None = None) -> bool:
@@ -410,6 +468,8 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
         return False
     if effective.price_state is not PriceState.CONFIGURED:
         return False
+    if effective.pricing_mode.value == "free":
+        return False
     if effective.has_tiers:
         tier = effective.tier_by_id(tier_id) if tier_id else None
         if tier is None:
@@ -420,7 +480,8 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
             tier = effective.tier_for(int(duration))
         if tier is None or not effective.tier_supported(tier):
             return False
-        return bool(tier.price_xtr is not None and int(tier.price_xtr) > 0)
+        eff = effective.tier_effective_price(tier)
+        return bool(eff is not None and int(eff) > 0)
     return bool(effective.price_xtr is not None
                 and int(effective.price_xtr) > 0)
 
@@ -447,6 +508,7 @@ def _product_write_keys(spec: Any) -> tuple[str, ...]:
         spec.price_setting_key,
         spec.tiers_setting_key,
         spec.enabled_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     if spec.key is ProductKey.MODERATION:
         for action in (*MODERATION_DURATION_ACTIONS,
@@ -686,6 +748,9 @@ def _price_label(effective) -> str:
     A moderation reference row without a shared grid is a missing commercial
     configuration, not a product-level free price.
     """
+    if (effective.price_state is PriceState.CONFIGURED
+            and effective.pricing_mode.value == "free"):
+        return "Бесплатно"
     if _reference_grid_missing(effective):
         return "Не настроено"
     if effective.price_state is PriceState.MISSING:
@@ -716,6 +781,9 @@ def _storefront_price_label(effective) -> str:
     """Storefront label (§5.3): visible minimum, free tier is explicit."""
     if effective.price_state is PriceState.INVALID:
         return "Недоступно"
+    if (effective.price_state is PriceState.CONFIGURED
+            and effective.pricing_mode.value == "free"):
+        return "Бесплатно"
     if _reference_grid_missing(effective):
         return "Не настроено"
     prices = _tier_prices(effective, only_purchasable=True)
@@ -758,7 +826,8 @@ def _product_availability(effective, spec, chat_id: int | None, *,
         reasons.append(UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
-    if effective.has_tiers and not effective.purchasable_tiers:
+    if (effective.has_tiers and not effective.purchasable_tiers
+            and effective.pricing_mode.value != "free"):
         indefinite_only = bool(effective.tiers) and all(
             tier.indefinite and not action_supports_indefinite(
                 effective.spec, effective.action_key)
@@ -849,6 +918,9 @@ def _product_payload(effective, chat_id: int | None, *,
         "key": spec.key.value,
         "title": spec.title,
         "summary": spec.summary,
+        "explainer": str(getattr(spec, "explainer", "") or spec.summary),
+        "how_to": str(getattr(spec, "how_to", "") or ""),
+        "examples": list(getattr(spec, "examples", ()) or ()),
         "scope": spec.scope.value,
         "scope_label": ("Во всех чатах" if spec.scope is ProductScope.GLOBAL
                         else "В выбранном чате"),
@@ -858,16 +930,23 @@ def _product_payload(effective, chat_id: int | None, *,
         "max_duration_seconds": spec.max_duration_seconds,
         "default_duration_seconds": spec.default_duration_seconds,
         "requires_vote": bool(spec.requires_vote),
-        # Цель нужна и sensitive-товарам (moderation/vote), и товару
-        # генерации изображения (prompt). UI рендерит prompt-поле по
-        # requires_prompt; серверная проверка остаётся авторитетной.
+        # Цель нужна sensitive-товарам (moderation/vote); prompt-поле
+        # рендерится и проверяется только по явным метаданным товара
+        # (requires_prompt). Пакет генераций промпт для покупки не требует.
         "requires_target": spec.key in TARGET_REQUIRED_PRODUCTS,
-        "requires_prompt": spec.key is ProductKey.IMAGE_GENERATION,
+        "requires_prompt": bool(spec.requires_prompt),
         "enabled": bool(effective.enabled),
         "enabled_source": effective.enabled_source.value,
         "pricing_mode": effective.pricing_mode.value,
         "pricing_source": effective.pricing_source.value,
         "pricing_issue": effective.pricing_issue,
+        "payment_mode": effective.payment_mode,
+        "payment_source": effective.payment_source,
+        "payment_override": effective.payment_override,
+        "payment_issue": effective.payment_issue,
+        "global_payment_mode": effective.global_payment_mode,
+        "saved_pricing_mode": effective.saved_pricing_mode,
+        "saved_price_xtr": effective.saved_price_xtr,
         "inherits": effective.pricing_source.value.startswith("global_"),
         "price_state": effective.price_state.value,
         "price_xtr": (effective.price_xtr
@@ -984,6 +1063,7 @@ def _moderation_price_reset_keys(spec: Any) -> tuple[str, ...]:
         f"shop.products.{spec.key.value}.pricing_mode",
         spec.price_setting_key,
         spec.tiers_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     for action in (*MODERATION_DURATION_ACTIONS,
                    *MODERATION_ONESHOT_ACTIONS):
@@ -1004,6 +1084,7 @@ def _local_pricing_keys(spec: Any) -> tuple[str, ...]:
         f"shop.products.{spec.key.value}.pricing_mode",
         spec.price_setting_key,
         spec.tiers_setting_key,
+        product_payment_mode_key(spec.key),
     ]
     if getattr(spec, "key", None) is ProductKey.IMAGE_GENERATION \
             or str(getattr(spec, "key", "")) == "image_generation":
@@ -1011,8 +1092,126 @@ def _local_pricing_keys(spec: Any) -> tuple[str, ...]:
     return tuple(keys)
 
 
+def _only_dormant_legacy_free_keys(spec: Any, overrides: Mapping[str, Any],
+                                   *, payment_marker_key: str,
+                                   marker_token: str) -> bool:
+    """True when chat overrides only hold an ignored legacy free marker.
+
+    Explicit ``payment_mode='inherit'`` on a paid global layer ignores a
+    legacy local ``pricing_mode=free``/zero product pair (no tiers/actions).
+    Such preserved rows are not an active local override and must not show a
+    false reset button.
+    """
+    if marker_token != PAYMENT_MODE_INHERIT:
+        return False
+    product_key = getattr(getattr(spec, "key", None), "value",
+                          str(getattr(spec, "key", "")))
+    legacy_keys = {
+        f"shop.products.{product_key}.pricing_mode",
+        spec.price_setting_key,
+    }
+    if product_key == "image_generation":
+        legacy_keys.add("billing.image_pack_price_xtr")
+    tiers_key = spec.tiers_setting_key
+    relevant = [
+        key for key in _local_pricing_keys(spec)
+        if key in overrides and key != payment_marker_key
+    ]
+    if not relevant:
+        return False
+    for key in relevant:
+        value = overrides.get(key)
+        if key == tiers_key:
+            if value not in (None, "", [], {}):
+                return False
+            continue
+        if key not in legacy_keys:
+            return False
+        if key.endswith(".pricing_mode"):
+            token = str(value).strip().lower() if isinstance(value, str) else ""
+            if token != "free":
+                return False
+        else:
+            if isinstance(value, bool):
+                return False
+            if value not in (None, "", 0, "0"):
+                return False
+    return True
+
+
+def _has_active_local_pricing(spec: Any, *, chat_id: int | None,
+                              overrides: Mapping[str, Any],
+                              catalog: Any = None,
+                              effective: Any = None) -> bool:
+    """Whether this chat's own price/tier/rule unit is actually applied.
+
+    The ``payment_mode`` marker is independent from saved pricing and is never
+    itself a local price override.  Canonical resolver sources decide whether
+    the local unit is active (paid/free layer), while dormant legacy free/zero
+    markers under explicit inherit stay hidden.
+    """
+    if chat_id is None or not overrides:
+        return False
+    payment_marker_key = product_payment_mode_key(spec.key)
+    marker_raw = overrides.get(payment_marker_key)
+    marker_token = (str(marker_raw).strip().lower()
+                    if isinstance(marker_raw, str) else "")
+    meaningful = [
+        key for key in _local_pricing_keys(spec)
+        if key in overrides and key != payment_marker_key
+    ]
+    if not meaningful:
+        return False
+    if _only_dormant_legacy_free_keys(
+            spec, overrides, payment_marker_key=payment_marker_key,
+            marker_token=marker_token):
+        return False
+    local_sources = (ConfigSource.CHAT_PRODUCT, ConfigSource.CHAT_ACTION)
+    if effective is None and catalog is not None:
+        try:
+            effective = catalog.effective(spec.key)
+        except Exception:      # noqa: BLE001 — fall back to raw presence
+            effective = None
+    if catalog is None and effective is None:
+        # Isolated callers without a resolver catalog: a present non-marker
+        # local key is the only available signal.
+        return True
+
+    def _is_local(eff: Any) -> bool:
+        return eff is not None and eff.pricing_source in local_sources
+
+    def _free_layer_saved_local(eff: Any) -> bool:
+        return bool(
+            eff is not None
+            and eff.payment_mode == PAYMENT_MODE_FREE
+            and str(getattr(eff, "saved_pricing_source", "") or "")
+            in ("chat_product", "chat_action"))
+
+    candidates = []
+    if effective is not None:
+        candidates.append(effective)
+    if spec.key is ProductKey.MODERATION and catalog is not None:
+        for action in (*MODERATION_DURATION_ACTIONS,
+                       *MODERATION_ONESHOT_ACTIONS):
+            try:
+                candidates.append(catalog.effective(
+                    spec.key, action_key=action))
+            except Exception:      # noqa: BLE001 — best-effort admin view
+                continue
+    if any(_is_local(eff) for eff in candidates):
+        return True
+    # While a free payment layer (service/global shop) is active, the saved
+    # local price unit stays effective when paid returns; the editor must
+    # still show its own source/reset for the active saved unit.
+    if any(_free_layer_saved_local(eff) for eff in candidates):
+        return True
+    return False
+
+
 def _raw_price_view(request: Request, spec: Any,
-                    chat_id: int | None = None) -> dict[str, Any]:
+                    chat_id: int | None = None, *,
+                    catalog: Any = None,
+                    effective: Any = None) -> dict[str, Any]:
     """Raw saved price/tier state for the admin editor in the same scope."""
     cache = getattr(request.app.state, "cache", None)
     sentinel = object()
@@ -1022,12 +1221,9 @@ def _raw_price_view(request: Request, spec: Any,
     scope = (resolver.cached_scope(chat_id)
              if resolver is not None and chat_id is not None else None)
     overrides = scope.overrides if scope is not None else {}
-    # Explicit 0/NULL free and "no local value (inherit)" must never be
-    # conflated: presence of any price key in this chat's overrides is the
-    # only truthful signal that the chat owns its price.
-    local_pricing_override = bool(
-        chat_id is not None and overrides
-        and any(key in overrides for key in _local_pricing_keys(spec)))
+    local_pricing_override = _has_active_local_pricing(
+        spec, chat_id=chat_id, overrides=overrides, catalog=catalog,
+        effective=effective)
 
     def raw_get(key: str) -> Any:
         if scope is not None and key in overrides:
@@ -1108,8 +1304,11 @@ def _enrich_product(payload: dict[str, Any], *,
     out["purchasable"] = bool(
         price_ok and service_ok
         and availability.get("state") == "available")
-    # Admin free run bypasses the commercial price, but never the executor.
-    out["admin_run_available"] = bool(service_ok)
+    # Admin free run bypasses the commercial price, but never a disabled
+    # product, an unavailable execution prerequisite or a missing executor.
+    out["admin_run_available"] = bool(
+        service_ok and out.get("enabled") is not False
+        and availability.get("state") != "unavailable")
     return out
 
 
@@ -1133,7 +1332,17 @@ def _action_payload(action_eff: Any, action_key: str,
         "duration_policy": ("tiers" if kind == "duration" else "fixed_only"),
         "needs_action_price": bool(
             kind == "one_shot"
-            and action_eff.price_state is not PriceState.CONFIGURED),
+            and action_eff.price_state is not PriceState.CONFIGURED
+            and not (
+                action_eff.saved_price_state is not None
+                and action_eff.saved_price_state is PriceState.CONFIGURED)
+            and action_eff.saved_pricing_issue != "action_price_missing"),
+        "needs_action_price_saved": bool(
+            kind == "one_shot"
+            and (
+                (action_eff.saved_price_state is not None
+                 and action_eff.saved_price_state is not PriceState.CONFIGURED)
+                or action_eff.saved_pricing_issue == "action_price_missing")),
         "price_parameter": (moderation_price_key(action_key)
                             if kind == "one_shot" else None),
         "mode_parameter": (moderation_mode_key(action_key)
@@ -1148,6 +1357,17 @@ def _action_payload(action_eff: Any, action_key: str,
         "max_duration_seconds": spec.max_duration_seconds,
         "pricing_mode": mode,
         "mode": mode,
+        "payment_mode": action_eff.payment_mode,
+        "payment_source": action_eff.payment_source,
+        "payment_override": action_eff.payment_override,
+        "saved_pricing_mode": action_eff.saved_pricing_mode,
+        "saved_pricing_source": action_eff.saved_pricing_source,
+        "saved_price_xtr": action_eff.saved_price_xtr,
+        "saved_price_state": (
+            action_eff.saved_price_state.value
+            if action_eff.saved_price_state is not None else None),
+        "saved_pricing_issue": action_eff.saved_pricing_issue,
+        "saved_free_upto_seconds": action_eff.saved_free_upto_seconds,
         "free_upto_seconds": action_eff.free_upto_seconds,
         "pricing_source": action_eff.pricing_source.value,
         "pricing_issue": action_eff.pricing_issue,
@@ -1293,6 +1513,7 @@ async def _catalog_payload(request: Request, user,
             payload,
             executor_available=_executor_available(service, spec.key.value)))
     from services import shop_auction
+    global_pm = catalog.global_payment_mode()
     return {
         "ok": True,
         "currency": "XTR",
@@ -1304,6 +1525,8 @@ async def _catalog_payload(request: Request, user,
         # checkout modal; ordinary members in the same chat get false and pay
         # the scoped per-chat price.
         "owner_privilege": admin_flag,
+        "payment_mode": _payment_mode_payload(
+            global_pm, can_edit=admin_flag),
         "checkout": _checkout_state(service),
         "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
@@ -1451,6 +1674,45 @@ def _vote_display_status(order: Order) -> str:
         return ""
 
 
+def _vote_closes_at(order: Order) -> datetime | None:
+    """Actual vote end from durable ``shop_votes`` (not the role quote TTL)."""
+    try:
+        from handlers.shop_votes import get_shop_intake, get_shop_lifecycle
+        from services import shop_panel as _shop_panel
+        store = getattr(get_shop_lifecycle(), "store", None)
+        if store is None:
+            intake = get_shop_intake()
+            store = getattr(intake, "store", None) or getattr(
+                intake, "_store", None)
+        latest = None
+        batch = getattr(store, "latest_for_orders", None)
+        if callable(batch):
+            latest = (batch([str(order.order_id)]) or {}).get(
+                str(order.order_id))
+        if latest is None:
+            list_for_order = getattr(store, "list_for_order", None)
+            if not callable(list_for_order):
+                return None
+            votes = list(list_for_order(str(order.order_id)))
+            if not votes:
+                return None
+            latest = votes[-1]
+        return _shop_panel.vote_deadline(latest)
+    except Exception:      # noqa: BLE001 — vote time absent is not invented
+        return None
+
+
+def _order_status_tone(status: str, *, active: bool,
+                       status_label: str) -> str:
+    if status_label == "Отменено":
+        return "muted"
+    if status_label.startswith("Заменена новой услугой"):
+        return "warn"
+    if active:
+        return "ok"
+    return _STATUS_TONES.get(status, "muted")
+
+
 def _refund_state(order: Order, entries: list[Any]) -> str:
     """Refund state из финансового состояния/ledger, не из display_status."""
     kinds = {_entry_kind(e) for e in entries}
@@ -1574,17 +1836,125 @@ async def _order_payload(service: Any, order: Order,
         viewer_is_buyer or viewer_is_payer or viewer_is_admin)
     amount_out = amount if can_view_amount else None
     price_display = order_price_display(order)
+    detail = ""
+    active = False
+    active_state = "inactive"
+    active_until_iso = None
+    indefinite = False
+    status_label = _STATUS_LABELS.get(status, status)
+    status_tone = _STATUS_TONES.get(status, "muted")
+    can_cancel = False
+    cancel_kind: str | None = None
+    cancel_label: str | None = None
+    try:
+        from services import shop_panel as _shop_panel
+        detail = _shop_panel.order_detail(order)
+        indefinite = _shop_panel.order_indefinite(order)
+        store = getattr(getattr(service, "orders", None), "store", None)
+        late_state = _shop_panel.late_refund_states_for(store, [order]).get(
+            str(order.order_id))
+        replaced_at = _shop_panel.replacement_moments_for(
+            store, [order]).get(str(order.order_id))
+        moment_chat = (order.chat_id if order.chat_id is not None
+                       else getattr(order, "origin_chat_id", None))
+        now = datetime.now(timezone.utc)
+        effect_product = bool(
+            order.product_key in (
+                _shop_panel.EFFECT_SESSION_PRODUCTS | {ProductKey.MODERATION}))
+        cancelled = _shop_panel.is_cancelled_session(order)
+        live_effect = False
+        if (effect_product and order.status is OrderStatus.DELIVERED
+                and not cancelled and replaced_at is None):
+            live_effect = await _shop_panel.order_effect_live(order)
+        if replaced_at is None:
+            if status == "delivered":
+                if effect_product:
+                    if not cancelled and live_effect:
+                        active = True
+                        active_state = "active"
+                elif not cancelled:
+                    until = _shop_panel.order_active_until(order, now=now)
+                    if indefinite or until is not None:
+                        active = True
+                        active_state = "active"
+            elif status in ("vote_open", "awaiting_owner"):
+                active = True
+                active_state = "pending"
+            elif status in ("paid", "authorized_unpaid", "executing"):
+                duration = int(getattr(quote, "duration_seconds", 0) or 0) \
+                    if quote is not None else 0
+                until = _shop_panel.order_active_until(order, now=now)
+                if until is not None or duration <= 0:
+                    active = True
+                    active_state = "pending"
+        if active:
+            if status in ("vote_open", "awaiting_owner"):
+                until = _vote_closes_at(order)
+                if until is None:
+                    until = _shop_panel.order_active_until(order, now=now)
+            else:
+                until = _shop_panel.order_active_until(order, now=now)
+            if until is not None:
+                active_until_iso = _iso(until)
+        vote_status = status in (
+            "vote_open", "awaiting_owner", "owner_rejected", "vote_rejected",
+            "vote_failed", "vote_cancelled", "vote_executed", "vote_expired")
+        if replaced_at is not None:
+            status_label = _shop_panel.replacement_aware_status(
+                order, replaced_at=replaced_at,
+                late_refund_state=late_state, now=now,
+                chat_id=moment_chat)
+            status_tone = _order_status_tone(
+                status, active=False, status_label=status_label)
+        elif order.status is OrderStatus.DELIVERED and not vote_status:
+            if cancelled:
+                status_label = "Отменено"
+                status_tone = "muted"
+            elif active:
+                status_label = _shop_panel.presentation_status(
+                    order, live=(live_effect if effect_product else None),
+                    late_refund_state=late_state, now=now,
+                    chat_id=moment_chat)
+                status_tone = "ok"
+            else:
+                status_label = _STATUS_LABELS.get(status, status)
+                status_tone = _order_status_tone(
+                    status, active=False, status_label=status_label)
+        else:
+            status_label = _STATUS_LABELS.get(status, status)
+            status_tone = _order_status_tone(
+                status, active=active, status_label=status_label)
+        if replaced_at is None and not cancelled:
+            if (effect_product and order.status is OrderStatus.DELIVERED
+                    and live_effect):
+                can_cancel = True
+                cancel_kind = "stop"
+                cancel_label = "Остановить"
+            elif _shop_panel.cancellable(order):
+                can_cancel = True
+                cancel_kind = "cancel"
+                cancel_label = "Отменить"
+    except Exception:      # noqa: BLE001 — presentation enrichment is safe
+        detail = detail if isinstance(detail, str) else ""
     return {
         "order_id": order.order_id,
         "product_key": getattr(order.product_key, "value", str(order.product_key)),
         "product_title": spec_title,
+        "detail": detail,
         "scope": (quote.scope.value if quote is not None else None),
         "chat_id": order.chat_id,
         "status": order.status.value,
         "financial_state": order.financial_state.value,
         "display_status": status,
-        "status_label": _STATUS_LABELS.get(status, status),
-        "status_tone": _STATUS_TONES.get(status, "muted"),
+        "active": active,
+        "active_state": active_state,
+        "active_until": active_until_iso,
+        "indefinite": indefinite,
+        "can_cancel": can_cancel,
+        "cancel_kind": cancel_kind,
+        "cancel_label": cancel_label,
+        "status_label": status_label,
+        "status_tone": status_tone,
         "amount_xtr": amount_out,
         "currency": "XTR" if amount_out is not None else None,
         # Purchase-time commercial snapshot (frozen quote/list price), never
@@ -1881,6 +2251,7 @@ async def _create_order_quote(
     catalog: ShopCatalog | None = None,
     expected_bid: str | None = None,
     check_bid: bool = False,
+    indefinite: bool = False,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -1896,16 +2267,16 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    # A verified owner/global-admin bypass waives payment only, never the
-    # public-price check for regular buyers. The price state does not decide
-    # whether an authorized owner may run; evaluate() still enforces target,
-    # vote, slot, executor and disabled-product checks.
-    if effective.price_state is PriceState.INVALID and not admin_bypass:
+    # A required public price that is missing/invalid is an explicit
+    # configuration error for the owner and an ordinary member alike. Only an
+    # explicit administrative run keeps its separate waiver; a normal owner
+    # purchase still goes through the shared configured-price contract.
+    if effective.price_state is PriceState.INVALID and not explicit_admin:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
-    if spec.key in TARGET_REQUIRED_PRODUCTS and not target:
-        if spec.key is ProductKey.IMAGE_GENERATION:
+    if (spec.key in TARGET_REQUIRED_PRODUCTS or spec.requires_prompt) and not target:
+        if spec.requires_prompt or spec.key is ProductKey.IMAGE_GENERATION:
             return None, "prompt_required", None
         return None, "target_required", None
     normalized_target = None
@@ -1972,7 +2343,8 @@ async def _create_order_quote(
                 normalized_target["chat_id"] = int(chat_id)
 
     try:
-        draft = orders.create_draft(
+        draft = await asyncio.to_thread(
+            orders.create_draft,
             buyer_user_id=user_id, product_key=spec.key, chat_id=chat_id)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
@@ -1981,7 +2353,9 @@ async def _create_order_quote(
     context = await _provider_context(
         service, draft, duration_seconds=duration_seconds)
     if context is None:
-        _cancel_draft(service, draft, "provider_unavailable", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "provider_unavailable",
+            orders=orders)
         return None, "context_provider_missing", None
     # A stale-bid guard applies only when the client confirmed a specific
     # displayed revision.  Without an explicit ``expected_bid`` the server
@@ -1989,12 +2363,14 @@ async def _create_order_quote(
     # contract (tier price for the selected term) keeps working.
     if (check_bid and expected_bid is not None
             and expected_bid != _bid_revision(context.conflict)):
-        _cancel_draft(service, draft, 'bid_changed', orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, 'bid_changed', orders=orders)
         raise CheckoutStale('bid_changed', {
             'message': 'Условия замены изменились. Проверьте новое предложение.'})
     if spec.scope is ProductScope.CHAT and (
             context.chat_id is None or int(context.chat_id) != int(chat_id)):
-        _cancel_draft(service, draft, "scope_mismatch", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "scope_mismatch", orders=orders)
         return None, "context_scope_mismatch", None
     context = replace(
         context,
@@ -2017,15 +2393,18 @@ async def _create_order_quote(
         context = replace(context, target=normalized_target)
 
     try:
-        quoted = orders.freeze_quote(
+        quoted = await asyncio.to_thread(
+            orders.freeze_quote,
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
             duration_seconds=duration_seconds, tier_id=tier_id,
+            indefinite=bool(indefinite),
             catalog=catalog)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
-        _cancel_draft(service, draft, "quote_rejected", orders=orders)
+        await asyncio.to_thread(
+            _cancel_draft, service, draft, "quote_rejected", orders=orders)
         return None, "offer_unavailable", {
             "detail": exc.__class__.__name__,
             "reasons": [r.value for r in getattr(exc, "reasons", ())],
@@ -2071,7 +2450,8 @@ async def _checkout_response(service: Any, order: Order,
             # reflect that no payable invoice exists (one shared boundary).
             await service.abandon_checkout(
                 order.order_id, reason="invoice_rejected")
-            _cancel_unstarted_quote(service, order, "invoice_rejected")
+            await asyncio.to_thread(
+                _cancel_unstarted_quote, service, order, "invoice_rejected")
             reasons = [r.value for r in getattr(exc, "reasons", ())]
             labels = [_REASON_LABELS.get(r, r) for r in reasons]
             avatar_reason = str(getattr(exc, "reason", "") or "")
@@ -2131,7 +2511,8 @@ async def _checkout_response(service: Any, order: Order,
                         "подтвердите оплату.").format(amount=int(result.amount_xtr)),
         }
     try:
-        awaiting = service.orders.begin_checkout(
+        awaiting = await asyncio.to_thread(
+            service.orders.begin_checkout,
             order.order_id, expected_version=order.version,
             idempotency_key=f"web-checkout:{order.order_id}")
         result = await service.authorize_free(
@@ -2150,8 +2531,9 @@ async def _checkout_response(service: Any, order: Order,
                     order.order_id, exc.available, exc.promised)
         await service.abandon_checkout(
             order.order_id, reason="free_schedule_unreachable")
-        _cancel_failed_free_authorization(service, order,
-                                          "free_schedule_unreachable")
+        await asyncio.to_thread(
+            _cancel_failed_free_authorization, service, order,
+            "free_schedule_unreachable")
         from services import shop_panel as _shop_panel
         return {
             "status": "offer_unavailable",
@@ -2164,7 +2546,8 @@ async def _checkout_response(service: Any, order: Order,
                     exc.__class__.__name__, str(exc)[:160])
         await service.abandon_checkout(
             order.order_id, reason="free_rejected")
-        _cancel_failed_free_authorization(service, order, "free_rejected")
+        await asyncio.to_thread(
+            _cancel_failed_free_authorization, service, order, "free_rejected")
         return {
             "status": "offer_unavailable",
             "order_id": order.order_id,
@@ -2293,6 +2676,7 @@ async def shop_checkout(
         catalog=checkout_catalog,
         expected_bid=body.expected_bid,
         check_bid=True,
+        indefinite=bool(body.indefinite),
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -2377,7 +2761,8 @@ async def shop_checkout(
             and not state["paid"]):
         # Defense-in-depth (например, цена изменилась между pre-check и quote):
         # закрываем платный путь и убираем уже созданный draft/quote.
-        _cancel_draft(service, order, "secret_missing")
+        await asyncio.to_thread(
+            _cancel_draft, service, order, "secret_missing")
         return {"status": "closed", "reason": "secret_missing",
                 "message": _no_debit(
                     _CHECKOUT_CLOSED_MESSAGES["secret_missing"], False)}
@@ -2471,6 +2856,76 @@ async def shop_order_detail(
     return {"ok": True, "order": payload}
 
 
+@shop_router.post("/orders/{order_id}/cancel")
+async def shop_cancel_order(
+    order_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+) -> dict[str, Any]:
+    """Stop/cancel one owned active obligation through the canonical seam."""
+    service = get_shop_service()
+    if service is None:
+        raise HTTPException(status_code=503,
+                            detail="Магазин временно недоступен.")
+    try:
+        order = service.orders.store.get(order_id)
+    except Exception:      # noqa: BLE001
+        order = None
+    if order is None or not _order_visible_to(order, [], int(user.id)):
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    from services import shop_panel as _shop_panel
+    try:
+        outcome = await _shop_panel.buyer_cancel_or_stop(
+            service, order, user_id=int(user.id), actor_source="shop_web",
+            chat_id=(order.chat_id if order.chat_id is not None
+                     else getattr(order, "origin_chat_id", None)))
+    except Exception as exc:      # noqa: BLE001 — no internal text to client
+        logger.warning("[shop-web] order cancel failed | order=%s | %s",
+                       order_id, exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось изменить заказ. Попробуйте позже.") from exc
+    if not outcome.ok:
+        code = (409 if outcome.action in ("not_cancellable", "conflict")
+                else 503)
+        raise HTTPException(status_code=code, detail=outcome.message)
+    try:
+        fresh = service.orders.store.get(order_id) or order
+        payload = await _order_payload(
+            service, fresh, viewer_id=int(user.id),
+            viewer_is_admin=_is_global_admin(request, user))
+    except Exception:      # noqa: BLE001 — action committed; refresh list
+        logger.warning("[shop-web] order payload after cancel failed | %s",
+                       order_id)
+        payload = None
+    return {
+        "ok": True,
+        "action": outcome.action,
+        "message": outcome.message,
+        "order": payload,
+    }
+
+
+@shop_router.get("/admin/task-scope")
+async def shop_admin_task_scope(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Dynamic task-service scope catalog + global/chat/effective state."""
+    from services import task_scope
+
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    denied = await _shop_key_denials(auth, [task_scope.SETTING_KEY])
+    payload = await task_scope.admin_payload(chat_id)
+    payload["scope"].update({
+        "label": _scope_label(chat_id),
+        "can_edit": not bool(denied),
+    })
+    return payload
+
+
 @shop_router.get("/admin")
 async def shop_admin(
     request: Request,
@@ -2520,12 +2975,27 @@ async def shop_admin(
 
 class CatalogUpdateRequest(BaseModel):
     enabled: bool | None = None
-    price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
+    price_xtr: Any = None
+
+    @field_validator("price_xtr", mode="before")
+    @classmethod
+    def _canonical_price(cls, value: Any) -> Any:
+        # One domain parser: empty/NULL/whitespace is free (0); negative,
+        # fractional, scientific/non-numeric and out-of-range are rejected
+        # with the exact owner-facing message.
+        try:
+            return parse_price_xtr(value)
+        except PriceInputError as exc:
+            raise ValueError(str(exc)) from exc
     tiers: list[dict[str, Any]] | None = None
     reset: bool = False
     mode: str | None = Field(default=None, pattern="^(set|inherit)$")
     pricing_mode: str | None = Field(
         default=None, pattern="^(inherit|free|fixed|tiers|free_upto|disabled)$")
+    #: Payment-mode layer (owner 2026-12-16): free/paid/inherit.  It never
+    #: rewrites the saved tariffs/prices/action rules.
+    payment_mode: str | None = Field(
+        default=None, pattern="^(inherit|free|paid)$")
     free_upto_seconds: int | None = Field(default=None, ge=1)
     pricing: dict[str, Any] | None = None
     #: Per-action commercial settings for duration-less moderation actions.
@@ -2542,9 +3012,55 @@ class CatalogUpdateRequest(BaseModel):
     free_daily: int | None = Field(default=None, ge=0, le=10_000)
     stars_enabled: bool | None = None
     resume_pending: bool | None = None
+
+    @field_validator("pack_size", mode="before")
+    @classmethod
+    def _canonical_pack_size(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("Размер пакета — целое число больше нуля.")
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.lstrip("+").isdigit():
+                raise ValueError("Размер пакета — целое число больше нуля.")
+            value = int(text)
+        if not isinstance(value, int) or value < 1 or value > 10_000:
+            raise ValueError("Размер пакета — целое число больше нуля.")
+        return value
+
+    @field_validator("free_daily", mode="before")
+    @classmethod
+    def _canonical_free_daily(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            raise ValueError("Суточная квота — целое число ≥ 0.")
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.lstrip("+").isdigit():
+                raise ValueError("Суточная квота — целое число ≥ 0.")
+            value = int(text)
+        if not isinstance(value, int) or value < 0 or value > 10_000:
+            raise ValueError("Суточная квота — целое число ≥ 0.")
+        return value
     #: Per-chat «Разрешить модерацию администраторов» toggle (owner §19).
     #: Chat scope only; global writes are rejected.
     allow_admin_moderation: bool | None = None
+    #: Global + per-chat «Приоритет над администраторами» toggle (default ON).
+    #: Restores active authorized restrictions after manual admin changes.
+    authority_priority: bool | None = None
+    #: Chat scope only: remove the local priority override and inherit global.
+    authority_priority_reset: bool = False
+    #: SHOP-UNIVERSAL-SCOPE-01: dynamic task-service delegation scope for
+    #: «Дать поручение». Written together with the product unit in the exact
+    #: server-checked global/chat scope (canonical bot_settings/chat_params).
+    task_scope: dict[str, Any] | None = None
+    task_scope_reset: bool = False
+    #: Atomic companion unit for the combined «Личность» editor: the existing
+    #: separate personality_vote product stays canonical but is written in the
+    #: same scope transaction as the immediate personality unit.
+    personality_vote: dict[str, Any] | None = None
 
 
 class RefundRequest(BaseModel):
@@ -2574,6 +3090,24 @@ def _scope_key(chat_id: int | None) -> str:
 
 def _scope_label(chat_id: int | None) -> str:
     return "Весь бот" if chat_id is None else f"Чат {chat_id}"
+
+
+def _payment_mode_payload(mode: str, *, can_edit: bool = False) -> dict[str, Any]:
+    value = (GLOBAL_PAYMENT_MODE_FREE if mode == GLOBAL_PAYMENT_MODE_FREE
+             else GLOBAL_PAYMENT_MODE_SERVICES)
+    return {
+        "mode": value,
+        "label": ("Полностью бесплатно"
+                  if value == GLOBAL_PAYMENT_MODE_FREE
+                  else "По настройкам услуг"),
+        "can_edit": bool(can_edit),
+        "options": [
+            {"value": GLOBAL_PAYMENT_MODE_SERVICES,
+             "label": "По настройкам услуг"},
+            {"value": GLOBAL_PAYMENT_MODE_FREE,
+             "label": "Полностью бесплатно"},
+        ],
+    }
 
 
 def _voting_payload(catalog: Any = None, *,
@@ -3067,6 +3601,7 @@ async def _directive_actions(chat_id: int | None, db: Any
         logger.warning("[shop-web] directives read failed | %s",
                        exc.__class__.__name__)
         return [], "Не удалось прочитать активные поручения."
+    from services import obligations_admin
     from services import shop_personality_effect
     effect = shop_personality_effect.default_effect()
     actions: list[dict[str, Any]] = []
@@ -3080,6 +3615,7 @@ async def _directive_actions(chat_id: int | None, db: Any
             "shop_personality": "Временная личность",
             "personality": "Временная личность",
             "task": "Поручение",
+            "parameter_override": "Изменение настройки",
             "avatar": "Смена аватара",
             "moderation_admin_restore": "Восстановление прав администратора",
         }.get(product_kind) or {
@@ -3087,6 +3623,15 @@ async def _directive_actions(chat_id: int | None, db: Any
             "personality": "Временная личность",
             "task": "Поручение",
         }.get(source_kind, "Действие")
+        try:
+            entry = obligations_admin.entry_from_directive(directive)
+        except Exception:      # noqa: BLE001 — canonical read-model label only
+            entry = None
+        human_target = (
+            "" if entry is None
+            or str(entry.target_label or "") in (
+                "", obligations_admin.NO_TARGET_LABEL)
+            else str(entry.target_label))
         if product_kind == "moderation_admin_restore":
             title = "Восстановление прав администратора"
         excerpt = str(getattr(directive, "source_text", "") or "").strip()
@@ -3117,6 +3662,14 @@ async def _directive_actions(chat_id: int | None, db: Any
             "ends_at": getattr(directive, "expires_at", None),
             "next_due_at": getattr(directive, "next_due_at", None),
             "state": state,
+            "state_label": (str(entry.state_label or "") if entry else ""),
+            "human_target_label": human_target,
+            "target_label": (human_target
+                             if product_kind == "parameter_override"
+                             else ""),
+            "recurrence_label": (str(entry.recurrence_label or "")
+                                 if entry else ""),
+            "end_label": str(entry.end_label or "") if entry else "",
             "summary": excerpt[:200],
             "run_count": int(getattr(directive, "run_count", 0) or 0),
             "completed_steps": int(
@@ -3510,7 +4063,9 @@ async def _admin_overview(request: Request, user,
         effective = _catalog_product_effective(catalog, spec)
         payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
                                    updated_at=scope_updated)
-        payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+        payload.update(_raw_price_view(
+            request, spec, chat_id=chat_id, catalog=catalog,
+            effective=effective))
         if spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR):
             payload['conflict'] = await _catalog_conflict(
                 service, user, spec.key, chat_id, tiers=payload['tiers'])
@@ -3565,6 +4120,32 @@ async def _admin_overview(request: Request, user,
                 chat_id is not None)
             payload["moderation"]["can_edit_admin_moderation"] = bool(
                 chat_id is not None and not admin_denied)
+            # Global + per-chat governance switch (owner 2026-12-16): ON by
+            # default; chat override wins over the global setting.
+            priority_denied = await _shop_key_denials(
+                auth, [MODERATION_AUTHORITY_PRIORITY_KEY])
+            overrides = getattr(catalog.scope, "overrides", {}) or {}
+            raw_priority = catalog.setting(
+                MODERATION_AUTHORITY_PRIORITY_KEY, True)
+            if isinstance(raw_priority, str):
+                priority_value = (
+                    raw_priority.strip().lower()
+                    in ("1", "true", "yes", "on")
+                    if raw_priority.strip() else True)
+            elif raw_priority is None:
+                priority_value = True
+            elif isinstance(raw_priority, (bool, int, float)):
+                priority_value = bool(raw_priority)
+            else:
+                priority_value = True
+            local_priority = overrides.get(
+                MODERATION_AUTHORITY_PRIORITY_KEY, "__absent__")
+            payload["moderation"]["authority_priority"] = bool(priority_value)
+            payload["moderation"]["can_edit_authority_priority"] = bool(
+                not priority_denied)
+            payload["moderation"]["authority_priority_inherited"] = bool(
+                chat_id is not None and local_priority in (
+                    "__absent__", None))
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
@@ -3664,6 +4245,9 @@ async def _admin_overview(request: Request, user,
     }
     settings = {
         "checkout": checkout,
+        "payment_mode": _payment_mode_payload(
+            catalog.global_payment_mode(),
+            can_edit=bool(is_global_admin)),
         "payment_secret_configured": bool(
             getattr(service, "payload_secret", None) is not None),
         "context_provider_configured": bool(
@@ -3728,6 +4312,9 @@ async def _admin_overview(request: Request, user,
         "kpi": kpi,
         "emergency": emergency,
         "settings": settings,
+        "payment_mode": _payment_mode_payload(
+            catalog.global_payment_mode(),
+            can_edit=bool(is_global_admin)),
         "note": ("Обычная покупка списывает Stars как у любого пользователя. "
                  "Административный запуск Stars не списывает и не попадает в "
                  "выручку; он использует тот же контур исполнения."),
@@ -4757,6 +5344,33 @@ async def shop_admin_votes_history(
     }
 
 
+class GlobalPaymentModeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str = Field(pattern="^(services|free)$")
+
+
+@shop_router.post("/admin/settings/payment-mode")
+async def shop_admin_update_payment_mode(
+    body: GlobalPaymentModeRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save the owner-level global shop payment mode (bot-wide)."""
+    auth = await _shop_access(request, user, None)
+    await _require_shop_edit(
+        request, user, None, [GLOBAL_PAYMENT_MODE_KEY], auth=auth)
+    await _write_scope_items(
+        request, user, None,
+        [(GLOBAL_PAYMENT_MODE_KEY, body.mode, CATEGORY_LIMITS)])
+    payload = _payment_mode_payload(body.mode, can_edit=True)
+    payload["note"] = (
+        "Весь магазин переведён в бесплатный режим: включённые услуги "
+        "бесплатны, сохранённые тарифы не изменены."
+        if body.mode == GLOBAL_PAYMENT_MODE_FREE
+        else "Действуют настройки оплаты отдельных услуг.")
+    return {"ok": True, **payload}
+
+
 class AuctionUpdateRequest(BaseModel):
     enabled: bool | None = None
     factor_millis: int | None = Field(default=None, ge=1001, le=1000_000)
@@ -5012,30 +5626,23 @@ def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
     if len(name) > 64:
         return (tier_id, "name", "Название тарифа длиннее 64 символов.")
 
-    # Price: an explicitly present empty/0 value is free; a missing key or an
-    # invalid value is not. Absent fields in a partial request never become 0.
+    # Price: an explicitly present empty/NULL/0 value is free; a missing key
+    # in a partial request is not silently converted to 0. Invalid values use
+    # the one canonical Stars price contract.
     if "price_xtr" not in row:
         return (tier_id, "price", "Укажите цену тарифа (0 или пусто — бесплатно).")
-    raw_price = row.get("price_xtr")
-    if raw_price is None or (isinstance(raw_price, str)
-                             and not raw_price.strip()):
-        price = 0
-    elif isinstance(raw_price, bool):
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
-    elif isinstance(raw_price, int):
-        price = raw_price
-    elif isinstance(raw_price, str) and raw_price.strip().lstrip("+").isdigit():
-        price = int(raw_price.strip())
-    else:
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
-    if price < 0:
-        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
+    try:
+        parsed_price = parse_price_xtr(row.get("price_xtr"))
+    except PriceInputError as exc:
+        return (tier_id, "price", str(exc))
+    price = 0 if parsed_price is None else int(parsed_price)
 
     # Duration: explicit boolean indefinite is valid only for a capability
     # that can persist an unbounded term. Truthy strings such as "false"/"0"
     # are invalid, never an accidental unbounded term.
     supports_indefinite = action_supports_indefinite(spec, action_key)
     raw_indefinite = row.get("indefinite")
+    explicit_finite = "indefinite" in row and raw_indefinite is False
     if raw_indefinite is None or raw_indefinite is False:
         indefinite = False
     elif raw_indefinite is True:
@@ -5046,6 +5653,13 @@ def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
         indefinite = bool(raw_indefinite)
     else:
         return (tier_id, "duration", "Бессрочность указана неверно.")
+    if explicit_finite and (
+            raw_duration_is_empty := (
+                "duration_seconds" not in row
+                or row.get("duration_seconds") is None
+                or (isinstance(row.get("duration_seconds"), str)
+                    and not row.get("duration_seconds").strip()))):
+        return (tier_id, "duration", "Укажите срок больше нуля.")
     raw_duration = row.get("duration_seconds")
     explicit_empty_duration = (
         "duration_seconds" in row
@@ -5179,8 +5793,27 @@ async def shop_admin_catalog_update(
         spec = catalog.get_spec(product_key)
     except (ShopCatalogError, ValueError):
         raise HTTPException(status_code=404, detail="Товар не найден.")
-    items, removed = _pricing_write_plan(
-        spec, body, chat_id=chat_id, catalog=catalog)
+    try:
+        items, removed = _pricing_write_plan(
+            spec, body, chat_id=chat_id, catalog=catalog)
+    except HTTPException as exc:
+        if (body.personality_vote and spec.key is ProductKey.PERSONALITY
+                and exc.status_code == 422
+                and exc.detail == "Нет изменений."):
+            items, removed = [], []
+        else:
+            raise
+    if body.personality_vote and spec.key is ProductKey.PERSONALITY:
+        try:
+            companion_body = CatalogUpdateRequest.model_validate(
+                body.personality_vote)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+        vote_spec = catalog.get_spec(ProductKey.PERSONALITY_VOTE)
+        v_items, v_removed = _pricing_write_plan(
+            vote_spec, companion_body, chat_id=chat_id, catalog=catalog)
+        items.extend(v_items)
+        removed.extend(v_removed)
     await _require_shop_edit(
         request, user, chat_id,
         [key for key, _value, _cat in items] + list(removed), auth=auth)
@@ -5193,11 +5826,30 @@ async def shop_admin_catalog_update(
                              removed=frozenset(removed),
                              expected_updated_at=body.expected_updated_at)
     scoped = await _catalog_for(service, chat_id)
+    priority_changed = bool(
+        "authority_priority" in body.model_fields_set
+        and body.authority_priority is not None
+        or body.authority_priority_reset)
+    if spec.key is ProductKey.MODERATION and priority_changed:
+        raw_effective = scoped.setting(
+            MODERATION_AUTHORITY_PRIORITY_KEY, True)
+        if isinstance(raw_effective, str):
+            priority_effective = (
+                raw_effective.strip().lower() in ("1", "true", "yes", "on")
+                if raw_effective.strip() else True)
+        elif raw_effective is None:
+            priority_effective = True
+        else:
+            priority_effective = bool(raw_effective)
+        await _reconcile_moderation_priority(
+            chat_id, enabled=priority_effective)
     effective = scoped.effective(spec.key)
     payload = _product_payload(
         effective, chat_id,
         updated_at=getattr(scoped.scope, "updated_at", None))
-    payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+    payload.update(_raw_price_view(
+        request, spec, chat_id=chat_id, catalog=scoped,
+        effective=effective))
     if spec.key is ProductKey.IMAGE_GENERATION:
         payload["image_billing"] = _image_billing_view(scoped)
     payload = _enrich_product(
@@ -5237,6 +5889,38 @@ FIXED_ONLY_ACTIONS: tuple[str, ...] = tuple(
 )
 
 
+def _payment_mode_write_items(
+        spec: Any, raw: Any, *, chat_id: int | None
+) -> tuple[list[tuple[str, Any, str]], list[str]]:
+    """Validate one payment-mode-layer write without touching saved prices."""
+    key = product_payment_mode_key(spec.key)
+    token = str(raw if raw is not None else "").strip().lower()
+    if token not in (PAYMENT_MODE_INHERIT, PAYMENT_MODE_FREE,
+                     PAYMENT_MODE_PAID):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "payment_mode_invalid", "field": "payment_mode",
+                    "message": "Выберите режим оплаты: "
+                               "«По установленным тарифам» или "
+                               "«Полностью бесплатно»."})
+    if chat_id is None:
+        if token == PAYMENT_MODE_INHERIT:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "payment_mode_invalid",
+                        "field": "payment_mode",
+                        "message": "У общих настроек нет родительской "
+                                   "области: выберите платный или "
+                                   "бесплатный режим."})
+        return [(key, token, CATEGORY_LIMITS)], []
+    if token == PAYMENT_MODE_INHERIT:
+        # Store the explicit inherit marker: older chat pricing keys
+        # (pricing_mode=free / legacy 0 price) stay preserved but no longer
+        # override the global service payment mode after an explicit inherit.
+        return [(key, token, CATEGORY_LIMITS)], []
+    return [(key, token, CATEGORY_LIMITS)], []
+
+
 def _action_price_keys(action_key: str) -> tuple[str, str, str]:
     return (
         f"shop.moderation.actions.{action_key}.pricing_mode",
@@ -5269,15 +5953,16 @@ def _action_price_write_items(action_key: str,
                  (keys[1], 0, CATEGORY_LIMITS),
                  (keys[2], None, CATEGORY_LIMITS)], [])
     if mode == "fixed":
-        price = entry.get("price_xtr")
-        if (isinstance(price, bool) or not isinstance(price, int)
-                or price < 0):
+        try:
+            parsed_action_price = parse_price_xtr(entry.get("price_xtr"))
+        except PriceInputError as exc:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "field": "action_price", "action": action_key,
                         "parameter": keys[1],
-                        "message": "Цена действия — целое число ≥ 0."})
+                        "message": str(exc)}) from exc
+        price = 0 if parsed_action_price is None else int(parsed_action_price)
         if price == 0:
             return ([(keys[0], "free", CATEGORY_LIMITS),
                      (keys[1], 0, CATEGORY_LIMITS),
@@ -5307,6 +5992,8 @@ def _validate_effective_action_prices(catalog: Any, items: list, removed: list,
     for action in actions:
         effective = preview.effective(
             ProductKey.MODERATION, action_key=action)
+        if not effective.enabled:
+            continue
         if (effective.price_state is not PriceState.CONFIGURED
                 or effective.price_xtr is None):
             missing.append(action)
@@ -5352,42 +6039,44 @@ def _moderation_action_write_items(
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
     if action_key in MODERATION_ONESHOT_ACTIONS:
+        if str(entry.get("mode") or "").strip().lower() == "inherit":
+            return [], [
+                f"shop.moderation.actions.{action_key}.pricing_mode",
+                moderation_price_key(action_key),
+                f"shop.moderation.actions.{action_key}.tiers",
+                moderation_enabled_key(action_key),
+            ]
         if "price_xtr" not in entry and "enabled" not in entry:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "action": action_key,
                         "message": "Укажите цену или доступность действия."})
-        price = entry.get("price_xtr")
         if "price_xtr" not in entry:
             # Availability-only change: do not turn a missing one-shot price
             # into an explicit free 0.
             if "enabled" in entry:
                 items.append((moderation_enabled_key(action_key),
                               bool(entry.get("enabled")), CATEGORY_LIMITS))
-            removed.extend([moderation_mode_key(action_key),
-                            moderation_free_upto_key(action_key),
-                            f"shop.moderation.actions.{action_key}.tiers"])
             return items, removed
-        if price is None or (isinstance(price, str) and not price.strip()):
-            price = 0
-        if isinstance(price, bool) or not isinstance(price, int) or price < 0:
+        try:
+            parsed_one = parse_price_xtr(entry.get("price_xtr"))
+        except PriceInputError as exc:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "action_price_invalid",
                         "action": action_key,
                         "parameter": moderation_price_key(action_key),
-                        "message": "Цена действия — целое число ≥ 0 "
-                                   "(0 или пусто — бесплатно)."})
+                        "message": str(exc)}) from exc
+        price = 0 if parsed_one is None else int(parsed_one)
         items.append((moderation_price_key(action_key), int(price),
                       CATEGORY_LIMITS))
         if "enabled" in entry:
             items.append((moderation_enabled_key(action_key),
                           bool(entry.get("enabled")), CATEGORY_LIMITS))
-        # One-shot actions never have a duration rule or tier grid.
-        removed.extend([moderation_mode_key(action_key),
-                        moderation_free_upto_key(action_key),
-                        f"shop.moderation.actions.{action_key}.tiers"])
+        # One-shot actions keep their saved legacy compatibility fields; they
+        # are ignored by the one-shot resolver and must not be deleted on an
+        # unrelated/unfree toggle.
         return items, removed
 
     raw_mode = str(entry.get("mode") or entry.get("pricing_mode") or "")
@@ -5427,9 +6116,9 @@ def _moderation_action_write_items(
                       CATEGORY_LIMITS))
     else:
         removed.append(moderation_free_upto_key(action_key))
-    removed.extend([moderation_price_key(action_key),
-                    f"shop.moderation.actions.{action_key}.tiers",
-                    moderation_enabled_key(action_key)])
+    # Changing a long action's mode must not delete its saved fixed price or
+    # per-action settings: they keep serving the paid configuration when the
+    # service returns from free mode or another mode is selected later.
     return items, removed
 
 
@@ -5439,6 +6128,34 @@ def _moderation_write_plan(
     """One atomic save of the shared grid + action rules (no second source)."""
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
+    if body.authority_priority_reset:
+        # Process the governance reset before any price-reset branch: a
+        # combined action must never delete moderation prices as a side
+        # effect of returning only the priority override to the global value.
+        if chat_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Общая настройка приоритета не может наследовать "
+                       "саму себя.")
+        if ("authority_priority" in body.model_fields_set
+                and body.authority_priority is not None):
+            raise HTTPException(
+                status_code=422,
+                detail="Выберите одно действие: задать значение или вернуть "
+                       "общую настройку.")
+        conflicting = {
+            "mode", "reset", "enabled", "price_xtr", "tiers", "pricing",
+            "pricing_mode", "free_upto_seconds", "action_pricing",
+            "allow_admin_moderation",
+        }
+        if any(name in body.model_fields_set
+               and getattr(body, name, None) is not None
+               for name in conflicting):
+            raise HTTPException(
+                status_code=422,
+                detail="Возврат общей настройки приоритета выполняется "
+                       "отдельным действием без изменения цен.")
+        return [], [MODERATION_AUTHORITY_PRIORITY_KEY]
     if body.mode == "inherit" or (body.reset and chat_id is not None):
         # Chat scope only: delete this chat's whole moderation price unit so
         # the actions and shared grid resolve from global defaults again.
@@ -5455,15 +6172,48 @@ def _moderation_write_plan(
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((spec.enabled_setting_key, bool(body.enabled),
                       CATEGORY_LIMITS))
+    if body.payment_mode is not None:
+        p_items, p_removed = _payment_mode_write_items(
+            spec, body.payment_mode, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+    elif body.reset and chat_id is None:
+        # Global reset is a free toggle: preserve saved tariffs/action rules.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=None)
+        items.extend(p_items)
+        removed.extend(p_removed)
     pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
+    raw_mode = body.pricing_mode or pricing_body.get("mode")
+    raw_mode_text = (str(raw_mode).strip().lower()
+                     if raw_mode is not None else None)
+    if raw_mode_text == "free" and body.payment_mode is None \
+            and not body.reset:
+        # Legacy free toggle from an old client: move it to the free layer
+        # without deleting tariffs or action settings.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+        raw_mode_text = None
+        pricing_body = {}
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
     grid_written = False
+    grid_removed = False
+    pricing_touched = bool(
+        "tiers" in body.model_fields_set or "tiers" in pricing_body
+        or (raw_mode_text is not None))
     if "tiers" in body.model_fields_set or "tiers" in pricing_body:
         if tiers is None:
-            # Removing the grid while a duration action still needs terms would
-            # make it silently unavailable; reject with a named reason.
             removed.append(spec.tiers_setting_key)
+        elif isinstance(tiers, list) and not tiers:
+            # Absence of the grid is valid in free mode and in paid mode when
+            # no enabled duration action actually uses the tariff grid. The
+            # effective action rule is validated below after action pricing
+            # from the same atomic save is applied.
+            removed.append(spec.tiers_setting_key)
+            grid_removed = True
         else:
             validated = _validate_tiers(spec, tiers or [])
             if not validated:
@@ -5472,15 +6222,6 @@ def _moderation_write_plan(
                     detail="Сетка тарифов не может быть пустой.")
             items.append((spec.tiers_setting_key, validated, CATEGORY_LIMITS))
             grid_written = True
-            finite_rows = [row for row in validated
-                           if not row.get("indefinite")]
-            if not finite_rows:
-                raise HTTPException(
-                    status_code=422,
-                    detail={"code": "tier_invalid", "field": "tiers",
-                            "message": "Добавьте тариф с конечным сроком: "
-                                       "удаление новых сообщений требует "
-                                       "срока."})
     actions = body.action_pricing or {}
     touched_actions: list[str] = []
     for raw_key, entry in actions.items():
@@ -5501,28 +6242,72 @@ def _moderation_write_plan(
         items.extend(extra_items)
         removed.extend(extra_removed)
         touched_actions.append(canonical)
-    # Legacy sources are removed on the first canonical save in this scope.
-    removed.extend([
-        f"shop.products.{spec.key.value}.pricing_mode",
-        spec.price_setting_key,
-    ])
+    # Legacy product sources are removed on the first canonical pricing save
+    # (not on a payment-mode-only toggle that must preserve saved values).
+    pricing_shape_written = bool(
+        grid_written or pricing_touched
+        or "tiers" in body.model_fields_set or "tiers" in pricing_body
+        or raw_mode_text is not None or body.pricing_mode is not None)
+    if pricing_shape_written:
+        removed.extend([
+            f"shop.products.{spec.key.value}.pricing_mode",
+            spec.price_setting_key,
+        ])
+        payment_key = product_payment_mode_key(spec.key)
+        has_pm_item = any(key == payment_key for key, _v, _c in items)
+        explicit_pm = False
+        if catalog is not None:
+            try:
+                if chat_id is not None:
+                    explicit_pm, _ = catalog._local(payment_key)
+                else:
+                    _missing = object()
+                    explicit_pm = (
+                        catalog._global(payment_key, _missing) is not _missing)
+            except Exception:
+                explicit_pm = False
+        if not has_pm_item and not explicit_pm:
+            # Canonical pricing saves remove the legacy product pricing_mode
+            # marker. Persist the independent payment-mode layer so removing
+            # that marker cannot silently reclassify a paid configuration
+            # (e.g. all actions free and empty grid) as a default-free service.
+            token = (PAYMENT_MODE_FREE if raw_mode_text == "free"
+                     else PAYMENT_MODE_PAID)
+            items.append((payment_key, token, CATEGORY_LIMITS))
     if getattr(body, "resolve_indefinite_conflict", False):
-        # Only an explicit owner resolution clears the migration-only flag.
         removed.append(moderation_indefinite_conflict_key())
-    if (grid_written or touched_actions) and catalog is not None:
+    if (grid_written or grid_removed or touched_actions) and catalog is not None:
         preview = catalog.preview_with(items, frozenset(removed))
         preview_actions = [
             preview.effective(ProductKey.MODERATION, action_key=action)
             for action in MODERATION_DURATION_ACTIONS]
         needs_terms = any(
-            eff.pricing_mode.value in ("tiers", "free", "free_upto")
+            eff.pricing_mode.value in ("tiers", "free_upto")
             for eff in preview_actions)
         if needs_terms and not any(eff.tiers for eff in preview_actions):
+            missing_actions = []
+            for action, eff in zip(MODERATION_DURATION_ACTIONS,
+                                   preview_actions):
+                if (eff.enabled
+                        and eff.pricing_mode.value in ("tiers", "free_upto")
+                        and not eff.tiers):
+                    missing_actions.append(action)
+            if not missing_actions:
+                missing_actions = [
+                    action for action, eff in zip(
+                        MODERATION_DURATION_ACTIONS, preview_actions)
+                    if eff.pricing_mode.value in ("tiers", "free_upto")]
             raise HTTPException(
                 status_code=422,
-                detail={"code": "tier_invalid", "field": "tiers",
-                        "message": "Добавьте общую сетку тарифов или "
-                                   "отключите длительные действия."})
+                detail={
+                    "code": "action_price_invalid",
+                    "field": "action_price",
+                    "actions": [
+                        {"key": action,
+                         "title": MODERATION_ACTION_TITLES.get(action, action),
+                         "parameter": moderation_mode_key(action)}
+                        for action in missing_actions],
+                    "message": "Нет тарифа для этого действия."})
         for action in touched_actions:
             if action not in MODERATION_ONESHOT_ACTIONS:
                 continue
@@ -5543,6 +6328,10 @@ def _moderation_write_plan(
                        "отдельно для каждого чата.")
         items.append((MODERATION_ADMIN_ALLOWED_KEY,
                       bool(body.allow_admin_moderation), CATEGORY_LIMITS))
+    if ("authority_priority" in body.model_fields_set
+            and body.authority_priority is not None):
+        items.append((MODERATION_AUTHORITY_PRIORITY_KEY,
+                      bool(body.authority_priority), CATEGORY_LIMITS))
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
     return items, removed
@@ -5556,13 +6345,46 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
             spec, body, chat_id=chat_id, catalog=catalog)
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
+    task_scope_touched = (
+        body.task_scope is not None or bool(body.task_scope_reset))
+    if task_scope_touched and spec.key is not ProductKey.TASK:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "task_scope_invalid",
+                    "message": "Область поручений задаётся только для услуги "
+                               "«Дать поручение»."})
+    if spec.key is ProductKey.TASK and task_scope_touched:
+        from services import task_scope
+        key = task_scope.SETTING_KEY
+        if body.task_scope_reset:
+            if chat_id is None:
+                items.append((key, {}, CATEGORY_LIMITS))
+            else:
+                removed.append(key)
+        else:
+            try:
+                normalized = task_scope.normalize_policy(
+                    body.task_scope, strict=True)
+            except task_scope.ScopeConfigError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "task_scope_invalid",
+                            "message": str(exc) or "Некорректная область "
+                                                   "поручений."}) from exc
+            if chat_id is not None and task_scope.policy_is_empty(normalized):
+                removed.append(key)
+            else:
+                items.append((key, normalized, CATEGORY_LIMITS))
     is_image = spec.key is ProductKey.IMAGE_GENERATION
     mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+    payment_key = product_payment_mode_key(spec.key)
     price_keys = [spec.price_setting_key]
     if is_image:
         price_keys.insert(0, "billing.image_pack_price_xtr")
     pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
     raw_mode = body.pricing_mode or pricing_body.get("mode")
+    raw_mode_text = (str(raw_mode).strip().lower()
+                     if raw_mode is not None else None)
     price = (body.price_xtr if "price_xtr" in body.model_fields_set
              else pricing_body.get("price_xtr"))
     tiers = (body.tiers if "tiers" in body.model_fields_set
@@ -5574,37 +6396,61 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
             detail="Нельзя смешивать унаследованные и локальные тарифы: "
                    "локальный список заменяет наследование целиком.")
     if inherit_all and chat_id is None:
-        # The global scope is the source and has no parent; an inherited row
-        # there is an invalid state, never a concrete zero/NULL value.
         raise HTTPException(
             status_code=422,
             detail="Глобальные тарифы не могут наследоваться: задайте "
                    "конкретные срок и цену или выберите режим free.")
     inherit_request = bool(inherit_all and chat_id is not None)
+    explicit_price_fields = (
+        "price_xtr" in body.model_fields_set
+        or "tiers" in body.model_fields_set
+        or "price_xtr" in pricing_body or "tiers" in pricing_body)
     pricing_touched = bool(
-        body.reset or raw_mode is not None
-        or "price_xtr" in body.model_fields_set
-        or "tiers" in body.model_fields_set or body.pricing is not None)
+        body.reset or explicit_price_fields
+        or (raw_mode is not None and raw_mode_text != "free"))
 
     def add_enabled() -> None:
         if "enabled" in body.model_fields_set and body.enabled is not None:
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
 
-    if (body.mode == "inherit" or (body.reset and chat_id is not None)
-            or inherit_request):
+    # New payment-mode layer write (independent from saved tariffs).
+    if body.payment_mode is not None:
+        p_items, p_removed = _payment_mode_write_items(
+            spec, body.payment_mode, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+    elif raw_mode_text == "free" and not explicit_price_fields \
+            and not body.reset:
+        # Old client free toggle -> free layer, never delete saved config.
+        p_items, p_removed = _payment_mode_write_items(
+            spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+        items.extend(p_items)
+        removed.extend(p_removed)
+
+    if body.mode == "inherit" or (body.reset and chat_id is not None) \
+            or inherit_request:
         if chat_id is None:
             if body.mode == "inherit":
                 raise HTTPException(
                     status_code=422,
                     detail="Глобальный режим inherit недопустим: выберите free.")
-            # Global reset = явно бесплатный товар, не «удалить всё».
-            items.append((mode_key, "free", CATEGORY_LIMITS))
-            for key in price_keys:
-                items.append((key, 0, CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            if body.payment_mode is None:
+                p_items, p_removed = _payment_mode_write_items(
+                    spec, PAYMENT_MODE_FREE, chat_id=None)
+                items.extend(p_items)
+                removed.extend(p_removed)
         else:
-            removed.extend([mode_key, spec.tiers_setting_key, *price_keys])
+            removed.extend([mode_key, spec.tiers_setting_key, *price_keys,
+                            payment_key])
+        add_enabled()
+    elif body.reset and chat_id is None:
+        # Global reset is an explicit free toggle; saved tariffs/prices stay.
+        if body.payment_mode is None:
+            p_items, p_removed = _payment_mode_write_items(
+                spec, PAYMENT_MODE_FREE, chat_id=None)
+            items.extend(p_items)
+            removed.extend(p_removed)
         add_enabled()
     elif pricing_touched:
         if body.reset:
@@ -5614,87 +6460,84 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
         elif isinstance(tiers, list):
             mode = "tiers"
         elif price is not None:
-            mode = "free" if int(price) == 0 else "fixed"
+            mode = "fixed"
         else:
             raise HTTPException(status_code=422,
                                 detail="Выберите режим: free, fixed или tiers.")
         if mode not in ("free", "fixed", "tiers"):
             raise HTTPException(status_code=422,
                                 detail="Неизвестный режим цены.")
-        if mode == "fixed" and not isinstance(price, bool) \
-                and isinstance(price, int) and int(price) == 0:
-            # §6 owner semantics: the one price element is authoritative.
-            # An explicitly saved 0 (or empty editor field serialized as 0)
-            # is free; it is the same commercial state as mode=free.
-            mode = "free"
         if mode == "free":
-            items.append((mode_key, "free", CATEGORY_LIMITS))
-            for key in price_keys:
-                items.append((key, 0, CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            # Free is a layer, preserving all saved price/tariff values.
+            if body.payment_mode is None:
+                p_items, p_removed = _payment_mode_write_items(
+                    spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+                items.extend(p_items)
+                removed.extend(p_removed)
         elif mode == "fixed":
-            if isinstance(price, bool) or not isinstance(price, int) or price < 0:
+            try:
+                parsed_price = parse_price_xtr(price)
+            except PriceInputError as exc:
                 raise HTTPException(
                     status_code=422,
                     detail={"code": "price_invalid", "field": "price",
-                            "message": "Цена — целое число ≥ 0."})
+                            "message": str(exc)}) from exc
+            price = 0 if parsed_price is None else int(parsed_price)
+            if int(price) == 0:
+                # Existing 0 price semantics: free.  Use the free layer so
+                # saved tariffs are not deleted; no zeroed/removed tariffs.
+                if body.payment_mode is None:
+                    p_items, p_removed = _payment_mode_write_items(
+                        spec, PAYMENT_MODE_FREE, chat_id=chat_id)
+                    items.extend(p_items)
+                    removed.extend(p_removed)
             items.append((mode_key, "fixed", CATEGORY_LIMITS))
             for key in price_keys:
                 items.append((key, int(price), CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            # Do not remove saved tiers on a free (0) single-price save.  An
+            # explicit tiers field in the request is still honored (legacy
+            # client clearing the grid); absent field preserves saved tariffs.
+            if int(price) != 0:
+                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            elif ("tiers" in body.model_fields_set
+                  or "tiers" in pricing_body) and tiers is None:
+                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
         else:
             if not spec.tiers_supported:
                 raise HTTPException(status_code=422,
                                     detail="Этот товар не поддерживает тарифы.")
-            validated = _validate_tiers(spec, tiers or [])
-            if not validated:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Пустой список тарифов не является режимом; "
-                           "выберите free/fixed или добавьте тариф.")
-            if spec.key is ProductKey.MODERATION:
-                # A product-level grid prices every duration action. Actions
-                # that can only sell a finite term cannot inherit an
-                # indefinite-only grid: they would silently become
-                # unavailable. Name them instead of saving a broken config.
-                finite_rows = [row for row in validated
-                               if not row.get("indefinite")]
-                blocked = [] if finite_rows else [
-                    action for action, policy
-                    in MODERATION_ACTION_POLICIES.items()
-                    if policy == "tiers"
-                    and not action_supports_indefinite(spec, action)
-                ]
-                if blocked:
+            if isinstance(tiers, list) and not tiers:
+                preview = (catalog.preview_with(items, frozenset(removed))
+                           if catalog is not None else None)
+                free_now = bool(
+                    preview is not None
+                    and preview._payment_state(spec).effective_mode
+                    == PAYMENT_MODE_FREE)
+                if not free_now:
                     raise HTTPException(
                         status_code=422,
-                        detail={
-                            "code": "tier_invalid",
-                            "field": "tiers",
-                            "message": (
-                                "Тариф без конечного срока не подходит "
-                                "действиям: " + ", ".join(blocked)
-                                + ". Добавьте тариф с конечным сроком."
-                            ),
-                        })
-            items.append((mode_key, "tiers", CATEGORY_LIMITS))
-            items.append((spec.tiers_setting_key, validated,
-                          CATEGORY_LIMITS))
-            for key in price_keys:
-                # Moderation also has fixed-only actions. Keep the existing
-                # product fixed/free value so those actions remain executable
-                # when the product-level default switches to a duration grid.
-                if (spec.key is ProductKey.MODERATION
-                        and key == spec.price_setting_key):
-                    continue
-                items.append((key, None, CATEGORY_LIMITS))
+                        detail="Пустой список тарифов не является режимом; "
+                               "выберите free/fixed или добавьте тариф.")
+                removed.append(spec.tiers_setting_key)
+            else:
+                validated = _validate_tiers(spec, tiers or [])
+                if not validated:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Пустой список тарифов не является режимом; "
+                               "выберите free/fixed или добавьте тариф.")
+                items.append((mode_key, "tiers", CATEGORY_LIMITS))
+                items.append((spec.tiers_setting_key, validated,
+                              CATEGORY_LIMITS))
+                for key in price_keys:
+                    if (spec.key is ProductKey.MODERATION
+                            and key == spec.price_setting_key):
+                        continue
+                    items.append((key, None, CATEGORY_LIMITS))
         add_enabled()
     else:
         add_enabled()
 
-    # Duration-less moderation actions have their own commercial setting.
-    # They are validated together with the product edit so the save cannot
-    # silently leave a one-shot action unexecutable.
     validated_actions: list[str] = []
     if spec.key is ProductKey.MODERATION and body.action_pricing:
         requested: dict[str, Any] = {}
@@ -5804,7 +6647,7 @@ async def shop_admin_moderation_update(
         preview_action = preview.effective(
             ProductKey.MODERATION, action_key=canonical)
         if (preview_action.pricing_mode.value
-                in ("tiers", "free", "free_upto")
+                in ("tiers", "free_upto")
                 and not preview_action.tiers):
             raise HTTPException(
                 status_code=422,
@@ -6014,8 +6857,8 @@ async def shop_admin_avatar_upload(
             "description": body.filename or "avatar",
             "mime_type": asset.mime,
         },
-        "note": ("Изображение сохранено. Передайте asset_id в оформлении "
-                 "аватара для проверки реального исполнителя."),
+        "note": ("Изображение сохранено. Его можно использовать при "
+                 "запуске смены аватара."),
     }
 
 

@@ -192,7 +192,7 @@ class TurnTrace:
         "tool_reason", "coverage", "llm_calls", "manifest", "request",
         "completion", "semantic_rewrite_count", "raw_final_digest",
         "delivered_digest", "divergence_reason", "digest_match", "ops",
-        "delivery", "author_state", "stop_reason", "stop_outcome",
+        "delivery", "social", "author_state", "stop_reason", "stop_outcome",
         "_last_digest", "_last_chars", "_context_emitted", "_writer_emitted",
         "_delivery_emitted", "started_ts",
     )
@@ -249,6 +249,7 @@ class TurnTrace:
         self.digest_match = None
         self.ops: list = []
         self.delivery: dict = {}
+        self.social: dict = {}
         self.author_state: dict = {}
         self.stop_reason = ""
         self.stop_outcome = ""
@@ -349,6 +350,8 @@ class TurnTrace:
             payload["clock_stages"] = list(self.clock_stages)
         if self.stop_reason:
             payload["stop_reason"] = self.stop_reason
+        if self.social:
+            payload["social"] = dict(self.social)
         return payload
 
     def writer_payload(self) -> dict:
@@ -361,7 +364,7 @@ class TurnTrace:
         }
 
     def delivery_payload(self) -> dict:
-        return {
+        payload = {
             "ops": [dict(op) for op in self.ops],
             "raw_final_digest": self.raw_final_digest,
             "delivered_digest": self.delivered_digest,
@@ -372,6 +375,9 @@ class TurnTrace:
             "delivery": dict(self.delivery),
             "idempotency_key": self.idempotency_key,
         }
+        if self.social:
+            payload["social"] = dict(self.social)
+        return payload
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -1545,7 +1551,8 @@ def note_op(correlation_id, name: str, text) -> None:
 
 def note_delivery(correlation_id, *, outcome: str = "success",
                   tg_message_ids=None, chunks=None, channel: str = "",
-                  reason: str = "", payload=None) -> None:
+                  reason: str = "", payload=None, receipt=None,
+                  delivery_resolution=None) -> None:
     """Итог доставки: операции, digest, идемпотентный ключ, Telegram ID."""
     trace = get(correlation_id)
     if trace is None:
@@ -1569,10 +1576,92 @@ def note_delivery(correlation_id, *, outcome: str = "success",
                                if isinstance(x, int)][:8],
             "idempotency_key": trace.idempotency_key,
         }
+        if receipt is not None:
+            try:
+                fields = (receipt.as_trace_fields()
+                          if hasattr(receipt, "as_trace_fields") else {})
+                applied = bool(fields.get("reply_applied"))
+                trace.delivery.update({
+                    "reply_applied": applied,
+                    "reply_parent_tg_id": fields.get("reply_parent_tg_id"),
+                    "requested_reply_to": fields.get("requested_reply_to"),
+                    "receipt_reason": _code(fields.get("reason") or "", 64),
+                    "actual_delivery_form": ("reply" if applied
+                                             else "chat"),
+                })
+            except Exception:
+                pass
+        if delivery_resolution is not None:
+            try:
+                trace.delivery.update(delivery_resolution.trace_fields())
+            except Exception:
+                pass
+        # A requested Telegram reply that the transport could not bind is not
+        # reported as successful; keep the chosen/resolved form and record the
+        # actual mismatch reason separately.
+        try:
+            if (trace.delivery.get("requested_reply_to") is not None
+                    and not trace.delivery.get("reply_applied")
+                    and not trace.delivery.get("delivery_mismatch")):
+                trace.delivery["delivery_mismatch"] = (
+                    str(trace.delivery.get("receipt_reason") or "")
+                    or "reply_not_applied")
+        except Exception:
+            pass
         emit_delivery(trace, outcome=("success" if outcome == "success"
                                       else "skipped"))
     except Exception:      # pragma: no cover — трасса не рвёт доставку
         logger.debug("[turn_trace] delivery note failed", exc_info=True)
+
+
+def note_social_context(correlation_id, *, refs=None, resolution=None
+                        ) -> None:
+    """Store R17-safe incoming/reply-parent/target/resolution chain."""
+    trace = get(correlation_id)
+    if trace is None:
+        return
+    try:
+        data: dict = {}
+        if refs is not None:
+            cur = getattr(refs, "current", None)
+            if cur is not None:
+                data.update({
+                    "incoming_message_id": cur.tg_message_id,
+                    "incoming_row_id": cur.row_id,
+                    "incoming_author_id": cur.author_user_id,
+                    "incoming_ref": cur.canonical_ref,
+                })
+            rp = getattr(refs, "reply_parent", None)
+            if rp is not None:
+                data.update({
+                    "reply_parent_tg_id": rp.tg_message_id,
+                    "reply_parent_row_id": rp.row_id,
+                    "reply_parent_author_id": rp.author_user_id,
+                    "reply_parent_ref": rp.canonical_ref,
+                })
+            if getattr(refs, "quote_author_user_id", None) is not None:
+                data["quoted_author_id"] = refs.quote_author_user_id
+        if resolution is not None:
+            if hasattr(resolution, "trace_fields"):
+                data.update(resolution.trace_fields())
+            elif isinstance(resolution, dict):
+                data.update(resolution)
+        cleaned = {}
+        for key, value in data.items():
+            if value is None or value == "":
+                continue
+            if isinstance(value, bool):
+                cleaned[str(key)] = value
+            elif isinstance(value, int):
+                cleaned[str(key)] = value
+            elif isinstance(value, str):
+                code = _code(value, 96)
+                if code:
+                    cleaned[str(key)] = code
+        if cleaned:
+            trace.social.update(cleaned)
+    except Exception:      # pragma: no cover — трасса не рвёт ход
+        pass
 
 
 def note_stop(correlation_id, outcome: str, reason: str) -> None:

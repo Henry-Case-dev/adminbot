@@ -236,10 +236,12 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
             needs_delete=needs_delete,
             buyer_user_id=int(order.buyer_user_id),
-            reverse=intent.capability in (moderation.CAP_UNMUTE,
-                                          moderation.CAP_UNBAN),
+            reverse=moderation.is_reverse_capability(intent.capability),
             allow_banned=intent.capability == moderation.CAP_BAN,
-            capability=intent.capability)
+            capability=intent.capability,
+            # The target may leave between payment and publication; an approved
+            # moderation decision is not cancelled by membership lifecycle.
+            allow_absent=True)
         if not facts.ok:
             raise ShopEffectFailed(f"target:{facts.reason}")
         if facts.username and not intent.target_username:

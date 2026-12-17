@@ -1,0 +1,2 @@
+product_diff_check_exit=0
+note: P0 release branch owner input plans/owner_inputs/2026-12-16-p0-production-recovery-durable-moderation.md has pre-existing trailing spaces; not modified by combined integration.

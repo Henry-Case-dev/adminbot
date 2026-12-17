@@ -171,8 +171,8 @@ def test_exact_plan_card_shows_the_same_count_as_the_runtime():
     now = int(datetime.datetime.now(UTC).timestamp())
     plan = _exact_plan(now)
     view = panel.preview_view(_session(), _offer(), task_plan=plan)
-    assert "Срок: каждые 2 минуты, 3 раза" in view.text
-    assert "Масштаб: ≈ 3 запуска по расписанию" in view.text
+    assert "Срок поручения: каждые 2 минуты, 3 раза" in view.text
+    assert "Объём: ≈ 3 запуска по расписанию" in view.text
     assert "≈ 2 запуска" not in view.text
     assert "точное число зависит от момента запуска" in view.text
 
@@ -304,8 +304,8 @@ async def test_confirm_after_delay_rerenders_without_charging(monkeypatch):
     await panel_handler.shop_panel_pending_input(
         pending_answer("Напоминай каждые 2 минуты, 3 раза", bot=stack.bot))
     card = stack.bot.edited[-1]
-    assert "Срок: каждые 2 минуты, 3 раза" in card["text"]
-    assert "Масштаб: ≈ 3 запуска" in card["text"]
+    assert "Срок поручения: каждые 2 минуты, 3 раза" in card["text"]
+    assert "Объём: ≈ 3 запуска" in card["text"]
     assert stack.store.list_by_user(BUYER) == []
 
     # The user waits past the frozen first slot, then confirms. The card shown
@@ -319,7 +319,7 @@ async def test_confirm_after_delay_rerenders_without_charging(monkeypatch):
     answer = stale_confirm.answers[-1]["text"].lower()
     assert "обновились" in answer or "подтвердите" in answer
     updated = stack.bot.edited[-1]
-    assert "Масштаб: ≈ 3 запуска" in updated["text"]
+    assert "Объём: ≈ 3 запуска" in updated["text"]
     assert calls["n"] >= 2
 
     # Only the updated card can be paid, and that charge is the shown price.

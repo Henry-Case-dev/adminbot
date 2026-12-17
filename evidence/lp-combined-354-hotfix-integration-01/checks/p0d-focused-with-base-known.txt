@@ -1,0 +1,1204 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+..........................F............................................. [ 30%]
+........................................................................ [ 40%]
+........................................................................ [ 51%]
+........................................................................ [ 61%]
+.....F.................................F................................ [ 71%]
+.......................................F................................ [ 81%]
+........................................................................ [ 92%]
+.......................................................                  [100%]
+WARNING: closed 16 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+______ TestDirectChatConcurrency.test_third_handle_busy_phrase_on_timeout ______
+
+self = <tests.test_direct_chat_concurrency.TestDirectChatConcurrency object at 0x7a3fd3973260>
+pool_n = <function pool_n.<locals>._set at 0x7a3fc469c360>
+lock_wait_short = None
+
+    @pytest.mark.asyncio
+    async def test_third_handle_busy_phrase_on_timeout(self, pool_n,
+                                                       lock_wait_short):
+        """N исчерпан и таймаут истёк → CHAT_LOCK_BUSY_PHRASES, но ход НЕ
+        выбрасывается: после освобождения слота приходит настоящий ответ
+        (live 2.58.315, SEM-P0-B5 — «занят» не должен терять запрос)."""
+        pool_n(2)
+        llm = GateLLM()
+        service = _make_service(llm=llm, concurrency_pool=ChatConcurrencyPool())
+        bot1, bot2, bot3 = _bot(), _bot(), _bot()
+    
+        task1 = asyncio.ensure_future(
+            service.handle(bot1, _message(message_id=1), _user()))
+        task2 = asyncio.ensure_future(
+            service.handle(bot2, _message(message_id=2), _user()))
+        assert await _until(lambda: llm.call_count == 2)
+        task3 = asyncio.ensure_future(
+            service.handle(bot3, _message(message_id=3), _user()))
+        # Дать реальному таймауту ожидания слота (0.05 c) истечь.
+        await asyncio.sleep(0.2)
+>       assert bot3.send_message.await_count == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = <AsyncMock name='mock.send_message' id='134414460295536'>.await_count
+E        +    where <AsyncMock name='mock.send_message' id='134414460295536'> = <AsyncMock id='134414460017728'>.send_message
+
+tests/test_direct_chat_concurrency.py:305: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=3
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+___________ test_r0815_provider_fallback_same_stage_protected_blocks ___________
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:394: in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:256: in handle_async_request
+    raise exc from None
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:236: in handle_async_request
+    response = await connection.handle_async_request(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:101: in handle_async_request
+    raise exc
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:78: in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_async/connection.py:124: in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_backends/auto.py:31: in connect_tcp
+    return await self._backend.connect_tcp(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_backends/anyio.py:113: in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ConnectTimeout'>, <class 'OSError'>: <class 'httpcore.ConnectError'>, <class 'anyio.BrokenResourceError'>: <class 'httpcore.ConnectError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ConnectError: [Errno -3] Temporary failure in name resolution
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpcore/_exceptions.py:14: ConnectError
+
+The above exception was the direct cause of the following exception:
+
+self = <services.llm_client.LLMClient object at 0x7a3fce30deb0>
+path = '/chat/completions'
+payload = {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в око...ute_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'}
+api_key = 'k-fb', base_url = 'https://fallback.example/v1', channel = 'chat'
+budget = None, max_retries = None, retry_statuses = None, timeout = None
+budget_reason_label = None
+sent = [('primary', {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план...e_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'})]
+module = 'direct_chat', step = 'l2_writer'
+retry_observer = <function LLMClient._post.<locals>._retry_observer at 0x7a3fa419de40>
+transport_stats = {'attempts': 3, 'retries': 2, 'queue_ms': 3.3456769888289273, 'request_ms': 24014.457588025834, ...}
+
+    async def _post_transport(self, path: str, payload: dict,
+                              api_key: str | None = None,
+                              base_url: str | None = None,
+                              channel: str = "chat",
+                              budget: float | None = None,
+                              max_retries: int | None = None,
+                              retry_statuses: tuple[int, ...] | None = None,
+                              timeout: float | None = None,
+                              budget_reason_label: str | None = None,
+                              sent: list | None = None,
+                              module: str | None = None,
+                              step: str | None = None,
+                              retry_observer=None,
+                              transport_stats: dict | None = None
+                              ) -> httpx.Response:
+        """POST with retry on all transient errors; auth errors raised immediately.
+    
+        Единственный владелец LLM-ретраев (56.4, D187). Жёсткий дедлайн всей
+        _post — asyncio.timeout(LLM_TOTAL_BUDGET) (56.4).
+        Раунд 10 (F-7 §5.2): api_key — BYOK-результат резолва (None →
+        глобальный слой).
+        Раунд 10.12 (ADR-1012-1 D1): base_url — per-call override (embed-путь
+        ходит на `_embed_base_url`, chat — на `_base_url`).
+        Раунд 10.24 (F1, ADR-1024-6 D1): `budget`/`max_retries` — опциональные
+        per-call override для фонового канала. ``None`` → ровно прежнее
+        поведение (self._budget/self._max_retries), не смещая других
+        потребителей (байт-в-байт).
+        ASAP-4 (spec §1 A.2, ADR-1028-7 D1.2): ``retry_statuses`` — allowlist
+        нижнеуровневых статус-ретраев. ``None`` (default) → бит-в-бит прежнее
+        поведение (ретраятся 408/425/429/5xx); кортеж → ретраится ТОЛЬКО
+        явно перечисленное, остальное уходит наверх немедленно (``()`` → ни
+        одного статус-ретрая: 429/5xx отдаются наверх сразу — quota-retry
+        исключительно EmbeddingExecutor, нижнему слою остаётся только
+        transport retry, который от параметра не зависит).
+        Fix H-ASAP4-1 (review round 1): прежняя blocklist-семантика
+        (``status in retry_statuses`` = «не ретраить») при ``()`` была
+        всегда-ложной → 429 уходил в legacy-ветку и ретраился (2 HTTP-вызова
+        на вызов адаптера, первый ретрай спал min(Retry-After, cap) —
+        анти-паттерн §9/Q4).
+    
+        ASAP 4.1 волна 4 (spec §4 D.1/D.5, ADR-1028-8 D5; scope = Summary
+        только): ``timeout`` — per-request transport-окно (None → прежний
+        клиентский timeout, байт-в-бит); ``budget_reason_label`` — метка
+        supervised-канала: при ``"summary_supervised"`` две time-budget
+        точки эмиссии ниже переименованы (§30 ТЗ: ``total_budget_exceeded``
+        → ``execution_deadline_exceeded`` (fuse-ветка) / ``budget_exhausted``
+        → ``retry_time_budget_exhausted`` (исчерпание попыток по времени)).
+        Для всех остальных потребителей (None) — прежние строки байт-в-бит.
+    
+        P0 SMART transport (2.58.206): на входе вызова политика обновляется
+        из горячего конфига и СНИМАЕТСЯ в локалы (in-flight изменения не
+        влияют на текущую попытку). Per-request `httpx.Timeout` передаётся
+        ВСЕГДА: `timeout` (если задан) либо действующий `LLM_TIMEOUT`
+        (для channel='embed' — min(…, 60с)). Клиент берётся из per-key pool
+        под блокировкой; транспортный сбой/закрытый клиент ретраится на
+        СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
+        `module`/`step` — только R17-safe поля логов.
+        """
+        # SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические фазы вызова.
+        call_started_lat = _latency_clock()
+        local_stats = _new_transport_stats()
+        # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
+        # значений. Всё, что ниже, читает локалы — изменение настроек
+        # посреди in-flight запроса не меняет текущую попытку.
+        self._refresh_transport_policy()
+        # HOTFIX 2.58.289: acquire a reference-counted client from the
+        # channel pool for THIS credential.  Another coroutine switching to a
+        # different key can no longer close the client this call will retry
+        # with; retirement happens only after the last reference is released.
+        if channel == "embed":
+            key = (api_key if api_key is not None
+                   else self._current_embed_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_embed_client") else getattr(self, "_embed_pool", None))
+        else:
+            key = (api_key if api_key is not None
+                   else self._current_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_client") else getattr(self, "_chat_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_embed_client(api_key)
+                      if channel == "embed" else self._get_client(api_key))
+        entry_broken = False
+        base = (base_url or self._base_url).rstrip("/")
+        url = f"{base}{path}"
+        request_len = len(str(payload))
+        model = str(payload.get("model") or self._chat_model) \
+            if isinstance(payload, dict) else str(self._chat_model)
+        tools_count = len(payload.get("tools") or []) \
+            if isinstance(payload, dict) else 0
+        effective_timeout = self._effective_timeout(channel=channel,
+                                                    timeout=timeout)
+        timeout_source = self._config_source("models.llm_timeout")
+        budget_source = self._config_source("models.llm_total_budget")
+        # Кэшированный httpx-клиент НЕ пересоздаётся: окно — per-request.
+        post_kwargs: dict = {
+            "timeout": httpx.Timeout(effective_timeout, connect=10.0),
+        }
+        # F1: per-call override (None = снимок политики этого вызова).
+        # Явный per-call бюджет НЕ clamp-ится до 1с: sub-second дедлайны
+        # supervised-канала легитимны (паритет байт-в-бит).
+        if budget is None:
+            # self._budget уже действующее (конфиг clamp-ится ≥1 при refresh);
+            # ручные/тестовые переопределения (0.05с) сохраняются.
+            call_budget = _policy_float(self._budget,
+                                        settings.LLM_TOTAL_BUDGET, 0.0)
+            if call_budget <= 0:
+                call_budget = _policy_float(settings.LLM_TOTAL_BUDGET, 360.0,
+                                            1.0)
+        else:
+            call_budget = _policy_float(budget, self._budget, 0.0)
+        call_retries = _policy_int(
+            self._max_retries if max_retries is None else max_retries,
+            self._max_retries, 0)
+        snapshot_backoff = self.backoff_base
+        snapshot_cap = self._backoff_cap
+        snapshot_jitter = self._jitter_max
+        total_attempts = call_retries + 1
+        # R17-safe контекст диаг-логов: провайдер-хост, модель, канал, шаг и
+        # действующие лимиты. Промптов/ключей/тел здесь нет.
+        log_ctx = (
+            f"provider={_provider_host(base)} | model={model} | "
+            f"channel={channel} | module={module or '-'} | "
+            f"step={step or '-'} | effective_timeout={effective_timeout:.1f} | "
+            f"effective_budget={call_budget:.1f} | "
+            f"timeout_source={timeout_source} | budget_source={budget_source} | "
+            f"request_chars={request_len} | tools_count={tools_count} | "
+            f"streaming=False"
+        )
+        # ASAP-4 / H-ASAP4-1: allowlist статус-ретраев (см. docstring).
+        if retry_statuses is None:
+    
+            def _retryable(status: int) -> bool:
+                # Бит-в-бит прежний сет нижнеуровневых ретраев.
+                return status in (408, 425, 429) or 500 <= status < 600
+        else:
+            _allowed = frozenset(retry_statuses)
+    
+            def _retryable(status: int) -> bool:
+                # Ретраится ТОЛЬКО явно перечисленное; остальные статусы —
+                # наверх немедленно (() → ни одного статус-ретрая).
+                return status in _allowed
+        started_total = time.monotonic()
+        budget_exceeded = False
+        _LLM_STATS["requests"] += 1
+        try:
+            async with asyncio.timeout(call_budget):
+                for attempt in range(total_attempts):
+                    if attempt > 0 and (time.monotonic() - started_total) >= call_budget:
+                        budget_exceeded = True
+                        break                   # попытка не стартует (56.4)
+                    started = time.monotonic()
+                    attempt_started_lat = _latency_clock()
+                    if local_stats.get("queue_ms") is None:
+                        local_stats["queue_ms"] = max(
+                            0.0, (attempt_started_lat - call_started_lat)
+                            * 1000.0)
+                    try:
+                        # INS-TRACE: каждая фактическая HTTP-попытка — в
+                        # per-call список (ретраи не схлопываются в одну).
+                        if sent is not None:
+                            sent.append(("primary", payload))
+                        # Окно ответа провайдера (`LLM_TIMEOUT` / per-call
+                        # supervised deadline) — предел ВСЕГО HTTP-ответа, а
+                        # не только паузы между чтениями: медленно
+                        # «капающий» chunked-ответ больше не растягивает
+                        # один request за пределы настроенного окна.
+                        try:
+                            async with asyncio.timeout(effective_timeout):
+>                               response = await client.post(
+                                    url, json=payload, **post_kwargs)
+
+services/llm_client.py:2778: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:393: in handle_async_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/node/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ConnectError: [Errno -3] Temporary failure in name resolution
+
+/scratch/oc-abvenv312/lib/python3.12/site-packages/httpx/_transports/default.py:118: ConnectError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a3fc46d2ed0>
+
+    @pytest.mark.asyncio
+    async def test_r0815_provider_fallback_same_stage_protected_blocks(monkeypatch):
+        """Отказ primary → fallback в ТОЙ ЖЕ стадии Writer'а.
+    
+        Реальный `LLMClient` (fallback-нога активна) + реальный
+        `_l2_write_answer` с адаптером: перепакованный payload обязан сохранить
+        system/роль, текущий вопрос и обязательный tool evidence; литературный
+        вызов остаётся один, legacy-маршрута (`СПРАВКА (JSON)` Stage-1) нет.
+        """
+        import services.direct_chat_service as dcs
+    
+        client = _fallback_client()
+        seen: dict = {}
+    
+        async def fail_primary(path, payload, **kwargs):
+            raise LLMError("primary down")
+    
+        async def fb_retries(payload, sent=None):
+            seen["fallback"] = payload
+            return _OkResponse("Завтра дождь, зонт бери.")
+    
+        client._post_with_key = fail_primary
+        client._fallback_with_retries = fb_retries
+    
+        stats_seen: list = []
+        real_verbalize = dcs.verbalize_validated
+    
+        async def _verbalize(*args, **kwargs):
+            text, stats = await real_verbalize(*args, **kwargs)
+            stats_seen.append(stats)
+            return text, stats
+    
+        monkeypatch.setattr(dcs, "verbalize_validated", _verbalize)
+    
+        svc = _make_service(llm=client)
+        evidence = ("[ИСТОЧНИК 1 | execute_web_search | ok]\n"
+                    "завтра дождь, 12 градусов")
+>       result = await svc._l2_write_answer(
+            CHAT_ID, "какая завтра погода?",
+            temperature=0.5,
+            plan_block="<Plan>ответить кратко</Plan>",
+            user_blocks=["<Current_Question>какая завтра погода?</Current_Question>"],
+            evidence=evidence,
+            fallback_budget_tokens=8000)
+
+tests/test_rlr_acceptance_rows.py:810: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/direct_chat_service.py:12804: in _l2_write_answer
+    return await DirectChatService._l2_write_answer_impl(
+services/direct_chat_service.py:13433: in _l2_write_answer_impl
+    text, stats = await verbalize_validated(
+tests/test_rlr_acceptance_rows.py:801: in _verbalize
+    text, stats = await real_verbalize(*args, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/negative_constraints.py:1035: in verbalize_validated
+    text = await _author_generate(base_messages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/negative_constraints.py:995: in _author_generate
+    return await generate_call(messages)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/direct_chat_service.py:13375: in _generate
+    completion = await _call_l2(messages, step="l2_writer")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/direct_chat_service.py:13297: in _call_l2
+    return await _meta_method(
+services/llm_client.py:1638: in _wrapped
+    return await fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/llm_client.py:3941: in generate_with_metadata
+    return await self._generate_role_with_metadata(
+services/llm_client.py:4383: in _generate_role_with_metadata
+    raise previous_error
+services/llm_client.py:4287: in _generate_role_with_metadata
+    response = await self._post(
+services/llm_client.py:2555: in _post
+    response = await self._post_transport(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <services.llm_client.LLMClient object at 0x7a3fce30deb0>
+path = '/chat/completions'
+payload = {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план ответа в око...ute_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'}
+api_key = 'k-fb', base_url = 'https://fallback.example/v1', channel = 'chat'
+budget = None, max_retries = None, retry_statuses = None, timeout = None
+budget_reason_label = None
+sent = [('primary', {'messages': [{'role': 'system', 'content': 'РОЛЬ И ЗАДАЧА\nТы превращаешь подготовленный контекст и план...e_web_search | ok]\nзавтра дождь, 12 градусов\n</Tool_Evidence>'}], 'temperature': 0.5, 'model': 'mystery-small-16k'})]
+module = 'direct_chat', step = 'l2_writer'
+retry_observer = <function LLMClient._post.<locals>._retry_observer at 0x7a3fa419de40>
+transport_stats = {'attempts': 3, 'retries': 2, 'queue_ms': 3.3456769888289273, 'request_ms': 24014.457588025834, ...}
+
+    async def _post_transport(self, path: str, payload: dict,
+                              api_key: str | None = None,
+                              base_url: str | None = None,
+                              channel: str = "chat",
+                              budget: float | None = None,
+                              max_retries: int | None = None,
+                              retry_statuses: tuple[int, ...] | None = None,
+                              timeout: float | None = None,
+                              budget_reason_label: str | None = None,
+                              sent: list | None = None,
+                              module: str | None = None,
+                              step: str | None = None,
+                              retry_observer=None,
+                              transport_stats: dict | None = None
+                              ) -> httpx.Response:
+        """POST with retry on all transient errors; auth errors raised immediately.
+    
+        Единственный владелец LLM-ретраев (56.4, D187). Жёсткий дедлайн всей
+        _post — asyncio.timeout(LLM_TOTAL_BUDGET) (56.4).
+        Раунд 10 (F-7 §5.2): api_key — BYOK-результат резолва (None →
+        глобальный слой).
+        Раунд 10.12 (ADR-1012-1 D1): base_url — per-call override (embed-путь
+        ходит на `_embed_base_url`, chat — на `_base_url`).
+        Раунд 10.24 (F1, ADR-1024-6 D1): `budget`/`max_retries` — опциональные
+        per-call override для фонового канала. ``None`` → ровно прежнее
+        поведение (self._budget/self._max_retries), не смещая других
+        потребителей (байт-в-байт).
+        ASAP-4 (spec §1 A.2, ADR-1028-7 D1.2): ``retry_statuses`` — allowlist
+        нижнеуровневых статус-ретраев. ``None`` (default) → бит-в-бит прежнее
+        поведение (ретраятся 408/425/429/5xx); кортеж → ретраится ТОЛЬКО
+        явно перечисленное, остальное уходит наверх немедленно (``()`` → ни
+        одного статус-ретрая: 429/5xx отдаются наверх сразу — quota-retry
+        исключительно EmbeddingExecutor, нижнему слою остаётся только
+        transport retry, который от параметра не зависит).
+        Fix H-ASAP4-1 (review round 1): прежняя blocklist-семантика
+        (``status in retry_statuses`` = «не ретраить») при ``()`` была
+        всегда-ложной → 429 уходил в legacy-ветку и ретраился (2 HTTP-вызова
+        на вызов адаптера, первый ретрай спал min(Retry-After, cap) —
+        анти-паттерн §9/Q4).
+    
+        ASAP 4.1 волна 4 (spec §4 D.1/D.5, ADR-1028-8 D5; scope = Summary
+        только): ``timeout`` — per-request transport-окно (None → прежний
+        клиентский timeout, байт-в-бит); ``budget_reason_label`` — метка
+        supervised-канала: при ``"summary_supervised"`` две time-budget
+        точки эмиссии ниже переименованы (§30 ТЗ: ``total_budget_exceeded``
+        → ``execution_deadline_exceeded`` (fuse-ветка) / ``budget_exhausted``
+        → ``retry_time_budget_exhausted`` (исчерпание попыток по времени)).
+        Для всех остальных потребителей (None) — прежние строки байт-в-бит.
+    
+        P0 SMART transport (2.58.206): на входе вызова политика обновляется
+        из горячего конфига и СНИМАЕТСЯ в локалы (in-flight изменения не
+        влияют на текущую попытку). Per-request `httpx.Timeout` передаётся
+        ВСЕГДА: `timeout` (если задан) либо действующий `LLM_TIMEOUT`
+        (для channel='embed' — min(…, 60с)). Клиент берётся из per-key pool
+        под блокировкой; транспортный сбой/закрытый клиент ретраится на
+        СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
+        `module`/`step` — только R17-safe поля логов.
+        """
+        # SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические фазы вызова.
+        call_started_lat = _latency_clock()
+        local_stats = _new_transport_stats()
+        # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
+        # значений. Всё, что ниже, читает локалы — изменение настроек
+        # посреди in-flight запроса не меняет текущую попытку.
+        self._refresh_transport_policy()
+        # HOTFIX 2.58.289: acquire a reference-counted client from the
+        # channel pool for THIS credential.  Another coroutine switching to a
+        # different key can no longer close the client this call will retry
+        # with; retirement happens only after the last reference is released.
+        if channel == "embed":
+            key = (api_key if api_key is not None
+                   else self._current_embed_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_embed_client") else getattr(self, "_embed_pool", None))
+        else:
+            key = (api_key if api_key is not None
+                   else self._current_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_client") else getattr(self, "_chat_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_embed_client(api_key)
+                      if channel == "embed" else self._get_client(api_key))
+        entry_broken = False
+        base = (base_url or self._base_url).rstrip("/")
+        url = f"{base}{path}"
+        request_len = len(str(payload))
+        model = str(payload.get("model") or self._chat_model) \
+            if isinstance(payload, dict) else str(self._chat_model)
+        tools_count = len(payload.get("tools") or []) \
+            if isinstance(payload, dict) else 0
+        effective_timeout = self._effective_timeout(channel=channel,
+                                                    timeout=timeout)
+        timeout_source = self._config_source("models.llm_timeout")
+        budget_source = self._config_source("models.llm_total_budget")
+        # Кэшированный httpx-клиент НЕ пересоздаётся: окно — per-request.
+        post_kwargs: dict = {
+            "timeout": httpx.Timeout(effective_timeout, connect=10.0),
+        }
+        # F1: per-call override (None = снимок политики этого вызова).
+        # Явный per-call бюджет НЕ clamp-ится до 1с: sub-second дедлайны
+        # supervised-канала легитимны (паритет байт-в-бит).
+        if budget is None:
+            # self._budget уже действующее (конфиг clamp-ится ≥1 при refresh);
+            # ручные/тестовые переопределения (0.05с) сохраняются.
+            call_budget = _policy_float(self._budget,
+                                        settings.LLM_TOTAL_BUDGET, 0.0)
+            if call_budget <= 0:
+                call_budget = _policy_float(settings.LLM_TOTAL_BUDGET, 360.0,
+                                            1.0)
+        else:
+            call_budget = _policy_float(budget, self._budget, 0.0)
+        call_retries = _policy_int(
+            self._max_retries if max_retries is None else max_retries,
+            self._max_retries, 0)
+        snapshot_backoff = self.backoff_base
+        snapshot_cap = self._backoff_cap
+        snapshot_jitter = self._jitter_max
+        total_attempts = call_retries + 1
+        # R17-safe контекст диаг-логов: провайдер-хост, модель, канал, шаг и
+        # действующие лимиты. Промптов/ключей/тел здесь нет.
+        log_ctx = (
+            f"provider={_provider_host(base)} | model={model} | "
+            f"channel={channel} | module={module or '-'} | "
+            f"step={step or '-'} | effective_timeout={effective_timeout:.1f} | "
+            f"effective_budget={call_budget:.1f} | "
+            f"timeout_source={timeout_source} | budget_source={budget_source} | "
+            f"request_chars={request_len} | tools_count={tools_count} | "
+            f"streaming=False"
+        )
+        # ASAP-4 / H-ASAP4-1: allowlist статус-ретраев (см. docstring).
+        if retry_statuses is None:
+    
+            def _retryable(status: int) -> bool:
+                # Бит-в-бит прежний сет нижнеуровневых ретраев.
+                return status in (408, 425, 429) or 500 <= status < 600
+        else:
+            _allowed = frozenset(retry_statuses)
+    
+            def _retryable(status: int) -> bool:
+                # Ретраится ТОЛЬКО явно перечисленное; остальные статусы —
+                # наверх немедленно (() → ни одного статус-ретрая).
+                return status in _allowed
+        started_total = time.monotonic()
+        budget_exceeded = False
+        _LLM_STATS["requests"] += 1
+        try:
+            async with asyncio.timeout(call_budget):
+                for attempt in range(total_attempts):
+                    if attempt > 0 and (time.monotonic() - started_total) >= call_budget:
+                        budget_exceeded = True
+                        break                   # попытка не стартует (56.4)
+                    started = time.monotonic()
+                    attempt_started_lat = _latency_clock()
+                    if local_stats.get("queue_ms") is None:
+                        local_stats["queue_ms"] = max(
+                            0.0, (attempt_started_lat - call_started_lat)
+                            * 1000.0)
+                    try:
+                        # INS-TRACE: каждая фактическая HTTP-попытка — в
+                        # per-call список (ретраи не схлопываются в одну).
+                        if sent is not None:
+                            sent.append(("primary", payload))
+                        # Окно ответа провайдера (`LLM_TIMEOUT` / per-call
+                        # supervised deadline) — предел ВСЕГО HTTP-ответа, а
+                        # не только паузы между чтениями: медленно
+                        # «капающий» chunked-ответ больше не растягивает
+                        # один request за пределы настроенного окна.
+                        try:
+                            async with asyncio.timeout(effective_timeout):
+                                response = await client.post(
+                                    url, json=payload, **post_kwargs)
+                        except TimeoutError:
+                            raise httpx.ReadTimeout(
+                                "LLM response window exceeded "
+                                f"({effective_timeout:.1f}s)"
+                            ) from None
+                    except (httpx.TransportError, RuntimeError) as exc:
+                        # Transport failures and the httpx "client has been
+                        # closed" RuntimeError are retryable on a FRESH client.
+                        # The old retry reused the same (possibly retired)
+                        # client; after a concurrent key switch it was already
+                        # closed and every retry raised RuntimeError instead
+                        # of reaching the provider.
+                        closed_client = _is_closed_client_error(exc)
+                        if not closed_client and not isinstance(
+                                exc, httpx.TransportError):
+                            raise
+                        # Для transport-ошибки замеряем длительность попытки
+                        # тем же каноническим таймером (R17-safe число).
+                        transport_elapsed_ms = max(
+                            0.0, (_latency_clock() - attempt_started_lat)
+                            * 1000.0)
+                        _record_transport_duration(
+                            local_stats, elapsed_ms=transport_elapsed_ms)
+                        if attempt < call_retries:
+                            sleep = self._sleep_seconds(
+                                attempt, base=snapshot_backoff,
+                                cap=snapshot_cap, jitter=snapshot_jitter)
+                            _record_retry_sleep(local_stats, sleep)
+                            logger.warning(
+                                "LLM request retry | url=%s | attempt=%d/%d | "
+                                "sleep=%.1fs | reason=%s | category=%s",
+                                url, attempt + 1, total_attempts, sleep,
+                                f"{type(exc).__name__}: {exc}",
+                                (routing.CATEGORY_TIMEOUT
+                                 if isinstance(exc, httpx.TimeoutException)
+                                 else routing.CATEGORY_TRANSPORT),
+                            )
+                            if retry_observer is not None:
+                                try:
+                                    retry_observer(
+                                        category=(routing.CATEGORY_TIMEOUT
+                                                  if isinstance(
+                                                      exc,
+                                                      httpx.TimeoutException)
+                                                  else routing.CATEGORY_TRANSPORT),
+                                        error=LLMTimeoutError(
+                                            f"LLM timeout: {url}")
+                                        if isinstance(exc, httpx.TimeoutException)
+                                        else LLMTransportError(
+                                            f"LLM transport error: {exc}: {url}"),
+                                        account_wide=False)
+                                except Exception:
+                                    pass
+                            # Retire the failed client and continue on a
+                            # newly acquired one (never reuse a closed or
+                            # transport-broken client).
+                            if pool is not None:
+                                await pool.release(entry, broken=True)
+                                entry = None
+                                entry = await pool.acquire(key)
+                                client = entry.client
+                            else:
+                                client = (self._get_embed_client(api_key)
+                                          if channel == "embed"
+                                          else self._get_client(api_key))
+                            await asyncio.sleep(sleep)
+                            continue
+                        entry_broken = True
+                        if isinstance(exc, httpx.TimeoutException):
+                            # T-2500 (ADR-1025-7 D4): R17-safe причина
+                            # (класс: ReadTimeout/ConnectTimeout/…) + провайдер.
+                            _LLM_STATS["timeouts"] += 1
+                            if isinstance(exc, httpx.ReadTimeout):
+                                _LLM_STATS["read_timeouts"] += 1
+                            logger.error(
+                                "LLM timeout | url=%s | attempt=%d/%d | "
+                                "elapsed_ms=%.0f | reason=%s | cause_class=%s | "
+                                "request_ms=%.0f | retries=%d | %s",
+                                url, attempt + 1, total_attempts,
+                                transport_elapsed_ms,
+                                type(exc).__name__, type(exc).__name__,
+                                transport_elapsed_ms,
+                                int(local_stats.get("retries") or 0), log_ctx)
+                            err_to = LLMTimeoutError(
+                                f"LLM request timed out after {total_attempts} attempts: {url}",
+                                cause_class=type(exc).__name__,
+                            )
+                            err_to.retryable = True
+                            raise err_to from exc
+                        err_tr = LLMTransportError(
+                            f"LLM transport error after {total_attempts} attempts: {exc}: {url}",
+                            cause_class=type(exc).__name__,
+                        )
+                        err_tr.retryable = True
+>                       raise err_tr from exc
+E                       services.llm_client.LLMTransportError: LLM transport error after 3 attempts: [Errno -3] Temporary failure in name resolution: https://fallback.example/v1/chat/completions
+
+services/llm_client.py:2874: LLMTransportError
+------------------------------ Captured log call -------------------------------
+WARNING  services.model_capacity:model_capacity.py:2063 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=mystery-large-1m | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_requests | chat=-1001234567890
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.chat_global_key_budget_tokens | chat=-1001234567890
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://primary.example/v1/chat/completions | attempt=1/3 | sleep=2.0s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.7s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://primary.example/v1/chat/completions | attempt=2/3 | sleep=3.0s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=60.4s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.4s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:4325 LLM role leg failed | role=answers | channel=answers.primary | provider=primary.example | model=mystery-large-1m | category=transient_transport | error_code=- | error_type=LLMTransportError | retry_after=None | circuit=False | latency_ms=29102 | correlation_id=- | step=l2_writer
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://fallback.example/v1/chat/completions | attempt=1/3 | sleep=2.9s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=60.5s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:2808 LLM request retry | url=https://fallback.example/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=ConnectError: [Errno -3] Temporary failure in name resolution | category=transient_transport
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.6s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.provider_routing:provider_routing.py:764 LLM route circuit open | scope=route | category=transient_transport | error_code=- | retry_after=61.1s | failures=1 | recoverable=probe_after_cooldown
+WARNING  services.llm_client:llm_client.py:4325 LLM role leg failed | role=answers | channel=answers.reserve | provider=fallback.example | model=mystery-small-16k | category=transient_transport | error_code=- | error_type=LLMTransportError | retry_after=None | circuit=False | latency_ms=29595 | correlation_id=- | step=l2_writer
+_ test_table_and_list_delivered_without_new_generation[\u0412\u043e\u0442 \u0440\u0430\u0441\u043a\u043b\u0430\u0434:\n| \u043c\u0435\u0441\u044f\u0446 | \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 |\n|---|---|\n| \u043c\u0430\u0439 | 5 |-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a3fcfde2840>
+text = 'Вот расклад:\n| месяц | сообщений |\n|---|---|\n| май | 5 |'
+expect_html = False
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("text", "expect_html"), [
+        # Таблица не входит в закрытый C1-набор: остаётся plain байт-в-байт.
+        ("Вот расклад:\n| месяц | сообщений |\n|---|---|\n| май | 5 |", False),
+        # Список — Tier 2: тот же смысл, поддерживаемая HTML-разметка.
+        ("Итоги:\n- пункт один\n- пункт два\n- пункт три", True),
+    ])
+    async def test_table_and_list_delivered_without_new_generation(
+            monkeypatch, text, expect_html):
+        """Список/таблица: один вызов Writer'а, доставлен тот же текст."""
+        _set_l1(monkeypatch, False)
+        llm = StepLLM(text=text)
+        service = _make_service(memory=FakeMemory(window=[]), llm=llm,
+                                db=RecentDB())
+        bot = _bot()
+        msg = _message(text="сделай список", message_id=801, chat_id=-1009881)
+        await service.handle(bot, msg, msg.from_user)
+    
+        assert llm.call_count == 1
+        assert FORBIDDEN_REROLL_STEPS.isdisjoint(set(llm.steps))
+        call = bot.send_message.await_args
+        delivered = call.args[1]
+        # C2: канал определён содержимым, без повторной генерации.
+>       assert (call.kwargs.get("parse_mode") == "HTML") is expect_html
+E       AssertionError: assert ('HTML' == 'HTML'
+E         
+E           HTML) is False
+
+tests/test_rlr_dcs_postprocess.py:237: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1009881 tg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_media_asset'
+WARNING  services.direct_chat_service:direct_chat_service.py:19525 direct: active participants failed — window only | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 19523, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6320 direct: bot_replies read failed | chat=-1009881 msg=801
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 6318, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:21591 direct: running summary read failed | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 21571, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1009881
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1009881 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:6297 direct: bot_replies persist failed | chat=-1009881 msg=999
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 6293, in remember_bot_reply
+    await self.db.upsert_bot_reply(chat_id, tg_message_id, text, time.time())
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'upsert_bot_reply'
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18570 direct: fact batch bound failed — reassign skipped | chat=-1009881
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 18563, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'RecentDB' object has no attribute 'db'
+_______ test_search_unavailable_honest_evidence_and_no_sentence_dropped ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a3fcfe27b30>
+events = [{'event_name': 'quote_resolver_step', 'outcome': 'success', 'component': 'quote_resolver', 'reason_code': 'quote_unre...h_evidence', 'outcome': 'failed', 'chat_id': -1001234567890, 'trace_id': '0a825ab6f3d141e7bf743e8f81ee3262', ...}, ...]
+
+    @pytest.mark.asyncio
+    async def test_search_unavailable_honest_evidence_and_no_sentence_dropped(
+            monkeypatch, events):
+        """(г) Поиск недоступен → честный статус ДО генерации, ответ не режется.
+    
+        Проверяется реальный L1-путь: `run_tool_phase` с падающим поиском даёт
+        `search_status=unavailable` и честные «ОГРАНИЧЕНИЯ» в payload Writer'а;
+        затем egress-наблюдение (`evidence_policy.guard_egress`) фиксирует
+        неподтверждённое утверждение, но доставленный текст остаётся прежним.
+        """
+        assert evp.egress_guard_enabled() is True          # реальный рубильник ON
+        assert mca_gates.response_freshness_guard_enabled() is True
+    
+        # Наблюдаем сам egress-шов: вход/выход guard'а (правка текста видна).
+        import services.direct_chat_service as dcs
+    
+        seam: list = []
+        real_guard = dcs._run_evidence_egress_guard
+    
+        async def spy_guard(**kwargs):
+            out = await real_guard(**kwargs)
+            seam.append((kwargs.get("answer"), out[0]))
+            return out
+    
+        monkeypatch.setattr(dcs, "_run_evidence_egress_guard", spy_guard)
+    
+        router = _FakeRouter(fail={"execute_web_search"})
+        llm = StepLLM(
+            l1=_plan_json(tool_policy="auto",
+                          capabilities_needed=["web_search"]),
+            l2=UNCONFIRMED_CLAIM)
+        svc, _react, bot, msg, user = _drive(
+            monkeypatch, "проверь в интернете, есть ли RTX 9090",
+            tool_router=router, llm=llm)
+        await svc.handle(bot, msg, user)
+    
+        # Поиск реально пытались выполнить и он упал — статус честный.
+        assert router.dispatched, router.dispatched
+        assert "reply_search_evidence" in [e["event_name"] for e in events]
+        search_events = [e for e in events
+                         if e["event_name"] == "reply_search_evidence"]
+        assert search_events[0]["source_ref_json"]["search_status"] == \
+            "unavailable"
+        assert search_events[0]["outcome"] == "failed"
+    
+        # Честный статус evidence дошёл до Writer'а ДО генерации.
+        payload = "".join(str(m.get("content"))
+                          for m in llm.last_messages("l2_writer"))
+        assert "<Tool_Evidence>" in payload
+        assert "СТАТУС ИНСТРУМЕНТОВ" in payload
+        assert "не выполнился" in payload          # без «всё проверил, всё ок»
+        assert "честно скажи, что эта часть недоступна" in payload
+    
+        # Утверждение доставлено КАК НАПИСАНО: ни одного вырезанного предложения.
+        assert _delivered(svc) == UNCONFIRMED_CLAIM
+        # ...и сам guard вернул РОВНО свой вход (никакой смысловой постцензуры).
+        assert seam == [(UNCONFIRMED_CLAIM, UNCONFIRMED_CLAIM)], seam
+        _no_reroll(llm)
+>       assert len(llm.calls) == 2, llm.stages()   # planner + writer, без второго
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['l1_planner', 'orchestrator', 'l2_writer']
+E       assert 3 == 2
+E        +  where 3 = len([{'step': 'l1_planner', 'messages': [{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в гр...pter': None, 'max_output_tokens': None, 'role': 'answers'}, 'correlation_id': '0a825ab6f3d141e7bf743e8f81ee3262', ...}])
+E        +    where [{'step': 'l1_planner', 'messages': [{'role': 'system', 'content': 'СИСТЕМНАЯ РОЛЬ:\nТы - планировщик ответа (L1) в гр...pter': None, 'max_output_tokens': None, 'role': 'answers'}, 'correlation_id': '0a825ab6f3d141e7bf743e8f81ee3262', ...}] = <tests.test_rlr_negative_matrix.StepLLM object at 0x7a3fc439b0e0>.calls
+
+tests/test_rlr_negative_matrix.py:377: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2245 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_vision.py", line 2228, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:14321 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 14317, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.direct_execution:direct_execution.py:1385 [direct-exec] step failed | tool=execute_web_search | error=RuntimeError: execute_web_search exploded
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:157 [budget_gate] config unavailable — last-known-valid | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.direct_chat_service:direct_chat_service.py:9053 [direct] tool-loop degraded | chat=-1001234567890 | reason=partial | rounds_used=1
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.turn_trace:turn_trace.py:537 [turn_trace] context event not accepted by mca-13 | outcome=success | chat=-1001234567890
+WARNING  services.direct_chat_service:direct_chat_service.py:18570 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01/services/direct_chat_service.py", line 18563, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_direct_chat_concurrency.py::TestDirectChatConcurrency::test_third_handle_busy_phrase_on_timeout
+FAILED tests/test_rlr_acceptance_rows.py::test_r0815_provider_fallback_same_stage_protected_blocks
+FAILED tests/test_rlr_dcs_postprocess.py::test_table_and_list_delivered_without_new_generation[\u0412\u043e\u0442 \u0440\u0430\u0441\u043a\u043b\u0430\u0434:\n| \u043c\u0435\u0441\u044f\u0446 | \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 |\n|---|---|\n| \u043c\u0430\u0439 | 5 |-False]
+FAILED tests/test_rlr_negative_matrix.py::test_search_unavailable_honest_evidence_and_no_sentence_dropped
+4 failed, 699 passed, 1 warning in 102.92s (0:01:42)
+EXIT:1

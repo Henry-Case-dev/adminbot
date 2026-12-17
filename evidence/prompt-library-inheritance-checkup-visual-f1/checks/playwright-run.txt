@@ -1,0 +1,5 @@
+1440x900: 328 checks, 0 failed, 0 findings
+1280x900: 260 checks, 0 failed, 0 findings
+390x844: 350 checks, 0 failed, 0 findings
+320x640: 278 checks, 0 failed, 0 findings
+TOTAL=1216 FAILED=0 FINDINGS=0

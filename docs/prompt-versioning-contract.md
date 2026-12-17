@@ -316,6 +316,49 @@ SHOP-PRICE-DISPLAY-349-01 (2.58.350) добавил
 `services/shop_commercial_display.py` (каноническая проекция цен и условий,
 prompt-констант нет) — 392 файла / 95 кандидатов / 93 закрыто code_source /
 2 allowlist / 0 вне реестра.
+SHOP-UNIVERSAL-AGENCY-01 (15.12.2026) добавил
+`services/capability_catalog.py`, `services/universal_capabilities.py` и
+`services/media_artifacts.py` (декларации/обработчики универсальных
+capability и хранилище медиа, prompt-констант нет) — на интегрированной
+базе 395 файлов / 95 кандидатов / 93 закрыто code_source / 2 allowlist /
+0 вне реестра.
+SHOP-UNIVERSAL-SCOPE-01 (15.12.2026) добавил `services/task_scope.py`
+(делегированная область выполнения поручений, prompt-констант нет) —
+396 файлов / 95 кандидатов / 93 закрыто code_source / 2 allowlist / 0 вне
+реестра.
+SHOP-UNIVERSAL-MEDIA-EVENTS-01 (15.12.2026) добавил
+`services/media_references.py` (разрешение durable мультимодальных
+референсов, prompt-констант нет) — на интегрированной базе 397 файлов /
+95 кандидатов / 93 закрыто code_source / 2 allowlist / 0 вне реестра.
+SHOP-UNIVERSAL-PARAMS-01 (15.12.2026) добавил `services/param_overrides.py`
+(слой временных переопределений параметров, prompt-констант нет) — на
+объединённой интеграции 398 файлов / 95 кандидатов / 93 закрыто
+code_source / 2 allowlist / 0 вне реестра.
+LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026) убрал в активном функциональном
+L1-каноне формулировку искусственного лимита цели (одна дополнительная
+пересборка `DIRECT_L1_PLANNER_SYSTEM_PROMPT`, файлов не добавлено) — 398
+файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+LP-COMBINED-INTEGRATION-01 (15.12.2026) объединил утверждённые ветки на
+базе 398 файлов: backup single-copy добавил `services/backup_storage.py`,
+SQLite lock contention — `services/sqlite_write_gate.py`, P0C — `services/provider_routing.py`
+(prompt-констант нет); библиотека промптов и чекап изменили существующие
+редакции без новой незарегистрированной константы — 401 файл / 96 кандидатов /
+94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.353 добавил `services/telegram_update_gate.py` (durable
+подтверждение poll-обновлений, prompt-констант нет) — 402 файла / 96
+кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Объединённый релиз 2.58.354 добавил `handlers/moderation_join.py`,
+`services/moderation_deferred.py` и `services/moderation_restoration.py`
+(durable-исполнение модерации отсутствующей цели и восстановление,
+prompt-констант нет) — 405 файлов / 96 кандидатов / 94 закрыто
+code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.362 добавил `services/self_capability_truth.py` (read-only
+проекция возможностей из существующих реестров, prompt-констант нет) — 406
+файлов / 96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
+Релиз 2.58.363 добавил `services/chat_delivery_decision.py`,
+`services/outgoing_delivery_links.py` и `services/turn_message_refs.py`
+(доставка/социальные ссылки прямого чата, prompt-констант нет) — 409 файлов /
+96 кандидатов / 94 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

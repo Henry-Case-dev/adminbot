@@ -1,0 +1,10 @@
+{
+  "checks": 34,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T21:53:20.907+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+  "scenario": "p0d-outage-two-participants-recovery",
+  "verdict": "PASS"
+}

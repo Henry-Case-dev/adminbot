@@ -1,0 +1,8 @@
+before_user_version 65
+before_job_evidence_col True
+after_initialize_user_version 65
+job_evidence_col_present True
+old_code_shop_schema_const 56
+old_code_reads_order True
+old_code_reads_panel_drafts 1
+OLD_CODE_INIT_OK

@@ -1,0 +1,60 @@
+# Identity / binding for SYS-DREAM-BUDGETS-OFF visual evidence
+date_utc: 2026-12-15T20:04:10.934596+00:00
+worktree: /scratch/worktrees/b09e23f3a1543f6e/SYS-DREAM-BUDGETS-OFF-VISUAL
+branch: evidence/sys-dream-budgets-off-visual
+HEAD commit: 4bd2402764cdf12a5be5836222e14d537a2fbb90
+HEAD tree: 97cc3f504ada2a75b3ca8b1970162fe6a72f1a81
+product candidate: 9c8c3b0cef549394ef7dd810a56a2fd282f51055
+product candidate tree: 16e9257973cf46e34ffc24223c849de3a4bc19ac
+base commit: 03cfcb3cd0fccd06d196f52e3150c2ed5e264f48
+candidate_is_ancestor_of_head: True
+status_short:
+  ?? evidence/sys-dream-budgets-off-visual/
+ui files (worktree sha256 vs candidate git blob):
+  web/app.js: worktree=cd044beab666980b32da07a483457c2c07e0abb2824b739ae7835e3205f9b1d6 candidate_blob=cd044beab666980b32da07a483457c2c07e0abb2824b739ae7835e3205f9b1d6 match=True
+  web/index.html: worktree=4fbecb75ae102467ecb5cb614e44eeddeaf9d07d6b709dd0cd88803a25ac881b candidate_blob=4fbecb75ae102467ecb5cb614e44eeddeaf9d07d6b709dd0cd88803a25ac881b match=True
+  web/static/app.css: worktree=221588c8cf18bcfa3f26f2fdd0abc6ba13103e238ae39c477097d037cd2c246b candidate_blob=221588c8cf18bcfa3f26f2fdd0abc6ba13103e238ae39c477097d037cd2c246b match=True
+  web/api/routes.py: worktree=a69c0a16bc6df115d8b29f12acf690ab730b7dcaa6e01ad1736a593d3469a889 candidate_blob=a69c0a16bc6df115d8b29f12acf690ab730b7dcaa6e01ad1736a593d3469a889 match=True
+  services/dream_worker.py: worktree=3f191fec14f8ba1f5900a4f54c16f69b2b9f80144e5891019608657285f8e342 candidate_blob=3f191fec14f8ba1f5900a4f54c16f69b2b9f80144e5891019608657285f8e342 match=True
+  services/memory_diagnostics.py: worktree=a2547e1eeded4e8e28c54a06f5c8789698333612e005c5a86e8409d784c08fca candidate_blob=a2547e1eeded4e8e28c54a06f5c8789698333612e005c5a86e8409d784c08fca match=True
+  services/mca_dream_evidence.py: worktree=3e42aa048db5262c864025dc54ff2ce6f77485c1349ca2d4ec436717178d8487 candidate_blob=3e42aa048db5262c864025dc54ff2ce6f77485c1349ca2d4ec436717178d8487 match=True
+web/index.html + web/static/app.css diff base..candidate empty: True
+app.js changed hunks base..candidate:
+diff --git a/web/app.js b/web/app.js
+index c60060f41..14a88e45a 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -2349,6 +2349,7 @@
+     window_skip: 'вне окна — отложено до окна',
+     budget_skip: 'пропущено: дневной лимит',
+     budget_override: 'ручной запуск поверх лимита',
++    gate_disabled: 'сон выключен для этого чата',
+     gate_override: 'ручной запуск поверх рубильника',
+     cluster_deferred: 'отложено на следующий прогон (очередь групп)',
+     duplicate: 'все выводы — дубликаты',
+@@ -28554,6 +28555,7 @@
+           no_anchors: 'нет якорей', no_context: 'нет контекста',
+           cooldown: 'кулдаун', daily_limit: 'дневной лимит',
+           budget: 'пропущено по бюджету', budget_skip: 'пропущено по бюджету',
++          gate_disabled: 'сон выключен для этого чата',
+           unchanged: 'без изменений', empty: 'без изменений',
+           duplicate: 'дубликат', error: 'ошибка', ok: 'ок',
+           written: 'записано', ok2: 'ок',
+@@ -51695,6 +51697,7 @@
+           master_off: 'мастер-рубильник памяти выключен (нужно решение ' +
+             'владельца)',
+           budget_skip: 'дневной бюджет фоновых задач исчерпан',
++          gate_disabled: 'сон выключен для этого чата',
+           cooldown: 'ещё не прошёл интервал между прогонами',
+           daily_limit: 'суточный лимит прогонов исчерпан',
+           no_anchors: 'недостаточно исторических фактов (нужны минимум 2 ' +
+@@ -51935,6 +51938,7 @@
+           empty: 'пусто (без изменений)',
+           duplicate: 'все кандидаты уже записаны',
+           budget_skip: 'пропущено по бюджету',
++          gate_disabled: 'сон выключен для этого чата',
+           error: 'техническая ошибка',
+           ok: 'успешно',
+           master_off: 'выключено настройками',
+
+scope: rendered local isolated stand only; no production auth/live Telegram/PG; API/PG/Telegram boundaries simulated.

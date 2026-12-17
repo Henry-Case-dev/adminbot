@@ -166,14 +166,14 @@ async def test_main_panel_shows_active_vote_executing_and_recent(
         message = FakeMessage("/shop", bot=stack.bot)
         await panel_handler.open_shop_panel(message)
         text = message.answers[-1][0]
-        assert "⚡ <b>Сейчас активно</b>" in text
+        assert "⚡ <b>Активные услуги чата</b>" in text
         assert "🧠 <b>Личность</b>" in text and "Vasek" in text
-        assert "⏳ <b>В процессе</b>" in text
-        assert "⚖️ <b>Модерация</b> — идёт голосование" in text
-        assert "кворум 2 из 5" in text
-        assert "📋 <b>Поручение</b> — Выполняю поручение" in text
-        assert "<b>Недавно завершено</b>" in text
-        assert "Отменено" in text
+        assert "⚖️ <b>Модерация</b>" in text and "идёт голосование" in text
+        assert "10 мин" in text
+        assert "кворум" not in text.lower()
+        assert "📋 <b>Поручение</b>" in text and "Выполняю поручение" in text
+        assert "<b>Недавно завершено</b>" not in text
+        assert "Отменено" not in text
         for order in (active, executing, recent):
             assert order.order_id not in text
             assert order.status is not None
@@ -182,6 +182,9 @@ async def test_main_panel_shows_active_vote_executing_and_recent(
         assert "personality" not in text
         assert "sp:" not in text
         assert "sp:hist" in flat_data(message)
+        history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(history)
+        assert "Отменено" in history.message.edited[-1][0]
     finally:
         vote_store.close()
         stack.store.close()
@@ -194,7 +197,9 @@ async def test_empty_state_is_one_compact_line():
         message = FakeMessage("/shop", bot=stack.bot)
         await panel_handler.open_shop_panel(message)
         text = message.answers[-1][0]
-        assert text.count("Сейчас нет активных услуг.") == 1
+        assert "Выбери услугу, с оформлением я помогу." in text
+        assert "Сейчас нет активных услуг." not in text
+        assert "Активные услуги чата" not in text
         assert "Сейчас активно" not in text
         assert "В процессе" not in text
         assert "Недавно завершено" not in text
@@ -232,7 +237,7 @@ async def test_product_card_shows_overridable_price_and_protected_state(
         await panel_handler.shop_panel_callback(card)
         text = card.message.edited[-1][0]
         assert "Сейчас действует: другой участник" in text
-        assert "Стоимость перебития: 200 ⭐" in text
+        assert "Стоимость перебития: 200 ★" in text
         assert str(OTHER) not in text and "old-order" not in text
 
         store.release_claim(key, "old-order", expected_revision=1,
@@ -269,7 +274,7 @@ async def test_card_returns_to_free_after_natural_expiry(tmp_path,
             active_until=int(NOW.timestamp()) + 3600))
         before = FakeCallback("sp:p:personality", bot=stack.bot)
         await panel_handler.shop_panel_callback(before)
-        assert "Стоимость перебития: 200 ⭐" in before.message.edited[-1][0]
+        assert "Стоимость перебития: 200 ★" in before.message.edited[-1][0]
         assert "Сейчас действует" in before.message.edited[-1][0]
 
         clock.value = NOW + timedelta(hours=2)
@@ -278,7 +283,7 @@ async def test_card_returns_to_free_after_natural_expiry(tmp_path,
         text = after.message.edited[-1][0]
         assert "Сейчас действует" not in text
         assert "Стоимость перебития" not in text
-        assert "• 1 час — 10 ⭐" in text
+        assert "• Личность на 1 час — 10 ★" in text
     finally:
         stack.store.close()
         store.close()
@@ -468,7 +473,8 @@ async def test_replaced_service_in_history_immediately_and_after_term(
         home = FakeMessage("/shop", bot=stack.bot)
         await panel_handler.open_shop_panel(home)
         home_text = home.answers[-1][0]
-        assert "Заменена новой услугой" in home_text
+        assert "Активные услуги чата" not in home_text
+        assert "Заменена новой услугой" not in home_text
         assert "Выполнено" not in home_text
 
         history = FakeCallback("sp:hist", bot=stack.bot)
@@ -512,8 +518,7 @@ async def test_delivered_effect_without_live_effect_is_terminal_before_term(
         home = FakeMessage("/shop", bot=stack.bot)
         await panel_handler.open_shop_panel(home)
         home_text = home.answers[-1][0]
-        assert "<b>Недавно завершено</b>" in home_text
-        assert "Выполнено" in home_text
+        assert "Активные услуги чата" not in home_text
         assert "Действует до" not in home_text
 
         history = FakeCallback("sp:hist", bot=stack.bot)
@@ -610,7 +615,7 @@ async def test_refund_pending_delivered_effect_keeps_refund_label(
         home = FakeMessage("/shop", bot=stack.bot)
         await panel_handler.open_shop_panel(home)
         home_text = home.answers[-1][0]
-        assert "Возвращаю звёзды" in home_text
+        assert "Возвращаю звёзды" not in home_text
         assert "Выполнено" not in home_text
 
         history = FakeCallback("sp:hist", bot=stack.bot)
@@ -703,7 +708,7 @@ async def test_product_card_state_is_not_limited_by_main_panel_sample(
         await panel_handler.open_shop_panel(home)
         home_text = home.answers[-1][0]
         # Nine active services, main panel shows eight by design.
-        assert "⚡ <b>Сейчас активно</b>" in home_text
+        assert "⚡ <b>Активные услуги чата</b>" in home_text
         assert "…и ещё 1" in home_text
         assert "🧠 <b>Личность</b>" not in home_text
 

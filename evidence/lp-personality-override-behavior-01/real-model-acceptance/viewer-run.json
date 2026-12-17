@@ -1,0 +1,45 @@
+{
+  "config": {
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 5885953495,
+        "username": "owner"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "u7001"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "u7002"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 30000,
+        "username": "adminbot"
+      }
+    ],
+    "product": "personality",
+    "storage": "isolated-postgresql"
+  },
+  "expected": "temporary personality replaces effective character in real replies; panel cancel restores baseline",
+  "run_id": "vtsim-20261217T204436Z-lp-personality-override-behavior-f6fe59",
+  "scenario": "lp-personality-override-behavior",
+  "seed": 17,
+  "started_at": "2026-12-17T20:44:36.308+00:00",
+  "version": {
+    "commit": "9d58adbf5bfad876ab2284ff365ebf9f06d287fa",
+    "dirty": null,
+    "repo": "/tmp/lp-p0-20261217/cand",
+    "tree": ""
+  }
+}

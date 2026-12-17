@@ -290,7 +290,7 @@ async def test_shop_and_addressed_command_open_one_panel_via_dispatcher(tmp_path
         sent = _last_sent(stack)
         text = sent["text"]
         assert "Магазин" in text
-        assert "Сейчас нет активных услуг" in text
+        assert "Выбери услугу, с оформлением я помогу." in text
         data = _data(sent)
         # One «Личность» section (two ways), plus each other product.
         assert "sp:per" in data
@@ -334,12 +334,12 @@ async def test_shop_and_addressed_command_open_one_panel_via_dispatcher(tmp_path
 # ───────────────────────────────────────────────────────────────────────
 PRODUCT_CARDS = [
     (ProductKey.PERSONALITY, "Личность", "sp:p:personality"),
-    (ProductKey.TASK, "Дать поручение", "sp:p:task"),
+    (ProductKey.TASK, "Поручения", "sp:p:task"),
     (ProductKey.MODERATION, "Модерация", "sp:p:moderation"),
     (ProductKey.PERSONALITY_VOTE, "Личность через голосование",
      "sp:p:personality_vote"),
-    (ProductKey.AVATAR, "Сменить аватар", "sp:p:avatar"),
-    (ProductKey.IMAGE_GENERATION, "Сгенерировать изображение",
+    (ProductKey.AVATAR, "Аватар", "sp:p:avatar"),
+    (ProductKey.IMAGE_GENERATION, "Генерации",
      "sp:p:image_generation"),
 ]
 
@@ -357,7 +357,7 @@ async def test_each_product_card_shows_server_price_and_buttons(
         await _click(dispatcher, stack, card_data, DEFAULT_BUYER, window_id)
         card = _last_edit(stack)
         assert title in card["text"]
-        assert f"{PRICES[product]} ⭐" in card["text"]
+        assert f"{PRICES[product]} ★" in card["text"]
         assert "Услуга временно недоступна" not in card["text"]
         start = [item for item in _data(card)
                  if item.startswith(f"sp:start:{product.value}:")]
@@ -368,14 +368,14 @@ async def test_each_product_card_shows_server_price_and_buttons(
 
         if product is ProductKey.MODERATION:
             assert "голосование" in card["text"].lower()
-            assert "За" in card["text"] and "Против" in card["text"]
+            assert "за" in card["text"].lower() and "против" in card["text"].lower()
         if product is ProductKey.PERSONALITY_VOTE:
             assert "голос" in card["text"].lower()
         if product is ProductKey.AVATAR:
-            assert "все чаты" in card["text"].lower()
+            assert "Измени мою аватарку" in card["text"]
         if product is ProductKey.IMAGE_GENERATION:
-            assert f"Пакет:</b> {PACK_SIZE}" in card["text"]
-            assert "sp:bal" in _data(card)
+            assert "Твой баланс:" in card["text"]
+            assert "Тарифы:" in card["text"]
     finally:
         await stack.close()
 
@@ -391,7 +391,7 @@ async def test_personality_section_offers_both_real_ways(tmp_path):
         await _click(dispatcher, stack, "sp:per", DEFAULT_BUYER, window_id)
         view = _last_edit(stack)
         labels = [button.text for button in _buttons(view)]
-        assert "Изменить сразу" in labels
+        assert "Изменить личность" in labels
         data = _data(view)
         assert any(item.startswith("sp:start:personality:") for item in data)
         assert any(item.startswith("sp:start:personality_vote:") for item in data)
@@ -406,11 +406,11 @@ async def test_personality_section_offers_both_real_ways(tmp_path):
 # ───────────────────────────────────────────────────────────────────────
 START_EXPECTATIONS = {
     ProductKey.PERSONALITY: ("awaiting_description", "каким я должен стать"),
-    ProductKey.TASK: ("awaiting_description", "Опишите поручение"),
-    ProductKey.MODERATION: ("awaiting_description", "Назовите участника"),
-    ProductKey.PERSONALITY_VOTE: ("awaiting_description", "Опишите предлагаемую"),
-    ProductKey.AVATAR: ("awaiting_image", "Пришлите изображение"),
-    ProductKey.IMAGE_GENERATION: ("preview", "Пакет: 3 генерации"),
+    ProductKey.TASK: ("awaiting_description", "Расскажи, что мне нужно сделать"),
+    ProductKey.MODERATION: ("awaiting_description", "Кого и как нужно ограничить"),
+    ProductKey.PERSONALITY_VOTE: ("awaiting_description", "Опиши, какую личность предложить голосованию"),
+    ProductKey.AVATAR: ("awaiting_image", "Пришли картинку"),
+    ProductKey.IMAGE_GENERATION: ("preview", "3 генерации"),
 }
 
 

@@ -179,7 +179,9 @@ function ctx(product, intake) {
     'старая платная цена 50 не остаётся на бесплатном предложении');
   assert.strictEqual(methods.shopCheckoutSummaryLabel.call(c), 'После запуска',
     'бесплатное предложение не обещает оплату');
-  assert.ok(/Результат и статус/.test(methods.shopCheckoutFooterNote.call(c)),
+  assert.ok(/результат и статус/i.test(
+    methods.shopCheckoutFooterNote.call(c))
+    && /Покупки/.test(methods.shopCheckoutFooterNote.call(c)),
     'пояснение бесплатного предложения сообщает применимый результат');
   assert.ok(!/Stars|оплат|звёзд/i.test(
     methods.shopCheckoutFooterNote.call(c)),

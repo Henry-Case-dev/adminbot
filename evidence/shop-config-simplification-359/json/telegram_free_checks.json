@@ -1,0 +1,222 @@
+{
+  "run_id": "vtsim-20261216T213439Z-shop-visual-shop-cfg359-tg-free-moderation-285754",
+  "scenario": "shop-cfg359-tg-free-moderation",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "telegram.natural_free_personality_duration_with_saved_tiers",
+      "ok": true,
+      "payment_mode": "free",
+      "saved_tier_count": 2,
+      "requested_seconds": 900
+    },
+    {
+      "check": "telegram.natural_free_avatar_duration_with_saved_tiers",
+      "ok": true,
+      "payment_mode": "free",
+      "saved_tier_count": 1,
+      "requested_seconds": 900
+    },
+    {
+      "check": "telegram.card_shows_simple_free_no_saved_tariffs",
+      "ok": true,
+      "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\nСтоимость: Бесплатно\n\n<b>Условия действий:</b>\n• Мут — Бесплатно\n• Бан — Бесплатно\n• Удаление новых сообщений — Бесплатно\n• Запрет медиа — Бесплатно\n• Снятие мута — Бесплатно\n• Разбан — Бесплатно\n• Кик — Бесплатно\n• Удаление одного сообщения — Бесплатно\n• Снятие запрета медиа — Бесплатно\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+      "buttons": [
+        "Начать голосование",
+        "← Назад",
+        "Закрыть"
+      ]
+    },
+    {
+      "check": "telegram.card_has_single_free_vote_action",
+      "ok": true,
+      "start_buttons": [
+        [
+          "sp:start:moderation:3600",
+          "Начать голосование"
+        ]
+      ]
+    },
+    {
+      "check": "telegram.describe_prompt_visible",
+      "ok": true,
+      "text": "⚖️ <b>Модерация</b>\nНазовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена»."
+    },
+    {
+      "check": "telegram.preview_free_arbitrary_15m",
+      "ok": true,
+      "text": "Замутить @u5005 на 15 минут?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "check": "telegram.preview_confirm_label_vote_free",
+      "ok": true,
+      "buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    {
+      "check": "telegram.free_order_created",
+      "ok": true,
+      "orders": [
+        "1aae3dcd800f06fe6cfcde72489f07cc"
+      ]
+    },
+    {
+      "check": "telegram.free_order_zero_price_and_15m",
+      "ok": true,
+      "order_id": "1aae3dcd800f06fe6cfcde72489f07cc",
+      "status": "OrderStatus.AUTHORIZED_UNPAID",
+      "financial_state": "FinancialState.ZERO_PRICE",
+      "list_price_xtr": 0,
+      "actual_price_xtr": 0,
+      "duration_seconds": 900
+    },
+    {
+      "check": "telegram.no_invoice_sent",
+      "ok": true,
+      "invoices": []
+    },
+    {
+      "check": "telegram.free_moderation_vote_started",
+      "ok": {
+        "poll-1": {
+          "chat_id": -1005778012842,
+          "message_id": 1003,
+          "question": "Замутить Лёха на 15 минут?",
+          "options": [
+            "За",
+            "Против"
+          ],
+          "ballots": {},
+          "poll_id": "poll-1",
+          "open_period": 600,
+          "closes_at": 1797457479,
+          "is_closed": false,
+          "closed_at": 0,
+          "deleted": false
+        }
+      },
+      "votes": [
+        "3e8051479c2f45168cd00dc7e243d311"
+      ],
+      "polls": 1,
+      "vote_state": "open"
+    },
+    {
+      "check": "telegram.natural_personality_dispatcher_15m_free",
+      "ok": true,
+      "text": "🧠 <b>Личность</b>\nХарактер: Будь пиратом\nОбласть действия: эта беседа\nСрок: 15 минут\nСтоимость: Бесплатно\n\nПосле нажатия кнопки ниже личность изменится.",
+      "buttons": [
+        "Получить бесплатно",
+        "Изменить",
+        "Отмена"
+      ],
+      "l1_calls": 1
+    },
+    {
+      "check": "telegram.natural_personality_session_keeps_900s",
+      "ok": true,
+      "stage": "preview",
+      "duration_seconds": 900
+    },
+    {
+      "check": "telegram.natural_personality_free_order_900s",
+      "ok": true,
+      "orders": 1,
+      "duration_seconds": 900,
+      "actual_price_xtr": 0
+    },
+    {
+      "check": "telegram.natural_avatar_dispatcher_15m_free",
+      "ok": true,
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "buttons": [
+        "Получить бесплатно",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ],
+      "stage": "preview",
+      "duration_seconds": 900,
+      "prompt_text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу."
+    }
+  ],
+  "views": {
+    "home": {
+      "text": "🛒 <b>Магазин</b> — Adminbot\nЗдесь можно временно изменить мой характер, поручить мне что-нибудь или предложить действие в отношении участника чата.\nВыбери услугу и опиши, чего хочешь. Перед запуском покажу условия и стоимость; если каких-то данных не хватает, уточню.\n\nСейчас нет активных услуг.\n",
+      "buttons": [
+        "🧠 Личность",
+        "📋 Поручения",
+        "⚖️ Модерация",
+        "👤 Аватар",
+        "🎨 Генерации",
+        "Мои покупки",
+        "История услуг",
+        "Мои активные услуги",
+        "Закрыть"
+      ]
+    },
+    "moderation_card_free": {
+      "text": "⚖️ <b>Модерация</b>\nПредложи действие в отношении участника: например, мут, бан или ограничение медиа. После оформления участники чата проголосуют, применять ли его.\nНапример: замутить на час; запретить отправлять медиа; удалить одно сообщение; снять ограничение. Это лишь примеры — можно описать своими словами.\n\nСтоимость: Бесплатно\n\n<b>Условия действий:</b>\n• Мут — Бесплатно\n• Бан — Бесплатно\n• Удаление новых сообщений — Бесплатно\n• Запрет медиа — Бесплатно\n• Снятие мута — Бесплатно\n• Разбан — Бесплатно\n• Кик — Бесплатно\n• Удаление одного сообщения — Бесплатно\n• Снятие запрета медиа — Бесплатно\n\n<b>Как оформить:</b> Назови участника и опиши действие обычными словами — недостающие детали я уточню до голосования.\n\n<b>Решение:</b> голосование идёт по таймеру. «За» больше «Против» — одобрено; при равенстве или отсутствии голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+      "buttons": [
+        "Начать голосование",
+        "← Назад",
+        "Закрыть"
+      ]
+    },
+    "moderation_describe_prompt": {
+      "text": "⚖️ <b>Модерация</b>\nНазовите участника (@username или именем в чате) либо ответьте на его сообщение и опишите действие своими словами — я уточню детали.\n\nОтветь обычным сообщением. Пока ничего не запущено; до подтверждения можно изменить описание или нажать «Отмена».",
+      "buttons": [
+        "← Назад",
+        "Отмена"
+      ]
+    },
+    "moderation_preview_free_15m": {
+      "text": "Замутить @u5005 на 15 минут?\n\nБесплатно. Решает голосование.",
+      "buttons": [
+        "Начать голосование",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "moderation_done_free": {
+      "text": "Запускаю голосование.",
+      "buttons": [
+        "Проверить статус",
+        "Мои покупки",
+        "Закрыть"
+      ]
+    },
+    "natural_personality_free_15m": {
+      "text": "🧠 <b>Личность</b>\nХарактер: Будь пиратом\nОбласть действия: эта беседа\nСрок: 15 минут\nСтоимость: Бесплатно\n\nПосле нажатия кнопки ниже личность изменится.",
+      "buttons": [
+        "Получить бесплатно",
+        "Изменить",
+        "Отмена"
+      ]
+    },
+    "natural_avatar_free_15m": {
+      "text": "👤 <b>Аватар</b>\nИзображение: выбрано\nОбласть действия: во всех чатах\nСрок: 15 минут\nСтоимость: Бесплатно\n\n⚠️ Изменение затронет все чаты, а не только эту беседу.",
+      "buttons": [
+        "Получить бесплатно",
+        "← Назад",
+        "Изменить",
+        "Отмена"
+      ]
+    }
+  },
+  "html": "raw/telegram-render/vtsim-20261216T213439Z-shop-visual-shop-cfg359-tg-free-moderation-285754.html",
+  "simulator": "tests/support/virtual_telegram_sim.py + tests/support/virtual_telegram_log.py",
+  "viewer": "tools/virtual_sim_viewer/render.py",
+  "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+  "candidate_dirty": false,
+  "semantic_boundary": "FrozenIntentLLM deterministic labelled fixture (no live LLM)",
+  "note": "Local isolated virtual Telegram simulator; NOT official Telegram / NOT production. External Telegram updates/state and the LLM semantic response are simulated; real handlers, catalog, free checkout, orders and vote publication are product code."
+}

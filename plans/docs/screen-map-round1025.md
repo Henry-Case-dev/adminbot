@@ -1,17 +1,17 @@
 # F8 — Карта экранов `screen-map-round1025.md` (ADR-1025-21 D3)
 
 > Сгенерировано `tools/gen_param_registry_round1025.py` (read-only). Провенанс — `param-registry-round1025.meta.md`.
-> Инвариант «ни один параметр не остался без нового места»: `set(param_key) ⊇ REGISTRY(703)`, «без места» = 0. Неизвестные ключи (нет в каталоге) → секция `registry-only` реестра.
+> Инвариант «ни один параметр не остался без нового места»: `set(param_key) ⊇ REGISTRY(768)`, «без места» = 0. Неизвестные ключи (нет в каталоге) → секция `registry-only` реестра.
 > `ui_visibility ∈ {visible,hidden,api-only}`; **api-only ≠ сохранено** (REQ-F8-08). Секреты без открытого значения (R17).
 
 | old_screen | param_key | new_screen | read_api | write_api | ui_visibility | secret | hidden | status |
 |---|---|---|---|---|---|---|---|---|
 | .env (infra) | api_token | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
 | .env (infra) | betterstack_host | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
-| Генерация изображений | billing.image_pack_price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Генерация изображений | billing.image_paid_pack_size | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Генерация изображений | billing.image_pack_price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Генерация изображений | billing.image_paid_pack_size | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Генерация изображений | billing.image_resume_pending_request | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Генерация изображений | billing.image_stars_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Генерация изображений | billing.image_stars_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | .env (infra) | checkup_log_unit | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
 | .env (infra) | checkup_log_window_lines | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
 | .env (infra) | cobalt_api_url | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
@@ -109,6 +109,7 @@
 | Диагностика | flags.self_diag_repo_origin | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
 | PERMsoc | flags.self_model_enabled | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Инициатива | flags.send_recheck_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| PERMsoc | flags.slavik_catchall_enabled | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | PERMsoc | flags.slavik_enabled | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Поиск | flags.social_source_dvach_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Поиск | flags.social_sources_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
@@ -312,7 +313,7 @@
 | Память | limits.graph_top_edges_limit | Память | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Память | limits.graph_unconfirmed_retention_days | Память | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Генерация изображений | limits.image_daily_limit | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
-| Генерация изображений | limits.image_free_per_user_per_chat_daily | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Генерация изображений | limits.image_free_per_user_per_chat_daily | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Генерация изображений | limits.image_freq_limit_burst | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Генерация изображений | limits.image_freq_limit_cooldown_seconds | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
 | Генерация изображений | limits.image_freq_limit_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
@@ -500,7 +501,6 @@
 | Ностальгия | memory.nostalgia_layer_a_enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Ностальгия | memory.nostalgia_layer_a_max_hints | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Ностальгия | memory.nostalgia_max_per_day | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
-| Ностальгия | memory.nostalgia_max_send_chars | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Ностальгия | memory.nostalgia_min_silence_minutes | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Ностальгия | memory.nostalgia_pause_hours | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | Ностальгия | memory.nostalgia_quiet_end_hour | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
@@ -679,27 +679,92 @@
 | PERMsoc | reactions.war_channel_usernames | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | PERMsoc | reactions.war_replies | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | .env (infra) | sentry_dsn | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
-| Диагностика | shop.auction.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.auction.factor_millis | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.auction.products | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.avatar.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.avatar.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.avatar.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.image_generation.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.image_generation.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.image_generation.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.moderation.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.moderation.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.moderation.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality_vote.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality_vote.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.personality_vote.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.task.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.task.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
-| Диагностика | shop.products.task.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.auction.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Диагностика | shop.auction.factor_millis | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Диагностика | shop.auction.moderation_actions | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Диагностика | shop.auction.products | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Диагностика | shop.moderation.actions.delete_message.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_message.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_message.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_message.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_message.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_new_messages.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_new_messages.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_new_messages.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_new_messages.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.delete_new_messages.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.kick.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.kick.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.kick.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.kick.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.kick.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_allow.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_allow.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_allow.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_allow.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_allow.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_restrict.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_restrict.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_restrict.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_restrict.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.media_restrict.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.mute.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.mute.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.mute.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.mute.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.mute.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.temp_ban.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.temp_ban.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.temp_ban.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.temp_ban.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.temp_ban.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unban.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unban.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unban.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unban.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unban.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unmute.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unmute.free_upto_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unmute.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unmute.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.moderation.actions.unmute.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.avatar.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.avatar.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.avatar.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.avatar.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.avatar.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.image_generation.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.image_generation.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.image_generation.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.image_generation.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.image_generation.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.moderation.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.moderation.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.moderation.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.moderation.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.moderation.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality_vote.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality_vote.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality_vote.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality_vote.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.personality_vote.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.task.enabled | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.task.payment_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.task.price_xtr | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.task.pricing_mode | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.products.task.tiers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.votes.adaptive_quorum | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.votes.microgroup_owner_confirmation | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.votes.poll_seconds | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.votes.quorum | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
+| Диагностика | shop.votes.session_ttl_seconds | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | new |
+| Диагностика | shop.votes.timers | Модули | нет API (hidden) | нет API (hidden) | hidden | false | true | new |
 | .env (infra) | shop_payload_secret | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
 | .env (infra) | telegram_api_files_dir | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
 | .env (infra) | telegram_api_hash | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
@@ -712,4 +777,4 @@
 
 ## registry-only (неизвестные каталогу параметры)
 
-Нет: множество `internal_key` каталога == множество `REGISTRY` == 703; все ключи получили новое место. Расхождений нет.
+Нет: множество `internal_key` каталога == множество `REGISTRY` == 768; все ключи получили новое место. Расхождений нет.

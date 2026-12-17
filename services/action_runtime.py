@@ -413,6 +413,107 @@ def clear_outputs(ctx) -> None:
         pass
 
 
+def _collect_text(value, out: list, depth: int = 0) -> None:
+    if depth > 4 or value is None:
+        return
+    if isinstance(value, str):
+        text = value.strip()
+        if text and text not in out:
+            out.append(text)
+        return
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            _collect_text(item, out, depth + 1)
+        return
+    if isinstance(value, Mapping):
+        for key in ("text", "content", "description", "value", "label",
+                    "name", "url"):
+            if key in value:
+                _collect_text(value.get(key), out, depth + 1)
+
+
+def publish_tool_outputs(ctx, tool: str, result, *, step_id: str = ""
+                         ) -> bool:
+    """Publish a canonical ``TypedOutputs`` derived from a tool result.
+
+    This is the generic single-result pass-through for composition: text,
+    artifact and message outputs become available to a following plan step via
+    ``bind`` (or to the Writer) without every handler re-publishing manually.
+    Handler-published outputs for the same step are preserved (not
+    overwritten); error/denied results publish nothing.
+    """
+    try:
+        step = str(step_id or getattr(ctx, "current_plan_step", "") or
+                   getattr(ctx, "run_id", None) or tool or "")
+        if not step:
+            return False
+        bucket = getattr(ctx, OUTPUTS_ATTR, None)
+        if isinstance(bucket, dict) and step in bucket:
+            return False
+        raw = str(result or "").strip()
+        if not raw:
+            return False
+        payload = None
+        if raw.startswith("{"):
+            try:
+                parsed = json.loads(raw)
+            except Exception:
+                parsed = None
+            if isinstance(parsed, Mapping):
+                payload = parsed
+        text_out = ""
+        artifacts: list[TypedRef] = []
+        media: list[TypedRef] = []
+        messages: list[TypedRef] = []
+        if payload is not None:
+            status = str(payload.get("status") or "").strip().lower()
+            if status in ("error", "failed", "denied", "disabled",
+                          "skipped", "unavailable", "missing", "pending",
+                          "no_text", "empty"):
+                return False
+            parts: list[str] = []
+            for key in ("text", "snippet", "verdict", "visual_description",
+                        "description", "summary", "message", "result"):
+                _collect_text(payload.get(key), parts)
+            _collect_text(payload.get("ocr_blocks"), parts)
+            text_out = "\n".join(parts)
+            chat_scope = _opt_int(getattr(ctx, "chat_id", None))
+            art = payload.get("artifact")
+            if isinstance(art, Mapping):
+                asset_id = _clean(art.get("asset_id"))
+                if asset_id:
+                    sha = _clean(art.get("sha256")) or None
+                    kind = _clean(art.get("kind")) or "document"
+                    ref = ArtifactRef(
+                        ref_id=asset_id, chat_scope=chat_scope,
+                        origin=kind, producer="media_store", sha256=sha)
+                    artifacts.append(ref)
+                    media.append(MediaRef(
+                        ref_id=asset_id, chat_scope=chat_scope,
+                        origin=kind, producer="media_store", sha256=sha))
+            msg_id = _opt_int(payload.get("message_id"))
+            if msg_id and chat_scope is not None and str(
+                    payload.get("status") or "").lower() in (
+                        "success", "ok", "delivered"):
+                messages.append(MessageRef(
+                    ref_id=f"tg:{chat_scope}:{msg_id}",
+                    chat_scope=chat_scope, origin="telegram",
+                    producer=str(tool or "telegram_send")))
+        else:
+            if raw.startswith("ОШИБКА"):
+                return False
+            text_out = raw
+        if not text_out and not artifacts and not media and not messages:
+            return False
+        outputs = TypedOutputs(
+            step_id=step, text=text_out,
+            media=tuple(media), artifacts=tuple(artifacts),
+            messages=tuple(messages))
+        return publish_outputs(ctx, step, outputs, tool=str(tool or ""))
+    except Exception:      # pragma: no cover - observation must not break
+        return False
+
+
 # ── deny-list bind-путей (authorization/scope/price/system-role/chat-id) ────
 #: Идентичность, права и цена никогда не связываются из выходов инструментов:
 #: они приходят только из ToolContext. Группы — закрытый машинный словарь.
@@ -567,7 +668,8 @@ __all__ = [
     "UserRef", "MediaRef", "ArtifactRef", "EvidenceRef", "DeliveryReceipt",
     "ref_from_dict", "encode_ref_token", "decode_ref_token", "validate_ref",
     "TypedOutputs", "resolve_output", "OUTPUTS_ATTR", "publish_outputs",
-    "take_outputs", "clear_outputs", "BIND_DENY_GROUPS",
+    "take_outputs", "clear_outputs", "publish_tool_outputs",
+    "BIND_DENY_GROUPS",
     "normalize_bind_path", "bind_path_denial", "is_bind_path_denied",
     "validate_bind_map", "AUTH_CLASS_DEFAULT", "AUTH_POLICY_DEFAULT_ALLOW",
     "REASON_POLICY_UNAVAILABLE", "ActionAuthorization", "authorize_action"]

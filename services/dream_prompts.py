@@ -60,19 +60,26 @@ DREAM_DISTILL_PROMPT = """\
 """
 
 
-def order_dream_rows(rows: list[dict], *, max_facts: int = 25) -> list[dict]:
+def order_dream_rows(rows: list[dict], *,
+                     max_facts: int | None = 25) -> list[dict]:
     """F1/T-1421 (spec §6): факты кластера в ХРОНОЛОГИЧЕСКОМ порядке —
-    `_fact_date` ASC, затем id ASC; обрезка до `max_facts`. Нумерация
-    evidence в `build_dream_user` идёт по позиции в ЭТОМ порядке (вызывающий
-    строит source_ids тем же порядком)."""
+    `_fact_date` ASC, затем id ASC; `max_facts=None` — без обрезки (полный
+    набор фактов/`source_ids`). Обрезка до `max_facts` — только компактный
+    пользовательский excerpt промпта. Нумерация evidence в `build_dream_user`
+    идёт по позиции в ЭТОМ порядке (вызывающий строит prompt-source_ids тем
+    же порядком)."""
     ordered = sorted(rows, key=lambda r: (_fact_date(r), r.get("id") or 0))
+    if max_facts is None:
+        return list(ordered)
     return list(ordered[: int(max_facts)])
 
 
-def build_dream_user(rows: list[dict], *, max_facts: int = 25) -> str:
+def build_dream_user(rows: list[dict], *,
+                     max_facts: int | None = 25) -> str:
     """User-блок дистилляции (§3.4.5 + F1/T-1421): до `max_facts` фактов
-    `N. [ГГГГ-ММ-ДД] текст` — ХРОНОЛОГИЧЕСКИЙ порядок (`_fact_date` ASC,
-    затем id ASC; spec §6), нумерация 1..N — на неё ссылаются evidence."""
+    (`None` — все) `N. [ГГГГ-ММ-ДД] текст` — ХРОНОЛОГИЧЕСКИЙ порядок
+    (`_fact_date` ASC, затем id ASC; spec §6), нумерация 1..N — на неё
+    ссылаются evidence."""
     lines = ["Кластер фактов чата:"]
     for i, row in enumerate(order_dream_rows(rows, max_facts=max_facts), 1):
         text = " ".join(str(row.get("fact") or "").split())
@@ -92,7 +99,8 @@ def _fact_date(row: dict) -> str:
 
 
 def parse_distill_answer(raw: str | None, fact_ids: list[int],
-                         min_evidence: int = 2) -> list[dict]:
+                         min_evidence: int = 2, *,
+                         max_items: int | None = None) -> list[dict]:
     """Парсинг ответа LLM (§3.4.5): JSON-объект {"beliefs": [...]} или слово
     UNCHANGED (пустота). Возвращает список belief-диктов:
     {"text": str, "evidence": [реальные graph_facts.id, ...]}.
@@ -100,7 +108,10 @@ def parse_distill_answer(raw: str | None, fact_ids: list[int],
     - кривой JSON → raise ValueError (вызывающий делает 1 retry);
     - evidence-номера вне списка — отбрасываются;
     - belief с < `min_evidence` реальных фактов НЕ пишется (анти-галлюцинации),
-      кривой текст — не пишется."""
+      кривой текст — не пишется;
+    - `max_items=None` (по умолчанию) — все валидные элементы без скрытого
+      локального потолка; ограничение числа записей — явная политика вызывающего
+      (при эффективных бюджетах ON)."""
     text = str(raw or "").strip()
     if not text:
         raise ValueError("empty distill answer")
@@ -117,7 +128,9 @@ def parse_distill_answer(raw: str | None, fact_ids: list[int],
     if not isinstance(raw_beliefs, list):
         raise ValueError("distill JSON: 'beliefs' is not a list")
     result: list[dict] = []
-    for item in raw_beliefs[: 4]:        # защита от мусорных хвостов
+    items = (raw_beliefs if max_items is None
+             else raw_beliefs[: max(0, int(max_items))])
+    for item in items:
         if not isinstance(item, dict):
             continue
         belief_text = str(item.get("text") or "").strip()
@@ -235,7 +248,8 @@ def _clean(value) -> str:
 
 
 def parse_bridge_answer(raw: str | None, anchor_count: int = 0,
-                        min_anchors: int = 2) -> list[dict]:
+                        min_anchors: int = 2, *,
+                        max_items: int | None = None) -> list[dict]:
     """Парсинг ответа «Моста времени» (F3/T-1437, spec §4): JSON-объект
     {"paradigms":[{"text":"...","anchors":[<номера>]}]} или пустой UNCHANGED.
     Возвращает [{"text": str, "anchors": [валидные номера 1..anchor_count]}]:
@@ -243,7 +257,10 @@ def parse_bridge_answer(raw: str | None, anchor_count: int = 0,
     - кривой JSON → raise ValueError (вызывающий делает 1 retry);
     - anchors вне 1..anchor_count отбрасываются; парадигма с < min_anchors
       реальных опор НЕ пишется (анти-галлюцинации; spec §4/промпт: минимум
-      ДВЕ исторические опоры); пустой текст — не пишется."""
+      ДВЕ исторические опоры); пустой текст — не пишется;
+    - `max_items=None` (по умолчанию) — все валидные парадигмы без скрытого
+      локального потолка; при эффективных бюджетах ON число записей ограничивает
+      явная настройка `limits.deep_sleep_max_paradigms_per_run` в воркере."""
     text = str(raw or "").strip()
     if not text:
         raise ValueError("empty bridge answer")
@@ -261,7 +278,9 @@ def parse_bridge_answer(raw: str | None, anchor_count: int = 0,
         raise ValueError("bridge JSON: 'paradigms' is not a list")
     result: list[dict] = []
     cap = max(0, int(anchor_count))
-    for item in raw_items[: 8]:          # защита от мусорных хвостов
+    items = (raw_items if max_items is None
+             else raw_items[: max(0, int(max_items))])
+    for item in items:
         if not isinstance(item, dict):
             continue
         paradigm_text = str(item.get("text") or "").strip()

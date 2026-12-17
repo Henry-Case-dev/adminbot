@@ -165,16 +165,19 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         free_for_all = True
     else:
         public_value = effective_value
-        public_label = f"{effective_value} ⭐"
+        public_label = f"{effective_value} ★"
         free_for_all = False
 
-    privilege = bool(bypass and not free_for_all)
+    # The personal privilege note describes a real waiver of a valid paid
+    # public price. Missing/invalid configuration and genuinely free prices
+    # never carry it.
+    privilege = bool(bypass and public_value is not None and public_value > 0)
     privilege_label = FOR_YOU_FREE if privilege else ""
 
     if privilege:
         state = "privilege_free"
         payable_value: int | None = 0
-        payable_label = "0 ⭐"
+        payable_label = "0 ★"
     elif free_for_all:
         state = "free"
         payable_value = 0
@@ -183,13 +186,13 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         state = "paid"
         # Payable equals the public effective price for an ordinary buyer.
         payable_value = payable if payable is not None else public_value
-        payable_label = (f"{public_value} ⭐"
+        payable_label = (f"{public_value} ★"
                          if payable_value == public_value else
                          ("Бесплатно" if payable_value == 0
-                          else f"{payable_value} ⭐"))
+                          else f"{payable_value} ★"))
     else:
         state = "unavailable"
-        payable_value = payable
+        payable_value = None
         payable_label = "Недоступно"
 
     return PriceDisplay(
@@ -203,7 +206,7 @@ def offer_price_display(offer: Offer | None) -> PriceDisplay:
         privilege_label=privilege_label,
         free_for_all=free_for_all,
         free_reason=str(getattr(offer, "free_reason", "") or ""),
-        owner_privilege=bypass,
+        owner_privilege=privilege,
     )
 
 
@@ -211,38 +214,38 @@ def product_privilege_label(effective: EffectiveProduct | None, *,
                             owner_privilege: bool) -> str:
     """Compact personal-free note for a product-level payload.
 
-    Shown only when the viewer has the verified privilege and at least one
-    publicly purchasable price is positive or the public price is not
-    configured (privilege still permits the owner's free run).  A product that
-    is genuinely free for everyone carries no privilege label.
+    Shown only when the viewer has the verified privilege and the product has
+    a valid configured public price with at least one positive tariff or
+    fixed amount. Missing/invalid configuration is an explicit error for
+    everyone and genuinely free products carry no privilege label.
     """
     if not owner_privilege or effective is None:
         return ""
-    if effective.price_state is PriceState.CONFIGURED:
-        if effective.has_tiers:
-            prices: list[int] = []
-            for tier in effective.tiers:
-                if not effective.tier_supported(tier):
-                    continue
-                value = effective.tier_effective_price(
-                    tier, active_restriction_seconds=0,
-                    active_indefinite=False)
-                if value is not None:
-                    prices.append(int(value))
-            if prices and any(value > 0 for value in prices):
-                return FOR_YOU_FREE
-            return ""
-        if effective.price_xtr is not None and int(effective.price_xtr) > 0:
+    if effective.price_state is not PriceState.CONFIGURED:
+        return ""
+    if effective.has_tiers:
+        prices: list[int] = []
+        for tier in effective.tiers:
+            if not effective.tier_supported(tier):
+                continue
+            value = effective.tier_effective_price(
+                tier, active_restriction_seconds=0,
+                active_indefinite=False)
+            if value is not None:
+                prices.append(int(value))
+        if prices and any(value > 0 for value in prices):
             return FOR_YOU_FREE
         return ""
-    # Missing/invalid public configuration: the owner still runs free, but the
-    # public price is never presented as 0/Бесплатно.
-    return FOR_YOU_FREE
+    if effective.price_xtr is not None and int(effective.price_xtr) > 0:
+        return FOR_YOU_FREE
+    return ""
 
 
 def tier_privilege_label(effective: EffectiveProduct, tier: PriceTier, *,
                          owner_privilege: bool) -> str:
     if not owner_privilege:
+        return ""
+    if effective.price_state is not PriceState.CONFIGURED:
         return ""
     if not effective.tier_supported(tier):
         return ""
@@ -273,7 +276,7 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
     quote = getattr(order, "quote", None)
     if payment is not None:
         amount = int(getattr(payment, "amount_xtr", 0) or 0)
-        label = "Бесплатно" if amount == 0 else f"{amount} ⭐"
+        label = "Бесплатно" if amount == 0 else f"{amount} ★"
         return OrderPriceDisplay(
             state="free" if amount == 0 else "paid",
             public_price_xtr=amount, payable_price_xtr=amount,
@@ -297,11 +300,11 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
     auth = str(auth or "")
     if auth == AuthorizationSource.ADMIN_BYPASS.value:
         if public > 0:
-            public_label = f"{public} ⭐"
+            public_label = f"{public} ★"
             return OrderPriceDisplay(
                 state="privilege_free", public_price_xtr=public,
                 payable_price_xtr=0, public_label=public_label,
-                payable_label="0 ⭐", privilege_label=FOR_YOU_FREE,
+                payable_label="0 ★", privilege_label=FOR_YOU_FREE,
                 display_label=f"{public_label} · {FOR_YOU_FREE}",
                 authorization=auth)
         return OrderPriceDisplay(
@@ -315,7 +318,7 @@ def order_price_display(order: Any) -> OrderPriceDisplay:
             public_label="Бесплатно", payable_label="Бесплатно",
             privilege_label="", display_label="Бесплатно",
             authorization=auth)
-    label = f"{payable} ⭐"
+    label = f"{payable} ★"
     return OrderPriceDisplay(
         state="paid", public_price_xtr=public, payable_price_xtr=payable,
         public_label=label, payable_label=label, privilege_label="",
@@ -338,7 +341,7 @@ def _moderation_tier_rows(effective: EffectiveProduct) -> list[dict[str, Any]]:
         payload["base_price_xtr"] = public_base
         payload["effective_price_xtr"] = value
         payload["effective_free"] = value == 0
-        payload["price_label"] = "Бесплатно" if value == 0 else f"{value} ⭐"
+        payload["price_label"] = "Бесплатно" if value == 0 else f"{value} ★"
         payload["storefront_price_label"] = payload["price_label"]
         payload["free_reason"] = (
             effective.free_reason(indefinite=bool(tier.indefinite))
@@ -357,7 +360,7 @@ def moderation_action_condition_label(
         if price is None:
             return "Недоступно"
         value = int(price)
-        return "Бесплатно" if value == 0 else f"{value} ⭐"
+        return "Бесплатно" if value == 0 else f"{value} ★"
     mode = effective.pricing_mode
     if mode is PricingMode.FREE:
         return "Бесплатно"
@@ -373,7 +376,7 @@ def moderation_action_condition_label(
             return "Бесплатно"
     if effective.price_xtr is not None and not effective.tiers:
         value = int(effective.price_xtr)
-        return "Бесплатно" if value == 0 else f"{value} ⭐"
+        return "Бесплатно" if value == 0 else f"{value} ★"
     return "По тарифам"
 
 
@@ -402,7 +405,7 @@ def moderation_action_display_row(
         if price is None or int(price) < 0:
             return None
         value = int(price)
-        label = "Бесплатно" if value == 0 else f"{value} ⭐"
+        label = "Бесплатно" if value == 0 else f"{value} ★"
         return {
             "key": canonical,
             "title": title,
@@ -425,6 +428,29 @@ def moderation_action_display_row(
     # Duration action.
     if effective.pricing_mode is PricingMode.DISABLED:
         return None
+    if effective.pricing_mode is PricingMode.FREE:
+        # A fully free action is available for every supported term without
+        # requiring any saved purchasable tariff (saved tariffs are not
+        # applied and disabled saved tariffs must not hide the free action).
+        return {
+            "key": canonical,
+            "title": title,
+            "kind": "duration",
+            "mode": mode,
+            "pricing_mode": mode,
+            "free_upto_seconds": None,
+            "condition_label": "Бесплатно",
+            "price_label": "Бесплатно",
+            "price_xtr": (0 if effective.price_xtr is None
+                          else int(effective.price_xtr)),
+            "effective_price_xtr": 0,
+            "base_price_xtr": None,
+            "payable_price_xtr": 0,
+            "privilege_label": "",
+            "tiers": [],
+            "available": True,
+            "pricing_source": effective.pricing_source.value,
+        }
     tiers = _moderation_tier_rows(effective)
     if not tiers:
         if effective.has_tiers:
@@ -438,7 +464,7 @@ def moderation_action_display_row(
         if effective.price_xtr is None or int(effective.price_xtr) < 0:
             return None
         value = int(effective.price_xtr)
-        condition = "Бесплатно" if value == 0 else f"{value} ⭐"
+        condition = "Бесплатно" if value == 0 else f"{value} ★"
         return {
             "key": canonical,
             "title": title,

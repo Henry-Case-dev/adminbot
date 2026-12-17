@@ -530,7 +530,7 @@ async def chat_capability_state(chat_id, *, fresh: bool = False):
             int(chat_id), KEY_CHAT_ENABLED, capability="initiative",
             default=default, global_value=bool(global_value),
             global_source=global_source, emergency_block=emergency,
-            fresh=fresh)
+            fresh=fresh, chat_alias_key="flags.initiative_enabled")
     except Exception:      # pragma: no cover — защитная ветка
         logger.warning("[b01] chat capability resolve failed — allow | "
                        "chat=%s", chat_id, exc_info=True)
@@ -986,12 +986,12 @@ def _clean_topic_key(raw) -> str:
 
 
 def _canonical_goal(value) -> str:
-    """Серверный канон цели (mca_intents.canon_text: sanitize + кап 200)."""
+    """Серверный канон цели (mca_intents.canon_text: sanitize без усечения)."""
     try:
         from services import mca_intents
         return str(mca_intents.canon_text(value) or "")
     except Exception:
-        return " ".join(str(value or "").split())[:200]
+        return " ".join(str(value or "").split())
 
 
 # ── Оценка окна (bounded semantic evaluation; НЕ на каждую реплику) ─────────
@@ -1021,8 +1021,8 @@ OBSERVER_EVAL_SYSTEM_PROMPT = (
     '"say|react|silent", "horizon": "now|later", "addressee_user_id": число '
     'или null, "memory_slot": число или null, "topic_key": '
     '"короткий-токен-темы-латиницей", "goal": '
-    '"суть повода одной фразой до 200 символов", "rationale": "краткое '
-    'обоснование до 200 символов", "veto_reason": '
+    '"суть повода", "rationale": "обоснование повода", '
+    '"veto_reason": '
     '"no_substance|not_appropriate|unsafe|direct_request|addressed_elsewhere" '
     'или null}. '
     # QND-NONDET §3 (owner corrective 2026-11-10): молчание должно быть
@@ -1493,7 +1493,7 @@ def build_opportunity_row(chat_id: int, *, kind: str, goal: str,
         except (TypeError, ValueError):
             pass
     if rationale:
-        canonical = str(_mi.canon_text(rationale) or "")[:200]
+        canonical = str(_mi.canon_text(rationale) or "")
         if canonical:
             row["rationale"] = canonical
     return row
@@ -2097,11 +2097,13 @@ class InitiativeObserverRunner:
                 payload["meme_chats"] = state
             results = await meme.on_initiative_cycle(
                 self._db, roster, state=state, llm=self._llm,
-                ledger=meme.open_ledger(self._db),
+                ledger=await asyncio.to_thread(
+                    meme.open_ledger, self._db),
                 sender=self._meme_sender(),
                 publish_gate=self._meme_publish_gate(),
                 chat_enabled=chat_observer_enabled,
-                claim_store=self._meme_claim_store(meme),
+                claim_store=await asyncio.to_thread(
+                    self._meme_claim_store, meme),
                 publication=self._meme_pub())
             payload["meme"] = {
                 "output_kind": meme.OUTPUT_KIND,
@@ -2740,6 +2742,13 @@ class InitiativeObserverRunner:
         """Существующий worker-budget (llm_calls global+chat); fail-open."""
         try:
             from services import worker_budget
+            from services import budget_gate
+            if not await budget_gate.budgets_enabled(int(chat_id)):
+                await worker_budget.record_consumption(
+                    None, "global", "llm_calls", 1)
+                await worker_budget.record_consumption(
+                    None, f"chat:{int(chat_id)}", "llm_calls", 1)
+                return True
             if not await worker_budget.consume(None, "global", "llm_calls", 1):
                 return False
             if not await worker_budget.consume(

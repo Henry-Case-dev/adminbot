@@ -72,6 +72,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC17,
     PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_L1_PLANNER_SC19,
+    PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
     PREV_DIRECT_VERBALIZER_REV191,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_R8_CHAT_SYSTEM_PROMPT,
@@ -382,7 +383,8 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # ТОЛЬКО relation → байты SC18 (PREV_..._SC18).
     # rev168 (08.12.2026): первый откат снимает self-mention/ordinary-relation
     # → байты SC19 (PREV_..._SC19).
-    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC19,
+    "prompts.direct_l1_planner_system_prompt":
+        PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
     # ASAP W1 (P0-F «точечно»): откат → прод-канон 2.58.110 (с identity).
     # ASAP-FC-VOICE-01 / A (02.11.2026): первый откат снимает ТОЛЬКО новый
     # канон голоса → байты прода 2.58.148 (PREV_FACTCHECK_VERBALIZER_VOICE01).
@@ -1028,7 +1030,7 @@ class TestMca23Migration:
         # 09.12.2026: L1 active canon gets the judgment/no-repetition edition;
         # the L2 Writer bytes are unchanged.
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("36cac3d82b6c", "0de153f1c652")
+            ("5c9dee8a084a", "0de153f1c652")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

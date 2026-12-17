@@ -252,11 +252,12 @@ def test_l1_owner_contract_byte_intact():
     # R1 (2.58.340): the active canon no longer contains the 2.58.339
     # self-mention rule (bot as addressee only / "ask who"), which contradicts
     # the own-bot target contract; the ordinary-turn relation rule stays.
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == old_active.replace(
-        cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
-        cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
-        cp._DIRECT_L1_INTENT_UPDATE_PA5,
-        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+        cp._strip_artificial_goal_caps(old_active.replace(
+            cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
+            cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
+            cp._DIRECT_L1_INTENT_UPDATE_PA5,
+            cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
     assert cp.PREV_DIRECT_L1_SELF_MENTION_RELATION not in \
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
     assert "спроси, кого именно" not in cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
@@ -312,6 +313,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01),
+        (cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
          cp.PREV_DIRECT_L1_PLANNER_SC19),
         (cp.PREV_DIRECT_L1_PLANNER_SC19,
          cp.PREV_DIRECT_L1_PLANNER_SC18),
@@ -395,7 +398,7 @@ def test_labels_and_fingerprint_consistent():
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-judgment-01" in pr.factory_revision(
+    assert "l1-planner-residual-limits-01" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
     assert "l2-writer-service-context-boundary" in pr.factory_revision(

@@ -1,0 +1,14 @@
+f1-spec-groups: PASS 
+f1-resolve-chat-global-only-denied: PASS 
+f1-resolve-chat-mixed-member-allowed: PASS 
+f1-resolve-global-unaffected: PASS 
+f1-admin-payload-param-effective: PASS 
+f1-admin-payload-group-metadata: PASS 
+f1-task-write-models-denied: PASS 
+f1-task-write-random-denied: PASS 
+f1-task-write-perchat-allowed: PASS 
+f1-global-owner-chat-override-no-leak: PASS 
+f1-chat-target-still-denied-with-global-group-allow: PASS 
+f1-global-scope-payload-group-allow: PASS 
+f1-global-owner-explicit-global-allow-works: PASS 
+f1-reset-inherit: PASS 

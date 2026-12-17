@@ -127,7 +127,7 @@ async def test_v29_upgrade_from_v28_simulated(tmp_path):
         # (mca-10b): после v29 применяется следующий санкционированный шаг
         # v30 → frontier ≥ 29 (пин глобального frontier, не фичи).
         assert (await cur.fetchone())[0] >= 29
-        assert list(tmp_path.glob("pre_migration_*.db")), "backup-guard"
+        assert (tmp_path / "local_database_current.manifest.json").is_file(), "backup-guard"
     finally:
         await db2.close()
 
@@ -179,8 +179,12 @@ async def test_intent_r17_safe_canonical_text(tmp_path):
         row = await svc.store.get_intent(intent_id)
         assert secret not in row["goal"] and "***" in row["goal"]
         assert secret not in (row["reason"] or "")
-        long_id, _ = await _mk(svc, goal="т" * 300, topic_refs=("t:long",))
-        assert len((await svc.store.get_intent(long_id))["goal"]) == 200
+        long_goal = ("т" * 300) + "-ХВОСТ_ЦЕЛИ"
+        long_id, _ = await _mk(svc, goal=long_goal,
+                               topic_refs=("t:long",))
+        stored_goal = (await svc.store.get_intent(long_id))["goal"]
+        assert stored_goal == long_goal
+        assert len(stored_goal) > 300
     finally:
         await db.close()
 

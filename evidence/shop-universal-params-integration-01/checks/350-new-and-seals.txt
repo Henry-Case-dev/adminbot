@@ -1,0 +1,44 @@
+$ /scratch/venvs/adminbot-sp/bin/python -m pytest -q tests/test_shop_natural_personality_group_2026_12_15.py tests/test_shop_price_display_349_01.py tests/test_evol018_prompt_audit.py tests/test_moderation_interaction_live_230.py::test_referenced_prompt_keys_resolve tests/test_shop_web.py::test_admin_image_chat_scope_save_contract_and_reload tests/test_shop_web.py::test_admin_image_pack_fields_and_canonical_price
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..........F..........................                                    [100%]
+=================================== FAILURES ===================================
+_______ test_visual_window_expiry_keeps_draft_and_plain_answer_continues _______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3013/test_visual_window_expiry_keep0')
+
+    @pytest.mark.asyncio
+    async def test_visual_window_expiry_keeps_draft_and_plain_answer_continues(
+            tmp_path):
+        clock = [NOW]
+        description = "После окна: стань спокойным радиоведущим."
+        llm = _FakeL1(_personality_continue(description))
+        stack = await _stack(tmp_path)
+        panel_handler._sessions = panel.SessionStore(now_fn=lambda: clock[0])
+        panel_handler.setup_shop_panel(stack.service)
+        _wire_direct(stack, llm)
+        try:
+            session, _panel_id = await _open_shop_personality(stack)
+            token = session.token
+            assert session.session_message_id is not None
+            clock[0] = NOW + timedelta(seconds=121)
+            result = await panel_handler.sweep_shop_windows(now=clock[0])
+>           assert result["drafts"] == 1
+E           assert 0 == 1
+
+tests/test_shop_natural_personality_group_2026_12_15.py:744: AssertionError
+=============================== warnings summary ===============================
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_shop_natural_personality_group_2026_12_15.py::test_visual_window_expiry_keeps_draft_and_plain_answer_continues
+1 failed, 36 passed, 2 warnings in 17.96s

@@ -1,0 +1,224 @@
+{
+  "mode": "independent MCP Browser Use browser_exec, own Chromium (not Playwright), isolated real-app stand",
+  "candidate_source_commit": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "evidence_branch_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "viewport": "1440x900",
+  "observations": {
+    "history_panel_header_chat_c": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "panel": [
+        905,
+        1425,
+        520
+      ],
+      "close": [
+        1399.015625,
+        1483.25,
+        84.234375,
+        40.984375
+      ],
+      "scope_label": "Этот чат · Тестовая (локальный стенд, чат без переопределения)",
+      "scope_width": 457.015625,
+      "title_width": 0,
+      "title_height": 453.796875
+    }
+  },
+  "checks": [
+    {
+      "name": "desktop: seeded global prompt equals candidate owner bytes",
+      "ok": true,
+      "details": "{'len': 3462, 'sha': '3140bb3640446797'}"
+    },
+    {
+      "name": "desktop: chat C inherited initial status/source/no inherit button",
+      "ok": true,
+      "details": "{'state': 'Наследуется глобальная версия', 'len': 3462}"
+    },
+    {
+      "name": "desktop: desktop/mobile no horizontal overflow client",
+      "ok": true,
+      "details": "-15"
+    },
+    {
+      "name": "desktop: F1 edit makes editor dirty and save enabled",
+      "ok": true,
+      "details": "{'dirty': True, 'save': {'disabled': False, 'rect': {'left': 1015.3, 'right': 1120, 'top': 673.3, 'bottom': 709.3, 'w': 104.7, 'h': 36, 'visible': True}}}"
+    },
+    {
+      "name": "desktop: F1 immediate status own chat version after save (no reload)",
+      "ok": true,
+      "details": "Действует собственная версия чата"
+    },
+    {
+      "name": "desktop: F1 immediate inherit button visible/enabled after save",
+      "ok": true,
+      "details": "{'text': 'Наследовать глобальную версию', 'disabled': False, 'visible': True, 'insideX': True, 'rect': {'left': 481, 'right': 724, 'top': 445.3, 'bottom': 481.3, 'w': 243, 'h': 36, 'visible': True}}"
+    },
+    {
+      "name": "desktop: F1 immediate text/dirty/source/scope correct after save",
+      "ok": true,
+      "details": "{'len': 114, 'dirty': False, 'source': 'ОПИСАНИЕ Инструкция для ежемесячной сводки о здоровье сервера и памяти. Изменения применяются сразу после сохранения. ПАРАМЕТРЫ Ключ: prompt', 'scope': 'Этот чат · Тестовая (локальный стенд, чат без переопределения)'}"
+    },
+    {
+      "name": "desktop: F1 server oracle chat override saved",
+      "ok": true,
+      "details": "{'origin': 'chat_override', 'status': 'matched', 'rev': 'rev:4bc992a145e7'}"
+    },
+    {
+      "name": "desktop: F1 no horizontal overflow after own save",
+      "ok": true,
+      "details": "-15"
+    },
+    {
+      "name": "desktop: F1 history immediate active chat version + new revision",
+      "ok": true,
+      "details": "{'active': 'локальная версия чата · 16.12 00:49', 'rows': ['rev:4bc992a145e7']}"
+    },
+    {
+      "name": "desktop: F1 history detail exact saved own bytes",
+      "ok": true,
+      "details": "len=114"
+    },
+    {
+      "name": "desktop: F1 inherit click showed one inherit confirm",
+      "ok": true,
+      "details": "['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится.']"
+    },
+    {
+      "name": "desktop: F1 inherited state/source/no button/global text exact",
+      "ok": true,
+      "details": "{'state': 'Наследуется глобальная версия', 'len': 3462, 'source': 'ОПИСАНИЕ Инструкция для ежемесячной сводки о здоровье сервера и памяти. Изменения применяются сразу после сохранения. ПАРАМЕТРЫ Ключ: prompt'}"
+    },
+    {
+      "name": "desktop: F1 API oracle override removed/global effective/history kept",
+      "ok": true,
+      "details": "{'origin': 'global', 'rows': ['rev:4bc992a145e7'], 'events': ['chat_inherit_reset', 'manual_edit']}"
+    },
+    {
+      "name": "desktop: F1 global prompt untouched by inherit",
+      "ok": true,
+      "details": "rev:df06a21d0bc1"
+    },
+    {
+      "name": "desktop: F1 history after inherit keeps own revision + event label",
+      "ok": true,
+      "details": "{'active': 'глобальная версия', 'events': 'История действий 16.12 00:50 переход к наследованию кто: 700000001 этот чат · Тестовая (локальный стенд, чат без переопределения) событие Посмотреть текст 16.12 00:49 ручная кто: 700000001 этот чат · '}"
+    },
+    {
+      "name": "desktop: F1 history detail shows own bytes before restore",
+      "ok": true,
+      "details": "114"
+    },
+    {
+      "name": "desktop: F1 restored own status/text/inherit/source/dirty",
+      "ok": true,
+      "details": "{'state': 'Действует собственная версия чата', 'len': 114, 'dirty': False}"
+    },
+    {
+      "name": "desktop: F1 restore is chat override only, global untouched",
+      "ok": true,
+      "details": "{'origin': 'chat_override', 'label': 'восстановлена сохранённая версия'}"
+    },
+    {
+      "name": "desktop: F1 own version again immediate correct state",
+      "ok": true,
+      "details": "{'state': 'Действует собственная версия чата', 'rev': 'rev:00c71e7780e7'}"
+    },
+    {
+      "name": "desktop: F1 global scope status/bytes/no inherit/reset button",
+      "ok": true,
+      "details": "{'state': 'Действует глобальная версия', 'inherit_count': 0, 'len': 3462}"
+    },
+    {
+      "name": "desktop: F2 dirty draft setup shown",
+      "ok": true,
+      "details": "{'dirty': True}"
+    },
+    {
+      "name": "desktop: F2 409 keeps local state/draft/history closed",
+      "ok": true,
+      "details": "{'state': 'Действует собственная версия чата', 'dirty': True, 'panelOpen': False}"
+    },
+    {
+      "name": "desktop: F2 409 inline role=alert visible/not clipped inside viewport",
+      "ok": true,
+      "details": "{'text': 'Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось. ×', 'role': 'alert', 'live': 'assertive', 'visible': True, 'insideX': True, 'clipped': False, 'rect': {'left': 481, 'right': 1120, 'top': 481.9, 'bottom': 534.3, 'w': 639, 'h': 52.4, 'visible': True}, 'dismiss': {'ariaLabel': 'Скрыть сообщение', 'title': 'Скрыть сообщение', 'rect': {'left': 1083, 'right': 1111, 'top': 494.1, 'bottom': 522.1, 'w': 28, 'h': 28, 'visible': True}}}"
+    },
+    {
+      "name": "desktop: F2 409 inline alert actionable message",
+      "ok": true,
+      "details": "Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось. ×"
+    },
+    {
+      "name": "desktop: F2 409 dismiss accessible/touch target",
+      "ok": true,
+      "details": "{'ariaLabel': 'Скрыть сообщение', 'title': 'Скрыть сообщение', 'rect': {'left': 1083, 'right': 1111, 'top': 494.1, 'bottom': 522.1, 'w': 28, 'h': 28, 'visible': True}}"
+    },
+    {
+      "name": "desktop: F2 409 only inherit confirm, no extra replace dialog",
+      "ok": true,
+      "details": "['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.']"
+    },
+    {
+      "name": "desktop: F2 409 effective server text refreshed, draft not in server",
+      "ok": true,
+      "details": "eff_len=131"
+    },
+    {
+      "name": "desktop: F2 409 server override unchanged/no partial write",
+      "ok": true,
+      "details": "{'origin': 'chat_override', 'events_same': True}"
+    },
+    {
+      "name": "desktop: F2 409 no horizontal overflow",
+      "ok": true,
+      "details": "-15"
+    },
+    {
+      "name": "desktop: F2 dismiss hides alert, keeps draft/state",
+      "ok": true,
+      "details": "{'inline': None, 'dirty': True}"
+    },
+    {
+      "name": "desktop: F2 discard restores server text and clears dirty",
+      "ok": true,
+      "details": "{'dirty': False, 'len': 131}"
+    },
+    {
+      "name": "desktop: F2 404 with draft ends inherited, preserves draft, inline alert",
+      "ok": true,
+      "details": "{'state': 'Наследуется глобальная версия', 'dirty': True, 'inline': 'Переопределение уже отсутствует — чат наследует глобальную версию. ×'}"
+    },
+    {
+      "name": "desktop: F2 404 only inherit confirm/no extra server events",
+      "ok": true,
+      "details": "{'confirms': ['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.'], 'events': ['chat_inherit_reset', 'manual_edit', 'manual_edit']}"
+    },
+    {
+      "name": "desktop: F2 404 inline alert dismissible",
+      "ok": true,
+      "details": "dismissed"
+    },
+    {
+      "name": "desktop: chat B independent local prompt via scope switch",
+      "ok": true,
+      "details": "{'len': 101, 'scope': 'Этот чат · Тестовая (локальный стенд, чат B)'}"
+    },
+    {
+      "name": "desktop: switching back to chat A restores its own prompt",
+      "ok": true,
+      "details": "{'len': 159, 'scope': 'Этот чат · Тестовая (локальный стенд, чат A)'}"
+    },
+    {
+      "name": "desktop: no uncaught page errors on normal paths",
+      "ok": true,
+      "details": "[]"
+    }
+  ],
+  "total_checks": 38,
+  "failed_checks": 0,
+  "failures": []
+}

@@ -1,0 +1,160 @@
+{
+  "chat_id": -1005778012842,
+  "chat_type": "supergroup",
+  "files": [],
+  "logs": {
+    "banned": [],
+    "deleted": [],
+    "restricted": [],
+    "unbanned": [],
+    "unpins": []
+  },
+  "media_sent": [],
+  "member_count": 10,
+  "messages": [
+    {
+      "chat_id": -1005778012842,
+      "message_id": 1001,
+      "reply_markup": null,
+      "reply_to_message_id": null,
+      "text": "Коротко: это не голосовалки в классическом смысле, а durable-конвейер вокруг vote-сессии и исполнения уже одобренного действия.\n\nСмотри, как оно устроено по коду. Интент модерации (mute/ban/kick/delete/media) собирается в <code>services/shop_moderation_intent.py</code>, а сам checkout идёт через <code>services/shop_moderation_intake.py</code>: там сессия <code>CheckoutSession</code> со стейтами preview → collecting → purchasing → purchased, и по итогу создаётся vote-запись в <code>services/shop_votes.py</code>. Дальше <code>ShopVoteLifecycle</code> крутит голосование на нативном Telegram-опросе: хендлеры в <code>handlers/shop_votes.py</code> ловят <code>poll_answer</code> и <code>poll</code>-закрытие, копят голоса, а по таймеру или закрытию опроса считают результат по <code>VotePlan</code> (порог, сравнение, кворум).\n\nРешение выносится не на глаз, а через <code>vote_policy</code>/<code>VotePlan</code> - там зафиксированы порог одобрения и правило сравнения. Если голосование прошло, лайфсайкл переводит vote в <code>executing</code> и дёргает <code>execute_capability</code>, а тот уже делает узкий Telegram-вызов ровно на утверждённую возможность: мут не превращается в бан, кик - это ban+unban без revoke. Всё это обёрнуто в durable-журнал <code>obligation_effects</code> со стадиями pending → applied/failed/unknown, чтобы после краша не переприменить эффект и не потерять состояние. На исполнение выдаётся <code>action_grant</code> с типом <code>moderation</code> и источником <code>moderation_vote</code>, а потребление гранта идёт через <code>action_grant_usages</code> - модель сама грант не выбирает.\n\nЕсть и защита от рассинхрона: перед нативным чтением снимается fence по ресурсу (чат+таргет+capability), чтобы более новая операция не была затёрта старой, а неизвестный исход не считался успехом. Плюс отдельная ветка на временное снятие админ-прав с обязанностью их восстановить по истечении срока.\n\nЕсли совсем грубо - голосование это только разрешение; эффект применяет отдельный исполнитель под грантом и с журналом, а не сам опрос"
+    }
+  ],
+  "owner_id": 9001,
+  "pinned": [],
+  "polls": [],
+  "rich_messages": [],
+  "users": [
+    {
+      "first_name": "Adminbot",
+      "is_bot": true,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "bot",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 42,
+      "username": "adminbot"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 5005,
+      "username": "alex_petrov"
+    },
+    {
+      "first_name": "Алексей",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Петров",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 6003,
+      "username": "alex_sidorov"
+    },
+    {
+      "first_name": "Ирина",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7001,
+      "username": "irina_test"
+    },
+    {
+      "first_name": "Олег",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 7002,
+      "username": "oleg_test"
+    },
+    {
+      "first_name": "Владелец",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "owner",
+      "status": "creator",
+      "until_date": 0,
+      "user_id": 9001,
+      "username": "owner_test"
+    },
+    {
+      "first_name": "Администратор",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "administrator",
+      "status": "administrator",
+      "until_date": 0,
+      "user_id": 9002,
+      "username": "chat_admin"
+    },
+    {
+      "first_name": "Вячеслав",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "Славянов",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55001,
+      "username": "slav_renamed"
+    },
+    {
+      "first_name": "Константин",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55002,
+      "username": "kost_test"
+    },
+    {
+      "first_name": "Ольга",
+      "is_bot": false,
+      "is_member": true,
+      "last_name": "",
+      "nickname": "",
+      "permissions": {},
+      "role": "member",
+      "status": "member",
+      "until_date": 0,
+      "user_id": 55003,
+      "username": "olya_test"
+    }
+  ],
+  "virtual_time": 1797352752
+}

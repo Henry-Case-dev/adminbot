@@ -1,0 +1,54 @@
+# LP-COMBINED-F01-FIX-01 test log (product HEAD d04d56a435767df12dfc498ef97bf93f7f748251)
+# Date: 2026-12-16T01:42:02Z
+
+## 1. New focused regression tests (pytest, Python 3.12)
+$ /scratch/oc-abvenv312/bin/python -m pytest -q tests/test_pvr_backend_state.py::test_api_config_reused_operation_id_with_changed_payload_conflicts tests/test_pvr_backend_state.py::test_prompt_operation_cache_reservation_is_payload_bound tests/test_pvr_backend_state.py::test_api_config_save_is_idempotent_by_operation_id tests/test_prompt_library_inheritance_01.py::test_save_after_reload_conflict_same_op_and_applies_with_new_op
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 2 warnings in 2.42s
+
+## 2. Relevant prompt inheritance/conflict/audit/API suites (pytest, Python 3.12)
+$ /scratch/oc-abvenv312/bin/python -m pytest -q tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py tests/test_pvr_rev01_prompt_conflict_no_write.py tests/test_evol018_prompt_audit.py tests/test_prompt_versioning_enforcement.py tests/test_prompt_readback.py tests/test_prompt_migrations.py tests/test_asap8_f4_prompt_truth.py
+RESULT: 190 passed, 2 warnings in 11.10s (includes prompt inheritance/checkup prompt resolution, conflict, audit, versioning, readback, migrations)
+
+## 3. New JS client reload test + affected save UI JS tests (Node v22.24.0)
+$ node --check web/app.js && node --check tests/js/prompt_operation_id_reload_test.js
+NODE_SYNTAX_OK
+$ node tests/js/prompt_operation_id_reload_test.js
+OK prompt operation_id reload: all checks
+$ node tests/js/pvr_ui_state_test.js
+PVR-UI-STATE-OK
+$ node tests/js/prompt_version_card_test.js
+PVR-S4-CARD-OK
+$ node tests/js/round1025_save_state_test.js
+ROUND1025-SAVE-STATE-OK
+$ node tests/js/mod_acl_ux_m4_catalog_test.js
+MOD-ACL-UX-01 M4A CATALOG OK — 207 проверок
+$ node tests/js/round1025_f4_module_store_test.js
+MODULE-STORE-OK
+$ node tests/js/asap8_d1213_save_contract_test.js
+ASAP8-D1213-SAVE-CONTRACT-OK
+
+## 4. Compile check (Python 3.12 py_compile changed files)
+COMPILE_OK
+
+## 5. Full relevant Python suite with pre-existing candidate failures (base-identical)
+$ /scratch/oc-abvenv312/bin/python -m pytest -q tests/test_pvr_backend_state.py tests/test_prompt_library_inheritance_01.py tests/test_pvr_rev01_prompt_conflict_no_write.py tests/test_prompt_field_audit.py tests/test_evol018_prompt_audit.py tests/test_prompt_versioning_enforcement.py tests/test_prompt_readback.py tests/test_prompt_migrations.py tests/test_checkup_contract.py tests/test_asap8_f4_prompt_truth.py
+RESULT: 4 failed, 242 passed — failures are base-identical on HEAD archive /tmp/opencode/lp-f01-base:
+  tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface
+  tests/test_checkup_contract.py::TestB1PromptTelemetry::test_hash_matches_final_system_and_default_source
+  tests/test_checkup_contract.py::TestB1PromptTelemetry::test_global_source_follows_resolver
+  tests/test_checkup_contract.py::TestB1PromptTelemetry::test_two_concurrent_chats_do_not_share_telemetry
+
+## 6. Full node tests/js/*.js run (155 files)
+RESULT: 135 passed, 20 failed — all 20 also fail identically on base HEAD archive:
+  asap8_w2_shell_mobile_nav_test.js evol_cog_scene_test.js mca23_response_pipeline_test.js
+  mod_acl_ux_m4_review_fixes_test.js mod_acl_ux_m4a_w2b_history_test.js round1020_ui_rework_test.js
+  round1020_ui_test.js round1021_ui_audit_test.js round1024_dossier_feed_test.js round1024_nodeflow_test.js
+  round1025_f5_models_test.js round1025_f6_analytics_memory_test.js round1025_hotfix10_glass_geometry_bg_test.js
+  round1025_hotfix7_shell_glass_heartbeat_test.js round1025_hotfix8_shell_aurora_test.js
+  round1025_hotfix9_shell_flex_glass_aurora_test.js round1025_ia_routing_test.js routing_test.js
+  ur_f_inspector_step3_test.js vue_mount_test.js
+  (verified: each returns exit 1 on base HEAD archive too; none touched by F-01 fix)

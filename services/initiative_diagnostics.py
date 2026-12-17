@@ -28,6 +28,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -589,15 +590,17 @@ async def collect_window(db, *, hours: int = 24, chat_id: int | None = None,
         "sends": sends,
         # EVOL-014: отдельный объект. Цифры мемов не входят в delivered/
         # opportunities текстовой инициативы.
-        "meme": _meme_snapshot(db, chat_id),
+        "meme": await _meme_snapshot(db, chat_id),
     }
 
 
-def _meme_snapshot(db, chat_id: int | None) -> dict:
+async def _meme_snapshot(db, chat_id: int | None) -> dict:
     """Снимок мемов. Ошибка чтения не роняет воронку инициативы."""
     try:
         from services import meme_initiative as meme
-        return meme.analytics_snapshot(meme.open_ledger(db), chat_id=chat_id)
+        ledger = await asyncio.to_thread(meme.open_ledger, db)
+        return await asyncio.to_thread(
+            meme.analytics_snapshot, ledger, chat_id=chat_id)
     except Exception:
         logger.warning("[w5] meme snapshot failed — empty", exc_info=True)
         return {
@@ -2998,7 +3001,8 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
     if cid is None:
         return _no_chat_block(MECHANISM_MEME, meme.OUTPUT_KIND)
     reasons: list[str] = []
-    ledger = ledger if ledger is not None else meme.open_ledger(db)
+    ledger = (ledger if ledger is not None
+              else await asyncio.to_thread(meme.open_ledger, db))
     if ledger is None:
         reasons.append(NO_DATA_NO_ATTEMPTS)
 
@@ -3060,7 +3064,8 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
             # §3: группа попытки = все строки одного `job_id`, поэтому читаем
             # не `len(STAGES)` строк (группа обрывалась на середине), а
             # ограниченное окно журнала.
-            rows = ledger.attempts(cid, limit=ATTEMPT_SCAN_ROWS)
+            rows = await asyncio.to_thread(
+                ledger.attempts, cid, limit=ATTEMPT_SCAN_ROWS)
         except Exception:
             rows = []
         rows = [row for row in rows or () if isinstance(row, dict)]
@@ -3085,7 +3090,8 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
     basis_ts = None
     if ledger is not None:
         try:
-            basis_ts = _stamp_or_none(ledger.last_provider_ts(cid))
+            basis_ts = _stamp_or_none(await asyncio.to_thread(
+                ledger.last_provider_ts, cid))
         except Exception:
             basis_ts = None
     cooldown = cooldown_block(
@@ -3137,7 +3143,8 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
         limit = (_int_or_none(getattr(cfg, "daily_limit", None))
                  if cfg is not None else None)
         if limit is not None:
-            view = meme.quota_view(ledger, chat_id=cid, day=day, limit=limit)
+            view = await asyncio.to_thread(
+                meme.quota_view, ledger, chat_id=cid, day=day, limit=limit)
             quota = quota_block(
                 limit=view.get("limit"), used=view.get("spent"),
                 available=bool(view.get("available")),
@@ -3220,7 +3227,7 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
     journal_ok = ledger is not None
     if journal_ok:
         try:
-            journal_ok = bool(ledger.table_present())
+            journal_ok = bool(await asyncio.to_thread(ledger.table_present))
         except Exception:
             journal_ok = False
     health = health_block([
@@ -3233,7 +3240,8 @@ async def meme_mechanism_diagnostics(db, chat_id, *, now: int | None = None,
     inflight = False
     if ledger is not None:
         try:
-            inflight = bool(ledger.fresh_inflight(cid, now_ts))
+            inflight = bool(await asyncio.to_thread(
+                ledger.fresh_inflight, cid, now_ts))
         except Exception:
             inflight = False
     readiness = readiness_block(

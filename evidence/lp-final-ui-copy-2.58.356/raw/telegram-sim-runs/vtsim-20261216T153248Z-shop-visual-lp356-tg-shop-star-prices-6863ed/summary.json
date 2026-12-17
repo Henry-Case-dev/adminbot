@@ -1,0 +1,10 @@
+{
+  "checks": 1,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-16T15:32:48.413+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261216T153248Z-shop-visual-lp356-tg-shop-star-prices-6863ed",
+  "scenario": "shop-visual-lp356-tg-shop-star-prices",
+  "verdict": "PASS"
+}

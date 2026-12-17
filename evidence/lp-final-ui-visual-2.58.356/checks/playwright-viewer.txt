@@ -1,0 +1,20 @@
+PW_VIEWER_TOTAL=18 PASS=18 FAIL=0
+rflow
+PASS viewer.desktop1440.simulation_badge
+PASS viewer.desktop1440.verdict_pass
+PASS viewer.desktop1440.messages_rendered
+PASS viewer.desktop1440.canonical_star_rendered
+PASS viewer.desktop1440.buttons_canonical_star
+PASS viewer.desktop1440.no_forbidden_tokens
+PASS viewer.desktop1440.no_page_errors
+PASS viewer.desktop1440.no_console_errors
+PASS viewer.mobile390.no_doc_overflow
+PASS viewer.mobile390.simulation_badge
+PASS viewer.mobile390.verdict_pass
+PASS viewer.mobile390.messages_rendered
+PASS viewer.mobile390.canonical_star_rendered
+PASS viewer.mobile390.buttons_canonical_star
+PASS viewer.mobile390.no_forbidden_tokens
+PASS viewer.mobile390.no_page_errors
+PASS viewer.mobile390.no_console_errors
+TOTAL=18 PASS=18 FAIL=0

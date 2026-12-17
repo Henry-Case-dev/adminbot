@@ -1,0 +1,14 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+== version contract ==
+APP_VERSION 2.58.353
+declared 2.58.353
+VERSION_CONTRACT_OK
+== import/schema/factory smoke ==
+APP_VERSION 2.58.353
+migration_max 65
+incident_job_evidence 65
+shop_schema 56
+factory_set 1ade908a92cc
+seal_integrity {}
+IMPORT_OK

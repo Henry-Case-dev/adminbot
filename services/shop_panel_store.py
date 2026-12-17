@@ -26,24 +26,100 @@ import asyncio
 import json
 import secrets
 import sqlite3
+import logging
 import threading
+import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from services import shop_checkout_claim
+from services import sqlite_write_gate as _write_gate
 from services.shop_catalog import ProductKey
+from services.shop_votes import DEFAULT_SESSION_TTL_SECONDS
 
-#: Durable drafts stay recoverable for a day.  Expiry never deletes the row or
-#: the typed text; it only turns the message into a recoverable refresh state.
-PANEL_SESSION_TTL = timedelta(hours=24)
+logger = logging.getLogger(__name__)
+
+#: Checkout drafts wait for the buyer's clarification/confirmation only for a
+#: short window (default three minutes, editable through the existing scoped
+#: ``shop.votes.session_ttl_seconds`` setting).  Expiry is terminal for that
+#: checkout: the row remains as evidence, but it no longer waits for input or
+#: resumes from a later ordinary message.
+PANEL_SESSION_TTL = timedelta(seconds=DEFAULT_SESSION_TTL_SECONDS)
+
+#: Process-local in-flight checkout protection.  While a real model/external
+#: checkout call is running, a timeout sweep/read must not close that checkout
+#: just because the call outlived the short buyer-wait window.  This is a
+#: crash lease, not a user goal/task budget: it is cleared explicitly when the
+#: call finishes and a process restart drops it, so expired work is never
+#: reactivated and abandoned drafts still expire.
+_CHECKOUT_PROCESSING_LEASES: dict[str, tuple[int, datetime]] = {}
+
+
+def begin_checkout_processing(token: str, until: datetime) -> None:
+    key = str(token or "")
+    if not key:
+        return
+    moment = _as_utc(until)
+    if moment is None:
+        return
+    count = 0
+    current = _CHECKOUT_PROCESSING_LEASES.get(key)
+    if current is not None:
+        count = max(0, int(current[0]))
+    _CHECKOUT_PROCESSING_LEASES[key] = (count + 1, moment)
+
+
+def finish_checkout_processing(token: str | None = None) -> None:
+    key = str(token or "")
+    if not key:
+        return
+    current = _CHECKOUT_PROCESSING_LEASES.get(key)
+    if current is None:
+        return
+    count = max(0, int(current[0]) - 1)
+    if count <= 0:
+        _CHECKOUT_PROCESSING_LEASES.pop(key, None)
+    else:
+        _CHECKOUT_PROCESSING_LEASES[key] = (count, current[1])
+
+
+def active_checkout_processing_tokens(
+        moment: datetime | None = None) -> set[str]:
+    check = _as_utc(moment) or datetime.now(timezone.utc)
+    active: set[str] = set()
+    for token, value in list(_CHECKOUT_PROCESSING_LEASES.items()):
+        until = value[1] if isinstance(value, tuple) and len(value) > 1 \
+            else value
+        if until is None or until > check:
+            active.add(token)
+        else:
+            _CHECKOUT_PROCESSING_LEASES.pop(token, None)
+    return active
+
+
+def clear_checkout_processing() -> None:
+    _CHECKOUT_PROCESSING_LEASES.clear()
+
+
+def _checkout_processing_active(token: str, moment: datetime) -> bool:
+    key = str(token or "")
+    if not key:
+        return False
+    value = _CHECKOUT_PROCESSING_LEASES.get(key)
+    if value is None:
+        return False
+    until = value[1] if isinstance(value, tuple) and len(value) > 1 else value
+    if until is None or until > moment:
+        return True
+    _CHECKOUT_PROCESSING_LEASES.pop(key, None)
+    return False
 
 #: Independent visual-window lifetime.  The interactive checkout message is a
 #: transient Telegram window: after this much inactivity it is deleted (or its
-#: keyboard removed), while the durable draft above remains usable for 24h.
-#: Basis: an abandoned inline keyboard in a group chat is visual noise; the
-#: draft's own 24h lifetime is deliberately unchanged, so no typed text or
-#: order state is lost and the draft is resumable from /shop.  Cleanup runs on
-#: the existing shop maintenance loop (no new scheduler).
+#: keyboard removed), while the draft remains subject to the short checkout
+#: clarification wait below.  Cleanup runs on the existing shop maintenance
+#: loop (no new scheduler).
 #:
 #: Owner 2026-12-08: default is two minutes and the value is editable through
 #: the existing scoped ``shop.panel.idle_ttl_seconds`` setting.
@@ -62,6 +138,7 @@ _CONTENT_CONFIRMED_KEY = "_content_confirmed"
 _TARIFF_DEADLINE_KEY = "_tariff_deadline"
 _TARGET_CHAT_KEY = "_target_chat_label"
 _THREAD_ID_KEY = "_thread_id"
+_CLARIFY_GUARD_KEY = "_clarify_guard"
 
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
 SHOP_PANEL_DRAFTS_TABLE = "shop_panel_drafts"
@@ -156,7 +233,7 @@ ACTIVE_STAGES = frozenset({
     PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE,
     "preview", "intake_preview", "intake_error", "submitting",
 })
-RECOVERABLE_STAGES = ACTIVE_STAGES | {"expired"}
+RECOVERABLE_STAGES = ACTIVE_STAGES
 TERMINAL_STAGES = frozenset({"done", "cancelled"})
 
 _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
@@ -167,6 +244,9 @@ _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
 #: selected canonical tier id without DDL (stable across restart/confirmation).
 _TIER_ID_KEY = "_tier_id"
 _TASK_PLAN_STATE_KEY = "_task_plan_state"
+#: Reserved key: durable model-visible media references attached to the
+#: checkout/task (opaque asset ids; no raw Telegram file ids).
+_TASK_MEDIA_REFS_KEY = "_media_refs"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
@@ -228,6 +308,10 @@ class PanelSession:
     #: preview and reused at confirmation.  Persisted inside the existing
     #: ``reply_target_json`` blob under a reserved key, so no DDL is added.
     task_plan_state: dict | None = None
+    #: SHOP-UNIVERSAL-MEDIA-EVENTS: durable media references (public
+    #: asset_id/kind/mime/...) attached to this checkout/task. Persisted in the
+    #: same reserved reply_target_json blob (no DDL).
+    media_refs: list[dict] | None = None
     #: Retry state of the window sweep; ``None`` means "eligible now".
     sweep_not_before: datetime | None = None
     sweep_lease_until: datetime | None = None
@@ -252,6 +336,10 @@ class PanelSession:
     #: Forum topic of the checkout; durable in the same blob so a replacement
     #: or restart re-sends into the same topic instead of General.
     thread_id: int | None = None
+    #: Durable guard for semantically unusable answers to the same open
+    #: checkout question: {"key": str, "count": int}.  Reset by any meaningful
+    #: progress or a changed question; never a general agent budget.
+    clarify_guard: dict | None = None
 
 
 @dataclass
@@ -310,6 +398,12 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TASK_PLAN_STATE_KEY] = state
     else:
         data.pop(_TASK_PLAN_STATE_KEY, None)
+    refs = getattr(session, "media_refs", None)
+    if isinstance(refs, list) and refs:
+        data[_TASK_MEDIA_REFS_KEY] = [dict(item) for item in refs
+                                      if isinstance(item, dict)]
+    else:
+        data.pop(_TASK_MEDIA_REFS_KEY, None)
     if session.panel_message_from_bot:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
@@ -360,6 +454,11 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_THREAD_ID_KEY] = int(session.thread_id)
     else:
         data.pop(_THREAD_ID_KEY, None)
+    if isinstance(getattr(session, "clarify_guard", None), dict) \
+            and session.clarify_guard:
+        data[_CLARIFY_GUARD_KEY] = dict(session.clarify_guard)
+    else:
+        data.pop(_CLARIFY_GUARD_KEY, None)
     return data
 
 
@@ -428,6 +527,24 @@ def resolve_panel_tier_wait_seconds(chat_id: int | None) -> int:
         DEFAULT_PANEL_TIER_WAIT_SECONDS)
 
 
+def resolve_panel_session_ttl(chat_id: int | None) -> timedelta:
+    """Effective clarification/confirmation wait for one checkout.
+
+    Uses the existing scoped checkout-session setting
+    ``shop.votes.session_ttl_seconds`` (same key and same valid range as the
+    durable intake policy), so there is one timer configuration for every shop
+    service.  Default is three minutes; an out-of-range/malformed value falls
+    back to the default instead of turning the checkout into a permanent wait.
+    """
+    seconds = _panel_setting_int(
+        chat_id, "shop.votes.session_ttl_seconds",
+        DEFAULT_SESSION_TTL_SECONDS)
+    value = int(seconds)
+    if value < 60 or value > 7 * 86400:
+        return timedelta(seconds=DEFAULT_SESSION_TTL_SECONDS)
+    return timedelta(seconds=value)
+
+
 def _window_kind_for_topic(kind: str, thread_id: int | None) -> str:
     """Encode a forum topic into the existing ``kind`` column (no DDL).
 
@@ -463,16 +580,68 @@ class SessionStore:
     handler does not depend on the backing implementation.
     """
 
-    def __init__(self, *, ttl: timedelta = PANEL_SESSION_TTL,
+    def __init__(self, *, ttl: timedelta | None = None,
                  window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None,
-                 window_ttl_fn=None):
-        self._ttl = ttl
+                 window_ttl_fn=None, session_ttl_fn=None):
+        self._ttl_override = ttl
+        self._ttl = ttl or PANEL_SESSION_TTL
         self._window_ttl = window_ttl
         self._window_ttl_fn = window_ttl_fn
+        self._session_ttl_fn = session_ttl_fn
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._items: dict[str, PanelSession] = {}
         self._windows: dict[tuple[int, int, str], PanelWindow] = {}
         self._lock = threading.RLock()
+
+    def set_session_ttl_provider(self, provider) -> None:
+        """Use the existing scoped checkout timer for new/checked deadlines."""
+        self._session_ttl_fn = provider
+
+    def _session_ttl_for(self, chat_id: int | None) -> timedelta:
+        if self._ttl_override is not None:
+            return self._ttl_override
+        provider = self._session_ttl_fn
+        if provider is None:
+            try:
+                return resolve_panel_session_ttl(chat_id)
+            except Exception:      # noqa: BLE001 — unreadable setting = default
+                return self._ttl
+        try:
+            value = provider(chat_id)
+        except Exception:      # noqa: BLE001
+            return self._ttl
+        if isinstance(value, timedelta) and value.total_seconds() > 0:
+            return value
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            return self._ttl
+        return timedelta(seconds=max(1.0, seconds))
+
+    def _effective_deadline(self, session: PanelSession) -> datetime | None:
+        ttl = self._session_ttl_for(session.chat_id)
+        deadlines: list[datetime] = []
+        expires = _as_utc(session.expires_at)
+        if expires is not None and _epoch(expires) > 0:
+            deadlines.append(expires)
+        updated = _as_utc(session.updated_at)
+        if updated is not None:
+            deadlines.append(updated + ttl)
+        return min(deadlines) if deadlines else None
+
+    def _is_due_expired(self, session: PanelSession, moment: datetime) -> bool:
+        if session.stage in TERMINAL_STAGES or session.stage == "expired":
+            return False
+        if _checkout_processing_active(session.token, moment):
+            return False
+        if session.stage in (PANEL_TIER_WAIT_STAGE,
+                             PANEL_TIER_RESOLVING_STAGE):
+            # The nearest-term warning has its own delivered/editable wait
+            # and its server resolving step; neither is an abandoned
+            # free-form buyer answer.
+            return False
+        deadline = self._effective_deadline(session)
+        return bool(deadline is not None and deadline <= moment)
 
     def set_window_ttl_provider(self, provider) -> None:
         """Use the scoped setting resolver for new/checked window deadlines."""
@@ -500,10 +669,12 @@ class SessionStore:
     def _purge(self) -> None:
         moment = self._now()
         for session in self._items.values():
-            if (session.superseded or session.stage in TERMINAL_STAGES
-                    or session.stage == "expired"):
+            if session.stage in TERMINAL_STAGES or session.stage == "expired":
                 continue
-            if session.expires_at is not None and moment > session.expires_at:
+            if session.stage in ("submitting", PANEL_TIER_RESOLVING_STAGE,
+                                 "checkout_choice_applying"):
+                continue
+            if self._is_due_expired(session, moment):
                 session.stage = "expired"
                 session.updated_at = moment
                 session.revision += 1
@@ -561,7 +732,7 @@ class SessionStore:
                     panel_message_id, panel_message_from_bot,
                     panel_anchor_provenance),
                 created_at=moment, updated_at=moment,
-                expires_at=moment + self._ttl, revision=1,
+                expires_at=moment + self._session_ttl_for(chat_id), revision=1,
                 tier_id=(str(tier_id).strip() if tier_id else None),
                 thread_id=(int(thread_id) if thread_id is not None else None))
             self._items[token] = session
@@ -631,11 +802,40 @@ class SessionStore:
                                   or self._now()), reverse=True)
             return candidates[0]
 
-    def save(self, session: PanelSession) -> PanelSession | None:
+    def touch_activity(self, token: str,
+                       now: datetime | None = None) -> datetime | None:
+        """Renew only the waiting deadline from real buyer activity.
+
+        Does not change the revision (an in-flight model result keeps its
+        CAS fence) and never revives an expired/cancelled/replaced checkout.
+        """
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            stored = self._items.get(str(token))
+            if stored is None or stored.superseded:
+                return None
+            if stored.stage in TERMINAL_STAGES or stored.stage == "expired":
+                return None
+            if stored.stage in ("submitting", PANEL_TIER_RESOLVING_STAGE,
+                                "checkout_choice_applying"):
+                return None
+            if self._is_due_expired(stored, moment):
+                return None
+            expires = moment + self._session_ttl_for(stored.chat_id)
+            stored.expires_at = expires
+            stored.updated_at = moment
+            return expires
+
+    def save(self, session: PanelSession, *,
+             touch_activity: bool = False) -> PanelSession | None:
         """CAS-save mutable fields; never resurrect a superseded draft.
 
         ``superseded`` is monotonic: an ordinary save does not write it at all.
-        The caller must render only when this returns the session, not ``None``.
+        Ordinary saves (including late model results and bot-side renders)
+        never extend the clarification deadline; only an explicit buyer action
+        through ``touch_activity`` (or ``touch_activity=True`` on the same
+        meaningful save) does.  The caller must render only when this returns
+        the session, not ``None``.
         """
         with self._lock:
             stored = self._items.get(session.token)
@@ -643,12 +843,24 @@ class SessionStore:
                 return None
             if session.superseded or stored.superseded:
                 return None
+            if stored.stage == "expired":
+                return None
+            if session.stage == "expired":
+                return None
             if stored is not session \
                     and int(stored.revision or 0) != int(session.revision or 0):
                 return None
             moment = self._now()
+            if self._is_due_expired(stored, moment) \
+                    and stored.stage != "submitting":
+                return None
+            if touch_activity:
+                new_expires = moment + self._session_ttl_for(session.chat_id)
+                session.expires_at = new_expires
+                stored.expires_at = new_expires
+            else:
+                session.expires_at = stored.expires_at
             session.updated_at = moment
-            session.expires_at = moment + self._ttl
             session.revision = int(stored.revision or 0) + 1
             session.superseded = stored.superseded
             self._items[session.token] = session
@@ -720,7 +932,7 @@ class SessionStore:
     def activate(self, token: str) -> PanelSession | None:
         with self._lock:
             session = self.by_token_any(token)
-            if session is None:
+            if session is None or session.stage == "expired":
                 return None
             moment = self._now()
             for item in self._items.values():
@@ -733,7 +945,7 @@ class SessionStore:
                     item.updated_at = moment
             session.superseded = False
             session.updated_at = moment
-            session.expires_at = moment + self._ttl
+            session.expires_at = moment + self._session_ttl_for(session.chat_id)
             session.revision += 1
             return session
 
@@ -935,6 +1147,7 @@ class SessionStore:
                 session for session in self._items.values()
                 if session.session_message_id is not None
                 and session.stage not in TERMINAL_STAGES
+                and session.stage != "expired"
                 and session.stage not in (
                     PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE)
                 and session.updated_at is not None
@@ -984,6 +1197,8 @@ class SessionStore:
             if session is None or session.session_message_id is None:
                 return False
             if int(session.session_message_id) != int(message_id):
+                return False
+            if _checkout_processing_active(session.token, moment):
                 return False
             if session.stage in TERMINAL_STAGES:
                 return False
@@ -1195,7 +1410,8 @@ class SessionStore:
                 session for session in self._items.values()
                 if session.session_message_id is not None
                 and session.stage != "done"
-                and (session.stage == "cancelled" or session.superseded)
+                and (session.stage in ("cancelled", "expired")
+                     or session.superseded)
                 and session.updated_at is not None
                 and session.updated_at
                 <= moment - self._ttl_for(session.chat_id)
@@ -1220,7 +1436,8 @@ class SessionStore:
                 return False
             if session.stage == "done":
                 return False
-            if not (session.stage == "cancelled" or session.superseded):
+            if not (session.stage in ("cancelled", "expired")
+                    or session.superseded):
                 return False
             if session.updated_at is None or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
@@ -1233,6 +1450,39 @@ class SessionStore:
             session.sweep_lease_until = moment + timedelta(
                 seconds=max(1.0, float(lease_seconds)))
             return True
+
+    def expire_due_drafts(self, now: datetime | None = None, *,
+                          skip_tokens: Iterable[str] = ()
+                          ) -> tuple[PanelSession, ...]:
+        """Atomically move abandoned checkouts to terminal ``expired``."""
+        moment = _as_utc(now) or self._now()
+        skipped = {str(token) for token in (skip_tokens or ())}
+        expired: list[PanelSession] = []
+        with self.atomic():
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE stage NOT IN "
+                "('done','cancelled','expired','submitting','tier_resolving',"
+                "'checkout_choice_applying')").fetchall()
+            for row in rows:
+                session = self._row_to_session(row)
+                if session.token in skipped:
+                    continue
+                if not self._is_due_expired(session, moment):
+                    continue
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='expired', "
+                    "revision=revision+1, updated_at=? "
+                    "WHERE token=? AND revision=? AND stage <> 'expired'",
+                    (_epoch(moment), session.token,
+                     int(session.revision or 0)))
+                if int(cursor.rowcount or 0) > 0:
+                    session.stage = "expired"
+                    session.revision = int(session.revision or 0) + 1
+                    session.updated_at = moment
+                    expired.append(session)
+            self._conn.commit()
+        return tuple(expired)
 
     def done_session_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
@@ -1299,7 +1549,7 @@ class SessionStore:
                     or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            if not (session.stage == "done" or session.stage == "cancelled"
+            if not (session.stage in ("done", "cancelled", "expired")
                     or session.superseded):
                 return False
             session.sweep_not_before = _as_utc(not_before)
@@ -1372,7 +1622,8 @@ class SessionStore:
                 return False
             if session.stage == "done":
                 return False
-            if not (session.stage == "cancelled" or session.superseded):
+            if not (session.stage in ("cancelled", "expired")
+                    or session.superseded):
                 return False
             if session.panel_message_id is None \
                     or int(session.panel_message_id) != int(message_id):
@@ -1389,6 +1640,31 @@ class SessionStore:
             session.revision = int(session.revision or 0) + 1
             return True
 
+    def expire_due_drafts(self, now: datetime | None = None, *,
+                          skip_tokens: Iterable[str] = ()
+                          ) -> tuple[PanelSession, ...]:
+        """Atomically close abandoned checkouts whose wait deadline elapsed."""
+        moment = _as_utc(now) or self._now()
+        skipped = {str(token) for token in (skip_tokens or ())}
+        expired: list[PanelSession] = []
+        with self._lock:
+            for session in self._items.values():
+                if session.token in skipped:
+                    continue
+                if session.stage in TERMINAL_STAGES \
+                        or session.stage == "expired":
+                    continue
+                if session.stage in ("submitting", PANEL_TIER_RESOLVING_STAGE,
+                                     "checkout_choice_applying"):
+                    continue
+                if not self._is_due_expired(session, moment):
+                    continue
+                session.stage = "expired"
+                session.updated_at = moment
+                session.revision += 1
+                expired.append(session)
+        return tuple(expired)
+
     def clear(self) -> None:
         with self._lock:
             self._items.clear()
@@ -1399,16 +1675,19 @@ class SQLitePanelDraftStore(SessionStore):
     """Durable v58 store for panel checkout drafts."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0,
-                 ttl: timedelta = PANEL_SESSION_TTL,
+                 ttl: timedelta | None = None,
                  window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None,
-                 window_ttl_fn=None):
-        self._ttl = ttl
+                 window_ttl_fn=None, session_ttl_fn=None):
+        self._ttl_override = ttl
+        self._ttl = ttl or PANEL_SESSION_TTL
         self._window_ttl = window_ttl
         self._window_ttl_fn = window_ttl_fn
+        self._session_ttl_fn = session_ttl_fn
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._path = str(db_path)
         self._lock = threading.RLock()
         self._tx_depth = 0
-        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._conn = sqlite3.connect(self._path, timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
@@ -1417,12 +1696,13 @@ class SQLitePanelDraftStore(SessionStore):
         # Dedicated read connection: WAL readers do not contend with the write
         # connection or its RLock, so a message routing/peek never waits for a
         # blocked ``BEGIN IMMEDIATE`` on the write path.
-        self._read_conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._read_conn = sqlite3.connect(self._path, timeout=timeout,
                                           check_same_thread=False)
         self._read_conn.row_factory = sqlite3.Row
         self._read_conn.execute("PRAGMA busy_timeout=5000")
-        self.ensure_schema(self._conn)
-        self._conn.commit()
+        with _write_gate.sync_write_guard(self._path):
+            self.ensure_schema(self._conn)
+            self._conn.commit()
 
     @staticmethod
     def ensure_schema(conn: sqlite3.Connection) -> None:
@@ -1440,31 +1720,39 @@ class SQLitePanelDraftStore(SessionStore):
 
     @contextlib.contextmanager
     def atomic(self):
-        with self._lock:
-            if self._tx_depth:
-                self._tx_depth += 1
+        with _write_gate.sync_write_guard(self._path):
+            with self._lock:
+                if self._tx_depth:
+                    self._tx_depth += 1
+                    try:
+                        yield self
+                    finally:
+                        self._tx_depth -= 1
+                    return
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as exc:
+                    if _write_gate.is_locked_error(exc):
+                        _write_gate.note_lock_exhausted(
+                            "shop_panel", "begin_immediate", 1, exc, log=logger)
+                    raise
+                self._tx_depth = 1
                 try:
                     yield self
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+                else:
+                    self._conn.commit()
                 finally:
-                    self._tx_depth -= 1
-                return
-            self._conn.execute("BEGIN IMMEDIATE")
-            self._tx_depth = 1
-            try:
-                yield self
-            except BaseException:
-                self._conn.rollback()
-                raise
-            else:
-                self._conn.commit()
-            finally:
-                self._tx_depth = 0
+                    self._tx_depth = 0
 
     # ── row mapping ────────────────────────────────────────────────────
     @staticmethod
     def _row_to_session(row: sqlite3.Row) -> PanelSession:
         reply_target = _loads(row["reply_target_json"], {})
         task_plan_state = None
+        media_refs = None
         panel_from_bot = False
         window_lost = False
         sweep_not_before = None
@@ -1476,11 +1764,16 @@ class SQLitePanelDraftStore(SessionStore):
         content_confirmed = False
         tariff_deadline_epoch = None
         target_chat_label = None
+        clarify_guard = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
             if isinstance(stored, dict):
                 task_plan_state = stored
+            stored_refs = reply_target.pop(_TASK_MEDIA_REFS_KEY, None)
+            if isinstance(stored_refs, list):
+                media_refs = [dict(item) for item in stored_refs
+                              if isinstance(item, dict)]
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
             anchor_provenance = str(
                 reply_target.pop(_PANEL_ANCHOR_KEY, "") or "")
@@ -1516,6 +1809,9 @@ class SQLitePanelDraftStore(SessionStore):
                              if raw_thread is not None else None)
             except (TypeError, ValueError):
                 thread_id = None
+            raw_guard = reply_target.pop(_CLARIFY_GUARD_KEY, None)
+            if isinstance(raw_guard, dict) and raw_guard:
+                clarify_guard = dict(raw_guard)
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -1545,6 +1841,7 @@ class SQLitePanelDraftStore(SessionStore):
             superseded=bool(row["superseded"]),
             preview_text=str(row["preview_text"] or ""),
             task_plan_state=task_plan_state,
+            media_refs=media_refs,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,
@@ -1554,6 +1851,7 @@ class SQLitePanelDraftStore(SessionStore):
             content_confirmed=content_confirmed,
             tariff_deadline_epoch=tariff_deadline_epoch,
             target_chat_label=target_chat_label,
+            clarify_guard=clarify_guard,
         )
 
     def _expire_due(self) -> None:
@@ -1594,9 +1892,6 @@ class SQLitePanelDraftStore(SessionStore):
                panel_anchor_provenance: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
-            # Durable housekeeping only on a real write path; reads apply the
-            # same expiry logically and never take a write lock.
-            self._expire_due()
             token = secrets.token_hex(4)
             while self._fetch(token) is not None:
                 token = secrets.token_hex(4)
@@ -1630,8 +1925,8 @@ class SQLitePanelDraftStore(SessionStore):
                  duration_seconds, stage,
                  json.dumps(reply_blob),
                  panel_message_id,
-                 _epoch(moment + self._ttl), _epoch(moment),
-                 _epoch(moment)))
+                 _epoch(moment + self._session_ttl_for(chat_id)),
+                 _epoch(moment), _epoch(moment)))
             row = self._fetch(token)
         return row if row is not None else PanelSession(
             token=token, chat_id=int(chat_id), user_id=int(user_id),
@@ -1640,7 +1935,7 @@ class SQLitePanelDraftStore(SessionStore):
             panel_message_from_bot=panel_message_from_bot,
             panel_anchor_provenance=provenance,
             created_at=moment, updated_at=moment,
-            expires_at=moment + self._ttl, revision=1,
+            expires_at=moment + self._session_ttl_for(chat_id), revision=1,
             tier_id=(str(tier_id).strip() if tier_id else None),
             thread_id=(int(thread_id) if thread_id is not None else None))
 
@@ -1654,13 +1949,14 @@ class SQLitePanelDraftStore(SessionStore):
         could drop the whole update (the router filter calls ``peek``).  The
         durable sweep now runs only on a real write path (``create``).
         """
-        if session is None or session.superseded:
+        if session is None:
             return session
         if session.stage in TERMINAL_STAGES or session.stage == "expired":
             return session
-        expires = session.expires_at
-        if expires is not None and _epoch(expires) > 0 \
-                and _epoch(expires) <= _epoch(self._now()):
+        if session.stage in ("submitting", PANEL_TIER_RESOLVING_STAGE,
+                             "checkout_choice_applying"):
+            return session
+        if self._is_due_expired(session, self._now()):
             session.stage = "expired"
         return session
 
@@ -1714,41 +2010,106 @@ class SQLitePanelDraftStore(SessionStore):
             return None
         return session
 
-    def save(self, session: PanelSession) -> PanelSession | None:
+    def touch_activity(self, token: str,
+                       now: datetime | None = None) -> datetime | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            stored = self._fetch(str(token))
+            if stored is None or stored.superseded:
+                return None
+            if stored.stage in TERMINAL_STAGES or stored.stage == "expired":
+                return None
+            if stored.stage in ("submitting", PANEL_TIER_RESOLVING_STAGE,
+                                "checkout_choice_applying"):
+                return None
+            if self._is_due_expired(stored, moment):
+                return None
+            expires = moment + self._session_ttl_for(stored.chat_id)
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET expires_at=?, updated_at=? "
+                "WHERE token=? AND revision=? AND superseded=0 "
+                "AND stage NOT IN ('done','cancelled','expired')",
+                (_epoch(expires), _epoch(moment), str(token),
+                 int(stored.revision or 0)))
+            self._conn.commit()
+            return expires if int(cursor.rowcount or 0) > 0 else None
+
+    def save(self, session: PanelSession, *,
+             touch_activity: bool = False) -> PanelSession | None:
         """CAS-save mutable fields; never resurrect a superseded draft.
 
         ``superseded`` is monotonic and is deliberately absent from this
         UPDATE.  A stale renderer that loaded an old row loses the CAS (row is
-        superseded or revision moved) and must not redraw its window.
+        superseded, terminal or revision moved) and must not redraw its window.
+        Ordinary saves never extend ``expires_at``; buyer activity is the only
+        source of a renewed wait (``touch_activity``).
         """
         if session.superseded:
             return None
-        with self._lock:
+        # SQLITE-LOCK-CONTENTION-01: save is a writer on the shared DB file;
+        # it must take the canonical single-writer gate like every other
+        # panel-store transaction instead of competing on busy_timeout.
+        with self.atomic():
+            stored = self._fetch(str(session.token))
+            if stored is None or stored.superseded:
+                return None
+            if stored.stage == "expired" or session.stage == "expired":
+                return None
             expected = int(session.revision or 0)
+            if expected != int(stored.revision or 0):
+                return None
             moment = self._now()
-            cursor = self._conn.execute(
-                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET "
-                "duration_seconds=?, stage=?, description=?, image_file_id=?, "
-                "reply_target_json=?, preview_text=?, order_id=?, "
-                "intake_session_id=?, panel_message_id=?, "
-                "session_message_id=?, revision=revision+1, "
-                "expires_at=?, updated_at=? "
-                "WHERE token=? AND revision=? AND superseded=0",
-                (session.duration_seconds, session.stage,
-                 session.description or "", session.image_file_id,
-                 json.dumps(_session_reply_blob(session),
-                            ensure_ascii=False),
-                 session.preview_text or "", session.order_id or "",
-                 session.intake_session_id or "", session.panel_message_id,
-                 session.session_message_id,
-                 _epoch(moment + self._ttl), _epoch(moment),
-                 session.token, expected))
+            if self._is_due_expired(stored, moment) \
+                    and stored.stage != "submitting":
+                return None
+            if touch_activity:
+                new_expires = moment + self._session_ttl_for(session.chat_id)
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET "
+                    "duration_seconds=?, stage=?, description=?, "
+                    "image_file_id=?, reply_target_json=?, preview_text=?, "
+                    "order_id=?, intake_session_id=?, panel_message_id=?, "
+                    "session_message_id=?, revision=revision+1, "
+                    "expires_at=?, updated_at=? "
+                    "WHERE token=? AND revision=? AND superseded=0 "
+                    "AND stage <> 'expired'",
+                    (session.duration_seconds, session.stage,
+                     session.description or "", session.image_file_id,
+                     json.dumps(_session_reply_blob(session),
+                                ensure_ascii=False),
+                     session.preview_text or "", session.order_id or "",
+                     session.intake_session_id or "",
+                     session.panel_message_id,
+                     session.session_message_id,
+                     _epoch(new_expires), _epoch(moment),
+                     session.token, expected))
+                session.expires_at = new_expires
+            else:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET "
+                    "duration_seconds=?, stage=?, description=?, "
+                    "image_file_id=?, reply_target_json=?, preview_text=?, "
+                    "order_id=?, intake_session_id=?, panel_message_id=?, "
+                    "session_message_id=?, revision=revision+1, "
+                    "updated_at=? "
+                    "WHERE token=? AND revision=? AND superseded=0 "
+                    "AND stage <> 'expired'",
+                    (session.duration_seconds, session.stage,
+                     session.description or "", session.image_file_id,
+                     json.dumps(_session_reply_blob(session),
+                                ensure_ascii=False),
+                     session.preview_text or "", session.order_id or "",
+                     session.intake_session_id or "",
+                     session.panel_message_id,
+                     session.session_message_id,
+                     _epoch(moment), session.token, expected))
+                session.expires_at = stored.expires_at
             if int(cursor.rowcount or 0) <= 0:
                 self._conn.commit()
                 return None
             self._conn.commit()
             session.updated_at = moment
-            session.expires_at = moment + self._ttl
             session.revision = expected + 1
             return session
 
@@ -1832,7 +2193,7 @@ class SQLitePanelDraftStore(SessionStore):
         with self.atomic():
             moment = self._now()
             session = self._fetch(str(token))
-            if session is None:
+            if session is None or session.stage == "expired":
                 return None
             self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
@@ -1845,7 +2206,8 @@ class SQLitePanelDraftStore(SessionStore):
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET superseded=0, "
                 "expires_at=?, updated_at=?, revision=revision+1 "
                 "WHERE token=?",
-                (_epoch(moment + self._ttl), _epoch(moment), session.token))
+                (_epoch(moment + self._session_ttl_for(session.chat_id)),
+                 _epoch(moment), session.token))
             self._conn.commit()
             return self._fetch(session.token)
 
@@ -1868,7 +2230,7 @@ class SQLitePanelDraftStore(SessionStore):
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='cancelled', "
                 "superseded=1, revision=revision+1, updated_at=? "
-                "WHERE token=? AND stage NOT IN ('done', 'cancelled')"
+                "WHERE token=? AND stage NOT IN ('done', 'cancelled', 'expired')"
                 f"{claim_guard}",
                 (_epoch(moment), str(token)))
             if int(cursor.rowcount or 0) <= 0:
@@ -2063,8 +2425,8 @@ class SQLitePanelDraftStore(SessionStore):
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
-                "AND stage NOT IN ('done', 'cancelled', 'awaiting_tier', "
-                "'tier_resolving') "
+                "AND stage NOT IN ('done', 'cancelled', 'expired', "
+                "'awaiting_tier', 'tier_resolving') "
                 "ORDER BY updated_at ASC").fetchall()
             return tuple(
                 session for session in (self._row_to_session(row)
@@ -2116,6 +2478,8 @@ class SQLitePanelDraftStore(SessionStore):
             if session is None or session.session_message_id is None:
                 return False
             if int(session.session_message_id) != int(message_id):
+                return False
+            if _checkout_processing_active(session.token, moment):
                 return False
             if session.stage in TERMINAL_STAGES:
                 return False
@@ -2368,7 +2732,7 @@ class SQLitePanelDraftStore(SessionStore):
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
                 "AND stage <> 'done' "
-                "AND (stage = 'cancelled' OR superseded = 1) "
+                "AND (stage IN ('cancelled', 'expired') OR superseded = 1) "
                 "ORDER BY updated_at ASC").fetchall()
             sessions = (self._row_to_session(row) for row in rows)
             return tuple(
@@ -2397,7 +2761,8 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if session.stage == "done":
                 return False
-            if not (session.stage == "cancelled" or session.superseded):
+            if not (session.stage in ("cancelled", "expired")
+                    or session.superseded):
                 return False
             cutoff = _epoch(moment - self._ttl_for(session.chat_id))
             if session.updated_at is None \
@@ -2416,12 +2781,42 @@ class SQLitePanelDraftStore(SessionStore):
                 "SET reply_target_json=?, revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage <> 'done' "
-                "AND (stage = 'cancelled' OR superseded = 1)",
+                "AND (stage IN ('cancelled', 'expired') OR superseded = 1)",
                 (json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
                  str(token), int(message_id), cutoff))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
+
+    def expire_due_drafts(self, now: datetime | None = None
+                          ) -> tuple[PanelSession, ...]:
+        """Atomically move abandoned checkouts to terminal ``expired``."""
+        moment = _as_utc(now) or self._now()
+        expired: list[PanelSession] = []
+        with self.atomic():
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE superseded=0 AND stage NOT IN "
+                "('done','cancelled','expired','submitting','tier_resolving',"
+                "'checkout_choice_applying')").fetchall()
+            for row in rows:
+                session = self._row_to_session(row)
+                if not self._is_due_expired(session, moment):
+                    continue
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='expired', "
+                    "revision=revision+1, updated_at=? "
+                    "WHERE token=? AND revision=? AND superseded=0 "
+                    "AND stage <> 'expired'",
+                    (_epoch(moment), session.token,
+                     int(session.revision or 0)))
+                if int(cursor.rowcount or 0) > 0:
+                    session.stage = "expired"
+                    session.revision = int(session.revision or 0) + 1
+                    session.updated_at = moment
+                    expired.append(session)
+            self._conn.commit()
+        return tuple(expired)
 
     def done_session_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
@@ -2504,7 +2899,7 @@ class SQLitePanelDraftStore(SessionStore):
                     or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            if not (session.stage == "done" or session.stage == "cancelled"
+            if not (session.stage in ("done", "cancelled", "expired")
                     or session.superseded):
                 return False
             session.sweep_not_before = _as_utc(not_before)
@@ -2591,7 +2986,8 @@ class SQLitePanelDraftStore(SessionStore):
                 return False
             if session.stage == "done":
                 return False
-            if not (session.stage == "cancelled" or session.superseded):
+            if not (session.stage in ("cancelled", "expired")
+                    or session.superseded):
                 return False
             if session.panel_message_id is None \
                     or int(session.panel_message_id) != int(message_id):
@@ -2636,6 +3032,11 @@ __all__ = [
     "RECOVERABLE_STAGES",
     "SessionStore",
     "SQLitePanelDraftStore",
+    "active_checkout_processing_tokens",
+    "begin_checkout_processing",
+    "clear_checkout_processing",
+    "finish_checkout_processing",
+    "resolve_panel_session_ttl",
     "resolve_panel_tier_wait_seconds",
     "resolve_panel_window_ttl",
     "SHOP_PANEL_DRAFTS_DDL",

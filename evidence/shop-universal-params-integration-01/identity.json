@@ -1,0 +1,27 @@
+{
+  "task": "SHOP-UNIVERSAL-PARAMS-INTEGRATION-01",
+  "date": "2026-12-15",
+  "branch": "integration/universal-assembly-2026-12-15",
+  "base_commit": "c55c98c1ca641069728c4493bda25caa94de27a6",
+  "base_branch": "integration/universal-base-2-2026-12-15",
+  "merged_slice_commit": "f1e0786009f696b762131eae393329d16ffc7642",
+  "merged_slice_branch": "evidence/shop-universal-params-visual-final2",
+  "merged_slice_product_commit": "6a361b5a7af315ca217dd63d2ce9698789f29a47",
+  "product_candidate_commit": "0b3baf26d57a65aee86a90ffd90a9a95ae7a5d3f",
+  "product_tree": "e397e44fbb4dfedfba3a146754eb227a0a7c9261",
+  "version": "2.58.350",
+  "schema_user_version": 64,
+  "shop_schema": 55,
+  "factory_set_sha256_12": "487057e586e7",
+  "prompt_audit": {
+    "files": 398,
+    "candidates": 95,
+    "closed_code_source": 93,
+    "allowlist": 2,
+    "outside": 0
+  },
+  "no_version_bump": true,
+  "no_deploy": true,
+  "no_production_writes": true,
+  "no_workflow_or_agents_edits": true
+}

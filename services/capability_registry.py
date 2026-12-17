@@ -467,47 +467,50 @@ async def image_quota_state(chat_id: int | None) -> tuple[str, str]:
     return await _image_quota(chat_id)
 
 
-async def _build_image_generation(chat_id: int | None,
-                                  now: float | None = None
-                                  ) -> CapabilityState:
-    """image_generation — из модуля/ключа/модели/квоты/наблюдаемых исходов."""
+async def _image_precheck(*, capability_id: str, title: str,
+                          actions: tuple[str, ...], executor: str,
+                          tool_name: str, gates: tuple[str, ...],
+                          inputs: tuple[str, ...], chat_id: int | None,
+                          now: float | None):
+    """Cheap shared capability gates (no quota/provider network probe).
+
+    Returns ``(base, model, key, early_state)``.  ``early_state`` is a known
+    disabled/not_configured/temporarily_unavailable/unsupported state; None
+    means module + provider credentials are present and a full builder may
+    proceed to quota/edit-support checks.  The preview path stops at this
+    point and reports honest unknown when that extra check is not run.
+    """
     from services import image_generation as ig
     canonical = _canonical_tool_names()
-    declared = ig.TOOL_NAME in canonical
-    gates: list[str] = [IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
-                        "budget.image_calls"]
+    declared = tool_name in canonical
+    last_result, last_code = _outcome(capability_id, chat_id, now)
     base = CapabilityState(
-        capability_id="image_generation",
-        title="Генерация изображений",
-        actions=("generate_image", "deliver_image"),
-        executor="services.image_generation",
-        tool_name=ig.TOOL_NAME if declared else "",
+        capability_id=capability_id,
+        title=title,
+        actions=actions,
+        executor=executor,
+        tool_name=tool_name if declared else "",
         scope="chat",
-        inputs=("prompt",),
-        gates=tuple(gates),
+        inputs=inputs,
+        gates=gates,
         declared=declared,
         checked_at=_now_iso(),
         source="runtime",
+        last_result=last_result,
+        last_result_code=last_code,
     )
-    last_result, last_code = _outcome("image_generation", chat_id, now)
-
-    def _state(status: str, **kw) -> CapabilityState:
-        """Состояние с наблюдаемым исходом вызова (успех ≠ доставка)."""
-        return dataclasses.replace(base, status=status, last_result=last_result,
-                                   last_result_code=last_code, **kw)
-
     if not declared:
-        return _state(STATUS_UNSUPPORTED, reason_code="tool_absent",
-                      detail="schema_absent")
-    # 1. Модуль (env-рубильник AND каталожный тумблер, per-chat).
+        return base, "", "", dataclasses.replace(
+            base, status=STATUS_UNSUPPORTED, reason_code="tool_absent",
+            detail="schema_absent")
     try:
         module_on = await ig.resolve_module_enabled(chat_id)
     except Exception:      # pragma: no cover - resolve уже fail-open
         module_on = bool(_hot_get(IMAGE_MODULE_KEY, True))
     if not module_on:
-        return _state(STATUS_DISABLED, reason_code="module_disabled",
-                      detail="image_module_off")
-    # 2. Конфигурация провайдера (ключ + модель, per-chat → global).
+        return base, "", "", dataclasses.replace(
+            base, status=STATUS_DISABLED, reason_code="module_disabled",
+            detail="image_module_off")
     model = str(await _chat_value(
         chat_id, IMAGE_MODEL_KEY,
         _hot_get(IMAGE_MODEL_KEY, getattr(_settings(), "IMAGE_MODEL", ""))
@@ -517,25 +520,48 @@ async def _build_image_generation(chat_id: int | None,
         _hot_get(IMAGE_KEY, getattr(_settings(), "IMAGE_API_KEY", ""))
         or "") or "").strip()
     if not key or not model:
-        return _state(STATUS_NOT_CONFIGURED,
-                      reason_code="image_provider_unconfigured",
-                      detail=("key_absent" if not key else "model_absent"))
-    # 3. Наблюдаемый транзиентный сбой провайдера (окно кулдауна).
-    transient = _recent_transient_failure("image_generation", chat_id, now)
+        return base, model, key, dataclasses.replace(
+            base, status=STATUS_NOT_CONFIGURED,
+            reason_code="image_provider_unconfigured",
+            detail=("key_absent" if not key else "model_absent"))
+    transient = _recent_transient_failure(capability_id, chat_id, now)
     if transient:
-        return _state(STATUS_TEMPORARILY_UNAVAILABLE,
-                      reason_code="provider_unavailable", source="outcome",
-                      detail=transient)
-    # 4. Квота/суточный лимит.
+        return base, model, key, dataclasses.replace(
+            base, status=STATUS_TEMPORARILY_UNAVAILABLE,
+            reason_code="provider_unavailable", source="outcome",
+            detail=transient)
+    return base, model, key, None
+
+
+async def _build_image_generation(chat_id: int | None,
+                                  now: float | None = None
+                                  ) -> CapabilityState:
+    """image_generation — из модуля/ключа/модели/квоты/наблюдаемых исходов."""
+    from services import image_generation as ig
+    base, _model, _key, early = await _image_precheck(
+        capability_id="image_generation",
+        title="Генерация изображений",
+        actions=("generate_image", "deliver_image"),
+        executor="services.image_generation",
+        tool_name=ig.TOOL_NAME,
+        gates=(IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
+               "budget.image_calls"),
+        inputs=("prompt",), chat_id=chat_id, now=now)
+    if early is not None:
+        return early
+    # 4. Квота/суточный лимит (full resolve only; never on ordinary turn).
     quota_status, quota_detail = await _image_quota(chat_id)
     if quota_status == STATUS_DISABLED:
-        return _state(STATUS_DISABLED, reason_code="financial_limit_disabled",
-                      detail=quota_detail)
+        return dataclasses.replace(
+            base, status=STATUS_DISABLED,
+            reason_code="financial_limit_disabled", detail=quota_detail)
     if quota_status == STATUS_QUOTA_EXHAUSTED:
-        return _state(STATUS_QUOTA_EXHAUSTED,
-                      reason_code="financial_limit_reached", detail=quota_detail)
-    return _state(STATUS_READY, reason_code="", tryable=True,
-                  detail=quota_detail or "ready")
+        return dataclasses.replace(
+            base, status=STATUS_QUOTA_EXHAUSTED,
+            reason_code="financial_limit_reached", detail=quota_detail)
+    return dataclasses.replace(
+        base, status=STATUS_READY, reason_code="", tryable=True,
+        detail=quota_detail or "ready")
 
 
 async def _build_image_edit(chat_id: int | None, now: float | None = None
@@ -550,52 +576,21 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
     unsupported («модель не умеет edit»), UNKNOWN → честный ``unknown``
     (не выдумываем поддержку). Discovery выполняется тем же engine, что и
     edit-исполнение; недоступный каталог даёт консервативный unknown."""
-    from services import image_generation as ig
-    canonical = _canonical_tool_names()
-    declared = "edit_image" in canonical
-    gates: list[str] = [IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
-                        "budget.image_calls", "image_capabilities.image_edit"]
-    base = CapabilityState(
+    base, model, _key, early = await _image_precheck(
         capability_id="image_edit",
         title="Редактирование изображений",
         actions=("edit_image",),
         executor="services.media_execution",
-        tool_name="edit_image" if declared else "",
-        scope="chat",
-        inputs=("prompt", "source_image"),
-        gates=tuple(gates),
-        declared=declared,
-        checked_at=_now_iso(),
-        source="runtime",
-    )
-    last_result, last_code = _outcome("image_edit", chat_id, now)
+        tool_name="edit_image",
+        gates=(IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
+               "budget.image_calls", "image_capabilities.image_edit"),
+        inputs=("prompt", "source_image"), chat_id=chat_id, now=now)
+    if early is not None:
+        return early
 
     def _state(status: str, **kw) -> CapabilityState:
-        return dataclasses.replace(base, status=status, last_result=last_result,
-                                   last_result_code=last_code, **kw)
+        return dataclasses.replace(base, status=status, **kw)
 
-    if not declared:
-        return _state(STATUS_UNSUPPORTED, reason_code="tool_absent",
-                      detail="schema_absent")
-    try:
-        module_on = await ig.resolve_module_enabled(chat_id)
-    except Exception:      # pragma: no cover - resolve уже fail-open
-        module_on = bool(_hot_get(IMAGE_MODULE_KEY, True))
-    if not module_on:
-        return _state(STATUS_DISABLED, reason_code="module_disabled",
-                      detail="image_module_off")
-    model = str(await _chat_value(
-        chat_id, IMAGE_MODEL_KEY,
-        _hot_get(IMAGE_MODEL_KEY, getattr(_settings(), "IMAGE_MODEL", ""))
-        or "") or "").strip()
-    key = str(await _chat_value(
-        chat_id, IMAGE_KEY,
-        _hot_get(IMAGE_KEY, getattr(_settings(), "IMAGE_API_KEY", ""))
-        or "") or "").strip()
-    if not key or not model:
-        return _state(STATUS_NOT_CONFIGURED,
-                      reason_code="image_provider_unconfigured",
-                      detail=("key_absent" if not key else "model_absent"))
     # Provider edit-capability (image_capabilities §16: override → verified
     # live-discovery (TTL-кеш) → conservative unknown). COR-01: base_url — из
     # того же effective-набора настроек чата, что model/key (один резолв и у
@@ -606,6 +601,7 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
     # используется verified-резолвер: discovery-результат доходит до гейта.
     edit_known: str = ""
     try:
+        from services import image_generation as ig
         from services import image_capabilities as cap
         base_url = str(await _chat_value(
             chat_id, IMAGE_BASE_URL_KEY,
@@ -970,6 +966,17 @@ AUTH_MEMORY_READ = "memory_read"
 AUTH_EXTERNAL_READ = "external_read"
 AUTH_PAID_MEDIA = "paid_media"
 AUTH_ADMIN = "admin"
+#: Universal Action Router: a write to the trusted current chat (send
+#: message/media). Not a grant class; the dispatcher checks the trusted turn
+#: and the handler uses only ctx.chat_id.
+AUTH_CHAT_WRITE = "chat_write"
+#: Universal Action Router: an allowed configuration/behavior-module change.
+#: The handler re-checks the canonical ACL/matrix at execution time.
+AUTH_CONFIG_WRITE = "config_write"
+#: Universal Action Router: start/continue an existing shop/moderation service
+#: request (checkout/vote/panel).  The handler delegates to the canonical shop
+#: flow; pricing, payment, votes and ACL remain server-enforced there.
+AUTH_SERVICE_REQUEST = "service_request"
 #: EPIC-LIVING-PERSONALITY v0.6 §6: the server-side authority of a durable
 #: managed directive. It is deliberately not a model-callable tool; the
 #: directive runner consumes the grant before a step.
@@ -982,6 +989,7 @@ AUTH_PAID_DIRECTIVE = "paid_directive"
 MANAGED_BEHAVIOR_CAPABILITY = "managed_behavior"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
+    AUTH_CHAT_WRITE, AUTH_CONFIG_WRITE, AUTH_SERVICE_REQUEST,
     # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
     # (см. action_policy.GRANT_AUTH_CLASSES); capability-метаданные магазина
     # используют эти классы, поэтому набор остаётся закрытым и валидируемым.
@@ -1108,6 +1116,156 @@ def _with_metadata(state: CapabilityState) -> CapabilityState:
         return state
 
 
+async def _build_declared(decl, chat_id: int | None, now: float | None
+                          ) -> CapabilityState:
+    """State for a capability registered through the canonical catalog.
+
+    Runtime truth is still derived from the real announcement/gate sources:
+    the tool must be in the canonical schema snapshot and in the active tool
+    set for this scope; optional declaration gates are evaluated live.
+    """
+    canonical = _canonical_tool_names()
+    declared = decl.tool_name in canonical
+    base = CapabilityState(
+        capability_id=decl.capability_id, title=decl.title or decl.capability_id,
+        actions=tuple(decl.actions or (decl.tool_name,)),
+        executor=decl.executor, tool_name=decl.tool_name if declared else "",
+        scope="chat", inputs=decl.declared_inputs, gates=tuple(decl.gates),
+        declared=declared, checked_at=_now_iso(), source="runtime")
+    if not declared:
+        return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                                   reason_code="tool_absent",
+                                   detail="schema_absent")
+    # Registration is not execution: a declaration whose handler cannot be
+    # resolved must not be reported ready.  This also keeps dynamically
+    # registered capabilities truthful after a handler is removed.
+    try:
+        from services import capability_catalog as _catalog
+        _handler_ok = (decl.handler is not None
+                       and _catalog.get_handler(decl.tool_name) is not None)
+    except Exception:
+        _handler_ok = False
+    if not _handler_ok:
+        return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                                   reason_code="handler_missing",
+                                   detail="handler_unresolved")
+    try:
+        enabled = True
+        if decl.enabled is not None:
+            enabled = bool(decl.enabled())
+        if enabled and decl.enabled_for_chat is not None:
+            enabled = bool(await decl.enabled_for_chat(chat_id))
+    except Exception:
+        enabled = False
+    if not enabled:
+        return dataclasses.replace(
+            base, status=STATUS_DISABLED, reason_code="capability_disabled",
+            detail="declaration_gate")
+    if decl.tool_name not in _tool_names():
+        return dataclasses.replace(
+            base, status=STATUS_DISABLED,
+            reason_code="module_disabled", detail="tool_not_announced")
+    transient = _recent_transient_failure(decl.capability_id, chat_id, now)
+    if transient:
+        return dataclasses.replace(
+            base, status=STATUS_TEMPORARILY_UNAVAILABLE,
+            reason_code="provider_unavailable", source="outcome",
+            detail=transient)
+    last_result, last_code = _outcome(decl.capability_id, chat_id, now)
+    return dataclasses.replace(
+        base, status=STATUS_READY, tryable=True,
+        last_result=last_result, last_result_code=last_code,
+        detail="announced")
+
+
+async def _preview_image_generation(chat_id: int | None,
+                                     now: float | None = None
+                                     ) -> CapabilityState:
+    from services import image_generation as ig
+    base, _model, _key, early = await _image_precheck(
+        capability_id="image_generation",
+        title="Генерация изображений",
+        actions=("generate_image", "deliver_image"),
+        executor="services.image_generation",
+        tool_name=ig.TOOL_NAME,
+        gates=(IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
+               "budget.image_calls"),
+        inputs=("prompt",), chat_id=chat_id, now=now)
+    if early is not None:
+        return early
+    # Config and module are known-good, but quota is an execution-time check;
+    # do not consume/query it on an ordinary chat turn.
+    return dataclasses.replace(
+        base, status=STATUS_UNKNOWN, reason_code="quota_not_checked",
+        detail="checked_at_execution", tryable=False)
+
+
+async def _preview_image_edit(chat_id: int | None,
+                              now: float | None = None
+                              ) -> CapabilityState:
+    from services import image_generation as ig
+    base, model, _key, early = await _image_precheck(
+        capability_id="image_edit",
+        title="Редактирование изображений",
+        actions=("edit_image",),
+        executor="services.media_execution",
+        tool_name="edit_image",
+        gates=(IMAGE_MODULE_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
+               "budget.image_calls", "image_capabilities.image_edit"),
+        inputs=("prompt", "source_image"), chat_id=chat_id, now=now)
+    if early is not None:
+        return early
+    try:
+        from services import image_capabilities as cap
+        base_url = str(await _chat_value(
+            chat_id, IMAGE_BASE_URL_KEY,
+            _hot_get(IMAGE_BASE_URL_KEY,
+                     getattr(_settings(), "IMAGE_BASE_URL", ""))
+            or "") or "").strip()
+        provider = ig._provider_from_url(base_url)
+        cached = cap.cached_capabilities(
+            provider, base_url, model, operation=cap.OPERATION_EDIT)
+        edit_known = str(getattr(cached, "image_edit", "") or "")
+    except Exception:
+        edit_known = ""
+    if edit_known == "no":
+        return dataclasses.replace(
+            base, status=STATUS_UNSUPPORTED, reason_code="edit_unsupported",
+            detail="model_cannot_edit")
+    if edit_known != "yes":
+        return dataclasses.replace(
+            base, status=STATUS_UNKNOWN, reason_code="edit_capability_unknown",
+            detail="provider_edit_not_checked", tryable=False)
+    return dataclasses.replace(
+        base, status=STATUS_UNKNOWN, reason_code="quota_not_checked",
+        detail="checked_at_execution", tryable=False)
+
+
+async def preview(capability_id: str, chat_id: int | None = None, *,
+                  now: float | None = None) -> CapabilityState:
+    """Non-probing readiness preview for per-turn capability context.
+
+    Reuses a fresh TTL-cached canonical state when one exists.  For paid-media
+    capabilities without cached state it performs only cheap config/gate
+    checks and reports explicit ``unknown`` for quota/provider checks that
+    belong to execution; other capabilities keep full local resolution.
+    Never calls quotas or provider discovery on an ordinary turn.
+    """
+    cap = str(capability_id or "").strip()
+    ts = float(now if now is not None else _monotonic())
+    key = (cap, chat_id, _config_token())
+    cached = _CACHE.get(key)
+    if cached is not None and (ts - cached[0]) <= TTL_SECONDS:
+        return _with_metadata(dataclasses.replace(cached[1], source="cache"))
+    if cap == "image_generation":
+        state = await _preview_image_generation(chat_id, now)
+    elif cap == "image_edit":
+        state = await _preview_image_edit(chat_id, now)
+    else:
+        return await resolve(capability_id, chat_id, use_cache=True, now=now)
+    return _with_metadata(state)
+
+
 #: Реестр билдеров: capability → как строится состояние (реальные источники).
 async def resolve(capability_id: str, chat_id: int | None = None, *,
                   use_cache: bool = True, now: float | None = None
@@ -1197,7 +1355,8 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             state = await _build_from_announced(
                 cap, "Чтение исходного кода", "read_source_code",
                 "services.tool_router", ("read_source_code",),
-                ("url", "repo", "query", "path", "symbol"), now=now)
+                ("url", "repo", "query", "path", "symbol", "target",
+                 "search_terms"), now=now)
         elif cap == "source_code":
             # LP-12-B corrective: имя capability из `direct_capabilities`
             # (SELF-DIAG-01) должно быть известно реестру — иначе L1 может
@@ -1205,7 +1364,8 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             state = await _build_from_announced(
                 cap, "Чтение исходного кода", "read_source_code",
                 "services.tool_router", ("read_source_code",),
-                ("url", "repo", "query", "path", "symbol"), now=now)
+                ("url", "repo", "query", "path", "symbol", "target",
+                 "search_terms"), now=now)
         elif cap == "deep_diagnostics":
             state = await _build_from_announced(
                 cap, "Глубокая диагностика", "inspect_runtime",
@@ -1219,10 +1379,18 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
                 "services.tool_router", ("get_current_state",),
                 ("scope", "person", "user_id"), now=now)
         else:
-            state = CapabilityState(
-                capability_id=cap, status=STATUS_UNKNOWN,
-                reason_code="unknown_capability", detail="not_in_registry",
-                checked_at=_now_iso(), source="runtime")
+            try:
+                from services import capability_catalog as _catalog
+                _decl = _catalog.declaration_for(cap)
+            except Exception:
+                _decl = None
+            if _decl is not None:
+                state = await _build_declared(_decl, chat_id, now)
+            else:
+                state = CapabilityState(
+                    capability_id=cap, status=STATUS_UNKNOWN,
+                    reason_code="unknown_capability", detail="not_in_registry",
+                    checked_at=_now_iso(), source="runtime")
     except Exception:
         logger.warning("[capability] resolve failed | cap=%s | chat=%s",
                        cap, chat_id, exc_info=True)
@@ -1506,7 +1674,8 @@ __all__ = [
     "STATUS_QUOTA_EXHAUSTED", "STATUS_UNSUPPORTED", "STATUS_UNKNOWN",
     "RESULT_UNKNOWN", "RESULT_SUCCESS", "RESULT_FAILED",
     "RESULT_DELIVERY_FAILED", "TTL_SECONDS", "OUTCOME_COOLDOWN_SECONDS",
-    "resolve", "resolve_many", "capability_view", "invalidate", "reset_cache",
+    "resolve", "preview", "resolve_many", "capability_view", "invalidate",
+    "reset_cache",
     "record_outcome", "failure_text", "status_message",
     "failure_message_for_reason", "failure_code_for_reason",
     "failure_code_for_status", "clarify_text", "message_block_id",
@@ -1514,7 +1683,8 @@ __all__ = [
     "image_quota_state", "CAPABILITY_METADATA", "EFFECTS", "AUTH_CLASSES",
     "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
     "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
-    "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_PAID_DIRECTIVE",
+    "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_CHAT_WRITE", "AUTH_CONFIG_WRITE",
+    "AUTH_SERVICE_REQUEST", "AUTH_PAID_DIRECTIVE",
     "MANAGED_BEHAVIOR_CAPABILITY",
 ]
 
@@ -1573,3 +1743,12 @@ def grant_capability_for(capability_id) -> str:
     return CAPABILITY_GRANT_BINDINGS.get(cap, cap)
 
 
+
+
+# Ensure the legacy views/registries include canonical catalog declarations
+# regardless of import order (dynamic registrations sync themselves later).
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_loaded_views()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass

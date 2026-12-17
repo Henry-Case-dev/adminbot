@@ -101,7 +101,7 @@ async def test_intake_moderation_duplicate_exact_uses_chooser(tmp_path):
             field="duration", duration_seconds=3600, tier_id="m90")
         assert chosen.status == "preview", chosen
         assert int(chosen.preview.get("price_xtr") or 0) == 90
-        assert "90 ⭐. При отклонении голосования — возврат." in chosen.text
+        assert "90 ★. При отклонении голосования — возврат." in chosen.text
         # Merged seam: a new vote is quorum-free, so neither the duplicate
         # chooser nor the resulting preview may reintroduce quorum wording.
         assert "кворум" not in (outcome.text + outcome.question).lower()
@@ -146,7 +146,7 @@ async def test_intake_personality_duplicate_exact_uses_chooser(tmp_path):
             field="duration", duration_seconds=3600, tier_id="v180")
         assert chosen.status == "preview", chosen
         assert int(chosen.preview.get("price_xtr") or 0) == 180
-        assert "Стоимость: 180 ⭐." in chosen.text
+        assert "Стоимость: 180 ★." in chosen.text
         assert "кворум" not in (outcome.text + outcome.question).lower()
         assert "кворум" not in chosen.text.lower()
         confirmed = await intake.confirm(
@@ -191,7 +191,7 @@ async def test_handler_ifd_callback_carries_duplicate_tier_id(tmp_path):
             FakeCallback(chosen, bot=stack.bot))
         current = store.get(CHAT, BUYER)
         assert current is not None and current.stage == "intake_preview"
-        assert "90 ⭐. При отклонении голосования — возврат." in stack.bot.edited[-1]["text"], \
+        assert "90 ★. При отклонении голосования — возврат." in stack.bot.edited[-1]["text"], \
             stack.bot.edited[-1]["text"]
         assert stack.store.list_by_user(BUYER) == []
     finally:

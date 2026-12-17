@@ -84,6 +84,7 @@ CURRENT-STATE-AWARENESS-01 (owner source 2026-12-09 §§5-11/§14): канон R
 изменение).
 """
 from config.settings import settings
+from services import runtime_probes as _runtime_probes
 from tools.video_downloader import QUALITY_ENUM
 
 TOOL_EXECUTE_WEB_SEARCH = {
@@ -386,13 +387,13 @@ TOOL_TRANSCRIBE_VIDEO = {
     "function": {
         "name": "transcribe_video",
         "description": (
-            "Transcribe a video or voice note into RAW verbatim text (an "
-            "audio transcript), without retelling. Call when the user "
-            "explicitly asks for a 'transcript'/'transcription' or to repeat/"
-            "re-transcribe a voice message, video note or video. Source is a "
-            "link (YouTube/platforms/direct) OR the media from the replied "
-            "message. Return the raw transcript VERBATIM - do NOT summarize, "
-            "shorten or retell it."),
+            "Transcribe a video, voice note or audio file into RAW verbatim "
+            "text (an audio transcript), without retelling. Call when the "
+            "user explicitly asks for a 'transcript'/'transcription' or to "
+            "repeat/re-transcribe a voice message, video note, audio or "
+            "video. Source is a link (YouTube/platforms/direct) OR the media "
+            "from the replied message. Return the raw transcript VERBATIM - "
+            "do NOT summarize, shorten or retell it."),
         "parameters": {
             "type": "object",
             "properties": {
@@ -404,7 +405,7 @@ TOOL_TRANSCRIBE_VIDEO = {
                            "enum": ["link", "reply"],
                            "description": ("Where to take the media from: "
                                            "'link' - use url; 'reply' - use the "
-                                           "video/voice from the replied "
+                                           "video/voice/audio from the replied "
                                            "message.")},
             },
             "required": [],
@@ -1038,48 +1039,79 @@ TOOL_READ_SOURCE_CODE = {
     "function": {
         "name": "read_source_code",
         "description": (
-            "Read the ACTUAL source code of a public repository (GitHub) and "
-            "return a verified, commit-pinned fragment. Call when the user "
-            "asks what code does something, names a class/method/file, or "
-            "shares a repository/blob link - do NOT answer a code question "
-            "from search snippets. operation: discover (find the repository by "
-            "name or by a plain description), locate (find the file/symbol "
-            "inside a known repository), read (read the file, optionally "
-            "around a symbol, with a bounded follow-up through related "
-            "classes). Arguments, all optional except operation: url (github "
-            "link: /blob/, /tree/, raw or api form - url is enough, no repo "
-            "needed), repo ('owner/name'), query (what to find, in natural "
-            "language), ref (branch/tag/commit as a SEPARATE field, slashes "
-            "are allowed), path (file path inside the repository), symbol "
-            "(class/method/field), line_start/line_end (read window), follow "
-            "(default true for read: read up to a bounded number of related "
-            "files), language (hint, ranking signal only). HOW TO INTERPRET "
-            "THE RESULT: JSON with status ok|ambiguous|not_found|unsupported|"
-            "error. verified=true means the bytes of that exact file at that "
-            "exact commit were really fetched - only then may you say you "
-            "read the code; verified=false means the file was NOT confirmed "
-            "(snippet/README/search hit) - say so. snippet is the code, "
-            "line_range gives its line numbers, verified_url is the "
-            "commit-pinned link to cite, files[] holds the related files when "
-            "follow-up ran. status=ambiguous means several really different "
-            "repositories: ask the user exactly ONE question with the given "
-            "candidates, never pick silently. status=not_found/error carries "
-            "the technical reason (source_missing=404, rate_limit, "
-            "auth_failed, provider_unavailable, safe_fetch_timeout, "
-            "parse_error, provider_unconfigured, disabled) - report that "
-            "reason, never invent a different one. not_checked tells you what "
-            "was NOT examined; do not claim behaviour that only sets a "
-            "parameter."),
+            "Read the ACTUAL source code of a repository and return a "
+            "verified, commit-pinned fragment. Supports BOTH the bot's OWN "
+            "implementation (target='self') and external public repositories "
+            "(target='external'). Call when the user asks what code does "
+            "something, how an own mechanism works, names a class/method/"
+            "file, or shares a repository/blob link - do NOT answer a code "
+            "question from memory or search snippets. For ANY question about "
+            "the bot's own code/implementation (how it works internally, its "
+            "modules, mechanisms, storage, commands) use target='self' and "
+            "do not guess an external repository; the server resolves the "
+            "canonical own repository automatically and reads the verified "
+            "local snapshot first, then the exact deployed commit, never an "
+            "unrelated external repo. Use target='external' (with url, repo "
+            "or a discovery query) only when another public repository is "
+            "asked for or identified. operation: discover (find an external "
+            "repository by name or plain description), locate (find the "
+            "file/symbol/mechanism in a known or self repository), read "
+            "(read the file or locate the mechanism and read its verified "
+            "fragment, optionally around a symbol, with a bounded follow-up "
+            "through related files). Arguments, all optional except "
+            "operation: target ('self'|'external'), url (github link: "
+            "/blob/, /tree/, raw or api form - url is enough, no repo "
+            "needed), repo ('owner/name'; not needed when target='self'), "
+            "query (what to find, in natural language), search_terms (short "
+            "list of concrete words/identifiers/keywords YOU choose that are "
+            "likely to appear in the source code/docs in the repository's "
+            "programming language; strongly recommended for natural-language "
+            "questions, especially when the question language differs from "
+            "the code language - e.g. pass the likely English code terms for "
+            "a Russian question), ref (branch/tag/commit as a SEPARATE "
+            "field, slashes are allowed), path (file path inside the "
+            "repository), symbol (class/method/field), line_start/line_end "
+            "(read window), follow (default true for read: read up to a "
+            "bounded number of related files), language (hint, ranking signal "
+            "only), cursor (opaque continuation token). For locate/read the "
+            "server searches file contents using the concrete literals in "
+            "the query AND natural-language terms/search_terms with "
+            "stemming, returning the best matching verified files with line "
+            "ranges and real snippets. HOW TO INTERPRET THE RESULT: JSON "
+            "with status ok|ambiguous|not_found|unsupported|error and "
+            "repo_resolution/source_target showing whether self or an "
+            "external repo was resolved. verified=true means the bytes of "
+            "that exact file at that exact commit were really fetched - only "
+            "then may you say you read the code; verified=false means the "
+            "file was NOT confirmed (snippet/README/search hit or unverified "
+            "snapshot) - say so. snippet is the code, line_range gives its "
+            "line numbers, verified_url is the commit-pinned link to cite, "
+            "matches[] lists content search hits, files[] holds the related "
+            "files when follow-up ran. status=ambiguous means several really "
+            "different repositories: ask the user exactly ONE question with "
+            "the given candidates, never pick silently. status=not_found/"
+            "error carries the technical reason (source_missing=404, "
+            "rate_limit, auth_failed, provider_unavailable, "
+            "safe_fetch_timeout, parse_error, provider_unconfigured, "
+            "disabled) - report that reason, never invent a different one; "
+            "if own code is unavailable, say that honestly and never present "
+            "an unrelated repository or framework as the bot's own code. "
+            "not_checked tells you what was NOT examined; do not claim "
+            "behaviour that only sets a parameter."),
         "parameters": {
             "type": "object",
             "properties": {
                 "operation": {
                     "type": "string",
                     "enum": ["discover", "locate", "read"],
-                    "description": ("discover = find the repository; "
-                                    "locate = find the file/symbol in a known "
-                                    "repository; read = verified read of the "
-                                    "file (default behaviour of the tool)."),
+                    "description": ("discover = find an external repository; "
+                                    "locate = find the file/symbol/mechanism "
+                                    "in a known or self repository; read = "
+                                    "locate when no path is given, or verified "
+                                    "read of the file (default behaviour). "
+                                    "For an own/mechanism question without a "
+                                    "known path use locate or read WITHOUT "
+                                    "path, with query and search_terms."),
                 },
                 "url": {
                     "type": "string",
@@ -1088,16 +1120,47 @@ TOOL_READ_SOURCE_CODE = {
                                     "api.github.com). Omit when the link is "
                                     "already in the context."),
                 },
+                "target": {
+                    "type": "string",
+                    "enum": ["self", "external"],
+                    "description": ("Which code to read: 'self' = the bot's "
+                                    "OWN Adminbot implementation/repository "
+                                    "(server resolves canonical identity, "
+                                    "reads the local snapshot first, then "
+                                    "the exact deployed commit; no repo/url "
+                                    "guess needed). 'external' = another "
+                                    "public repository named by url/repo or "
+                                    "discovery. Never present an external "
+                                    "repository as own code."),
+                },
                 "repo": {
                     "type": "string",
                     "description": ("Repository as 'owner/name' when there is "
-                                    "no link."),
+                                    "no link. Omit for target='self'."),
                 },
                 "query": {
                     "type": "string",
                     "description": ("What to find, in natural language: "
                                     "class/method/mechanism name or a plain "
-                                    "description of the behaviour."),
+                                    "description of the behaviour. For "
+                                    "locate/read the query is used together "
+                                    "with search_terms for content search."),
+                },
+                "search_terms": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": ("Concrete search words/identifiers/"
+                                    "keywords chosen by you that are likely "
+                                    "to appear in the source code or docs "
+                                    "(use the codebase's language: for a "
+                                    "Russian question about an English "
+                                    "codebase pass likely English code "
+                                    "terms/names, not a translated "
+                                    "sentence). Used with query for "
+                                    "stemmed, case-insensitive content "
+                                    "search and path ranking; strongly "
+                                    "recommended for natural-language "
+                                    "locate/read requests."),
                 },
                 "ref": {
                     "type": "string",
@@ -1106,8 +1169,12 @@ TOOL_READ_SOURCE_CODE = {
                 },
                 "path": {
                     "type": "string",
-                    "description": ("File path inside the repository "
-                                    "('src/main/Foo.java')."),
+                    "description": ("Exact file path inside the repository "
+                                    "('src/main/Foo.java') ONLY when already "
+                                    "known from the context or a previous "
+                                    "result. Do not guess a path; omit it to "
+                                    "locate the mechanism by query and "
+                                    "search_terms."),
                 },
                 "symbol": {
                     "type": "string",
@@ -1160,13 +1227,50 @@ TOOL_READ_SOURCE_CODE = {
 # `inspect_runtime` в КОНЕЦ («новое — в хвост», ADR-1020-4), первые 16 —
 # байт-в-байт. Один расширяемый read-only инструмент: не по одному LLM-tool
 # на Linux-команду. Области/операции реестра живут в `services/runtime_probes`,
-# поэтому новый probe не меняет эту схему; список `area` — закрытый, как в
-# реестре (тест сверяет равенство).
-_INSPECT_RUNTIME_AREAS: tuple[str, ...] = (
-    "process", "resources", "disks", "fds_sockets", "logs", "service",
-    "scheduler", "telegram", "media", "llm", "memory", "db", "config",
-    "deploy", "dependencies", "network", "incidents",
-)
+# поэтому область и scope берутся из того же реестра, что валидирует
+# collector/executor, а не из отдельной копии.
+_INSPECT_RUNTIME_AREAS: tuple[str, ...] = tuple(_runtime_probes.AREAS)
+
+
+def _inspect_runtime_flat_properties() -> dict:
+    """Плоские аргументы probe, которые исполнитель принимает на верхнем
+    уровне (совместимость с L1/adaptive вызовами). Набор выводится из
+    зарегистрированных probe-схем: schema и executor не расходятся; каждое
+    значение всё равно валидируется типизированной схемой конкретного probe.
+    Управляющие поля и запрещённые для модели ключи (path/sql/chat_id/...)
+    сюда не попадают."""
+    control = {"area", "probe", "scope", "time_window", "cursor", "arguments"}
+    props: dict = {}
+    for spec in _runtime_probes.list_probes():
+        for name, spec_dict in (spec.args or {}).items():
+            name = str(name)
+            if name in control or name in props:
+                continue
+            source = dict(spec_dict or {})
+            item = {key: source[key] for key in
+                    ("type", "enum", "minimum", "maximum", "items")
+                    if key in source}
+            if "enum" in item:
+                item["enum"] = list(item["enum"])
+            item["description"] = (
+                f"Concrete probe argument `{name}` (same as arguments.{name}).")
+            props[name] = item
+    return props
+
+
+_INSPECT_RUNTIME_TIME_PROPERTIES = {
+    "since": {"type": "string", "description": "ISO-8601 start (UTC)."},
+    "until": {"type": "string", "description": "ISO-8601 end (UTC)."},
+    "last_seconds": {
+        "type": "integer", "minimum": 1,
+        "description": "Alternative to since/until: the last N seconds.",
+    },
+}
+_INSPECT_RUNTIME_FLAT_PROPERTIES = {
+    **_inspect_runtime_flat_properties(),
+    **{key: dict(value) for key, value in
+       _INSPECT_RUNTIME_TIME_PROPERTIES.items()},
+}
 TOOL_INSPECT_RUNTIME = {
     "type": "function",
     "function": {
@@ -1222,25 +1326,20 @@ TOOL_INSPECT_RUNTIME = {
                 },
                 "scope": {
                     "type": "string",
-                    "enum": ["current_chat", "host", "instance"],
-                    "description": ("Data boundary. current_chat = only this "
-                                    "chat's scoped data; host/instance = "
-                                    "public technical host/instance data. "
-                                    "Chat-scoped probes refuse other "
-                                    "scopes."),
+                    "enum": list(_runtime_probes.REQUEST_SCOPES),
+                    "description": ("Data boundary from the probe catalog "
+                                    "(`request_scopes`/`read_scope`). "
+                                    "current_chat = only this chat's scoped "
+                                    "data; host/instance/repo = public "
+                                    "technical data. Chat-scoped probes "
+                                    "refuse other scopes; public probes "
+                                    "accept public scopes."),
                 },
                 "time_window": {
                     "type": "object",
                     "properties": {
-                        "since": {"type": "string",
-                                  "description": "ISO-8601 start (UTC)."},
-                        "until": {"type": "string",
-                                  "description": "ISO-8601 end (UTC)."},
-                        "last_seconds": {
-                            "type": "integer", "minimum": 1,
-                            "description": ("Alternative to since/until: "
-                                            "the last N seconds."),
-                        },
+                        key: dict(value) for key, value in
+                        _INSPECT_RUNTIME_TIME_PROPERTIES.items()
                     },
                     "additionalProperties": False,
                     "description": ("Bounded observation window; too wide or "
@@ -1261,6 +1360,9 @@ TOOL_INSPECT_RUNTIME = {
                                     "Unknown arguments are rejected; path/"
                                     "unit/sql/chat_id are never accepted."),
                 },
+                # Flattened aliases accepted by the executor; the catalog's
+                # per-probe `arguments` remains the typed source of truth.
+                **_INSPECT_RUNTIME_FLAT_PROPERTIES,
             },
             "additionalProperties": False,
         },
@@ -1360,7 +1462,11 @@ TOOL_GET_CURRENT_STATE = {
             "about what is true right now: 'is X still banned', 'how much "
             "longer is X muted', 'who is muted now', 'what tasks are you "
             "running', 'what services are active', 'when does this personality "
-            "end', 'who ordered this', 'what did you already finish'. Read-only: "
+            "end', 'who ordered this', 'what did you already finish', and "
+            "'what can you do / how does this capability work / what does it "
+            "cost' via scope 'capabilities' (an optional capability_id "
+            "returns the full registered contract and actual state for this "
+            "viewer/chat). Read-only: "
             "it never buys, applies, resumes or changes anything. The actual "
             "Telegram restriction is authoritative; a mismatch with the "
             "internal record (including a different end or indefinite term) is "
@@ -1372,10 +1478,18 @@ TOOL_GET_CURRENT_STATE = {
                 "scope": {
                     "type": "string",
                     "enum": ["all", "moderation", "obligations", "votes",
-                             "personality", "services"],
+                             "personality", "services", "capabilities"],
                     "description": ("Which part of the state to read. "
                                     "all = everything active plus any "
-                                    "requested subject/history.")},
+                                    "requested subject/history; "
+                                    "capabilities = registered capabilities, "
+                                    "their contracts and actual availability "
+                                    "for this viewer and chat.")},
+                "capability_id": {
+                    "type": "string",
+                    "description": ("Optional capability id used with "
+                                    "scope='capabilities' to return one full "
+                                    "machine-readable contract.")},
                 "person": {
                     "type": "string",
                     "description": ("Name, @username or numeric id of the "
@@ -1444,6 +1558,16 @@ TOOL_CALLING_TOOLS: list[dict] = [
     # первые 19 имён байт-в-байт, «новое — в хвост».
     TOOL_GET_CURRENT_STATE,
 ]
+
+# Canonical capability declarations (services.capability_catalog) append their
+# schemas here through the single registration mechanism. Existing 20 names
+# keep their order; newly declared capabilities are appended in declaration
+# order.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_tool_schemas()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass
 
 # Имя флагового инструмента (гейт flags.lore_compiler_enabled, О3).
 LORE_COMPILER_TOOL_NAME = "compile_lore_story"
@@ -1664,6 +1788,15 @@ def active_tools(lore_compiler_enabled: bool = True,
         social_sources_enabled = _social_sources_tool_enabled()
     if not social_sources_enabled:
         disabled.add(SEARCH_SOCIAL_SOURCES_TOOL_NAME)
+    try:
+        from services import capability_catalog as _catalog
+        for entry in TOOL_CALLING_TOOLS:
+            name = str(((entry or {}).get("function") or {}).get("name")
+                       or "")
+            if name and not _catalog.is_tool_enabled(name):
+                disabled.add(name)
+    except Exception:  # pragma: no cover - defensive import boundary
+        pass
     if not disabled:
         return list(TOOL_CALLING_TOOLS)
     return [tool for tool in TOOL_CALLING_TOOLS
@@ -1686,9 +1819,21 @@ async def active_tools_for_chat(chat_id, lore_compiler_enabled: bool = True,
             .social_sources_enabled_for_chat(chat_id)
     except Exception:      # pragma: no cover - защитная ветка
         social_sources_enabled = _social_sources_tool_enabled()
-    return active_tools(lore_compiler_enabled, image_generation_enabled,
-                        factcheck_enabled=factcheck_enabled,
-                        social_sources_enabled=social_sources_enabled)
+    tools = active_tools(lore_compiler_enabled, image_generation_enabled,
+                         factcheck_enabled=factcheck_enabled,
+                         social_sources_enabled=social_sources_enabled)
+    out: list[dict] = []
+    try:
+        from services import capability_catalog as _catalog
+        for entry in tools:
+            name = str(((entry or {}).get("function") or {}).get("name")
+                       or "")
+            if not name or await _catalog.is_tool_enabled_for_chat(
+                    name, chat_id):
+                out.append(entry)
+    except Exception:  # pragma: no cover - defensive import boundary
+        out = tools
+    return out
 
 
 # Раунд 10.20 (БЛОК 6.2, ADR-1020-5 п.1, T-1907): tool-сет ФАКТЧЕКА —

@@ -1578,3 +1578,50 @@ async def test_two_parallel_target_edits_without_reply_keep_their_targets(
             "params"]["target_user_id"] == 5006
     finally:
         _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_l1_structured_reply_skips_specialized_parser(tmp_path):
+    """P0 2026-12-16: reply + L1 action/target opens checkout without a 2nd model.
+
+    The L1 plan already names the moderation action and the reply target; the
+    canonical server asks only the missing term (or shows the preview) and
+    does not call the specialized moderation parser again.
+    """
+    db = LightWorkerDb([_member_row()])
+    stack = _stack(
+        tmp_path, db=db, bot=_directory_bot(),
+        llm_payload=_payload("mute", duration_seconds=120))
+    try:
+        reply = mi.ReplyTarget(
+            user_id=MEMBER_ID, username="", name=MEMBER_NAME,
+            message_id=301, is_bot=False, ref="reply", source="ответ")
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="бот забань его", reply=reply,
+            established={"action": "ban", "target_ref": "reply",
+                         "description": "забанить"})
+        assert stack.llm.calls == []
+        assert outcome.status == "clarification", outcome
+        assert outcome.session_id
+        assert "срок" in (outcome.question or outcome.text).lower()
+        stored = stack.vote_store.session(outcome.session_id)
+        assert stored is not None
+        assert stored.intent["capability"] == "ban"
+        assert stored.intent["params"].get("target_user_id") == MEMBER_ID
+        assert stack.orders.store.list_by_user(BUYER) == []
+
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="бот забань его на час", reply=reply,
+            established={"action": "ban", "target_ref": "reply",
+                         "duration_seconds": 3600,
+                         "description": "забанить на час"})
+        assert stack.llm.calls == []
+        assert preview.status == "preview", preview
+        assert preview.preview["intent"]["capability"] == "ban"
+        assert preview.preview["intent"]["target_user_id"] == MEMBER_ID
+        assert preview.preview["intent"]["duration_seconds"] == 3600
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)

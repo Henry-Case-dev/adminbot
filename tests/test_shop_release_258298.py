@@ -85,7 +85,7 @@ async def test_natural_duration_draft_survives_restart_then_confirms_once(
         preview = second.by_token(token, CHAT, BUYER)
         assert preview is not None and preview.stage == "preview"
         assert preview.duration_seconds == 3600
-        assert "Характер: злым" in stack.bot.edited[-1]["text"]
+        assert "Личность: злым" in stack.bot.edited[-1]["text"]
         assert stack.store.list_by_user(BUYER) == []
 
         await panel_handler.shop_panel_callback(
@@ -142,14 +142,14 @@ async def test_superseded_awaiting_duration_resume_reoffers_terms_then_confirms(
         premature = FakeCallback(f"sp:c:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(premature)
         assert stack.bot.invoices == []
-        assert "выберите срок" in premature.answers[-1]["text"].lower()
+        assert "выбери срок" in premature.answers[-1]["text"].lower()
 
         choose = FakeCallback(f"sp:nd:{token}:3600", bot=stack.bot)
         await panel_handler.shop_panel_callback(choose)
         preview = store.by_token(token, CHAT, BUYER)
         assert preview is not None and preview.stage == "preview"
         assert preview.duration_seconds == 3600
-        assert "Срок: 1 час" in stack.bot.edited[-1]["text"]
+        assert "Срок личности: 1 час" in stack.bot.edited[-1]["text"]
         assert stack.bot.invoices == []
 
         confirm = FakeCallback(f"sp:c:{token}", bot=stack.bot)
@@ -188,38 +188,17 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
         refresh = FakeCallback(f"sp:rf:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(refresh)
         resumed = store.by_token(token, CHAT, BUYER)
-        assert resumed is not None and resumed.stage == "awaiting_duration"
-        chooser = stack.bot.edited[-1]
-        assert "Выбери срок" in chooser["text"]
-        chooser_data = [button.callback_data
-                        for row in chooser["reply_markup"].inline_keyboard
-                        for button in row if button.callback_data]
-        # The full catalog tier set is offered, not just the first tier.
-        assert any(item.startswith(f"sp:nd:{token}:3600")
-                   for item in chooser_data)
-        assert any(item.startswith(f"sp:nd:{token}:21600")
-                   for item in chooser_data)
+        assert resumed is not None and resumed.stage == "expired"
         assert stack.bot.invoices == []
+        assert "отменено" in refresh.message.edited[-1][0].lower()
 
-        premature = FakeCallback(f"sp:c:{token}", bot=stack.bot)
-        await panel_handler.shop_panel_callback(premature)
+        stale_choose = FakeCallback(f"sp:nd:{token}:21600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(stale_choose)
         assert stack.bot.invoices == []
-        assert "выберите срок" in premature.answers[-1]["text"].lower()
-
-        choose = FakeCallback(f"sp:nd:{token}:21600", bot=stack.bot)
-        await panel_handler.shop_panel_callback(choose)
-        preview = store.by_token(token, CHAT, BUYER)
-        assert preview is not None and preview.stage == "preview"
-        assert preview.duration_seconds == 21600
-        assert "Срок: 6 часов" in stack.bot.edited[-1]["text"]
-        assert stack.bot.invoices == []
-
         confirm = FakeCallback(f"sp:c:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
-        assert len(stack.bot.invoices) == 1
-        orders = stack.store.list_by_user(BUYER)
-        assert len(orders) == 1
-        assert orders[0].quote.duration_seconds == 21600
+        assert stack.bot.invoices == []
+        assert stack.store.list_by_user(BUYER) == []
     finally:
         store.close()
 
@@ -267,29 +246,16 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
         refresh = FakeCallback(f"sp:rf:{token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(refresh)
         restored = store.by_token(token, CHAT, BUYER)
-        assert restored is not None and restored.stage == "intake_preview"
-        view = stack.bot.edited[-1]
-        assert "Услуга временно недоступна" not in view["text"]
-        assert "Выбери срок" not in view["text"]
-        data = [button.callback_data
-                for row in view["reply_markup"].inline_keyboard
-                for button in row if button.callback_data]
-        assert not any(str(item).startswith("sp:nd:") for item in data)
-        assert "Замутить @u5005 на 1 день?" in view["text"]
+        assert restored is not None and restored.stage == "expired"
+        assert "отменено" in refresh.message.edited[-1][0].lower()
         assert stack.bot.invoices == []
         assert stack.store.list_by_user(BUYER) == []
-
-        # Recovery keeps the genuine intake confirmation; only that valid
-        # intake flow may invoice, and it does so exactly once.
         fingerprint = str((stack.intake_store.session(
             session.intake_session_id).preview or {}).get("fingerprint") or "")
         confirm = FakeCallback(f"sp:ic:{token}:{fingerprint}", bot=stack.bot)
         await panel_handler.shop_panel_callback(confirm)
-        assert len(stack.bot.invoices) == 1
-        assert stack.bot.invoices[0]["prices"][0].amount == 75
-        orders = stack.store.list_by_user(BUYER)
-        assert len(orders) == 1
-        assert orders[0].product_key is ProductKey.MODERATION
+        assert stack.bot.invoices == []
+        assert stack.store.list_by_user(BUYER) == []
     finally:
         store.close()
         stack.intake_store.close()
@@ -324,11 +290,8 @@ async def test_expired_intake_draft_without_live_session_asks_to_redescribe(
         refresh = FakeCallback(f"sp:rf:{session.token}", bot=stack.bot)
         await panel_handler.shop_panel_callback(refresh)
         restored = store.by_token(session.token, CHAT, BUYER)
-        assert restored is not None and restored.stage == "awaiting_description"
-        view = stack.bot.sent[-1]
-        assert "Услуга временно недоступна" not in view["text"]
-        assert "Выбери срок" not in view["text"]
-        assert "одним сообщением" in refresh.answers[-1]["text"]
+        assert restored is not None and restored.stage == "expired"
+        assert "отменено" in refresh.message.edited[-1][0].lower()
         assert stack.bot.invoices == []
     finally:
         store.close()

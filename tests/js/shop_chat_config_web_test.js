@@ -63,6 +63,35 @@ require(path.join(__dirname, '..', '..', 'web', 'app.js'));
 assert(captured, 'Vue.createApp был вызван');
 const methods = captured.methods;
 
+// SHOP-UNIVERSAL-PARAMS-01: active-actions cards use canonical read-model
+// labels for parameter obligations (human target, recurrence, end/condition).
+{
+  const timed = {
+    product: 'parameter_override', title: 'Изменение настройки',
+    human_target_label: 'настройка «Модуль саммари включён»',
+    recurrence_label: 'однократно',
+    end_label: '17.12.2026 11:07 UTC',
+  };
+  assert.strictEqual(methods.shopActionTitle.call({}, timed),
+    'Изменение настройки');
+  assert.strictEqual(methods.shopActionTargetLabel.call({}, timed),
+    'настройка «Модуль саммари включён»');
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, timed),
+    'Порядок: однократно · Окончание: 17.12.2026 11:07 UTC');
+  const cond = {
+    product: 'parameter_override',
+    human_target_label: 'настройка «Модуль саммари включён»',
+    recurrence_label: 'по условию',
+    end_label: 'до выполнения условия',
+  };
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, cond),
+    'Порядок: по условию · Окончание: до выполнения условия');
+  assert.strictEqual(methods.shopActionScheduleLabel.call({}, {}), '');
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(html.indexOf('data-shop-action-schedule') >= 0);
+}
+
 function baseCtx(extra) {
   const ctx = {
     shopProductDescription: function () { return 'desc'; },
@@ -207,11 +236,9 @@ function tieredProduct() {
   methods.shopAdminRemoveTier.call(ctx, 0);
   assert.strictEqual(draft.pricingMode, 'tiers',
     'removing the last tier does not revive a hidden fixed price');
-  assert.ok(/Добавьте хотя бы один тариф/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-  'an empty grid is a field/table error');
-  assert.ok(/Добавьте хотя бы один тариф/.test(
-    draft.fieldErrors.general || ''));
+  assert.strictEqual(
+    methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'an empty grid is not an error when no enabled action uses it');
 
   // Moderation uses the four-mode long-action editor; the generic
   // fixed/tiers picker is not a moderation pricing source.
@@ -276,6 +303,7 @@ function tieredProduct() {
   const draft = ctx.shopAdminDraft;
   assert.strictEqual(draft.supportsIndefinite, true);
   draft.tiers[0].price_xtr = '';
+  draft.tiers[0].duration_mode = 'indefinite';
   draft.tiers[0].duration_value = '';
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
   let canon = methods.shopAdminCanonicalTiers.call(ctx, draft);
@@ -284,6 +312,7 @@ function tieredProduct() {
   assert.strictEqual(canon[0].duration_seconds, null);
 
   // Explicitly finite 30 minutes is accepted (old 1-hour floor removed).
+  draft.tiers[0].duration_mode = 'finite';
   draft.tiers[0].duration_value = 30;
   draft.tiers[0].duration_unit = 'minutes';
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
@@ -533,19 +562,14 @@ function tieredProduct() {
   });
   methods.shopAdminSetMode.call(switched, 'fixed');
   assert.strictEqual(
-    switched.shopAdminDraft.priceNeedsExplicit, true);
+    switched.shopAdminDraft.priceNeedsExplicit, false,
+    'empty fixed price is valid free after a mode switch');
   assert.strictEqual(
-    methods.shopAdminSaveReady.call(switched), false,
-    'empty fixed price after a mode switch is not silently free');
-  assert.strictEqual(
-    methods.shopAdminBuildSaveBody.call(
-      switched, switched.shopAdminDraft).pricing, undefined);
-  switched.shopAdminDraft.priceXtr = 0;
-  methods.shopAdminMarkPriceTouched.call(switched);
+    methods.shopAdminSaveReady.call(switched), true);
   assert.strictEqual(
     methods.shopAdminBuildSaveBody.call(
       switched, switched.shopAdminDraft).pricing.price_xtr, 0,
-    'typing 0 is the explicit free choice');
+    'empty fixed price normalizes to free 0');
 }
 
 // ── 2d. Reset removes the chat price unit and reports the real result ────
@@ -2022,6 +2046,8 @@ function p0Ctx(extra) {
   methods.shopAdminAddTier.call(adminCtx, adminDraft);
   assert.strictEqual(adminDraft.tiers.length, 3, 'P0: добавление строки');
   adminDraft.tiers[2].name = 'Бессрочный';
+  adminDraft.tiers[2].duration_mode = 'indefinite';
+  adminDraft.tiers[2].duration_value = '';
   adminDraft.tiers[2].price_xtr = '';
   assert.strictEqual(
     methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
@@ -2543,9 +2569,8 @@ const pFixedActionPricing = (async function fixedActionPricing() {
 
   const unban = methods.shopAdminOneShot.call(ctx, 'unban');
   unban.price_xtr = '';
-  assert.ok(/Цена не настроена/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-    'a missing one-shot price is blocked, not converted to free');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'an empty one-shot price is valid free');
   unban.price_xtr = 0;
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
     'an explicit 0 is a free one-shot value');
@@ -2811,12 +2836,126 @@ const pModerationUiPolish = (async function moderationUiPolish() {
     'пустая строка «Срок» в сводке не рендерится');
 })();
 
+const pAuthorityPriority = (async function () {
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(html.indexOf('Приоритет решений бота над ручной модерацией') >= 0,
+    'владелец видит переключатель приоритета');
+  assert.ok(html.indexOf(
+    'Восстанавливать действующие ограничения после ручного') >= 0,
+  'описание настройки соответствует поручению');
+  assert.ok(html.indexOf('data-shop-admin-authority-priority') >= 0);
+  assert.ok(html.indexOf('data-shop-admin-authority-priority-field') >= 0);
+  assert.ok(html.indexOf('shopAdminAuthorityPrioritySourceText(shopAdminDraft)') >= 0);
+  assert.ok(html.indexOf('data-shop-admin-authority-priority-reset') >= 0);
+  assert.ok(html.indexOf('Полномочия') >= 0);
+  assert.ok(html.indexOf('data-shop-admin-allow-admin-moderation') >= 0,
+    'обе независимые настройки находятся в разделе Полномочия');
+
+  const product = Object.assign({}, tieredProduct(), {
+    moderation: {
+      allow_admin_moderation: false,
+      can_edit_admin_moderation: true,
+      admin_moderation_scope_supported: true,
+      authority_priority: true,
+      authority_priority_inherited: true,
+      can_edit_authority_priority: true,
+    },
+  });
+  const chat = baseCtx({
+    shopAdminAuthorityPrioritySourceText:
+      methods.shopAdminAuthorityPrioritySourceText,
+    shopAdminCanResetAuthorityPriority:
+      methods.shopAdminCanResetAuthorityPriority,
+  });
+  methods.shopAdminOpenEditor.call(chat, product);
+  let draft = chat.shopAdminDraft;
+  assert.strictEqual(draft.authorityPriority, true);
+  assert.strictEqual(draft.authorityPriorityInitial, true);
+  assert.strictEqual(draft.authorityPriorityInherited, true);
+  assert.strictEqual(draft.canEditAuthorityPriority, true);
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chat), false);
+  assert.strictEqual(
+    methods.shopAdminAuthorityPrioritySourceText.call(chat, draft),
+    'Общая настройка (наследуется).');
+  draft.authorityPriority = false;
+  assert.strictEqual(methods.shopAdminDraftDirty.call(chat), true,
+    'изменение приоритета делает черновик изменённым');
+  assert.strictEqual(
+    methods.shopAdminAuthorityPrioritySourceText.call(chat, draft),
+    'После сохранения появится настройка этого чата.');
+  let body = methods.shopAdminBuildSaveBody.call(chat, draft);
+  assert.deepStrictEqual(body, { authority_priority: false },
+    'сохранение только приоритета не фиксирует цены и доступность чата');
+  assert.strictEqual(methods.shopAdminCanResetAuthorityPriority.call(chat), false);
+
+  // A chat override can be returned to the inherited global setting.
+  const override = baseCtx({
+    shopAdminAuthorityPrioritySourceText:
+      methods.shopAdminAuthorityPrioritySourceText,
+    shopAdminCanResetAuthorityPriority:
+      methods.shopAdminCanResetAuthorityPriority,
+  });
+  const overridden = Object.assign({}, product, {
+    moderation: Object.assign({}, product.moderation, {
+      authority_priority: false,
+      authority_priority_inherited: false,
+    }),
+  });
+  methods.shopAdminOpenEditor.call(override, overridden);
+  draft = override.shopAdminDraft;
+  assert.strictEqual(draft.authorityPriority, false);
+  assert.strictEqual(draft.authorityPriorityInherited, false);
+  assert.strictEqual(
+    methods.shopAdminAuthorityPrioritySourceText.call(override, draft),
+    'Настройка этого чата.');
+  assert.strictEqual(
+    methods.shopAdminCanResetAuthorityPriority.call(override), true);
+  let unchangedBody = methods.shopAdminBuildSaveBody.call(override, draft);
+  assert.ok(!('authority_priority' in unchangedBody),
+    'неизменённое значение приоритета не отправляется');
+  assert.ok(!('allow_admin_moderation' in unchangedBody),
+    'неизменённое разрешение модерации администраторов не отправляется');
+
+  // An unrelated moderation pricing edit does not freeze priority.
+  draft = override.shopAdminDraft;
+  override.shopAdminDraftOriginal = methods.shopAdminDraftSnapshot.call(
+    override, draft);
+  draft.tiers[0].price_xtr = 15;
+  body = methods.shopAdminBuildSaveBody.call(override, draft);
+  assert.ok(body.pricing && body.pricing.mode === 'tiers');
+  assert.ok(!('authority_priority' in body),
+    'обычное сохранение цен не затрагивает настройку приоритета');
+
+  // Global scope controls the common setting; an explicit change is sent.
+  const globalCtx = baseCtx({
+    activeChatId: null,
+    activeChatTitleLabel: '',
+    shopAdminAuthorityPrioritySourceText:
+      methods.shopAdminAuthorityPrioritySourceText,
+    shopAdminCanResetAuthorityPriority:
+      methods.shopAdminCanResetAuthorityPriority,
+  });
+  methods.shopAdminOpenEditor.call(globalCtx, product);
+  draft = globalCtx.shopAdminDraft;
+  assert.strictEqual(draft.chatId, null);
+  assert.strictEqual(
+    methods.shopAdminAuthorityPrioritySourceText.call(globalCtx, draft),
+    'Общая настройка бота.');
+  draft.authorityPriority = false;
+  body = methods.shopAdminBuildSaveBody.call(globalCtx, draft);
+  assert.deepStrictEqual(body, { authority_priority: false });
+  assert.strictEqual(methods.shopAdminCanResetAuthorityPriority.call(globalCtx),
+    false, 'глобальная настройка не имеет наследования');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, p422SaveKeepsDraft, pSaveOnSwitch, pApiTimeout,
   pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
   pConflictAndInherit, pModerationUiPolish, pPriceReset,
   pSameValueIntent, pImageChatScopeSave,
+  pAuthorityPriority,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

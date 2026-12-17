@@ -574,7 +574,7 @@ class TestToolSchemasEnCanon:
         # SELF-DIAG-01 D3: +inspect_runtime → 17; D5/D6: +prompt_readback → 18.
         # CURRENT-STATE-AWARENESS-01: +search_social_sources → 19;
         # +get_current_state → 20.
-        assert len(TOOL_CALLING_TOOLS) == 20
+        assert len(TOOL_CALLING_TOOLS) == 31
         for tool in TOOL_CALLING_TOOLS:
             fn = tool["function"]
             desc = fn["description"]
@@ -616,7 +616,11 @@ class TestToolSchemasEnCanon:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state",
+            "send_message", "send_media", "fetch_media",
+            "resolve_participants", "get_parameters", "set_parameter",
+            "get_behavior_modules", "set_behavior_module",
+            "get_chat_analytics", "summarize_chat", "shop_service_request"]
         assert TOOL_CALLING_TOOLS[0]["function"]["parameters"]["required"] == ["query"]
 
     def test_description_snapshot(self):

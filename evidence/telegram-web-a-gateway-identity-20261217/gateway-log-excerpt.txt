@@ -1,0 +1,16 @@
+2026-12-17 01:38:22,830 INFO tools.telegram_e2e.browser_gateway browser runner listening endpoint=tcp:127.0.0.1:8799 pid=3352764 port_fallback=False
+2026-12-17 01:38:37,096 INFO tools.telegram_e2e.browser_gateway request op=status ok=True duration_ms=34
+2026-12-17 01:38:37,142 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=79
+2026-12-17 01:38:49,417 INFO tools.telegram_e2e.browser_gateway request op=send ok=True duration_ms=2756
+2026-12-17 01:38:58,407 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=44
+2026-12-17 01:39:18,304 INFO tools.telegram_e2e.browser_gateway request op=click ok=True duration_ms=1635
+2026-12-17 01:39:24,174 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=True duration_ms=214
+2026-12-17 01:39:25,971 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=33
+2026-12-17 01:39:46,212 INFO tools.telegram_e2e.browser_gateway request op=click ok=True duration_ms=1627
+2026-12-17 01:39:48,449 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=32
+2026-12-17 01:39:55,328 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=True duration_ms=161
+2026-12-17 01:40:02,966 INFO tools.telegram_e2e.browser_gateway request op=click ok=True duration_ms=1613
+2026-12-17 01:40:05,205 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=32
+2026-12-17 01:41:44,719 INFO tools.telegram_e2e.browser_gateway request op=screenshot ok=True duration_ms=240
+2026-12-17 01:41:44,943 INFO tools.telegram_e2e.browser_gateway request op=messages ok=True duration_ms=30
+2026-12-17 01:41:57,943 INFO tools.telegram_e2e.browser_gateway request op=auth_status ok=True duration_ms=28

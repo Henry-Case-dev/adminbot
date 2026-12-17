@@ -22,16 +22,54 @@ import contextlib
 import asyncio
 import json
 import logging
+import os
+import pathlib
 import sqlite3
 import threading
 import time
 import uuid
+from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
 from services import hot_config as hot
+from services import sqlite_write_gate as _write_gate
 
 logger = logging.getLogger(__name__)
+
+
+def _normalize_option_counts(value: Any) -> list[int] | None:
+    """Validate Telegram poll option voter counts (exactly two choices)."""
+    if value is None or isinstance(value, (str, bytes)):
+        return None
+    try:
+        items = list(value)
+    except TypeError:
+        return None
+    if len(items) != 2:
+        return None
+    out: list[int] = []
+    for item in items:
+        if isinstance(item, bool):
+            return None
+        try:
+            number = int(item)
+        except (TypeError, ValueError):
+            return None
+        if number < 0:
+            return None
+        out.append(number)
+    return out
+
+
+def _fsync_directory(path: pathlib.Path) -> None:
+    """Make a directory entry (rename/create/unlink) durable on disk."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    fd = os.open(str(path), flags)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 #: SQLite write-contention policy.  ``busy_timeout`` is the single wait per
 #: BEGIN; a short bounded retry absorbs a transient competing writer without
@@ -111,7 +149,7 @@ SESSION_EXPIRED = "expired"
 #: пустая конфигурация не должна отключать готовый продукт.
 DEFAULT_POLL_SECONDS = 600           # 10 минут (§7.4)
 DEFAULT_QUORUM = 0                   # единое правило: без кворума
-DEFAULT_SESSION_TTL_SECONDS = 900    # окно предпросмотра/подтверждения
+DEFAULT_SESSION_TTL_SECONDS = 180    # окно ожидания уточнения/подтверждения (3 минуты)
 MIN_POLL_SECONDS = 5                 # нижняя граница native poll timer
 MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll timer
 #: Обычное удаление сообщения Telegram ограничено 48 часами; более длинный
@@ -824,6 +862,20 @@ class Ballot:
 
 
 @dataclass(frozen=True)
+class BallotOutcome:
+    """Typed result of one atomic ballot write decision."""
+
+    accepted: bool
+    reason: str = ""
+    user_id: int = 0
+    update_order: int = 0
+    first_cast: bool = False
+    retracted: bool = False
+    duplicate: bool = False
+    choice: int | None = None
+
+
+@dataclass(frozen=True)
 class ModerationRule:
     rule_id: str
     vote_id: str
@@ -1215,11 +1267,20 @@ def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
     )
 
 
+def _epoch_stamp(value) -> int:
+    if isinstance(value, datetime):
+        return int(value.timestamp())
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
 class ShopVoteStore:
     """Durable store голосований, правил и checkout-сеансов."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0,
-                 now_fn=None):
+                 now_fn=None, read_only: bool = False):
         self._lock = threading.RLock()
         self._read_lock = threading.RLock()
         self._tx_depth = 0
@@ -1228,22 +1289,50 @@ class ShopVoteStore:
         # ``isolation_level=None`` keeps sqlite3 in autocommit mode: every
         # explicit ``BEGIN IMMEDIATE`` below is the only write transaction, so
         # a stray INSERT can never leave an implicit write lock open.
-        self._conn = sqlite3.connect(self._path, timeout=timeout,
-                                     check_same_thread=False,
-                                     isolation_level=None)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA journal_mode=WAL")
-        self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
-        ensure_schema(self._conn)
-        self._conn.commit()
+        if read_only:
+            uri = pathlib.Path(self._path).resolve().as_uri() + "?mode=ro&immutable=1"
+            self._conn = sqlite3.connect(uri, uri=True, timeout=timeout,
+                                         check_same_thread=False,
+                                         isolation_level=None)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA query_only=ON")
+            self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        else:
+            self._conn = sqlite3.connect(self._path, timeout=timeout,
+                                         check_same_thread=False,
+                                         isolation_level=None)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        self._sql_statements = 0
+        self._busy_retries = 0
+        self._busy_wait_seconds = 0.0
+        self._profile_sql = False
+        self._recent_sql: list[str] = []
+        self._spool_lock = threading.RLock()
+        self._ballot_lock_retries = 0
+        self._ballot_spooled = 0
+        self._ballot_spool_drained = 0
+        self._poll_closed_lock_retries = 0
+        self._poll_closed_spooled = 0
+        self._poll_closed_spool_drained = 0
+        self._member_join_lock_retries = 0
+        self._member_join_spooled = 0
+        self._member_join_spool_drained = 0
+        self._spool_corrupt = 0
+        self._conn.set_trace_callback(self._trace_sql)
+        if not read_only:
+            with _write_gate.sync_write_guard(self._path):
+                ensure_schema(self._conn)
+                self._conn.commit()
         # Dedicated WAL read connection: readers never share the write RLock,
         # so a routing/peek read on the event loop does not wait for a blocked
         # ``BEGIN IMMEDIATE`` held by an off-loop write.  An in-memory DB has
         # no cross-connection visibility, so it keeps the old single-connection
         # read path (with the write lock) and stays correct for tests.
         self._read_conn = None
-        if not self._is_memory_db(self._path):
+        if not read_only and not self._is_memory_db(self._path):
             try:
                 self._read_conn = self._open_read_conn(self._path, timeout)
             except BaseException:
@@ -1256,6 +1345,54 @@ class ShopVoteStore:
         return (not token or token == ":memory:"
                 or token.startswith("file::memory:")
                 or "mode=memory" in token)
+
+    def _trace_sql(self, statement: str) -> None:
+        self._sql_statements += 1
+        if self._profile_sql:
+            if len(self._recent_sql) >= 200:
+                self._recent_sql.pop(0)
+            self._recent_sql.append(str(statement))
+
+    @property
+    def sql_statement_count(self) -> int:
+        return int(self._sql_statements)
+
+    @property
+    def busy_retry_count(self) -> int:
+        return int(self._busy_retries)
+
+    @property
+    def busy_wait_seconds(self) -> float:
+        return float(self._busy_wait_seconds)
+
+    def set_sql_profiling(self, enabled: bool) -> None:
+        self._profile_sql = bool(enabled)
+        if not self._profile_sql:
+            self._recent_sql = []
+
+    def recent_sql(self) -> list[str]:
+        return list(self._recent_sql)
+
+    def metrics(self) -> dict[str, Any]:
+        return {
+            "sql_statements": self.sql_statement_count,
+            "busy_retries": self.busy_retry_count,
+            "busy_wait_seconds": self.busy_wait_seconds,
+            "ballot_lock_retries": int(self._ballot_lock_retries),
+            "ballot_spooled": int(self._ballot_spooled),
+            "ballot_spool_drained": int(self._ballot_spool_drained),
+            "poll_closed_lock_retries": int(
+                self._poll_closed_lock_retries),
+            "poll_closed_spooled": int(self._poll_closed_spooled),
+            "poll_closed_spool_drained": int(
+                self._poll_closed_spool_drained),
+            "member_join_lock_retries": int(
+                self._member_join_lock_retries),
+            "member_join_spooled": int(self._member_join_spooled),
+            "member_join_spool_drained": int(
+                self._member_join_spool_drained),
+            "spool_corrupt": int(self._spool_corrupt),
+        }
 
     @staticmethod
     def _open_read_conn(path: str, timeout: float) -> sqlite3.Connection:
@@ -1304,45 +1441,90 @@ class ShopVoteStore:
         return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     @contextlib.contextmanager
-    def atomic(self):
-        with self._lock:
-            if self._tx_depth:
-                self._tx_depth += 1
+    def atomic(self, *, lock_attempts: int | None = None,
+               lock_wait_ms: int | None = None):
+        """One exclusive write transaction.
+
+        Writes are serialized through the shared single-writer gate for this
+        SQLite file (same as ``DatabaseService.write_transaction``) and this
+        store's re-entrant lock/explicit ``BEGIN IMMEDIATE``.
+
+        ``lock_attempts``/``lock_wait_ms`` let durability-owned callers (ballot
+        and closed-update spooling) detect lock contention once, durably
+        spool the received update, and retry outside SQLite's busy handler;
+        replay uses a non-blocking lock probe so a long external lock never
+        freezes a worker tick per spool file.  The connection's configured
+        busy_timeout is restored unchanged on exit.
+        """
+        with _write_gate.sync_write_guard(self._path):
+            with self._lock:
+                if self._tx_depth:
+                    self._tx_depth += 1
+                    try:
+                        yield self
+                    finally:
+                        self._tx_depth -= 1
+                    return
+                max_attempts = max(1, int(
+                    BEGIN_LOCK_ATTEMPTS if lock_attempts is None
+                    else lock_attempts))
+                previous_busy: int | None = None
+                if lock_wait_ms is not None:
+                    row = self._conn.execute("PRAGMA busy_timeout").fetchone()
+                    previous_busy = (int(row[0]) if row is not None
+                                     else int(BUSY_TIMEOUT_MS))
+                    self._conn.execute(
+                        f"PRAGMA busy_timeout={max(0, int(lock_wait_ms))}")
                 try:
-                    yield self
-                finally:
-                    self._tx_depth -= 1
-                return
-            attempt = 0
-            while True:
-                attempt += 1
-                try:
-                    self._conn.execute("BEGIN IMMEDIATE")
-                    break
-                except sqlite3.OperationalError as exc:
-                    locked = "locked" in str(exc).lower()
-                    if not locked or attempt >= BEGIN_LOCK_ATTEMPTS:
-                        logger.warning(
-                            "[shop-vote-store] begin immediate failed | "
-                            "attempt=%d | busy_timeout_ms=%d | error=%s",
-                            attempt, BUSY_TIMEOUT_MS, exc)
+                    attempt = 0
+                    while True:
+                        attempt += 1
+                        try:
+                            self._conn.execute("BEGIN IMMEDIATE")
+                            break
+                        except sqlite3.OperationalError as exc:
+                            if not _write_gate.is_locked_error(exc):
+                                raise
+                            if attempt >= max_attempts:
+                                if max_attempts > 1:
+                                    _write_gate.note_lock_exhausted(
+                                        "shop_votes", "begin_immediate",
+                                        attempt, exc, log=logger)
+                                    logger.warning(
+                                        "[shop-vote-store] begin immediate "
+                                        "failed | attempt=%d | "
+                                        "busy_timeout_ms=%d | error=%s",
+                                        attempt, BUSY_TIMEOUT_MS, exc)
+                                raise
+                            # A competing writer held the lock past SQLite's
+                            # busy timeout. Bounded backoff only; durability
+                            # callers use lock_attempts=1 and own the outer
+                            # retry.
+                            self._busy_retries += 1
+                            delay = BEGIN_LOCK_BACKOFF_SECONDS[
+                                min(attempt - 1,
+                                    len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)]
+                            self._busy_wait_seconds += float(delay)
+                            if max_attempts > 1:
+                                _write_gate.note_lock_retry()
+                            time.sleep(delay)
+                    self._tx_depth = 1
+                    try:
+                        yield self
+                    except BaseException:
+                        self._conn.rollback()
                         raise
-                    # A competing writer (the main DB / web read path) held
-                    # the lock past SQLite's busy timeout.  Bounded backoff
-                    # only; the final failure above stays visible.
-                    time.sleep(BEGIN_LOCK_BACKOFF_SECONDS[
-                        min(attempt - 1,
-                            len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)])
-            self._tx_depth = 1
-            try:
-                yield self
-            except BaseException:
-                self._conn.rollback()
-                raise
-            else:
-                self._conn.commit()
-            finally:
-                self._tx_depth = 0
+                    else:
+                        self._conn.commit()
+                    finally:
+                        self._tx_depth = 0
+                finally:
+                    if previous_busy is not None:
+                        try:
+                            self._conn.execute(
+                                f"PRAGMA busy_timeout={previous_busy}")
+                        except Exception:      # noqa: BLE001 — best effort
+                            pass
 
     # ── votes ──────────────────────────────────────────────────────────
     def create(self, vote: VoteRecord) -> bool:
@@ -1483,29 +1665,91 @@ class ShopVoteStore:
                 (int(message_id), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
 
-    def record_poll_closed(self, vote_id: str, *, native_total: int) -> bool:
+    def _write_poll_closed_tx(self, vote_id: str, *, native_total: int,
+                              native_options: Sequence[int] | None = None
+                              ) -> bool:
+        row = self._conn.execute(
+            f"SELECT state, result_json FROM {SHOP_VOTES_TABLE} "
+            "WHERE vote_id=?", (str(vote_id),)).fetchone()
+        if row is None:
+            return False
+        if str(row["state"]) not in (VOTE_OPEN, VOTE_FINALIZING):
+            return False
+        result = _loads(row["result_json"], {})
+        if not isinstance(result, dict):
+            result = {}
+        result["closed"] = True
+        result["native_total"] = int(native_total)
+        normalized = _normalize_option_counts(native_options)
+        if normalized is not None:
+            result["native_options"] = normalized
+        cursor = self._conn.execute(
+            f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+            "WHERE vote_id=?",
+            (_json(result), self._now(), str(vote_id)))
+        return int(cursor.rowcount or 0) > 0
+
+    def record_poll_closed(self, vote_id: str, *, native_total: int,
+                           native_options: Sequence[int] | None = None
+                           ) -> bool:
         """Запомнить достоверный closed update нативного опроса.
 
         ``open_period`` закрывает опрос на стороне Telegram; если к дедлайну
         ``stopPoll`` уже не может вернуть Poll, сохранённый итог остаётся
-        единственным достоверным источником ``total_voter_count``.
+        единственным достоверным источником ``total_voter_count`` и
+        (для оценки неопределённости по потерянным голосам) распределения
+        голосов по вариантам.
         """
         with self.atomic():
+            return self._write_poll_closed_tx(
+                vote_id, native_total=int(native_total),
+                native_options=native_options)
+
+    def _record_poll_closed_update_tx(
+            self, poll_id: str, *, native_total: int,
+            native_options: Sequence[int] | None = None,
+            lock_wait_ms: int | None = None) -> bool:
+        with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
             row = self._conn.execute(
-                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
-                (str(vote_id),)).fetchone()
+                f"SELECT vote_id FROM {SHOP_VOTES_TABLE} WHERE poll_id=?",
+                (str(poll_id),)).fetchone()
             if row is None:
                 return False
-            result = _loads(row["result_json"], {})
-            if not isinstance(result, dict):
-                result = {}
-            result["closed"] = True
-            result["native_total"] = int(native_total)
-            cursor = self._conn.execute(
-                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
-                "WHERE vote_id=?",
-                (_json(result), self._now(), str(vote_id)))
-            return int(cursor.rowcount or 0) > 0
+            return self._write_poll_closed_tx(
+                str(row["vote_id"]), native_total=int(native_total),
+                native_options=native_options)
+
+    def record_poll_closed_update(
+            self, poll_id: str, *, native_total: int,
+            native_options: Sequence[int] | None = None,
+            received_at: int | None = None,
+            retry_on_lock: bool = True,
+            spool_on_lock: bool = True,
+            lock_wait_ms: int | None = None) -> bool:
+        """Durably persist a Telegram closed-poll snapshot off the loop.
+
+        Mirrors ballot intake: the update is durably spooled before waiting
+        for SQLite (write-ahead), the original receipt instant is preserved,
+        and replay before tally/finalize applies it exactly once.
+        """
+        poll = str(poll_id or "")
+        if not poll:
+            return False
+        moment = int(received_at if received_at is not None else self._now())
+        normalized = _normalize_option_counts(native_options)
+        payload = {
+            "kind": "poll_closed", "poll_id": poll,
+            "native_total": int(native_total), "received_at": moment,
+        }
+        if normalized is not None:
+            payload["native_options"] = normalized
+        return bool(self._spooled_write(
+            payload,
+            lambda: self._record_poll_closed_update_tx(
+                poll, native_total=int(native_total),
+                native_options=normalized, lock_wait_ms=lock_wait_ms),
+            retry_on_lock=retry_on_lock, spool_on_lock=spool_on_lock,
+            lock_wait_ms=lock_wait_ms))
 
     # ── public result delivery (one durable outbox row inside result_json) ──
     def claim_public_result(self, vote_id: str, *, token: str, now: int,
@@ -1572,8 +1816,51 @@ class ShopVoteStore:
             marker.update({"state": "sent", "sent_at": int(now),
                            "message_id": (int(message_id)
                                           if message_id is not None else None)})
+            # Track which durable effect state the delivered public message
+            # actually describes.  A later deferred->applied transition can
+            # then edit exactly this message once instead of leaving stale
+            # "waiting execution" text or editing on duplicate events.
+            marker["presented_effect_state"] = str(
+                result.get("effect_state") or "")
+            marker["presented_effect_ref"] = str(
+                result.get("effect_ref") or "")[:200]
             marker.pop("last_error", None)
             marker.pop("next_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def mark_public_result_presented(
+            self, vote_id: str, *, effect_state: str,
+            effect_ref: str = "", now: int | None = None) -> bool:
+        """Record the effect state already shown by the sent result message.
+
+        Used by the durable public-result edit seam after editing the original
+        message in place.  Only the public_result marker is touched; other
+        result_json facts (including concurrent deferred_applied updates) are
+        preserved by the read-modify-write transaction.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("state") or "") != "sent":
+                return False
+            marker["presented_effect_state"] = str(effect_state or "")
+            marker["presented_effect_ref"] = str(effect_ref or "")[:200]
+            marker["presented_at"] = int(
+                now if now is not None else self._now())
             result["public_result"] = marker
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
@@ -1609,6 +1896,158 @@ class ShopVoteStore:
                 "WHERE vote_id=?",
                 (_json(result), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
+
+    # ── durable poll cleanup (unpin) outbox ────────────────────────────
+    def ensure_poll_cleanup_pending(self, vote_id: str) -> bool:
+        """Persist the cleanup obligation before calling Telegram unpin."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, result_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            if str(row["state"]) not in TERMINAL_VOTE_STATES:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            if isinstance(result.get("poll_cleanup"), dict):
+                return True
+            result["poll_cleanup"] = {
+                "state": "pending", "attempts": 0, "next_at": 0}
+            self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=? "
+                "WHERE vote_id=?",
+                (_json(result), str(vote_id)))
+            return True
+
+    def claim_poll_cleanup(self, vote_id: str, *, token: str, now: int,
+                           lease_seconds: int = 120) -> dict | None:
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return None
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("poll_cleanup")
+            if not isinstance(marker, dict):
+                return None
+            state = str(marker.get("state") or "pending")
+            if state == "failed":
+                return None
+            if state == "sending":
+                claimed = int(marker.get("claimed_at") or 0)
+                if claimed + int(lease_seconds) > int(now):
+                    return None
+            elif state == "pending":
+                if int(marker.get("next_at") or 0) > int(now):
+                    return None
+            else:
+                return None
+            attempts = int(marker.get("attempts") or 0) + 1
+            marker.update({
+                "state": "sending", "token": str(token),
+                "claimed_at": int(now), "attempts": attempts,
+            })
+            marker.pop("next_at", None)
+            result["poll_cleanup"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?", (_json(result), self._now(), str(vote_id)))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return {"attempt": attempts, "marker": dict(marker)}
+
+    def complete_poll_cleanup(self, vote_id: str, *, token: str,
+                              now: int, outcome: str = "unpinned") -> bool:
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("poll_cleanup")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            # Remove the pending marker on completion; the durable audit is
+            # the vote event, so periodic scans never re-read completed rows.
+            result.pop("poll_cleanup", None)
+            result["poll_cleanup_done_at"] = int(now)
+            result["poll_cleanup_outcome"] = str(outcome or "unpinned")[:64]
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=? WHERE vote_id=?",
+                (_json(result), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def fail_poll_cleanup(self, vote_id: str, *, token: str, reason: str,
+                          now: int, retry_in: int = 60,
+                          terminal: bool = False) -> bool:
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("poll_cleanup")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            marker.update({
+                "state": ("failed" if terminal else "pending"),
+                "last_error": str(reason or "")[:200],
+            })
+            marker.pop("token", None)
+            marker.pop("claimed_at", None)
+            if terminal:
+                marker.pop("next_at", None)
+            else:
+                marker["next_at"] = int(now) + max(0, int(retry_in))
+            result["poll_cleanup"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=? WHERE vote_id=?",
+                (_json(result), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def pending_poll_cleanups(self, now: int, *,
+                              limit: int = 20) -> list[VoteRecord]:
+        placeholders = ",".join("?" * len(TERMINAL_VOTE_STATES))
+        with self._read_ctx() as conn:
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                f"WHERE state IN ({placeholders}) "
+                "AND result_json LIKE '%\"poll_cleanup\"%' "
+                "ORDER BY updated_at LIMIT ?",
+                (*sorted(TERMINAL_VOTE_STATES),
+                 int(max(1, limit)))).fetchall()
+        out: list[VoteRecord] = []
+        for row in rows:
+            vote = _vote_from_row(row)
+            marker = (vote.result or {}).get("poll_cleanup")
+            if not isinstance(marker, dict):
+                continue
+            state = str(marker.get("state") or "")
+            if state == "sending":
+                if int(marker.get("claimed_at") or 0) + 120 > int(now):
+                    continue
+            elif state == "pending":
+                if int(marker.get("next_at") or 0) > int(now):
+                    continue
+            else:
+                continue
+            out.append(vote)
+        return out
 
     def pending_public_results(self, now: int, *,
                                limit: int = 20) -> list[VoteRecord]:
@@ -1838,6 +2277,65 @@ class ShopVoteStore:
                 (str(order_id),)).fetchall()
         return [_vote_from_row(row) for row in rows]
 
+    def latest_for_orders(
+            self, order_ids: Sequence[str]) -> dict[str, VoteRecord]:
+        """Latest durable vote record per order (any state), one batch read.
+
+        Ordering by revision means the last row seen per ``order_id`` is the
+        same ``list_for_order(...)[-1]`` the single-order path selects.
+        """
+        ids = [str(item) for item in order_ids if str(item)]
+        if not ids:
+            return {}
+        out: dict[str, VoteRecord] = {}
+        with self._read_ctx() as conn:
+            for start in range(0, len(ids), 400):
+                chunk = ids[start:start + 400]
+                placeholders = ",".join("?" * len(chunk))
+                rows = conn.execute(
+                    f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                    f"WHERE order_id IN ({placeholders}) "
+                    "ORDER BY order_id, revision",
+                    tuple(chunk)).fetchall()
+                for row in rows:
+                    vote = _vote_from_row(row)
+                    out[vote.order_id] = vote
+        return out
+
+    def latest_terminal_votes(
+            self, order_ids: Sequence[str], *,
+            states: Sequence[str] | None = None
+    ) -> dict[str, VoteRecord]:
+        """Batch latest terminal vote per order (one bounded query/page).
+
+        Replaces per-order ``list_for_order`` calls during reconciliation.
+        Ordering by revision means the last row seen per ``order_id`` is the
+        same ``terminal[-1]`` the single-order path selects.
+        """
+        ids = [str(item) for item in order_ids if str(item)]
+        if not ids:
+            return {}
+        state_values = [str(item) for item in (
+            states or TERMINAL_VOTE_STATES)]
+        if not state_values:
+            return {}
+        placeholders_states = ",".join("?" * len(state_values))
+        out: dict[str, VoteRecord] = {}
+        with self._read_ctx() as conn:
+            for start in range(0, len(ids), 400):
+                chunk = ids[start:start + 400]
+                placeholders = ",".join("?" * len(chunk))
+                rows = conn.execute(
+                    f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                    f"WHERE order_id IN ({placeholders}) "
+                    f"AND state IN ({placeholders_states}) "
+                    "ORDER BY order_id, revision",
+                    (*chunk, *state_values)).fetchall()
+                for row in rows:
+                    vote = _vote_from_row(row)
+                    out[vote.order_id] = vote
+        return out
+
     def history_for_chat(self, chat_id: int) -> list[dict]:
         """Read-only projection истории голосований чата для профиля.
 
@@ -1983,57 +2481,560 @@ class ShopVoteStore:
         return [_vote_from_row(row) for row in rows], total
 
     # ── ballots ────────────────────────────────────────────────────────
-    def record_ballot(self, vote_id: str, user_id: int,
-                      option_ids: Iterable[int], *,
-                      update_order: int = 0) -> bool:
-        """UPSERT голоса; поздний/повторный update не перетирает свежий."""
-        options = [int(item) for item in option_ids if int(item) in (0, 1)]
-        moment = self._now()
-        with self.atomic():
+    @staticmethod
+    def _is_locked_error(exc: BaseException) -> bool:
+        text = str(exc or "").lower()
+        return "database is locked" in text or "database table is locked" in text \
+            or "database is busy" in text
+
+    def _ballot_spool_dir(self) -> pathlib.Path | None:
+        if self._is_memory_db(self._path):
+            return None
+        return pathlib.Path(str(self._path) + ".vote_spool")
+
+    def _write_spool_entry(self, payload: dict[str, Any]
+                           ) -> pathlib.Path | None:
+        directory = self._ballot_spool_dir()
+        if directory is None:
+            return None
+        if isinstance(payload.get("user_id"), bool):
+            return None
+        temp: pathlib.Path | None = None
+        try:
+            with self._spool_lock:
+                created_directory = not directory.exists()
+                directory.mkdir(parents=True, exist_ok=True)
+                if created_directory:
+                    _fsync_directory(directory.parent)
+                name = f"{time.time_ns()}_{uuid.uuid4().hex}.json"
+                target = directory / name
+                temp = directory / (name + ".tmp")
+                data = json.dumps(payload, ensure_ascii=False,
+                                  sort_keys=True, separators=(",", ":"))
+                with open(temp, "w", encoding="utf-8") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temp, target)
+                temp = None
+                _fsync_directory(directory)
+            return target
+        except Exception:      # noqa: BLE001 — fallback is DB write
+            if temp is not None:
+                try:
+                    temp.unlink(missing_ok=True)
+                except Exception:      # noqa: BLE001
+                    pass
+            logger.warning("[shop-vote-store] spool write failed — "
+                           "will retry DB write", exc_info=True)
+            return None
+
+    def _spool_ballot(self, payload: dict[str, Any]
+                      ) -> pathlib.Path | None:
+        """Durably spool one received PollAnswer on write contention.
+
+        The write is performed only after SQLite reports the lock conflict;
+        the original receipt timestamp is already captured in ``payload`` so
+        the retry/replay preserves deadline semantics.  A clean write path
+        creates no file and increments no spool counter.
+        """
+        path = self._write_spool_entry(payload)
+        if path is not None:
+            self._ballot_spooled += 1
+        return path
+
+    def _spool_poll_closed(self, payload: dict[str, Any]
+                           ) -> pathlib.Path | None:
+        path = self._write_spool_entry(payload)
+        if path is not None:
+            self._poll_closed_spooled += 1
+        return path
+
+    def _remove_spooled_ballot(self, path: pathlib.Path | None) -> None:
+        if path is None:
+            return
+        try:
+            with self._spool_lock:
+                path.unlink(missing_ok=True)
+                parent = path.parent
+                try:
+                    _fsync_directory(parent)
+                except OSError:
+                    pass
+                try:
+                    parent.rmdir()
+                    _fsync_directory(parent.parent)
+                except OSError:
+                    pass
+        except Exception:      # noqa: BLE001 — replay is idempotent
+            logger.warning("[shop-vote-store] spool cleanup failed",
+                           exc_info=True)
+
+    def _quarantine_spool_entry(self, path: pathlib.Path) -> None:
+        """Move an unreadable spool entry aside without blocking finalize.
+
+        A corrupt file cannot prove any received ballot/closed total; leaving
+        it as ``*.json`` would permanently block tallies.  Renaming it keeps
+        diagnostic evidence while removing it from the pending count.
+        """
+        try:
+            with self._spool_lock:
+                target = path.with_name(path.name + ".corrupt")
+                if target.exists():
+                    target = path.with_name(
+                        f"{path.name}.corrupt.{uuid.uuid4().hex}")
+                os.replace(path, target)
+            try:
+                _fsync_directory(path.parent)
+            except OSError:
+                pass
+            self._spool_corrupt += 1
+            logger.warning("[shop-vote-store] spool entry quarantined "
+                           "| file=%s | target=%s", path.name, target.name)
+        except Exception:      # noqa: BLE001 — last resort keeps finalize alive
+            logger.warning("[shop-vote-store] corrupt spool quarantine failed",
+                           exc_info=True)
+            try:
+                path.unlink(missing_ok=True)
+                self._spool_corrupt += 1
+            except Exception:      # noqa: BLE001
+                pass
+
+    def _spooled_write(self, payload: dict[str, Any], tx, *,
+                       retry_on_lock: bool = True,
+                       spool_on_lock: bool = True,
+                       lock_wait_ms: int | None = None):
+        """Run one write transaction with write-ahead durable spooling.
+
+        A received vote/closed-poll update is durably spooled (file + parent
+        directory fsync) BEFORE the SQLite transaction can wait on a lock or
+        block, so a crash/abrupt shutdown anywhere before commit cannot lose
+        an already-acknowledged Telegram update.  On success the spool entry
+        is removed; on restart the replay applies it exactly once.  Replay
+        passes ``retry_on_lock=False, spool_on_lock=False, lock_wait_ms=0``
+        so it never creates a duplicate spool file or waits on a held lock.
+        """
+        kind = str(payload.get("kind") or "ballot")
+        spool_path: pathlib.Path | None = None
+        lock_contended = False
+        if spool_on_lock:
+            spool_path = self._write_spool_entry(payload)
+            if spool_path is None:
+                # Disk spool unavailable: the DB transaction remains the
+                # durability boundary; never return success without it.
+                logger.warning(
+                    "[shop-vote-store] %s write-ahead spool unavailable — "
+                    "DB write must succeed for durability", kind)
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                outcome = tx()
+            except sqlite3.OperationalError as exc:
+                if not self._is_locked_error(exc):
+                    self._remove_spooled_ballot(spool_path)
+                    raise
+                if spool_on_lock:
+                    if not lock_contended:
+                        lock_contended = True
+                        if spool_path is not None:
+                            if kind == "poll_closed":
+                                self._poll_closed_spooled += 1
+                            elif kind == "member_join":
+                                self._member_join_spooled += 1
+                            else:
+                                self._ballot_spooled += 1
+                    if spool_path is None:
+                        if kind == "poll_closed":
+                            spool_path = self._spool_poll_closed(payload)
+                        elif kind == "member_join":
+                            spool_path = self._write_spool_entry(payload)
+                            if spool_path is not None:
+                                self._member_join_spooled += 1
+                        else:
+                            spool_path = self._spool_ballot(payload)
+                if not retry_on_lock:
+                    raise
+                if kind == "poll_closed":
+                    self._poll_closed_lock_retries += 1
+                elif kind == "member_join":
+                    self._member_join_lock_retries += 1
+                else:
+                    self._ballot_lock_retries += 1
+                delay = min(0.05 * (2 ** min(attempt - 1, 4)), 0.5)
+                logger.warning(
+                    "[shop-vote-store] %s persistence waiting for sqlite "
+                    "lock | attempt=%d | busy_timeout_ms=%d | wait_ms=%.1f | "
+                    "error=%s", kind, attempt, BUSY_TIMEOUT_MS,
+                    delay * 1000.0, exc)
+                time.sleep(delay)
+                continue
+            if spool_path is not None:
+                self._remove_spooled_ballot(spool_path)
+                if lock_contended:
+                    if kind == "poll_closed":
+                        self._poll_closed_spool_drained += 1
+                    elif kind == "member_join":
+                        self._member_join_spool_drained += 1
+                    else:
+                        self._ballot_spool_drained += 1
+            return outcome
+
+    def _record_ballot_open_result_tx(
+            self, vote_id: str, user_id: int, options: list[int], *,
+            update_order: int, moment: int,
+            lock_wait_ms: int | None = None) -> BallotOutcome:
+        """One transactional ballot decision (caller wraps lock retry/spool)."""
+        uid = int(user_id)
+        order_value = int(update_order)
+        with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
+            vote_row = self._conn.execute(
+                f"SELECT state, closes_at FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if vote_row is None:
+                return BallotOutcome(False, "unknown_vote", uid, order_value)
+            if str(vote_row["state"]) != VOTE_OPEN:
+                return BallotOutcome(
+                    False, "vote_closed", uid, order_value,
+                    choice=(options[0] if options else None))
+            closes_at = int(vote_row["closes_at"] or 0)
             row = self._conn.execute(
-                f"SELECT update_order, first_cast_at "
+                f"SELECT option_ids, update_order, updated_at, first_cast_at "
                 f"FROM {SHOP_VOTE_BALLOTS_TABLE} "
                 "WHERE vote_id=? AND user_id=?",
-                (str(vote_id), int(user_id))).fetchone()
-            if row is not None and int(row["update_order"]) > int(update_order):
-                return False
-            first_cast = (int(row["first_cast_at"] or 0)
-                          if row is not None else int(moment))
+                (str(vote_id), uid)).fetchone()
+            existing_options: list[int] | None = None
+            existing_updated = 0
+            first_cast = int(moment)
+            first_cast_known = False
+            if row is not None:
+                loaded = _loads(row["option_ids"], [])
+                existing_options = [int(item) for item in loaded
+                                    if isinstance(item, int)]
+                existing_updated = int(row["updated_at"] or 0)
+                first_cast = int(row["first_cast_at"] or 0)
+                first_cast_known = first_cast > 0
+                if int(row["update_order"] or 0) > order_value:
+                    return BallotOutcome(
+                        False, "stale_update", uid, order_value,
+                        first_cast=first_cast_known,
+                        retracted=not existing_options,
+                        choice=(existing_options[0]
+                                if existing_options else None))
+                if existing_options == options:
+                    # Exact duplicate delivery: accepted, counted once, and
+                    # the durable timestamps stay untouched.
+                    return BallotOutcome(
+                        True, "repeat_update", uid, order_value,
+                        first_cast=first_cast_known,
+                        retracted=not options, duplicate=True,
+                        choice=(options[0] if options else None))
+                if (closes_at > 0 and moment > closes_at
+                        and existing_updated > 0
+                        and existing_updated <= closes_at):
+                    # A valid in-period ballot cannot be overwritten by a
+                    # late change after the deadline.
+                    return BallotOutcome(
+                        False, "late_change", uid, order_value,
+                        first_cast=True,
+                        retracted=not existing_options,
+                        choice=(existing_options[0]
+                                if existing_options else None))
             if row is not None and first_cast <= 0 and options:
                 first_cast = int(moment)
-            self._conn.execute(
-                f"INSERT INTO {SHOP_VOTE_BALLOTS_TABLE} "
-                "(vote_id, user_id, option_ids, update_order, updated_at, "
-                "first_cast_at) VALUES (?,?,?,?,?,?) "
-                "ON CONFLICT(vote_id, user_id) DO UPDATE "
-                "SET option_ids=excluded.option_ids, "
-                "update_order=excluded.update_order, "
-                "updated_at=excluded.updated_at, "
-                "first_cast_at=CASE WHEN "
-                f"{SHOP_VOTE_BALLOTS_TABLE}.first_cast_at > 0 THEN "
-                f"{SHOP_VOTE_BALLOTS_TABLE}.first_cast_at "
-                "ELSE excluded.first_cast_at END",
-                (str(vote_id), int(user_id), _json(options),
-                 int(update_order), moment, first_cast))
-            return True
+            first_cast_now = bool(
+                options and (not first_cast_known or
+                             (row is not None and int(row["first_cast_at"] or 0) <= 0)))
+            if row is None:
+                self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_BALLOTS_TABLE} "
+                    "(vote_id, user_id, option_ids, update_order, updated_at, "
+                    "first_cast_at) VALUES (?,?,?,?,?,?)",
+                    (str(vote_id), uid, _json(options), order_value,
+                     moment, first_cast))
+            else:
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_BALLOTS_TABLE} SET "
+                    "option_ids=?, update_order=?, updated_at=?, "
+                    "first_cast_at=? WHERE vote_id=? AND user_id=?",
+                    (_json(options), order_value, moment, first_cast,
+                     str(vote_id), uid))
+            return BallotOutcome(
+                True,
+                ("retracted" if not options else
+                 ("accepted" if row is None else "changed")),
+                uid, order_value,
+                first_cast=first_cast_now,
+                retracted=not options, duplicate=False,
+                choice=(options[0] if options else None))
+
+    def record_ballot_open_result(
+            self, vote_id: str, user_id: int, option_ids: Iterable[int], *,
+            update_order: int = 0, update_id: int = 0,
+            received_at: int | None = None,
+            retry_on_lock: bool = True,
+            spool_on_lock: bool = True,
+            lock_wait_ms: int | None = None) -> BallotOutcome:
+        """Atomic state check + ballot decision with typo-safe recovery.
+
+        * One transaction checks ``state='open'`` and writes the ballot, so a
+          ballot cannot slip in after ``open→finalizing`` and the finalization
+          boundary is atomic.
+        * A duplicate delivery of the same choice is a no-op (never creates a
+          second vote and never moves an in-period ballot past ``closes_at``).
+        * Stale ``update_order`` and late changes after the deadline are
+          refused without destroying the valid in-period ballot.
+        * On SQLite lock contention the received answer is durably spooled
+          (same DB directory) before retrying, so a killed worker does not
+          drop a confirmed Telegram poll_answer; the original receipt instant
+          is preserved for the deadline tally. Busy timeout is not inflated.
+        """
+        del update_id
+        options = [int(item) for item in option_ids if int(item) in (0, 1)]
+        uid = int(user_id)
+        order_value = int(update_order)
+        moment = int(received_at if received_at is not None else self._now())
+        payload = {
+            "kind": "ballot",
+            "vote_id": str(vote_id), "user_id": uid,
+            "option_ids": options, "update_order": order_value,
+            "received_at": moment,
+        }
+        return self._spooled_write(
+            payload,
+            lambda: self._record_ballot_open_result_tx(
+                str(vote_id), uid, options,
+                update_order=order_value, moment=moment,
+                lock_wait_ms=lock_wait_ms),
+            retry_on_lock=retry_on_lock, spool_on_lock=spool_on_lock,
+            lock_wait_ms=lock_wait_ms)
+
+    def record_ballot(self, vote_id: str, user_id: int,
+                      option_ids: Iterable[int], *,
+                      update_order: int = 0,
+                      received_at: int | None = None,
+                      retry_on_lock: bool = True,
+                      spool_on_lock: bool = True,
+                      lock_wait_ms: int | None = None) -> bool:
+        """UPSERT голоса; повтор/поздний update не перетирает свежий.
+
+        Preserved boolean API for existing callers. Unlike the previous
+        implementation, an identical duplicate is a no-op (does not move
+        ``updated_at`` past the period boundary), stale/late changes keep the
+        valid in-period ballot, and a SQLite lock is retried without dropping
+        the answer or inflating busy_timeout.
+        """
+        options = [int(item) for item in option_ids if int(item) in (0, 1)]
+        uid = int(user_id)
+        order_value = int(update_order)
+        moment = int(received_at if received_at is not None else self._now())
+        payload = {
+            "kind": "ballot",
+            "vote_id": str(vote_id), "user_id": uid,
+            "option_ids": options, "update_order": order_value,
+            "received_at": moment, "legacy_unchecked": True,
+        }
+
+        def _tx() -> bool:
+            with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
+                row = self._conn.execute(
+                    f"SELECT option_ids, update_order, updated_at, "
+                    f"first_cast_at FROM {SHOP_VOTE_BALLOTS_TABLE} "
+                    "WHERE vote_id=? AND user_id=?",
+                    (str(vote_id), uid)).fetchone()
+                if row is not None and int(
+                        row["update_order"] or 0) > order_value:
+                    return False
+                if row is not None:
+                    loaded = _loads(row["option_ids"], [])
+                    existing = [int(item) for item in loaded
+                                if isinstance(item, int)]
+                    if existing == options:
+                        return True  # duplicate: preserve timestamps
+                    existing_updated = int(row["updated_at"] or 0)
+                    closes_at_row = self._conn.execute(
+                        f"SELECT closes_at FROM {SHOP_VOTES_TABLE} "
+                        "WHERE vote_id=?", (str(vote_id),)).fetchone()
+                    closes_at = (
+                        int(closes_at_row["closes_at"] or 0)
+                        if closes_at_row is not None else 0)
+                    if (closes_at > 0 and moment > closes_at
+                            and existing_updated > 0
+                            and existing_updated <= closes_at):
+                        return False  # late change keeps in-period row
+                first_cast = (int(row["first_cast_at"] or 0)
+                              if row is not None else int(moment))
+                if row is not None and first_cast <= 0 and options:
+                    first_cast = int(moment)
+                if row is None:
+                    self._conn.execute(
+                        f"INSERT INTO {SHOP_VOTE_BALLOTS_TABLE} "
+                        "(vote_id, user_id, option_ids, update_order, "
+                        "updated_at, first_cast_at) VALUES (?,?,?,?,?,?)",
+                        (str(vote_id), uid, _json(options),
+                         order_value, moment, first_cast))
+                else:
+                    self._conn.execute(
+                        f"UPDATE {SHOP_VOTE_BALLOTS_TABLE} SET "
+                        "option_ids=?, update_order=?, updated_at=?, "
+                        "first_cast_at=? WHERE vote_id=? AND user_id=?",
+                        (_json(options), order_value, moment, first_cast,
+                         str(vote_id), uid))
+                return True
+
+        return self._spooled_write(
+            payload, _tx, retry_on_lock=retry_on_lock,
+            spool_on_lock=spool_on_lock, lock_wait_ms=lock_wait_ms)
 
     def record_ballot_open(self, vote_id: str, user_id: int,
                            option_ids: Iterable[int], *,
-                           update_order: int = 0) -> bool:
-        """Atomic ``state='open'`` check plus UPSERT.
+                           update_order: int = 0,
+                           received_at: int | None = None,
+                           retry_on_lock: bool = True) -> bool:
+        """Atomic ``state='open'`` check plus UPSERT (boolean compatibility)."""
+        return self.record_ballot_open_result(
+            vote_id, user_id, option_ids,
+            update_order=update_order, received_at=received_at,
+            retry_on_lock=retry_on_lock).accepted
 
-        This closes the race between ``_finalize``'s ``open→finalizing`` CAS
-        and an incoming ``poll_answer``: after the CAS a late ballot is
-        rejected inside the same transaction that would have written it.
+    def flush_ballot_spool(self, *, limit: int = 50) -> dict[str, int]:
+        """Replay durable ballots and closed-poll updates spooled on lock loss.
+
+        Called by the existing vote lifecycle worker before finalization so a
+        delayed but effectively-received update is applied exactly once before
+        tally/deadline rules run.  Replay is idempotent, never creates a
+        duplicate spool entry, uses a non-blocking lock probe so an external
+        writer cannot freeze the tick, and quarantines corrupt files instead
+        of blocking every tally forever.
         """
-        with self.atomic():
-            row = self._conn.execute(
-                f"SELECT state FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
-                (str(vote_id),)).fetchone()
-            if row is None or str(row["state"]) != VOTE_OPEN:
-                return False
-            return self.record_ballot(
-                vote_id, user_id, option_ids, update_order=update_order)
+        directory = self._ballot_spool_dir()
+        result = {"drained": 0, "remaining": 0, "retries": 0, "corrupt": 0}
+        if directory is None or not directory.is_dir():
+            return result
+        files: list[pathlib.Path]
+        try:
+            with self._spool_lock:
+                files = sorted(
+                    [p for p in directory.iterdir() if p.is_file()
+                     and p.name.endswith(".json")])
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop-vote-store] vote spool scan failed",
+                           exc_info=True)
+            return result
+        processed = 0
+        for path in files:
+            if processed >= max(1, int(limit)):
+                break
+            processed += 1
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("spool entry must be an object")
+            except Exception:      # noqa: BLE001 — corrupt file quarantined
+                self._quarantine_spool_entry(path)
+                result["corrupt"] += 1
+                continue
+            kind = str(data.get("kind") or "ballot")
+            if kind == "member_join":
+                try:
+                    chat_id = int(data.get("chat_id"))
+                    user_id = int(data.get("user_id"))
+                    joined_at = int(data.get("joined_at"))
+                    if chat_id == 0 or user_id <= 0:
+                        raise ValueError("invalid member_join")
+                except (TypeError, ValueError):
+                    self._quarantine_spool_entry(path)
+                    result["corrupt"] += 1
+                    continue
+                try:
+                    self.record_member_join(
+                        chat_id, user_id, joined_at,
+                        retry_on_lock=False, spool_on_lock=False,
+                        lock_wait_ms=0)
+                    self._remove_spooled_ballot(path)
+                    self._member_join_spool_drained += 1
+                    result["drained"] += 1
+                except sqlite3.OperationalError as exc:
+                    if not self._is_locked_error(exc):
+                        raise
+                    result["retries"] += 1
+                    break
+                continue
+            if kind == "poll_closed":
+                try:
+                    poll_id = str(data.get("poll_id") or "")
+                    native_total = int(data.get("native_total"))
+                    native_options = data.get("native_options")
+                    received_at = int(data.get("received_at") or time.time())
+                    if not poll_id:
+                        raise ValueError("missing poll_id")
+                except (TypeError, ValueError):
+                    self._quarantine_spool_entry(path)
+                    result["corrupt"] += 1
+                    continue
+                try:
+                    self.record_poll_closed_update(
+                        poll_id, native_total=native_total,
+                        native_options=native_options,
+                        received_at=received_at, retry_on_lock=False,
+                        spool_on_lock=False, lock_wait_ms=0)
+                    self._remove_spooled_ballot(path)
+                    self._poll_closed_spool_drained += 1
+                    result["drained"] += 1
+                except sqlite3.OperationalError as exc:
+                    if not self._is_locked_error(exc):
+                        raise
+                    result["retries"] += 1
+                    break
+                continue
+            if kind != "ballot":
+                self._quarantine_spool_entry(path)
+                result["corrupt"] += 1
+                continue
+            try:
+                vote_id = str(data.get("vote_id") or "")
+                user_id = int(data.get("user_id"))
+                options = [int(item) for item in (data.get("option_ids") or [])
+                           if int(item) in (0, 1)]
+                update_order = int(data.get("update_order") or 0)
+                received_at = int(data.get("received_at") or time.time())
+                if not vote_id:
+                    raise ValueError("missing vote_id")
+            except (TypeError, ValueError):
+                self._quarantine_spool_entry(path)
+                result["corrupt"] += 1
+                continue
+            try:
+                if data.get("legacy_unchecked"):
+                    self.record_ballot(
+                        vote_id, user_id, options,
+                        update_order=update_order, received_at=received_at,
+                        retry_on_lock=False, spool_on_lock=False,
+                        lock_wait_ms=0)
+                else:
+                    self.record_ballot_open_result(
+                        vote_id, user_id, options,
+                        update_order=update_order, received_at=received_at,
+                        retry_on_lock=False, spool_on_lock=False,
+                        lock_wait_ms=0)
+                self._remove_spooled_ballot(path)
+                self._ballot_spool_drained += 1
+                result["drained"] += 1
+            except sqlite3.OperationalError as exc:
+                if not self._is_locked_error(exc):
+                    raise
+                result["retries"] += 1
+                # The write lock is global: leave all remaining durable
+                # entries for the next tick instead of retrying every file.
+                break
+        try:
+            with self._spool_lock:
+                result["remaining"] = sum(
+                    1 for p in directory.iterdir() if p.is_file()
+                    and p.name.endswith(".json"))
+        except Exception:      # noqa: BLE001
+            pass
+        return result
 
     def ballots(self, vote_id: str) -> list[Ballot]:
         with self._read_ctx() as conn:
@@ -2067,6 +3068,62 @@ class ShopVoteStore:
                 f"SELECT * FROM {SHOP_VOTE_EVENTS_TABLE} WHERE vote_id=? "
                 "ORDER BY event_id", (str(vote_id),)).fetchall()
         return [dict(row) for row in rows]
+
+    def _record_member_join_tx(self, chat_id: int, user_id: int,
+                               moment: int, *,
+                               lock_wait_ms: int | None = None) -> bool:
+        detail = f"user={int(user_id)};joined_at={int(moment)}"
+        with self.atomic(lock_attempts=1, lock_wait_ms=lock_wait_ms):
+            rows = self._conn.execute(
+                f"SELECT vote_id FROM {SHOP_VOTES_TABLE} "
+                "WHERE chat_id=? AND state IN (?,?)",
+                (int(chat_id), VOTE_OPEN, VOTE_FINALIZING)).fetchall()
+            recorded = False
+            for row in rows:
+                vote_id = str(row["vote_id"])
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_EVENTS_TABLE} "
+                    "(vote_id, at, actor, action, detail) "
+                    "SELECT ?,?,?,?,? WHERE NOT EXISTS ("
+                    f" SELECT 1 FROM {SHOP_VOTE_EVENTS_TABLE} "
+                    " WHERE vote_id=? AND action='member_joined' "
+                    " AND detail=?)",
+                    (vote_id, int(moment), "transport", "member_joined",
+                     detail, vote_id, detail))
+                if int(cursor.rowcount or 0) > 0:
+                    recorded = True
+            return recorded
+
+    def record_member_join(self, chat_id: int, user_id: int,
+                           at: int | None = None, *,
+                           retry_on_lock: bool = True,
+                           spool_on_lock: bool = True,
+                           lock_wait_ms: int | None = None) -> bool:
+        """Persist durable join evidence for active chat votes off-loop.
+
+        The frozen eligibility policy excludes a ballot whose author joined
+        the chat after ``opens_at``.  The event is stored in the existing vote
+        event stream (no new table/schema).  Write-ahead durable spooling
+        means a locked DB never loses the fact: the entry is replayed by the
+        existing vote worker before tally/finalize.
+        """
+        uid = int(user_id)
+        moment = int(at if at is not None else self._now())
+        if uid <= 0 or int(chat_id or 0) == 0:
+            return False
+        payload = {
+            "kind": "member_join",
+            "chat_id": int(chat_id),
+            "user_id": uid,
+            "joined_at": int(moment),
+        }
+        return bool(self._spooled_write(
+            payload,
+            lambda: self._record_member_join_tx(
+                int(chat_id), uid, moment, lock_wait_ms=lock_wait_ms),
+            retry_on_lock=retry_on_lock,
+            spool_on_lock=spool_on_lock,
+            lock_wait_ms=lock_wait_ms))
 
     def mark_pinned(self, vote_id: str, *, pinned_message_id: int) -> bool:
         """Record the confirmed pin of this vote's poll (idempotent)."""
@@ -2173,7 +3230,8 @@ class ShopVoteStore:
         with self._read_ctx() as conn:
             rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
-                "WHERE state=? AND expires_at<=? ORDER BY expires_at LIMIT ?",
+                "WHERE state=? AND expires_at>0 AND expires_at<=? "
+                "ORDER BY expires_at LIMIT ?",
                 (RULE_ACTIVE, int(now), int(limit))).fetchall()
         return [self._rule_from_row(row) for row in rows]
 
@@ -2248,6 +3306,10 @@ class ShopVoteStore:
         if state is not None:
             sets.append("state=?")
             params.append(str(state))
+            if revision is None:
+                # Every terminal/ownership state transition invalidates any
+                # stale model/preview result bound to an older revision.
+                sets.append("revision=revision+1")
         if proposal_text is not None:
             sets.append("proposal_text=?")
             params.append(str(proposal_text))
@@ -2295,15 +3357,18 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def active_session(self, user_id: int, chat_id: int,
-                       product_key: str) -> CheckoutSession | None:
+                       product_key: str, *, now: int | None = None
+                       ) -> CheckoutSession | None:
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         with self._read_ctx() as conn:
             row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE user_id=? AND chat_id=? AND product_key=? "
-                "AND state IN (?,?,?) ORDER BY updated_at DESC LIMIT 1",
+                "AND state IN (?,?,?) AND (state=? OR expires_at>?) "
+                "ORDER BY updated_at DESC LIMIT 1",
                 (int(user_id), int(chat_id), str(product_key),
                  SESSION_COLLECTING, SESSION_PREVIEW,
-                 SESSION_PURCHASING)).fetchone()
+                 SESSION_PURCHASING, SESSION_PURCHASING, cutoff)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def expired_sessions(self, now: int, *, limit: int = 20
@@ -2317,20 +3382,24 @@ class ShopVoteStore:
         return [self._session_from_row(row) for row in rows]
 
     def session_by_prompt(self, chat_id: int,
-                          message_id: int) -> CheckoutSession | None:
+                          message_id: int, *, now: int | None = None
+                          ) -> CheckoutSession | None:
         """Сеанс, которому принадлежит заданный уточняющий вопрос бота."""
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         with self._read_ctx() as conn:
             row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE chat_id=? AND prompt_message_id=? "
-                "AND state IN (?,?) ORDER BY updated_at DESC LIMIT 1",
+                "AND state IN (?,?) AND expires_at>? "
+                "ORDER BY updated_at DESC LIMIT 1",
                 (int(chat_id), int(message_id), SESSION_COLLECTING,
-                 SESSION_PREVIEW)).fetchone()
+                 SESSION_PREVIEW, cutoff)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def latest_open_session(self, *, user_id: int, chat_id: int,
                             product_key: str | None = None,
-                            thread_id: int | None = None
+                            thread_id: int | None = None,
+                            now: int | None = None
                             ) -> CheckoutSession | None:
         """Most recent collecting/preview session of this buyer in this chat.
 
@@ -2342,9 +3411,11 @@ class ShopVoteStore:
         opened in topic A is never recovered from topic B.
         """
         sql = (f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-               "WHERE user_id=? AND chat_id=? AND state IN (?,?) ")
+               "WHERE user_id=? AND chat_id=? AND state IN (?,?) "
+               "AND expires_at>? ")
+        cutoff = int(now) if now is not None else _epoch_stamp(self._now())
         params: list[Any] = [int(user_id), int(chat_id), SESSION_COLLECTING,
-                             SESSION_PREVIEW]
+                             SESSION_PREVIEW, cutoff]
         if product_key:
             sql += "AND product_key=? "
             params.append(str(product_key))
@@ -2359,15 +3430,20 @@ class ShopVoteStore:
         return self._session_from_row(row) if row is not None else None
 
     def expire_sessions(self, now: int, *, limit: int = 50) -> int:
-        """Закрыть просроченные collecting/preview/purchasing (cleanup)."""
+        """Закрыть просроченные collecting/preview (только ожидание ответа).
+
+        ``purchasing`` — уже выполняющаяся серверная покупка: её нельзя
+        отменять по таймеру ожидания. Зависший claim разбирается отдельно по
+        фактическому отсутствию исполнителя/заказа.
+        """
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET state=?, "
-                "updated_at=? WHERE session_id IN ("
+                "revision=revision+1, updated_at=? WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?,?) AND expires_at<=? LIMIT ?)",
+                "WHERE state IN (?,?) AND expires_at<=? LIMIT ?)",
                 (SESSION_EXPIRED, int(now), SESSION_COLLECTING,
-                 SESSION_PREVIEW, SESSION_PURCHASING, int(now), int(limit)))
+                 SESSION_PREVIEW, int(now), int(limit)))
             return int(cursor.rowcount or 0)
 
     def purge_sessions(self, older_than: int, *, limit: int = 100) -> int:
@@ -2377,15 +3453,15 @@ class ShopVoteStore:
                 f"DELETE FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?,?,?,?) AND updated_at<=? LIMIT ?)",
+                "WHERE state IN (?,?,?,?) AND updated_at<=? LIMIT ?)",
                 (SESSION_PURCHASED, SESSION_CANCELLED, SESSION_EXPIRED,
-                 SESSION_COLLECTING, SESSION_PURCHASING, int(older_than),
+                 SESSION_COLLECTING, int(older_than),
                  int(limit)))
             return int(cursor.rowcount or 0)
 
 
 __all__ = [
-    "Ballot", "CheckoutSession", "DECISION_OWNER_CONFIRMATION",
+    "Ballot", "BallotOutcome", "CheckoutSession", "DECISION_OWNER_CONFIRMATION",
     "DECISION_OWNER_DIRECT", "DECISION_POLL", "DECISION_UNPUBLISHABLE",
     "FINALIZABLE_STATES",
     "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",

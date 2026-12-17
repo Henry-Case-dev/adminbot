@@ -199,6 +199,10 @@ class Capabilities:
     did_analyze_images: bool = False     # только runtime-доказательство
     memory_scope: str = "accessible_memory"
     source: str = "tool_registry"
+    # SELF-CAPABILITY-TRUTH-NATURAL-01: the same runtime projection used by
+    # Planner/Writer, summarized at chat scope (no viewer privilege claim).
+    available_capabilities: tuple[str, ...] = ()
+    unavailable_capabilities: tuple[str, ...] = ()
 
     @property
     def can_remember_everything(self) -> bool:
@@ -235,7 +239,9 @@ async def can_analyze_images_effective(chat_id: int | None = None) -> bool:
 
 
 def build_capabilities(*, image_analysis_evidence: bool | None = None,
-                       can_analyze_images: bool | None = None
+                       can_analyze_images: bool | None = None,
+                       available_capabilities=None,
+                       unavailable_capabilities=None
                        ) -> Capabilities:
     """Capabilities из `tool_schemas.active_tools()` (реестр + env-гейты);
     `image_analysis_evidence` — ТОЛЬКО runtime-доказательство успешного
@@ -255,8 +261,13 @@ def build_capabilities(*, image_analysis_evidence: bool | None = None,
     else:
         can_images = bool(can_analyze_images)
     did_images = bool(can_images and image_analysis_evidence)
-    return Capabilities(tool_names=names, can_analyze_images=can_images,
-                        did_analyze_images=did_images)
+    return Capabilities(
+        tool_names=names, can_analyze_images=can_images,
+        did_analyze_images=did_images,
+        available_capabilities=tuple(
+            str(x) for x in (available_capabilities or ()) if str(x)),
+        unavailable_capabilities=tuple(
+            str(x) for x in (unavailable_capabilities or ()) if str(x)))
 
 
 def capability_claim_allowed(claim: str, caps: Capabilities) -> bool:
@@ -441,6 +452,23 @@ def _tuple_from_json(raw) -> tuple[str, ...]:
     return ()
 
 
+async def _build_self_model_capabilities(scope_chat_id: int | None
+                                         ) -> Capabilities:
+    can_images = await can_analyze_images_effective(scope_chat_id)
+    available = unavailable = None
+    try:
+        from services import self_capability_truth as _sct
+        summary = await _sct.availability_summary(chat_id=scope_chat_id)
+        available = summary.get("available") or ()
+        unavailable = summary.get("unavailable") or ()
+    except Exception:
+        logger.warning("[mca18] capability projection unavailable", exc_info=True)
+    return build_capabilities(
+        can_analyze_images=can_images,
+        available_capabilities=available,
+        unavailable_capabilities=unavailable)
+
+
 async def resolve_self_model(db, scope_chat_id: int | None = None, *,
                              bot_user_id: int | None = None,
                              now: int | None = None) -> SelfModelSnapshot:
@@ -561,9 +589,11 @@ async def resolve_self_model(db, scope_chat_id: int | None = None, *,
         # MCA-19 (ADR-1028-19 D14): «могу посмотреть изображение» — через
         # делегацию в единый vision-сервис (requested ∧ capability ok);
         # OFF/pending → False (бит-в-бит прежнего поведения).
-        capabilities=build_capabilities(
-            can_analyze_images=await can_analyze_images_effective(
-                scope_chat_id)),
+        # SELF-CAPABILITY-TRUTH-NATURAL-01: availability ids come from the
+        # single runtime capability projection (same facts as Planner/Writer),
+        # not a second hand-written list.  A projection failure leaves the
+        # previous tool_names-based capabilities intact (honest fallback).
+        capabilities=await _build_self_model_capabilities(scope_chat_id),
         rules_status=rules_status,
         version=_snapshot_version(
             agent_id=agent_id, persona_version=pver,

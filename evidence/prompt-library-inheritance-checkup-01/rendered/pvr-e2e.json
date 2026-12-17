@@ -1,0 +1,145 @@
+{
+  "candidate": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "widths": [
+    "1536",
+    "1440",
+    "1366",
+    "768",
+    "390",
+    "360",
+    "320"
+  ],
+  "shots_dir": "",
+  "checks": 1220,
+  "failures": [],
+  "notes": [],
+  "measure": {
+    "1536": {
+      "hscroll": 0,
+      "tz_requests": 13
+    },
+    "1440": {
+      "hscroll": 0,
+      "tz_requests": 14
+    },
+    "1366": {
+      "hscroll": 0,
+      "tz_requests": 13
+    },
+    "768": {
+      "hscroll": 0,
+      "tz_requests": 13
+    },
+    "390": {
+      "touch": {
+        "list": {
+          "count": 55,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-load-more": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        },
+        "detail": {
+          "count": 6,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-back": 44,
+            "data-pv-panel-close": 44,
+            "data-pv-row-compare": 44,
+            "data-pv-row-copy": 44,
+            "data-pv-actions-toggle": 44,
+            "data-pv-row-activate": 44
+          }
+        },
+        "events": {
+          "count": 136,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        }
+      },
+      "hscroll": 0,
+      "tz_requests": 15
+    },
+    "360": {
+      "touch": {
+        "list": {
+          "count": 55,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-load-more": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        },
+        "detail": {
+          "count": 6,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-back": 44,
+            "data-pv-panel-close": 44,
+            "data-pv-row-compare": 44,
+            "data-pv-row-copy": 44,
+            "data-pv-actions-toggle": 44,
+            "data-pv-row-activate": 44
+          }
+        },
+        "events": {
+          "count": 136,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        }
+      },
+      "hscroll": 0,
+      "tz_requests": 13
+    },
+    "320": {
+      "touch": {
+        "list": {
+          "count": 55,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-load-more": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        },
+        "detail": {
+          "count": 6,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-back": 44,
+            "data-pv-panel-close": 44,
+            "data-pv-row-compare": 44,
+            "data-pv-row-copy": 44,
+            "data-pv-actions-toggle": 44,
+            "data-pv-row-activate": 44
+          }
+        },
+        "events": {
+          "count": 136,
+          "min_h": 44,
+          "named": {
+            "data-pv-panel-close": 44,
+            "data-pv-events-toggle": 44,
+            "data-pv-factory-restore": 44
+          }
+        }
+      },
+      "hscroll": 0,
+      "tz_requests": 13
+    }
+  }
+}

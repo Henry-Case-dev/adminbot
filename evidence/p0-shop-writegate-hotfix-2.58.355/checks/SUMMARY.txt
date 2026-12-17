@@ -1,0 +1,16 @@
+P0-INCIDENT-SHOP-WORKER-WRITE-GATE-DEADLOCK-01 — hotfix 2.58.355
+base=eb41c177e16c5b638bfdd4fa3f2642e5244d4659 tree=46f795381cd55fcb8a96eb4158342357d1053845 (prod 2.58.354 product c14067c2d)
+product_commit=04a1bab1a3189611273501ade366fe0a0cafef1f tree=950ab9f791ce91a0b3d92ba6cebc0c73d014b251
+version=2.58.355 schema=global user_version 65 / shop 56 / votes 55 prompt=1ade908a92cc seal{} audit 405/96/94/2/0
+cause: sync panel-store SQLite calls (expire_due_drafts/atomic -> WriteGate.acquire_sync Condition.wait) on event-loop thread while async task owned shared gate across await -> permanent deadlock.
+fix: sweep + affected shop handlers offloaded via asyncio.to_thread/store.run_async; WriteGate.acquire_sync fail-fast SyncGateEventLoopBlockedError on contended running event-loop thread with safe key/owner + actionable log; worker-thread/reentrant/async-waiter contracts preserved.
+tests:
+  writegate+exact sweep reproducer: 9 passed 0 failed
+  shop panel/sweep/window lifecycle focused: 181 passed 0 failed
+  hotfix/systemic moderation focused: 158 passed 0 failed
+  affected shop/durable/sqlite-stress smoke: 130 passed 0 failed
+  version/schema/prompt audit focused: 141 passed 0 failed
+  F8 registry full: 20 passed 9 failed (known base-identical catalog/screen-map drift; not introduced; version contract passes)
+static: compileall changed + broad OK; node --check web/app.js OK; APP_VERSION=2.58.355; MIGRATION_MAX=65; gen_param_registry --check known base drift exit1.
+rollback: code-only to 2.58.354 product c14067c2d / ref eb41c177e after writer quiesce; no schema change; no DB restore over accepted votes/orders.
+No deploy/production/workflow edits; no prompt or Law 14 changes; evidence-only package alongside product commit.

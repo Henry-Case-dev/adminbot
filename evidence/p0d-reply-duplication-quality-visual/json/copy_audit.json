@@ -1,0 +1,22 @@
+[
+  {
+    "text": "я сейчас не в ресурсе, подожди немного и попробуй снова",
+    "chars": 55,
+    "in_neutral_pool": true,
+    "in_aggressive_pool": false,
+    "has_url": false,
+    "looks_like_internal_id": false,
+    "has_technical_jargon": false,
+    "single_paragraph": true
+  },
+  {
+    "text": "мозги временно ушли на профилактику, скоро вернутся",
+    "chars": 51,
+    "in_neutral_pool": true,
+    "in_aggressive_pool": false,
+    "has_url": false,
+    "looks_like_internal_id": false,
+    "has_technical_jargon": false,
+    "single_paragraph": true
+  }
+]

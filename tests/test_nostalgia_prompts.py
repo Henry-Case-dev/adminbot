@@ -101,9 +101,9 @@ class TestCanon:
 
     def test_prompt_canon_no_hidden_length_quota(self):
         """NOST-09.2 (W2, правило владельца о квотах): скрытой квоты длины
-        ({max_words}) в канонах нет; единственный слот длины реплики —
-        пользовательская настройка nostalgia_max_send_chars (clean_llm_text
-        в воркере). Слепки прежних байт сохранены для отката/диффа."""
+        ({max_words}) в канонах нет; NOSTALGIA-OUTPUT-TRUNCATION-01: длина
+        реплики определяется моделью, механического потолка нет. Слепки
+        прежних байт сохранены для отката/диффа."""
         from services.nostalgia_prompts import (
             PREV_NOSTALGIA_CORE_CANON_1027W1,
             PREV_NOSTALGIA_PROMPT_1027W1,
@@ -398,21 +398,26 @@ class TestUserBlock:
 
 
 class TestCleanText:
-    def test_clean_trims_and_collapses(self):
-        assert clean_llm_text("  ага,\n\n  как  тогда   ", 400) == \
-            "ага, как тогда"
+    def test_clean_preserves_paragraphs_and_formatting(self):
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: не схлопывать пробелы/абзацы —
+        # только CRLF/CR → LF и trim внешних пробелов.
+        assert clean_llm_text(
+            "  ага,\r\n\r\n  как  тогда   \nвторая строка  \r") == \
+            "ага,\n\n  как  тогда   \nвторая строка"
 
-    def test_clean_caps_chars(self):
-        text = clean_llm_text("абв" * 300, 400)
-        assert len(text) <= 400
+    def test_clean_does_not_cap_chars(self):
+        raw = ("первый абзац\n\n" + "абв " * 400).strip()
+        text = clean_llm_text(raw)
+        assert text == raw
+        assert len(text) > 400
 
     def test_clean_keeps_unchanged_as_text(self):
         # UNCHANGED-детект — отдельная функция; clean не решает статус
-        assert clean_llm_text("UNCHANGED", 400) == "UNCHANGED"
+        assert clean_llm_text("UNCHANGED") == "UNCHANGED"
 
     def test_clean_empty(self):
-        assert clean_llm_text("", 400) == ""
-        assert clean_llm_text(None, 400) == ""
+        assert clean_llm_text("") == ""
+        assert clean_llm_text(None) == ""
 
 
 class TestTypedVerdictProtocol:

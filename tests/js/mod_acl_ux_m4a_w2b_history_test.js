@@ -169,6 +169,8 @@ function mkCtx(overrides) {
     route: '#/modules/sleep',
     activeTab: 'mod_sleep',
     activeChatId: -100,
+    activeChatTitle: 'Тестовый чат',
+    accessChats: [{ chat_id: -100, title: 'Тестовый чат' }],
     scopeKind: 'chat',
     scopeEpoch: 0,
     configItems: [{ key: 'stub.item', value: true }],
@@ -923,8 +925,11 @@ function eq(a, b, msg) {
       methods.historyRowsFor.call(ctx, EXPERIENCE)[1]), 'candidate',
       'experience: код статуса — status урока');
     eq(methods.historyRowChatText.call(ctx, EXPERIENCE,
-      methods.historyRowsFor.call(ctx, EXPERIENCE)[0]), 'чат -100',
-      'experience: чатовая область строки');
+      methods.historyRowsFor.call(ctx, EXPERIENCE)[0]), 'чат: Тестовый чат',
+      'experience: чатовая область строки названа человеческим именем');
+    ok(methods.historyRowChatText.call(ctx, EXPERIENCE,
+      methods.historyRowsFor.call(ctx, EXPERIENCE)[0]).indexOf('-100') < 0,
+      'experience: сырой chat_id не показан в основной строке');
   }
 
   {
@@ -1105,8 +1110,9 @@ function eq(a, b, msg) {
       'factcheck: взята самая новая строка created_at: ' + st.text);
     ok(st.text.indexOf('опровергнуто') >= 0,
       'factcheck: вердикт строки сохранён');
-    ok(st.text.indexOf('чат -200') >= 0,
-      'factcheck: чат строки сохранён');
+    ok(st.text.indexOf('чат без названия') >= 0
+       && st.text.indexOf('-200') < 0,
+      'factcheck: чат строки назван без сырого id: ' + st.text);
     ok(st.text.indexOf(methods.fmtLogTs.call(ctx,
       '2099-01-01T00:00:00+00:00')) < 0,
     'factcheck: observed_at не выдан за активность');
@@ -1496,8 +1502,11 @@ function eq(a, b, msg) {
     clearStorage();
     const ctx = mkCtx({ route: '#/modules/summary/history',
                          activeTab: 'mod_summary', isGlobalAdmin: false });
-    let calls = 0;
-    ctx.api = async function () { calls += 1; return { runs: [] }; };
+    const requested = [];
+    ctx.api = async function (path) {
+      requested.push(String(path || ''));
+      return { runs: [] };
+    };
     eq(methods.historyStateFor.call(ctx, SUMMARY), 'denied',
       'B3 не-админ: честный denied без запроса');
     eq(methods.historyStateFor.call(ctx, RANDOM), 'denied',
@@ -1506,7 +1515,9 @@ function eq(a, b, msg) {
     methods._ensureModuleData.call(ctx, RANDOM);
     await methods.loadModuleRuns.call(ctx, SUMMARY_SOURCE);
     await methods.loadModuleRuns.call(ctx, RANDOM_SOURCE);
-    eq(calls, 0, 'B3 не-админ: ни одного запроса к oversight API');
+    eq(requested.filter(function (p) {
+      return p.indexOf('/api/oversight') === 0;
+    }).length, 0, 'B3 не-админ: ни одного запроса к oversight API');
     ok(!methods.workspaceTabHasContent.call(ctx, SUMMARY, 'history'),
       'B3 не-админ: вкладки истории нет');
     ok(methods.historyNeedsOwner.call(ctx, SUMMARY),
@@ -1520,11 +1531,19 @@ function eq(a, b, msg) {
     // H-1 fail-closed: неизвестный источник — 0 запросов и НЕТ вкладки.
     clearStorage();
     const ctx = mkCtx();
-    let calls = 0;
-    ctx.api = async function () { calls += 1; return { runs: [] }; };
+    const requested = [];
+    ctx.api = async function (path) {
+      requested.push(String(path || ''));
+      return { runs: [] };
+    };
+    const oversightCalls = function () {
+      return requested.filter(function (p) {
+        return p.indexOf('/api/oversight') === 0;
+      }).length;
+    };
     await methods.loadModuleRuns.call(ctx, 'oversight:unknown.source');
     await methods.loadModuleRuns.call(ctx, 'nope');
-    eq(calls, 0, 'B3: неизвестный source → ноль запросов');
+    eq(oversightCalls(), 0, 'B3: неизвестный source → ноль запросов');
     const unknownModule = { id: 'mod_summary', tabs: ['overview', 'settings',
       'history'], historySource: 'oversight:unknown.source' };
     ok(!methods.historySupported.call(ctx, unknownModule),
@@ -1534,7 +1553,8 @@ function eq(a, b, msg) {
     ok(!methods.workspaceTabHasContent.call(ctx, unknownModule, 'history'),
       'B3: неизвестный source не создаёт вкладку');
     methods._ensureModuleData.call(ctx, unknownModule);
-    eq(calls, 0, 'B3: неизвестный source в _ensureModuleData — 0 запросов');
+    eq(oversightCalls(), 0,
+      'B3: неизвестный source в _ensureModuleData — 0 запросов');
   }
 
   {
@@ -1542,8 +1562,8 @@ function eq(a, b, msg) {
     clearStorage();
     const ctx = mkCtx();
     let calls = 0;
-    ctx.api = async function () {
-      calls += 1;
+    ctx.api = async function (path) {
+      if (String(path || '').indexOf('/api/oversight/runs') === 0) calls += 1;
       return { available: true, enabled: true,
         runs: [runRow('srun-1', 1700000200)] };
     };
@@ -1564,8 +1584,8 @@ function eq(a, b, msg) {
       'B3: кэш помечен scope/epoch');
     // Второй источник не засевается кэшем первого.
     let rcalls = 0;
-    ctx.api = async function () {
-      rcalls += 1;
+    ctx.api = async function (path) {
+      if (String(path || '').indexOf('/api/oversight/runs') === 0) rcalls += 1;
       return { available: true, enabled: true,
         runs: [runRow('rrun-1', 1700000300, 'random.uses')] };
     };
@@ -1596,7 +1616,7 @@ function eq(a, b, msg) {
     ctx._wsTabMemoryLoad();
     let calls = 0;
     ctx.api = async function (path, opts) {
-      calls += 1;
+      if (String(path || '').indexOf('/api/oversight/runs') === 0) calls += 1;
       const chat = (ctx.activeChatId === -200) ? -200 : -100;
       return { available: true, enabled: true,
         runs: [runRow('run-' + Math.abs(chat), 1700000200,
@@ -1612,7 +1632,10 @@ function eq(a, b, msg) {
 
     let bcalls = 0;
     const dB = deferred();
-    ctx.api = function () { bcalls += 1; return dB.p; };
+    ctx.api = function (path) {
+      if (String(path || '').indexOf('/api/oversight/runs') === 0) bcalls += 1;
+      return dB.p;
+    };
     methods.setActiveChat.call(ctx, -200);
     await tick();
     eq(bcalls, 1, 'B3 A→B→A: область B делает свой запрос (кэш A не засевает)');
@@ -1632,7 +1655,8 @@ function eq(a, b, msg) {
     eq(bmeta && bmeta.rows, 1, 'B3 A→B→A: мета B помечена своими строками');
 
     let acalls = 0;
-    ctx.api = async function () { acalls += 1;
+    ctx.api = async function (path) {
+      if (String(path || '').indexOf('/api/oversight/runs') === 0) acalls += 1;
       return { available: true, enabled: true,
         runs: [runRow('run-100b', 1700000400, 'summary', 'succeeded',
                       -100)] }; };
@@ -1793,8 +1817,10 @@ function eq(a, b, msg) {
     // Строка события: дата · тип · чат · статус.
     const line = methods.historyRowLine.call(ctx, SUMMARY, rows[0]);
     ok(line.indexOf('Сводки') >= 0 &&
-       line.indexOf('чат -100') >= 0 && line.indexOf('успешно') >= 0,
+       line.indexOf('чат: Тестовый чат') >= 0 && line.indexOf('успешно') >= 0,
       'B3: строка события собрана из реальных полей (' + line + ')');
+    ok(line.indexOf('-100') < 0,
+      'B3: сырой chat_id не попадает в человеческую строку');
   }
 
   // ══ (18) MAC-S10-16 (W3/F-1): матрица причин пустоты — пять РАЗНЫХ UI ══

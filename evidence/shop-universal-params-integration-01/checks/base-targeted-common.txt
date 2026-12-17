@@ -1,0 +1,663 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  9%]
+........................................................................ [ 19%]
+........................................................................ [ 29%]
+........................................................................ [ 39%]
+........................................................................ [ 49%]
+........................................................................ [ 59%]
+................................................................FF...... [ 69%]
+........................................................................ [ 79%]
+........................................................................ [ 89%]
+.................................................................F....FF [ 99%]
+.                                                                        [100%]
+WARNING: closed 39 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+_______________ test_stale_token_recovers_and_keeps_foreign_keys _______________
+
+chat_id = -100
+new_overrides = {'flags.chat_silent_ack_enabled': False, 'flags.dream_enabled': False}
+meta = {'updated_by': 777}
+cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd50e480>, pg_available=True)
+expected_updated_at = '2020-01-01T00:00:00+00:00', removed = set()
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7b9ee4fa7ec0>
+
+    async def _write_chat_overrides_with_retry(
+        chat_id: int,
+        new_overrides: dict,
+        meta: dict,
+        cache: ConfigCache,
+        *,
+        expected_updated_at: str | None,
+        removed: frozenset[str] | set[str] = frozenset(),
+        recheck=None,
+    ) -> dict:
+        """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
+        ограниченным ретраем на ``ChatParamsConflict``.
+    
+        Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
+        (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
+        optimistic-токен UI
+        (``configChatUpdatedAt``) систематически устаревает — chat_params пишут
+        и другие потоки (гейты модулей, speech/persona правки, вторая вкладка
+        TMA на другом устройстве), а ``set_gates_opt_in`` сдвигает
+        ``chat_profiles.updated_at`` вообще без NOTIFY (исправлено там же).
+        Strict-409 превращал ЛЮБУЮ конкурентную мета-запись в полный провал
+        сохранения тумблера; recovery в UI сравнивал значения и оставлял
+        черновик dirty → повторное «Сохранить изменения» ловило 409 снова
+        (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
+    
+        Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
+        мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
+        last-writer-wins только на пересекающихся ключах (приемлемо для
+        админ-UI владельца в 1-2 чатах). Первая попытка сохраняет честный
+        optimistic-протокол (включая идемпотентный short-circuit D-409-1).
+        Права/типизация проверены до записи; C3 добавляет обязательный
+        ``recheck`` перед recovery/повторной записью (S4-176/S10-17): отзыв
+        прав между первым конфликтом и retry не должен приводить к записи.
+        Профиль чата отсутствует (current_updated_at=None; join-событие
+        потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
+    
+        ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
+        Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
+        снятый override молча возвращался из свежих данных, и «наследовать»
+        переставало работать ровно в конкурентном случае."""
+        try:
+>           return await chat_params.set_chat_params(
+                chat_id, {"overrides": new_overrides, "meta": meta},
+                changed_by=meta.get("updated_by"), pg=cache.pg,
+                expected_updated_at=expected_updated_at, removed=removed)
+
+web/api/routes.py:1192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/chat_params.py:607: in set_chat_params
+    new_root, revalidated, updated_at_out = await _apply_chat_patch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7b9edd50fda0>
+chat_id = -100
+patch = {'overrides': {'flags.chat_silent_ack_enabled': False, 'flags.dream_enabled': False}, 'meta': {'updated_by': 777}}
+expected_updated_at = '2020-01-01T00:00:00+00:00', changed_by = 777
+history_field = 'chat_params', record_history = True, removed = set()
+ensure_profile = False, dm = False
+
+    async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
+                                expected_updated_at: str | None,
+                                changed_by, history_field: str,
+                                record_history: bool,
+                                removed=frozenset(),
+                                ensure_profile: bool = False,
+                                dm: bool = False,
+                                ) -> tuple[dict, bool, str | None]:
+        """Тело записи профиля на уже открытом коннекте (транзакция у владельца)."""
+        row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+        if row is None and expected_updated_at is not None:
+            # A caller that presents an optimistic token is addressing an existing
+            # row; an absent row stays a real conflict, not a silent overwrite.
+            raise ChatParamsConflict(chat_id, None)
+        created_dm_defaults = False
+        if row is None and ensure_profile:
+            # First per-scope save (shop DM/chat): create the canonical profile in
+            # the SAME transaction as the patch. DM keeps the existing heavy-module
+            # defaults; a group profile uses the chat-lore default row.
+            if dm:
+                params = json.dumps(_root_with_meta({
+                    "gates": dict(_DM_DISABLED_GATES),
+                    "overrides": dict(_DM_DISABLED_OVERRIDES),
+                }))
+                await conn.execute(INSERT_SCOPE_PROFILE_SQL, chat_id, False,
+                                   True, params, False)
+                created_dm_defaults = True
+            else:
+                from services.chat_lore_store import INSERT_DEFAULT_PROFILE
+                await conn.execute(INSERT_DEFAULT_PROFILE, chat_id)
+            row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+        if row is None:
+            raise ChatParamsConflict(chat_id, None)
+        old_raw = _load_chat_params(row.get("chat_params"))
+        old_root = _root_with_meta(old_raw)
+        new_root = _root_with_meta(old_root)
+        for ns in ("overrides", "gates", "keys", "perm_overrides",
+                   "meta"):
+            if ns in patch and isinstance(patch[ns], dict):
+                if ns == "overrides" and created_dm_defaults:
+                    # The patch carries the caller's shop keys; the new DM profile
+                    # already owns the heavy-module OFF defaults. Merge instead of
+                    # replacing them on this first write.
+                    merged = dict(old_root.get("overrides") or {})
+                    merged.update(dict(patch[ns]))
+                    new_root[ns] = merged
+                else:
+                    new_root[ns] = dict(patch[ns])
+        new_root["v"] = patch.get("v", 1)
+        _assert_prompt_overrides_journaled(chat_id, old_root, new_root)
+        revalidated = False
+        updated_at_out: str | None = None
+        if expected_updated_at is not None:
+            sql = UPDATE_PARAMS_LOCKED_SQL
+            args = (chat_id, json.dumps(new_root),
+                    _parse_ts(expected_updated_at))
+        else:
+            sql = UPDATE_PARAMS_SQL
+            args = (chat_id, json.dumps(new_root))
+        updated = await conn.fetchrow(sql, *args)
+        if updated is None:
+            current = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+            cur_root = (_root_with_meta(
+                _load_chat_params(current.get("chat_params")))
+                if current is not None else {})
+            if current is not None and _patch_already_applied(
+                    patch, cur_root, removed):
+                # D-409-1 (idempotent short-circuit): токен устарел,
+                # но сервер УЖЕ содержит запрошенные значения —
+                # операция выполнена, 409 не бросаем.
+                revalidated = True
+                new_root = cur_root
+                updated_at_out = _iso(current.get("updated_at"))
+            else:
+>               raise ChatParamsConflict(
+                    chat_id,
+                    _iso(current["updated_at"]) if current else None,
+                    conflicting=_diff_patch(patch, cur_root))
+E               services.chat_params.ChatParamsConflict: chat_params conflict: chat_id=-100 current_updated_at=2026-11-09T10:00:00+00:00
+
+services/chat_params.py:834: ChatParamsConflict
+
+During handling of the above exception, another exception occurred:
+
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd50e480>
+
+    async def param_permissions_snapshot(pg) -> dict[str, dict]:
+        """Строгий read-only снимок override'ов матрицы для preview.
+    
+        Возвращает ``{key: {"value": {view_roles, edit_roles}, "updated_at": iso}}``
+        отдельным SELECT'ом (``key, value, updated_at``):
+          * НЕ использует и НЕ обновляет TTL-кэш runtime (`_db_override_cache`) —
+            preview не создаёт побочного эффекта на effective_matrix/бот;
+          * pool None / ошибка PG → ``AccessStorageUnavailable`` (HTTP 503),
+            потому что «источник и момент» нельзя показать выдуманными;
+          * значение нормализуется ``normalize_permission_override`` (легаси →
+            флаги-роли) на чтении, без записи в БД.
+        """
+        pool = getattr(pg, "pool", None) if pg is not None else None
+        if pool is None:
+            raise AccessStorageUnavailable(
+                "PostgreSQL недоступен (пул отсутствует): матрица не читается")
+        try:
+            async with pool.acquire() as conn:
+>               rows = await conn.fetch(SELECT_PERM_SNAPSHOT_SQL)
+                             ^^^^^^^^^^
+E               AttributeError: '_Conn' object has no attribute 'fetch'
+
+services/access.py:212: AttributeError
+
+The above exception was the direct cause of the following exception:
+
+    async def _recheck_config_chat_rights() -> None:
+        """C3 (S4-176/S10-17): свежая проверка права на КАЖДЫЙ ключ перед
+        recovery/повторной записью. Те же функции, что в начале запроса
+        (strict access_for + strict snapshot + effective_matrix +
+        can_edit_param); отказ → 403 без записи, PG/кэш down → 503."""
+        try:
+            fresh_ctx = await roles_srv.access_for(
+                user.id, chat_id, cache=cache, strict=True)
+        except _AccessStorageUnavailable:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+        if not access_srv.can_access_chat(fresh_ctx, chat_id):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "denied",
+                        "keys": sorted(set(settings_overrides)
+                                       | set(inherit_keys)),
+                        "message": "доступ к чату отозван"})
+        try:
+>           fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+web/api/routes.py:1380: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd50e480>
+
+    async def param_permissions_snapshot(pg) -> dict[str, dict]:
+        """Строгий read-only снимок override'ов матрицы для preview.
+    
+        Возвращает ``{key: {"value": {view_roles, edit_roles}, "updated_at": iso}}``
+        отдельным SELECT'ом (``key, value, updated_at``):
+          * НЕ использует и НЕ обновляет TTL-кэш runtime (`_db_override_cache`) —
+            preview не создаёт побочного эффекта на effective_matrix/бот;
+          * pool None / ошибка PG → ``AccessStorageUnavailable`` (HTTP 503),
+            потому что «источник и момент» нельзя показать выдуманными;
+          * значение нормализуется ``normalize_permission_override`` (легаси →
+            флаги-роли) на чтении, без записи в БД.
+        """
+        pool = getattr(pg, "pool", None) if pg is not None else None
+        if pool is None:
+            raise AccessStorageUnavailable(
+                "PostgreSQL недоступен (пул отсутствует): матрица не читается")
+        try:
+            async with pool.acquire() as conn:
+                rows = await conn.fetch(SELECT_PERM_SNAPSHOT_SQL)
+        except Exception as exc:
+>           raise AccessStorageUnavailable(
+                "PostgreSQL недоступен: матрица не читается") from exc
+E           services.access_errors.AccessStorageUnavailable: PostgreSQL недоступен: матрица не читается
+
+services/access.py:214: AccessStorageUnavailable
+
+During handling of the above exception, another exception occurred:
+
+env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7b9edd50e480>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
+
+    @pytest.mark.asyncio
+    async def test_stale_token_recovers_and_keeps_foreign_keys(env):
+        """Устаревший optimistic-токен у настроек чата НЕ даёт 409: действует
+        документированный P0-контракт (2.58.139) — один bounded-ретрай с merge
+        поверх свежего root. Чужие ключи не теряются, целевое значение применяется.
+    
+        (Прежняя версия теста требовала 409 и противоречила этому контракту:
+        строгий 409 на каждую конкурентную мета-запись и был production-багом,
+        который ретрай исправляет. Для гейтов строгий путь остаётся отдельным.)
+        """
+>       out = await _post(env, [routes_api.ConfigItemUpdate(key=KEY, value=False)],
+                          updated_at="2020-01-01T00:00:00+00:00")
+
+tests/test_mod_acl_ux_m2_tristate_write.py:309: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_mod_acl_ux_m2_tristate_write.py:172: in _post
+    return await routes_api.post_config(
+web/api/routes.py:1441: in post_config
+    new_root = await _write_chat_overrides_with_retry(
+web/api/routes.py:1200: in _write_chat_overrides_with_retry
+    await recheck()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _recheck_config_chat_rights() -> None:
+        """C3 (S4-176/S10-17): свежая проверка права на КАЖДЫЙ ключ перед
+        recovery/повторной записью. Те же функции, что в начале запроса
+        (strict access_for + strict snapshot + effective_matrix +
+        can_edit_param); отказ → 403 без записи, PG/кэш down → 503."""
+        try:
+            fresh_ctx = await roles_srv.access_for(
+                user.id, chat_id, cache=cache, strict=True)
+        except _AccessStorageUnavailable:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+        if not access_srv.can_access_chat(fresh_ctx, chat_id):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "denied",
+                        "keys": sorted(set(settings_overrides)
+                                       | set(inherit_keys)),
+                        "message": "доступ к чату отозван"})
+        try:
+            fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
+            fresh_root, _updated, _present = \
+                await chat_params.read_chat_params_strict(chat_id,
+                                                          pg=cache.pg)
+        except _AccessStorageUnavailable:
+>           raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
+
+web/api/routes.py:1385: HTTPException
+______________________ test_inherit_survives_stale_token _______________________
+
+chat_id = -100, new_overrides = {'flags.dream_enabled': False}
+meta = {'updated_by': 777}
+cache = namespace(pg=<tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd4ea6c0>, pg_available=True)
+expected_updated_at = '2020-01-01T00:00:00+00:00'
+removed = {'flags.chat_silent_ack_enabled'}
+recheck = <function post_config.<locals>._recheck_config_chat_rights at 0x7b9edd54a840>
+
+    async def _write_chat_overrides_with_retry(
+        chat_id: int,
+        new_overrides: dict,
+        meta: dict,
+        cache: ConfigCache,
+        *,
+        expected_updated_at: str | None,
+        removed: frozenset[str] | set[str] = frozenset(),
+        recheck=None,
+    ) -> dict:
+        """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
+        ограниченным ретраем на ``ChatParamsConflict``.
+    
+        Root cause бага «Сохранено 0 из 1; не сохранено: тумблер конфига»
+        (прод 2.58.139; исторический пример — снятая вкладка «Умный кэш»):
+        optimistic-токен UI
+        (``configChatUpdatedAt``) систематически устаревает — chat_params пишут
+        и другие потоки (гейты модулей, speech/persona правки, вторая вкладка
+        TMA на другом устройстве), а ``set_gates_opt_in`` сдвигает
+        ``chat_profiles.updated_at`` вообще без NOTIFY (исправлено там же).
+        Strict-409 превращал ЛЮБУЮ конкурентную мета-запись в полный провал
+        сохранения тумблера; recovery в UI сравнивал значения и оставлял
+        черновик dirty → повторное «Сохранить изменения» ловило 409 снова
+        (токен мог быть отдан снова устаревшим из ``ChatParamsCache`` TTL 120 с).
+    
+        Семантика ретрая: перечитываем СВЕЖИЙ root (напрямую PG, мимо кэша) и
+        мержим патч ПОВЕРХ него — чужие ключи не теряются (база merge свежая);
+        last-writer-wins только на пересекающихся ключах (приемлемо для
+        админ-UI владельца в 1-2 чатах). Первая попытка сохраняет честный
+        optimistic-протокол (включая идемпотентный short-circuit D-409-1).
+        Права/типизация проверены до записи; C3 добавляет обязательный
+        ``recheck`` перед recovery/повторной записью (S4-176/S10-17): отзыв
+        прав между первым конфликтом и retry не должен приводить к записи.
+        Профиль чата отсутствует (current_updated_at=None; join-событие
+        потеряно) → ensure дефолтного профиля, как DM-ветка F-14 выше.
+    
+        ``removed`` (MOD-ACL-UX-01 M2 §2.4-3): ключи, снятые явным INHERIT.
+        Merge поверх свежего root обязан ИХ УДАЛИТЬ: иначе при устаревшем токене
+        снятый override молча возвращался из свежих данных, и «наследовать»
+        переставало работать ровно в конкурентном случае."""
+        try:
+>           return await chat_params.set_chat_params(
+                chat_id, {"overrides": new_overrides, "meta": meta},
+                changed_by=meta.get("updated_by"), pg=cache.pg,
+                expected_updated_at=expected_updated_at, removed=removed)
+
+web/api/routes.py:1192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+services/chat_params.py:607: in set_chat_params
+    new_root, revalidated, updated_at_out = await _apply_chat_patch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <tests.test_mod_acl_ux_m2_tristate_write._Conn object at 0x7b9edd4ea780>
+chat_id = -100
+patch = {'overrides': {'flags.dream_enabled': False}, 'meta': {'updated_by': 777}}
+expected_updated_at = '2020-01-01T00:00:00+00:00', changed_by = 777
+history_field = 'chat_params', record_history = True
+removed = {'flags.chat_silent_ack_enabled'}, ensure_profile = False, dm = False
+
+    async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
+                                expected_updated_at: str | None,
+                                changed_by, history_field: str,
+                                record_history: bool,
+                                removed=frozenset(),
+                                ensure_profile: bool = False,
+                                dm: bool = False,
+                                ) -> tuple[dict, bool, str | None]:
+        """Тело записи профиля на уже открытом коннекте (транзакция у владельца)."""
+        row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+        if row is None and expected_updated_at is not None:
+            # A caller that presents an optimistic token is addressing an existing
+            # row; an absent row stays a real conflict, not a silent overwrite.
+            raise ChatParamsConflict(chat_id, None)
+        created_dm_defaults = False
+        if row is None and ensure_profile:
+            # First per-scope save (shop DM/chat): create the canonical profile in
+            # the SAME transaction as the patch. DM keeps the existing heavy-module
+            # defaults; a group profile uses the chat-lore default row.
+            if dm:
+                params = json.dumps(_root_with_meta({
+                    "gates": dict(_DM_DISABLED_GATES),
+                    "overrides": dict(_DM_DISABLED_OVERRIDES),
+                }))
+                await conn.execute(INSERT_SCOPE_PROFILE_SQL, chat_id, False,
+                                   True, params, False)
+                created_dm_defaults = True
+            else:
+                from services.chat_lore_store import INSERT_DEFAULT_PROFILE
+                await conn.execute(INSERT_DEFAULT_PROFILE, chat_id)
+            row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+        if row is None:
+            raise ChatParamsConflict(chat_id, None)
+        old_raw = _load_chat_params(row.get("chat_params"))
+        old_root = _root_with_meta(old_raw)
+        new_root = _root_with_meta(old_root)
+        for ns in ("overrides", "gates", "keys", "perm_overrides",
+                   "meta"):
+            if ns in patch and isinstance(patch[ns], dict):
+                if ns == "overrides" and created_dm_defaults:
+                    # The patch carries the caller's shop keys; the new DM profile
+                    # already owns the heavy-module OFF defaults. Merge instead of
+                    # replacing them on this first write.
+                    merged = dict(old_root.get("overrides") or {})
+                    merged.update(dict(patch[ns]))
+                    new_root[ns] = merged
+                else:
+                    new_root[ns] = dict(patch[ns])
+        new_root["v"] = patch.get("v", 1)
+        _assert_prompt_overrides_journaled(chat_id, old_root, new_root)
+        revalidated = False
+        updated_at_out: str | None = None
+        if expected_updated_at is not None:
+            sql = UPDATE_PARAMS_LOCKED_SQL
+            args = (chat_id, json.dumps(new_root),
+                    _parse_ts(expected_updated_at))
+        else:
+            sql = UPDATE_PARAMS_SQL
+            args = (chat_id, json.dumps(new_root))
+        updated = await conn.fetchrow(sql, *args)
+        if updated is None:
+            current = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+            cur_root = (_root_with_meta(
+                _load_chat_params(current.get("chat_params")))
+                if current is not None else {})
+            if current is not None and _patch_already_applied(
+                    patch, cur_root, removed):
+                # D-409-1 (idempotent short-circuit): токен устарел,
+                # но сервер УЖЕ содержит запрошенные значения —
+                # операция выполнена, 409 не бросаем.
+                revalidated = True
+                new_root = cur_root
+                updated_at_out = _iso(current.get("updated_at"))
+            else:
+>               raise ChatParamsConflict(
+                    chat_id,
+                    _iso(current["updated_at"]) if current else None,
+                    conflicting=_diff_patch(patch, cur_root))
+E               services.chat_params.ChatParamsConflict: chat_params conflict: chat_id=-100 current_updated_at=2026-11-09T10:00:00+00:00
+
+services/chat_params.py:834: ChatParamsConflict
+
+During handling of the above exception, another exception occurred:
+
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd4ea6c0>
+
+    async def param_permissions_snapshot(pg) -> dict[str, dict]:
+        """Строгий read-only снимок override'ов матрицы для preview.
+    
+        Возвращает ``{key: {"value": {view_roles, edit_roles}, "updated_at": iso}}``
+        отдельным SELECT'ом (``key, value, updated_at``):
+          * НЕ использует и НЕ обновляет TTL-кэш runtime (`_db_override_cache`) —
+            preview не создаёт побочного эффекта на effective_matrix/бот;
+          * pool None / ошибка PG → ``AccessStorageUnavailable`` (HTTP 503),
+            потому что «источник и момент» нельзя показать выдуманными;
+          * значение нормализуется ``normalize_permission_override`` (легаси →
+            флаги-роли) на чтении, без записи в БД.
+        """
+        pool = getattr(pg, "pool", None) if pg is not None else None
+        if pool is None:
+            raise AccessStorageUnavailable(
+                "PostgreSQL недоступен (пул отсутствует): матрица не читается")
+        try:
+            async with pool.acquire() as conn:
+>               rows = await conn.fetch(SELECT_PERM_SNAPSHOT_SQL)
+                             ^^^^^^^^^^
+E               AttributeError: '_Conn' object has no attribute 'fetch'
+
+services/access.py:212: AttributeError
+
+The above exception was the direct cause of the following exception:
+
+    async def _recheck_config_chat_rights() -> None:
+        """C3 (S4-176/S10-17): свежая проверка права на КАЖДЫЙ ключ перед
+        recovery/повторной записью. Те же функции, что в начале запроса
+        (strict access_for + strict snapshot + effective_matrix +
+        can_edit_param); отказ → 403 без записи, PG/кэш down → 503."""
+        try:
+            fresh_ctx = await roles_srv.access_for(
+                user.id, chat_id, cache=cache, strict=True)
+        except _AccessStorageUnavailable:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+        if not access_srv.can_access_chat(fresh_ctx, chat_id):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "denied",
+                        "keys": sorted(set(settings_overrides)
+                                       | set(inherit_keys)),
+                        "message": "доступ к чату отозван"})
+        try:
+>           fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+web/api/routes.py:1380: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pg = <tests.test_mod_acl_ux_m2_tristate_write._Pg object at 0x7b9edd4ea6c0>
+
+    async def param_permissions_snapshot(pg) -> dict[str, dict]:
+        """Строгий read-only снимок override'ов матрицы для preview.
+    
+        Возвращает ``{key: {"value": {view_roles, edit_roles}, "updated_at": iso}}``
+        отдельным SELECT'ом (``key, value, updated_at``):
+          * НЕ использует и НЕ обновляет TTL-кэш runtime (`_db_override_cache`) —
+            preview не создаёт побочного эффекта на effective_matrix/бот;
+          * pool None / ошибка PG → ``AccessStorageUnavailable`` (HTTP 503),
+            потому что «источник и момент» нельзя показать выдуманными;
+          * значение нормализуется ``normalize_permission_override`` (легаси →
+            флаги-роли) на чтении, без записи в БД.
+        """
+        pool = getattr(pg, "pool", None) if pg is not None else None
+        if pool is None:
+            raise AccessStorageUnavailable(
+                "PostgreSQL недоступен (пул отсутствует): матрица не читается")
+        try:
+            async with pool.acquire() as conn:
+                rows = await conn.fetch(SELECT_PERM_SNAPSHOT_SQL)
+        except Exception as exc:
+>           raise AccessStorageUnavailable(
+                "PostgreSQL недоступен: матрица не читается") from exc
+E           services.access_errors.AccessStorageUnavailable: PostgreSQL недоступен: матрица не читается
+
+services/access.py:214: AccessStorageUnavailable
+
+During handling of the above exception, another exception occurred:
+
+env = namespace(store={-100: {'chat_id': -100, 'updated_at': '2026-11-09T10:00:00+00:00', 'params': {'overrides': {'flags.ch...x_m2_tristate_write._Pg object at 0x7b9edd4ea6c0>, pg_available=True)))), user=namespace(id=777), cache_invalidated=[])
+
+    @pytest.mark.asyncio
+    async def test_inherit_survives_stale_token(env):
+        """INHERIT + устаревший токен: снятие override не должно «возвращаться»
+        из свежего root при ретрае (§2.4-3). Раньше merge `fresh.update(new)`
+        воскрешал удалённый ключ — наследование молча не включалось."""
+>       out = await _post(env, [routes_api.ConfigItemUpdate(key=KEY,
+                                                            mode="inherit")],
+                          updated_at="2020-01-01T00:00:00+00:00")
+
+tests/test_mod_acl_ux_m2_tristate_write.py:325: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_mod_acl_ux_m2_tristate_write.py:172: in _post
+    return await routes_api.post_config(
+web/api/routes.py:1441: in post_config
+    new_root = await _write_chat_overrides_with_retry(
+web/api/routes.py:1200: in _write_chat_overrides_with_retry
+    await recheck()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _recheck_config_chat_rights() -> None:
+        """C3 (S4-176/S10-17): свежая проверка права на КАЖДЫЙ ключ перед
+        recovery/повторной записью. Те же функции, что в начале запроса
+        (strict access_for + strict snapshot + effective_matrix +
+        can_edit_param); отказ → 403 без записи, PG/кэш down → 503."""
+        try:
+            fresh_ctx = await roles_srv.access_for(
+                user.id, chat_id, cache=cache, strict=True)
+        except _AccessStorageUnavailable:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+        if not access_srv.can_access_chat(fresh_ctx, chat_id):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "denied",
+                        "keys": sorted(set(settings_overrides)
+                                       | set(inherit_keys)),
+                        "message": "доступ к чату отозван"})
+        try:
+            fresh_db = await access_srv.param_permissions_snapshot(cache.pg)
+            fresh_root, _updated, _present = \
+                await chat_params.read_chat_params_strict(chat_id,
+                                                          pg=cache.pg)
+        except _AccessStorageUnavailable:
+>           raise HTTPException(
+                status_code=503,
+                detail={"code": "access_storage_unavailable",
+                        "message": "права не перечитаны перед повторной "
+                                   "записью: PostgreSQL/кэш недоступен"})
+E           fastapi.exceptions.HTTPException: 503: {'code': 'access_storage_unavailable', 'message': 'права не перечитаны перед повторной записью: PostgreSQL/кэш недоступен'}
+
+web/api/routes.py:1385: HTTPException
+_____________ TestBlockSubgroupsRendered.test_render_helper_wired ______________
+
+self = <tests.test_webapp_f7_round1025.TestBlockSubgroupsRendered object at 0x7b9ee3eebf50>
+
+    def test_render_helper_wired(self):
+        assert "permsocRenderItems: function" in JS
+>       assert "permsocRenderItems(grp)" in HTML
+E       assert 'permsocRenderItems(grp)' in '<!DOCTYPE html>\n<html lang="ru">\n<head>\n  <meta charset="utf-8">\n  <!-- hotfix4 (T-2516, ADR-1025-8 D2): viewport...details strong { text-align:left; }\n  .shop-pager { flex-wrap:wrap; }\n  .shop-pager button { min-height:44px; }\n}\n'
+
+tests/test_webapp_f7_round1025.py:68: AssertionError
+____________________ TestInvariants.test_catalog_delta_zero ____________________
+
+self = <tests.test_webapp_f7_round1025.TestInvariants object at 0x7b9ee3eeb0b0>
+
+    def test_catalog_delta_zero(self):
+        from services import param_catalog as pc
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,..., global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation=''), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,..., global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation', task_delegation=''), ...} = <module 'services.param_catalog' from '/tmp/opencode/shop-params-integration/base-c55c98c1c/services/param_catalog.py'>.REGISTRY
+E        +  and   703 = <module 'services.param_catalog' from '/tmp/opencode/shop-params-integration/base-c55c98c1c/services/param_catalog.py'>.EXPECTED_REGISTRY_SIZE
+
+tests/test_webapp_f7_round1025.py:116: AssertionError
+_____________________ TestInvariants.test_app_version_bump _____________________
+
+self = <tests.test_webapp_f7_round1025.TestInvariants object at 0x7b9ee3eea9f0>
+
+    def test_app_version_bump(self):
+        m = re.search(r'APP_VERSION = "([\d.]+)"', SETTINGS)
+        from tests.version_contract import assert_version_contract
+        assert_version_contract()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+>       assert "v2.58.34" in readme
+E       AssertionError: assert 'v2.58.34' in '# AdminBot\n\n*AI-powered Telegram community assistant*\n\nAdminBot — многофункциональный Telegram-ассистент с долгов...6); журнал коммитов доступен командой `git log`, а отчёты по релизам и приёмке — в [plans/reports/](plans/reports/).\n'
+
+tests/test_webapp_f7_round1025.py:127: AssertionError
+=============================== warnings summary ===============================
+../../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+../../../../scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
+FAILED tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_token
+FAILED tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
+FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
+FAILED tests/test_webapp_f7_round1025.py::TestInvariants::test_app_version_bump
+5 failed, 716 passed, 2 warnings in 131.29s (0:02:11)

@@ -1,0 +1,46 @@
+{
+  "task": "LP-COMBINED-RELEASE-01",
+  "base_sha": "d8c94e7874846f34c48ed346d135c84d5484f9ae",
+  "branch": "release/2.58.352-lp",
+  "product_candidate_sha": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "app_version": "2.58.352",
+  "previous_deployed_version": "2.58.351",
+  "integration_candidate_sha": "239d43f84ac2464989c8c8cda3bcade3f0c764ae",
+  "schema": {
+    "global_user_version": 65,
+    "global_previous_production": 64,
+    "additive_migration": "v65 incident_job_evidence_v65 -> mca_incidents.job_evidence_json (nullable TEXT)",
+    "shop_schema_version": 56,
+    "shop_previous_production": 56,
+    "rollback": "code-only safe after writer quiesce: old 2.58.351 code never reads job_evidence_json or additive shop objects; no DB restore over accepted votes/orders (forward-fix)"
+  },
+  "prompts": {
+    "prompt_files_changed": false,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity_problems": {},
+    "moderation_intent_label": "shop-moderation-intent-10",
+    "moderation_edit_label": "shop-moderation-edit-intent-06",
+    "audit_files": 401,
+    "audit_candidates": 96,
+    "audit_closed_code_source": 94,
+    "audit_allowlist": 2,
+    "audit_outside_registry": 0
+  },
+  "version_changes": [
+    "config/settings.py",
+    "plans/docs/param-registry-round1025.meta.md",
+    "README.md",
+    "CHANGELOG.md",
+    "evidence/lp-combined-integration-01/README.md",
+    "evidence/lp-combined-integration-01/identity.json",
+    "evidence/lp-combined-integration-01/SHA256SUMS"
+  ],
+  "product_behavior_diff_vs_base": "docs/config version only: nothing under services/, handlers/, web/, tools/, scripts/, bot.py, manage.py changed",
+  "no_deploy": true,
+  "workflow_untouched": true,
+  "agents_untouched": true,
+  "evidence_head_note": "Evidence commit is branch HEAD after this directory; see push/ls-remote handoff.",
+  "historical_package": true,
+  "superseded_by": "evidence/lp-combined-release-353-01/",
+  "current_combined_version": "2.58.353"
+}

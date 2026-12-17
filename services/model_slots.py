@@ -34,6 +34,7 @@ from config.settings import settings
 from services import hot_config as hot
 from services import auto_budget as auto
 from services import model_capacity as capacity
+from services import provider_routing as _routing
 
 logger = logging.getLogger(__name__)
 
@@ -342,6 +343,15 @@ def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict:
         except Exception:
             return ""
 
+    extra_chat_urls = _chat_extra_endpoint_urls(read)
+
+    def _allowed(profile: TextModelProfile) -> bool:
+        if not profile.configured:
+            return False
+        return _chat_capability_allows(
+            profile.base_url, hot_get=hot_get, settings_obj=settings_obj,
+            extra_chat_urls=extra_chat_urls)
+
     answers_primary = _profile(
         "answers.primary", read("models.llm_base_url", "LLM_BASE_URL"),
         read("models.llm_model_name", "LLM_MODEL_NAME"),
@@ -385,11 +395,14 @@ def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict:
         else (answers_primary,)
     service_items = ((service_primary, service_reserve)
                      if service_primary.configured else ())
-    answers = unique((*answers_assigned, *answers_items))
-    inherited_answers = (answers_items if answers_primary.configured
-                         else (answers_primary,))
-    service = unique((*service_assigned, *service_items,
-                      *answers_assigned, *inherited_answers))
+    answers_raw = unique((*answers_assigned, *answers_items))
+    answers = tuple(p for p in answers_raw if _allowed(p))
+    inherited_answers = tuple(
+        p for p in (answers_items if answers_primary.configured
+                    else (answers_primary,)) if _allowed(p))
+    service_raw = unique((*service_assigned, *service_items,
+                          *answers_assigned, *inherited_answers))
+    service = tuple(p for p in service_raw if _allowed(p))
     return {"answers": answers, "service": service,
             "answers_profiles": (answers_primary, answers_reserve),
             "service_profiles": (service_primary, service_reserve),
@@ -586,25 +599,123 @@ def _make_reader(hot_get=None, settings_obj=None):
 
 def same_endpoint(left: str, right: str) -> bool:
     """Same provider endpoint (scheme+host+port+path), not merely non-empty."""
-    from urllib.parse import urlsplit
+    left_key = _routing.endpoint_key(left)
+    right_key = _routing.endpoint_key(right)
+    return bool(left_key and right_key and left_key == right_key)
 
-    def _norm(value: str):
-        raw = str(value or "").strip().rstrip("/")
-        if not raw:
-            return None
+
+def _chat_extra_endpoint_urls(read) -> tuple[str, ...]:
+    """Explicitly configured chat endpoints (legacy task / reusable connections)."""
+    urls: list[str] = []
+    for task in TEXT_TASKS:
+        prefix = task[5]
+        if prefix:
+            url = read(f"models.{prefix}_base_url")
+            if url:
+                urls.append(url)
+    raw = read(_TEXT_CONNECTIONS_KEY)
+    if raw:
         try:
-            parts = urlsplit(raw)
-        except Exception:      # pragma: no cover - защитная ветка
-            return raw.lower()
-        if not parts.hostname:
-            return raw.lower()
-        return (parts.scheme.lower(), parts.hostname.lower(), parts.port,
-                parts.path.rstrip("/").lower())
+            data = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(data, dict):
+                data = data.get("connections")
+            if isinstance(data, list):
+                for item in data:
+                    if isinstance(item, dict):
+                        url = str(item.get("base_url") or "").strip()
+                        if url:
+                            urls.append(url)
+        except (TypeError, ValueError):
+            logger.warning("invalid text connections payload — ignored")
+    return tuple(urls)
 
-    left_norm, right_norm = _norm(left), _norm(right)
-    if left_norm is None or right_norm is None:
+
+_CAPABILITY_REJECTED_LOGGED: set = set()
+
+
+def _chat_capability_allows(base_url: str, *, hot_get, settings_obj,
+                            extra_chat_urls) -> bool:
+    """Capability-aware validation: embedding-only endpoint is not a chat route."""
+    reason = _routing.chat_capability_denial(
+        base_url, hot_get=hot_get, settings_obj=settings_obj,
+        extra_chat_urls=extra_chat_urls)
+    if reason:
+        ep = _routing.endpoint_key(base_url) or "-"
+        key = (ep, reason)
+        if key not in _CAPABILITY_REJECTED_LOGGED:
+            _CAPABILITY_REJECTED_LOGGED.add(key)
+            logger.warning(
+                "LLM route capability rejected | provider=%s | category=%s | "
+                "reason=%s", ep, _routing.CATEGORY_UNSUPPORTED, reason)
         return False
-    return left_norm == right_norm
+    return True
+
+
+def log_chat_route_validation(*, hot_get=None, settings_obj=None) -> list[dict]:
+    """Startup/read-only validation log for configured chat routes (no writes).
+
+    Reports rejected chat-legs (e.g. legacy LLM fallback pointed at an
+    embeddings-only endpoint) and the effective allowed role chains, without
+    credentials or query strings. Never raises.
+    """
+    rejected: list[dict] = []
+    try:
+        if hot_get is None:
+            hot_get = hot.get
+        read = _make_reader(hot_get, settings_obj)
+        extra = _chat_extra_endpoint_urls(read)
+        profiles = resolve_text_profiles(
+            hot_get=hot_get, settings_obj=settings_obj)
+        raw_items = list(profiles["answers_profiles"]) + list(
+            profiles["service_profiles"])
+        for role, chain in (("answers", profiles["answers"]),
+                            ("service", profiles["service"])):
+            logger.info(
+                "LLM route validation | role=%s | allowed=%s",
+                role, ",".join(
+                    f"{p.name}:{_routing.endpoint_key(p.base_url)}:"
+                    f"{p.model}" for p in chain) or "-")
+        for profile in raw_items:
+            if not profile.configured:
+                continue
+            reason = _routing.chat_capability_denial(
+                profile.base_url, hot_get=hot_get, settings_obj=settings_obj,
+                extra_chat_urls=extra)
+            if reason:
+                rejected.append({"profile": profile.name,
+                                 "provider": _routing.endpoint_key(
+                                     profile.base_url),
+                                 "model": profile.model,
+                                 "category": _routing.CATEGORY_UNSUPPORTED,
+                                 "reason": reason})
+                logger.warning(
+                    "LLM route validation rejected | profile=%s | provider=%s "
+                    "| model=%s | category=%s | reason=%s",
+                    profile.name, _routing.endpoint_key(profile.base_url),
+                    profile.model, _routing.CATEGORY_UNSUPPORTED, reason)
+        fb_base = read("models.llm_fallback_base_url",
+                       "LLM_FALLBACK_BASE_URL")
+        if fb_base:
+            reason = _routing.chat_capability_denial(
+                fb_base, hot_get=hot_get, settings_obj=settings_obj,
+                extra_chat_urls=extra)
+            if reason:
+                item = {"profile": "legacy_fallback",
+                        "provider": _routing.endpoint_key(fb_base),
+                        "category": _routing.CATEGORY_UNSUPPORTED,
+                        "reason": reason}
+                if item not in rejected:
+                    rejected.append(item)
+                logger.warning(
+                    "LLM route validation rejected | profile=legacy_fallback "
+                    "| provider=%s | category=%s | reason=%s",
+                    _routing.endpoint_key(fb_base),
+                    _routing.CATEGORY_UNSUPPORTED, reason)
+    except Exception:
+        logger.warning("LLM route validation failed — fail-open",
+                       exc_info=True)
+    return rejected
+
 
 
 def legacy_task_keys(prefix: str) -> dict:
@@ -760,24 +871,37 @@ def _append_unique(head, tail):
 def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
     """Complete, referenceable profiles (id → immutable profile)."""
     read = _make_reader(hot_get, settings_obj)
+    if hot_get is None:
+        hot_get = hot.get
+    st = settings_obj or settings
+    extra_chat_urls = _chat_extra_endpoint_urls(read)
     profiles = resolve_text_profiles(hot_get=hot_get,
                                      settings_obj=settings_obj)
     catalog = {}
     for role in ("answers", "service"):
         for profile in profiles[role + "_profiles"]:
-            if profile.configured:
+            if profile.configured and _chat_capability_allows(
+                    profile.base_url, hot_get=hot_get, settings_obj=st,
+                    extra_chat_urls=extra_chat_urls):
                 catalog[profile.name] = profile
     for task in TEXT_TASKS:
         prefix = task[5]
         if not prefix:
             continue
         profile = _legacy_task_profile(task[0], read)
-        if profile is not None and profile.configured:
+        if (profile is not None and profile.configured
+                and _chat_capability_allows(
+                    profile.base_url, hot_get=hot_get, settings_obj=st,
+                    extra_chat_urls=extra_chat_urls)):
             catalog[prefix] = profile
     # MR-COMPLETE-03: reusable connections are referenceable from any task via
     # the stable ``connection:<id>`` token. Only complete profiles appear, so
     # an assignment can never select a half-configured connection.
-    catalog.update(_configured_connection_profiles(read))
+    for ref, profile in _configured_connection_profiles(read).items():
+        if _chat_capability_allows(
+                profile.base_url, hot_get=hot_get, settings_obj=st,
+                extra_chat_urls=extra_chat_urls):
+            catalog[ref] = profile
     return catalog
 
 
@@ -803,8 +927,15 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
     inherited = (resolve_task_text_profiles(
         parent, role, hot_get=hot_get, settings_obj=settings_obj)
         if parent else tuple(shared))
+    if hot_get is None:
+        hot_get = hot.get
+    st = settings_obj or settings
+    extra_chat_urls = _chat_extra_endpoint_urls(read)
     legacy = _legacy_task_profile(task_id, read)
-    if legacy is not None and legacy.configured:
+    if (legacy is not None and legacy.configured
+            and _chat_capability_allows(
+                legacy.base_url, hot_get=hot_get, settings_obj=st,
+                extra_chat_urls=extra_chat_urls)):
         return _append_unique((legacy,), inherited)
     assignment = _task_routes(read).get(task_id)
     if assignment is not None:
@@ -1512,4 +1643,4 @@ __all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
            "collect_text_connections", "connection_ref", "connection_secret_key",
            "is_connection_ref", "ConnectionNotFound",
            "plan_connection_create", "plan_connection_update",
-           "plan_connection_delete"]
+           "plan_connection_delete", "log_chat_route_validation"]

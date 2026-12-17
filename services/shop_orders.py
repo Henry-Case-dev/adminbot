@@ -1046,8 +1046,14 @@ class OrderService:
 
     def mark_delivered(self, order_id: str, *, expected_version: int,
                        idempotency_key: str, execution_ref: str,
-                       now: datetime | None = None) -> Order:
-        order = self._get(order_id)
+                       now: datetime | None = None,
+                       known_order: Order | None = None) -> Order:
+        if known_order is not None:
+            if str(known_order.order_id) != str(order_id):
+                raise OrderNotFound(order_id)
+            order = known_order
+        else:
+            order = self._get(order_id)
         replayed = self._replayed(order, key=idempotency_key,
                                   target=OrderStatus.DELIVERED)
         if replayed is not None:
@@ -1056,13 +1062,29 @@ class OrderService:
         if order.status is not OrderStatus.EXECUTING:
             raise IllegalTransition(order_id, order.status, OrderStatus.DELIVERED)
         moment = self._now(now)
+        changes = {
+            "execution_ref": _require_str(execution_ref, "execution_ref")}
+        # A provisional refund-attention marker is not a money decision: if
+        # the externally verified effect is delivered, the debit stands and
+        # any uncertain refund record written before read-back is cleared.
+        # Only the attention state is cleared; pending/confirmed refunds keep
+        # their canonical money meaning.
+        attention_refund = (
+            order.refund is None
+            or (order.refund.status == "attention"
+                and order.refund.confirmed_at is None))
+        if (order.payment is not None
+                and order.financial_state is FinancialState.REFUND_ATTENTION
+                and attention_refund):
+            changes["financial_state"] = FinancialState.STARS_PAID
+            changes["refund"] = None
         return self._commit(
             order, OrderStatus.DELIVERED,
             expected_version=expected_version,
             idempotency_key=idempotency_key,
             reason="delivered",
             now=moment,
-            changes={"execution_ref": _require_str(execution_ref, "execution_ref")},
+            changes=changes,
         )
 
     def mark_failed(self, order_id: str, *, expected_version: int,
@@ -1337,6 +1359,75 @@ class OrderService:
         )
         self._release_pricing_reservation(cancelled.order_id)
         return cancelled
+
+    def restore_for_execution(self, order_id: str, *,
+                              expected_version: int,
+                              idempotency_key: str, reason: str,
+                              now: datetime | None = None) -> Order:
+        """Reopen a cancelled/failed order for an audited restoration.
+
+        This is an explicit recovery-only transition added for a proven
+        approved obligation that was cancelled by a technical defect.  It
+        preserves the complete historical events and payment/refund facts;
+        it never invents a charge, a new order or a second vote.  A repeat
+        with the same idempotency key returns the already-restored row.
+        """
+        order = self._get(order_id)
+        replayed = self._replayed(order, key=idempotency_key,
+                                  target=OrderStatus.EXECUTING)
+        if replayed is not None:
+            return replayed
+        self._check_expected(order, expected_version)
+        if order.status not in (OrderStatus.CANCELLED, OrderStatus.FAILED):
+            raise IllegalTransition(order_id, order.status,
+                                    OrderStatus.EXECUTING)
+        if order.financial_state in (
+                FinancialState.REFUND_PENDING,
+                FinancialState.REFUND_ATTENTION,
+                FinancialState.REFUNDED):
+            raise RefundRequiredError(order_id)
+        if order.payment is not None and order.refund is not None \
+                and order.refund.status == "confirmed":
+            raise RefundRequiredError(order_id)
+        moment = self._now(now)
+        key = str(idempotency_key or "")
+        new_version = order.version + 1
+        log = dict(order.idempotency_log)
+        if key:
+            log[key] = IdempotencyRecord(
+                target_status=OrderStatus.EXECUTING,
+                result_version=new_version,
+                applied_at=moment,
+            )
+        event = OrderEvent(
+            from_status=order.status,
+            to_status=OrderStatus.EXECUTING,
+            at=moment,
+            reason=_require_str(reason, "reason"),
+            idempotency_key=key or None,
+        )
+        restored = replace(
+            order,
+            status=OrderStatus.EXECUTING,
+            version=new_version,
+            updated_at=moment,
+            idempotency_log=log,
+            history=order.history + (event,),
+            reservation_until=None,
+            failure_reason=None,
+        )
+        try:
+            return self.store.transition(
+                order.order_id, expected_version=expected_version,
+                new_order=restored)
+        except OrderVersionConflict:
+            current = self.store.get(order.order_id)
+            if current is not None and key:
+                replayed = self._replayed(
+                    current, key=key, target=OrderStatus.EXECUTING)
+                if replayed is not None:
+                    return replayed
+            raise
 
     # --- reads ----------------------------------------------------------
     def list_by_user(self, buyer_user_id: int, *,

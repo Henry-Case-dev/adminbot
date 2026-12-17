@@ -359,8 +359,10 @@ def _directive_event_payload(message: types.Message, user, text: str) -> dict:
         media_kind = "video"
     elif getattr(message, "animation", None):
         media_kind = "animation"
-    elif getattr(message, "voice", None) or getattr(message, "audio", None):
+    elif getattr(message, "voice", None):
         media_kind = "voice"
+    elif getattr(message, "audio", None):
+        media_kind = "audio"
     elif getattr(message, "video_note", None):
         media_kind = "video_note"
     elif getattr(message, "document", None):
@@ -372,7 +374,7 @@ def _directive_event_payload(message: types.Message, user, text: str) -> dict:
         kinds.append(media_kind)
     reply_to = getattr(message, "reply_to_message", None)
     reply_from = getattr(reply_to, "from_user", None) if reply_to else None
-    return {
+    payload = {
         "kind": media_kind or "message",
         "kinds": kinds,
         "chat_id": message.chat.id,
@@ -382,10 +384,22 @@ def _directive_event_payload(message: types.Message, user, text: str) -> dict:
         "media_kind": media_kind,
         "reply_to_bot": bool(reply_from is not None
                              and reply_from.id == _bot_id),
+        "is_bot": bool(getattr(user, "is_bot", False)
+                       or getattr(user, "id", None) == _bot_id),
         "text": text or "",
         "event_key": "msg:%s:%s:%s" % (message.chat.id, message_id,
                                        media_kind or "message"),
     }
+    try:
+        from services import media_references as _media_refs
+        media = _media_refs.extract_media_descriptor(message)
+        if media:
+            payload["media"] = media
+            if not payload.get("media_kind") and media.get("kind"):
+                payload["media_kind"] = media["kind"]
+    except Exception:
+        pass
+    return payload
 
 
 async def _notify_directive_event(message: types.Message, user,
@@ -395,13 +409,21 @@ async def _notify_directive_event(message: types.Message, user,
     if db is None:
         return
     try:
+        from services import media_references as _media_refs
+        await _media_refs.register_message_media_registry(
+            db, message.chat.id, message)
+    except Exception:
+        logger.debug("[direct] media reference registry skipped — fail-open",
+                     exc_info=True)
+    try:
         from services import managed_directives as _directives
         # The existing project LLM client is the real semantic path for a
         # user-defined ``trigger.semantic`` event condition (topic/meaning).
         # Structured triggers never call it.
         await _directives.notify_event(
             db, _directive_event_payload(message, user, text),
-            semantic_llm=getattr(_service, "llm", None))
+            semantic_llm=getattr(_service, "llm", None),
+            bot_user_id=_bot_id)
     except Exception:
         logger.warning("[direct] directive event notify failed — fail-open",
                        exc_info=True)

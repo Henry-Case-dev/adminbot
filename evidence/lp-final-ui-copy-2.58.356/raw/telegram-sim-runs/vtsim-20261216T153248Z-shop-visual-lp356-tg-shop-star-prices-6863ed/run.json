@@ -1,0 +1,17 @@
+{
+  "config": {
+    "chat_size": 12,
+    "mode": "deterministic",
+    "surface": "telegram-shop"
+  },
+  "expected": "rendered shop menu/submenu/product surfaces and genuine callback interactions",
+  "run_id": "vtsim-20261216T153248Z-shop-visual-lp356-tg-shop-star-prices-6863ed",
+  "scenario": "shop-visual-lp356-tg-shop-star-prices",
+  "seed": 12,
+  "started_at": "2026-12-16T15:32:48.124+00:00",
+  "version": {
+    "commit": "ed9449c5b562d2d1659de60e69dce1e66d84ad5d",
+    "dirty": true,
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-UI-COPY-356"
+  }
+}

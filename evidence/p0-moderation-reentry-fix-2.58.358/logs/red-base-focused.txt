@@ -1,0 +1,202 @@
+/home/node/.venvs/adminbot/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.FFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_______ test_member_row_overwritten_before_reconcile_still_reapplies_ban _______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3946/test_member_row_overwritten_be0')
+
+    @pytest.mark.asyncio
+    async def test_member_row_overwritten_before_reconcile_still_reapplies_ban(
+            tmp_path):
+        stack = await _make_stack(tmp_path)
+        try:
+            _order, vote = await _open_and_approve(
+                stack, capability="ban", indefinite=True)
+            assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+            guard = _active_guards(await md.list_directives(
+                stack.db, states=(md.STATE_ACTIVE,), limit=None))
+            assert guard
+            assert str((guard[0].targets or {}).get("deferred_reason") or "") in (
+                "applied_absent_guard", "applied_guard",
+                "reconciled_applied_guard")
+            bans_before = len(stack.session.banned)
+            # The target is present in Telegram and the canonical membership row
+            # was already overwritten to member by the observation middleware /
+            # join handling.  In the old code reconcile saw membership False and
+            # skipped the still-authorized guard.
+            stack.session.members[sim.DEFAULT_TARGET] = "member"
+            user = User(id=sim.DEFAULT_TARGET, is_bot=False,
+                        first_name=f"U{sim.DEFAULT_TARGET}",
+                        username=f"u{sim.DEFAULT_TARGET}")
+            await participant_directory.persist_membership(
+                stack.db, sim.DEFAULT_CHAT, user,
+                status="member", is_member=True,
+                source=participant_directory.SOURCE_BOT_EVENT,
+                confidence=0.95, now=int(stack.clock["now"]) + 5)
+            await moderation_deferred.reconcile_deferred_obligations(
+                stack.db, stack.bot, now=int(stack.clock["now"]) + 5)
+>           assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+E           AssertionError: assert 'member' == 'kicked'
+E
+E             - kicked
+E             + member
+
+tests/test_p0_moderation_reentry_join_01.py:165: AssertionError
+_ test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_fought __
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3946/test_external_admin_lift_of_ba0')
+
+    @pytest.mark.asyncio
+    async def test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_fought(
+            tmp_path):
+        stack = await _make_stack(tmp_path)
+        try:
+            _order, vote = await _open_and_approve(
+                stack, capability="ban", indefinite=True)
+            guard = _active_guards(await md.list_directives(
+                stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+            old = stack.session._member(sim.DEFAULT_TARGET, status="kicked")
+            # Another administrator lifts the ban: Telegram reports from_user=admin
+            # and new status left (unbanned).  This is legitimate, not a return.
+            stack.session.exit_chat(sim.DEFAULT_TARGET)
+            new = stack.session._member(sim.DEFAULT_TARGET, status="left")
+            dp = await _setup_join_runtime(stack)
+            stack.clock["now"] += 5
+            stack.now = datetime.datetime.fromtimestamp(
+                stack.clock["now"], datetime.timezone.utc)
+            await _feed_update(
+                dp, stack, 9101, chat_member=_admin_lift_event(
+                    old=old, new=new, at=int(stack.clock["now"])))
+            canceled = await md.get_directive(stack.db, guard.directive_id)
+            assert canceled is not None
+>           assert canceled.state == md.STATE_CANCELLED
+E           AssertionError: assert 'active' == 'cancelled'
+E
+E             - cancelled
+E             + active
+
+tests/test_p0_moderation_reentry_join_01.py:220: AssertionError
+_ test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_fought _
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3946/test_external_admin_lift_of_mu0')
+
+    @pytest.mark.asyncio
+    async def test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_fought(
+            tmp_path):
+        stack = await _make_stack(tmp_path)
+        try:
+            _order, vote = await _open_and_approve(
+                stack, capability="mute", indefinite=True)
+            guard = _active_guards(await md.list_directives(
+                stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+            old = stack.session._member(sim.DEFAULT_TARGET, status="restricted")
+            stack.session.members[sim.DEFAULT_TARGET] = "member"
+            stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
+            stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+            new = stack.session._member(sim.DEFAULT_TARGET, status="member")
+            dp = await _setup_join_runtime(stack)
+            stack.clock["now"] += 5
+            stack.now = datetime.datetime.fromtimestamp(
+                stack.clock["now"], datetime.timezone.utc)
+            await _feed_update(
+                dp, stack, 9103, chat_member=_admin_lift_event(
+                    old=old, new=new, at=int(stack.clock["now"])))
+            canceled = await md.get_directive(stack.db, guard.directive_id)
+>           assert canceled is not None and canceled.state == md.STATE_CANCELLED
+E           AssertionError: assert (ManagedDirective(directive_id='md1_5d58cc2ba54d44fe83e1fdd5eb717f3b', owner_user_id=7001, chat_id=-1005778012842, scop...inite=True, terms_version=1, plan_hash='moderation-deferred:eacd1479b36b4fed99d8040fd2921515', last_reconciled_at=None) is not None and 'active' == 'cancelled'
+E
+E             - cancelled
+E             + active)
+
+tests/test_p0_moderation_reentry_join_01.py:268: AssertionError
+___ test_external_admin_lift_of_media_restriction_cancels_and_is_not_fought ____
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3946/test_external_admin_lift_of_me0')
+
+    @pytest.mark.asyncio
+    async def test_external_admin_lift_of_media_restriction_cancels_and_is_not_fought(
+            tmp_path):
+        stack = await _make_stack(tmp_path)
+        try:
+            _order, vote = await _open_and_approve(
+                stack, capability="media_restrict", duration=3600)
+            guard = _active_guards(await md.list_directives(
+                stack.db, states=(md.STATE_ACTIVE,), limit=None))[0]
+            old = stack.session._member(sim.DEFAULT_TARGET, status="restricted")
+            stack.session.members[sim.DEFAULT_TARGET] = "member"
+            stack.session.member_permissions.pop(sim.DEFAULT_TARGET, None)
+            stack.session.member_until.pop(sim.DEFAULT_TARGET, None)
+            new = stack.session._member(sim.DEFAULT_TARGET, status="member")
+            dp = await _setup_join_runtime(stack)
+            stack.clock["now"] += 5
+            stack.now = datetime.datetime.fromtimestamp(
+                stack.clock["now"], datetime.timezone.utc)
+            await _feed_update(
+                dp, stack, 9104, chat_member=_admin_lift_event(
+                    old=old, new=new, at=int(stack.clock["now"])))
+            canceled = await md.get_directive(stack.db, guard.directive_id)
+>           assert canceled is not None and canceled.state == md.STATE_CANCELLED
+E           AssertionError: assert (ManagedDirective(directive_id='md1_ebfdf32294434cbea396c6f8c6251fef', owner_user_id=7001, chat_id=-1005778012842, scop...nite=False, terms_version=1, plan_hash='moderation-deferred:aaa1e06a7d804c92bc1a0b3d8353e4b8', last_reconciled_at=None) is not None and 'active' == 'cancelled'
+E
+E             - cancelled
+E             + active)
+
+tests/test_p0_moderation_reentry_join_01.py:304: AssertionError
+_______ test_delayed_new_chat_members_does_not_restore_member_after_kick _______
+
+tmp_path = PosixPath('/scratch/temp/intelligence/adminbot-3c68d624037f/tmp/pytest-of-node/pytest-3946/test_delayed_new_chat_members_0')
+
+    @pytest.mark.asyncio
+    async def test_delayed_new_chat_members_does_not_restore_member_after_kick(
+            tmp_path):
+        stack = await _make_stack(tmp_path)
+        try:
+            _order, vote = await _open_and_approve(
+                stack, capability="ban", indefinite=True)
+            assert stack.session.members[sim.DEFAULT_TARGET] == "kicked"
+            # Telegram confirmed the kick and the middleware recorded that fact.
+            user = User(id=sim.DEFAULT_TARGET, is_bot=False,
+                        first_name=f"U{sim.DEFAULT_TARGET}",
+                        username=f"u{sim.DEFAULT_TARGET}")
+            await participant_directory.persist_membership(
+                stack.db, sim.DEFAULT_CHAT, user,
+                status="kicked", is_member=False,
+                source=participant_directory.SOURCE_BOT_EVENT,
+                confidence=0.95, now=int(stack.clock["now"]) + 11)
+            dp = await _setup_join_runtime(stack)
+            # A delayed service-message fallback from the join races the confirmed
+            # kick.  It must not overwrite canonical membership to member while a
+            # live authorized guard exists.
+            message = _new_members_message(
+                at=int(stack.clock["now"]) + 11, mid=555001)
+            stack.clock["now"] += 11
+            stack.now = datetime.datetime.fromtimestamp(
+                stack.clock["now"], datetime.timezone.utc)
+            await _feed_update(
+                dp, stack, 9002, message=message)
+            row = await stack.db.get_tg_membership(
+                sim.DEFAULT_CHAT, sim.DEFAULT_TARGET)
+            assert row is not None
+>           assert str(row.get("status") or "") == "kicked"
+E           AssertionError: assert 'member' == 'kicked'
+E
+E             - kicked
+E             + member
+
+tests/test_p0_moderation_reentry_join_01.py:349: AssertionError
+=============================== warnings summary ===============================
+../../../home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /home/node/.venvs/adminbot/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_p0_moderation_reentry_join_01.py::test_member_row_overwritten_before_reconcile_still_reapplies_ban
+FAILED tests/test_p0_moderation_reentry_join_01.py::test_external_admin_lift_of_ban_cancels_active_obligation_and_is_not_fought
+FAILED tests/test_p0_moderation_reentry_join_01.py::test_external_admin_lift_of_mute_cancels_active_obligation_and_is_not_fought
+FAILED tests/test_p0_moderation_reentry_join_01.py::test_external_admin_lift_of_media_restriction_cancels_and_is_not_fought
+FAILED tests/test_p0_moderation_reentry_join_01.py::test_delayed_new_chat_members_does_not_restore_member_after_kick
+5 failed, 1 passed, 1 warning in 4.45s

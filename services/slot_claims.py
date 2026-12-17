@@ -47,6 +47,8 @@ import os
 import sqlite3
 import zoneinfo
 
+from services import sqlite_write_gate as _write_gate
+
 logger = logging.getLogger(__name__)
 
 #: Имя аддитивной таблицы (v42).
@@ -229,14 +231,18 @@ class SqliteSlotClaimStore:
 
     def apply_schema(self) -> None:
         """Применить DDL (миграция v42 и тесты; горячий путь не зовёт)."""
-        conn = _connect(self.path)
-        try:
-            for statement in SLOT_CLAIMS_DDL_SQLITE:
-                conn.execute(statement)
-            for statement in _SLOT_CLAIMS_INDEX_DDL:
-                conn.execute(statement)
-        finally:
-            conn.close()
+        def _attempt() -> None:
+            conn = _connect(self.path)
+            try:
+                for statement in SLOT_CLAIMS_DDL_SQLITE:
+                    conn.execute(statement)
+                for statement in _SLOT_CLAIMS_INDEX_DDL:
+                    conn.execute(statement)
+            finally:
+                conn.close()
+        _write_gate.sync_retry_write(
+            self.path, _attempt, subsystem="slot_claims",
+            op_name="apply_schema", attempts=1, log=logger)
 
     def table_present(self) -> bool:
         conn = _connect(self.path)
@@ -280,28 +286,34 @@ class SqliteSlotClaimStore:
         ``... WHERE fired=0 AND slot_utc_instant<>?``: будущий слот
         пересчитывается в новый пояс ровно одним претендентом. Строки с
         ``fired=1`` неизменяемы — уже выданное не перепубликуется."""
-        conn = _connect(self.path)
-        try:
-            cursor = conn.execute(_INSERT_CLAIM_SQL, (
-                str(kind), int(chat_id), str(local_date), str(local_slot),
-                int(slot_utc_instant), str(config_version or ""),
-                int(claimed_at), 1 if fired else 0, str(reason_code or ""),
-            ))
-            if int(cursor.rowcount or 0) == 1:
-                return True
-            if not recompute_if_instant_differs:
-                return False
-            cursor = conn.execute(
-                f"UPDATE {SLOT_CLAIMS_TABLE} SET slot_utc_instant=?, "
-                "config_version=?, claimed_at=?, fired=1, reason_code='' "
-                "WHERE kind=? AND chat_id=? AND local_date=? AND "
-                "local_slot=? AND fired=0 AND slot_utc_instant<>?",
-                (int(slot_utc_instant), str(config_version or ""),
-                 int(claimed_at), str(kind), int(chat_id), str(local_date),
-                 str(local_slot), int(slot_utc_instant)))
-            return int(cursor.rowcount or 0) == 1
-        finally:
-            conn.close()
+        def _attempt() -> bool:
+            conn = _connect(self.path)
+            try:
+                cursor = conn.execute(_INSERT_CLAIM_SQL, (
+                    str(kind), int(chat_id), str(local_date), str(local_slot),
+                    int(slot_utc_instant), str(config_version or ""),
+                    int(claimed_at), 1 if fired else 0, str(reason_code or ""),
+                ))
+                if int(cursor.rowcount or 0) == 1:
+                    return True
+                if not recompute_if_instant_differs:
+                    return False
+                cursor = conn.execute(
+                    f"UPDATE {SLOT_CLAIMS_TABLE} SET slot_utc_instant=?, "
+                    "config_version=?, claimed_at=?, fired=1, reason_code='' "
+                    "WHERE kind=? AND chat_id=? AND local_date=? AND "
+                    "local_slot=? AND fired=0 AND slot_utc_instant<>?",
+                    (int(slot_utc_instant), str(config_version or ""),
+                     int(claimed_at), str(kind), int(chat_id),
+                     str(local_date), str(local_slot),
+                     int(slot_utc_instant)))
+                return int(cursor.rowcount or 0) == 1
+            finally:
+                conn.close()
+
+        return bool(_write_gate.sync_retry_write(
+            self.path, _attempt, subsystem="slot_claims",
+            op_name="slot_claim", attempts=1, chat_id=chat_id, log=logger))
 
 
 def slot_claim_store_of(db) -> SqliteSlotClaimStore | None:

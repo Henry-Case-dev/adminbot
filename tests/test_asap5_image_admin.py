@@ -517,13 +517,13 @@ def test_tool_canon_15_edit_image_at_tail():
     не меняются, edit_image остаётся 15-м. SELF-DIAG-01 D3/D5-D6 добавляют
     inspect_runtime/prompt_readback после него (канон 18)."""
     names = [t["function"]["name"] for t in tool_schemas.TOOL_CALLING_TOOLS]
-    assert len(names) == 20
-    assert names[-6] == "edit_image"
-    assert names[-5] == "read_source_code"
-    assert names[-4] == "inspect_runtime"
-    assert names[-3] == "prompt_readback"
-    assert names[-2] == "search_social_sources"
-    assert names[-1] == "get_current_state"
+    assert len(names) == 31
+    assert names[14] == "edit_image"
+    assert names[15] == "read_source_code"
+    assert names[16] == "inspect_runtime"
+    assert names[17] == "prompt_readback"
+    assert names[18] == "search_social_sources"
+    assert names[19] == "get_current_state"
     assert names[:14] == ["query_chat_memory", "dig_into_lore",
                           "execute_web_search", "summarize_video",
                           "download_media", "get_bot_health",

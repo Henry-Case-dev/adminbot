@@ -313,7 +313,9 @@ class TestAdaptiveOrchestrator:
             tool_schemas=[{"function": {"name": "execute_web_search"}}],
             chat_id=1, correlation_id="corr")
         assert result.chain_meta["reason"] == "cycle_detected"
-        assert len(router.dispatched) == 1
+        # Same call is probed once (external state may have changed); its
+        # identical outcome then stops as a genuine no-progress loop.
+        assert len(router.dispatched) == 2
 
     @pytest.mark.asyncio
     async def test_step_budget_exhaustion(self, monkeypatch):

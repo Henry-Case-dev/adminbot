@@ -23,6 +23,7 @@ a vote; it still requires a valid grant, executor and baseline.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -176,10 +177,11 @@ class AvatarPreview:
         return self.order.order_id
 
     def caption(self) -> str:
+        term = duration_label(self.duration_seconds).rstrip(".")
         lines = [
             "👤 Сменить аватар",
             "",
-            f"Срок: {duration_label(self.duration_seconds)}.",
+            f"Срок: {term}.",
             f"Стоимость: {self.price_text}.",
             self.scope_text or scope_warning(),
             "",
@@ -767,7 +769,8 @@ class AvatarPurchaseService:
             baseline_mime = validate_avatar_image(
                 baseline.content, mime=baseline.mime or "image/jpeg")
 
-        draft = orders.create_draft(
+        draft = await asyncio.to_thread(
+            orders.create_draft,
             buyer_user_id=int(user_id), product_key=spec.key,
             chat_id=chat_id, now=moment)
         source_asset = baseline_asset = None
@@ -796,7 +799,8 @@ class AvatarPurchaseService:
                     key=draft.order_id)
                 baseline_asset_id = baseline_asset.asset_id
                 baseline_file_unique_id = str(baseline.file_unique_id or "")
-            quoted = orders.freeze_quote(
+            quoted = await asyncio.to_thread(
+                orders.freeze_quote,
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
@@ -853,12 +857,13 @@ class AvatarPurchaseService:
                 confirm_label=("Запустить бесплатно"
                                if mode in ("admin", "free")
                                or int(quote.actual_price_xtr or 0) <= 0
-                               else f"Купить за {int(quote.actual_price_xtr)} ⭐"))
+                               else f"Купить за {int(quote.actual_price_xtr)} ★"))
         except AvatarSessionExists as exc:
             try:
                 current = orders.store.get(draft.order_id)
                 if current is not None and not current.is_terminal:
-                    orders.cancel(
+                    await asyncio.to_thread(
+                        orders.cancel,
                         draft.order_id, expected_version=current.version,
                         idempotency_key=(
                             f"shop-avatar-preview-fail:{draft.order_id}"),
@@ -887,7 +892,8 @@ class AvatarPurchaseService:
             try:
                 current = orders.store.get(draft.order_id)
                 if current is not None and not current.is_terminal:
-                    orders.cancel(
+                    await asyncio.to_thread(
+                        orders.cancel,
                         draft.order_id, expected_version=current.version,
                         idempotency_key=(
                             f"shop-avatar-preview-fail:{draft.order_id}"),
@@ -953,7 +959,8 @@ class AvatarPurchaseService:
         if session.preview_expires_at is not None \
                 and _timestamp(moment) > float(session.preview_expires_at):
             try:
-                self.shop.orders.cancel(
+                await asyncio.to_thread(
+                    self.shop.orders.cancel,
                     order.order_id, expected_version=order.version,
                     idempotency_key=f"shop-avatar-expire:{order.order_id}",
                     reason=PREVIEW_EXPIRED, now=moment)
@@ -964,7 +971,7 @@ class AvatarPurchaseService:
                 detail=PREVIEW_EXPIRED, last_error=PREVIEW_EXPIRED)
             return AvatarConfirmResult(
                 kind="expired", order=order, session=session,
-                text="Предложение истекло. Начните оформление заново.")
+                text="Предложение истекло. Начни оформление заново.")
 
         # Do not overwrite a profile that changed after the preview.
         try:
@@ -972,7 +979,7 @@ class AvatarPurchaseService:
         except AvatarProfileError:
             raise AvatarPurchaseError("profile_unavailable",
                                       message="Не удалось проверить профиль. "
-                                              "Попробуйте позже.")
+                                              "Попробуй позже.")
         current_id = _photo_id(current)
         baseline_id = str(session.baseline_file_unique_id or "")
         expected_current = {baseline_id} if baseline_id else set()
@@ -989,7 +996,8 @@ class AvatarPurchaseService:
                 session, status=AvatarSessionStatus.FAILED,
                 detail=PROFILE_CONFLICT, last_error=PROFILE_CONFLICT)
             try:
-                self.shop.orders.cancel(
+                await asyncio.to_thread(
+                    self.shop.orders.cancel,
                     order.order_id, expected_version=order.version,
                     idempotency_key=f"shop-avatar-conflict:{order.order_id}",
                     reason=PROFILE_CONFLICT, now=moment)
@@ -1018,7 +1026,8 @@ class AvatarPurchaseService:
         # a verified owner even if the public price is missing/invalid. The
         # normal paid path still re-validates price freshness before charging.
         try:
-            checkout = self.shop.orders.begin_checkout(
+            checkout = await asyncio.to_thread(
+                self.shop.orders.begin_checkout,
                 order.order_id, expected_version=order.version,
                 idempotency_key=f"shop-checkout:{order.order_id}",
                 now=moment)
@@ -1097,7 +1106,7 @@ class AvatarPurchaseService:
             text=("Меняю аватар во всех чатах."
                   if free_result.enqueued else
                   "Запуск авторизован, но исполнение не "
-                  "поставлено в очередь. Напишите /paysupport."))
+                  "поставлено в очередь. Напиши /paysupport."))
 
     async def purchase(self, *, source: AvatarSource, user_id: int,
                        chat_id: int | None,
@@ -1140,7 +1149,8 @@ class AvatarPurchaseService:
                                  financial_state=order.financial_state.value,
                                  free=_free_avatar_order(order), now=moment))
         try:
-            self.shop.orders.cancel(
+            await asyncio.to_thread(
+                self.shop.orders.cancel,
                 order.order_id, expected_version=order.version,
                 idempotency_key=f"shop-avatar-cancel:{order.order_id}",
                 reason="buyer_cancelled", now=moment)
@@ -1641,7 +1651,8 @@ class AvatarLifecycle:
                     OrderStatus.DRAFT, OrderStatus.QUOTED,
                     OrderStatus.AWAITING_PAYMENT):
                 try:
-                    self.orders.cancel(
+                    await asyncio.to_thread(
+                        self.orders.cancel,
                         order.order_id, expected_version=order.version,
                         idempotency_key=f"shop-avatar-stale:{order.order_id}",
                         reason="preview_expired", now=moment)

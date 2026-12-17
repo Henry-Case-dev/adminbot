@@ -70,6 +70,13 @@ def setup_info(service, db=None) -> None:
     _cooldown = make_cooldown("info", settings.INFO_COOLDOWN_SECONDS, db)
 
 
+async def command_available(chat_id=None, viewer_user_id=None):
+    """Canonical /info gate: handler needs the injected InfoService."""
+    if _service is None:
+        return False, "info_service_unavailable", "info_service_not_initialized"
+    return True, "", ""
+
+
 @info_router.message(Command("info"))
 async def cmd_info(message: types.Message, bot: Bot = None) -> None:
     if _service is None or bot is None:

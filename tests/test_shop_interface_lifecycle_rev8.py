@@ -150,7 +150,7 @@ async def test_missing_tier_warns_with_real_nearest_and_manual_choice_wins():
     text = stack.bot.sent[-1]["text"]
     assert "Тарифа на 1 час нет." in text
     assert "ближайшим тарифом" in text and "30 минут" in text
-    assert "Стоимость: 10 ⭐" in text
+    assert "Стоимость: 10 ★" in text
     assert "Доступно:" not in text
     assert "кворум" not in text.lower()
 
@@ -159,7 +159,7 @@ async def test_missing_tier_warns_with_real_nearest_and_manual_choice_wins():
     stored = panel_handler._sessions.by_token(session.token, CHAT, BUYER)
     assert stored is not None
     assert stored.stage == "preview" and stored.duration_seconds == 7200
-    assert "Стоимость: 25 ⭐" in stack.bot.edited[-1]["text"]
+    assert "Стоимость: 25 ★" in stack.bot.edited[-1]["text"]
     assert stack.bot.invoices == [] and stack.store.list_by_user(BUYER) == []
 
 
@@ -192,7 +192,7 @@ async def test_timeout_continues_once_and_paid_never_auto_charges(tmp_path):
         stored = store.get(CHAT, BUYER)
         assert stored is not None and stored.stage == "preview"
         assert stored.duration_seconds == 1800
-        assert "Стоимость: 10 ⭐" in stack.bot.edited[-1]["text"]
+        assert "Стоимость: 10 ★" in stack.bot.edited[-1]["text"]
         # Paid term: no invoice, no order, no effect from idleness.
         assert stack.bot.invoices == [] \
             and stack.store.list_by_user(BUYER) == []

@@ -1,0 +1,17 @@
+{
+  "config": {
+    "chat_size": 12,
+    "mode": "deterministic",
+    "surface": "telegram-shop"
+  },
+  "expected": "rendered shop menu/submenu/product surfaces and genuine callback interactions",
+  "run_id": "vtsim-20261216T231847Z-shop-visual-paid-member-c92be2",
+  "scenario": "shop-visual-paid-member",
+  "seed": 12,
+  "started_at": "2026-12-16T23:18:47.855+00:00",
+  "version": {
+    "commit": "b6bf0291a4d81e0db8d39e27598f4d2c1e7e19df",
+    "dirty": false,
+    "repo": "/tmp/opencode/shop-release-361-cand"
+  }
+}

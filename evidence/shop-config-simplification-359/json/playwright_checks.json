@@ -1,0 +1,1397 @@
+{
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "identity.health_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "identity.version_2_58_359",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "identity.not_official",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "editor.availability_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "editor.payment_mode_block",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "editor.saved_tariffs_block",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "editor.no_repeated_global_hint",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "editor.global_has_no_inherit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "tariffs.row_added",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "tariffs.created_paid_row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "tariffs.paid_roundtrip",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.note_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.caption_exact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.tariffs_untouched_in_draft",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.overview_label",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.reload_mode_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.reload_caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.reload_tariffs_preserved",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "free.editor_mobile_no_horizontal_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "paid.return_mode_persisted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "paid.tariffs_restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "owner_global.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "api.service_free_save_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.1440.card_simple_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.1440.admin_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_checkout_no_saved_tariff_grid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_intake_preview_besplatno",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_preview_no_saved_tariffs",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_order_created",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_order_zero_actual",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_order_term_15m",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.free_order_stand_fact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.390.card_simple_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.390.admin_absent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "buyer.390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_mode_save_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.card_simple_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_checkout_no_tariff_grid",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_duration_controls_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_summary_no_saved_tariff",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_order_arbitrary_45m",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.free_order_stand_fact",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "personality.paid_mode_restore_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.control_visible",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.free_ui_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.free_reload",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.saved_tariffs_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.free_note_present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_free_inherited_editor.free_note",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_free_inherited_editor.save_ready",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.member_all_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.member_mobile_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "global_mode.back_services_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "api.service_paid_save_200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.inherit_option_exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.free_reload",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.tariffs_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.inherit_reload",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.inherit_tariffs_kept",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_override.free_restored",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_scope.chat_free",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "chat_scope.other_chat_paid",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "screenshots": [
+    "png/pw-owner-admin-global-mode-paid-1440.png",
+    "png/pw-owner-moderation-free-editor-1440.png",
+    "png/pw-owner-moderation-free-editor-390.png",
+    "png/pw-buyer-storefront-free-1440.png",
+    "png/pw-buyer-free-moderation-preview-1440.png",
+    "png/pw-buyer-storefront-free-390.png",
+    "png/pw-buyer-free-personality-duration-checkout-1440.png",
+    "png/pw-owner-global-shop-free-1440.png",
+    "png/pw-buyer-storefront-global-free-390.png",
+    "png/pw-buyer-chat_free-1280.png",
+    "png/pw-buyer-other_chat_paid-1280.png"
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "captured": {
+    "health": {
+      "ok": true,
+      "surface": "local isolated real candidate app stand; external PG/Telegram/Stars/LLM boundaries simulated; NOT official Telegram / NOT production",
+      "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+      "candidate_tree": "6def6d1384293ecd582b5cc36fff1e97dd1468ff",
+      "version": "2.58.359",
+      "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-CONFIG-SIMPLIFICATION-359",
+      "head": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+      "tree": "6def6d1384293ecd582b5cc36fff1e97dd1468ff",
+      "owner_id": 700000001,
+      "buyer_id": 7001,
+      "other_id": 7002,
+      "chats": [
+        {
+          "chat_id": -1005778012842,
+          "title": "Тестовая (локальный стенд)",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012843,
+          "title": "Семейный чат",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012844,
+          "title": "Рабочая группа",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012851,
+          "title": "Учебный чат 1",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012852,
+          "title": "Учебный чат 2",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012853,
+          "title": "Учебный чат 3",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012854,
+          "title": "Учебный чат 4",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012855,
+          "title": "Учебный чат 5",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012856,
+          "title": "Учебный чат 6",
+          "type": "supergroup"
+        },
+        {
+          "chat_id": -1005778012861,
+          "title": "Очень длинное название чата для проверки шапки истории версий и кнопки Закрыть без сжатия — локальный стенд",
+          "type": "supergroup"
+        }
+      ],
+      "titles": {
+        "-1005778012842": "Тестовая (локальный стенд)",
+        "-1005778012843": "Семейный чат",
+        "-1005778012844": "Рабочая группа",
+        "-1005778012851": "Учебный чат 1",
+        "-1005778012852": "Учебный чат 2",
+        "-1005778012853": "Учебный чат 3",
+        "-1005778012854": "Учебный чат 4",
+        "-1005778012855": "Учебный чат 5",
+        "-1005778012856": "Учебный чат 6",
+        "-1005778012861": "Очень длинное название чата для проверки шапки истории версий и кнопки Закрыть без сжатия — локальный стенд"
+      },
+      "init_data_owner": "<redacted synthetic>",
+      "init_data_buyer": "<redacted synthetic>",
+      "init_data_other": "<redacted synthetic>"
+    },
+    "free_order": {
+      "orders": [
+        {
+          "order_id": "3a4921534781c4db27cda92b250a0248",
+          "product_key": "moderation",
+          "product_title": "Модерация",
+          "detail": "мут — U5006",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "status": "authorized_unpaid",
+          "financial_state": "zero_price",
+          "display_status": "authorized_unpaid",
+          "active": true,
+          "active_state": "pending",
+          "active_until": "2026-12-16T21:50:17.009723+00:00",
+          "indefinite": false,
+          "can_cancel": true,
+          "cancel_kind": "cancel",
+          "cancel_label": "Отменить",
+          "status_label": "Запущено",
+          "status_tone": "ok",
+          "amount_xtr": null,
+          "currency": null,
+          "price_display_label": "Бесплатно",
+          "list_price_xtr": 0,
+          "payable_price_xtr": 0,
+          "privilege_label": "",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": false,
+          "can_view_amount": true,
+          "is_free_authorization": true,
+          "duration_seconds": 900,
+          "tier_label": null,
+          "created_at": "2026-12-16T21:35:17.009723+00:00",
+          "updated_at": "2026-12-16T21:35:17.012809+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport 3a4921534781c4db27cda92b250a0248",
+            "text": "Заказ 3a4921534781c4db27cda92b250a0248: Запущено. Это бесплатный запуск: Stars не списывались.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        },
+        {
+          "order_id": "dba5c9f96b86c26a58586f77a9aac277",
+          "product_key": "moderation",
+          "product_title": "Модерация",
+          "detail": "мут — Лёха",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "status": "delivered",
+          "financial_state": "zero_price",
+          "display_status": "delivered",
+          "active": true,
+          "active_state": "active",
+          "active_until": "2026-12-17T21:34:55.184821+00:00",
+          "indefinite": false,
+          "can_cancel": true,
+          "cancel_kind": "stop",
+          "cancel_label": "Остановить",
+          "status_label": "Действует до 18.12 02:34",
+          "status_tone": "ok",
+          "amount_xtr": null,
+          "currency": null,
+          "price_display_label": "Бесплатно",
+          "list_price_xtr": 0,
+          "payable_price_xtr": 0,
+          "privilege_label": "",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": false,
+          "can_view_amount": true,
+          "is_free_authorization": true,
+          "duration_seconds": 86400,
+          "tier_label": "День",
+          "created_at": "2026-12-16T21:34:55.184821+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport dba5c9f96b86c26a58586f77a9aac277",
+            "text": "Заказ dba5c9f96b86c26a58586f77a9aac277: Заказ выполнен. Это бесплатный запуск: Stars не списывались.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        }
+      ],
+      "stand_moderation": [
+        {
+          "order_id": "3a4921534781c4db27cda92b250a0248",
+          "product_key": "moderation",
+          "status": "authorized_unpaid",
+          "financial_state": "zero_price",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-16T21:35:17.009723+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456917,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": true,
+                "resource_key": "moderation.decision:chat:-1005778012842:target:5006",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012842,
+            "currency": "XTR",
+            "indefinite": false,
+            "logical_term_seconds": 900,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 900,
+              "proposal_ref": "73babb00eee7427dbc5c3f469d8605e1",
+              "proposal_revision": "sha256:2a66c55f997a738a02a7b87a3d84637d",
+              "target_label": "U5006",
+              "target_user_id": 5006,
+              "target_username": "u5006"
+            },
+            "pricing": {
+              "action_kind": "duration",
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 0,
+              "config_revision": "bcc5bb567e127b09",
+              "effective_price_xtr": 0,
+              "enabled": true,
+              "free_reason": "action_free",
+              "free_upto_seconds": null,
+              "mode": "free",
+              "payable_price_xtr": 0,
+              "price_xtr": 0,
+              "projected_restriction_seconds": null,
+              "restriction_revision": 0,
+              "source": "global_payment_mode",
+              "tier": null
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "sub_interval_max_seconds": 31622400,
+            "tier_duration_seconds": null,
+            "tier_id": null,
+            "tier_label": null,
+            "vote_policy": "vote_loss_or_no_quorum_no_refund_after_publication",
+            "vote_policy_snapshot": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 900,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:c27d7dac7308fff8bf3f96cdb504787ec33e9a6e8e211cad1322fc4653b9a5d0",
+              "poll": {
+                "duration_seconds": 600,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "U5006",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 5006,
+                "username": "u5006"
+              },
+              "validity_seconds": 0
+            },
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 900
+        },
+        {
+          "order_id": "dba5c9f96b86c26a58586f77a9aac277",
+          "product_key": "moderation",
+          "status": "delivered",
+          "financial_state": "zero_price",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-16T21:34:55.184821+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456895,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": true,
+                "resource_key": "moderation.decision:chat:-1005778012842:target:5005",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012842,
+            "currency": "XTR",
+            "indefinite": false,
+            "logical_term_seconds": 86400,
+            "params": {
+              "capability": "mute",
+              "chat_id": -1005778012842,
+              "duration_seconds": 86400,
+              "proposal_ref": "fa656397cb9340f08dc8cae9636f1b1f",
+              "proposal_revision": "sha256:ec99f66a389fb1174ab295188447d88d",
+              "target_label": "Лёха",
+              "target_user_id": 5005,
+              "target_username": "u5005"
+            },
+            "pricing": {
+              "action_kind": "duration",
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 100,
+              "config_revision": "942dd1faeafe7e4a",
+              "effective_price_xtr": 0,
+              "enabled": true,
+              "free_reason": "free_upto",
+              "free_upto_seconds": 86400,
+              "mode": "free_upto",
+              "payable_price_xtr": 0,
+              "price_xtr": 0,
+              "projected_restriction_seconds": 86400,
+              "restriction_revision": 0,
+              "source": "global_action",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 86400,
+                "enabled": true,
+                "free": false,
+                "id": "m2",
+                "indefinite": false,
+                "inherit": true,
+                "label": "День",
+                "name": "День",
+                "order": 1,
+                "price_xtr": 100,
+                "tier_id": "m2"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "sub_interval_max_seconds": 31622400,
+            "tier_duration_seconds": 86400,
+            "tier_id": "m2",
+            "tier_label": "День",
+            "vote_policy": "vote_loss_or_no_quorum_no_refund_after_publication",
+            "vote_policy_snapshot": {
+              "approval": {
+                "comparison": "strictly_greater",
+                "denominator": 2,
+                "numerator": 1
+              },
+              "decision_mode": "poll",
+              "effect": {
+                "cadence": 1,
+                "capability": "mute",
+                "duration_seconds": 86400,
+                "starts_at": "on_apply",
+                "target_scope": "member"
+              },
+              "initiator_user_id": 7001,
+              "participation": {
+                "bots_included": false,
+                "initiator_can_vote": true,
+                "target_can_vote": true
+              },
+              "planner": {
+                "attempts": 0,
+                "fallback_used": false,
+                "issues": [],
+                "mode": "server_deterministic",
+                "repaired": false
+              },
+              "policy_id": "sha256:61714ab53dec5a8ad3b1da7943f8fae1b503d2b91604cec18a1cee44e951d4ab",
+              "poll": {
+                "duration_seconds": 1800,
+                "early_completion": false,
+                "minimum_open_seconds": 0
+              },
+              "proposal_id": "",
+              "quorum": 0,
+              "rationale": "",
+              "required_quorum": 0,
+              "revision": 1,
+              "schema": "vote_policy/v1",
+              "small_chat": {
+                "applied": false,
+                "reason": ""
+              },
+              "target": {
+                "label": "Лёха",
+                "message_id": null,
+                "scope": "member",
+                "user_id": 5005,
+                "username": "u5005"
+              },
+              "validity_seconds": 0
+            },
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 86400
+        }
+      ]
+    },
+    "free_personality_order": {
+      "orders": [
+        {
+          "order_id": "e1ad74e2d7a14d80a7ec355552fa28a8",
+          "product_key": "personality",
+          "product_title": "Переписать личность",
+          "detail": "Спокойнее и добрее",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "status": "authorized_unpaid",
+          "financial_state": "zero_price",
+          "display_status": "authorized_unpaid",
+          "active": true,
+          "active_state": "pending",
+          "active_until": "2026-12-16T22:20:22.619060+00:00",
+          "indefinite": false,
+          "can_cancel": true,
+          "cancel_kind": "cancel",
+          "cancel_label": "Отменить",
+          "status_label": "Запущено",
+          "status_tone": "ok",
+          "amount_xtr": null,
+          "currency": null,
+          "price_display_label": "Бесплатно",
+          "list_price_xtr": 0,
+          "payable_price_xtr": 0,
+          "privilege_label": "",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": false,
+          "can_view_amount": true,
+          "is_free_authorization": true,
+          "duration_seconds": 2700,
+          "tier_label": null,
+          "created_at": "2026-12-16T21:35:22.618466+00:00",
+          "updated_at": "2026-12-16T21:35:22.620586+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport e1ad74e2d7a14d80a7ec355552fa28a8",
+            "text": "Заказ e1ad74e2d7a14d80a7ec355552fa28a8: Запущено. Это бесплатный запуск: Stars не списывались.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        },
+        {
+          "order_id": "e560294c00c74e8a8d1fd11662441ae5",
+          "product_key": "personality",
+          "product_title": "Переписать личность",
+          "detail": "Космонавт-экскурсовод",
+          "scope": "chat",
+          "chat_id": -1005778012843,
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "display_status": "delivered",
+          "active": true,
+          "active_state": "active",
+          "active_until": "2026-12-23T21:34:55.170122+00:00",
+          "indefinite": false,
+          "can_cancel": true,
+          "cancel_kind": "stop",
+          "cancel_label": "Остановить",
+          "status_label": "Действует до 24.12 02:34",
+          "status_tone": "ok",
+          "amount_xtr": 50,
+          "currency": "XTR",
+          "price_display_label": "50 ★",
+          "list_price_xtr": 50,
+          "payable_price_xtr": 50,
+          "privilege_label": "",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": true,
+          "can_view_amount": true,
+          "is_free_authorization": false,
+          "duration_seconds": 604800,
+          "tier_label": "7 дней",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport e560294c00c74e8a8d1fd11662441ae5",
+            "text": "Заказ e560294c00c74e8a8d1fd11662441ae5: Заказ выполнен. Подтверждено Stars: 50 ★.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        },
+        {
+          "order_id": "da025ba981234bb7b43181114a91dfe4",
+          "product_key": "personality",
+          "product_title": "Переписать личность",
+          "detail": "Доисторический человек",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "display_status": "delivered",
+          "active": true,
+          "active_state": "active",
+          "active_until": "2026-12-23T21:34:55.170122+00:00",
+          "indefinite": false,
+          "can_cancel": true,
+          "cancel_kind": "stop",
+          "cancel_label": "Остановить",
+          "status_label": "Действует до 24.12 02:34",
+          "status_tone": "ok",
+          "amount_xtr": 50,
+          "currency": "XTR",
+          "price_display_label": "50 ★",
+          "list_price_xtr": 50,
+          "payable_price_xtr": 50,
+          "privilege_label": "",
+          "viewer_is_buyer": true,
+          "viewer_is_payer": true,
+          "can_view_amount": true,
+          "is_free_authorization": false,
+          "duration_seconds": 604800,
+          "tier_label": "7 дней",
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "updated_at": "2026-12-16T21:34:55.170122+00:00",
+          "refund": {
+            "state": "none",
+            "amount_xtr": null
+          },
+          "support": {
+            "command": "/paysupport da025ba981234bb7b43181114a91dfe4",
+            "text": "Заказ da025ba981234bb7b43181114a91dfe4: Заказ выполнен. Подтверждено Stars: 50 ★.",
+            "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
+          }
+        }
+      ],
+      "stand_personality": [
+        {
+          "order_id": "e1ad74e2d7a14d80a7ec355552fa28a8",
+          "product_key": "personality",
+          "status": "authorized_unpaid",
+          "financial_state": "zero_price",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-16T21:35:22.618466+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456922,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012842",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012842,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Спокойнее и добрее"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 0,
+              "config_revision": "482f76c334049a87",
+              "effective_price_xtr": 0,
+              "enabled": true,
+              "free_reason": "action_free",
+              "free_upto_seconds": null,
+              "mode": "free",
+              "payable_price_xtr": 0,
+              "price_xtr": 0,
+              "projected_restriction_seconds": null,
+              "restriction_revision": 0,
+              "source": "global_payment_mode",
+              "tier": null
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Спокойнее и добрее"
+            },
+            "tier_duration_seconds": null,
+            "tier_id": null,
+            "tier_label": null,
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 2700
+        },
+        {
+          "order_id": "592a3da76ceb4d78b6e88394c2c03acd",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012844,
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456895,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012844",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012844,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Новый капитан"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 50,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 50,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 50,
+              "price_xtr": 50,
+              "projected_restriction_seconds": 604800,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 604800,
+                "enabled": true,
+                "free": false,
+                "id": "p3",
+                "indefinite": false,
+                "inherit": true,
+                "label": "7 дней",
+                "name": "7 дней",
+                "order": 2,
+                "price_xtr": 50,
+                "tier_id": "p3"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Новый капитан"
+            },
+            "tier_duration_seconds": 604800,
+            "tier_id": "p3",
+            "tier_label": "7 дней",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 604800
+        },
+        {
+          "order_id": "e560294c00c74e8a8d1fd11662441ae5",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012843,
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456895,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012843",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012843,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Космонавт-экскурсовод"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 50,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 50,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 50,
+              "price_xtr": 50,
+              "projected_restriction_seconds": 604800,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 604800,
+                "enabled": true,
+                "free": false,
+                "id": "p3",
+                "indefinite": false,
+                "inherit": true,
+                "label": "7 дней",
+                "name": "7 дней",
+                "order": 2,
+                "price_xtr": 50,
+                "tier_id": "p3"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Космонавт-экскурсовод"
+            },
+            "tier_duration_seconds": 604800,
+            "tier_id": "p3",
+            "tier_label": "7 дней",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 604800
+        },
+        {
+          "order_id": "da025ba981234bb7b43181114a91dfe4",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-16T21:34:55.170122+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797456895,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012842",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012842,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Доисторический человек"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 50,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 50,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 50,
+              "price_xtr": 50,
+              "projected_restriction_seconds": 604800,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 604800,
+                "enabled": true,
+                "free": false,
+                "id": "p3",
+                "indefinite": false,
+                "inherit": true,
+                "label": "7 дней",
+                "name": "7 дней",
+                "order": 2,
+                "price_xtr": 50,
+                "tier_id": "p3"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Доисторический человек"
+            },
+            "tier_duration_seconds": 604800,
+            "tier_id": "p3",
+            "tier_label": "7 дней",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 604800
+        },
+        {
+          "order_id": "7e0738af7fbf459fba79d808fd71f2d6",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012842,
+          "created_at": "2026-12-16T18:34:55.170122+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797446095,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012842",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012842,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Василиса Премудрая"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 10,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 10,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 10,
+              "price_xtr": 10,
+              "projected_restriction_seconds": 3600,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 3600,
+                "enabled": true,
+                "free": false,
+                "id": "p1",
+                "indefinite": false,
+                "inherit": true,
+                "label": "1 час",
+                "name": "1 час",
+                "order": 0,
+                "price_xtr": 10,
+                "tier_id": "p1"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Василиса Премудрая"
+            },
+            "tier_duration_seconds": 3600,
+            "tier_id": "p1",
+            "tier_label": "1 час",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 3600
+        },
+        {
+          "order_id": "e2e0a54b15954d189cdf391c3a484bf2",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012844,
+          "created_at": "2026-12-15T21:34:55.170122+00:00",
+          "failure_reason": null,
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797370495,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012844",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012844,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Старый сторож"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 50,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 50,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 50,
+              "price_xtr": 50,
+              "projected_restriction_seconds": 604800,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 604800,
+                "enabled": true,
+                "free": false,
+                "id": "p3",
+                "indefinite": false,
+                "inherit": true,
+                "label": "7 дней",
+                "name": "7 дней",
+                "order": 2,
+                "price_xtr": 50,
+                "tier_id": "p3"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Старый сторож"
+            },
+            "tier_duration_seconds": 604800,
+            "tier_id": "p3",
+            "tier_label": "7 дней",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 604800
+        },
+        {
+          "order_id": "967b1b4b176944578e141d2a918f2d11",
+          "product_key": "personality",
+          "status": "delivered",
+          "financial_state": "stars_paid",
+          "scope": "chat",
+          "chat_id": -1005778012843,
+          "created_at": "2026-12-15T21:34:55.170122+00:00",
+          "failure_reason": "buyer_cancelled_active_session",
+          "quote_terms": {
+            "claims": [
+              {
+                "active_until": 1797370495,
+                "bid_source": "stars",
+                "bid_xtr": 0,
+                "holder_ref": "",
+                "mode": "exclusive",
+                "protected": false,
+                "resource_key": "personality.core:chat:-1005778012843",
+                "value": {}
+              }
+            ],
+            "commerce_chat_id": -1005778012843,
+            "currency": "XTR",
+            "indefinite": false,
+            "payload": {
+              "text": "Робот-учитель"
+            },
+            "pricing": {
+              "action_kind": null,
+              "active_restriction_seconds": 0,
+              "base_price_xtr": 50,
+              "config_revision": "d281cda1afa9e37a",
+              "effective_price_xtr": 50,
+              "enabled": true,
+              "free_reason": "",
+              "free_upto_seconds": null,
+              "mode": "tiers",
+              "payable_price_xtr": 50,
+              "price_xtr": 50,
+              "projected_restriction_seconds": 604800,
+              "restriction_revision": 0,
+              "source": "global_product",
+              "tier": {
+                "available": true,
+                "description": "",
+                "duration_seconds": 604800,
+                "enabled": true,
+                "free": false,
+                "id": "p3",
+                "indefinite": false,
+                "inherit": true,
+                "label": "7 дней",
+                "name": "7 дней",
+                "order": 2,
+                "price_xtr": 50,
+                "tier_id": "p3"
+              }
+            },
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "scope": "chat",
+            "scope_label": "В выбранном чате",
+            "target": {
+              "text": "Робот-учитель"
+            },
+            "tier_duration_seconds": 604800,
+            "tier_id": "p3",
+            "tier_label": "7 дней",
+            "vote_policy": "not_applicable",
+            "zero_price_means": "free"
+          },
+          "quote_duration_seconds": 604800
+        }
+      ]
+    }
+  },
+  "base": "http://127.0.0.1:48042",
+  "candidate": "e2bfc55062e5205d0af178674009fa4c14bc7921",
+  "version": "2.58.359"
+}

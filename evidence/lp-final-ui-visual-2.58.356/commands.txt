@@ -1,0 +1,79 @@
+# LP-FINAL-UI-VISUAL-356-01 — executed commands / evidence binding
+# Worktree: /scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-UI-VISUAL-356
+# Branch: evidence/lp-final-ui-visual-2.58.356
+# Base evidence HEAD: 40d2772f8add93de251a3a4c3150b514c09ec5e5
+# Product candidate: 135279bcc7ec22b7a686698c04dbd5b85b19e530
+# Candidate tree: 881975ee5eac5dae9508632a0b6d91a1194f3712
+# Version 2.58.356; Python /home/node/.venvs/adminbot/bin/python; Node v22.24.0
+
+# 0. Identity/diff: product diff vs 40d2772f outside evidence empty; scripts copied
+#    from Builder evidence/lp-final-ui-copy-2.58.356 into this evidence/scripts/
+#    and adapted paths/ports (PW 48061, BU 48062); added supplemental JPEG/error scripts.
+
+# 1. Local Telegram simulator scenario (real handlers/services, virtual Telegram) + viewer manifest
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  /home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/telegram_star_sim.py \
+  > evidence/lp-final-ui-visual-2.58.356/checks/telegram-star-sim.txt 2>&1
+# -> PASS, 5 checks, views home/card_task/card_moderation/card_avatar/card_image_generation/personality_preview;
+#    rendered HTML in raw/telegram-render/, run in raw/telegram-sim-runs/
+
+# 2. Isolated stands (real app, external boundaries simulated)
+mkdir -p /tmp/opencode/lp-final-ui-visual-2.58.356/{pw,bu}
+/home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-final-ui-visual-2.58.356/pw --port 48061 &
+/home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/stand.py \
+  --worktree "$PWD" --root /tmp/opencode/lp-final-ui-visual-2.58.356/bu --port 48062 &
+
+# 3. Playwright Chromium rendered checks web/MiniApp (99 checks)
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  STAND_URL=http://127.0.0.1:48061 \
+  STAND_META=/tmp/opencode/lp-final-ui-visual-2.58.356/pw/meta.json \
+  /home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/playwright_checks.py \
+  > evidence/lp-final-ui-visual-2.58.356/checks/playwright.txt 2>&1
+# -> TOTAL=99 PASS=99 FAIL=0, 0 page/console errors, 21 PNG
+
+# 4. Playwright viewer checks desktop1440/mobile390 (18 checks)
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  /home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/playwright_viewer_checks.py \
+  > evidence/lp-final-ui-visual-2.58.356/checks/playwright-viewer.txt 2>&1
+# -> TOTAL=18 PASS=18 FAIL=0, 2 PNG
+
+# 5. Independent MCP Browser Use own Chromium checks (117 checks)
+# Inside Code Mode browser_exec:
+#   p = ".../evidence/lp-final-ui-visual-2.58.356/scripts/browseruse_checks.py"
+#   exec(compile(open(p).read(), "browseruse_checks.py", "exec"), globals())
+# -> BU_TOTAL=117 PASS=117 FAIL=0, 0 page/console errors, 19 PNG
+
+# 6. Supplemental JPEG upload success + invalid-file error state (both drivers)
+# RGB 8x8 JPEG raw/avatar-test.jpg created with ImageMagick convert; raw/avatar-invalid.png = text bytes.
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  STAND_URL=http://127.0.0.1:48061 STAND_META=/tmp/opencode/lp-final-ui-visual-2.58.356/pw/meta.json \
+  /home/node/.venvs/adminbot/bin/python evidence/lp-final-ui-visual-2.58.356/scripts/supplemental_av_checks_playwright.py
+# -> TOTAL=12 PASS=12 FAIL=0, 4 PNG (desktop+mobile JPEG & error)
+# Inside browser_exec:
+#   p = ".../scripts/supplemental_av_checks_browseruse.py"; exec(compile(open(p).read(), ..., "exec"), globals())
+# -> TOTAL=22 PASS=22 FAIL=0, 4 PNG; harness brings tab to front (Page.bringToFront) so
+#    JPEG Image.decode completes in own Chromium; final run passed.
+
+# 7. Fresh targeted Python/JS regression checks
+ADMINBOT_SKIP_DOTENV=1 PYTHONDONTWRITEBYTECODE=1 \
+  /home/node/.venvs/adminbot/bin/python -m pytest -q --disable-warnings \
+  tests/test_lp_final_ui_copy_356.py \
+  tests/test_shop_outcome_reaction.py::test_legacy_star_glyph_is_still_a_trusted_money_marker \
+  tests/test_shop_web.py::test_conflict_price_label_uses_canonical_star_glyph
+# -> 6 passed
+node --check web/app.js
+for t in tests/js/lp_final_ui_copy_356_test.js tests/js/shop_offer_presentation_ux_test.js \
+  tests/js/shop_ui_test.js tests/js/shop_duration_selection_test.js \
+  tests/js/shop_checkout_offer_summary_test.js tests/js/mod_acl_ux_m4a_w2b_history_test.js \
+  tests/js/round1047_mca17c_ui_test.js; do node "$t"; done
+# -> all OK (checks/targeted-js.txt)
+
+# 8. Cleanup temp stands/temp files, evidence hashes/commit/push
+pkill -f 'evidence/lp-final-ui-visual-2.58.356/scripts/stand.py'
+rm -rf /tmp/opencode/lp-final-ui-visual-2.58.356
+cd evidence/lp-final-ui-visual-2.58.356 && sha256sum -c SHA256SUMS
+git add evidence/lp-final-ui-visual-2.58.356
+git commit -m "evidence(visual): record focused rendered acceptance for 2.58.356 UI copy"
+git push --porcelain origin HEAD:refs/heads/evidence/lp-final-ui-visual-2.58.356
+git ls-remote origin refs/heads/evidence/lp-final-ui-visual-2.58.356

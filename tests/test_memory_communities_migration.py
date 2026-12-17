@@ -259,7 +259,7 @@ async def test_v44_upgrades_v43_db_without_touching_v43_data(tmp_path):
         assert await _row_count(upgraded, mcomm.COMMUNITY_MEMBERS_TABLE) == 0
         cursor = await upgraded.db.execute("PRAGMA integrity_check")
         assert (await cursor.fetchone())[0] == "ok"
-        assert list(Path(tmp_path).glob("pre_migration_*.db")), \
+        assert (Path(tmp_path) / "local_database_current.manifest.json").is_file(), \
             "backup-guard до миграции не сработал"
     finally:
         await upgraded.close()

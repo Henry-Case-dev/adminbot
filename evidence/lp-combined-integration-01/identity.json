@@ -1,0 +1,91 @@
+{
+  "task": "LP-COMBINED-INTEGRATION-01",
+  "base_universal_assembly": "03cfcb3cd0fccd06d196f52e3150c2ed5e264f48",
+  "branch": "integration/lp-combined-2026-12-15",
+  "product_candidate_commit": "239d43f84ac2464989c8c8cda3bcade3f0c764ae",
+  "app_version": "2.58.351",
+  "schema": {
+    "global_user_version": 65,
+    "global_previous_production": 64,
+    "additive_migration": "v65 incident_job_evidence_v65 -> mca_incidents.job_evidence_json (nullable TEXT)",
+    "shop_schema_version": 56,
+    "shop_previous_production": 56,
+    "rollback": "code-only safe: old 2.58.351 code never reads job_evidence_json; verified old-code initialize/read on v65+shop56 DB"
+  },
+  "prompts": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "p0_release_factory_set": "487057e586e7",
+    "seal_integrity_problems": {},
+    "moderation_intent_label": "shop-moderation-intent-10",
+    "moderation_edit_label": "shop-moderation-edit-intent-06",
+    "audit_files": 401,
+    "audit_candidates": 96,
+    "audit_closed_code_source": 94,
+    "audit_allowlist": 2,
+    "audit_outside_registry": 0
+  },
+  "merged_refs": [
+    {
+      "name": "watchdog",
+      "commit": "32224d7647d251eb8c40fdc037c50732ef78806c"
+    },
+    {
+      "name": "vision",
+      "commit": "f9e18212a2c7d1d401393b071c48b05918ba9ef5"
+    },
+    {
+      "name": "dream",
+      "commit": "78cd2c423ead11bb45c5d23b2546e538d081d2cd"
+    },
+    {
+      "name": "latency",
+      "commit": "a4d992f88d105e5095313b4a695372a43c1cbc9e"
+    },
+    {
+      "name": "checkup-tools",
+      "commit": "72432d01667667b763034a5e7e44babe497e6623"
+    },
+    {
+      "name": "sqlite-lock-contention",
+      "commit": "a9bbe52cd4733efbb730ca329ae7f483615d5777"
+    },
+    {
+      "name": "backup-single-copy",
+      "commit": "06f8dca572accea95e98eb669aa09b7463cab7d1"
+    },
+    {
+      "name": "shop-checkout-ux",
+      "commit": "f4614588733846e98da5ea57e022c00b02a474d7"
+    },
+    {
+      "name": "p0-release-integration",
+      "commit": "7a24af11b8eb3edb348b7160ec3fe4ef75f60df7",
+      "contains": [
+        "P0AB 8f6cbc4b2281b05b2bb821f6b3a7742f2ee6eba4",
+        "P0C cb0d6f3c95417c067632f83e7eb132b72ef7b7a1",
+        "P0D db2d2f50bfefcda4c95b77a47d9ddc0da511cbc3",
+        "P0E f9fec1542d793da9d892b4c64c52b8a11a86df1c",
+        "P0A evidence d800b063be7281c6c1509e60e662facdaf496f27"
+      ]
+    },
+    {
+      "name": "prompt-library-inheritance-checkup",
+      "commit": "89b5aebf5674ac01f6aaaf0d314483c883d86bd9"
+    }
+  ],
+  "integration_commits": {
+    "shop_merge": "9a59c513f",
+    "p0_merge": "91ff3e32b",
+    "prompt_merge": "bda670539",
+    "prompt_audit_pin": "cc2ae4406",
+    "contract_reconciliation": "43a41f060",
+    "llm_fallback_compat": "d0f11523e",
+    "schema_prompt_note": "239d43f84"
+  },
+  "no_deploy": true,
+  "workflow_untouched": true,
+  "agents_untouched": true,
+  "release_branch": "release/2.58.353-lp",
+  "release_app_version": "2.58.353",
+  "release_evidence": "evidence/lp-combined-release-353-01/"
+}

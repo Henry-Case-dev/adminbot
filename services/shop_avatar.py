@@ -23,6 +23,7 @@ the existing shop maintenance cycle drives expiry restoration.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -38,6 +39,7 @@ from typing import Any, Iterable, Mapping, Protocol, Sequence
 
 from services import action_runtime as action_refs
 from services import image_generation
+from services import sqlite_write_gate as _write_gate
 
 logger = logging.getLogger(__name__)
 
@@ -380,74 +382,97 @@ class SQLiteAvatarStore:
         self._conn.row_factory = sqlite3.Row
         try:
             self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
         except sqlite3.DatabaseError:
             pass
 
     def ensure_schema(self) -> None:
         """Idempotent additive DDL (canonical path is migration v56)."""
-        with self._lock:
-            self._conn.execute(SHOP_AVATAR_SESSIONS_DDL)
-            columns = {
-                str(row[1]) for row in
+
+        def _attempt() -> None:
+            with self._lock:
+                self._conn.execute(SHOP_AVATAR_SESSIONS_DDL)
+                columns = {
+                    str(row[1]) for row in
+                    self._conn.execute(
+                        f"PRAGMA table_info({SHOP_AVATAR_SESSIONS_TABLE})")
+                }
+                if "slot_key" not in columns:
+                    self._conn.execute(
+                        f"ALTER TABLE {SHOP_AVATAR_SESSIONS_TABLE} "
+                        "ADD COLUMN slot_key TEXT NOT NULL DEFAULT 'global'")
+                self._conn.execute(SHOP_AVATAR_EVENTS_DDL)
                 self._conn.execute(
-                    f"PRAGMA table_info({SHOP_AVATAR_SESSIONS_TABLE})")
-            }
-            if "slot_key" not in columns:
-                self._conn.execute(
-                    f"ALTER TABLE {SHOP_AVATAR_SESSIONS_TABLE} "
-                    "ADD COLUMN slot_key TEXT NOT NULL DEFAULT 'global'")
-            self._conn.execute(SHOP_AVATAR_EVENTS_DDL)
-            # Replace the previous slot index if an earlier candidate created
-            # it (attention states are intentionally released).
-            self._conn.execute(
-                "DROP INDEX IF EXISTS idx_shop_avatar_single_open")
-            for statement in SHOP_AVATAR_INDEX_DDL:
-                self._conn.execute(statement)
-            self._conn.commit()
+                    "DROP INDEX IF EXISTS idx_shop_avatar_single_open")
+                for statement in SHOP_AVATAR_INDEX_DDL:
+                    self._conn.execute(statement)
+                self._conn.commit()
+
+        _write_gate.sync_retry_write(
+            self._path, _attempt, subsystem="shop_avatar",
+            op_name="ensure_schema", attempts=1, log=logger)
 
     async def create(self, session: AvatarSession) -> AvatarSession:
-        with self._lock:
-            try:
-                self._conn.execute(
-                    f"INSERT INTO {SHOP_AVATAR_SESSIONS_TABLE} ("
-                    "order_id, slot_key, buyer_user_id, chat_id, status, "
-                    "purchase_mode, "
-                    "source_asset_id, source_sha256, source_mime, source_origin, "
-                    "source_ref_json, source_message_id, baseline_asset_id, "
-                    "baseline_file_unique_id, applied_file_unique_id, applied_at, "
-                    "preview_expires_at, expires_at, duration_seconds, revision, "
-                    "last_error, created_at, updated_at) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (
-                        session.order_id, session.slot_key,
-                        session.buyer_user_id,
-                        session.chat_id, session.status, session.purchase_mode,
-                        session.source_asset_id, session.source_sha256,
-                        session.source_mime, session.source_origin,
-                        session.source_ref_json, session.source_message_id,
-                        session.baseline_asset_id,
-                        session.baseline_file_unique_id,
-                        session.applied_file_unique_id, session.applied_at,
-                        session.preview_expires_at, session.expires_at,
-                        session.duration_seconds, session.revision,
-                        session.last_error, session.created_at,
-                        session.updated_at,
-                    ))
-                self._conn.commit()
-            except sqlite3.IntegrityError as exc:
+        def _attempt() -> AvatarSession:
+            with self._lock:
                 try:
-                    self._conn.rollback()
-                except sqlite3.Error:
-                    pass
-                raise AvatarSessionExists(session.order_id) from exc
+                    self._conn.execute(
+                        f"INSERT INTO {SHOP_AVATAR_SESSIONS_TABLE} ("
+                        "order_id, slot_key, buyer_user_id, chat_id, status, "
+                        "purchase_mode, "
+                        "source_asset_id, source_sha256, source_mime, "
+                        "source_origin, source_ref_json, source_message_id, "
+                        "baseline_asset_id, baseline_file_unique_id, "
+                        "applied_file_unique_id, applied_at, "
+                        "preview_expires_at, expires_at, duration_seconds, "
+                        "revision, last_error, created_at, updated_at) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (
+                            session.order_id, session.slot_key,
+                            session.buyer_user_id,
+                            session.chat_id, session.status,
+                            session.purchase_mode,
+                            session.source_asset_id, session.source_sha256,
+                            session.source_mime, session.source_origin,
+                            session.source_ref_json, session.source_message_id,
+                            session.baseline_asset_id,
+                            session.baseline_file_unique_id,
+                            session.applied_file_unique_id, session.applied_at,
+                            session.preview_expires_at, session.expires_at,
+                            session.duration_seconds, session.revision,
+                            session.last_error, session.created_at,
+                            session.updated_at,
+                        ))
+                    self._conn.commit()
+                except sqlite3.IntegrityError as exc:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                    raise AvatarSessionExists(session.order_id) from exc
+                except BaseException:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                    raise
             return session
 
+        return await asyncio.to_thread(
+            lambda: _write_gate.sync_retry_write(
+                self._path, _attempt, subsystem="shop_avatar",
+                op_name="avatar_create", attempts=1, log=logger))
+
     async def get(self, order_id: str) -> AvatarSession | None:
-        with self._lock:
-            row = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} WHERE order_id=?",
-                (str(order_id),)).fetchone()
-        return None if row is None else _row_to_session(dict(row))
+        def _read() -> AvatarSession | None:
+            with self._lock:
+                row = self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE order_id=?", (str(order_id),)).fetchone()
+            return None if row is None else _row_to_session(dict(row))
+
+        return await asyncio.to_thread(_read)
 
     async def update(self, order_id: str, *, expected_revision: int,
                      changes: Mapping[str, Any]) -> AvatarSession:
@@ -464,86 +489,129 @@ class SQLiteAvatarStore:
         assignments = ", ".join(f"{key}=?" for key in payload)
         values = list(payload.values()) + [
             str(order_id), int(expected_revision)]
-        with self._lock:
-            try:
-                cursor = self._conn.execute(
-                    f"UPDATE {SHOP_AVATAR_SESSIONS_TABLE} SET {assignments}, "
-                    "revision=revision+1 WHERE order_id=? AND revision=?",
-                    values)
-            except sqlite3.IntegrityError as exc:
+
+        def _attempt() -> AvatarSession:
+            with self._lock:
                 try:
-                    self._conn.rollback()
-                except sqlite3.Error:
-                    pass
-                raise AvatarSessionConflict(order_id) from exc
-            self._conn.commit()
-            if cursor.rowcount != 1:
-                if self._conn.execute(
-                        f"SELECT 1 FROM {SHOP_AVATAR_SESSIONS_TABLE} "
-                        "WHERE order_id=?", (str(order_id),)).fetchone() is None:
-                    raise AvatarSessionMissing(order_id)
-                raise AvatarSessionConflict(order_id)
-        fresh = await self.get(order_id)
-        if fresh is None:                       # pragma: no cover - defensive
-            raise AvatarSessionMissing(order_id)
-        return fresh
+                    cursor = self._conn.execute(
+                        f"UPDATE {SHOP_AVATAR_SESSIONS_TABLE} SET "
+                        f"{assignments}, revision=revision+1 "
+                        "WHERE order_id=? AND revision=?", values)
+                except sqlite3.IntegrityError as exc:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                    raise AvatarSessionConflict(order_id) from exc
+                except BaseException:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                    raise
+                self._conn.commit()
+                if cursor.rowcount != 1:
+                    if self._conn.execute(
+                            f"SELECT 1 FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                            "WHERE order_id=?", (str(order_id),)
+                    ).fetchone() is None:
+                        raise AvatarSessionMissing(order_id)
+                    raise AvatarSessionConflict(order_id)
+                row = self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE order_id=?", (str(order_id),)).fetchone()
+            if row is None:                     # pragma: no cover - defensive
+                raise AvatarSessionMissing(order_id)
+            return _row_to_session(dict(row))
+
+        return await asyncio.to_thread(
+            lambda: _write_gate.sync_retry_write(
+                self._path, _attempt, subsystem="shop_avatar",
+                op_name="avatar_update", attempts=1, log=logger))
+
+    @staticmethod
+    def _rows_to_sessions(rows) -> list[AvatarSession]:
+        return [_row_to_session(dict(row)) for row in rows]
 
     async def list_active(self, *, now: float) -> list[AvatarSession]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
-                "WHERE status=? AND (expires_at IS NULL OR expires_at > ?)",
-                (AvatarSessionStatus.APPLIED, float(now))).fetchall()
-        return [_row_to_session(dict(row)) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE status=? AND (expires_at IS NULL OR expires_at > ?)",
+                    (AvatarSessionStatus.APPLIED, float(now))).fetchall()
+        return self._rows_to_sessions(await asyncio.to_thread(_read))
 
     async def list_expired(self, *, now: float) -> list[AvatarSession]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
-                "WHERE status=? AND expires_at IS NOT NULL AND expires_at <= ?",
-                (AvatarSessionStatus.APPLIED, float(now))).fetchall()
-        return [_row_to_session(dict(row)) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE status=? AND expires_at IS NOT NULL "
+                    "AND expires_at <= ?",
+                    (AvatarSessionStatus.APPLIED, float(now))).fetchall()
+        return self._rows_to_sessions(await asyncio.to_thread(_read))
 
     async def list_stale_previews(self, *, before: float) -> list[AvatarSession]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
-                "WHERE status IN (?,?) AND created_at <= ?",
-                (AvatarSessionStatus.PREVIEWED,
-                 AvatarSessionStatus.CHECKOUT, float(before))).fetchall()
-        return [_row_to_session(dict(row)) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE status IN (?,?) AND created_at <= ?",
+                    (AvatarSessionStatus.PREVIEWED,
+                     AvatarSessionStatus.CHECKOUT, float(before))).fetchall()
+        return self._rows_to_sessions(await asyncio.to_thread(_read))
 
     async def list_attention(self) -> list[AvatarSession]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} WHERE status=?",
-                (AvatarSessionStatus.RESTORE_ATTENTION,)).fetchall()
-        return [_row_to_session(dict(row)) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE status=?",
+                    (AvatarSessionStatus.RESTORE_ATTENTION,)).fetchall()
+        return self._rows_to_sessions(await asyncio.to_thread(_read))
 
     async def list_in_progress(self) -> list[AvatarSession]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} WHERE status IN (?,?)",
-                (AvatarSessionStatus.APPLYING,
-                 AvatarSessionStatus.RESTORING)).fetchall()
-        return [_row_to_session(dict(row)) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} "
+                    "WHERE status IN (?,?)",
+                    (AvatarSessionStatus.APPLYING,
+                     AvatarSessionStatus.RESTORING)).fetchall()
+        return self._rows_to_sessions(await asyncio.to_thread(_read))
 
     async def append_event(self, order_id: str, event: str,
                            detail: str = "") -> None:
-        with self._lock:
-            self._conn.execute(
-                f"INSERT INTO {SHOP_AVATAR_EVENTS_TABLE} "
-                "(order_id, event, detail, created_at) VALUES (?,?,?,?)",
-                (str(order_id), str(event), str(detail or ""), time.time()))
-            self._conn.commit()
+        def _attempt() -> None:
+            with self._lock:
+                try:
+                    self._conn.execute(
+                        f"INSERT INTO {SHOP_AVATAR_EVENTS_TABLE} "
+                        "(order_id, event, detail, created_at) "
+                        "VALUES (?,?,?,?)",
+                        (str(order_id), str(event), str(detail or ""),
+                         time.time()))
+                    self._conn.commit()
+                except BaseException:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                    raise
+        await asyncio.to_thread(
+            lambda: _write_gate.sync_retry_write(
+                self._path, _attempt, subsystem="shop_avatar",
+                op_name="avatar_event", attempts=1, log=logger))
 
     async def list_events(self, order_id: str) -> list[dict]:
-        with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM {SHOP_AVATAR_EVENTS_TABLE} "
-                "WHERE order_id=? ORDER BY event_id", (str(order_id),)
-            ).fetchall()
-        return [dict(row) for row in rows]
+        def _read():
+            with self._lock:
+                return self._conn.execute(
+                    f"SELECT * FROM {SHOP_AVATAR_EVENTS_TABLE} "
+                    "WHERE order_id=? ORDER BY event_id", (str(order_id),)
+                ).fetchall()
+        return [dict(row) for row in await asyncio.to_thread(_read)]
 
     def close(self) -> None:
         with self._lock:
@@ -797,17 +865,22 @@ def scope_warning() -> str:
 def price_label(quote, *, admin_mode: bool = False) -> str:
     """Purchase-time price snapshot for the avatar preview/confirmation.
 
-    Delegates to the one canonical purchase snapshot projection: the real
-    public price stays visible with a compact «Для вас бесплатно» note and the
-    frozen quote amount is never recalculated from the current catalog.  The
-    admin mode flag remains accepted for call-site compatibility only.
+    Uses the one canonical purchase snapshot projection.  For an actual
+    free checkout — including a verified owner/admin bypass over a non-zero
+    public price — the preview shows a simple «Бесплатно» instead of the
+    ordinary public price and a duplicate privilege note (owner 2026-12-16).
+    The frozen quote amount is never recalculated from the current catalog.
     """
     del admin_mode
     if quote is None:
         return "Бесплатно"
     from services.shop_commercial_display import order_price_display
-    return order_price_display(
-        SimpleNamespace(quote=quote, payment=None)).display_label
+    display = order_price_display(
+        SimpleNamespace(quote=quote, payment=None))
+    if (display.state in ("privilege_free", "free")
+            or int(display.payable_price_xtr or 0) == 0):
+        return "Бесплатно"
+    return display.display_label
 
 
 def failure_text(free: bool) -> str:

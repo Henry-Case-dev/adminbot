@@ -44,6 +44,7 @@ from services.tool_schemas import (
 CHAT_ID = -1001234567890
 _URL = "https://cdn.example.com/secret-video-98765.mp4"
 _YT_URL = "https://youtu.be/ABCDEFGHIJK"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 # ── общие фейки ──────────────────────────────────────────────────────────
@@ -108,7 +109,11 @@ class TestToolSet:
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
             "read_source_code", "inspect_runtime", "prompt_readback",
-            "search_social_sources", "get_current_state"]
+            "search_social_sources", "get_current_state",
+            "send_message", "send_media", "fetch_media",
+            "resolve_participants", "get_parameters", "set_parameter",
+            "get_behavior_modules", "set_behavior_module",
+            "get_chat_analytics", "summarize_chat", "shop_service_request"]
 
     def test_existing_schemas_unchanged(self):
         """Существующие 3 схемы — те же объекты и та же форма (не менялись)."""
@@ -234,7 +239,7 @@ class TestToolLoopIntegration:
         файл → в LLM ушёл фиктивный {"status":"success",...}."""
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader))
@@ -293,7 +298,7 @@ class TestToolLoopIntegration:
             self, monkeypatch, tmp_path):
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader))
@@ -348,7 +353,7 @@ class TestDownloadCooldown:
         _set_download_gate(monkeypatch, True)
         tracker = self._tracker()
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         router = ToolRouter(_deps(downloader=downloader,
@@ -362,7 +367,7 @@ class TestDownloadCooldown:
     async def test_no_cooldown_provider_is_noop(self, monkeypatch, tmp_path):
         _set_download_gate(monkeypatch, True)
         path = tmp_path / "clip.mp4"
-        path.write_bytes(b"data")
+        path.write_bytes(_VALID_MP4)
         downloader = MagicMock()
         downloader.download = AsyncMock(return_value=path)
         out = await ToolRouter(_deps(downloader=downloader)).dispatch(
@@ -691,7 +696,9 @@ class TestDirectChatContext:
         # D3: inspect_runtime; D5/D6: prompt_readback → 18 инструментов;
         # LP-12-B: search_social_sources → 19; CS-AWARENESS-01 →
         # get_current_state → 20.
-        assert len(captured["tools"]) == 20
+        # fetch_media is hidden by the canonical per-chat download module gate
+        # (flags.download_enabled default OFF); the other new tools are active.
+        assert len(captured["tools"]) == 30
 
     @pytest.mark.asyncio
     async def test_targetless_media_word_request_normal_tool_path(

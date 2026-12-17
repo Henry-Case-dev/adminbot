@@ -1,0 +1,373 @@
+[case] source_own_memory_f1
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=deepseek-v4.1-flash | planning_window=unknown | planning_estimate_tokens=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения; это планировочная оценка, а не подтверждённый лимит)
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.0s | reason=status=429
+model_capacity: unknown model 'deepseek/deepseek-v4.1-flash-1017-uncensored' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=4.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.5s | reason=status=429
+mca_event=tool_call | ts=1797349930 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=08221fbc45ed4ac283f73154c2848998 | duration_ms=1 | attempt=1 | entity_ids={"tool": "read_source_code", "args_fingerprint": "22a78f625771f423"} | reason_code=source_missing
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.7s | reason=status=429
+mca_event=tool_call | ts=1797349973 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=08221fbc45ed4ac283f73154c2848998 | duration_ms=1 | attempt=1 | entity_ids={"tool": "read_source_code", "args_fingerprint": "fb47470035aecc1c"} | reason_code=source_missing
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.1s | reason=status=429
+mca_event=tool_call | ts=1797350082 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=08221fbc45ed4ac283f73154c2848998 | duration_ms=1 | attempt=1 | entity_ids={"tool": "read_source_code", "args_fingerprint": "9188a31e9fe987b5"} | reason_code=source_missing
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.8s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.4s | reason=status=429
+[direct] tool-loop degraded | chat=-1005778012842 | reason=finish | rounds_used=33
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM HTTP 400 | url=https://nano-gpt.com/api/v1/chat/completions | request_len=3546020 | content_chars=3477997 | num_messages=2 | body_4xx='{"error":{"message":"Your prompt exceeds the model\'s context length. Please shorten the input and/or reduce max_tokens.","type":"invalid_request_error","code":"context_length_exceeded","retryable":false}}'
+LLM HTTP 403 | url=https://apinet.cloud/v1/chat/completions | body_auth='{"error":{"message":"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612151556142702750558268d9d6H2z9AsQr)","type":"new_api_error","param":"","code":"insufficient_user_quota"}}'
+mca_event=expression_diag | ts=1797350174 | event_name=expression_diag | outcome=failed | level=WARN | component=expression | stage=l2_writer | status=expression_diag:provider_limitation:l2_writer:exception | chat_id=-1005778012842 | reason_code=provider_unavailable | usage_json={"class": "provider_limitation", "mode": "frequent", "detail": "exception"}
+[direct] LLM failed | chat=-1005778012842 | user=Ирина | error=LLM auth failed (403): https://apinet.cloud/v1/chat/completions | body={"error":{"message":"用户额度不足, 剩余额度: ＄-0.000406 (request id: 202612151556142702750558268d9d6H2z9AsQr)","type":"new_api_error","param":"","code":"insufficient_user_quota"}}
+  -> FAIL (llm=34, tools=32)
+[case] source_own_scheduler_natural
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.8s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.2s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.8s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.8s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.0s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.5s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.1s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.4s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.7s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.6s | reason=status=429
+[direct] tool-loop degraded | chat=-1005778012842 | reason=orchestrator_invalid_output | rounds_used=22
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+  -> PASS (llm=25, tools=22)
+[case] source_own_moderation_en_natural
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=3.0s | reason=status=429
+  -> FAIL (llm=0, tools=0)
+[case] source_own_media_en_natural
+  -> FAIL (llm=0, tools=0)
+[case] source_named_symbol_regression
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=3.7s | reason=status=429
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.6s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.3s | reason=status=429
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=1.3s | reason=status=429
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.1s | reason=status=429
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_verbalizer_system_prompt | block=direct.base.l2_writer | reason=provenance_mismatch | class=unclassified | stored_sha=dc2e8db275e1 | stored_chars=2927
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.3s | reason=status=429
+  -> PASS (llm=4, tools=1)
+[case] source_external_repo_regression
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+[prompt_registry] persisted speech value withheld | key=prompts.direct_chat_system_prompt | block=direct.base.tool_phase | reason=provenance_mismatch | class=unclassified | stored_sha=7a5aea1b73a4 | stored_chars=5847
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=2/3 | sleep=2.9s | reason=status=429
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+[humor-feedback] lessons read failed
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/mca_humor_feedback.py", line 799, in _humor_lessons
+    rows = await service.list_lessons(chat_id=int(chat_id),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 2842, in list_lessons
+    return await self.store.list_lessons(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/mca_experience.py", line 987, in list_lessons
+    cursor = await self._db.db.execute(
+                   ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'db'
+mca_event=tool_call | ts=1797350509 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=-1005778012842 | trace_id=32b682869bd84cb394f856da98fe6925 | duration_ms=0 | attempt=1 | entity_ids={"tool": "fetch_article", "args_fingerprint": "142326e17de15c0c"}
+direct: active participants failed — window only | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/selfcode-clone/services/database.py", line 12632, in get_active_participants
+    cursor = await self.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+direct: attribution read failed | chat=-1005778012842
+Traceback (most recent call last):
+  File "/tmp/opencode/selfcode-clone/services/direct_chat_service.py", line 18542, in _apply_fact_attribution
+    cursor = await self.db.db.execute(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 223, in execute
+    cursor = await self._execute(self._conn.execute, sql, parameters)
+                                 ^^^^^^^^^^
+  File "/var/www/admin_bot/venv/lib/python3.12/site-packages/aiosqlite/core.py", line 137, in _conn
+    raise ValueError("no active connection")
+ValueError: no active connection
+LLM request retry | url=https://openrouter.ai/api/v1/chat/completions | attempt=1/3 | sleep=2.4s | reason=status=429

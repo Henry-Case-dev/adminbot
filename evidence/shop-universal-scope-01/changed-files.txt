@@ -1,0 +1,15 @@
+README.md
+evidence/shop-universal-scope-01/scripts/launch_stand.py
+evidence/shop-universal-scope-01/scripts/run_visual_checks.py
+services/capability_catalog.py
+services/managed_directives.py
+services/param_catalog.py
+services/shop_task_plan.py
+services/task_scope.py
+services/tool_router.py
+services/universal_capabilities.py
+tests/test_shop_universal_scope_01.py
+web/api/shop.py
+web/app.js
+web/index.html
+web/static/app.css

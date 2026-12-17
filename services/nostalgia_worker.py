@@ -63,12 +63,14 @@ ChatLoreStore.list_active_chat_ids, Q13; PG down/пусто → no-op WARNING):
   вердикта — легаси-контент (совместимость). Семантический страж
   самоотказа по фразам (_SELF_DECLINE_* / is_self_declining_text)
   УДАЛЁН — смысловые
-  решения не ищутся по спискам фраз. Текст: trim + cap
-  nostalgia_max_send_chars, пустой → skipped empty; UNCHANGED-токен в
-  контенте → брак. Отправка: legacy bot.send_message ИЛИ делегирование
-  _delegate_initiative → handle_initiative (единый Decision, audit-1021
-  §3). Отказ (UNCHANGED) — отсутствие публикации, без объяснения в чат.
-  Сбой → status='error'; успех → status='sent'.
+  решения не ищутся по спискам фраз. Текст: минимальная нормализация без
+  ограничения длины (абзацы/форматирование сохраняются), пустой →
+  skipped empty; UNCHANGED-токен в контенте → брак. Отправка: делегирование
+  _delegate_initiative → handle_initiative (единый Decision/доставка,
+  audit-1021 §3); при выключенных K1/K3 — legacy-ветка через те же
+  существующие разделитель/egress-обёртку. Отказ (UNCHANGED) — отсутствие
+  публикации, без объяснения в чат. Сбой → status='error'; успех →
+  status='sent'.
 
 Fail-open (NFR-4): ошибка чата — WARNING, тик жив; бот не падает.
 
@@ -1396,10 +1398,7 @@ class NostalgiaWorker:
                 "[nostalgia] LLM UNCHANGED — skip | chat=%s | kind=%s",
                 chat_id, candidate["kind"])
             return
-        text = clean_llm_text(content if verdict == "say" else raw,
-                              int(self._limit(
-                                  "max_send_chars",
-                                  settings.NOSTALGIA_MAX_SEND_CHARS) or 400))
+        text = clean_llm_text(content if verdict == "say" else raw)
         if not text:
             await self._log(chat_id, now, candidate["kind"],
                             candidate.get("fact_id"), _STATUS_SKIPPED,
@@ -1520,7 +1519,13 @@ class NostalgiaWorker:
         try:
             if self.bot is None:
                 raise RuntimeError("nostalgia: bot instance missing (Q13)")
-            await self.bot.send_message(chat_id, text)
+            # Legacy-ветка K1/K3 OFF: тот же существующий разделитель
+            # Telegram-сообщений и egress-обёртка, что у единого транспорта
+            # инициативы — длинный текст не теряется и не падает на 4096.
+            from services import mca_intents as _mi
+            from services import telegram_send as _tg_send
+            for chunk in _mi.chunk_text(text):
+                await _tg_send.send_text(self.bot, chat_id, chunk)
             published = True
         except Exception as exc:
             logger.warning(
@@ -1831,12 +1836,26 @@ class NostalgiaWorker:
         ФИКС R4: приоритетная деградация по global-лимиту (nostalgia падает
         последней — allowed_workers) до consume."""
         from services import worker_budget
-        if not await worker_budget.global_degradation_allows("nostalgia"):
+        from services import budget_gate
+        est = worker_budget.estimate_tokens(text)
+        if not await budget_gate.budgets_enabled(int(chat_id)):
+            # Effective budgets OFF: enforcement (включая global-деградацию
+            # этого чата) снят; расход пишется в статистику.
+            await worker_budget.record_consumption(
+                None, "global", "llm_calls", 1)
+            await worker_budget.record_consumption(
+                None, "global", "llm_tokens", est)
+            await worker_budget.record_consumption(
+                None, f"chat:{chat_id}", "llm_calls", 1)
+            await worker_budget.record_consumption(
+                None, f"chat:{chat_id}", "llm_tokens", est)
+            return True
+        if not await worker_budget.global_degradation_allows(
+                "nostalgia", chat_id=int(chat_id)):
             logger.warning(
                 "[nostalgia] skip: global budget exhausted — degradation "
                 "nostalgia | chat=%s", chat_id)
             return False
-        est = worker_budget.estimate_tokens(text)
         ok = await worker_budget.consume(None, "global", "llm_calls", 1)
         if ok:
             ok = await worker_budget.consume(None, "global", "llm_tokens", est)
@@ -2633,20 +2652,48 @@ class NostalgiaWorker:
 
     async def _worker_llm(self, messages: list[dict],
                           temperature: float | None = None, *,
-                          task_id: str | None = None) -> str:
+                          task_id: str | None = None,
+                          return_completion: bool = False):
         """F3/T-1439 (spec §5, рекомендовано): выделенная LLM роли
-        background с фоллбэком на `generate` (моки/старые клиенты)."""
-        worker_fn = getattr(self.llm, "generate_worker", None)
-        if callable(worker_fn):
+        background с фоллбэком на `generate` (моки/старые клиенты).
+
+        ``return_completion=True`` возвращает объект с ``text``/``finish_reason``
+        (``LLMCompletion`` либо ``TextCompletion`` для строковых двойников),
+        чтобы вызывающий мог продолжить честно оборванный по лимиту ответ
+        через ``services.l2_continuation``."""
+        worker_meta = getattr(self.llm, "generate_worker_with_metadata", None)
+        if callable(worker_meta):
             kwargs = {}
             if task_id is not None:
                 from services.model_slots import accepts_kwarg
-                if accepts_kwarg(worker_fn, "task_id"):
+                if accepts_kwarg(worker_meta, "task_id"):
                     kwargs["task_id"] = task_id
-            return await worker_fn("background", messages,
-                                   temperature=temperature, **kwargs)
-        return await self.llm.generate(messages, temperature=temperature,
-                                       role="service")
+            result = await worker_meta("background", messages,
+                                       temperature=temperature, **kwargs)
+        else:
+            worker_fn = getattr(self.llm, "generate_worker", None)
+            if callable(worker_fn):
+                kwargs = {}
+                if task_id is not None:
+                    from services.model_slots import accepts_kwarg
+                    if accepts_kwarg(worker_fn, "task_id"):
+                        kwargs["task_id"] = task_id
+                result = await worker_fn("background", messages,
+                                         temperature=temperature, **kwargs)
+            else:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(self.llm.generate, "role"):
+                    result = await self.llm.generate(
+                        messages, temperature=temperature, role="service")
+                else:
+                    result = await self.llm.generate(
+                        messages, temperature=temperature)
+        if not return_completion:
+            return str(getattr(result, "text", result) or "")
+        if isinstance(result, str) or not hasattr(result, "text"):
+            from services.l2_continuation import TextCompletion
+            return TextCompletion(text=str(result or ""))
+        return result
 
     async def _llm_once(self, candidate: dict, chat_id: int, *,
                         active: bool = False) -> str | None:
@@ -2710,9 +2757,9 @@ class NostalgiaWorker:
         # база — NOSTALGIA_CORE_CANON (без тонально-личных утверждений,
         # конкурирующих с Core); функциональный контракт UNCHANGED остаётся
         # (служебное слово отказа сохраняется в любом режиме).
-        # W2 (NOST-09.2): скрытая квота {max_words} из канонов удалена —
-        # длина реплики ограничена ТОЛЬКО пользовательской настройкой
-        # nostalgia_max_send_chars (clean_llm_text).
+        # W2 (NOST-09.2): скрытая квота {max_words} из канонов удалена;
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: длина реплики — решение модели,
+        # механического потолка и обрезки текста нет.
         try:
             from services import mca_authorial_speech as _authorial
             system_text, _manifest = await _authorial.authorial_system(
@@ -2725,11 +2772,25 @@ class NostalgiaWorker:
                            "прежний канон | chat_id=%s", chat_id,
                            exc_info=True)
             system_text = NOSTALGIA_PROMPT
+        messages = [
+            {"role": "system", "content": system_text},
+            {"role": "user", "content": user_text},
+        ]
+        clock_skip = {"clock_included": False,
+                      "skip_reason": "nostalgia_by_design_no_clock"}
         try:
-            raw = await self._worker_llm([
-                {"role": "system", "content": system_text},
-                {"role": "user", "content": user_text},
-            ], temperature=0.7, task_id="nostalgia")
+            from services import l2_continuation as _l2_cont
+            completion = await self._worker_llm(
+                messages, temperature=0.7, task_id="nostalgia",
+                return_completion=True)
+            # Реальное исчерпание выходного окна провайдера (`finish_reason`
+            # length/max_tokens) продолжается существующим модулем: тот же
+            # автор, та же граница накопленного текста, без нового механизма.
+            continuation = await _l2_cont.complete_truncated_answer(
+                completion, messages=messages,
+                call=lambda msgs: self._worker_llm(
+                    msgs, temperature=0.7, task_id="nostalgia",
+                    return_completion=True))
         except Exception as exc:
             logger.warning(
                 "[nostalgia] LLM call failed — error | error=%s", exc)
@@ -2740,9 +2801,29 @@ class NostalgiaWorker:
                 model=_tpe.llm_model(self.llm),
                 provider=_tpe.llm_provider(self.llm),
                 finish_reason="llm_error", decision="nostalgia_llm_error",
-                clock={"clock_included": False,
-                       "skip_reason": "nostalgia_by_design_no_clock"})
+                clock=clock_skip)
             return None
+        raw = str(continuation.text or "")
+        if not continuation.completed:
+            if continuation.stop_reason == "empty_output":
+                raw = ""              # пустой ответ → существующий skipped empty
+            else:
+                # Незавершённый ответ не публикуется и не скрывается: честный
+                # технический исход для вызывающего (он запишет llm_error).
+                logger.warning(
+                    "[nostalgia] LLM answer incomplete — error | stop=%s | "
+                    "calls=%d | chars=%d | chat=%s",
+                    continuation.stop_reason,
+                    continuation.continuation_calls, len(raw), chat_id)
+                _tpe.emit_stage(
+                    _tpe.STAGE_NOSTALGIA_TEXT, outcome="error",
+                    chat_id=chat_id, model=_tpe.llm_model(self.llm),
+                    provider=_tpe.llm_provider(self.llm),
+                    finish_reason=continuation.stop_reason,
+                    chars=len(raw),
+                    text_digest=(_tpe.text_digest(raw) if raw else None),
+                    decision="nostalgia_incomplete", clock=clock_skip)
+                return None
         # UR-26.3: payload-событие nostalgia-Writer. Подготовленный текст НЕ
         # получает вымышленного времени: ChatClock-блок в payload стадии
         # отсутствует BY DESIGN (исторические даты эпизодов идут в своём
@@ -2752,12 +2833,11 @@ class NostalgiaWorker:
             _tpe.STAGE_NOSTALGIA_TEXT, outcome="success", chat_id=chat_id,
             model=_tpe.llm_model(self.llm),
             provider=_tpe.llm_provider(self.llm),
-            finish_reason="generated", chars=len(str(raw or "")),
-            text_digest=_tpe.text_digest(str(raw or "")),
+            finish_reason="generated", chars=len(raw),
+            text_digest=_tpe.text_digest(raw),
             decision="nostalgia_generated",
-            clock={"clock_included": False,
-                   "skip_reason": "nostalgia_by_design_no_clock"})
-        return str(raw or "")
+            clock=clock_skip)
+        return raw
 
     async def _log(self, chat_id: int, ts: int, kind: str,
                    fact_id: int | None, status: str, meta: dict) -> None:

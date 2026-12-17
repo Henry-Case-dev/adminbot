@@ -1,0 +1,44 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "messages",
+  "request_id": "96166ef9d36347de8c6419af4c19c02f",
+  "result": [
+    {
+      "message_id": 1413,
+      "date": null,
+      "media_kind": "text",
+      "text": "/shop@PERMsoc_bot\n23:57",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1415,
+      "date": null,
+      "media_kind": "text",
+      "text": "/shop@PERMsoc_bot\n01:27",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1417,
+      "date": null,
+      "media_kind": "text",
+      "text": "/shop@PERMsoc_bot\n01:38",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1418,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\n Личность\n\nИзмени мой характер и манеру общения на выбранное время.\n\nМожно изменить личность сразу или через голосование в чате.\n\nНапример: сделай меня параноиком, заставь общаться как старый дед или отвечать исключительно стихами.\n01:38\nИзменить личность\nПредложить через голосование\n← Назад\nЗакрыть",
+      "sender_id": 8802473181,
+      "chat_id": -1005778012842
+    }
+  ],
+  "error": null,
+  "duration_ms": 32,
+  "gateway_pid": 3352764,
+  "produced_at": "2026-12-17T01:39:48.449594+00:00"
+}

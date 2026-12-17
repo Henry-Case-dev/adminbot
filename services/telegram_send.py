@@ -144,9 +144,24 @@ def _maybe_sanitize(text: str) -> str:
     return sanitize_outgoing(_sanitize_secrets(text))
 
 
-async def send_text(bot, chat_id: int, text: str, **kwargs: Any):
-    """``sanitize_outgoing`` → ``bot.send_message``."""
-    return await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)
+def sanitize_outgoing_text(text: str) -> str:
+    """Public egress text guard (secrets + technical tags), same pipeline."""
+    return _maybe_sanitize(str(text or ""))
+
+
+async def send_text(bot, chat_id: int, text: str, *, receipt=None,
+                    **kwargs: Any):
+    """``sanitize_outgoing`` → ``bot.send_message``.
+
+    ``receipt`` (optional ``SendReceipt`` sink) captures the actual sent
+    message id and whether Telegram applied ``reply_to_message_id``.
+    """
+    from services.outgoing_delivery_links import observe_sent_message
+    requested_reply = kwargs.get("reply_to_message_id")
+    sent = await bot.send_message(chat_id, _maybe_sanitize(text), **kwargs)
+    observe_sent_message(receipt, sent,
+                         requested_reply_to=requested_reply)
+    return sent
 
 
 async def edit_text_safe(message, text: str, **kwargs: Any):
@@ -271,7 +286,8 @@ def build_cover_media(photo_source, *,
 
 async def send_rich_message(bot, chat_id: int, text: str, *, media=None,
                             cover_id: str | None = None,
-                            content_format: str = "auto", **kwargs: Any):
+                            content_format: str = "auto", receipt=None,
+                            **kwargs: Any):
     """Egress-обёртка rich-канала (``sendRichMessage``, Bot API 10.1+).
 
     ``content_format="auto"`` (default) — прежнее поведение байт-в-байт:
@@ -310,4 +326,19 @@ async def send_rich_message(bot, chat_id: int, text: str, *, media=None,
     else:
         html = build_cover_article_html(clean, cover_id=cover_id or "")
         rich = InputRichMessage(html=html, media=media_list)
-    return await bot.send_rich_message(chat_id, rich, **kwargs)
+    requested_reply = kwargs.get("reply_to_message_id")
+    sent = await bot.send_rich_message(chat_id, rich, **kwargs)
+    from services.outgoing_delivery_links import (
+        mark_channel_without_reply, observe_sent_message,
+    )
+    if receipt is not None:
+        if receipt.channel is None or receipt.channel == "":
+            receipt.channel = "rich"
+        if requested_reply is not None:
+            observe_sent_message(receipt, sent,
+                                 requested_reply_to=requested_reply)
+        else:
+            mark_channel_without_reply(
+                receipt,
+                "rich_no_reply" if receipt.requested_reply_to else "")
+    return sent

@@ -152,7 +152,42 @@ def test_grep_audit_counts_are_stable():
     # services/shop_commercial_display.py (canonical price projection, no
     # prompt constants): 392 files / 95 candidates / 93 closed / 2 allowlist
     # / 0 outside.
-    assert files == 392, (
+    # SHOP-UNIVERSAL-AGENCY-01 adds services/capability_catalog.py,
+    # services/universal_capabilities.py and services/media_artifacts.py
+    # (capability declarations/handlers/media store, no prompt constants):
+    # 395 files / 95 candidates / 93 closed / 2 allowlist / 0 outside.
+    # SHOP-UNIVERSAL-SCOPE-01 adds services/task_scope.py (delegated task
+    # execution scope, no prompt constants): 396 files / 95 candidates /
+    # 93 closed / 2 allowlist / 0 outside.
+    # SHOP-UNIVERSAL-MEDIA-EVENTS-01 adds services/media_references.py
+    # (durable multimodal reference resolver, no prompt constants):
+    # 397 files / 95 candidates / 93 closed / 2 allowlist / 0 outside.
+    # SHOP-UNIVERSAL-PARAMS-01 adds services/param_overrides.py (temporary
+    # parameter override layer, no prompt constants): combined integration
+    # 398 files / 95 candidates / 93 closed / 2 allowlist / 0 outside.
+    # LP-COMBINED-INTEGRATION-01 merges the approved fixes onto that base:
+    # SYSOPS backup single-copy adds services/backup_storage.py, SQLite lock
+    # contention adds services/sqlite_write_gate.py and P0C adds
+    # services/provider_routing.py (none declares a prompt constant); the
+    # residual limits cycle and prompt-library inheritance work change
+    # existing functional prompt editions without adding an unregistered
+    # constant. Measured on the combined candidate: 401 files / 96 candidates
+    # / 94 closed / 2 allowlist / 0 outside.
+    # Merged release 2.58.353 adds services/telegram_update_gate.py (durable
+    # vote-update acknowledgement gate, no prompt constants): 402 files / 96
+    # candidates / 94 closed / 2 allowlist / 0 outside.
+    # Combined release 2.58.354 merges the moderation durable-enforcement
+    # hotfix: handlers/moderation_join.py, services/moderation_deferred.py and
+    # services/moderation_restoration.py (no prompt constants) -> 405 files /
+    # 96 candidates / 94 closed / 2 allowlist / 0 outside.
+    # Release 2.58.362 adds services/self_capability_truth.py (read-only
+    # capability truth projection, no prompt constants) -> 406 files /
+    # 96 candidates / 94 closed / 2 allowlist / 0 outside.
+    # Release 2.58.363 adds services/chat_delivery_decision.py,
+    # services/outgoing_delivery_links.py and services/turn_message_refs.py
+    # (direct-chat social/delivery plumbing, no prompt constants) -> 409
+    # files / 96 candidates / 94 closed / 2 allowlist / 0 outside.
+    assert files == 409, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -233,12 +268,16 @@ def test_grep_audit_counts_are_stable():
     # instruction (`managed_directives._SEMANTIC_EVENT_SYSTEM_PROMPT`) as the
     # factory block `shop.task_event.semantic`: one more candidate, closed by
     # code_source -> 95 / 93 / 2 / 0.
-    assert len(every) == 95, (
+    # LP-RESIDUAL-LIMITS-CYCLE-01 (15.12.2026) adds one more counted
+    # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (removing the artificial
+    # goal-length wording from the active functional L1 canon): one more
+    # candidate, closed by code_source -> 96 / 94 / 2 / 0.
+    assert len(every) == 96, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 93, (
+    assert len(after_allowlist) == 94, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

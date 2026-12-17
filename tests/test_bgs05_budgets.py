@@ -4,9 +4,9 @@
 
 * окно модели задаёт только физический размер payload-срезов
   (запрос/сниппет) — здесь нет полей «сколько шагов разрешено»;
-* adaptive-цепочка завершается по прогрессу: `finish`, повтор того же
-  tool+args (`cycle_detected`), отсутствие нового материала, invalid output,
-  типизированный отказ, отмена. Длинная последовательность РАЗНЫХ полезных
+* adaptive-цепочка завершается по прогрессу: `finish`, отсутствие нового
+  результата при повторе (`cycle_detected`), отсутствие нового материала,
+  invalid output, типизированный отказ, отмена. Длинная последовательность РАЗНЫХ полезных
   вызовов не останавливается счётчиком (прежние 4/8/16 удалены);
 * объёмная политика — только явное значение оператора (`DIRECT_ORCHESTRATOR_*`,
   `MCA_TOOL_*`) при effective `flags.budgets_enabled=true`; с budgets OFF
@@ -274,8 +274,9 @@ class TestProgressCompletion:
         assert result.chain_meta["max_steps"] == 0
 
     @pytest.mark.asyncio
-    async def test_same_tool_and_args_is_still_a_cycle(self):
-        """Разные полезные действия — не цикл; тот же tool+args — цикл."""
+    async def test_same_tool_and_args_without_progress_is_still_a_cycle(self):
+        """Разные полезные действия — не цикл; повтор без нового результата
+        проверяется один раз и завершается `cycle_detected`."""
         router = _Router()
         llm = _OrchLLM([
             {"action": "call_tool", "tool": "execute_web_search",
@@ -284,7 +285,7 @@ class TestProgressCompletion:
              "arguments": {"query": "same"}, "reason": "loop"}])
         result = await _run_chain(llm, router=router)
         assert result.chain_meta["reason"] == "cycle_detected"
-        assert len(router.dispatched) == 1
+        assert len(router.dispatched) == 2
 
     @pytest.mark.asyncio
     async def test_finish_wins_before_any_policy(self, monkeypatch):

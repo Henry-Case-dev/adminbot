@@ -1,0 +1,17 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+  warnings.warn(
+2026-12-15 22:56:53,932 - bot - WARNING - [betterstack] disabled (no token/host) — логи НЕ отправляются в панель
+2026-12-15 22:56:53,935 - services.local_bot_api - INFO - [bot-api] mode=cloud source=session
+IMPORT OK config.settings
+IMPORT OK services.shop_store
+IMPORT OK services.shop_vote_lifecycle
+IMPORT OK services.shop_votes
+IMPORT OK services.provider_routing
+IMPORT OK services.llm_client
+IMPORT OK services.mca_experience_jobs
+IMPORT OK services.mca_vision
+IMPORT OK services.direct_chat_service
+IMPORT OK services.status_service
+IMPORT OK web.api.routes
+IMPORT OK bot
+VERSION 2.58.351 SHOP_SCHEMA 56 FACTORY 487057e586e7

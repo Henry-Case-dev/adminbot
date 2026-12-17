@@ -30,6 +30,7 @@ USER_ID = 10
 _YT = "https://youtu.be/ABCDEFGHIJK"
 _TIKTOK = "https://www.tiktok.com/@user/video/1234567890"
 _MP4 = "https://cdn.example.com/clip.mp4"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 
 class _FakeBot:
@@ -218,7 +219,7 @@ class TestFastTrackFallbackSmoke:
     @pytest.mark.asyncio
     async def test_probe_fail_fallback_sends_file(self, monkeypatch, tmp_path):
         out = tmp_path / "fb.mp4"
-        out.write_bytes(b"x")
+        out.write_bytes(_VALID_MP4)
         dl = self._downloader(monkeypatch, download_result=out)
         bot = _FakeBot()
         result = await vd.video_download_handler(
@@ -239,7 +240,7 @@ class TestFastTrackFallbackSmoke:
     @pytest.mark.asyncio
     async def test_direct_media_url_downloads(self, monkeypatch, tmp_path):
         out = tmp_path / "d.mp4"
-        out.write_bytes(b"x")
+        out.write_bytes(_VALID_MP4)
         dl = self._downloader(monkeypatch, download_result=out)
         # direct-медиа: downloader.download вызывается напрямую (без probe-меню).
         bot = _FakeBot()

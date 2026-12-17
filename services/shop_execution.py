@@ -984,7 +984,8 @@ class ShopOrderExecuteWorker:
                 # a later attention/refund-write failure or orphan sweep must
                 # never auto-refund an order whose send was attempted.
                 try:
-                    self._record_delivery_hold(order, self._now())
+                    await asyncio.to_thread(
+                        self._record_delivery_hold, order, self._now())
                 except Exception:      # noqa: BLE001 — caller decides outcome
                     logger.warning("[shop] delivery hold write failed | "
                                    "order=%s | job=%s", order_id, job_id,
@@ -1056,7 +1057,8 @@ class ShopOrderExecuteWorker:
             try:
                 fresh = self._store.get(order_id)
                 if fresh is not None and fresh.status is OrderStatus.EXECUTING:
-                    self._orders.attach_execution_ref(
+                    await asyncio.to_thread(
+                        self._orders.attach_execution_ref,
                         order_id, expected_version=fresh.version,
                         idempotency_key=f"shop-pending:{order_id}",
                         execution_ref=str(result_ref), now=self._now())
@@ -1211,12 +1213,20 @@ class ShopOrderExecuteWorker:
         нет `queued`/`running` job'а, честно проваливается штатным
         `_fail_order` (refund/outbox или cancel). Живой job заказ не трогает.
         """
+        targeted = getattr(self._store, "orders_by_statuses", None)
         lister = getattr(self._store, "active_slot_orders", None)
-        if not callable(lister):
+        if not callable(targeted) and not callable(lister):
             return []
         try:
-            candidates = [order for order in lister()
-                          if order.status in _ORPHANABLE_STATUSES]
+            if callable(targeted):
+                candidates = await asyncio.to_thread(
+                    targeted, _ORPHANABLE_STATUSES,
+                    hydrate_meta=False)
+            else:
+                candidates = [
+                    order for order in await asyncio.to_thread(
+                        lister, hydrate_meta=False)
+                    if order.status in _ORPHANABLE_STATUSES]
         except Exception:      # noqa: BLE001 — чтение не должно ронять loop
             logger.warning("[shop] executing sweep read failed", exc_info=True)
             return []
@@ -1311,7 +1321,8 @@ class ShopOrderExecuteWorker:
         if order.status is OrderStatus.EXECUTING:
             return order
         try:
-            return self._orders.start_execution(
+            return await asyncio.to_thread(
+                self._orders.start_execution,
                 order.order_id, expected_version=order.version,
                 idempotency_key=f"shop-exec-start:{order.order_id}:{job_id}",
                 now=self._now())
@@ -1330,7 +1341,8 @@ class ShopOrderExecuteWorker:
         if order.status is not OrderStatus.EXECUTING:
             return False
         try:
-            self._orders.mark_delivered(
+            await asyncio.to_thread(
+                self._orders.mark_delivered,
                 order_id, expected_version=order.version,
                 idempotency_key=f"shop-delivered:{order_id}",
                 execution_ref=execution_ref, now=self._now())
@@ -1370,8 +1382,9 @@ class ShopOrderExecuteWorker:
         for _ in range(max(1, int(attempts))):
             if await self._ensure_delivered(
                     order_id, execution_ref=execution_ref):
-                self._resolve_delivery_hold(
-                    order_id, self._payment_charge_id(order_id))
+                await asyncio.to_thread(
+                    lambda: self._resolve_delivery_hold(
+                        order_id, self._payment_charge_id(order_id)))
                 if not already_delivered:
                     fresh = self._store.get(order_id)
                     if fresh is not None:
@@ -1381,8 +1394,9 @@ class ShopOrderExecuteWorker:
                 return True
             fresh = self._store.get(order_id)
             if fresh is not None and fresh.status is OrderStatus.DELIVERED:
-                self._resolve_delivery_hold(
-                    order_id, self._payment_charge_id(order_id))
+                await asyncio.to_thread(
+                    lambda: self._resolve_delivery_hold(
+                        order_id, self._payment_charge_id(order_id)))
                 return True
         return False
 
@@ -1606,17 +1620,25 @@ class ShopOrderExecuteWorker:
         This pass is the same shop worker's bounded maintenance, not a second
         scheduler, and is idempotent with the runner's fast-path observer.
         """
+        targeted = getattr(self._store, "orders_by_statuses", None)
         lister = getattr(self._store, "active_slot_orders", None)
-        if not callable(lister):
+        if not callable(targeted) and not callable(lister):
             return []
+        budget = int(limit) if limit is not None else self._batch
         try:
-            candidates = [order for order in lister()
-                          if order.status is OrderStatus.EXECUTING]
+            if callable(targeted):
+                candidates = await asyncio.to_thread(
+                    targeted, (OrderStatus.EXECUTING,),
+                    limit=max(1, budget), hydrate_meta=False)
+            else:
+                candidates = [
+                    order for order in await asyncio.to_thread(
+                        lister, hydrate_meta=False)
+                    if order.status is OrderStatus.EXECUTING][:max(1, budget)]
         except Exception:      # noqa: BLE001 — read failure is not proof
             logger.warning("[shop] task settlement read failed", exc_info=True)
             return []
         settled: list[str] = []
-        budget = int(limit) if limit is not None else self._batch
         for order in candidates[:max(1, budget)]:
             try:
                 directive, was_directive = await self._task_directive(order)
@@ -1689,7 +1711,8 @@ class ShopOrderExecuteWorker:
         if claims:
             atomic = getattr(self._store, "atomic", None)
             context = atomic() if callable(atomic) else _NullContext()
-            try:
+
+            def _update_refs() -> None:
                 with context:
                     for claim in claims:
                         try:
@@ -1703,6 +1726,8 @@ class ShopOrderExecuteWorker:
                             logger.info("[shop] claim ref update skipped | "
                                         "order=%s | resource=%s", order.order_id,
                                         claim.resource_key)
+            try:
+                await asyncio.to_thread(_update_refs)
             except Exception:      # noqa: BLE001 — reconciliation retries
                 logger.warning("[shop] claim ref update failed | order=%s",
                                order.order_id, exc_info=True)
@@ -1743,7 +1768,8 @@ class ShopOrderExecuteWorker:
             moment = self._now()
             atomic = getattr(self._store, "atomic", None)
             context = atomic() if callable(atomic) else _NullContext()
-            try:
+
+            def _settle_one() -> None:
                 with context:
                     quote = order.quote
                     duration = int(quote.duration_seconds or 0) \
@@ -1773,6 +1799,8 @@ class ShopOrderExecuteWorker:
                         # report a refund that never existed).
                         refund_queued=bool(replacement.refund_required),
                         now=int(moment.timestamp()))
+            try:
+                await asyncio.to_thread(_settle_one)
             except Exception:      # noqa: BLE001 — reconciliation retries
                 logger.warning("[shop] replacement settlement failed | "
                                "new=%s | old=%s", replacement.new_order_id,
@@ -1947,7 +1975,8 @@ class ShopOrderExecuteWorker:
                 continue
             order = self._store.get(replacement.new_order_id)
             if order is None:
-                self._restore_replacements_once(replacement, moment)
+                await asyncio.to_thread(
+                    self._restore_replacements_once, replacement, moment)
                 resolved.append(replacement.replacement_id)
                 continue
             outcome = shop_auction.replacement_outcome_for_new_order(
@@ -1960,7 +1989,8 @@ class ShopOrderExecuteWorker:
                                    "new=%s", order.order_id, exc_info=True)
                 resolved.append(replacement.replacement_id)
             elif outcome == shop_auction.STATE_RESTORED:
-                self._restore_replacements(order.order_id, moment)
+                await asyncio.to_thread(
+                    self._restore_replacements, order.order_id, moment)
                 resolved.append(replacement.replacement_id)
         if resolved:
             logger.info("[shop] replacements reconciled | %s",
@@ -2042,12 +2072,25 @@ class ShopOrderExecuteWorker:
         превращается в ``refundStarPayment`` только из-за сбоя локального
         перехода ``mark_delivered``.
         """
+        transitioned, attention_written = await asyncio.to_thread(
+            self._fail_order_sync, order_id, reason, refund_attention)
+        if attention_written:
+            # A refund/attention outcome is a distinct shop event; the
+            # deterministic failure notice (if any) was already sent by the
+            # caller.  This only adds the optional in-character line.
+            fresh = self._store.get(order_id)
+            if fresh is not None:
+                self._notify_outcome(fresh, OUTCOME_REFUND_ATTENTION)
+        return transitioned
+
+    def _fail_order_sync(self, order_id: str, reason: str,
+                         refund_attention: bool) -> tuple[bool, bool]:
         order = self._store.get(order_id)
         if order is None:
-            return False
+            return False, False
         if order.status in (OrderStatus.DELIVERED, OrderStatus.REFUNDED,
                             OrderStatus.CANCELLED, OrderStatus.FAILED):
-            return False
+            return False, False
         # A failed order never delivers the term it was priced with, so its
         # accumulation reservation must not keep inflating the target's
         # remaining time.  The DAO is idempotent and absent on test ports.
@@ -2091,7 +2134,7 @@ class ShopOrderExecuteWorker:
             except Exception:      # noqa: BLE001 — expiry still ends claims
                 logger.warning("[shop] free claim cleanup failed | order=%s",
                                order_id, exc_info=True)
-            return transitioned
+            return transitioned, False
         moment = self._now()
         attention_written = False
         transitioned = False
@@ -2103,7 +2146,7 @@ class ShopOrderExecuteWorker:
                 if current is None or current.status in (
                         OrderStatus.DELIVERED, OrderStatus.REFUNDED,
                         OrderStatus.CANCELLED, OrderStatus.FAILED):
-                    return False
+                    return False, False
                 if current.payment is not None:
                     from services.shop_orders import FinancialState
                     refund_in_flight = (
@@ -2129,7 +2172,7 @@ class ShopOrderExecuteWorker:
                         logger.info(
                             "[shop] failure skipped: refund already queued | "
                             "order=%s | reason=%s", order_id, reason)
-                        return False
+                        return False, False
                 if current.status in (OrderStatus.PAID,
                                       OrderStatus.AUTHORIZED_UNPAID):
                     current = self._orders.start_execution(
@@ -2168,14 +2211,7 @@ class ShopOrderExecuteWorker:
             logger.warning("[shop] paid failure transaction failed | order=%s",
                            order_id, exc_info=True)
             raise
-        if attention_written:
-            # A refund/attention outcome is a distinct shop event; the
-            # deterministic failure notice (if any) was already sent by the
-            # caller.  This only adds the optional in-character line.
-            fresh = self._store.get(order_id)
-            if fresh is not None:
-                self._notify_outcome(fresh, OUTCOME_REFUND_ATTENTION)
-        return transitioned
+        return transitioned, attention_written
 
     def _payment_charge_id(self, order_id: str) -> str | None:
         order = self._store.get(order_id)
@@ -2377,6 +2413,14 @@ class ShopOrderExecuteWorker:
             logger.warning("[shop] refund pending record failed | order=%s",
                            order.order_id, exc_info=True)
             raise
+
+    async def _store_call(self, op: str, /, *args, **kwargs):
+        """Выполнить sync-операцию магазина вне event loop."""
+        runner = getattr(self._store, "run_async", None)
+        if callable(runner):
+            return await runner(op, *args, **kwargs)
+        return await asyncio.to_thread(getattr(self._store, op),
+                                       *args, **kwargs)
 
     def _now(self) -> datetime:
         value = self._now_fn()

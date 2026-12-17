@@ -1,0 +1,17 @@
+{
+  "task": "LP-FINAL-UI-VISUAL-356-01",
+  "product_candidate": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+  "candidate_tree": "881975ee5eac5dae9508632a0b6d91a1194f3712",
+  "version": "2.58.356",
+  "results": [
+    {"driver": "Playwright Chromium web/MiniApp stand", "passed": 99, "failed": 0, "screenshots": 21, "json": "json/playwright_checks.json", "log": "checks/playwright.txt"},
+    {"driver": "Independent MCP Browser Use own Chromium web/MiniApp stand", "passed": 117, "failed": 0, "screenshots": 19, "json": "json/browseruse_checks.json", "log": "checks/browseruse.txt"},
+    {"driver": "Playwright Chromium Telegram simulator viewer (desktop1440/mobile390)", "passed": 18, "failed": 0, "screenshots": 2, "json": "json/playwright_viewer_checks.json", "log": "checks/playwright-viewer.txt"},
+    {"driver": "Local Telegram simulator scenario (real handlers)", "verdict": "PASS", "checks": 5, "json": "json/telegram_star_checks.json", "log": "checks/telegram-star-sim.txt", "rendered_html": "raw/telegram-render/", "run": "raw/telegram-sim-runs/"},
+    {"driver": "Playwright supplemental JPEG upload success + invalid error state", "passed": 12, "failed": 0, "screenshots": 4, "json": "json/playwright_supplemental_checks.json", "log": "checks/playwright-supplemental.txt"},
+    {"driver": "Independent MCP Browser Use supplemental JPEG upload success + invalid error state", "passed": 22, "failed": 0, "screenshots": 4, "json": "json/browseruse_supplemental_checks.json", "log": "checks/browseruse-supplemental.txt"}
+  ],
+  "totals": {"checks": 273, "passed": 273, "failed": 0, "png": 50, "page_errors": 0, "non_resource_console_errors": 0},
+  "targeted_tests": {"python": "6 passed", "js": "7 files OK + node --check OK"},
+  "material_findings": []
+}

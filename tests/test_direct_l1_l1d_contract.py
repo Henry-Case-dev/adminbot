@@ -408,7 +408,9 @@ def test_render_window_with_ids_marks_messages_and_reply_links():
     lines = _l1.render_window_lines(window, 10, with_ids=True)
     assert lines[0].startswith("[msg:11] [user:1] Аня: привет")
     assert lines[1].startswith("[msg:12] [user:2] Боря:")
-    assert "(ответ на msg:11)" in lines[1]
+    # reply_to_id is a Telegram id without a matching tg_message_id row in
+    # this fixture -> honest tg ref, never a fabricated msg:<db id>.
+    assert "(ответ на tg:11)" in lines[1]
     # прежний формат (без id) — для прямого чата, байт-совместим
     plain = _l1.render_window_lines(window, 10)
     assert plain == ["Аня: привет", "Боря: отвечаю Ане"]

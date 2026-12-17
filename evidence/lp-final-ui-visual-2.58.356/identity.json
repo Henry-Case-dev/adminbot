@@ -1,0 +1,52 @@
+{
+  "task": "LP-FINAL-UI-VISUAL-356-01",
+  "kind": "focused non-author rendered acceptance (Playwright Chromium + independent MCP Browser Use own Chromium) on exact candidate 2.58.356",
+  "date_utc": "2026-12-16",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-FINAL-UI-VISUAL-356",
+  "branch": "evidence/lp-final-ui-visual-2.58.356",
+  "base_evidence_head": "40d2772f8add93de251a3a4c3150b514c09ec5e5",
+  "product_candidate": {
+    "commit": "135279bcc7ec22b7a686698c04dbd5b85b19e530",
+    "tree": "881975ee5eac5dae9508632a0b6d91a1194f3712",
+    "version": "2.58.356",
+    "product_fix_branch": "fix/2.58.356-lp-final-ui-copy",
+    "base_product": "04a1bab1a3189611273501ade366fe0a0cafef1f",
+    "base_ref": "d41a2922981147a808890fb1bec5e9128fe4cc87",
+    "schema_user_version": 65,
+    "shop_schema_version": 56,
+    "shop_votes_schema_version": 55,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {}
+  },
+  "product_diff_vs_base_40d2772f_outside_evidence": [],
+  "surface": "local isolated real-candidate app stand (FastAPI / web/index.html / web/app.js / real routes/config/services; external PostgreSQL/Telegram/Stars/LLM boundaries simulated) + virtual Telegram simulator and read-only local viewer; NOT official Telegram / NOT production",
+  "rendered": {
+    "playwright_web_stand": {"passed": 99, "failed": 0, "png": 21, "raw": "json/playwright_checks.json"},
+    "browseruse_web_stand": {"passed": 117, "failed": 0, "png": 19, "raw": "json/browseruse_checks.json"},
+    "playwright_telegram_viewer": {"passed": 18, "failed": 0, "png": 2, "raw": "json/playwright_viewer_checks.json"},
+    "telegram_simulator_scenario": {"verdict": "PASS", "checks": 5, "raw": "json/telegram_star_checks.json", "views": ["home", "card_task", "card_moderation", "card_avatar", "card_image_generation", "personality_preview"]},
+    "playwright_supplemental_jpeg_and_error": {"passed": 12, "failed": 0, "png": 4, "raw": "json/playwright_supplemental_checks.json"},
+    "browseruse_supplemental_jpeg_and_error": {"passed": 22, "failed": 0, "png": 4, "raw": "json/browseruse_supplemental_checks.json"},
+    "total_checks": 273,
+    "total_passed": 273,
+    "total_failed": 0,
+    "total_png": 50,
+    "page_errors_all": 0,
+    "non_resource_console_errors_all": 0
+  },
+  "targeted_tests": {
+    "python": {"passed": 6, "failed": 0, "raw": "checks/targeted-python.txt", "files": ["tests/test_lp_final_ui_copy_356.py", "tests/test_shop_outcome_reaction.py::test_legacy_star_glyph_is_still_a_trusted_money_marker", "tests/test_shop_web.py::test_conflict_price_label_uses_canonical_star_glyph"]},
+    "js": {"files": 7, "result": "all OK plus node --check web/app.js", "raw": "checks/targeted-js.txt"}
+  },
+  "material_findings": [],
+  "gaps": [
+    "Local isolated stand/simulator/viewer only; no official Telegram client, live Telegram/Stars, real external image provider, production deploy or owner routine QA.",
+    "Telegram viewer scenario renders shop home/cards/personality preview; intake/avatar/vote/outcome canonical ★ and legacy ⭐ normalization are covered by exact product tests rather than separate rendered Telegram scenarios.",
+    "Per owner amendment remaining purely cosmetic old-admin debt is transferred to EPIC-ADMIN-UI-REDESIGN; only implemented changed contracts and critical regressions were accepted here.",
+    "Historical O-01 LOW 320px active-tab residual is outside changed scope and not reopened."
+  ],
+  "no_product_test_version_workflow_edits": true,
+  "no_production_mutations": true,
+  "workflow_task_marked": false,
+  "final_approval_given": false
+}

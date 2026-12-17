@@ -145,7 +145,9 @@ def test_screen_map_and_registry_artifacts_regenerated():
     # расписания/публикации; артефакты F8 переэмитированы этой же волной).
     # SHOP-AUCTION-01 (Wave 2 B, 2.58.299): reissue под 703/302 (+3
     # объявленных auction-ключа; delta-набор меняется только за счёт них).
-    assert "703" in meta and "411" in meta and "302" in meta
+    # SHOP-CONFIG-SIMPLIFICATION-01: reissue под 769/368; NOSTALGIA-
+    # OUTPUT-TRUNCATION-01: −1 ключ → 768/368.
+    assert "768" in meta and "411" in meta and "368" in meta
 
 
 # ── Kill-switches +4 (76→80; env-only default ON; OFF-инертности) ───────────

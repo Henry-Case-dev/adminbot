@@ -1,0 +1,10 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T16:38:04.323+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T163748Z-accept-source_own_scheduler_natural-d5c7c7",
+  "scenario": "accept-source_own_scheduler_natural",
+  "verdict": "PASS"
+}

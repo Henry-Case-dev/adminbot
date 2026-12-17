@@ -80,6 +80,19 @@ class ParamSensitivityRequired(ParamSensitivityError):
     """Новый параметр/провайдер зарегистрирован без обязательной sensitivity."""
 
 
+# ── SHOP-UNIVERSAL-SCOPE-01: метаданные делегирования в поручения ──────────
+# Явная серверная разметка безопасности: какие параметры вообще можно
+# читать/менять через делегированную область поручений. Пустое значение —
+# выводится из существующих категории/секретности/скрытости/per_chat.
+TASK_DELEGATION_ALLOWED = "allowed"
+TASK_DELEGATION_READ_ONLY = "read_only"
+TASK_DELEGATION_FORBIDDEN = "forbidden"
+TASK_DELEGATION_VALUES: tuple[str, ...] = (
+    TASK_DELEGATION_ALLOWED, TASK_DELEGATION_READ_ONLY,
+    TASK_DELEGATION_FORBIDDEN,
+)
+
+
 def derived_sensitivity(category: str | None, secret: bool) -> str:
     """Консервативный тип для записи без явного объявления (легаси-правило).
 
@@ -190,8 +203,22 @@ class ParamSpec:
     # требует явный тип (иначе `ParamSensitivityRequired`).
     sensitivity: str = ""
     sensitivity_source: str = ""
+    #: SHOP-UNIVERSAL-SCOPE-01: явная политика делегирования параметра в
+    #: поручениях (allowed / read_only / forbidden). Пустое значение —
+    #: выводится консервативно из категории/секретности/скрытости/per_chat.
+    task_delegation: str = ""
+    #: SHOP-UNIVERSAL-PARAMS-01: владелец блока на странице настроек PERMsoc.
+    #: UI не хранит отдельный список ключей: запись каталога сама относит
+    #: новый параметр к нужному владельцу; пустое значение — fallback по
+    #: group (или отдельный блок «Прочие настройки PERMsoc», если группа не
+    #: назначена ни одному владельцу).
+    permsoc_owner: str = ""
 
     def __post_init__(self) -> None:
+        delegation = str(self.task_delegation or "")
+        if delegation and delegation not in TASK_DELEGATION_VALUES:
+            raise ParamSensitivityError(
+                f"unknown task_delegation {delegation!r} for {self.pg_key}")
         declared = str(self.sensitivity or "")
         if declared and declared not in SENSITIVITY_VALUES:
             raise ParamSensitivityError(
@@ -1897,6 +1924,13 @@ _FLAGS: list[tuple] = [
     ("SLAVIK_ENABLED", "Славик включён", "flags_permsoc",
       "Славик шутит, кидает фото и гифку. Выключишь — он замолкает, "
       "а Костя, Леха и Оля работают как обычно."),
+    # SHOP-UNIVERSAL-PARAMS-01: точечный параметр для дефолтной фразы Славика
+    # «пошёл нахуй» (Branch 3 catchall). Не отключает остальные реакции
+    # Славика — для полного отключения персоны есть flags.slavik_enabled.
+    ("SLAVIK_CATCHALL_ENABLED", "Славик: ответ «пошёл нахуй»", "flags_permsoc",
+      "Отправлять «пошёл нахуй» на каждое сообщение Славика, когда не "
+      "сработали другие реакции. Выключишь — этот ответ пропадёт, остальные "
+      "реакции Славика останутся.", "slavik"),
     # ── Раунд 10.12 (ADR-1012-1 D3): независимый тумблер Костика, дефолт True
     # (поведение по умолчанию идентично прежнему). ──
     ("KOSTIK_ENABLED", "Костик включён", "flags_permsoc",
@@ -2932,11 +2966,6 @@ _MEMORY: list[tuple] = [
      "агрессивность*0.5 (дефолт 0.3 → порог 0.45). Влияет только на допуск "
      "слабых фактов; исторические поводы (эпизоды) оценивает модель — "
      "неинтересное отсеивается вердиктом UNCHANGED.",
-     "advanced"),
-
-     ("NOSTALGIA_MAX_SEND_CHARS", "Ностальгия: текст сообщения, символов",
-      "int", "memory_nostalgia",
-      "Макс. длина текста проактивного сообщения перед отправкой (400).",
      "advanced"),
     # ── Раунд 10.37 (MCA-10a, ADR-1028-14 D8, ТЗ §14.4): «Случайность» ──────
     # dotted-ключи memory.random_* (прецедент memory.dream_*); per-chat
@@ -4332,6 +4361,13 @@ for _shop_key, _shop_title in _SHOP_PRODUCTS:
                   pg_id=f"shop.products.{_shop_key}.enabled",
                   group="limits_service", hidden=True,
                   description="Выключенный товар не выставляет счёт."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Режим оплаты «{_shop_title}»", "str", secret=False,
+                  pg_id=f"shop.products.{_shop_key}.payment_mode",
+                  group="limits_service", hidden=True,
+                  description="free|paid|inherit; отдельный слой поверх "
+                              "сохранённых тарифов. Бесплатный режим не "
+                              "изменяет сохранённые цены и тарифы."),
     ]
     _SHOP_PARAMS.extend(_shop_params)
 
@@ -4387,12 +4423,24 @@ for _action_key, _action_title in _MODERATION_PRICING_ACTIONS:
                               "длительного используется режим disabled."),
     ])
 
+# SHOP-CONFIG-SIMPLIFICATION-01: global shop payment mode (bot-wide).
+_SHOP_PARAMS.append(
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Режим оплаты магазина", "str", secret=False,
+              pg_id="shop.payment_mode", group="limits_service",
+              hidden=True, global_only=True,
+              description="services|free. «free» делает включённые услуги "
+                          "магазина бесплатными, не изменяя сохранённые "
+                          "тарифы и настройки отключённых услуг."),
+)
+
 # SHOP-AUCTION-01: declared auction keys (default ON, owner/admin editable).
 # No new instruction/token quota and no price/bid cap is introduced.
 _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Аукцион перебития включён", "bool", secret=False,
               pg_id="shop.auction.enabled", group="limits_service",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description=("Разрешает досрочно заменить действующую платную "
                            "услугу (личность, аватар). Заводское значение — "
                            "включено; выключение возвращает обычную "
@@ -4400,18 +4448,21 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Коэффициент перебития (×1000)", "int", secret=False,
               pg_id="shop.auction.factor_millis", group="limits_service",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description=("Множитель текущей ставки при перебитии; 2000 = "
                            "2.0×. Должен быть больше 1000. Цена никогда не "
                            "ниже обычного тарифа выбранного срока.")),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Товары с аукционом перебития", "json", secret=False,
               pg_id="shop.auction.products", group="limits_service",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description=("Список товаров, для которых допустимо перебитие; "
                            "по умолчанию personality и avatar. Потолков цены "
                            "или числа перебитий нет.")),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Действия модерации с аукционом", "json", secret=False,
               pg_id="shop.auction.moderation_actions", group="limits_service",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description=("Список action id (unmute/unban/media_allow и др.), "
                            "для которых обратное действие может перебить "
                            "активный платный вклад по политике чата.")),
@@ -4437,7 +4488,8 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "TTL сессии подтверждения, секунд", "int", secret=False,
               pg_id="shop.votes.session_ttl_seconds", group="limits_service",
-              description="Окно предпросмотра/подтверждения покупки."),
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
+              description="Окно ожидания уточнения/подтверждения покупки."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Адаптивный кворум", "bool", secret=False,
               pg_id="shop.votes.adaptive_quorum", group="limits_service",
@@ -4475,18 +4527,21 @@ _SHOP_PARAMS.extend([
               "Размер пакета генераций", "int", secret=False,
               pg_id="billing.image_paid_pack_size",
               group="limits_images",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description="Сколько генераций даёт один купленный пакет "
                           "(положительное целое)."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Цена пакета генераций, XTR", "int", secret=False,
               pg_id="billing.image_pack_price_xtr",
               group="limits_images",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description="Цена одного пакета в Stars; 0 — явный бесплатный "
                           "пакет (без invoice). NULL/отсутствие = бесплатно."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Продажа пакетов генераций включена", "bool", secret=False,
               pg_id="billing.image_stars_enabled",
               group="limits_images",
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description="Приём новых пакетов. Выключение не блокирует "
                           "расход уже купленных кредитов."),
     ParamSpec(None, None, CATEGORY_LIMITS,
@@ -4494,6 +4549,7 @@ _SHOP_PARAMS.extend([
               secret=False,
               pg_id="billing.image_resume_pending_request",
               group="limits_images", global_only=True,
+              task_delegation=TASK_DELEGATION_FORBIDDEN,
               description="Если покупка началась из заблокированного запроса "
                           "на картинку, продолжить именно его один раз после "
                           "начисления кредитов."),
@@ -4584,9 +4640,17 @@ def _build_registry() -> dict[str, ParamSpec]:
         add(ParamSpec(None, None, category, title, typ, secret=secret,
                       pg_id=pg_id, group=group, description=desc))
     for row in _FLAGS:
-        field, title, group, desc = row
-        add(ParamSpec(field, field, CATEGORY_FLAGS, title, "bool",
-                      group=group, description=desc))
+        # 4-элементная база; новый 5-й элемент — канонический permsoc_owner
+        # (владелец блока настроек PERMsoc, без дублирования списка ключей
+        # на фронтенде).
+        field, title, group, desc = row[:4]
+        owner_block = str(row[4]) if len(row) > 4 else ""
+        add(ParamSpec(
+            field, field, CATEGORY_FLAGS, title, "bool",
+            group=group, description=desc,
+            permsoc_owner=owner_block,
+            task_delegation=(TASK_DELEGATION_FORBIDDEN
+                             if field == "SUMMARY_ADMIN_ONLY" else "")))
     # LP-12-B (§12.2/§12.6): ровно две product-оси внутри существующей
     # вкладки «Поиск» (REGISTRY +2, GROUPS +1). Новый мастер не вводится:
     # effective = flags.search_enabled AND секция AND platform-ось. Заводской
@@ -4644,8 +4708,11 @@ def _build_registry() -> dict[str, ParamSpec]:
         else:
             field, title, typ, group, desc = row
             widget = ""
-        add(ParamSpec(field, field, CATEGORY_REACTIONS, title, typ,
-                      group=group, description=desc, widget=widget))
+        add(ParamSpec(
+            field, field, CATEGORY_REACTIONS, title, typ,
+            group=group, description=desc, widget=widget,
+            task_delegation=(TASK_DELEGATION_FORBIDDEN
+                             if field == "ADMIN_USER_ID" else "")))
     for row in _CONTENT_SETTINGS:
         field, title, typ, group, desc = row
         add(ParamSpec(field, field, CATEGORY_CONTENT, title, typ,
@@ -4774,6 +4841,7 @@ def _build_registry() -> dict[str, ParamSpec]:
                   "Repo identity SELF-DIAG (owner/name)", "str",
                   secret=False, pg_id="flags.self_diag_repo_origin",
                   group="flags_service", global_only=True,
+                  task_delegation=TASK_DELEGATION_FORBIDDEN,
                   description="Канонический репозиторий SELF-DIAG для чтения "
                               "собственного кода (owner/name). Глобальная "
                               "настройка владельца; значения отдельных чатов "
@@ -4800,9 +4868,9 @@ REGISTRY: dict[str, ParamSpec] = _build_registry()
 #: Явно объявленный ожидаемый размер реестра для тестовых пин-проверок.
 #: Растёт вместе с осознанным добавлением параметров; тесты не должны
 #: дублировать магическое число в 49 файлах (owner 2026-12-04 §5).
-EXPECTED_REGISTRY_SIZE = 703
+EXPECTED_REGISTRY_SIZE = 768
 #: Ожидаемое число параметров с назначенной категорией (UI-каталог).
-EXPECTED_CATEGORIZED_PARAMS = 676
+EXPECTED_CATEGORIZED_PARAMS = 741
 
 # Раунд 10.23 (F2, ADR-1023-2): внутренние ключи — остаются в реестре и
 # правах, но исключаются из UI-каталога (get_config/params-meta).

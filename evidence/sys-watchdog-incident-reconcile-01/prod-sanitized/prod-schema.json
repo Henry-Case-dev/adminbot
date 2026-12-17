@@ -1,0 +1,71 @@
+{
+  "captured_at": 1797359434,
+  "prod_head": "960994a0fb644d9ddc4b6ac8933ccc6e446f7f2d",
+  "user_version": 64,
+  "incident_columns": [
+    "incident_id",
+    "fingerprint",
+    "process_id",
+    "pipeline_type",
+    "stage",
+    "severity",
+    "title",
+    "first_ts",
+    "last_ts",
+    "repeat_count",
+    "jobs_json",
+    "chats_json",
+    "impact",
+    "fallback_used",
+    "first_trace_id",
+    "last_trace_id",
+    "acknowledged_at",
+    "acknowledged_by",
+    "resolved_at",
+    "resolution_evidence",
+    "created_at",
+    "updated_at"
+  ],
+  "active_incidents": 8,
+  "total_incidents": 168,
+  "task_jobs_total": 151163,
+  "task_jobs_statuses": [
+    [
+      "cancelled",
+      58
+    ],
+    [
+      "completed",
+      148434
+    ],
+    [
+      "failed",
+      1921
+    ],
+    [
+      "finished",
+      643
+    ],
+    [
+      "interrupted",
+      43
+    ],
+    [
+      "paused",
+      4
+    ],
+    [
+      "running",
+      1
+    ],
+    [
+      "succeeded",
+      58
+    ],
+    [
+      "validation_failed",
+      1
+    ]
+  ],
+  "active_linked_jobs_missing": 0
+}

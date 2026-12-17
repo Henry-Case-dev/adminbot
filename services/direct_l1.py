@@ -31,7 +31,7 @@ import logging
 import re
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from dataclasses import replace as dataclass_replace
 
 from config.settings import settings
@@ -48,6 +48,8 @@ from services.canonical_context import (
     SPEECH_RELATION_REPLY,
     resolve_item_id as _resolve_item_id,
 )
+from services import chat_delivery_decision as _delivery_decision
+from services import turn_message_refs as _turn_refs
 
 
 def _speech_enabled() -> bool:
@@ -137,12 +139,11 @@ FREE_TASK_REMINDER = "reminder"
 FREE_TASK_ADDRESSED = "addressed"
 FREE_TASK_ANALYSIS = "analysis"
 FREE_TASK_COMPOSITE = "composite"
-#: Цель хода — короткая фраза (тот же порядок, что FINAL_GOAL_MAX).
-FREE_TASK_GOAL_MAX = 200
 #: Локальное время чата: компоненты, а не свободная строка. Сутки — 24*60,
 #: поэтому сервер принимает только реальные часы/минуты; день — смещение
-#: относительно даты из Chat_Time_Context (модель не угадывает UTC).
-FREE_TASK_DAY_RANGE = 3660
+#: относительно даты из Chat_Time_Context (модель не угадывает UTC). День не
+#: ограничен искусственным продуктовым диапазоном: физическую дату проверяет
+#: календарный расчёт при исполнении/постановке (resolve_due).
 #: Повторяющееся поручение задаётся периодом в секундах. ``repeat`` —
 #: необязательное ОБЩЕЕ число доставок, если человек его назвал ("каждые 2
 #: минуты, всего 2 раза"); без него поручение действует бессрочно, пока его
@@ -156,9 +157,13 @@ FREE_TASK_INTERVAL_MIN_SECONDS = 1
 # остановка уже купленной активной сессии через существующий effect/directive
 # seam. Код валидирует закрытое множество и проверяет владельца заказа; текст
 # фразы не разбирается.
-L1_SERVICE_ACTIONS = ("start", "cancel")
+L1_SERVICE_ACTIONS = ("start", "cancel", "unusable")
 SERVICE_ACTION_START = "start"
 SERVICE_ACTION_CANCEL = "cancel"
+#: Semantically useless answer to the open checkout question (model decision):
+#: not an ordinary chat and not a usable parameter; the shop briefly re-asks
+#: and ends the checkout after two-three no-progress attempts.
+SERVICE_ACTION_UNUSABLE = "unusable"
 # ── SHOP-CANCEL-ORDER-TRUTH-01 (05.12.2026) ─────────────────────────────────
 # Structured TARGET of a cancel intent. The model owns the meaning ("cancel
 # this obligation"), the server owns the exact row and its state. Closed set:
@@ -182,13 +187,6 @@ INTAKE_RELATION_CONTINUE = "continue"
 INTAKE_RELATION_EDIT = "edit"
 
 
-RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
-TONE_MAX = 24              # §1.3: открытый словарь, ≤24
-CAPABILITIES_MAX = 8       # bounded список возможностей
-CLARIFY_TARGET_MAX = 64
-#: P0-GOAL-MEDIA (25.11.2026): конечная цель хода — короткая фраза, не эссе
-#: (тот же порядок, что `FUTURE_INTENT_GOAL_MAX`; поле не инвалидирует план).
-FINAL_GOAL_MAX = 200
 
 #: Канон `response_act` из схемы L1 (единственные значения, которые понимает
 #: маршрутизация; `research` включает analysis-директиву и Writer).
@@ -361,11 +359,10 @@ def derive_execution_mode(capabilities_needed) -> str:
     return "simple_tools" if tuple(capabilities_needed or ()) else "none"
 
 # ASAP 8 (F6, §13.1): allowlisted-поле future-intent — единственная новая ось
-# схемы L1. LLM предлагает ЗАКРЫТЫЙ kind + короткую цель; intent в durable
+# схемы L1. LLM предлагает ЗАКРЫТЫЙ kind + цель; intent в durable
 # `mca_intents` пишет СЕРВИС (LLM в DB не пишет); невалидное поле → None
 # (план не инвалидируется — поле аддитивное).
 FUTURE_INTENT_KINDS = ("follow_up", "open_dispute")
-FUTURE_INTENT_GOAL_MAX = 200
 
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Единственный смысловой авторитет — L1. Здесь только ЗАКРЫТЫЕ множества и
@@ -396,6 +393,17 @@ class DiagnosticResearch:
     needed: bool = False
     target: str = "unknown"
     sources: tuple[str, ...] = ()
+    #: Необязательная естественная формулировка и конкретные поисковые
+    #: термины для source_code: выбор смысла делает модель, сервер только
+    #: нормализует/использует их для формального поиска по файлам.
+    query: str = ""
+    search_terms: tuple[str, ...] = ()
+    #: Необязательные формальные координаты внешнего источника, названные
+    #: моделью/пользователем (собственный repo всегда резолвит сервер).
+    repo: str = ""
+    path: str = ""
+    ref: str = ""
+    url: str = ""
 
 
 def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
@@ -413,13 +421,38 @@ def normalize_diagnostic_research(raw) -> "DiagnosticResearch | None":
         for item in source_values:
             if not isinstance(item, str):
                 continue
-            name = _clip_word(item, 32, "")
+            name = _normalize_word(item)
             if name and name in DIAGNOSTIC_SOURCES and name not in sources:
                 sources.append(name)
+    raw_query = raw.get("query")
+    query = (str(raw_query).strip()[:500]
+             if isinstance(raw_query, str) else "")
+    term_values = raw.get("search_terms")
+    if isinstance(term_values, str):
+        term_values = [term_values]
+    search_terms: list[str] = []
+    if isinstance(term_values, (list, tuple)):
+        for item in term_values:
+            if not isinstance(item, str):
+                continue
+            term = str(item).strip()[:200]
+            if term and term.casefold() not in {
+                    existing.casefold() for existing in search_terms}:
+                search_terms.append(term)
+    def _diag_text(key: str, limit: int) -> str:
+        value = raw.get(key)
+        return str(value).strip()[:limit] if isinstance(value, str) else ""
+
     return DiagnosticResearch(
         needed=raw.get("needed") is True,
         target=_closed(raw.get("target"), DIAGNOSTIC_TARGETS, "unknown"),
-        sources=tuple(sources))
+        sources=tuple(sources),
+        query=query,
+        search_terms=tuple(search_terms),
+        repo=_diag_text("repo", 200),
+        path=_diag_text("path", 500),
+        ref=_diag_text("ref", 200),
+        url=_diag_text("url", 500))
 
 
 def diagnostic_source_capabilities(plan) -> tuple[str, ...]:
@@ -535,9 +568,10 @@ def structural_diagnostic_research(delivered_report, *,
 class FutureIntent:
     """Валидированное будущее намерение (ASAP 8 F6 §13.1).
 
-    ``kind`` — закрытый список (follow_up/open_dispute); ``goal`` — короткий
-    текст-цель ≤200 (сервис повторно канонизирует через mca_intents.canon_text,
-    R17). Создание записи — только сервисом-продюсером, не LLM."""
+    ``kind`` — закрытый список (follow_up/open_dispute); ``goal`` — текст
+    цели без искусственного усечения (сервис канонизирует его через
+    mca_intents.canon_text, R17: маскирование секретов без потери цели).
+    Создание записи — только сервисом-продюсером, не LLM."""
 
     kind: str
     goal: str
@@ -675,6 +709,9 @@ class FreeTask:
     #: период в секундах и, если человек назвал, ОБЩЕЕ число доставок.
     every_seconds: int | None = None
     repeat: int | None = None
+    #: Typed free-task targets (distinct from speech addressee/plan targets).
+    target_message_id: int | None = None
+    target_user_id: int | None = None
 
     @property
     def has_due(self) -> bool:
@@ -706,6 +743,11 @@ class L1Plan:
     delivery_hint: str = "plain"
     tool_policy: str = "none"
     capabilities_needed: tuple[str, ...] = ()
+    #: Optional structured arguments for declared capabilities/tools (keyed by
+    #: capability id or tool name).  They are model data, validated against the
+    #: canonical declaration schema by the derivation/runtime; absent/invalid
+    #: arguments are never invented or truncated.
+    capability_arguments: dict = field(default_factory=dict)
     needs_clarification: bool = False
     clarification_target: str | None = None
     confidence: float = 0.0
@@ -726,6 +768,9 @@ class L1Plan:
     delivery: str = ""
     target_message_id: int | None = None
     target_user_id: int | None = None
+    #: Typed material-author decision (memory retrieval) — never inferred from
+    #: the speech addressee field.
+    material_author_user_id: int | None = None
     # ── ASAP-EVIDENCE-ROUTING-01 v3 (§1.6): ОПЦИОНАЛЬНАЯ claim-аннотация в
     # ТОМ ЖЕ единственном L1-вызове (allowlisted-поле, прецедент
     # ``future_intent``): ``{"entity","relation","version","date","metric"}``.
@@ -814,6 +859,10 @@ class L1Plan:
     # state) and the Writer formulates the honest answer. Empty on every other
     # turn, so the plan block bytes do not change.
     free_task_cancel_state: str = ""
+    #: Factual execution state of the current turn's structured free_task
+    #: when the Writer still has to answer: deferred (not applied yet),
+    #: failed/not created, etc.  Never a permission or claim of success.
+    free_task_execution_state: str = ""
     #: SHOP-CANCEL-INTENT-01: что модель просит сделать с услугой —
     #: `start` (обычная покупка/запуск, дефолт) или `cancel` (остановить уже
     #: купленную активную сессию). Поле только для `managed_service`; код
@@ -1019,18 +1068,13 @@ def _closed(value, valid: tuple[str, ...], default: str) -> str:
     return candidate if candidate in valid else default
 
 
-def _clip_word(value, max_len: int, default: str) -> str:
-    """Открытый словарь (§2.3/§2.4): lowercase, трим, схлопывание пробелов,
-    кап длины; пустое → default."""
+def _normalize_word(value, default: str = "") -> str:
+    """Открытый словарь (§2.3/§2.4): lowercase, трим, схлопывание пробелов;
+    пустое → default. Без искусственного усечения значения."""
     candidate = _WS_RE.sub(" ", str(value or "")).strip().lower()
-    if not candidate:
-        return default
-    return candidate[:max_len]
+    return candidate or default
 
 
-#: ASAP-EVIDENCE-ROUTING-01 v3 (§1.6): кап claim-аннотации в плане (bounded).
-EXTERNAL_CLAIMS_MAX = 4
-EXTERNAL_CLAIM_FIELD_MAX = 120
 
 
 def _parse_external_claims(raw) -> tuple:
@@ -1058,15 +1102,12 @@ def _parse_external_claims(raw) -> tuple:
                 if relation:
                     continue
                 relation = "exists"
-            claim = {"entity": entity[:EXTERNAL_CLAIM_FIELD_MAX],
-                     "relation": relation}
+            claim = {"entity": entity, "relation": relation}
             for name in ("version", "date", "metric"):
                 value = _WS_RE.sub(" ", str(item.get(name) or "")).strip()
                 if value:
-                    claim[name] = value[:40]
+                    claim[name] = value
             out.append(claim)
-            if len(out) >= EXTERNAL_CLAIMS_MAX:
-                break
         return tuple(out)
     except Exception:      # pragma: no cover - защитная ветка
         return ()
@@ -1092,7 +1133,7 @@ def canonical_response_act(value) -> str:
     mapped = RESPONSE_ACT_ALIASES.get(key)
     if mapped:
         return mapped
-    return candidate[:RESPONSE_ACT_MAX]
+    return candidate
 
 
 def confidence_bucket(confidence: float) -> str:
@@ -1116,18 +1157,8 @@ def _optional_positive_int(value) -> int | None:
 
 
 def reply_binding_requested(plan) -> bool:
-    """L1D (директива 22.10 §3): план просит Telegram-reply доставку.
-
-    Ровно одно сочетание включает привязку: action=reply И delivery=reply И
-    выбран конкретный target_message_id. target_user_id сам по себе reply
-    НЕ включает (сценарий C — обращение без reply). Пустое/старое поле
-    delivery → обычное сообщение (отсутствие решения ≠ reply)."""
-    try:
-        return (getattr(plan, "action", "") == "reply"
-                and getattr(plan, "delivery", "") == "reply"
-                and bool(getattr(plan, "target_message_id", None)))
-    except Exception:      # pragma: no cover - защитная ветка
-        return False
+    """L1D: план просит Telegram-reply доставку (делегат единого контракта)."""
+    return _delivery_decision.reply_binding_requested(plan)
 
 
 def own_claim_relevant(plan) -> bool:
@@ -1147,18 +1178,8 @@ def own_claim_relevant(plan) -> bool:
 
 
 def plan_delivery_is_semantic(plan) -> bool:
-    """P0T-REPLY-01 (28.11.2026): план — РЕШЕНИЕ модели о доставке.
-
-    Отличает осмысленный план от детерминированного fallback'а: только план
-    с ``source`` из закрытого набора решений модели ("llm" | "repair")
-    является решением о форме доставки. Пустой/неизвестный source →
-    ``False`` (консервативный паритет: доставка по прежнему правилу).
-    Это НЕ выбор цели и НЕ резолвер: предикат ничего не подставляет и
-    работает на том же объекте плана, что и :func:`reply_binding_requested`."""
-    try:
-        return str(getattr(plan, "source", "") or "") in ("llm", "repair")
-    except Exception:      # pragma: no cover - защитная ветка
-        return False
+    """Осмысленный план (source llm/repair) — делегат единого контракта."""
+    return _delivery_decision.plan_delivery_is_semantic(plan)
 
 
 def plan_delivery_is_multi(plan) -> bool:
@@ -1245,8 +1266,10 @@ def normalize_service_params(raw) -> "ServiceParams | None":
         relation=relation)
 
 
-def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
-    """Строгий целый в диапазоне; bool/строка/дробь → ``None``."""
+def _bounded_int(value, *, minimum: int | None = None,
+                 maximum: int | None = None) -> int | None:
+    """Строгий целый (и, при заданных границах, в диапазоне); bool/дробь →
+    ``None``."""
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, float):
@@ -1257,7 +1280,9 @@ def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
         number = int(value)
     except (TypeError, ValueError):
         return None
-    if number < minimum or number > maximum:
+    if minimum is not None and number < minimum:
+        return None
+    if maximum is not None and number > maximum:
         return None
     return number
 
@@ -1312,25 +1337,22 @@ def normalize_free_task(raw) -> "FreeTask | None":
     goal = ""
     raw_goal = raw.get("goal")
     if isinstance(raw_goal, str) and raw_goal.strip():
-        goal = _WS_RE.sub(" ", raw_goal).strip()[:FREE_TASK_GOAL_MAX]
+        goal = _WS_RE.sub(" ", raw_goal).strip()
     caps: list[str] = []
     raw_caps = raw.get("capabilities")
     if isinstance(raw_caps, (list, tuple)):
         for item in raw_caps:
             if not isinstance(item, str):
                 continue
-            cap = _clip_word(item, 40, "")
+            cap = _normalize_word(item)
             if cap and cap not in caps:
                 caps.append(cap)
-            if len(caps) >= CAPABILITIES_MAX:
-                break
     due = raw.get("due")
     due_day = due_hour = due_minute = None
     if due is not None:
         if not isinstance(due, dict):
             return None
-        due_day = _bounded_int(due.get("day_offset", 0), minimum=-FREE_TASK_DAY_RANGE,
-                               maximum=FREE_TASK_DAY_RANGE)
+        due_day = _bounded_int(due.get("day_offset", 0))
         due_hour = _bounded_int(due.get("hour"), minimum=0, maximum=23)
         due_minute = _bounded_int(due.get("minute"), minimum=0, maximum=59)
         if due_day is None or due_hour is None or due_minute is None:
@@ -1358,6 +1380,8 @@ def normalize_free_task(raw) -> "FreeTask | None":
             return None
     elif raw.get("repeat") is not None:
         return None
+    target_message_id = _positive_int(raw.get("target_message_id"))
+    target_user_id = _positive_int(raw.get("target_user_id"))
 
     has_content = bool(text or parts or goal or caps)
     if kind in (FREE_TASK_MESSAGE, FREE_TASK_REMINDER, FREE_TASK_ADDRESSED):
@@ -1372,7 +1396,8 @@ def normalize_free_task(raw) -> "FreeTask | None":
         needed=True, kind=kind, text=text, goal=goal, parts=tuple(parts),
         due_day_offset=due_day, due_hour=due_hour, due_minute=due_minute,
         capabilities=tuple(caps), every_seconds=every_seconds,
-        repeat=repeat)
+        repeat=repeat, target_message_id=target_message_id,
+        target_user_id=target_user_id)
 
 
 def normalize_service_request(data, plan: "L1Plan") -> None:
@@ -1394,7 +1419,8 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
         # non-managed category still resets to the safe "start" default.
         if not (plan.request_kind in (REQUEST_KIND_ORDINARY,
                                       REQUEST_KIND_DEFERRED_SELF)
-                and plan.service_action == SERVICE_ACTION_CANCEL):
+                and plan.service_action in (SERVICE_ACTION_CANCEL,
+                                            SERVICE_ACTION_UNUSABLE)):
             plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
@@ -1488,7 +1514,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
         plan.reaction = candidate if candidate in ALLOWED_LLM_REACTIONS \
             else None
     plan.response_act = canonical_response_act(data.get("response_act"))
-    plan.tone = _clip_word(data.get("tone"), TONE_MAX, "inherit")
+    plan.tone = _normalize_word(data.get("tone"), "inherit")
     plan.extent = _closed(data.get("extent"), L1_EXTENTS, "auto")
     from services import response_extent as _extent
     plan.structure = _closed(data.get("structure"), _extent.STRUCTURES,
@@ -1505,12 +1531,22 @@ def normalize_l1_plan(data) -> L1Plan | None:
         for item in caps:
             if not isinstance(item, str):
                 continue          # не строка — не имя capability
-            name = _clip_word(item, 40, "")
+            name = _normalize_word(item)
             if name and name not in seen:
                 seen.append(name)
-            if len(seen) >= CAPABILITIES_MAX:
-                break
         plan.capabilities_needed = tuple(seen)
+    raw_cap_args = data.get("capability_arguments")
+    if not isinstance(raw_cap_args, dict):
+        raw_cap_args = data.get("tool_arguments")
+    if isinstance(raw_cap_args, dict):
+        clean_args: dict = {}
+        for raw_key, raw_value in raw_cap_args.items():
+            if not isinstance(raw_key, str) or not isinstance(raw_value, dict):
+                continue
+            key = raw_key.strip().lower()[:64]
+            if key:
+                clean_args[key] = dict(raw_value)
+        plan.capability_arguments = clean_args
     # ── ASAP 2 Direct Chat (§3.2 source-2026-10-22.md, 23.10.2026): строгий
     # JSON boolean. Только реальный true → True; «false»/null/«true»-строка/
     # список/объект → False (не запрос уточнения). Безопасный fallback
@@ -1574,18 +1610,21 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.diagnostic_research = normalize_diagnostic_research(
         data.get("diagnostic_research"))
     # ── P0-GOAL-MEDIA (25.11.2026, P0 §2): конечная цель хода. Аддитивное
-    # allowlisted-поле (прецедент `future_intent.goal`): открытый короткий
-    # текст, схлопнутые пробелы, кап длины. Невалидное/отсутствующее → ""
-    # (план валиден; сервер цель не выдумывает и не подменяет ею response_act).
+    # allowlisted-поле (прецедент `future_intent.goal`): открытый текст,
+    # схлопнутые пробелы, без потери части цели. Невалидное/отсутствующее →
+    # "" (план валиден; сервер цель не выдумывает и не подменяет ею
+    # response_act).
     _goal = data.get("final_goal")
     if isinstance(_goal, str) and _goal.strip():
-        plan.final_goal = _WS_RE.sub(" ", _goal).strip()[:FINAL_GOAL_MAX]
+        plan.final_goal = _WS_RE.sub(" ", _goal).strip()
     # ── L1D (22.10.2026): форма участия. Невалидное/отсутствующее delivery →
     # "" (обычное сообщение); id — только положительные целые.
     plan.delivery = _closed(data.get("delivery"), L1_DELIVERY_MODES, "")
     plan.target_message_id = _optional_positive_int(
         data.get("target_message_id"))
     plan.target_user_id = _optional_positive_int(data.get("target_user_id"))
+    plan.material_author_user_id = _optional_positive_int(
+        data.get("material_author_user_id"))
     # ── LP-ARCH A (04.12.2026): форма доставки. Отсутствие/невалидное
     # значение → безопасный дефолт ("single"/"first"): без явного решения
     # модели ничего не разделяется.
@@ -1652,7 +1691,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.cancel_target = normalize_cancel_target(data.get("cancel_target"))
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
-        plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
+        plan.clarification_target = target.strip()
     try:
         conf = float(data.get("confidence", 0.0))
     except (TypeError, ValueError):
@@ -1669,8 +1708,7 @@ def normalize_l1_plan(data) -> L1Plan | None:
         fi_goal = fi.get("goal")
         fi_goal_text = fi_goal.strip() if isinstance(fi_goal, str) else ""
         if fi_kind in FUTURE_INTENT_KINDS and fi_goal_text:
-            plan.future_intent = FutureIntent(
-                kind=fi_kind, goal=fi_goal_text[:FUTURE_INTENT_GOAL_MAX])
+            plan.future_intent = FutureIntent(kind=fi_kind, goal=fi_goal_text)
     return plan
 
 
@@ -2966,6 +3004,12 @@ SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
 # truncation; empty string keeps the payload byte-identical.
 CURRENT_STATE_SECTION = "ТЕКУЩЕЕ СОСТОЯНИЕ"
 
+# SELF-CAPABILITY-TRUTH-NATURAL-01: compact planner projection of the same
+# canonical capability/price/vote state the Writer receives. It gives the
+# planner the informational-question vs action-request boundary; DATA of the
+# same L1 call, protected from truncation, empty keeps payloads unchanged.
+SELF_CAPABILITIES_SECTION = "ВОЗМОЖНОСТИ БОТА И ОБРАЩЕНИЕ"
+
 # MODERATION-INDEPENDENT-REQUEST-01: the viewer's own open shop checkout is
 # authoritative state for service_params.relation.  It is DATA of the same L1
 # call (no second classifier): stage/product/action/target/term/question/missing
@@ -3158,6 +3202,7 @@ def build_l1_context(*, query, current_question: str = "",
                      active_obligations: str = "",
                      pending_checkout: str = "",
                      current_state: str = "",
+                     self_capabilities: str = "",
                      open_checkout: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
@@ -3165,11 +3210,13 @@ def build_l1_context(*, query, current_question: str = "",
                      history_partial: bool = False,
                      history_range_note: str = "",
                      time_context: str = "",
+                     media_references: str = "",
                      window_limit: int | None = None,
                      line_chars: int | None = None,
                      preallocated: bool = False,
                      trigger_message_id: int | None = None,
                      reply_to_message_id: int | None = None,
+                     trusted_refs=None,
                      window_budget_out: dict | None = None,
                      out_status: dict | None = None) -> str:
     """§1.5: compact-пакет L1. Полный Writer-контекст L1 НЕ получает.
@@ -3216,6 +3263,18 @@ def build_l1_context(*, query, current_question: str = "",
         budget = int(budget_tokens) if budget_tokens is not None \
             else l1_context_tokens()
         raw_window = normalize_window_rows(window)
+        _alias_overrides: dict[int, str] = {}
+        if trusted_refs is not None:
+            for _ref in ([getattr(trusted_refs, "current", None),
+                          getattr(trusted_refs, "reply_parent", None)]
+                         + list(getattr(trusted_refs, "window", ()) or ())):
+                if _ref is None:
+                    continue
+                _uid = getattr(_ref, "author_user_id", None)
+                _name = getattr(_ref, "display_name", "") or getattr(
+                    _ref, "alias", "")
+                if _uid is not None and str(_name or "").strip():
+                    _alias_overrides.setdefault(int(_uid), str(_name).strip())
         # ── P0T-REPLY-01 (28.11.2026, owner §190/192): P0-сообщения
         # (триггер хода и сообщение, на которое отвечает человек) исключены
         # из окна и подаются отдельными секциями СООБЩЕНИЕ/ОТВЕТ НА, поэтому
@@ -3226,6 +3285,12 @@ def build_l1_context(*, query, current_question: str = "",
         # выдумывается, второго запроса в БД на каждый ход нет). Это данные,
         # а не инструкция — бюджеты инструкций не затрагиваются.
         p0_row_ids: dict[str, int] = {}
+        p0_labels: dict[str, str] = {}
+        if with_ids and trusted_refs is not None:
+            if getattr(trusted_refs, "current", None) is not None:
+                p0_labels["current"] = trusted_refs.current.label
+            if getattr(trusted_refs, "reply_parent", None) is not None:
+                p0_labels["reply"] = trusted_refs.reply_parent.label
         if with_ids:
             for _slot, _tg_id in (("current", trigger_message_id),
                                   ("reply", reply_to_message_id)):
@@ -3242,15 +3307,19 @@ def build_l1_context(*, query, current_question: str = "",
                     break
         current = str(current_question or query or "").strip()
         if current:
-            _current_ref = p0_row_ids.get("current")
-            if _current_ref is not None:
-                current = f"[msg:{_current_ref}] {current}"
+            _current_label = (p0_labels.get("current")
+                              or (f"[msg:{p0_row_ids['current']}]"
+                                  if "current" in p0_row_ids else ""))
+            if _current_label:
+                current = f"{_current_label} {current}"
             sections.append(("СООБЩЕНИЕ", current))
         if str(reply_block or "").strip():
             _reply_body = str(reply_block).strip()
-            _reply_ref = p0_row_ids.get("reply")
-            if _reply_ref is not None:
-                _reply_body = f"[msg:{_reply_ref}] {_reply_body}"
+            _reply_label = (p0_labels.get("reply")
+                            or (f"[msg:{p0_row_ids['reply']}]"
+                                if "reply" in p0_row_ids else ""))
+            if _reply_label:
+                _reply_body = f"{_reply_label} {_reply_body}"
             if not preallocated:
                 _reply_body = clip_body(_reply_body,
                                         reply_block_chars(budget))
@@ -3306,6 +3375,39 @@ def build_l1_context(*, query, current_question: str = "",
         social_line = str(social_frame or "").strip()
         if social_line:
             participants = f"{participants}\n{social_line}"
+        if trusted_refs is not None:
+            _roles_line = _turn_refs.render_roles_line(trusted_refs)
+            if _roles_line:
+                participants = f"{participants}\nроли хода: {_roles_line}"
+                _cur_lbl = ""
+                _cur_row = None
+                if getattr(trusted_refs, "current", None) is not None:
+                    _cur_lbl = trusted_refs.current.label or ""
+                    _cur_row = getattr(trusted_refs.current, "row_id", None)
+                _cur_target = (
+                    f" (target_message_id={int(_cur_row)})"
+                    if _cur_row is not None else "")
+                _cur_hint = (
+                    f" Цель reply для ответа на входящее сообщение — "
+                    f"{_cur_lbl}{_cur_target}, а не более старое сообщение "
+                    "того же автора из окна." if _cur_lbl else ""
+                )
+                participants = (
+                    f"{participants}\nразделение ролей: говорящий — автор "
+                    "входящего сообщения; автор reply-родителя — источник/"
+                    "собеседник из ветки, а не автоматический адресат твоего "
+                    "ответа. Обсуждаемый или упомянутый человек и автор "
+                    "reply-родителя не становятся смысловым адресатом или "
+                    "целью ответа без прямого смысла. Имена и ники — "
+                    "атрибуты canonical user_id: не подменяй говорящего "
+                    "именем автора reply-родителя, цитаты или памяти; если имя "
+                    "неизвестно или противоречиво, используй актуальный ник или "
+                    "не обращайся по имени. target_user_id — тот, "
+                    "кому обращена именно твоя реплика (обычно говорящий; для "
+                    "обращения ко всей беседе null). target_message_id — "
+                    "сообщение, на которое отвечает именно твой текст, а не "
+                    "reply-родитель по умолчанию." + _cur_hint
+                )
         tail_sections.append(("УЧАСТНИКИ", participants))
         if str(memory_hints or "").strip():
             tail_sections.append(("ПАМЯТЬ (срез)",
@@ -3313,14 +3415,62 @@ def build_l1_context(*, query, current_question: str = "",
         if str(speech_hints or "").strip():
             tail_sections.append(("РЕЧЕВОЙ СИГНАЛ",
                                   str(speech_hints).strip()))
-        caps = [str(c) for c in (capabilities or ()) if str(c).strip()]
-        tail_sections.append(("ДОСТУПНЫЕ ВОЗМОЖНОСТИ",
-                              ", ".join(caps) if caps else "нет"))
+        # SELF-CAPABILITY-TRUTH-NATURAL-01: the service executor is driven by
+        # the managed_service/admin_action contract (service_id/service_params
+        # + service-action addendum), not selected as a free capability in
+        # capabilities_needed; do not advertise it in the planner list where a
+        # how-to question could misread it as a tool to call.  The capability
+        # remains registered and visible to Writer/self-view/detail lookup.
+        caps = [str(c) for c in (capabilities or ())
+                if str(c).strip() and str(c).strip().lower()
+                != "shop_service_request"]
+        caps_text = ", ".join(caps) if caps else "нет"
+        _caps_lower = {str(c).strip().lower() for c in caps}
+        if _caps_lower & {"chat_memory", "historical_search"}:
+            caps_text += (
+                "\nРоли в плане: target_user_id — смысловой адресат речи; "
+                "material_author_user_id — автор материала, о котором идёт "
+                "запрос существующей истории (укажи его id, если материал "
+                "принадлежит конкретному участнику). Это разные роли; цель "
+                "инструмента или модерации задаётся своими полями и не "
+                "равна адресату речи.")
+        # Catalog-declared capabilities carry a canonical human description.
+        # It is decision data for the planner (the same declaration that
+        # drives the executable schema); legacy capabilities keep the exact
+        # previous context bytes.
+        try:
+            from services import capability_catalog as _cap_catalog
+            _hint_lines = []
+            for _cap in caps:
+                _decl = _cap_catalog.declaration_for(_cap)
+                if _decl is None:
+                    continue
+                _fn = (_decl.schema or {}).get("function") or {}
+                _desc = " ".join(
+                    str(_fn.get("description") or "").split())
+                _short = _desc[:240].strip()
+                if _short and len(_desc) > 240:
+                    _short += "..."
+                _label = str(_decl.title or _decl.label or _cap).strip()
+                if _short:
+                    _hint_lines.append(
+                        f"- {_cap} ({_label}): {_short}")
+            if _hint_lines:
+                caps_text += ("\nСмысл доступных действий:\n"
+                              + "\n".join(_hint_lines))
+        except Exception:      # pragma: no cover - context must never fail
+            pass
+        tail_sections.append(("ДОСТУПНЫЕ ВОЗМОЖНОСТИ", caps_text))
         # SHOP-CANCEL-INTENT-01: optional structured action contract of the
         # same L1 call. Empty for callers without a shop executor.
         if str(service_actions or "").strip():
             tail_sections.append((SERVICE_ACTIONS_SECTION,
                                   str(service_actions).strip()))
+        # Durable multimodal references are decision DATA for media-capable
+        # tools/plans; empty when no attachment/saved resource exists (existing
+        # context bytes stay byte-identical). No raw file ids in this block.
+        if str(media_references or "").strip():
+            tail_sections.append(("МЕДИА", str(media_references).strip()))
         # SHOP-CANCEL-ORDER-TRUTH-01: structured live obligations of this
         # owner/chat. The model chooses the target by meaning; the server
         # validates owner/chat/state. Empty for callers without a durable
@@ -3334,6 +3484,9 @@ def build_l1_context(*, query, current_question: str = "",
         if str(current_state or "").strip():
             tail_sections.append((CURRENT_STATE_SECTION,
                                   str(current_state).strip()))
+        if str(self_capabilities or "").strip():
+            tail_sections.append((SELF_CAPABILITIES_SECTION,
+                                  str(self_capabilities).strip()))
         if str(open_checkout or "").strip():
             # MODERATION-INDEPENDENT-REQUEST-01: actual open checkout of this
             # viewer/chat.  It is factual data for service_params.relation,
@@ -3440,7 +3593,9 @@ def build_l1_context(*, query, current_question: str = "",
                 lines = (render_window_lines(
                     selected_rows, max(1, len(selected_rows)),
                     with_ids=with_ids, alias_resolver=alias_resolver,
-                    line_chars=0) if selected_rows else [])
+                    line_chars=0,
+                    alias_overrides=_alias_overrides)
+                    if selected_rows else [])
                 pairs = list(sections)
                 if lines:
                     pairs.append(("ПОСЛЕДНИЕ СООБЩЕНИЯ",
@@ -3522,7 +3677,8 @@ def build_l1_context(*, query, current_question: str = "",
         # ── legacy (preallocated=False): прежний structural cap ────────────
         window_lines = render_window_lines(
             raw_window, _window_limit, with_ids=with_ids,
-            alias_resolver=alias_resolver, line_chars=_line_cap)
+            alias_resolver=alias_resolver, line_chars=_line_cap,
+            alias_overrides=_alias_overrides)
         if window_lines:
             sections.append(("ПОСЛЕДНИЕ СООБЩЕНИЯ", "\n".join(window_lines)))
         # ASAP2 T10-BOUNDARY: пометка ставится ровно по факту усечения —
@@ -3582,8 +3738,10 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
                      SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     "МЕДИА",
                      ACTIVE_OBLIGATIONS_SECTION, PENDING_CHECKOUT_SECTION,
                      CURRENT_STATE_SECTION,
+                     SELF_CAPABILITIES_SECTION,
                      OPEN_CHECKOUT_SECTION,
                      BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
@@ -3712,7 +3870,8 @@ def _cap_context(text: str, *, sections_budget, budget: int,
 def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                         with_ids: bool = False, alias_resolver=None,
                         line_chars: int | None = None,
-                        projection=None) -> list[str]:
+                        projection=None,
+                        alias_overrides: dict | None = None) -> list[str]:
     """§1.5: последние N сообщений окна → компактные строки
     ``имя: текст`` (кап на строку). Никогда не бросает.
 
@@ -3747,12 +3906,37 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
 
         def _clip(text: str) -> str:
             return text if cap <= 0 else clip_body(text, cap)
+        # Reply parent ids in smart_messages are Telegram ids; map them to the
+        # canonical DB row/item only when that row actually exists. Never
+        # print a Telegram id under the `msg:` namespace.
+        parent_ref_by_tg: dict[int, str] = {}
+        for _all_row in rows:
+            _ptg = _all_row.get("tg_message_id")
+            try:
+                _ptg_i = int(_ptg) if _ptg not in (None, "", 0) else None
+            except (TypeError, ValueError):
+                _ptg_i = None
+            _pid = _all_row.get("id")
+            try:
+                _pid_i = int(_pid) if _pid not in (None, "", 0) else None
+            except (TypeError, ValueError):
+                _pid_i = None
+            if _ptg_i is not None and _pid_i is not None:
+                parent_ref_by_tg[_ptg_i] = f"msg:{_pid_i}"
         item_of_row: dict = {}
+        item_by_tg: dict = {}
         if speech:
             item_ids = []
             for row in visible:
                 item_id = item_id_of_row(row)
                 item_of_row[row.get("id")] = item_id
+                try:
+                    _rtg = row.get("tg_message_id")
+                    _rtg_i = int(_rtg) if _rtg not in (None, "", 0) else None
+                except (TypeError, ValueError):
+                    _rtg_i = None
+                if _rtg_i is not None:
+                    item_by_tg[_rtg_i] = item_id
                 if item_id:
                     item_ids.append(item_id)
             try:
@@ -3767,7 +3951,10 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 row_uid = int(row_uid) if row_uid is not None else None
             except (TypeError, ValueError):
                 row_uid = None
-            if alias_resolver is not None and row_uid is not None:
+            if (alias_overrides and row_uid is not None
+                    and alias_overrides.get(row_uid)):
+                author = str(alias_overrides[row_uid])
+            elif alias_resolver is not None and row_uid is not None:
                 try:
                     author = str(alias_resolver.resolve(
                         row_uid, raw_author or None, None))
@@ -3787,7 +3974,12 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 if with_ids:
                     reply_to = row.get("reply_to_id")
                     if reply_to not in (None, "", 0, "0"):
-                        parent_item = item_of_row.get(reply_to)
+                        try:
+                            _parent_tg = int(reply_to)
+                        except (TypeError, ValueError):
+                            _parent_tg = None
+                        parent_item = (item_by_tg.get(_parent_tg)
+                                       if _parent_tg is not None else None)
                         parent_label = (projection.label_of_item(parent_item)
                                         if parent_item else None)
                         reply_mark = " " + (
@@ -3812,9 +4004,15 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 reply_to = row.get("reply_to_id")
                 if reply_to not in (None, "", 0, "0"):
                     try:
-                        reply_mark = f" (ответ на msg:{int(reply_to)})"
+                        _parent_tg = int(reply_to)
                     except (TypeError, ValueError):
-                        reply_mark = ""
+                        _parent_tg = None
+                    parent_ref = (parent_ref_by_tg.get(_parent_tg)
+                                  if _parent_tg is not None else None)
+                    if parent_ref is None and _parent_tg is not None:
+                        parent_ref = f"tg:{_parent_tg}"
+                    reply_mark = (f" (ответ на {parent_ref})"
+                                  if parent_ref else "")
             lines.append(f"{prefix}{author}: {_clip(body)}"
                          f"{reply_mark}")
     except Exception:          # pragma: no cover - защитная ветка
@@ -3940,10 +4138,100 @@ def _needs_time_presentation(plan) -> bool:
         return False
 
 
+def _render_resolved_delivery_lines(delivery, *, projection=None,
+                                    label_of=None, name_of=None,
+                                    speech: bool = False) -> list[str]:
+    """Writer-facing facts for the one resolved delivery decision."""
+    if delivery is None:
+        return []
+    lines: list[str] = []
+    form = str(getattr(delivery, "effective_form", "") or "")
+
+    def _person(user_id: int | None) -> str:
+        if user_id is None:
+            return ""
+        if speech:
+            person = ""
+            try:
+                if name_of is not None:
+                    person = str(name_of(user_id) or "").strip()
+                if projection is not None:
+                    person = projection.person_label(user_id, person)
+            except Exception:
+                person = ""
+            return person or "участник"
+        return f"[user:{int(user_id)}]"
+
+    addressee = getattr(delivery, "semantic_addressee_user_id", None)
+    if form == "reply":
+        row_id = getattr(delivery, "target_row_id", None)
+        label = ""
+        if label_of is not None and row_id is not None:
+            try:
+                label = str(label_of(row_id) or "")
+            except Exception:
+                label = ""
+        if speech and label:
+            lines.append(
+                f"форма доставки: Telegram-reply на сообщение {label} - "
+                f"текст должен быть прямым ответом именно на это сообщение")
+        elif speech:
+            lines.append(
+                "форма доставки: Telegram-reply на выбранное сообщение - "
+                "текст должен быть прямым ответом именно на него")
+        else:
+            if row_id is not None:
+                lines.append(
+                    f"форма доставки: Telegram-reply на сообщение "
+                    f"[msg:{row_id}] - текст должен быть прямым ответом "
+                    f"именно на это сообщение")
+            else:
+                lines.append(
+                    "форма доставки: Telegram-reply на выбранное сообщение - "
+                    "текст должен быть прямым ответом именно на него")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте")
+        return lines
+    if form == "chat":
+        lines.append(
+            "форма доставки: обычное сообщение в чат без reply-привязки "
+            "(явный выбор L1)")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте; технической reply-привязки у реплики нет")
+        return lines
+    if form == "plain":
+        reason = str(getattr(delivery, "reason", "") or "unresolved")
+        status = str(getattr(delivery, "status", "") or "")
+        if status in ("unresolved", "rejected"):
+            lines.append(
+                "форма доставки: обычное сообщение без reply-привязки — "
+                f"запрошенная форма не применена (причина: {reason}); не "
+                "утверждай, что это Telegram-reply")
+        else:
+            lines.append(
+                "форма доставки: обычное сообщение без reply-привязки")
+        if addressee is not None:
+            lines.append(
+                f"смысловой адресат: {_person(addressee)} - обратись к нему "
+                f"в тексте; технической reply-привязки у реплики нет")
+        return lines
+    if form == "legacy":
+        lines.append(
+            "форма доставки: legacy-режим без семантического решения L1; "
+            "сохранена прежняя привязка к текущему сообщению")
+        return lines
+    return lines
+
+
 def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                         clarification: bool = False,
                         low_confidence: bool = False,
                         include_delivery: bool = False,
+                        resolved_delivery=None,
                         include_analysis: bool = False,
                         include_delta: bool = False,
                         modes_on: bool = True,
@@ -4055,58 +4343,63 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
             # МЕТКА прогона (та же, что в окне), а не внутренний `msg:`/`user:`;
             # цель вне показанного окна названа честно, id не выдумывается.
             speech = projection is not None and _speech_enabled()
-            delivery = str(getattr(plan, "delivery", "") or "")
-            target_id = getattr(plan, "target_message_id", None)
-            target_user = getattr(plan, "target_user_id", None)
-            if delivery == "reply" and target_id:
-                target_label = ""
-                if speech and label_of is not None:
-                    try:
-                        target_label = str(label_of(target_id) or "")
-                    except Exception:      # pragma: no cover — резолвер метки
-                        target_label = ""
-                if speech and target_label:
-                    lines.append(
-                        f"форма доставки: Telegram-reply на сообщение "
-                        f"{target_label} - текст должен быть прямым "
-                        f"ответом именно на это сообщение")
-                elif speech:
-                    lines.append(
-                        "форма доставки: Telegram-reply на сообщение, которого "
-                        "нет в показанном окне (привязка техническая) - текст "
-                        "должен быть прямым ответом на него")
-                else:
-                    lines.append(f"форма доставки: Telegram-reply на сообщение "
-                                 f"[msg:{target_id}] - текст должен быть прямым "
-                                 f"ответом именно на это сообщение")
-            elif target_user:
-                if speech:
-                    # §5.4 «Кто»: адресат называется ТАК ЖЕ, как в окне —
-                    # «Имя (U2)», а не голая метка. ``name_of`` — резолвер
-                    # отображаемого имени из того же окна; имени нет →
-                    # честное «участник», не номер (§9.2).
-                    person = ""
-                    try:
-                        if name_of is not None:
-                            person = str(name_of(target_user) or "").strip()
-                        if person:
-                            person = projection.person_label(
-                                target_user, person)
-                        else:
-                            projection.person_label(target_user, "")
-                    except Exception:      # pragma: no cover
-                        person = ""
-                    lines.append(
-                        f"смысловой адресат: {person or 'участник'} - "
-                        f"обратись к нему в тексте; технической "
-                        f"reply-привязки у реплики нет")
-                else:
-                    lines.append(f"смысловой адресат: [user:{target_user}] - "
-                                 f"обратись к нему в тексте; технической "
-                                 f"reply-привязки у реплики нет")
+            if resolved_delivery is not None:
+                lines.extend(_render_resolved_delivery_lines(
+                    resolved_delivery, projection=projection,
+                    label_of=label_of, name_of=name_of, speech=speech))
             else:
-                lines.append("форма доставки: самостоятельная реплика в чат, "
-                             "без reply-привязки")
+                delivery = str(getattr(plan, "delivery", "") or "")
+                target_id = getattr(plan, "target_message_id", None)
+                target_user = getattr(plan, "target_user_id", None)
+                if delivery == "reply" and target_id:
+                    target_label = ""
+                    if speech and label_of is not None:
+                        try:
+                            target_label = str(label_of(target_id) or "")
+                        except Exception:      # pragma: no cover — резолвер метки
+                            target_label = ""
+                    if speech and target_label:
+                        lines.append(
+                            f"форма доставки: Telegram-reply на сообщение "
+                            f"{target_label} - текст должен быть прямым "
+                            f"ответом именно на это сообщение")
+                    elif speech:
+                        lines.append(
+                            "форма доставки: Telegram-reply на сообщение, которого "
+                            "нет в показанном окне (привязка техническая) - текст "
+                            "должен быть прямым ответом на него")
+                    else:
+                        lines.append(f"форма доставки: Telegram-reply на сообщение "
+                                     f"[msg:{target_id}] - текст должен быть прямым "
+                                     f"ответом именно на это сообщение")
+                elif target_user:
+                    if speech:
+                        # §5.4 «Кто»: адресат называется ТАК ЖЕ, как в окне —
+                        # «Имя (U2)», а не голая метка. ``name_of`` — резолвер
+                        # отображаемого имени из того же окна; имени нет →
+                        # честное «участник», не номер (§9.2).
+                        person = ""
+                        try:
+                            if name_of is not None:
+                                person = str(name_of(target_user) or "").strip()
+                            if person:
+                                person = projection.person_label(
+                                    target_user, person)
+                            else:
+                                projection.person_label(target_user, "")
+                        except Exception:      # pragma: no cover
+                            person = ""
+                        lines.append(
+                            f"смысловой адресат: {person or 'участник'} - "
+                            f"обратись к нему в тексте; технической "
+                            f"reply-привязки у реплики нет")
+                    else:
+                        lines.append(f"смысловой адресат: [user:{target_user}] - "
+                                     f"обратись к нему в тексте; технической "
+                                     f"reply-привязки у реплики нет")
+                else:
+                    lines.append("форма доставки: самостоятельная реплика в чат, "
+                                 "без reply-привязки")
         note = rejected_note(rejected)
         if note:
             lines.append(note)
@@ -4200,6 +4493,10 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                          or "").strip()
         if free_state:
             lines.append(f"состояние поручений: {free_state}")
+        free_exec_state = str(getattr(
+            plan, "free_task_execution_state", "") or "").strip()
+        if free_exec_state:
+            lines.append(f"состояние текущего поручения: {free_exec_state}")
         lines.append("</Response_Plan>")
         return "\n".join(lines)
     except Exception:      # pragma: no cover - защитная ветка
@@ -4412,14 +4709,20 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
         FAILURE_BAD_REQUEST,
         FAILURE_BAD_RESPONSE,
         FAILURE_CANCELLED,
+        FAILURE_CIRCUIT_OPEN,
+        FAILURE_CONFIG_DEFECT,
         FAILURE_CONTEXT_OVERFLOW,
         FAILURE_DEADLINE_EXCEEDED,
         FAILURE_INCOMPATIBLE_REQUEST,
+        FAILURE_INSUFFICIENT_BALANCE,
+        FAILURE_INSUFFICIENT_QUOTA,
         FAILURE_NO_KEY,
+        FAILURE_PRIORITY_DEFERRED,
         FAILURE_RATE_LIMIT,
         FAILURE_SERVER_ERROR,
         FAILURE_TIMEOUT,
         FAILURE_TRANSPORT,
+        FAILURE_UNSUPPORTED_CAPABILITY,
         RESPONSE_KIND_EMPTY,
         RESPONSE_KIND_INVALID_CONTENT,
         RESPONSE_KIND_REASONING_ONLY,
@@ -4452,6 +4755,9 @@ def next_l1_correction(exc: BaseException, *, failure: str = "",
         FAILURE_RATE_LIMIT, FAILURE_SERVER_ERROR, FAILURE_TIMEOUT,
         FAILURE_DEADLINE_EXCEEDED, FAILURE_TRANSPORT, FAILURE_AUTH,
         FAILURE_NO_KEY, FAILURE_CANCELLED, FAILURE_CONTEXT_OVERFLOW,
+        FAILURE_INSUFFICIENT_BALANCE, FAILURE_INSUFFICIENT_QUOTA,
+        FAILURE_UNSUPPORTED_CAPABILITY, FAILURE_CONFIG_DEFECT,
+        FAILURE_CIRCUIT_OPEN, FAILURE_PRIORITY_DEFERRED,
     }
     if failure in handled_elsewhere:
         # Владелец повтора — транспорт/LLMClient/контекст-recovery; матрица
@@ -4698,9 +5004,42 @@ def reset_turn_trace(chat_id: int | None = None) -> None:
         pass
 
 
+def plan_requires_external_media(plan, *, resolved_url: str = "",
+                                 previous_external: bool = False) -> bool:
+    """Structured turn signal: the user asked for external media acquisition.
+
+    Derived only from typed L1 plan fields, explicit URL extraction and a
+    pre-existing external requirement already present in ToolContext; no
+    phrase tables or keyword classifiers.  Mere ``media_fetch``/``send_media``
+    capability is NOT external: those tools also resend current/reply media
+    (``source=reply``/``current``), which stays grounded in this turn.  When
+    true, chat-history/context media cannot replace a missing external result.
+    """
+    if plan is None:
+        return False
+    caps = {str(c or "").strip().lower()
+            for c in (getattr(plan, "capabilities_needed", ()) or ())}
+    if not (caps & {"media_fetch", "send_media"}):
+        return False
+    if bool(previous_external):
+        return True
+    if SEARCH_CAPABILITY in caps:
+        return True
+    origin = str(getattr(plan, "knowledge_origin", "") or "").strip().lower()
+    if origin in OPEN_WORLD_ORIGINS:
+        return True
+    intent = str(getattr(plan, "search_intent", "") or "").strip().lower()
+    if intent in (SEARCH_REQUIRED, SEARCH_BENEFICIAL):
+        return True
+    if str(resolved_url or "").strip():
+        return True
+    return False
+
+
 __all__ = [
+    "plan_requires_external_media",
     "ACTIONS", "L1_EXTENTS", "LONGFORM_L1_EXTENTS", "L1Plan", "L1ModelSlot",
-    "FutureIntent", "FUTURE_INTENT_KINDS", "FUTURE_INTENT_GOAL_MAX",
+    "FutureIntent", "FUTURE_INTENT_KINDS",
     "AUTONOMOUS_LINE", "INITIATIVE_LINE", "REPAIR_ANNOTATION",
     "REPAIR_ANNOTATION_NO_TEXT", "REPAIR_ANNOTATION_TRUNCATED",
     "REPAIR_REASON_INVALID_JSON", "REPAIR_REASON_REASONING_ONLY",
@@ -4724,6 +5063,7 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
+    "SERVICE_ACTION_UNUSABLE",
     "CANCEL_TARGET_KINDS", "CANCEL_TARGET_FREE", "CANCEL_TARGET_SHOP",
     "CANCEL_TARGET_OBLIGATION", "CANCEL_TARGET_REF_MAX", "CancelTarget",
     "normalize_cancel_target", "ACTIVE_OBLIGATIONS_SECTION",
@@ -4731,11 +5071,11 @@ __all__ = [
     "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
     "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
-    "OPEN_CHECKOUT_SECTION",
+    "OPEN_CHECKOUT_SECTION", "SELF_CAPABILITIES_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",
-    "FREE_TASK_COMPOSITE", "FREE_TASK_GOAL_MAX",
+    "FREE_TASK_COMPOSITE",
     "FreeTask", "normalize_free_task",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",

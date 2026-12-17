@@ -11,7 +11,8 @@ source refs — типизированные SourceRef/EvidenceLink (mca-04a); �
 отправки/второй движок решений/второй store НЕ создаются (GEN-R3).
 
 Инварианты:
-* R17: `goal`/`reason` — серверный канон ≤200 (без сырых цитат/секретов);
+* R17: `goal`/`reason` — серверный канон (sanitize секретов/пробелы, без
+  искусственного усечения цели);
   в событиях/логах — только ID/коды/enum/числа/refs.
 * Дисциплина обязательств: НЕ каждая фраза → обязательство; создание только по
   явному сигналу origin; намерение ≠ разрешение домогаться (`attempts` ≤
@@ -74,9 +75,8 @@ DELIVERY_REACT = "initiative_react"
 DELIVERY_SILENT = "initiative_silent"
 DELIVERY_TOOL = "initiative_tool"
 
-# Серверный канон цели/причины (R17): без сырых цитат; кап 200 символов.
-GOAL_MAX_CHARS = 200
-REASON_MAX_CHARS = 200
+# Серверный канон цели/причины (R17): маскирование секретов и нормализация
+# пробелов без искусственного усечения текста.
 
 _SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_.:\-@]{1,120}$")
 _WS_RE = re.compile(r"\s+")
@@ -94,9 +94,11 @@ def _now(ts=None) -> int:
     return int(time.time() if ts is None else ts)
 
 
-def canon_text(value, cap: int = GOAL_MAX_CHARS) -> str | None:
-    """Серверный канон (R17-safe): sanitize + схлопывание пробелов + кап.
-    Секретоподобные значения маскируются sanitize'ом; пустое → None."""
+def canon_text(value, cap: int | None = None) -> str | None:
+    """Серверный канон (R17-safe): sanitize + схлопывание пробелов.
+    Секретоподобные значения маскируются sanitize'ом; пустое → None.
+    Предел ``cap`` применяется только при явной передаче (не по умолчанию):
+    цель пользователя не усекается искусственным потолком."""
     if value is None:
         return None
     try:
@@ -105,7 +107,9 @@ def canon_text(value, cap: int = GOAL_MAX_CHARS) -> str | None:
         return None
     if not text:
         return None
-    return text[:max(1, int(cap))]
+    if cap is not None:
+        return text[:max(1, int(cap))]
+    return text
 
 
 def _tokens_json(values) -> str | None:
@@ -127,7 +131,7 @@ def creation_allowed(origin, *, goal=None, source_refs=()) -> bool:
     origin = str(origin or "")
     if origin not in INTENT_ORIGINS:
         return False
-    has_goal = bool(canon_text(goal, GOAL_MAX_CHARS))
+    has_goal = bool(canon_text(goal))
     has_refs = bool(list(source_refs or ()))
     if origin == "unanswered_question":
         return has_goal
@@ -236,7 +240,7 @@ class InitiativeCandidate:
         self.intent_id = str(intent_id or "")
         self.kind = str(kind if kind in INTENT_KINDS else "")
         self.source = (source if source in CANDIDATE_SOURCES else "intent")
-        self.goal = str(goal or "")          # серверный канон ≤200
+        self.goal = str(goal or "")          # канон без усечения цели
         self.priority = int(priority)
         self.reply_target = reply_target
         self.source_refs = tuple(source_refs or ())
@@ -632,13 +636,13 @@ def chunk_text(text, *, limit: int = CHUNK_LIMIT) -> tuple[str, ...]:
     rest = source
     while len(rest) > limit:
         cut = rest.rfind("\n", 0, limit + 1)
-        if cut < limit // 2:
+        if cut <= 0 or cut < limit // 2:
             cut = rest.rfind(" ", 0, limit + 1)
-        if cut < limit // 2:
+        if cut <= 0 or cut < limit // 2:
             cut = limit
-        piece = rest[:cut].rstrip()
-        chunks.append(piece or rest[:cut])
-        rest = rest[cut:].lstrip("\n")
+        piece = rest[:cut]
+        chunks.append(piece)
+        rest = rest[cut:]
     if rest:
         chunks.append(rest)
     return tuple(chunks)
@@ -1250,8 +1254,8 @@ class IntentService:
         if not _db_ready(self.db):
             return None, False
         ts = _now(created_at)
-        canon_goal = canon_text(goal, GOAL_MAX_CHARS)
-        canon_reason = canon_text(reason, REASON_MAX_CHARS)
+        canon_goal = canon_text(goal)
+        canon_reason = canon_text(reason)
         subject_json = _tokens_json(subject_ids)
         topic_json = _tokens_json(topic_refs)
         base_key = "intent:%s:%s:%s" % (

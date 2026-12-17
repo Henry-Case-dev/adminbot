@@ -1,0 +1,31 @@
+{
+  "task": "P0-VOTE-SELFCLOSE-OUTCOME-FIX-01",
+  "branch": "release/2.58.353-lp",
+  "base_commit": "5dbc7c410b1343cf5d2c8a0f85687aeb1e09c70d",
+  "product_commit": "2da21ea8e4c5c1171c3223e174e96340d8fbce1a",
+  "release_version": "2.58.353",
+  "product_runtime_baseline": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+  "deployed_production": {
+    "version": "2.58.352",
+    "ref": "a061aacd43d5726a987227deaac1dbf884663ced",
+    "product": "c943afe93",
+    "note": "read-only verification was recorded in evidence/p0a-live-vote-outcome-01; no production changes in this task"
+  },
+  "schema": {
+    "global_user_version": 65,
+    "shop_schema_version": 56,
+    "unchanged": true
+  },
+  "prompt_identity": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity": {},
+    "changed": false
+  },
+  "scope": [
+    "services/shop_vote_lifecycle.py",
+    "tests/test_p0_vote_selfclose_outcome_fix_01.py",
+    "tests/test_shop_vote_result_delivery.py",
+    "CHANGELOG.md",
+    "evidence/p0-vote-selfclose-outcome-fix-01/"
+  ]
+}

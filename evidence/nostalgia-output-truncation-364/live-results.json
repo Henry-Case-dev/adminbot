@@ -1,0 +1,248 @@
+{
+  "candidate_commit": "601decd9792abd15450d873e70da54f4f83c8e1c",
+  "env_file_loaded": true,
+  "started_at_utc": "2026-12-17T17:58:13Z",
+  "checks": [
+    {
+      "name": "ordinary_long_paragraphs_reply_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ordinary_long_paragraphs_not_error_phrase",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ordinary_long_paragraphs_ledger_matches_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ordinary_short_reply_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ordinary_short_not_error_phrase",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "ordinary_short_ledger_matches_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "initiative_sent",
+      "expected": "sent",
+      "actual": "sent",
+      "ok": true
+    },
+    {
+      "name": "initiative_reply_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "initiative_ledger_matches_delivered",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_1_delivered_preserves_words",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_1_style_diff_honest",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_1_initiative_sent",
+      "expected": "sent",
+      "actual": "sent",
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_2_delivered_preserves_words",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_2_style_diff_honest",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "nostalgia_writer_2_initiative_sent",
+      "expected": "sent",
+      "actual": "sent",
+      "ok": true
+    }
+  ],
+  "ordinary": [
+    {
+      "name": "ordinary_long_paragraphs",
+      "input": "Бот, объясни в двух отдельных абзацах, зачем чату помнить старые разговоры и как это влияет на общение. Пиши по-русски.",
+      "replies": [
+        {
+          "message_id": 1001,
+          "chars": 660,
+          "text": "Оля, без памяти чат каждый раз знакомится заново: кто с кем спал, кто кому что должен, чья шутка уже была - всё в топку. Помнить старые разговоры нужно хотя бы для того, чтобы не спрашивать одно и то же по кругу и не ржать над бородатым мемом как над свежим. Это не архив ради архива, а рабочий контекст.\n\nА на общение это влияет просто: с памятью разговор идёт по накатанной, можно доебаться до старой шутки, дописать начатую мысль, ткнуть кого-то носом в его же слова. Без неё каждый диалог - хуй знает что, все вежливые и ничего не помнят. Только память тоже срущая бывает: помнит херню и уверенно её подаёт как факт, так что иногда проще забыть, чем тащить"
+        }
+      ],
+      "reply_chars": 660,
+      "ledger": {
+        "output_id": 1,
+        "tg_message_id": 1001,
+        "content_text": "Оля, без памяти чат каждый раз знакомится заново: кто с кем спал, кто кому что должен, чья шутка уже была - всё в топку. Помнить старые разговоры нужно хотя бы для того, чтобы не спрашивать одно и то же по кругу и не ржать над бородатым мемом как над свежим. Это не архив ради архива, а рабочий контекст.\n\nА на общение это влияет просто: с памятью разговор идёт по накатанной, можно доебаться до старой шутки, дописать начатую мысль, ткнуть кого-то носом в его же слова. Без неё каждый диалог - хуй знает что, все вежливые и ничего не помнят. Только память тоже срущая бывает: помнит херню и уверенно её подаёт как факт, так что иногда проще забыть, чем тащить",
+        "output_kind": "direct_reply",
+        "source_feature": "direct_chat"
+      }
+    },
+    {
+      "name": "ordinary_short",
+      "input": "Бот, сколько будет 13 умножить на 6? Ответь только числом.",
+      "replies": [
+        {
+          "message_id": 1002,
+          "chars": 2,
+          "text": "78"
+        }
+      ],
+      "reply_chars": 2,
+      "ledger": {
+        "output_id": 2,
+        "tg_message_id": 1002,
+        "content_text": "78",
+        "output_kind": "direct_reply",
+        "source_feature": "direct_chat"
+      }
+    }
+  ],
+  "initiative": [
+    {
+      "name": "initiative_shared_topic",
+      "status": "sent",
+      "goal": "поддержать общую идею сходить на джазовый фестиваль",
+      "replies": [
+        {
+          "message_id": 1003,
+          "chars": 102,
+          "text": "Оля, джаз в парке - тема, я за. Только Лёха пусть заранее ищет себе пень поудобнее, а не ноет на месте"
+        }
+      ],
+      "reply_chars": 102,
+      "ledger": {
+        "output_id": 3,
+        "tg_message_id": 1003,
+        "content_text": "Оля, джаз в парке - тема, я за. Только Лёха пусть заранее ищет себе пень поудобнее, а не ноет на месте",
+        "output_kind": "initiative_reply",
+        "source_feature": "mca09_intents"
+      }
+    }
+  ],
+  "nostalgia_writer": [
+    {
+      "name": "nostalgia_writer_1",
+      "raw": "SAY\nАга, значит ровно год назад во дворе было чаепитие с печеньем и спор про старые сериалы. Сейчас, судя по тишине, все дружно пересматривают их дома в одиночку",
+      "raw_chars": 161,
+      "verdict": "say",
+      "clean": "Ага, значит ровно год назад во дворе было чаепитие с печеньем и спор про старые сериалы. Сейчас, судя по тишине, все дружно пересматривают их дома в одиночку",
+      "clean_chars": 157,
+      "refused": false,
+      "initiative_status": "sent",
+      "delivered_text": "Ага, значит ровно год назад во дворе было чаепитие с печеньем и спор про старые сериалы. Сейчас, судя по тишине, все дружно пересматривают их дома в одиночку",
+      "delivered_chars": 157,
+      "delivered_exact_match": true,
+      "delivered_preserves_words": true,
+      "style_policy_diff": "",
+      "ledger": {
+        "output_id": 4,
+        "tg_message_id": 1004,
+        "content_text": "Ага, значит ровно год назад во дворе было чаепитие с печеньем и спор про старые сериалы. Сейчас, судя по тишине, все дружно пересматривают их дома в одиночку",
+        "output_kind": "initiative_reply",
+        "source_feature": "mca09_intents"
+      }
+    },
+    {
+      "name": "nostalgia_writer_2",
+      "raw": "SAY\nБля, вот это был день. Ливень стеной, мангал в траве, Сава с перекошенным еблом, Оля с зонтом над миской маринада как над младенцем. Шашлык в итоге был углём, но под дождём он казался божественным",
+      "raw_chars": 200,
+      "verdict": "say",
+      "clean": "Бля, вот это был день. Ливень стеной, мангал в траве, Сава с перекошенным еблом, Оля с зонтом над миской маринада как над младенцем. Шашлык в итоге был углём, но под дождём он казался божественным",
+      "clean_chars": 196,
+      "refused": false,
+      "initiative_status": "sent",
+      "delivered_text": "Бля, вот это был день. Ливень стеной, мангал в траве, Сава с перекошенным еблом, Оля с зонтом над миской маринада как над младенцем. Шашлык в итоге был углём, но под дождём он казался божественным",
+      "delivered_chars": 196,
+      "delivered_exact_match": true,
+      "delivered_preserves_words": true,
+      "style_policy_diff": "",
+      "ledger": {
+        "output_id": 5,
+        "tg_message_id": 1005,
+        "content_text": "Бля, вот это был день. Ливень стеной, мангал в траве, Сава с перекошенным еблом, Оля с зонтом над миской маринада как над младенцем. Шашлык в итоге был углём, но под дождём он казался божественным",
+        "output_kind": "initiative_reply",
+        "source_feature": "mca09_intents"
+      }
+    },
+    {
+      "name": "nostalgia_writer_3",
+      "raw": "UNCHANGED",
+      "raw_chars": 9,
+      "verdict": "unchanged",
+      "clean": "UNCHANGED",
+      "clean_chars": 9,
+      "refused": true
+    }
+  ],
+  "llm_calls": [
+    {
+      "stage": "chat",
+      "chars": 126,
+      "finish_reason": "stop"
+    },
+    {
+      "stage": "worker",
+      "chars": 161,
+      "finish_reason": "stop"
+    },
+    {
+      "stage": "worker",
+      "chars": 200,
+      "finish_reason": "stop"
+    },
+    {
+      "stage": "worker",
+      "chars": 9,
+      "finish_reason": "stop"
+    }
+  ],
+  "limits": [
+    "Virtual Telegram transport and isolated temp SQLite only; production DB/Telegram untouched.",
+    "Real product LLMClient built from .env/hot config (read-only); secrets are never recorded.",
+    "Files in evidence/ run_live_364.py are test support, not product runtime."
+  ],
+  "hot_cache_loaded": true,
+  "model": {
+    "provider": "nano-gpt.com",
+    "model": "deepseek/deepseek-v4.1-flash-1017-uncensored"
+  },
+  "finished_at_utc": "2026-12-17T17:58:53Z",
+  "verdict": "PASS"
+}

@@ -205,7 +205,7 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         head = max(step.version for step in DatabaseService.migration_steps())
         cursor = await db.db.execute("PRAGMA user_version")
         assert (await cursor.fetchone())[0] == head
-        assert SHOP_SCHEMA_VERSION == 55
+        assert SHOP_SCHEMA_VERSION == 56
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
@@ -355,7 +355,7 @@ async def test_shop_schema_v55_reservation_ownership_additive_and_idempotent(
         "shop_moderation_pricing_reservation_contributions")
     assert "CREATE TABLE IF NOT EXISTS " + table_name in \
         SHOP_MODERATION_RESERVATION_DDL
-    assert shop_schema_version == 55
+    assert shop_schema_version == 56
 
     db_path = str(tmp_path / "v54-shop.db")
     db = DatabaseService(db_path)
@@ -884,7 +884,7 @@ async def test_payer_and_amount_mismatch_refund_the_actual_payer(tmp_path):
         assert bot.refunds == [(999, "payer-charge")]
         payer_text = await service.paysupport_text(
             order_id=awaiting.order_id, requesting_user_id=999)
-        assert "Возврат Stars подтверждён" in payer_text
+        assert "Возврат звёзд подтверждён" in payer_text
 
         second = awaiting_order(orders, catalog, product=ProductKey.AVATAR)
         wrong_amount = await service.handle_successful_payment(
@@ -1961,7 +1961,7 @@ async def test_paysupport_text_reports_refund_state(tmp_path):
             store, orders, TelegramRefundAPI(bot, store), now=NOW)
         text = await service.paysupport_text(
             order_id=awaiting.order_id, requesting_user_id=BUYER)
-        assert "Возврат Stars подтверждён" in text
+        assert "Возврат звёзд подтверждён" in text
         # A UUID holder who is not the buyer and not a global admin sees no
         # amount/status at all.
         denied_service = ShopPaymentService(
@@ -2104,7 +2104,7 @@ async def test_handler_reports_durable_refund_and_dedups_replayed_update(
             chat=SimpleNamespace(id=CHAT),
             date=NOW + timedelta(minutes=1))
         await shop_successful_payment(orphan)
-        assert "Возврат Stars поставлен в очередь" in orphan.replies[0]
+        assert "Возврат звёзд поставлен в очередь" in orphan.replies[0]
         assert store.outbox_entries()[0].charge_id == "handler-orphan"
 
         message = FakeMessage(

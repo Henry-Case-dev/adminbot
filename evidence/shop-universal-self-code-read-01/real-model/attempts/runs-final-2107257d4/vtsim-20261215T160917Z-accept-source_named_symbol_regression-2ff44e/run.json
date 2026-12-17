@@ -1,0 +1,87 @@
+{
+  "config": {
+    "aliases_chat": "",
+    "aliases_global": {
+      "5005": "Лёха",
+      "55001": "Славик",
+      "55002": "Костик",
+      "55003": "Оля",
+      "6003": "Лёха"
+    },
+    "chat_id": -1005778012842,
+    "mode": "real-model",
+    "participants": [
+      {
+        "name": "Владелец",
+        "role": "owner",
+        "user_id": 9001,
+        "username": "owner_test"
+      },
+      {
+        "name": "Администратор",
+        "role": "administrator",
+        "user_id": 9002,
+        "username": "chat_admin"
+      },
+      {
+        "name": "Ирина",
+        "role": "member",
+        "user_id": 7001,
+        "username": "irina_test"
+      },
+      {
+        "name": "Олег",
+        "role": "member",
+        "user_id": 7002,
+        "username": "oleg_test"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 5005,
+        "username": "alex_petrov"
+      },
+      {
+        "name": "Алексей",
+        "role": "member",
+        "user_id": 6003,
+        "username": "alex_sidorov"
+      },
+      {
+        "name": "Вячеслав",
+        "role": "member",
+        "user_id": 55001,
+        "username": "slav_renamed"
+      },
+      {
+        "name": "Константин",
+        "role": "member",
+        "user_id": 55002,
+        "username": "kost_test"
+      },
+      {
+        "name": "Ольга",
+        "role": "member",
+        "user_id": 55003,
+        "username": "olya_test"
+      },
+      {
+        "name": "Adminbot",
+        "role": "bot",
+        "user_id": 42,
+        "username": "adminbot"
+      }
+    ]
+  },
+  "expected": "named symbol save_smart_message reads services/database.py and explains it",
+  "run_id": "vtsim-20261215T160917Z-accept-source_named_symbol_regression-2ff44e",
+  "scenario": "accept-source_named_symbol_regression",
+  "seed": 17,
+  "started_at": "2026-12-15T16:09:17.023+00:00",
+  "version": {
+    "commit": "2107257d4e316450a96175d2ac20fb11dbc8313e",
+    "dirty": null,
+    "repo": "/tmp/opencode/selfcode-clone",
+    "tree": "9ae3de946299e8a47ed15db1ee4d2b4d2aa75fc1"
+  }
+}

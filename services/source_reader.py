@@ -49,6 +49,7 @@ from config.settings import settings
 from services import hot_config as hot
 from services.deploy_identity import DEFAULT_REPO_ORIGIN, path_is_denied
 from services.safe_fetch import SafeFetchError
+from services.text_morphology import stem_word
 
 logger = logging.getLogger(__name__)
 
@@ -1367,6 +1368,11 @@ def _local_relative_file(root: Path | None, rel: Any) -> str:
         return ""
     try:
         base = root.resolve(strict=True)
+        parts = [part for part in text.split("/") if part not in ("", ".")]
+        if not parts or any(part == ".." for part in parts):
+            return ""
+        if _has_symlink_component(base, parts):
+            return ""
         resolved = (base / text).resolve(strict=True)
     except (OSError, RuntimeError, ValueError):
         return ""
@@ -2131,6 +2137,9 @@ class LocalSnapshotProvider:
                                    detail="commit_not_available")
         rel = "/".join(part for part in raw_rel.split("/")
                        if part not in ("", "."))
+        if not rel or path_is_denied(rel):
+            raise SourceFetchError(ERR_PATH_DENIED, STAGE_FETCH,
+                                   detail="path_denied")
         target = _local_target(root, rel)
         if target is None:
             raise SourceFetchError(ERR_PATH_DENIED, STAGE_FETCH,
@@ -2249,22 +2258,52 @@ def _default_identity_reader(repo_root):
     return deploy_identity.collect_identity(repo_root)
 
 
+def _has_symlink_component(root: Path, parts: list[str]) -> bool:
+    """True when any path component (including parents) is a symlink."""
+    current = root
+    for part in parts:
+        current = current / part
+        try:
+            if current.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def _local_target(root: Path, rel: str) -> Path | None:
-    """Repo-relative путь → путь внутри ``root`` (или None = path_denied)."""
-    parts = [part for part in str(rel or "").split("/")
-             if part not in ("", ".")]
+    """Repo-relative путь → путь внутри ``root`` (или None = path_denied).
+
+    The lexical relative path is checked again, every component must be a real
+    (non-symlink) entry inside the snapshot root, and the resolved real path
+    must stay inside the root and pass the same path denylist.  This closes
+    inside-root symlink directories that point to backups/.git/private data.
+    """
+    raw = str(rel or "").replace("\\", "/")
+    parts = [part for part in raw.split("/") if part not in ("", ".")]
     if not parts or any(part == ".." for part in parts):
         return None
-    candidate = root.joinpath(*parts)
-    if candidate.is_symlink():
+    normalized = "/".join(parts)
+    if path_is_denied(normalized):
         return None
+    try:
+        base = root.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if _has_symlink_component(base, parts):
+        return None
+    candidate = base.joinpath(*parts)
     try:
         resolved = candidate.resolve(strict=False)
     except (OSError, RuntimeError):
         return None
     try:
-        resolved.relative_to(root)
+        relative = resolved.relative_to(base)
     except ValueError:
+        return None
+    if not relative.parts:
+        return None
+    if path_is_denied(relative.as_posix()):
         return None
     return resolved
 
@@ -2925,7 +2964,7 @@ class SourceReader:
                   follow=None, language: Any = "", budget_chars: int = 0,
                   context_query: Any = "", chat_id: int | None = None,
                   budget_enforced: bool | None = None,
-                  cursor: Any = "") -> dict:
+                  cursor: Any = "", search_terms=None) -> dict:
         """Один вызов инструмента → payload Evidence Contract (§1.1).
 
         Все аргументы, кроме ``operation``, опциональны и могут быть выведены
@@ -2949,6 +2988,8 @@ class SourceReader:
                 repo = repo or decoded_cursor.get("repo") or ""
                 query = query or decoded_cursor.get("query") or ""
                 symbol = symbol or decoded_cursor.get("symbol") or ""
+                if not search_terms:
+                    search_terms = decoded_cursor.get("search_terms") or []
         elif str(cursor or "").strip():
             state.cursor = {"kind": "invalid"}
         # SD1-D2-29: аргументы диагностического инструмента приходят от модели
@@ -2963,6 +3004,7 @@ class SourceReader:
         path = _sanitize_diagnostic_text(path)
         symbol = _sanitize_diagnostic_text(symbol)
         language = _sanitize_diagnostic_text(language)
+        search_terms_norm = _normalize_search_terms(search_terms)
         # SELF-DIAG: собственный код может быть назван голым именем, URL без
         # схемы, путём внутри приложения или именем сервиса. Такие формы
         # сводятся к канонической identity ДО discovery, поэтому локальный
@@ -3002,6 +3044,7 @@ class SourceReader:
                 "path": str(path or ""),
             }
         state.query = str(query or context_query or "").strip()[:500]
+        state.search_terms = list(search_terms_norm)
         state.requested_ref_original = str(ref or "").strip()
         state.requested_commit = (
             state.requested_ref_original.lower()
@@ -3015,7 +3058,7 @@ class SourceReader:
         else:
             state.progress_id = _progress_id(
                 state.operation, repo, state.requested_ref_original, path,
-                state.query, symbol)
+                state.query, symbol, state.search_terms)
         state.budget_enforced = (bool(budget_enforced)
                                  if budget_enforced is not None
                                  else await budget_limits_enforced(chat_id))
@@ -3030,7 +3073,8 @@ class SourceReader:
                                       ref=ref, path=path, symbol=symbol,
                                       line_start=line_start, line_end=line_end,
                                       follow=follow, language=language,
-                                      context_query=context_query)
+                                      context_query=context_query,
+                                      search_terms=state.search_terms)
         except SourceFetchError as exc:
             payload = self._error_payload(state, exc)
         except Exception as exc:      # НИКОГДА не бросает (контракт dispatch)
@@ -3072,7 +3116,7 @@ class SourceReader:
     # -- основная логика -------------------------------------------------
     async def _run(self, state: "_RunState", *, url, repo, query, ref, path,
                    symbol, line_start, line_end, follow, language,
-                   context_query) -> dict:
+                   context_query, search_terms=None) -> dict:
         if isinstance(state.cursor, dict) and state.cursor.get("kind") \
                 not in (None, "content_search"):
             raise SourceFetchError(ERR_REVISION_MISMATCH, STAGE_DISCOVER,
@@ -3162,7 +3206,8 @@ class SourceReader:
             return await self._locate_in_tree(
                 state, info, parsed=parsed, ref_hint=ref_hint,
                 path_hint=path_hint, symbol=str(symbol or ""),
-                query=str(query or context_query or ""))
+                query=str(query or context_query or ""),
+                search_terms=search_terms)
         # Путь не задан и ссылка не файловая → локатор по дереву, затем чтение:
         # «просто найди реализацию» (§1.1 сценарий 3) обязан пройти путь
         # discovery → locator → verified fetch, а не угадать файл по имени.
@@ -3171,7 +3216,8 @@ class SourceReader:
             located = await self._locate_in_tree(
                 state, info, parsed=parsed, ref_hint=ref_hint,
                 path_hint=path_hint, symbol=str(symbol or ""),
-                query=str(query or context_query or ""))
+                query=str(query or context_query or ""),
+                search_terms=search_terms)
             if located.get("status") != STATUS_OK:
                 return located
             want_chain = True if follow is None else bool(follow)
@@ -3260,6 +3306,10 @@ class SourceReader:
                             "readable local snapshot is available in this "
                             "process."),
                     }
+                    raise SourceFetchError(
+                        ERR_PROVIDER_UNAVAILABLE, STAGE_DISCOVER,
+                        retryable=False,
+                        detail="self_source_unavailable")
                 else:
                     # Явный внешний repo не найден: это типизированный
                     # unknown external, а не повод молча выдать удалённый 404
@@ -3615,7 +3665,7 @@ class SourceReader:
     # -- locator по дереву ----------------------------------------------
     async def _locate_in_tree(self, state: "_RunState", info, *, parsed,
                               ref_hint: str, path_hint: str, symbol: str,
-                              query: str) -> dict:
+                              query: str, search_terms=None) -> dict:
         """Локатор: реальный поиск по содержимому доступной ревизии.
 
         SMART-CORRECTIVE-01 §3–§4: фиксированный top-3 удалён. Сначала по
@@ -3679,7 +3729,8 @@ class SourceReader:
                 state.not_checked_reason = "tree_truncated"
             result = await self._content_search(
                 state, info, listing=listing, commit=commit, query=query,
-                symbol=symbol, path_hint=path_hint, parsed=parsed, cursor=cursor)
+                symbol=symbol, path_hint=path_hint, parsed=parsed,
+                cursor=cursor, search_terms=search_terms)
             if self._search_needs_remote(state, result, listing):
                 if self._maybe_switch_to_remote(
                         state, info,
@@ -3724,7 +3775,8 @@ class SourceReader:
     async def _content_search(self, state: "_RunState", info, *,
                               listing: TreeListing, commit: str, query: str,
                               symbol: str, path_hint: str, parsed,
-                              cursor: dict | None) -> "_ContentSearchResult":
+                              cursor: dict | None,
+                              search_terms=None) -> "_ContentSearchResult":
         """Поиск по содержимому дерева с порционной выдачей и продолжением.
 
         Порядок — структурный: производственный код, вызывающий код, тесты,
@@ -3740,10 +3792,35 @@ class SourceReader:
                 cursor=cursor)
         probes = tuple(_search_probes(query, symbol, query))
         result.probes = probes
+        probe_set = set(probes)
+        explicit_terms = _normalize_search_terms(search_terms)
+        lexical_terms: list[str] = []
+        explicit_set: set[str] = set()
+        natural_query_mode = bool(explicit_terms) or bool(
+            re.search(r"\s", str(query or "")))
+        if not probes or natural_query_mode:
+            query_without_literals = str(query or "")
+            for probe in probes:
+                if probe:
+                    query_without_literals = re.sub(
+                        re.escape(probe), " ", query_without_literals,
+                        flags=re.IGNORECASE)
+            lexical_terms, explicit_set = _natural_search_terms(
+                query_without_literals, query_without_literals,
+                explicit_terms)
+            if natural_query_mode:
+                for probe in probes:
+                    for variant in _probe_lexical_variants(probe):
+                        if (variant not in lexical_terms
+                                and not _is_retrieval_stopword(variant)):
+                            lexical_terms.append(variant)
+        result.terms = tuple(lexical_terms)
+        all_terms = list(probes) + list(lexical_terms)
         required = str(symbol or "").strip()
         order = _search_scan_order(listing, query=query, symbol=symbol,
                                    path=path_hint,
-                                   language=getattr(info, "language", ""))
+                                   language=getattr(info, "language", ""),
+                                   terms=all_terms)
         if parsed is not None and parsed.kind == KIND_DIRECTORY and parsed.path:
             prefix = parsed.path.rstrip("/") + "/"
             scoped = [item for item in order
@@ -3753,7 +3830,7 @@ class SourceReader:
         result.candidate_paths = [entry.path for entry, _material in order]
         state.files_considered = len(order)
         result.truncated_tree = bool(listing.truncated)
-        if not probes and not required:
+        if not probes and not lexical_terms and not required:
             # Нечего искать по содержимому: это не «поиск провалился», а
             # отсутствие пригодной пробы. Путь/символ уже дали кандидатов.
             result.complete = True
@@ -3774,6 +3851,11 @@ class SourceReader:
         stopped = False
         complete = True
         reason = ""
+        use_file_ranking = bool(lexical_terms)
+
+        def _term_weight(term: str) -> float:
+            return 1.6 if term in explicit_set else 1.0
+
         while index < len(order):
             entry, _material = order[index]
             if self._exhausted(state):
@@ -3842,24 +3924,73 @@ class SourceReader:
             first_line = (max(1, resume_line)
                           if resume_path == entry.path else 1)
             file_had_match = False
+            file_match_start = len(result.matches)
+            file_terms: set[str] = set()
+            file_hits = 0
+            file_defs = 0
+            file_literal_hits = 0
+            path_term_hits = 0.0
+            if use_file_ranking:
+                path_lower = entry.path.casefold()
+                for term in all_terms:
+                    path_weight = _lexical_term_score(term, path_lower)
+                    if path_weight > 0:
+                        boost = path_weight * _term_weight(term)
+                        if term in probe_set:
+                            boost *= 2.5
+                        path_term_hits += boost
             for line_number, line in enumerate(lines, 1):
                 if line_number < first_line:
                     continue
                 if required and required not in line:
                     continue
-                matched = [probe for probe in probes if probe in line]
-                if not matched and required:
-                    matched = [required]
-                if not matched:
-                    continue
-                role = _code_role_for_line(entry.path, line, matched, required)
+                matched_literal = [probe for probe in probes if probe in line]
+                matched_lexical: list[str] = []
+                lexical_score = 0.0
+                if lexical_terms:
+                    line_lower = line.casefold()
+                    for term in lexical_terms:
+                        weight = _lexical_term_score(term, line_lower)
+                        if weight > 0:
+                            matched_lexical.append(term)
+                            lexical_score += weight * _term_weight(term)
+                if not matched_literal and not matched_lexical:
+                    if required:
+                        matched_literal = [required]
+                    else:
+                        continue
+                matched_all = list(dict.fromkeys(
+                    matched_literal + matched_lexical))
+                role = _code_role_for_line(
+                    entry.path, line, matched_all, required)
                 line_text = strip_line_ending(line)[:_CONTENT_MATCH_LINE_CHARS]
+                if lexical_terms:
+                    if matched_literal:
+                        line_score = _content_match_score(
+                            matched_literal, line, required) * 2.0
+                        if lexical_score:
+                            line_score += lexical_score
+                    else:
+                        line_score = lexical_score * 2.0
+                else:
+                    base_matched = (matched_literal if matched_literal
+                                    else matched_lexical)
+                    line_score = (_content_match_score(
+                        base_matched, line, required)
+                        if base_matched else 0.0)
                 result.matches.append(_ContentMatch(
                     path=entry.path, line=line_number, material=role,
-                    probes=tuple(matched),
-                    score=float(_content_match_score(matched, line, required)),
+                    probes=tuple(matched_all),
+                    score=float(line_score),
                     line_text=line_text))
                 file_had_match = True
+                for token in matched_all:
+                    file_terms.add(token)
+                file_hits += len(matched_all)
+                if matched_literal:
+                    file_literal_hits += 1
+                if role == MATERIAL_IMPLEMENTATION:
+                    file_defs += 1
                 delivered_chars += len(line_text)
                 if delivered_chars >= _CONTENT_MATCH_DELIVERY_CHARS:
                     result.next_index = index
@@ -3868,6 +3999,14 @@ class SourceReader:
                     complete, reason = False, "delivery_chunk"
                     stopped = True
                     break
+            if use_file_ranking and file_match_start < len(result.matches):
+                file_score = (path_term_hits * 12.0
+                              + file_literal_hits * 30.0
+                              + len(file_terms) * 5.0
+                              + min(file_hits, 25) * 0.5
+                              + file_defs * 1.5)
+                for match in result.matches[file_match_start:]:
+                    match.file_score = float(file_score)
             if stopped:
                 if file_had_match:
                     result.texts[entry.path] = (source_file, decoded)
@@ -4333,6 +4472,7 @@ class SourceReader:
                 "provider": self._provider_name(state),
                 "query": str(query or state.query or "")[:500],
                 "symbol": str(symbol or ""),
+                "search_terms": list(state.search_terms),
                 "scan_index": int(result.next_index),
                 "resume_path": resume_path,
                 "resume_line": int(result.resume_line or 0),
@@ -4340,10 +4480,13 @@ class SourceReader:
             return _continuation_payload(
                 kind="content_search", cursor=token, remaining=True,
                 reason=result.reason or "search_incomplete",
-                next_arguments={"repo": info.full_name, "ref": commit,
-                                "query": str(query or state.query or ""),
-                                "symbol": str(symbol or ""),
-                                "cursor": token},
+                next_arguments={
+                    "repo": info.full_name, "ref": commit,
+                    "query": str(query or state.query or ""),
+                    "symbol": str(symbol or ""),
+                    **({"search_terms": list(state.search_terms)}
+                       if state.search_terms else {}),
+                    "cursor": token},
                 progress_id=state.progress_id)
         return _continuation_payload(
             kind="content_search", cursor="", remaining=False,
@@ -4784,6 +4927,7 @@ class SourceReader:
             "partial": status == STATUS_PARTIAL,
             "operation": state.operation,
             "query": state.query,
+            "search_terms": list(state.search_terms),
             "stage": state.stage,
             "verified": False,
             "host": host,
@@ -5005,6 +5149,8 @@ class _RunState:
     requested_commit: str = ""
     #: Запрос/кандидат исследования (echo в payload + cursor identity).
     query: str = ""
+    #: Модельные поисковые термины для лексического локатора (не словарь тем).
+    search_terms: list[str] = field(default_factory=list)
     #: Стабильные идентификаторы прогресса/идемпотентности.
     progress_id: str = ""
     idempotency_key: str = ""
@@ -5055,6 +5201,7 @@ class _ContentMatch:
     material: str
     probes: tuple[str, ...] = ()
     score: float = 0.0
+    file_score: float = 0.0
     line_text: str = ""
     line_end: int = 0
     matched_line_count: int = 0
@@ -5067,6 +5214,7 @@ class _ContentSearchResult:
     matches: list[_ContentMatch] = field(default_factory=list)
     texts: dict[str, tuple] = field(default_factory=dict)
     probes: tuple[str, ...] = ()
+    terms: tuple[str, ...] = ()
     files_scanned: int = 0
     bytes_scanned: int = 0
     budget_bytes: int = 0
@@ -5091,6 +5239,7 @@ class _ContentSearchResult:
         return sorted(
             self.matches,
             key=lambda match: (_MATERIAL_SEARCH_ORDER.get(match.material, 9),
+                               -float(match.file_score or 0.0),
                                -float(match.score or 0.0), match.path,
                                match.line))
 
@@ -5103,6 +5252,7 @@ class _ContentSearchResult:
     def as_metadata(self) -> dict:
         return {
             "probes": list(self.probes),
+            "terms": list(self.terms),
             "files_scanned": int(self.files_scanned),
             "bytes_scanned": int(self.bytes_scanned),
             "scan_budget_bytes": int(self.budget_bytes),
@@ -5144,7 +5294,8 @@ class _ContentSearchResult:
                 "line_range": line_range,
                 "material": match.material,
                 "probes": list(match.probes),
-                "score": round(float(match.score or 0.0), 3),
+                "score": round(float(match.score or 0.0)
+                               + float(match.file_score or 0.0), 3),
                 "line_text": match.line_text,
                 "matched_line_count": int(match.matched_line_count or 1),
                 "verified": bool(verified),
@@ -5259,13 +5410,35 @@ _SEARCH_SIZE_CODES = frozenset({
 })
 
 
+def _is_strong_literal_token(token: str) -> bool:
+    """Синтаксически «кодовый» токен, а не обычное слово фразы.
+
+    Точными пробами остаются символы, quoted/dotted-идентификаторы и
+    токены с программной формой (``_``, цифры, CamelCase, аббревиатуры).
+    Обычные слова естественного запроса идут в лексический поиск со
+    стеммингом и регистронезависимым сравнением.
+    """
+    text = str(token or "")
+    if len(text) < 3:
+        return False
+    if "_" in text or any(ch.isdigit() for ch in text):
+        return True
+    if len(text) >= 4 and text.isupper():
+        return True
+    if any(ch.isupper() for ch in text[1:]):
+        return True
+    return False
+
+
 def _search_probes(query: str, symbol: str, context_query: str) -> list[str]:
     """Литеральные пробы запроса: exact strings/symbols/ids/keys/traceback.
 
     Это не таблица команд и не keyword-роутинг: из формулировки извлекаются
-    только реальные литералы (кавычки, dotted identifiers, идентификаторы,
-    raw-фрагмент без пробелов). Направление исследования по-прежнему выбирает
-    модель через ``query``/``symbol``.
+    только реальные литералы (кавычки, dotted identifiers, кодовые
+    идентификаторы, raw-фрагмент без пробелов). Обычные слова естественной
+    фразы не превращаются в точные литералы — их ищет лексический локатор
+    (`_natural_search_terms`). Направление исследования по-прежнему выбирает
+    модель через ``query``/``symbol``/``search_terms``.
     """
     out: list[str] = []
 
@@ -5287,12 +5460,19 @@ def _search_probes(query: str, symbol: str, context_query: str) -> list[str]:
     for match in _IDENTIFIER_RE.finditer(raw_query):
         token = match.group(0)
         if len(token) >= 4 or "_" in token:
-            add(token)
+            if _is_strong_literal_token(token):
+                add(token)
     raw = raw_query.strip()
     if raw and len(raw) <= 200 and not re.search(r"\s", raw):
-        # Точная строка/ключ/событие/traceback-фрагмент без пробелов. Обычная
-        # фраза не превращается в литерал.
-        add(raw)
+        # Точная строка/ключ/событие/traceback-фрагмент/кодовый токен без
+        # пробелов. Обычное слово естественного языка (в т.ч. одиночное
+        # русское «память») идёт в лексический поиск со стеммингом, а не
+        # становится регистрозависимым точным литералом.
+        _plain_natural_word = bool(
+            re.fullmatch(r"[A-Za-zА-Яа-яЁё]+", raw)
+            and not _is_strong_literal_token(raw))
+        if not _plain_natural_word:
+            add(raw)
     ctx = str(context_query or "")
     if ctx and ctx != raw_query:
         for match in _DOTTED_PROBE_RE.finditer(ctx):
@@ -5301,7 +5481,8 @@ def _search_probes(query: str, symbol: str, context_query: str) -> list[str]:
         for match in _IDENTIFIER_RE.finditer(ctx):
             token = match.group(0)
             if len(token) >= 4 or "_" in token:
-                add(token)
+                if _is_strong_literal_token(token):
+                    add(token)
     # Dotted-идентификатор (`watchdog.jobs`) — уже точная проба: его отдельные
     # компоненты (`watchdog`, `jobs`) не добавляются как самостоятельные, иначе
     # результат заполняется случайными упоминаниями общих слов.
@@ -5314,6 +5495,197 @@ def _search_probes(query: str, symbol: str, context_query: str) -> list[str]:
                    and not any(item != probe and item in probe
                                for probe in strong))]
     return out
+
+
+#: Служебные/вопросительные/мета-слова естественного запроса. Это
+#: формальная фильтрация шума для лексического поиска (не таблица намерений
+#: и не словарь предметных фраз): предметные термины запроса сохраняются,
+#: а вопросительные слова/обращения/«посмотри в коде» не забивают выдачу.
+_RETRIEVAL_STOPWORDS = frozenset({
+    # Russian function/question/meta forms
+    "это", "этот", "эта", "эти", "этого", "этому", "этим", "этих",
+    "того", "том", "тем", "как", "какой", "какая", "какое", "какие",
+    "каких", "каком", "каким", "что", "чего", "чем", "чтобы",
+    "когда", "тогда", "где", "куда", "откуда", "почему", "зачем",
+    "бот", "бота", "боту", "ботом", "боте", "боты",
+    "свои", "свой", "своя", "своё", "свое", "своего", "своей", "своём",
+    "своем", "своих", "своим", "своими",
+    "код", "кода", "коду", "кодом", "коде", "коды", "кодов",
+    "посмотри", "посмотрите", "посмотреть", "смотри", "глянь",
+    "проверь", "проверить", "расскажи", "расскажите", "рассказать",
+    "скажи", "скажите", "объясни", "объясните", "объяснить",
+    "опиши", "описать", "покажи", "показать", "коротко", "кратко",
+    "подробно", "пожалуйста", "устроен", "устроена", "устроено",
+    "устроены", "устроить", "устройство", "работает", "работают",
+    "работа", "работы", "работе", "работу", "работать", "механизм",
+    "механизма", "механизме", "механизмы", "реализация", "реализации",
+    "функция", "функции", "функцию", "метод", "метода", "методы",
+    "класс", "класса", "модуль", "модуля",
+    # English function/question/meta forms
+    "how", "does", "do", "did", "is", "are", "was", "were", "be",
+    "been", "being", "what", "which", "who", "whom", "whose", "where",
+    "when", "why", "can", "could", "should", "would", "will", "shall",
+    "may", "might", "must", "the", "a", "an", "and", "or", "but", "if",
+    "then", "than", "this", "that", "these", "those", "in", "on", "at",
+    "to", "from", "by", "with", "of", "for", "about", "into", "over",
+    "under", "you", "your", "yours", "yourself", "own", "self", "bot",
+    "code", "source", "sources", "repository", "repo", "tell", "explain",
+    "describe", "show", "find", "please", "short", "briefly", "work",
+    "works", "working", "worked", "implemented", "implementation",
+    "mechanism", "function", "functions", "method", "methods", "class",
+    "classes", "module", "modules", "used", "uses", "use", "using",
+    "system", "process",
+})
+_RETRIEVAL_STOPWORD_STEMS = frozenset(
+    stem_word(word) for word in _RETRIEVAL_STOPWORDS)
+
+
+def _is_retrieval_stopword(word: str) -> bool:
+    text = str(word or "").strip().casefold()
+    if not text:
+        return True
+    if text in _RETRIEVAL_STOPWORDS:
+        return True
+    return stem_word(text) in _RETRIEVAL_STOPWORD_STEMS
+
+
+def _normalize_search_terms(raw) -> list[str]:
+    """Нормализовать модельный аргумент ``search_terms`` (без потерь смысла)."""
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        items = [raw]
+    elif isinstance(raw, (list, tuple)):
+        items = list(raw)
+    else:
+        return []
+    out: list[str] = []
+    for item in items:
+        if not isinstance(item, str):
+            continue
+        text = _sanitize_diagnostic_text(item).strip()
+        if not text:
+            continue
+        if len(text) > 200:
+            text = text[:200]
+        lowered = text.casefold()
+        if lowered not in out:
+            out.append(lowered)
+    return out
+
+
+def _natural_search_terms(query: str, context_query: str,
+                          search_terms) -> tuple[list[str], set[str]]:
+    """Лексические термины естественного запроса + модельные ``search_terms``.
+
+    Возвращает ``(terms, explicit_terms)``. Термины — только слова/короткие
+    ключи, выбранные моделью (``query``/``search_terms``); здесь нет
+    предметных словарей или маршрутизации по фразам. Стемминг/токенизация —
+    существующий канон ``content_terms``/``stem_word``.
+    """
+    explicit_raw = _normalize_search_terms(search_terms)
+    explicit: set[str] = set()
+    terms: list[str] = []
+
+    def add(term: str, *, is_explicit: bool = False) -> None:
+        word = str(term or "").strip().casefold()
+        if not word:
+            return
+        if len(word) < 2 and not re.search(r"[0-9a-z]", word):
+            return
+        if _is_retrieval_stopword(word):
+            return
+        if is_explicit:
+            explicit.add(word)
+        if word not in terms:
+            terms.append(word)
+
+    for raw in explicit_raw:
+        # Идентификатор с "_"/"."/"/" сохраняется как цельная точная форма;
+        # разбиваются только фраза/список и hyphen-составные части, иначе
+        # save_smart_message превращался бы в шумные save/smart/message.
+        if not any(ch.isspace() for ch in raw):
+            add(raw, is_explicit=True)
+        pieces = re.split(r"[\s,;]+", raw)
+        if any("-" in piece for piece in pieces):
+            expanded: list[str] = []
+            for piece in pieces:
+                expanded.extend(re.split(r"-+", piece))
+            pieces = expanded
+        for piece in pieces:
+            piece = piece.strip()
+            if piece and piece != raw:
+                add(piece, is_explicit=True)
+
+    query_text = " ".join(
+        part for part in (str(query or "").strip(),
+                          str(context_query or "").strip())
+        if part)
+    if not query_text:
+        return terms, explicit
+    try:
+        from services.search_aggregator import content_terms
+        words = content_terms(query_text, limit=None)
+    except Exception:      # pragma: no cover - защитная ветка
+        words = re.findall(r"[0-9a-zа-яё]+", query_text.casefold())
+    for word in words:
+        add(str(word), is_explicit=False)
+    return terms, explicit
+
+
+def _term_stem_variants(term: str) -> list[str]:
+    """Основы термина (один-два шага существующего stem_word).
+
+    Русские словоформы могут требовать снятия двух окончаний
+    («памятью» → «память» → «памят»); это формальная морфология, не словарь.
+    """
+    text = str(term or "").strip().casefold()
+    if not text:
+        return []
+    out: list[str] = []
+    current = text
+    for _ in range(3):
+        if current and current not in out:
+            out.append(current)
+        stemmed = stem_word(current)
+        if not stemmed or stemmed == current:
+            break
+        current = stemmed
+    return out
+
+
+def _probe_lexical_variants(probe: str) -> list[str]:
+    """Лексические варианты точного литерала для регистронезависимого поиска.
+
+    Точный литерал остаётся приоритетной пробой, но не должен отключать
+    лексический поиск: ``SQLite`` также ищется как ``sqlite``, а CamelCase
+    ``MemoryStore`` — как ``memorystore`` и компоненты ``memory``/``store``.
+    Это формальная токенизация формы токена, а не словарь предметов.
+    """
+    text = str(probe or "").strip()
+    if not text:
+        return []
+    out = [text.casefold()]
+    parts = re.split(r"(?<=[a-z0-9])(?=[A-Z])", text)
+    if len(parts) > 1:
+        for part in parts:
+            low = part.casefold().strip("_-./")
+            if len(low) >= 3 and low not in out:
+                out.append(low)
+    return out
+
+
+def _lexical_term_score(term: str, line_lower: str) -> float:
+    """Регистронезависимое совпадение термина: точное слово/стем."""
+    text = str(term or "").strip().casefold()
+    if not text or not line_lower:
+        return 0.0
+    if text in line_lower:
+        return 2.0 if len(text) >= 3 else 1.5
+    for variant in _term_stem_variants(text)[1:]:
+        if len(variant) >= 3 and variant in line_lower:
+            return 1.0
+    return 0.0
 
 
 def _path_parts(path: str) -> list[str]:
@@ -5439,7 +5811,7 @@ def _content_match_score(matched: list[str], line: str, required: str) -> float:
 
 
 def _search_scan_order(listing: TreeListing, *, query: str, symbol: str,
-                       path: str, language: str) -> list[tuple]:
+                       path: str, language: str, terms=None) -> list[tuple]:
     """Детерминированный порядок сканирования: код раньше проверок/прозы.
 
     Внутри класса используется существующий ``rank_paths`` (подсказка, а не
@@ -5447,7 +5819,7 @@ def _search_scan_order(listing: TreeListing, *, query: str, symbol: str,
     подходящие текстовые файлы ревизии).
     """
     ranked = rank_paths(listing, query=query, symbol=symbol,
-                        path=path, language=language)
+                        path=path, language=language, terms=terms)
     rank_pos = {entry.path: index for index, entry in enumerate(ranked)}
     order: list[tuple] = []
     for entry in listing.entries:
@@ -5515,9 +5887,11 @@ def _continuation_payload(*, kind: str, cursor: str = "", remaining: bool,
     }
 
 
-def _progress_id(operation: str, repo, ref, path, query, symbol) -> str:
+def _progress_id(operation: str, repo, ref, path, query, symbol,
+                 search_terms=None) -> str:
+    terms = ",".join(str(item or "") for item in (search_terms or ()))
     raw = "|".join(str(item or "") for item in
-                   (operation, repo, ref, path, query, symbol))
+                   (operation, repo, ref, path, query, symbol, terms))
     return "srp_" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
@@ -5526,7 +5900,8 @@ def _idempotency_key(payload: dict) -> str:
     basis = {
         key: payload.get(key) for key in
         ("operation", "provider", "repo", "ref", "commit", "path", "symbol",
-         "line_range", "query", "outcome", "progress_id", "reused")
+         "line_range", "query", "search_terms", "outcome", "progress_id",
+         "reused")
     }
     continuation = payload.get("continuation")
     basis["cursor"] = (continuation.get("cursor")
@@ -5632,9 +6007,13 @@ def _ambiguous(top: dict, runner_up: dict) -> bool:
 
 
 def rank_paths(listing: TreeListing, *, query: str, symbol: str, path: str,
-               language: str) -> list[TreeEntry]:
+               language: str, terms=None) -> list[TreeEntry]:
     """Локатор: пути дерева по стему/сегментам/расширению (§3, без словарей)."""
     tokens = set(_term_tokens(f"{query} {symbol}"))
+    for term in (terms or ()):
+        for variant in _term_stem_variants(str(term or "")):
+            if len(variant) >= 3:
+                tokens.add(variant)
     stem = str(symbol or "").strip().lower()
     wanted_path = str(path or "").strip().lower()
     wanted_lang = str(language or "").strip().lower()

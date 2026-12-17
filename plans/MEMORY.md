@@ -68,7 +68,7 @@
 - `EMBED_ASYNC_BATCH_ENABLED` — OFF до live-верификации Batch API владельцем.
 - Денежные лимиты (`MCA_MONEY_LIMITS_ENABLED`) — default OFF; Episode backfill не включать до wired worker-budget (M-MCA05-3).
 - Пустая публикация `msg 1120810` (29.09.2026) — кандидат на удаление, **только по прямому указанию владельца**.
-- Restore-якоря: `pre_migration_*.db` последних миграций не удалять без ревизии (disk retention покрывает `pre_t*.db`, keep=2).
+- Восстановление/бэкапы (2026-12-15 §8): единственный проверенный current snapshot Adminbot SQLite (`backups/local_database_current.db.zst`/`.db` + `local_database_current.manifest.json`) обслуживает daily/pre-deploy/pre-migration/rollback/memory-rebuild; отдельные пулы `pre_migration_*.db`/`pre_deploy_*`/`memory_rebuild_*`/dated daily больше не создаются. Legacy-копии удаляются только после проверки/атомарной публикации нового (`backup adopt`/`verify` → `disk cleanup --apply`); порядок и restore-процедура — `docs/runbook-disk-retention.md`. `pre_migration_*` в корне checkout появляться не должен.
 
 ## 5. Уроки (воспроизведённые/root-cause, durable)
 
@@ -85,7 +85,7 @@
 
 - fail2ban 1.0.2 (`jail.local`: sshd maxretry=3/24h + recidive 1w; backend systemd, nftables), ufw: deny incoming, 22 LIMIT, 80/443 ALLOW (остальное закрыто снаружи: 4416/8000/8081/9000/5432/2019/10808), sshd hardening (`00-hardening.conf`: PermitRootLogin no, MaxAuthTries 3, LoginGraceTime 20…), password auth сохранена по требованию владельца.
 - Follow-up владельца (открыто): миграция на SSH-ключи; `ignoreip` для статического IP владельца; CrowdSec как альтернатива; перенос `migrate_history` (1.1G) вне диска.
-- Диск: retention-cron еженедельно Mon 06:30 UTC (denylist защищает БД/якоря/media/env/GraphRAG); journalctl vacuum 100M; при DDL — ревизия старых `pre_migration_*` (последний якорь — не удалять).
+- Диск: runtime lifecycle — `services/memory_backup.py` + `services/disk_retention.py` + `manage.py backup/disk` (один проверенный current snapshot, fail-closed verify/cleanup, 2026-12-15 §8); `tools/disk_retention.py` — HISTORICAL old-host whitelist script, current `backups/` не управляет. journalctl — 7 дней / 500M; тяжёлые старые/временные копии DevOps проверяет явно, без неизбирательных очисток.
 
 ## 7. Указатели
 

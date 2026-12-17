@@ -1,0 +1,16 @@
+Builder evidence binding — SHOP-CHECKOUT-UX-LIFECYCLE-01
+candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5 tree=69e0e0ccde165f225ffebafa24241d4a2dfa1117
+worktree_head=67d517df83bf0f1177a5c6c8607fb7d75f2aadf1 head_tree=f863298f8f64d286ef2ab4de8967ddce99d1b828 branch=evidence/shop-checkout-ux-lifecycle-visual-f1
+product_runtime_files_identical=True
+diff_03a96c76_to_HEAD_product_paths=''
+builder_sha256 listed=40 ok=40 bad=0
+builder_identity_consistent=True
+builder_readme_states_candidate=True
+all_builder_real_model_json_valid=True
+attempt6={'candidate': '9e0fd9e82cefc6e3d744b0394c688c74d185c334', 'verdict': 'PASS', 'checks_total': 42, 'checks_passed': 42, 'timestamp_utc': '2026-12-15T17:30:51.300794+00:00'}
+attempt9_verdict=FAIL candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5
+attempt9_captured_surface_present=True
+NOTE: attempt9 JSON contains captured deterministic/fallback card text; provider HTTP 402/403
+detail is documented in Builder checks/real-model-provider-outage.txt. This executor did not
+independently call paid external model providers; the exact-candidate real-model gap is honest
+and non-product, not reported as PASS.

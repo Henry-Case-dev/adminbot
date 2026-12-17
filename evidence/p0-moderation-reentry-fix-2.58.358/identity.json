@@ -1,0 +1,12 @@
+{
+  "task": "P0-DURABLE-MODERATION-REENTRY-FIX-01",
+  "branch": "fix/2.58.358-p0-moderation-reentry",
+  "base": "864e7a2bda60e493f7b03e5531f6545375727e6b",
+  "version": "2.58.358",
+  "schema": {
+    "global": 65,
+    "shop": 56,
+    "votes": 55
+  },
+  "generated_at": "2026-12-16T18:25:48Z"
+}

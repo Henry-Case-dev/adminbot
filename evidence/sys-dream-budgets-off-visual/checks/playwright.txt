@@ -1,0 +1,6 @@
+# Playwright Chromium rendered checks
+# tool: Playwright Chromium; stand: local isolated HTTP stand (real candidate web/index.html + web/app.js + web/static; API/PG/Telegram simulated)
+# candidate: 9c8c3b0cef549394ef7dd810a56a2fd282f51055
+# started: 2026-12-15T20:00:57.100747+00:00
+PLAYWRIGHT_DONE total=868 passed=867 failed=1
+FAIL 320x640 history all_statuses: panel no overflow: {'left': 8, 'right': 312, 'top': 453.453125, 'bottom': 1815.453125, 'w': 304, 'h': 1362, 'scrollW': 368, 'clientW': 302}

@@ -1230,6 +1230,62 @@ class TestHandleFlow:
         await service.handle(bot, _message(), _user())
         assert bot.send_message.await_args.args[1] in CHAT_ERROR_PHRASES
 
+    @pytest.mark.asyncio
+    async def test_post_delivery_exception_does_not_send_fallback(
+            self, fake_time):
+        """P0D: после фактической доставки текста сбой пост-фазы не должен
+        добавлять в чат второе аварийное сообщение."""
+        service = _make_service(llm=FakeLLM(text="готовый ответ"))
+        service._send_direct_answer = AsyncMock(return_value=777)
+        service.remember_bot_reply = AsyncMock(
+            side_effect=RuntimeError("post-send failure"))
+        bot = _bot()
+        await service.handle(bot, _message(message_id=201), _user())
+        service._send_direct_answer.assert_awaited_once()
+        bot.send_message.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_error_fallback_preserves_author_pool_and_random_choice(
+            self, fake_time, monkeypatch):
+        """Owner 2026-12-16: аварийная ветка использует дословный
+        CHAT_ERROR_PHRASES через random.choice, включая исходную тональность."""
+        chosen = "мои мозги расплавились от твоего бреда"
+        calls = []
+
+        def fake_choice(seq):
+            calls.append(seq)
+            return chosen
+
+        monkeypatch.setattr(
+            "services.direct_chat_service.random.choice", fake_choice)
+        llm = FakeLLM(error=LLMError("апи сдохло"))
+        service = _make_service(llm=llm)
+        bot = _bot()
+        await service.handle(bot, _message(message_id=301), _user())
+        assert calls == [CHAT_ERROR_PHRASES]
+        assert bot.send_message.await_args.args[1] == chosen
+        assert bot.send_message.await_args.kwargs["reply_to_message_id"] == 301
+
+    @pytest.mark.asyncio
+    async def test_identical_error_phrase_is_not_suppressed(
+            self, fake_time, monkeypatch):
+        """Совпадение двух независимо выбранных случайных реплик — не дефект:
+        запрета на повторение одинаковой аварийной фразы нет."""
+        chosen = "мои мозги расплавились от твоего бреда"
+        monkeypatch.setattr(
+            "services.direct_chat_service.random.choice",
+            lambda seq: chosen)
+        llm = FakeLLM(error=LLMError("апи сдохло"))
+        service = _make_service(llm=llm)
+        bot = _bot()
+        await service.handle(bot, _message(message_id=302), _user())
+        await service.handle(bot, _message(message_id=303), _user())
+        sent = [call.args[1] for call in bot.send_message.await_args_list]
+        assert sent == [chosen, chosen]
+        reply_targets = [call.kwargs.get("reply_to_message_id")
+                         for call in bot.send_message.await_args_list]
+        assert reply_targets == [302, 303]
+
 
 def _cfg(**overrides):
     """Копия frozen-Settings с переопределениями (65.x-выключатели в тестах)."""

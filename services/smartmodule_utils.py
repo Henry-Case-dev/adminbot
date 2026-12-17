@@ -273,7 +273,8 @@ def _is_reply_target_gone(exc: TelegramBadRequest) -> bool:
 
 async def _send_once(bot, chat_id: int, text: str,
                      reply_to_message_id: int | None = None,
-                     parse_mode: str | None = None):
+                     parse_mode: str | None = None,
+                     receipt=None):
     """Одна отправка с reply-fallback (D112):
     - 400 «message to be replied not found» + reply задан → WARNING (exc_info —
       полный трейс в Betterstack) + РОВНО ОДИН повтор БЕЗ reply → INFO;
@@ -283,23 +284,39 @@ async def _send_once(bot, chat_id: int, text: str,
     - parse_mode (Epic 43, 52.2) — опциональный kwarg, None → БЕЗ ключа
       (обратная совместимость существующих вызовов).
     Возвращает отправленное Message (или None) — Epic 50: DirectChatService
-    хранит id ответа бота (bot_replies, 58.6)."""
+    хранит id ответа бота (bot_replies, 58.6). ``receipt`` — необязательный
+    приёмник фактического результата (id/применён ли reply)."""
+    from services.outgoing_delivery_links import (
+        declared_receipt_kwargs, mark_reply_not_applied, observe_sent_message,
+    )
     kwargs: dict = {}
     if parse_mode:
         kwargs["parse_mode"] = parse_mode
     try:
         if reply_to_message_id:
-            return await send_text(bot, chat_id, text,
-                                   reply_to_message_id=reply_to_message_id,
-                                   **kwargs)
-        return await send_text(bot, chat_id, text, **kwargs)
+            sent = await send_text(
+                bot, chat_id, text,
+                reply_to_message_id=reply_to_message_id,
+                **declared_receipt_kwargs(send_text, receipt), **kwargs)
+            observe_sent_message(receipt, sent,
+                                 requested_reply_to=reply_to_message_id)
+            return sent
+        sent = await send_text(
+            bot, chat_id, text,
+            **declared_receipt_kwargs(send_text, receipt), **kwargs)
+        observe_sent_message(receipt, sent, requested_reply_to=None)
+        return sent
     except TelegramBadRequest as exc:
         if reply_to_message_id and _is_reply_target_gone(exc):
             logger.warning(
                 "SmartModule: reply target gone — retrying without reply_to_message_id | "
                 "chat_id=%s msg_id=%s", chat_id, reply_to_message_id, exc_info=True,
             )
-            sent = await send_text(bot, chat_id, text, **kwargs)
+            mark_reply_not_applied(receipt, "target_gone")
+            sent = await send_text(
+                bot, chat_id, text,
+                **declared_receipt_kwargs(send_text, receipt), **kwargs)
+            observe_sent_message(receipt, sent, requested_reply_to=None)
             logger.info("SmartModule: sent without reply | chat_id=%s", chat_id)
             return sent
         raise
@@ -337,6 +354,7 @@ async def send_chunked_reply(
     parse_mode: str | None = None,
     sent_ids: list | None = None,
     retry_guard=None,
+    receipt=None,
 ):
     """Прецедент _send_chunked (summary_generator.py), НО с reply-таргетом:
     reply_to_message_id ТОЛЬКО у первой части; остальные — plain send_message.
@@ -353,6 +371,17 @@ async def send_chunked_reply(
     DirectChatService хранит id ответа бота (bot_replies) для цепочек reply."""
     # Миграция read-пути: пауза между чанками из админки (не бейкдится в дефолте)
     chunk_delay = hot.get("limits.summary_chunk_delay", chunk_delay)
+    from services.outgoing_delivery_links import new_receipt
+    if receipt is None:
+        receipt = new_receipt(requested_reply_to=reply_to_message_id)
+    elif getattr(receipt, "requested_reply_to", None) is None \
+            and reply_to_message_id:
+        receipt.requested_reply_to = int(reply_to_message_id)
+    if not getattr(receipt, "channel", ""):
+        try:
+            receipt.channel = "html" if parse_mode == "HTML" else "plain"
+        except Exception:
+            pass
     chunks = SummaryGenerator._chunk_by_whitespace(text, _CHUNK_LIMIT)   # существующий код НЕ меняем
     if not chunks:
         logger.warning("SmartModule: empty final text | chat_id=%s", chat_id)
@@ -366,7 +395,8 @@ async def send_chunked_reply(
             )
         reply_id = reply_to_message_id if index == 0 else None
         try:
-            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode)
+            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode,
+                                    receipt=receipt)
         except TelegramRetryAfter as exc:
             logger.warning("TelegramRetryAfter %.1fs — sleeping, one retry | chat_id=%s",
                            exc.retry_after, chat_id)
@@ -376,7 +406,8 @@ async def send_chunked_reply(
                 # raises to abort the retry (never send into a stopped task);
                 # what was already sent stays sent and is reported normally.
                 await retry_guard()
-            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode)   # повтор ТОЖЕ через _send_once
+            sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode,
+                                    receipt=receipt)   # повтор ТОЖЕ через _send_once
         if sent is not None and getattr(sent, "message_id", None) is not None:
             if sent_ids is not None:
                 try:

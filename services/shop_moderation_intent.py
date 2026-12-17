@@ -105,6 +105,22 @@ CAP_UNMUTE = "unmute"
 CAP_UNBAN = "unban"
 CAP_WARN = "warn"
 
+#: Approved restriction actions whose meaning does not disappear when the
+#: target is currently absent.  A voluntary leave never cancels them; the
+#: executor attempts Telegram and otherwise keeps a durable deferred duty.
+ABSENCE_DEFERRABLE_CAPABILITIES = frozenset(
+    {CAP_MUTE, CAP_BAN, CAP_MEDIA_RESTRICT})
+
+#: Actions for which absence from the chat does not make the effect meaningless
+#: (delete message/rule and warn are independent of membership; a one-shot kick
+#: is already fulfilled by absence; a reverse lift of an active durable
+#: obligation must still be able to cancel it).  ``kick`` remains outside
+#: ``ABSENCE_DEFERRABLE_CAPABILITIES`` so it never becomes a deferred ban.
+ABSENCE_TOLERANT_CAPABILITIES = frozenset(
+    {CAP_MUTE, CAP_BAN, CAP_MEDIA_RESTRICT,
+     CAP_DELETE_MESSAGE, CAP_DELETE_NEW, CAP_WARN, CAP_KICK,
+     CAP_UNMUTE, CAP_UNBAN, CAP_MEDIA_ALLOW})
+
 #: Capabilities whose Telegram execution needs the target to stop being an
 #: administrator first.  Deleting a message (or a standing delete rule) does
 #: NOT need demotion, and reverse actions do not either.  A media restriction
@@ -444,13 +460,15 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
     CAP_DELETE_NEW: ModerationCapability(
         key=CAP_DELETE_NEW,
         title="Удалять новые сообщения",
-        description=("В течение указанного срока удалять новые сообщения "
-                     "участника: каждое подходящее (N=1) или каждое N-е. "
-                     "Можно ограничить только одним формальным типом "
-                     "сообщений (фото, видео, текст и т.п.). Требует срока."),
+        description=("В течение указанного срока или бессрочно удалять новые "
+                     "сообщения участника: каждое подходящее (N=1) или каждое "
+                     "N-е. Можно ограничить только одним формальным типом "
+                     "сообщений (фото, видео, текст и т.п.). Требует срока "
+                     "либо явной бессрочности."),
         needs_duration=True,
         allows_cadence=True,
         allows_media_filter=True,
+        allows_indefinite=True,
     ),
     CAP_MEDIA_RESTRICT: ModerationCapability(
         key=CAP_MEDIA_RESTRICT,
@@ -572,7 +590,7 @@ def is_reverse_capability(capability) -> bool:
 REVERSE_ACTION_REASON = "reverse_action"
 REVERSE_ACTION_TEXT = (
     "Противоположное действие оформляется отдельным заказом. Это оформление "
-    "не изменено. Опишите новое действие сообщением.")
+    "не изменено. Опиши новое действие сообщением.")
 
 
 class IntentError(ValueError):
@@ -1254,6 +1272,53 @@ def target_named_in_text(target: ReplyTarget | None, text: Any, *,
     return False
 
 
+async def _mention_conflict_ids(mention: str, roster, lookup_member=None
+                                ) -> set[int]:
+    """Live chat-scoped ids for a display-name conflict (never non-members).
+
+    Global aliases may name a person who is not a member of this chat (or has
+    left).  Such an alias is not a competing *current chat target* and must
+    not block an explicit @username of a real present participant.  Unknown
+    membership stays conservative (included) unless a live lookup proves
+    absence.  The lookup callback is the same canonical membership seam used
+    by the resolver; intake caches its results.
+    """
+    if not mention or roster is None:
+        return set()
+    matches = roster.find_exact(mention)
+    if not matches:
+        return set()
+    result: set[int] = set()
+    for item in matches:
+        uid = getattr(item, "user_id", None)
+        if uid is None:
+            continue
+        status = str(getattr(item, "membership_status", "") or "").strip().lower()
+        present: bool | None = None
+        if status in ("left", "kicked", "banned"):
+            present = False
+        elif status in ("member", "creator", "administrator", "restricted"):
+            present = True
+        if present is None and lookup_member is not None:
+            try:
+                member = lookup_member(int(uid))
+                if hasattr(member, "__await__"):
+                    member = await member
+            except Exception:      # noqa: BLE001 — unknown = conservative
+                member = None
+            if member is not None:
+                mstatus = _status_value(member)
+                if mstatus == "restricted":
+                    present = bool(getattr(member, "is_member", False))
+                elif mstatus in ("member", "creator", "administrator"):
+                    present = True
+                elif mstatus in ("left", "kicked", "banned"):
+                    present = False
+        if present is not False:
+            result.add(int(uid))
+    return result
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
@@ -1261,7 +1326,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                               known_unresolved: Mapping | None = None,
                               text: str = "",
                               allow_short_numeric: bool = False,
-                              allow_banned: bool = False
+                              allow_banned: bool = False,
+                              allow_absent: bool = False
                               ) -> ParsedIntent:
     """Resolve an explicit identity through the canonical full roster.
 
@@ -1301,8 +1367,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     # it a role. A missing selection must leave room for the L1 fallback.
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
     ref_candidate = roster.get(ref) if ref and roster is not None else None
-    mention_ids = {item.user_id for item in roster.find_exact(mention)
-                   if item.user_id is not None} if mention and roster else set()
+    mention_ids = await _mention_conflict_ids(
+        mention, roster, lookup_member=lookup_member)
     live_ref = (ref_candidate is not None and ref_candidate.user_id is not None
                 and not ref_candidate.is_bot
                 and ref_candidate.membership_status not in ("left", "kicked"))
@@ -1362,7 +1428,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
             else:
                 named, status = await addressees.resolve_explicit_identity(
                     mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                    mtproto=mtproto, allow_banned=allow_banned)
+                    mtproto=mtproto, allow_banned=allow_banned,
+                    allow_absent=allow_absent)
                 if named is not None or status != "unknown_user":
                     if named is not None and named.is_bot:
                         return replace(parsed, target_ref="", target_resolution="not_a_user")
@@ -1383,7 +1450,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         if not mention_ids and db is not None and chat_id is not None:
             named, status = await addressees.resolve_explicit_identity(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                mtproto=mtproto, allow_banned=allow_banned)
+                mtproto=mtproto, allow_banned=allow_banned,
+                allow_absent=allow_absent)
             if status == "ambiguous":
                 return replace(parsed, target_ref="", target_resolution=status)
             if named is not None:
@@ -1466,7 +1534,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 target_resolution="own_bot")
         candidate, status = await addressees.resolve_explicit_identity(
             numeric_unique[0], "user_id", chat_id=int(chat_id), db=db,
-            bot=bot, mtproto=mtproto, allow_banned=allow_banned)
+            bot=bot, mtproto=mtproto, allow_banned=allow_banned,
+            allow_absent=allow_absent)
         if candidate is None and status in ("not_member", "unknown_user"):
             # An all-digit token can also be a Telegram username; a wrong
             # numeric interpretation must not turn a real member into "not
@@ -1475,7 +1544,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                 await addressees.resolve_explicit_identity(
                     numeric_unique[0], "username", chat_id=int(chat_id),
                     db=db, bot=bot, mtproto=mtproto,
-                    allow_banned=allow_banned))
+                    allow_banned=allow_banned, allow_absent=allow_absent))
             if named_candidate is not None:
                 candidate, status = named_candidate, named_status
         if candidate is not None and candidate.user_id is not None:
@@ -1509,7 +1578,8 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         named_candidate, named_status = (
             await addressees.resolve_explicit_identity(
                 mention, "name", chat_id=int(chat_id), db=db, bot=bot,
-                mtproto=mtproto, allow_banned=allow_banned))
+                mtproto=mtproto, allow_banned=allow_banned,
+                allow_absent=allow_absent))
         if named_status == "ambiguous":
             return replace(parsed, target_ref="", target_resolution="ambiguous")
         if named_candidate is not None and named_candidate.user_id is not None:
@@ -1600,7 +1670,7 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
                            target_resolution="source_unavailable")
         candidate, status = await addressees.resolve_explicit_identity(
             lookup_value, lookup_kind, chat_id=int(chat_id), db=db, bot=bot,
-            mtproto=mtproto, allow_banned=allow_banned)
+            mtproto=mtproto, allow_banned=allow_banned, allow_absent=allow_absent)
         if candidate is not None and candidate.user_id is not None:
             if username and conflicts_with_key(candidate.user_id):
                 return replace(parsed, target_ref="", target_resolution="ambiguous")
@@ -1653,7 +1723,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
                                   known_unresolved: Mapping | None = None,
                                   text: str = "",
                                   allow_short_numeric: bool = False,
-                                  allow_banned: bool = False
+                                  allow_banned: bool = False,
+                                  allow_absent: bool = False
                                   ) -> ParsedIntent:
     """Resolve an explicitly named identity through the canonical directory.
 
@@ -1666,7 +1737,8 @@ async def resolve_explicit_target(parsed: ParsedIntent, *, roster,
         parsed, roster=roster, lookup_member=lookup_member, chat_id=chat_id,
         db=db, bot=bot, mtproto=mtproto,
         known_unresolved=known_unresolved, text=text,
-        allow_short_numeric=allow_short_numeric, allow_banned=allow_banned)
+        allow_short_numeric=allow_short_numeric, allow_banned=allow_banned,
+        allow_absent=allow_absent)
 
 
 async def parse_intent(llm, text: str, *, chat_title: str = "",
@@ -1719,7 +1791,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
         # proposal text is context, and re-resolving an old @username from it
         # would re-query a typed failure the contract forbids.
         text=(str(user_text or "").strip() or body),
-        allow_banned=is_reverse_capability(parsed.capability))
+        allow_banned=is_reverse_capability(parsed.capability),
+        allow_absent=is_reverse_capability(parsed.capability))
 
 
 _EDIT_SYSTEM_PROMPT = (
@@ -2186,8 +2259,13 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         # An explicit caller-selected permanent term is a real request that
         # cannot be honoured; only the model's optional artifact is ignored.
         return None, "indefinite_not_available", ()
-    if parsed.indefinite and (not capability.allows_indefinite
-                              or capability.allows_cadence):
+    if parsed.indefinite and not capability.allows_indefinite:
+        parsed = replace(parsed, indefinite=False)
+    elif (parsed.indefinite and capability.allows_cadence
+          and parsed.duration_seconds is not None):
+        # A model artifact may set indefinite=true together with an explicit
+        # duration for a standing rule; the concrete finite term wins instead
+        # of silently turning the rule permanent.
         parsed = replace(parsed, indefinite=False)
     if parsed.schedule and capability.key not in (CAP_MUTE, CAP_BAN):
         return None, "schedule_not_supported", ()
@@ -2235,6 +2313,8 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
             return None, "cadence_invalid", ()
         if cadence > MAX_CADENCE:
             return None, "cadence_too_large", ()
+        if parsed.indefinite and cadence != 1:
+            return None, "indefinite_term_invalid", ()
     match_media = ""
     if capability.allows_media_filter:
         raw_media = str(parsed.match_media or "").strip().lower()
@@ -2429,9 +2509,9 @@ def target_label(intent: IntentDraft) -> str:
     if username:
         return username
     if intent.target_user_id is not None:
-        return f"участник #{int(intent.target_user_id)}"
+        return "участник"
     if intent.target_message_id is not None:
-        return f"сообщение #{int(intent.target_message_id)}"
+        return "сообщение"
     return "участник"
 
 
@@ -2578,6 +2658,8 @@ def build_question(intent: IntentDraft, *, who: str | None = None) -> str:
         every = "каждое" if intent.cadence <= 1 else f"каждое {intent.cadence}-е"
         media = media_phrase(intent)
         only = f" ({media})" if media else ""
+        if intent.indefinite:
+            return f"Удалять {every} новое сообщение{only} {who} бессрочно?"
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
     if capability == CAP_MEDIA_RESTRICT:
@@ -2662,6 +2744,8 @@ def _action_details_lines(intent: IntentDraft) -> list[str]:
         every = ("каждое" if int(intent.cadence or 1) <= 1
                  else f"каждое {int(intent.cadence)}-е")
         lines.append(f"Удалять: {every} новое сообщение.")
+        if intent.indefinite:
+            lines.append("Срок: бессрочно, до отдельного снятия.")
         return lines
     if intent.capability == CAP_UNMUTE:
         return ["Действие: размут."]
@@ -2697,6 +2781,12 @@ def admin_demotion_note(intent: IntentDraft) -> str:
     return ""
 
 
+def _canonical_price_text(price_text: str) -> str:
+    """Canonical star glyph U+2605; stored/legacy U+2B50 is still accepted."""
+    return (str(price_text or "")
+            .replace("\u2b50\ufe0f", "★").replace("\u2b50", "★"))
+
+
 def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
                                   free: bool,
                                   initiator_is_owner: bool) -> str:
@@ -2705,6 +2795,7 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
     Ни срок действия, ни цена не подменяются тарифом или длительностью
     голосования: опроса здесь нет.
     """
+    price_text = _canonical_price_text(price_text)
     lines = ["Предложение действия", *_action_details_lines(intent),
              f"Участник: {target_label(intent)}."]
     note = admin_demotion_note(intent)
@@ -2733,6 +2824,7 @@ def build_personality_owner_confirmation_text(*, proposal_text: str,
                                               duration_seconds: int | None,
                                               price_text: str, free: bool,
                                               initiator_is_owner: bool) -> str:
+    price_text = _canonical_price_text(price_text)
     lines = [
         "Предложение новой личности",
         # Полный текст предложения без обрезки: доставка расщепляет его по
@@ -2771,21 +2863,17 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
     # no longer part of the rendered terms for new orders.
     del quorum, poll_seconds, cleanup_guaranteed, effective_quorum
     del eligible_voters, approval_text
+    price_text = _canonical_price_text(price_text)
     is_free = (price_text.strip().lower() in ("бесплатно", "0 ★", "0 ⭐")
                if free is None else bool(free))
     lines: list[str] = []
     if str(initiator or "").strip():
         lines.extend([f"Инициатор: {str(initiator).strip()}", ""])
-    lowered = price_text.strip().lower()
-    personal_free = ("для вас бесплатно" in lowered
-                     and lowered not in ("бесплатно",))
     if is_free:
-        if personal_free:
-            lines.append(
-                f"Стоимость: {price_text.strip()}. "
-                "Одобрено, если «За» больше «Против».")
-        else:
-            lines.append("Бесплатно. Одобрено, если «За» больше «Против».")
+        # Actual free (including an owner/admin waiver over a public price):
+        # one simple «Бесплатно», never the ordinary price plus a duplicate
+        # privilege note (owner 2026-12-16 exact copy).
+        lines.append("Бесплатно. Одобрено, если «За» больше «Против».")
     else:
         lines.append(f"Оплачено: {price_text.strip()}")
         lines.append("")
@@ -2809,6 +2897,8 @@ class TargetFacts:
     admin: bool = False
     #: This capability must temporarily remove the target's admin rights.
     admin_demotion_required: bool = False
+    #: The target is currently absent from the chat (status left / non-member).
+    absent: bool = False
 
 
 async def _admin_moderation_allowed(chat_id: int) -> bool:
@@ -2841,7 +2931,8 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
                         reverse: bool = False,
                         allow_banned: bool = False,
                         capability: str = "",
-                        allow_admin_moderation: bool | None = None
+                        allow_admin_moderation: bool | None = None,
+                        allow_absent: bool = False
                         ) -> TargetFacts:
     """Проверить фактический тип чата, членство цели и права бота.
 
@@ -2947,25 +3038,34 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
         return TargetFacts(True, status=status, username=username, name=name,
                            chat_type=chat_type, admin=True,
                            admin_demotion_required=bool(demotion))
+    absent = False
+    absent_allowed = bool(allow_absent) and (
+        capability in ABSENCE_TOLERANT_CAPABILITIES)
     if status == "restricted":
         if not bool(getattr(member, "is_member", False)) and not reverse:
-            return TargetFacts(False, "target_not_member", status=status,
-                               username=username, name=name,
-                               chat_type=chat_type)
+            if not absent_allowed:
+                return TargetFacts(False, "target_not_member", status=status,
+                                   username=username, name=name,
+                                   chat_type=chat_type)
+            absent = True
     elif status in ("kicked", "banned"):
         # A ban target is exactly the inactive participant that unban lifts.
-        if not (reverse or allow_banned):
+        if not (reverse or allow_banned or (
+                absent_allowed and capability in ABSENCE_DEFERRABLE_CAPABILITIES)):
             return TargetFacts(False, "target_not_member", status=status,
                                username=username, name=name,
                                chat_type=chat_type)
     elif status not in ("member",):
-        return TargetFacts(False, "target_not_member", status=status,
-                           username=username, name=name, chat_type=chat_type)
+        if not (absent_allowed and status in ("left", "unknown", "")):
+            return TargetFacts(False, "target_not_member", status=status,
+                               username=username, name=name,
+                               chat_type=chat_type)
+        absent = True
     if int(user_id) == int(buyer_user_id):
         return TargetFacts(False, "target_self", status=status,
                            username=username, name=name, chat_type=chat_type)
     return TargetFacts(True, status=status, username=username, name=name,
-                       chat_type=chat_type)
+                       chat_type=chat_type, absent=absent)
 
 
 @dataclass(frozen=True)
@@ -3262,21 +3362,26 @@ def _classify_restore_failure(exc: BaseException) -> str:
         from aiogram import exceptions as tg
     except Exception:      # pragma: no cover
         return "transient"
-    if isinstance(exc, (getattr(tg, "TelegramRetryAfter", ()),
-                        getattr(tg, "TelegramNetworkError", ()),
-                        getattr(tg, "TelegramServerError", ()))):
+    if isinstance(exc, (
+            getattr(tg, "TelegramRetryAfter", ()),
+            getattr(tg, "TelegramNetworkError", ()),
+            getattr(tg, "TelegramServerError", ()),
+            getattr(tg, "TelegramConflictError", ()))):
         return "transient"
-    text = str(exc or "").lower()
+    if isinstance(exc, (
+            getattr(tg, "TelegramUnauthorizedError", ()),
+            getattr(tg, "TelegramForbiddenError", ()),
+            getattr(tg, "TelegramNotFound", ()),
+            getattr(tg, "TelegramMigrateToChat", ()))):
+        return "permanent"
+    text = _normalized_telegram_text(exc)
     if any(token in text for token in (
             "user not found", "participant", "user is deactivated",
-            "user_id_invalid")):
+            "user id invalid")):
         # The participant is not in the chat right now; the membership gate
         # already defers, and this race stays retryable.
         return "transient"
-    if isinstance(exc, getattr(tg, "TelegramForbiddenError", ())) \
-            or any(token in text for token in (
-                "not enough rights", "chat_admin_required",
-                "not an administrator", "have no rights")):
+    if isinstance(exc, getattr(tg, "TelegramBadRequest", ())):
         return "permanent"
     return "transient"
 
@@ -3871,11 +3976,14 @@ async def read_moderation_state(bot, *, chat_id: int, user_id: int | None,
         restricted=bool(status == "restricted"),
         restriction_until=(until if status == "restricted" and until > 0
                            else None),
-        restriction_indefinite=bool(status == "restricted" and until <= 0))
+        restriction_indefinite=bool(status == "restricted" and until <= 0),
+        member_status=status)
 
 
 def intent_request(intent: Mapping[str, Any], *,
-                   mode: str = "add") -> "interaction.ModerationRequest":
+                   mode: str = "add",
+                   allow_absent: bool = False
+                   ) -> "interaction.ModerationRequest":
     """Map a frozen typed intent to the pure interaction request."""
     from services import moderation_interaction as interaction
     return interaction.ModerationRequest(
@@ -3883,16 +3991,23 @@ def intent_request(intent: Mapping[str, Any], *,
         duration_seconds=_positive_int(intent.get("duration_seconds")),
         indefinite=bool(intent.get("indefinite")),
         mode=mode,
-        message_id=_positive_int(intent.get("message_id")))
+        message_id=_positive_int(intent.get("message_id")),
+        allow_absent=bool(allow_absent))
 
 
 def classify_intent(state, intent: Mapping[str, Any], *, chat_id: int,
                     user_id: int | None, now: float | int | None = None,
+                    allow_absent: bool = False
                     ) -> "interaction.InteractionDecision":
     """Production wrapper around the pure interaction state machine."""
     from services import moderation_interaction as interaction
+    capability = str(intent.get("capability") or "")
     return interaction.classify(
-        state=state, request=intent_request(intent), chat_id=int(chat_id),
+        state=state,
+        request=intent_request(
+            intent, allow_absent=(bool(allow_absent)
+                                  and capability in ABSENCE_TOLERANT_CAPABILITIES)),
+        chat_id=int(chat_id),
         user_id=(int(user_id) if user_id is not None else None), now=now)
 
 
@@ -4032,13 +4147,20 @@ async def observe_moderation_resource(db, *, chat_id: int, user_id: int,
 async def with_durable_term(db, state, *, chat_id: int, user_id: int,
                             capability: str, fence: "ModerationFence",
                             now: float | int | None = None):
-    """Fold an active long-term directive into the observed native state.
+    """Fold an active durable obligation into the observed native state.
 
     Telegram only holds one platform window, so its ``until_date`` can be much
-    earlier than the logical end of a purchased 400-day term.  The directive is
-    the durable fact for the remaining chain; accumulation must extend the
-    *logical* end, otherwise the extension would cancel the chain and silently
-    discard the remaining paid time.
+    earlier than the logical end of a purchased 400-day term.  The directive or
+    applied journal row is the durable fact for the remaining obligation;
+    accumulation must extend the *logical* end, otherwise the extension would
+    cancel the chain and silently discard the remaining paid time.
+
+    A voluntary exit removes the native restriction fields while the approved
+    obligation remains valid.  That membership lifecycle event must never be
+    mistaken for an external replacement/unban: absence keeps the durable term
+    folded into the state for later extension/reverse logic.  Only a present
+    participant whose active restriction disappeared is an observed external
+    replacement and may retire the stale shop operation.
     """
     from dataclasses import replace as _replace
     from services import managed_directives as directives
@@ -4053,6 +4175,7 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
         # Mandatory concrete ownership: without it no mutation and no stale
         # folding is allowed.
         return state
+    moment = int(now if now is not None else time.time())
     origin = await latest_resource_effect(
         db, resource_key=interaction.resource_key(chat_id, user_id, capability),
         effect_kind=capability)
@@ -4064,31 +4187,40 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
         # A newer operation replaced the owner observed before the native read;
         # the observation is stale and must neither retire nor fold it.
         return state
-    if not effect_matches_state(
-            origin, state, capability=capability,
-            now=int(now if now is not None else time.time())):
-        moment = int(now if now is not None else time.time())
-        if fence.mutations_allowed and origin is not None \
-                and (origin.get("expected_until") is None
-                     or int(origin["expected_until"]) > moment) \
-                and (not fence.bounded
-                     or not await _target_has_newer_than(db, fence)):
-            # An early disappearance/replacement is an actual external state
-            # change. Retire only the observed operation (and older sequenced
-            # state); a legacy owner is retired by exact identity, never by an
-            # unbounded resource-wide mutation.
-            from services import obligation_model as obligations
-            await _reconcile_moderation_resource(
-                db, chat_id=chat_id, user_id=user_id, capability=capability,
-                target_state=obligations.EFFECT_SUPERSEDED,
-                reason="observed_external_replacement", now=moment,
-                fence=fence)
-        return state
+    absent = (not bool(getattr(state, "member", False))
+              and not bool(getattr(state, "banned", False))
+              and not bool(getattr(state, "muted", False))
+              and not bool(getattr(state, "restricted", False)))
+    matches = effect_matches_state(
+        origin, state, capability=capability, now=moment)
+    if not matches and not absent and origin is not None:
+        origin_active = (
+            origin.get("expected_until") is None
+            or int(origin["expected_until"]) > moment)
+        if origin_active:
+            if fence.mutations_allowed \
+                    and (not fence.bounded
+                         or not await _target_has_newer_than(db, fence)):
+                # An early disappearance/replacement while the target is still
+                # a present/banned participant is an actual external state
+                # change.  Retire only the observed operation (and older
+                # sequenced state); a legacy owner is retired by exact
+                # identity, never by an unbounded resource-wide mutation.
+                from services import obligation_model as obligations
+                await _reconcile_moderation_resource(
+                    db, chat_id=chat_id, user_id=user_id,
+                    capability=capability,
+                    target_state=obligations.EFFECT_SUPERSEDED,
+                    reason="observed_external_replacement", now=moment,
+                    fence=fence)
+            return state
+        # The native window simply elapsed: the durable chain (renewal or
+        # guard) is still the active obligation and must remain foldable.
     try:
         from services import action_grants as grants
         rows = await directives.list_directives(
             db, scope_key=grants.scope_key_for(int(chat_id)),
-            states=(directives.STATE_ACTIVE,))
+            states=(directives.STATE_ACTIVE,), limit=None)
     except Exception:      # noqa: BLE001 — no proof = keep the native state
         return state
     logical_end = 0
@@ -4105,19 +4237,38 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
             continue
         if _int_or_none(targets.get("target_user_id")) != int(user_id):
             continue
+        directive_indefinite = bool(getattr(directive, "indefinite", False))
+        end = _int_or_none(getattr(directive, "expires_at", None))
+        if end is None:
+            end = _int_or_none(targets.get("logical_end"))
+        if not directive_indefinite and (end is None or int(end) <= moment):
+            continue
         if capability == CAP_MEDIA_RESTRICT:
             for name in _media_fields_from_mapping(targets):
                 if name not in media_fields:
                     media_fields.append(name)
-        if bool(getattr(directive, "indefinite", False)):
+        if directive_indefinite:
             indefinite = True
-        end = _int_or_none(getattr(directive, "expires_at", None))
-        if end is None:
-            end = _int_or_none(targets.get("logical_end"))
         if end is not None and int(end) > logical_end:
             logical_end = int(end)
+    # The applied journal row itself carries the logical end/indefinite fact
+    # even for a legacy obligation whose durable directive was not created by
+    # this release.  Only an applied row is a valid obligation baseline.
+    if origin is not None and str(origin.get("state") or "") == "applied":
+        desired = _effect_desired(origin)
+        origin_indefinite = bool(desired.get("indefinite"))
+        origin_end = _int_or_none(desired.get("logical_end"))
+        if origin_end is None:
+            origin_end = _int_or_none(origin.get("expected_until"))
+        if origin_indefinite:
+            indefinite = True
+        elif origin_end is not None and int(origin_end) > logical_end:
+            logical_end = int(origin_end)
+        if capability == CAP_MEDIA_RESTRICT:
+            for name in _media_fields_from_mapping(desired):
+                if name not in media_fields:
+                    media_fields.append(name)
     if capability == CAP_MEDIA_RESTRICT:
-        from services import moderation_interaction as interaction
         scope = tuple(name for name in interaction.MEDIA_SEND_PERMISSION_FIELDS
                       if name in set(media_fields)) \
             or tuple(interaction.MEDIA_SEND_PERMISSION_FIELDS)
@@ -4136,7 +4287,7 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
                 restriction_indefinite=True, send_permissions=permissions)
         return _replace(state, banned=True, ban_until=None,
                         ban_indefinite=True)
-    if logical_end <= 0:
+    if logical_end <= moment:
         return state
     if capability == "mute":
         current = state.mute_until or 0
@@ -4155,11 +4306,15 @@ async def with_durable_term(db, state, *, chat_id: int, user_id: int,
     return _replace(state, banned=True,
                     ban_until=max(int(current), logical_end))
 
-
 async def reverse_has_shop_origin(db, *, chat_id: int, user_id: int,
                                   capability: str, state=None,
                                   now: float | int | None = None) -> bool:
-    """Whether this shop applied the restriction a reverse purchase lifts."""
+    """Whether this shop owns the restriction a reverse purchase lifts.
+
+    A deferred obligation that has not reached Telegram yet has no applied
+    effect journal row, but it is still an authorized shop obligation and an
+    authorized reverse must be able to cancel it.
+    """
     from services import moderation_interaction as interaction
     lifted = interaction.REVERSE_ACTIONS.get(str(capability))
     if not lifted:
@@ -4167,9 +4322,33 @@ async def reverse_has_shop_origin(db, *, chat_id: int, user_id: int,
     row = await latest_resource_effect(
         db, resource_key=interaction.resource_key(
             int(chat_id), int(user_id), lifted), effect_kind=lifted)
-    return effect_matches_state(
-        row, state, capability=lifted,
-        now=int(now if now is not None else time.time()))
+    if effect_matches_state(
+            row, state, capability=lifted,
+            now=int(now if now is not None else time.time())):
+        return True
+    if db is None:
+        return False
+    try:
+        from services import action_grants as grants
+        from services import managed_directives as directives
+        rows = await directives.list_directives(
+            db, scope_key=grants.scope_key_for(int(chat_id)),
+            states=(directives.STATE_ACTIVE,), limit=None)
+    except Exception:      # noqa: BLE001 — no proof = refuse
+        return False
+    for directive in rows or ():
+        targets = (directive.targets
+                   if isinstance(directive.targets, Mapping) else {})
+        kind = str(targets.get("kind") or "")
+        if kind not in ("moderation_deferred", "moderation_indefinite",
+                        "moderation_renewal", "moderation_periodic"):
+            continue
+        if str(targets.get("capability") or "") != str(lifted):
+            continue
+        if _int_or_none(targets.get("target_user_id")) != int(user_id):
+            continue
+        return True
+    return False
 
 
 async def assess_intent(bot, db, *, chat_id: int, intent: Mapping[str, Any],
@@ -4200,8 +4379,18 @@ async def assess_intent(bot, db, *, chat_id: int, intent: Mapping[str, Any],
     state = await with_durable_term(
         db, state, chat_id=int(chat_id), user_id=int(user_id or 0),
         capability=fold_capability, fence=fence, now=now)
+    allow_absent = False
+    if capability in interaction.REVERSE_ACTIONS and user_id is not None:
+        try:
+            from services import moderation_deferred
+            allow_absent = await moderation_deferred.active_obligation_exists(
+                db, chat_id=int(chat_id), user_id=int(user_id),
+                capability=fold_capability)
+        except Exception:      # noqa: BLE001 — no proof = not allowed
+            allow_absent = False
     decision = classify_intent(state, intent, chat_id=int(chat_id),
-                               user_id=user_id, now=now)
+                               user_id=user_id, now=now,
+                               allow_absent=allow_absent)
     if not decision.ok:
         return decision, state, (decision.reason or decision.outcome)
     if capability in interaction.REVERSE_ACTIONS and user_id is not None:
@@ -4378,6 +4567,9 @@ class ExecutionOutcome:
     #: The original administrator rights snapshot when this execution had to
     #: demote the target (empty for ordinary actions).
     admin_rights_snapshot: Mapping[str, bool] | None = None
+    #: Provider-mandated retry delay (Telegram 429 Retry-After) for a
+    #: definitive pre-effect refusal; the operation remains retryable.
+    retry_after: int | None = None
 
 
 def _mute_permissions():
@@ -4608,21 +4800,67 @@ def execution_resource(chat_id: int, user_id=None, message_id=None) -> str:
 
 
 async def claim_execution(db, *, chat_id: int, user_id=None, message_id=None,
-                          operation_key: str, now: int) -> str | None:
+                          operation_key: str, now: int,
+                          reclaim_pending: bool = False) -> str | None:
     if _conn_of(db) is None:
         return ""  # legacy embedded caller, no durable store
     from services import obligation_effects as effects
     if not await effects.journal_available(_conn_of(db)):
         return ""  # pre-v62 schema keeps the legacy serialization path
     token = "moderation-claim:" + uuid.uuid4().hex
+    resource_key = execution_resource(chat_id, user_id, message_id)
 
     async def op(conn):
+        if reclaim_pending:
+            # A reservation left in ``pending`` by a crashed process never
+            # crossed the native boundary: ``arm_moderation_resource`` moves
+            # it to ``unknown`` immediately before the Telegram call. Reclaim
+            # only the SAME logical operation; an armed ``unknown`` row is
+            # never stolen on a timer and blocks the insert below.
+            await conn.execute(
+                "UPDATE obligation_effects SET state='superseded', updated_at=? "
+                "WHERE resource_key=? AND effect_kind='moderation_resource' "
+                "AND obligation_id=? AND state='pending'",
+                (now, resource_key, str(operation_key)))
         return await effects.claim_moderation_resource(
-            conn, token=token,
-            resource_key=execution_resource(chat_id, user_id, message_id),
+            conn, token=token, resource_key=resource_key,
             operation_key=operation_key, now=now)
 
     return token if await _journal_write(db, op) else None
+
+
+async def execution_reservation_states(
+        db, *, chat_id: int, user_id=None, message_id=None,
+        operation_key: str = "") -> list[str]:
+    """Durable reservation states for one target/operation (read-only)."""
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    from services import obligation_effects as effects
+    if not await effects.journal_available(conn):
+        return []
+    resource_key = execution_resource(chat_id, user_id, message_id)
+    sql = ("SELECT state FROM obligation_effects "
+           "WHERE resource_key=? AND effect_kind='moderation_resource'")
+    params: list[Any] = [resource_key]
+    if operation_key:
+        sql += " AND obligation_id=?"
+        params.append(str(operation_key))
+    try:
+        cursor = await conn.execute(sql, tuple(params))
+        rows = await cursor.fetchall()
+    except Exception:      # noqa: BLE001 — pre-v62/read failure = unknown
+        return ["unknown"]
+    states: list[str] = []
+    for row in rows:
+        try:
+            states.append(str(row["state"]))
+        except Exception:  # noqa: BLE001
+            try:
+                states.append(str(row[0]))
+            except Exception:  # noqa: BLE001
+                continue
+    return states
 
 
 async def release_execution(db, token: str, *, known: bool = False,
@@ -4900,6 +5138,7 @@ async def _directive_owner_sequence(db, directive) -> int:
     obligation_id = str(getattr(directive, "obligation_id", "") or "")
     if obligation_id:
         queries.append(("obligation_id=?", obligation_id))
+    newest = 0
     for clause, value in queries:
         cursor = await conn.execute(
             "SELECT COALESCE(MAX(resource_seq), 0) FROM obligation_effects "
@@ -4909,9 +5148,9 @@ async def _directive_owner_sequence(db, directive) -> int:
             sequence = int(row[0] or 0) if row is not None else 0
         except (TypeError, IndexError):
             sequence = 0
-        if sequence > 0:
-            return sequence
-    return 0
+        if sequence > newest:
+            newest = sequence
+    return newest
 
 
 def _directive_owned_by_fence(directive, fence: "ModerationFence") -> bool:
@@ -4989,12 +5228,29 @@ async def settle_moderation_resource(db, *, chat_id: int, user_id,
             target_state=obligations.EFFECT_SUPERSEDED,
             reason="ban_dominates_mute", now=now,
             exclude_effect_key=effect_key, fence=fence)
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.cancel_deferred_obligations(
+                db, chat_id=chat_id, user_id=int(user_id),
+                capability=CAP_MUTE, reason="ban_dominates_mute", now=now)
+        except Exception:      # noqa: BLE001 — journal outcome stays primary
+            logger.warning("[shop-moderation] deferred mute cancel failed",
+                           exc_info=True)
     if capability in interaction.REVERSE_ACTIONS:
+        lifted = interaction.REVERSE_ACTIONS[capability]
         await _reconcile_moderation_resource(
             db, chat_id=chat_id, user_id=int(user_id),
-            capability=interaction.REVERSE_ACTIONS[capability],
+            capability=lifted,
             target_state=obligations.EFFECT_REVERTED,
             reason="authorized_reverse", now=now, fence=fence)
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.cancel_deferred_obligations(
+                db, chat_id=chat_id, user_id=int(user_id),
+                capability=lifted, reason="authorized_reverse", now=now)
+        except Exception:      # noqa: BLE001 — journal outcome stays primary
+            logger.warning("[shop-moderation] deferred reverse cancel failed",
+                           exc_info=True)
     async def settled(conn):
         observed["resource_settled"] = True
         await conn.execute(
@@ -5123,50 +5379,154 @@ def _call_end_for(plan, *, until_ts: int | None, sub_index: int, now: int,
             index + 1 if plan.has_remaining(index) else None)
 
 
+def _telegram_retry_after(exc: BaseException) -> int | None:
+    """Provider wait for Telegram 429, or None for other failures."""
+    raw = getattr(exc, "retry_after", None)
+    if raw is None:
+        response = getattr(exc, "response", None)
+        parameters = getattr(response, "parameters", None)
+        raw = getattr(parameters, "retry_after", None)
+    if raw is None and (getattr(getattr(exc, "response", None),
+                               "status_code", None) == 429):
+        raw = 1
+    if raw is None:
+        return None
+    try:
+        value = int(float(raw))
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else 1
+
+
+#: Native failure reasons that cannot be repaired by retrying the same
+#: operation; the external request was definitively rejected.  Ambiguous
+#: transport outcomes stay ``telegram_failed`` and are reconciled/attention.
+PERMANENT_TELEGRAM_FAILURE_REASONS = frozenset({
+    "target_not_member", "target_banned", "chat_unavailable",
+    "message_already_deleted", "bot_unavailable", "bot_cannot_restrict",
+    "bot_cannot_delete", "telegram_rejected",
+})
+
+
+def _normalized_telegram_text(exc: BaseException) -> str:
+    message = getattr(exc, "message", None)
+    text = str(message if message is not None else exc or "").lower()
+    text = (text.replace("_", " ").replace("-", " ")
+            .replace("'", "").replace("\u2019", ""))
+    return " ".join(text.split())
+
+
+def _telegram_bad_request_reason(exc: BaseException, capability: str) -> str:
+    """Best-effort reason for a definitive Telegram BadRequest.
+
+    The caller treats *every* non-transient ``TelegramBadRequest`` as
+    permanent.  These patterns only refine the human/audit reason; an
+    unfamiliar permanent rejection falls through to ``telegram_rejected``
+    instead of being misclassified as an ambiguous transport failure.
+    """
+    text = _normalized_telegram_text(exc)
+    if re.search(
+            r"(chat not found|peer id invalid|chat id is empty|"
+            r"migrate to chat id|group chat was upgraded|chat unmigrated|"
+            r"chat unavailable)", text):
+        return "chat_unavailable"
+    if re.search(
+            r"(user not found|user is deactivated|user id invalid|"
+            r"member not found|user not participant|participant id invalid|"
+            r"user not member|\bparticipant\b)", text):
+        return "target_not_member"
+    if re.search(
+            r"(message to delete not found|message can ?t be deleted|"
+            r"message id invalid|message not found)", text):
+        return "message_already_deleted"
+    if re.search(
+            r"(not enough rights|chat admin required|not an administrator|"
+            r"have no rights|can ?t remove chat owner|can ?t restrict self|"
+            r"chat owner|channel owner)", text):
+        return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
+                else "bot_cannot_restrict")
+    return "telegram_rejected"
+
+
 def classify_telegram_failure(exc: BaseException, capability: str) -> str:
     """Map native Telegram failures to typed permanent/transient reasons.
 
-    Only documented API classes and protocol error codes are inspected; a
-    generic/unknown exception stays ``telegram_failed`` (transient retry).
+    Exception classes are the primary boundary: explicit network/server/retry
+    classes remain ambiguous/retryable; any definitive ``TelegramBadRequest``
+    is permanent (an unfamiliar message becomes ``telegram_rejected`` rather
+    than trapping the order in ``effect_unknown`` forever).  Unknown
+    non-Telegram exceptions stay ``telegram_failed`` (ambiguous).
     """
     try:
         from aiogram import exceptions as tg
     except Exception:      # pragma: no cover - aiogram is a runtime dependency
         return "telegram_failed"
-    if isinstance(exc, getattr(tg, "TelegramRetryAfter", ())):
-        return "telegram_failed"
-    if isinstance(exc, (getattr(tg, "TelegramNetworkError", ()) ,
-                        getattr(tg, "TelegramServerError", ()))):
+    if isinstance(exc, (
+            getattr(tg, "TelegramRetryAfter", ()),
+            getattr(tg, "TelegramNetworkError", ()),
+            getattr(tg, "TelegramServerError", ()),
+            getattr(tg, "TelegramConflictError", ()))):
         return "telegram_failed"
     if isinstance(exc, getattr(tg, "TelegramUnauthorizedError", ())):
         return "bot_unavailable"
     if isinstance(exc, getattr(tg, "TelegramMigrateToChat", ())):
         return "chat_unavailable"
-    text = str(exc or "").lower()
     if isinstance(exc, getattr(tg, "TelegramForbiddenError", ())):
         return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
                 else "bot_cannot_restrict")
     if isinstance(exc, getattr(tg, "TelegramNotFound", ())):
         return "chat_unavailable"
     if isinstance(exc, getattr(tg, "TelegramBadRequest", ())):
-        if any(token in text for token in (
-                "chat not found", "peer_id_invalid", "chat_id is empty",
-                "migrate_to_chat_id", "group chat was upgraded")):
-            return "chat_unavailable"
-        if any(token in text for token in (
-                "user not found", "user is deactivated", "participant",
-                "user_id_invalid")):
-            return "target_not_member"
-        if any(token in text for token in (
-                "message to delete not found", "message can't be deleted",
-                "message_id_invalid")):
-            return "message_already_deleted"
-        if any(token in text for token in (
-                "not enough rights", "chat_admin_required",
-                "not an administrator", "have no rights", "not enough rights")):
-            return ("bot_cannot_delete" if capability == CAP_DELETE_MESSAGE
-                    else "bot_cannot_restrict")
+        return _telegram_bad_request_reason(exc, capability)
     return "telegram_failed"
+
+
+#: Capabilities whose successful HTTP response is not accepted as proof; the
+#: actual ``getChatMember`` state is read back through the same boundary.
+_NATIVE_STATE_CONFIRM_CAPABILITIES = frozenset({
+    CAP_BAN, CAP_MUTE, CAP_MEDIA_RESTRICT, CAP_UNBAN, CAP_UNMUTE,
+    CAP_MEDIA_ALLOW, CAP_KICK,
+})
+
+
+def _state_confirms_reverse(state, *, capability: str,
+                            restricted_fields: list[str] | None = None,
+                            preserved: Mapping[str, Any] | None = None) -> bool:
+    """True only when Telegram shows the approved lift actually happened."""
+    if state is None:
+        return False
+    capability = str(capability or "")
+    if capability == CAP_UNBAN:
+        return not bool(state.banned)
+    if capability == CAP_KICK:
+        # A kick is ban+unban for effect, but its approved observable result is
+        # actual absence from the chat.  An HTTP 200 that leaves the target a
+        # member/restricted participant did not happen.
+        return (not bool(state.banned)
+                and not bool(state.member)
+                and not bool(state.restricted))
+    if capability == CAP_UNMUTE:
+        return not bool(state.muted)
+    if capability == CAP_MEDIA_ALLOW:
+        if not bool(state.restricted):
+            return True
+        permissions = dict(state.send_permissions or {})
+        from services import moderation_interaction as interaction
+        fields = [str(name) for name in (restricted_fields or ())
+                  if str(name) in interaction.MEDIA_SEND_PERMISSION_FIELDS]
+        if not fields:
+            fields = list(interaction.MEDIA_SEND_PERMISSION_FIELDS)
+        # A reverse restores only the shop's own contribution.  A field the
+        # pre-restriction snapshot already had False (for example an
+        # independent administrator restriction) must stay False.
+        expected = {name: True for name in fields}
+        if isinstance(preserved, Mapping):
+            for name in fields:
+                if preserved.get(name) is False:
+                    expected[name] = False
+        return all(permissions.get(name) is expected[name]
+                   for name in fields)
+    return False
 
 
 async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
@@ -5181,7 +5541,9 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                               schedule_renewal: bool = False,
                               resource_guard: str = "",
                               retryable_occurrence: bool = False,
-                              before_send=None) -> ExecutionOutcome:
+                              allow_consumed_pending_resume: bool = False,
+                              before_send=None,
+                              confirm_applied=None) -> ExecutionOutcome:
     """Выполнить ровно утверждённую возможность узким Telegram-вызовом.
 
     Не расширяет согласованный эффект: мут не становится баном, кик не
@@ -5244,7 +5606,10 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
                     plan=plan, sub_index=sub_index, resource_key=resource_key,
                     schedule_renewal=schedule_renewal, resource_guard=guard,
                     retryable_occurrence=retryable_occurrence,
-                    before_send=before_send)
+                    allow_consumed_pending_resume=(
+                        allow_consumed_pending_resume),
+                    before_send=before_send,
+                    confirm_applied=confirm_applied)
                 completed = (outcome.ok
                              or outcome.effect_state == obligations.EFFECT_FAILED
                              or retryable_occurrence)
@@ -5533,26 +5898,40 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
         if not decision.allowed:
             if decision.reason_code == effect_authority.REASON_REPLAYED \
                     and effect_state == obligations.EFFECT_PENDING:
-                # The crash crossed the consumption boundary: the external
-                # call may already have happened. Never repeat it.
-                if journal:
-                    try:
-                        await _settle_effect(
-                            db, effect_key, obligations.EFFECT_UNKNOWN,
-                            now=moment)
-                    except Exception:
-                        logger.warning(
-                            "[shop-moderation] effect unknown settle failed | "
-                            "capability=%s", capability, exc_info=True)
+                if allow_consumed_pending_resume:
+                    # Recovery proved (via the durable pre-arm reservation)
+                    # that this same operation never reached Telegram: its
+                    # pending reservation was reclaimed/fenced before this
+                    # call and no armed ``unknown`` reservation existed. The
+                    # already-consumed usage belongs to this exact operation,
+                    # so resuming it once is still at-most-once; a fresh
+                    # external effect is sent only after the new guard arms.
+                    logger.info(
+                        "[shop-moderation] resuming proven pre-send operation "
+                        "| capability=%s | chat=%s", capability, chat_id)
+                else:
+                    # The crash crossed the consumption boundary: the external
+                    # call may already have happened. Never repeat it.
+                    if journal:
+                        try:
+                            await _settle_effect(
+                                db, effect_key, obligations.EFFECT_UNKNOWN,
+                                now=moment)
+                        except Exception:
+                            logger.warning(
+                                "[shop-moderation] effect unknown settle failed "
+                                "| capability=%s", capability, exc_info=True)
+                    return ExecutionOutcome(
+                        False, reason="effect_outcome_unknown",
+                        effect_state=obligations.EFFECT_UNKNOWN,
+                        outcome=interaction.OUTCOME_UNKNOWN, plan=plan_terms,
+                        sub_index=used_index, expected_until=expected_until)
+            else:
                 return ExecutionOutcome(
-                    False, reason="effect_outcome_unknown",
-                    effect_state=obligations.EFFECT_UNKNOWN,
-                    outcome=interaction.OUTCOME_UNKNOWN, plan=plan_terms,
+                    False,
+                    reason=decision.reason_code or "effect_authority_denied",
+                    effect_state=effect_state, compat=compat, plan=plan_terms,
                     sub_index=used_index, expected_until=expected_until)
-            return ExecutionOutcome(
-                False, reason=decision.reason_code or "effect_authority_denied",
-                effect_state=effect_state, compat=compat, plan=plan_terms,
-                sub_index=used_index, expected_until=expected_until)
 
     def _result(ok: bool, ref: str = "", reason: str = "") -> ExecutionOutcome:
         return ExecutionOutcome(
@@ -5623,8 +6002,27 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             return await _pre_send_failure(
                 remove_reason or "admin_rights_removal_failed")
 
+    # A reverse lift or a one-shot kick of a participant who is already absent
+    # (and carries no native ban/mute/media restriction) is already materially
+    # fulfilled: the durable obligation is cancelled by the normal settlement
+    # path below and Telegram must not be asked to restrict a non-member.
+    # Only an authorized journaled operation may take this path.
+    native_satisfied_ref = ""
+    if (capability in (*interaction.REVERSE_ACTIONS, CAP_KICK)
+            and isinstance(user_id, int) and ctx is not None and journal
+            and (capability != CAP_MEDIA_ALLOW or bool(preserved))):
+        _pre_state = await read_moderation_state(
+            bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+            now=int(moment))
+        if (_pre_state is not None and not _pre_state.member
+                and not _pre_state.banned and not _pre_state.muted
+                and not _pre_state.restricted):
+            native_satisfied_ref = f"{capability}-absent:{int(user_id)}"
+
     try:
-        if indefinite and capability == CAP_MUTE:
+        if native_satisfied_ref:
+            ref = native_satisfied_ref
+        elif indefinite and capability == CAP_MUTE:
             if not isinstance(user_id, int):
                 return await _pre_send_failure("intent_invalid")
             # Bot API: no until_date (or 0) is a permanent restriction.  The
@@ -5772,28 +6170,136 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
             return await _pre_send_failure("unsupported_capability")
     except Exception as exc:      # noqa: BLE001 — честный типизированный исход
         reason = classify_telegram_failure(exc, capability)
+        retry_after = _telegram_retry_after(exc)
         logger.warning("[shop-moderation] capability failed | capability=%s | "
-                       "chat=%s | error=%s | reason=%s", capability, chat_id,
-                       exc.__class__.__name__, reason)
-        permanent = reason in {
-            "target_not_member", "chat_unavailable", "bot_unavailable",
-            "bot_cannot_restrict", "bot_cannot_delete",
-            "message_already_deleted",
-        }
-        if ctx is not None and journal and effect_key:
-            try:
-                await _settle_effect(
-                    db, effect_key,
-                    (obligations.EFFECT_FAILED if permanent
-                     else obligations.EFFECT_UNKNOWN),
-                    now=moment)
-                effect_state = (obligations.EFFECT_FAILED if permanent
-                                else obligations.EFFECT_UNKNOWN)
-            except Exception:
-                logger.warning(
-                    "[shop-moderation] effect failure settle failed | "
-                    "capability=%s", capability, exc_info=True)
-        return _result(False, reason=reason)
+                       "chat=%s | error=%s | reason=%s | retry_after=%s",
+                       capability, chat_id, exc.__class__.__name__, reason,
+                       retry_after if retry_after is not None else "-")
+        reverse_absent_confirmed = False
+        if (capability in (*interaction.REVERSE_ACTIONS, CAP_KICK)
+                and reason == "target_not_member"
+                and isinstance(user_id, int)
+                and ctx is not None and journal
+                and (capability != CAP_MEDIA_ALLOW or bool(preserved))):
+            _post_state = await read_moderation_state(
+                bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+                now=int(moment))
+            if (_post_state is not None and not _post_state.member
+                    and not _post_state.banned and not _post_state.muted
+                    and not _post_state.restricted):
+                reverse_absent_confirmed = True
+                ref = f"{capability}-absent:{int(user_id)}"
+        if not reverse_absent_confirmed:
+            if retry_after is not None:
+                # Explicit Telegram 429 flood-control refusal happened before
+                # the effect was applied. Keep the pending effect row (same
+                # operation identity) and disarm the armed reservation so
+                # recovery can resume it once after the provider delay instead
+                # of turning it into a permanent unknown/attention case.
+                if ctx is not None and journal and effect_key:
+                    async def _disarm(conn):
+                        exec_key = execution_resource(
+                            chat_id, intent.get("target_user_id"),
+                            intent.get("message_id"))
+                        op_key = str(getattr(ctx, "operation_key", "") or "")
+                        await conn.execute(
+                            "UPDATE obligation_effects SET state='superseded',"
+                            "updated_at=? WHERE resource_key=? "
+                            "AND effect_kind='moderation_resource' "
+                            "AND obligation_id=? AND state='unknown'",
+                            (moment, exec_key, op_key))
+                    try:
+                        await _journal_write(db, _disarm)
+                    except Exception:
+                        logger.warning(
+                            "[shop-moderation] retry disarm failed | "
+                            "capability=%s", capability, exc_info=True)
+                return replace(
+                    _result(False, reason="telegram_retry_after"),
+                    retry_after=retry_after,
+                    effect_state=(obligations.EFFECT_PENDING
+                                  if ctx is not None and journal
+                                  else effect_state))
+            permanent = reason in PERMANENT_TELEGRAM_FAILURE_REASONS
+            if ctx is not None and journal and effect_key:
+                try:
+                    await _settle_effect(
+                        db, effect_key,
+                        (obligations.EFFECT_FAILED if permanent
+                         else obligations.EFFECT_UNKNOWN),
+                        now=moment)
+                    effect_state = (obligations.EFFECT_FAILED if permanent
+                                    else obligations.EFFECT_UNKNOWN)
+                except Exception:
+                    logger.warning(
+                        "[shop-moderation] effect failure settle failed | "
+                        "capability=%s", capability, exc_info=True)
+            return _result(False, reason=reason)
+    if confirm_applied is None and isinstance(user_id, int) \
+            and capability in _NATIVE_STATE_CONFIRM_CAPABILITIES:
+        # Universal boundary: a successful Telegram response alone never
+        # proves the approved native state.  Every caller that did not supply
+        # its own reader (managed directives, restoration, compatibility
+        # paths) still gets the same actual getChatMember verification.
+        _confirm_expected_until = expected_until
+        _confirm_fields = tuple(
+            media_scope_fields or _intent_media_scope_fields(intent))
+
+        async def _confirm_default(*, intent, ref):
+            from services import moderation_deferred
+            observed = await read_moderation_state(
+                bot, chat_id=int(chat_id), user_id=int(user_id), db=db,
+                now=int(moment))
+            if observed is None:
+                return None
+            # The executor may narrow the media scope from the live state and
+            # the preserved origin snapshot after this closure is created.
+            fields = list(intent.get("restricted_fields") or _confirm_fields)
+            if capability in (CAP_BAN, CAP_MUTE, CAP_MEDIA_RESTRICT):
+                return moderation_deferred._state_confirms(
+                    observed, capability=capability,
+                    indefinite=bool(indefinite),
+                    until_ts=(None if indefinite
+                              else _confirm_expected_until),
+                    now=int(moment),
+                    restricted_fields=fields)
+            return _state_confirms_reverse(
+                observed, capability=capability,
+                restricted_fields=fields,
+                preserved=intent.get("preserved_permissions"))
+
+        confirm_applied = _confirm_default
+    if confirm_applied is not None and callable(confirm_applied):
+        try:
+            confirmed = await confirm_applied(intent=intent, ref=ref)
+        except Exception:      # noqa: BLE001 — unverified state is not applied
+            confirmed = None
+        if confirmed is not True:
+            # The API returned success but the real Telegram state does not
+            # prove the approved effect (for example an absent target whose
+            # membership remained ``left``).  Never record this as applied;
+            # a proven non-application is a failed pre-effect marker, an
+            # unreadable state stays honestly unknown for reconciliation.
+            if confirmed is False:
+                if ctx is not None and journal and effect_key:
+                    await _settle_effect(db, effect_key,
+                                         obligations.EFFECT_FAILED, now=moment)
+                    effect_state = obligations.EFFECT_FAILED
+                return replace(
+                    _result(False, reason="target_absent_deferred"),
+                    effect_state=(obligations.EFFECT_FAILED
+                                  if (ctx is not None and journal and effect_key)
+                                  else effect_state))
+            if ctx is not None and journal and effect_key:
+                await _settle_effect(db, effect_key, obligations.EFFECT_UNKNOWN,
+                                     now=moment)
+                effect_state = obligations.EFFECT_UNKNOWN
+            return replace(
+                _result(False, reason="effect_outcome_unknown"),
+                effect_state=(obligations.EFFECT_UNKNOWN
+                              if (ctx is not None and journal and effect_key)
+                              else effect_state),
+                outcome=interaction.OUTCOME_UNKNOWN)
     if ctx is not None and journal and effect_key:
         await _settle_effect(db, effect_key, obligations.EFFECT_APPLIED,
                              ref=ref, until=expected_until, now=moment)
@@ -5877,6 +6383,11 @@ async def _ensure_indefinite_obligation(db, *, authority, intent: Mapping,
                 str(name) for name in (intent.get("restricted_fields") or ())]
         if "match_media" in intent:
             frozen["match_media"] = str(intent.get("match_media") or "")
+    if bool(targets.get("deferred_guard")):
+        # The active join-triggered deferred obligation is already the
+        # durable guard/state for this indefinite effect; no duplicate
+        # non-executing state directive is created.
+        return ""
     frozen.update({
         "kind": "moderation_indefinite",
         "capability": capability,
@@ -5945,7 +6456,8 @@ async def _reconcile_moderation_resource(
     scope = grants.scope_key_for(int(chat_id))
     try:
         rows = await directives.list_directives(
-            db, scope_key=scope, states=(directives.STATE_ACTIVE,))
+            db, scope_key=scope, states=(directives.STATE_ACTIVE,),
+            limit=None)
     except Exception:
         rows = []
     if fence.legacy_exact:
@@ -6138,6 +6650,10 @@ async def schedule_renewal_directive(db, *, authority, plan, sub_index: int,
         return False, "renewal_store_unavailable"
     if not result.ok:
         return False, str(result.reason_code or "renewal_create_failed")
+    if result.directive is not None and \
+            str(getattr(result.directive, "state", "") or "") \
+            not in ("active", "paused"):
+        return False, "renewal_directive_terminal"
     return True, ""
 
 
@@ -6198,7 +6714,7 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
     if spec.needs_reply_message and message_id is None:
         raise IntentError("message_required")
     if indefinite:
-        if not spec.allows_indefinite or spec.allows_cadence:
+        if not spec.allows_indefinite:
             raise IntentError("indefinite_not_available")
         if duration is not None or cadence != 1:
             # A live purchase is exactly one term: indefinite cannot be

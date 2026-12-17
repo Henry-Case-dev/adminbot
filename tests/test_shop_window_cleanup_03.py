@@ -360,7 +360,7 @@ async def test_stale_resume_on_main_returns_home(tmp_path):
         assert message.edited, "the main window must be re-rendered"
         text = message.edited[-1][0]
         assert "Оформление отменено" not in text
-        assert "Покупки и поручения" in text
+        assert "Выбери услугу, с оформлением я помогу." in text
         assert store.by_token_any(cancelled.token).stage == "cancelled"
     finally:
         store.close()

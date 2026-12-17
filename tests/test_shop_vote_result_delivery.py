@@ -311,6 +311,8 @@ async def test_telegram_rejection_is_reported_as_not_applied_with_refund(
         row = stack.store.get(result.vote_id)
         assert row.state == votes.VOTE_FAILED
         assert row.failure_reason == "bot_cannot_restrict"
+        assert (f"grant:{order.order_id}", "bot_cannot_restrict") in \
+            stack.grants.revoked
         assert stack.bot.restricted == []
         messages = _result_messages(stack)
         assert len(messages) == 1

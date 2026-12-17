@@ -284,6 +284,10 @@ class TestCompleteness:
         # LLM-BUDGET-BASIS-01 review B1: +1 instance-поле
         # SHOP_MODERATION_INTENT_DEADLINE_SECONDS (env-only interactive
         # UX-таймаут; вне каталога, см. _SHOP_INTERACTIVE_ENV_ONLY) -> 479.
+        # SHOP-UNIVERSAL-PARAMS-01: +1 SLAVIK_CATCHALL_ENABLED
+        # (flags.slavik_catchall_enabled, per-chat) -> 480.
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 NOSTALGIA_MAX_SEND_CHARS
+        # (механическое обрезание реплики удалено из Settings/каталога) -> 479.
         assert len(fields) == 479
         covered = {s.settings_field for s in REGISTRY.values() if s.settings_field}
         # EVOL-031: 5 no-op полей снятого кеша — сознательно вне каталога.
@@ -343,6 +347,7 @@ class TestCompleteness:
             "shop.auction.factor_millis",
             "shop.auction.moderation_actions",
             "shop.auction.products",
+            "shop.payment_mode",
             "shop.moderation.actions.delete_message.enabled",
             "shop.moderation.actions.delete_message.price_xtr",
             "shop.moderation.actions.delete_message.pricing_mode",
@@ -837,9 +842,12 @@ class TestGroups8424:
         # mass-mention mechanism (limits back to 357).
         # 2026-12-10: +5 moderation keys (9 free_upto_seconds added, 4
         # permanent_ban action specs removed) -> limits 362.
+        # SHOP-CONFIG-SIMPLIFICATION-01: +7 payment-mode layer keys -> 369.
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 memory-ключ (механическое
+        # обрезание реплики удалено) -> memory 67, всего 741.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 362, "flags": 111, "reactions": 39,
-                          "content": 5, "memory": 68, "temporal": 2}
+                          "limits": 369, "flags": 112, "reactions": 39,
+                          "content": 5, "memory": 67, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 
 
@@ -899,7 +907,8 @@ class TestPermsocGroupsRedesign:
         # 10.9 (ADR-109-4): + SLAVIK_ENABLED — независимый тумблер Славика.
         # 10.12 (ADR-1012-1 D3): + KOSTIK_ENABLED.
         assert keys == ["KOSTIK_ENABLED", "MIMIC_ENABLED", "OLYA_ENABLED",
-                        "PERMSOC_ENABLED", "SLAVIK_ENABLED"]
+                        "PERMSOC_ENABLED", "SLAVIK_CATCHALL_ENABLED",
+                        "SLAVIK_ENABLED"]
         for field in keys:
             spec = pc.get(field)
             assert spec.category == pc.CATEGORY_FLAGS

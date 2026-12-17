@@ -1,0 +1,188 @@
+[
+  {
+    "run_key": "main",
+    "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+    "viewport_label": "desktop-1280x900",
+    "html": "main-vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221.html",
+    "metrics": {
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "bodyClientWidth": 1280,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Покупатель\n2026-12-15 21:53:14 UTC\nзамуть u11 на 300 секунд\n🗳️ Голосование\nЗамутить Оля на 5 минут?\nЗа\n0\nПротив\n0\nОткрыто · 0 голосов\nЗакреплено сообщение\n🤖 Бот\n2026-12-15 21:53:14 UTC\nБесплатно. Одобрено, если «За» больше «Против».\nОтменить предложение\nМагазин: шаг исполнения заказа · завершено\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, что там с планом на вечер?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nя сейчас не в ресурсе, подожди немного и попробуй снова\n👤 Лиля\n2026-12-15 21:53:14 UTC\nСпасибо. А ты сам как, держишься?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nмозги временно ушли на профилактику, скоро вернутся\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, ты снова на связи? Расскажи про утренний чай.\n🤖 Бот\n2026-12-15 21:53:14 UTC\nДа, снова на связи, всё в порядке.",
+      "itemCount": 11,
+      "botItems": 4,
+      "incomingItems": 4,
+      "checkCount": 34,
+      "checkOk": 34,
+      "checkBad": 0,
+      "pollCards": 1,
+      "keyboardsVisible": 1
+    },
+    "page_errors": [],
+    "full_screenshot": "png/main-desktop-1280x900-full.png",
+    "transcript_screenshot": "png/main-desktop-1280x900-transcript.png"
+  },
+  {
+    "run_key": "main",
+    "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+    "viewport_label": "mobile-390x844",
+    "html": "main-vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221.html",
+    "metrics": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "bodyScrollWidth": 390,
+      "bodyClientWidth": 390,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Покупатель\n2026-12-15 21:53:14 UTC\nзамуть u11 на 300 секунд\n🗳️ Голосование\nЗамутить Оля на 5 минут?\nЗа\n0\nПротив\n0\nОткрыто · 0 голосов\nЗакреплено сообщение\n🤖 Бот\n2026-12-15 21:53:14 UTC\nБесплатно. Одобрено, если «За» больше «Против».\nОтменить предложение\nМагазин: шаг исполнения заказа · завершено\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, что там с планом на вечер?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nя сейчас не в ресурсе, подожди немного и попробуй снова\n👤 Лиля\n2026-12-15 21:53:14 UTC\nСпасибо. А ты сам как, держишься?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nмозги временно ушли на профилактику, скоро вернутся\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, ты снова на связи? Расскажи про утренний чай.\n🤖 Бот\n2026-12-15 21:53:14 UTC\nДа, снова на связи, всё в порядке.",
+      "itemCount": 11,
+      "botItems": 4,
+      "incomingItems": 4,
+      "checkCount": 34,
+      "checkOk": 34,
+      "checkBad": 0,
+      "pollCards": 1,
+      "keyboardsVisible": 1
+    },
+    "page_errors": [],
+    "full_screenshot": "png/main-mobile-390x844-full.png",
+    "transcript_screenshot": "png/main-mobile-390x844-transcript.png"
+  },
+  {
+    "run_key": "main",
+    "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+    "viewport_label": "narrow-320x640",
+    "html": "main-vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221.html",
+    "metrics": {
+      "viewport": {
+        "w": 320,
+        "h": 640
+      },
+      "docScrollWidth": 320,
+      "docClientWidth": 320,
+      "bodyScrollWidth": 320,
+      "bodyClientWidth": 320,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Покупатель\n2026-12-15 21:53:14 UTC\nзамуть u11 на 300 секунд\n🗳️ Голосование\nЗамутить Оля на 5 минут?\nЗа\n0\nПротив\n0\nОткрыто · 0 голосов\nЗакреплено сообщение\n🤖 Бот\n2026-12-15 21:53:14 UTC\nБесплатно. Одобрено, если «За» больше «Против».\nОтменить предложение\nМагазин: шаг исполнения заказа · завершено\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, что там с планом на вечер?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nя сейчас не в ресурсе, подожди немного и попробуй снова\n👤 Лиля\n2026-12-15 21:53:14 UTC\nСпасибо. А ты сам как, держишься?\n🤖 Бот\n2026-12-15 21:53:14 UTC\n↪ ответ на сообщение\nмозги временно ушли на профилактику, скоро вернутся\n👤 Оля\n2026-12-15 21:53:14 UTC\nБот, ты снова на связи? Расскажи про утренний чай.\n🤖 Бот\n2026-12-15 21:53:14 UTC\nДа, снова на связи, всё в порядке.",
+      "itemCount": 11,
+      "botItems": 4,
+      "incomingItems": 4,
+      "checkCount": 34,
+      "checkOk": 34,
+      "checkBad": 0,
+      "pollCards": 1,
+      "keyboardsVisible": 1
+    },
+    "page_errors": [],
+    "full_screenshot": "png/main-narrow-320x640-full.png",
+    "transcript_screenshot": "png/main-narrow-320x640-transcript.png"
+  },
+  {
+    "run_key": "technical",
+    "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+    "viewport_label": "desktop-1280x900",
+    "html": "technical-vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6.html",
+    "metrics": {
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "docScrollWidth": 1280,
+      "docClientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "bodyClientWidth": 1280,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Оля\n2026-12-15 21:53:20 UTC\nБот, привет, как дела?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Лиля\n2026-12-15 21:53:20 UTC\nБот, что скажешь про погоду?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Федя\n2026-12-15 21:53:20 UTC\nБот, а завтра будет солнце?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.",
+      "itemCount": 6,
+      "botItems": 3,
+      "incomingItems": 3,
+      "checkCount": 10,
+      "checkOk": 10,
+      "checkBad": 0,
+      "pollCards": 0,
+      "keyboardsVisible": 0
+    },
+    "page_errors": [],
+    "full_screenshot": "png/technical-desktop-1280x900-full.png",
+    "transcript_screenshot": "png/technical-desktop-1280x900-transcript.png"
+  },
+  {
+    "run_key": "technical",
+    "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+    "viewport_label": "mobile-390x844",
+    "html": "technical-vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6.html",
+    "metrics": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docScrollWidth": 390,
+      "docClientWidth": 390,
+      "bodyScrollWidth": 390,
+      "bodyClientWidth": 390,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Оля\n2026-12-15 21:53:20 UTC\nБот, привет, как дела?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Лиля\n2026-12-15 21:53:20 UTC\nБот, что скажешь про погоду?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Федя\n2026-12-15 21:53:20 UTC\nБот, а завтра будет солнце?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.",
+      "itemCount": 6,
+      "botItems": 3,
+      "incomingItems": 3,
+      "checkCount": 10,
+      "checkOk": 10,
+      "checkBad": 0,
+      "pollCards": 0,
+      "keyboardsVisible": 0
+    },
+    "page_errors": [],
+    "full_screenshot": "png/technical-mobile-390x844-full.png",
+    "transcript_screenshot": "png/technical-mobile-390x844-transcript.png"
+  },
+  {
+    "run_key": "technical",
+    "run_id": "vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6",
+    "viewport_label": "narrow-320x640",
+    "html": "technical-vtsim-20261215T215320Z-p0d-post-send-and-concurrent-dedup-6d4bc6.html",
+    "metrics": {
+      "viewport": {
+        "w": 320,
+        "h": 640
+      },
+      "docScrollWidth": 320,
+      "docClientWidth": 320,
+      "bodyScrollWidth": 320,
+      "bodyClientWidth": 320,
+      "horizontalOverflow": false,
+      "badgeText": "СИМУЛЯЦИЯ · не реальный Telegram",
+      "bannerText": "Это виртуальный чат: участники, сообщения и голосования существуют только в симуляции. Виртуальное время идёт отдельно о",
+      "transcriptText": "👤 Оля\n2026-12-15 21:53:20 UTC\nБот, привет, как дела?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Лиля\n2026-12-15 21:53:20 UTC\nБот, что скажешь про погоду?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.\n👤 Федя\n2026-12-15 21:53:20 UTC\nБот, а завтра будет солнце?\n🤖 Бот\n2026-12-15 21:53:20 UTC\nВсё в порядке, отвечаю как обычно.",
+      "itemCount": 6,
+      "botItems": 3,
+      "incomingItems": 3,
+      "checkCount": 10,
+      "checkOk": 10,
+      "checkBad": 0,
+      "pollCards": 0,
+      "keyboardsVisible": 0
+    },
+    "page_errors": [],
+    "full_screenshot": "png/technical-narrow-320x640-full.png",
+    "transcript_screenshot": "png/technical-narrow-320x640-transcript.png"
+  }
+]

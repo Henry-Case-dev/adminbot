@@ -93,6 +93,29 @@ def genre_base_prompt(genre: str, legacy_canon: str) -> str:
     return f"{rules}\n\n{canon}"
 
 
+async def _legacy_authorial_with_temporary(
+        *, chat_id: int, genre: str, legacy_canon: str,
+        core_canon: str | None = None) -> str:
+    """Composer-off/error fallback that still honors a paid temporary Core.
+
+    Without an active paid temporary personality this returns ``legacy_canon``
+    byte-for-byte (existing OFF parity).  With one active it keeps the
+    genre/functional canon and the purchased Core, so a fallback prompt cannot
+    silently revert to the old character.
+    """
+    try:
+        core = await pc.resolve_core_ref(int(chat_id))
+        if not pc.core_is_temporary(core):
+            return str(legacy_canon or "")
+        base_canon = (core_canon if str(core_canon or "").strip()
+                      else legacy_canon)
+        parts = [genre_base_prompt(genre, base_canon),
+                 str(core.text or "")]
+        return "\n\n".join(part for part in parts if str(part or "").strip())
+    except Exception:      # pragma: no cover — fallback must not throw
+        return str(legacy_canon or "")
+
+
 async def authorial_system(*args, **kwargs):
     """System-строка авторского текста (системный потребитель).
 
@@ -125,7 +148,9 @@ async def _authorial_system_impl(*, chat_id: int, writer: str, genre: str,
     try:
         gates = await pc.resolve_gates(int(chat_id))
         if not pc.composer_enabled_now(gates):
-            return str(legacy_canon or ""), None
+            return await _legacy_authorial_with_temporary(
+                chat_id=int(chat_id), genre=genre, legacy_canon=legacy_canon,
+                core_canon=core_canon), None
         snapshot = await pc.turn_snapshot(int(chat_id), None)
         base_canon = (core_canon if str(core_canon or "").strip()
                       else legacy_canon)
@@ -170,4 +195,6 @@ async def _authorial_system_impl(*, chat_id: int, writer: str, genre: str,
     except Exception:
         logger.warning("[authorial] composer build failed — прежний канон "
                        "| writer=%s | genre=%s", writer, genre, exc_info=True)
-        return str(legacy_canon or ""), None
+        return await _legacy_authorial_with_temporary(
+            chat_id=int(chat_id), genre=genre, legacy_canon=legacy_canon,
+            core_canon=core_canon), None

@@ -1,0 +1,62 @@
+# Base-identical failure comparison: base c55c98c1c vs integrated candidate 0b3baf26d
+
+All runs use /scratch/venvs/adminbot-sp/bin/python (3.12.16).
+Base tree was extracted read-only to a disposable /tmp archive of c55c98c1c;
+the candidate is this worktree at product tree e397e44fbb4dfedfba3a146754eb227a0a7c9261.
+
+## Targeted 32 common files (candidate full includes params file too)
+
+- base c55c98c1c (32 shared files, excludes new PARAMS test): 716 passed, 5 failed
+  - checks/base-targeted-common.txt
+- candidate (same 32 files + params 46-test file): 762 passed, 5 failed
+  - checks/targeted-32-files.txt
+- Identical 5 failures on both:
+  - tests/test_mod_acl_ux_m2_tristate_write.py::test_stale_token_recovers_and_keeps_foreign_keys
+  - tests/test_mod_acl_ux_m2_tristate_write.py::test_inherit_survives_stale_token
+  - tests/test_webapp_f7_round1025.py::TestBlockSubgroupsRendered::test_render_helper_wired
+  - tests/test_webapp_f7_round1025.py::TestInvariants::test_catalog_delta_zero
+  - tests/test_webapp_f7_round1025.py::TestInvariants::test_app_version_bump
+- Difference 762-716 = 46 new PARAMS tests (all passed).
+
+## Direct/mod/policy/web broad (53 files)
+
+- base c55c98c1c: 1445 passed, 7 failed (checks/base-direct-mod-policy-web.txt)
+- candidate: 1445 passed, 7 failed (checks/direct-mod-policy-web.txt)
+- Identical 7 failures on both:
+  - tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields
+  - tests/test_direct_l1_l1d_contract.py::test_migration_ladder_leads_prod_109_to_new_canon
+  - tests/test_moderation_durable_slice_corrective.py::test_executor_never_sends_a_telegram_term_above_the_window
+  - tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+  - tests/test_moderation_interaction_live_220.py::test_real_dispatcher_ordinary_reply_to_panel_gets_direct_answer
+  - tests/test_moderation_interaction_live_230.py::test_param_drift_with_same_panel_falls_to_direct
+  - tests/test_moderation_interaction_live_230.py::test_no_progress_restores_durable_params_for_next_preview
+
+## Media core (original 23 + review-fix 25 + integration-02 6)
+
+- base c55c98c1c: 54 passed (checks/base-media-core.txt)
+- candidate: 54 passed (checks/media-original-23.txt, media-review-fix-25.txt, integration-02-6.txt)
+
+## 2.58.350 new + seals combo (37 tests at release time)
+
+- candidate: 36 passed, 1 failed (checks/350-new-and-seals.txt)
+- base c55c98c1c: 36 passed, 1 failed (checks/base-350-new-and-seals.txt)
+- Identical base-identical failure:
+  - tests/test_shop_natural_personality_group_2026_12_15.py::test_visual_window_expiry_keeps_draft_and_plain_answer_continues
+  - Reason: pre-existing wall-clock-dependent test around fixed NOW=2026-12-15 09:00 UTC;
+    run at 14:1x UTC fails identically on base and candidate (not caused by merge).
+
+## 350 related + prompt safety (9 files)
+
+- candidate: 207 passed, 1 failed (checks/350-related-prompt-safety.txt)
+- base c55c98c1c: 207 passed, 1 failed (checks/base-350-related.txt)
+- Identical base-identical failure:
+  - tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines
+
+## Conclusion
+
+No candidate-only failures were observed in all compared suites. All 14
+unique failures on the integrated candidate reproduce identically on base
+c55c98c1c (5 targeted + 7 direct/mod + 1 soul1 pointer + 1 time-of-day
+natural-group). New PARAMS file (46 passed), scope (16 passed), media/events
+(25 + 23 + broad 1086), agency (75 + broad 1086), seam (2 passed), JS and
+compile/import checks are green.

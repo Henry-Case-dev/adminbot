@@ -1,0 +1,23 @@
+{
+  "config": {
+    "chat_size": 7,
+    "mode": "deterministic",
+    "note": "test-isolation flags from tests/conftest.py for the non-system2/non-asap suites; product handlers/services and virtual Telegram transport are real",
+    "provider_failure": "simulated at external model boundary",
+    "surface": "telegram-direct-chat",
+    "telegram": "virtual populated chat (not live Telegram)"
+  },
+  "expected": "Нейтральный in-character ответ при недоступности модели, адресованный текущему сообщению; ровно один ответ на ход; голосование и клавиатуры не затронуты; после восстановления — обычный ответ Writer",
+  "run_id": "vtsim-20261215T215314Z-p0d-outage-two-participants-recovery-1ea221",
+  "scenario": "p0d-outage-two-participants-recovery",
+  "seed": 7,
+  "started_at": "2026-12-15T21:53:14.922+00:00",
+  "version": {
+    "code_candidate_tree": "4f17431347b8249960ee2c82d22e6f217527d978",
+    "commit": "1e22471bcded10ef789fd0f56f1729c352c66732",
+    "dirty": false,
+    "note": "product code/tests identical to code candidate 1e22471b; only evidence/ files added at evidence HEAD",
+    "repo": "/scratch/worktrees/b09e23f3a1543f6e/P0D-REPLY-DUPLICATION-QUALITY-VISUAL",
+    "worktree_head": "408da6c1a439b100b97cd347361ec304671195ad"
+  }
+}

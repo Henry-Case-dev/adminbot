@@ -339,3 +339,57 @@ async def test_off_path_rolls_back(monkeypatch, no_backoff):
         assert (await cur.fetchone())[0] == 0
     finally:
         await d.close()
+
+
+# ── P0 2026-12-16: commit_if=False закрывает транзакцию и не держит write-lock ──
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resilience", [True, False])
+async def test_commit_if_false_releases_sqlite_write_lock(
+        tmp_path, monkeypatch, resilience, no_backoff):
+    monkeypatch.setattr(dbmod, "_lock_resilience_enabled",
+                        lambda: resilience)
+    path = tmp_path / f"commit-if-{resilience}.db"
+    d = DatabaseService(str(path))
+    await d.initialize()
+    try:
+        async def _create(conn):
+            await conn.execute(
+                "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, v TEXT)")
+            await conn.execute("INSERT INTO t (id, v) VALUES (1, 'a')")
+            return 1
+
+        assert await d.write_transaction(_create, op_name="create") == 1
+
+        async def _zero_rows(conn):
+            # An UPDATE matching 0 rows opens SQLite's implicit transaction.
+            cur = await conn.execute(
+                "UPDATE t SET v='x' WHERE id=999")
+            return cur.rowcount
+
+        touched = await d.write_transaction(
+            _zero_rows, op_name="zero-touch",
+            commit_if=lambda n: bool(n))
+        assert touched == 0
+
+        # Another connection must be able to acquire the write lock
+        # immediately: the no-op transaction was rolled back, not leaked.
+        other = sqlite3.connect(str(path), timeout=0.2)
+        try:
+            other.execute("BEGIN IMMEDIATE")
+            other.rollback()
+        finally:
+            other.close()
+
+        # The shared connection continues to work normally after the rollback.
+        async def _write(conn):
+            cur = await conn.execute(
+                "UPDATE t SET v='b' WHERE id=1")
+            return cur.rowcount
+
+        assert await d.write_transaction(
+            _write, op_name="after-rollback") == 1
+        cur = await d.db.execute("SELECT v FROM t WHERE id=1")
+        assert (await cur.fetchone())[0] == "b"
+    finally:
+        await d.close()

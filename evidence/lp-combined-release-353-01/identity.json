@@ -1,0 +1,78 @@
+{
+  "task": "LP-COMBINED-RELEASE-353-01",
+  "base_sha": "905eb294deb0429d3cd2e006e5295bd330484021",
+  "branch": "release/2.58.353-lp",
+  "product_candidate_sha": "7eecf71820609f7858388f5bc44c37f8c6405b0c",
+  "app_version": "2.58.353",
+  "previous_deployed_version": "2.58.351",
+  "previous_hotfix_version": "2.58.352",
+  "cherry_picks": [
+    {
+      "branch": "fix/p0-vote-integrity",
+      "source_commit": "2057d771e3fa8d299898782ac547eef783d11f26",
+      "new_commit": "83e108c15",
+      "reason": "prerequisite of 0309a8eb4; native poll options/spool/update gate; equivalent to hotfix 86826958a",
+      "conflict_resolution": "handlers/shop_votes.py: preserved combined run_async dispatch, added update_gate.confirm + native_options extraction; services auto-merged and verified"
+    },
+    {
+      "branch": "fix/p0-vote-integrity",
+      "source_commit": "0309a8eb4490849063991eceafb47f966400a028",
+      "new_commit": "e7665a089",
+      "reason": "sound fail-closed adversarial reconciliation",
+      "conflict_resolution": "clean"
+    },
+    {
+      "branch": "fix/p0-vote-integrity",
+      "source_commit": "9553a07ea79b138fffeb970a86758bc16fc1d6d7",
+      "new_commit": "0dd0a4bc2",
+      "reason": "memory archive/history cap OFF when budgets disabled",
+      "conflict_resolution": "clean"
+    }
+  ],
+  "hotfix_equivalence": {
+    "commit": "c943afe9352ec75674e916497654010f7005e5f9",
+    "services_vote_logic": "shop_vote_lifecycle reconciliation, telegram_update_gate and vote-integrity tests match c943afe93; only combined off-loop/store additions preserved in handlers/shop_votes and services/shop_votes"
+  },
+  "schema": {
+    "global_user_version": 65,
+    "global_previous_production": 64,
+    "additive_migration": "v65 incident_job_evidence_v65 -> mca_incidents.job_evidence_json (nullable TEXT)",
+    "shop_schema_version": 56,
+    "shop_previous_production": 56,
+    "rollback": "code-only safe after writer quiesce: old 2.58.351 code never reads job_evidence_json or additive shop objects; no DB restore over accepted votes/orders, no vote rollback without forward-fix"
+  },
+  "prompts": {
+    "prompt_files_changed": false,
+    "factory_set_sha256_12": "1ade908a92cc",
+    "seal_integrity_problems": {},
+    "moderation_intent_label": "shop-moderation-intent-10",
+    "moderation_edit_label": "shop-moderation-edit-intent-06",
+    "audit_files": 402,
+    "audit_files_previous": 401,
+    "audit_files_reason": "services/telegram_update_gate.py added by vote integrity fix (no prompt constants)",
+    "audit_candidates": 96,
+    "audit_closed_code_source": 94,
+    "audit_allowlist": 2,
+    "audit_outside_registry": 0
+  },
+  "version_changes": [
+    "config/settings.py",
+    "plans/docs/param-registry-round1025.meta.md",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/prompt-versioning-contract.md",
+    "tests/test_evol018_prompt_audit.py",
+    "evidence/lp-combined-integration-01/README.md",
+    "evidence/lp-combined-integration-01/identity.json",
+    "evidence/lp-combined-integration-01/SHA256SUMS",
+    "evidence/lp-combined-release-01/README.md",
+    "evidence/lp-combined-release-01/identity.json",
+    "evidence/lp-combined-release-01/TESTS.md",
+    "evidence/lp-combined-release-01/SHA256SUMS"
+  ],
+  "product_behavior_change_vs_base": "vote integrity fail-closed reconciliation + native_options/spool/write-gate + memory archive cap OFF when budgets disabled; P0D/F01/T01/Law14/combined behavior from base preserved",
+  "no_deploy": true,
+  "workflow_untouched": true,
+  "agents_untouched_by_this_task": true,
+  "evidence_head_note": "Evidence commit is the branch HEAD committing this directory after product candidate 7eecf71820609f7858388f5bc44c37f8c6405b0c; see push/ls-remote handoff."
+}

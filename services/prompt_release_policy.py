@@ -185,6 +185,19 @@ WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
   AND outcome IN ('applied', 'skipped_same')
 ORDER BY activation_id DESC LIMIT 1
 """
+#: Последнее событие, определяющее эффективный указатель scope: обычная
+#: активация или снятие чатового override (chat_inherit_reset). Нужно, чтобы
+#: после возврата чата к наследованию старый чатовый указатель не считался
+#: drift относительно глобального действующего текста.
+_LAST_EFFECTIVE_EVENT_SQL = """
+SELECT activation_id, revision_id, factory_revision_applied, kind, scope,
+       chat_id, outcome, release_id, actor, detail_code, created_at
+FROM prompt_activations
+WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
+                                        OR (chat_id IS NULL AND $3 IS NULL))
+  AND (outcome IN ('applied', 'skipped_same') OR kind = 'chat_inherit_reset')
+ORDER BY activation_id DESC LIMIT 1
+"""
 _HAS_IMPORT_SQL = """
 SELECT 1 FROM prompt_revisions
 WHERE block_id = $1 AND scope = $2 AND (chat_id = $3
@@ -616,7 +629,7 @@ def history_source(origin: str, *, kind: str = "") -> str:
     if kind in ("deploy_activate",):
         return "from_release"
     if kind in ("baseline_assign", "baseline_clear", "baseline_restore",
-                "factory_restore"):
+                "factory_restore", "chat_inherit_reset"):
         return "restored"
     if kind in ("manual_edit", "manual_rollback", "manual_forward"):
         return "manual"
@@ -631,6 +644,9 @@ def history_source(origin: str, *, kind: str = "") -> str:
 _EVENT_SOURCE_LABELS = {
     "baseline_assign": "назначена базовая",
     "baseline_clear": "назначение базовой снято",
+    "manual_rollback": "восстановлена сохранённая версия",
+    "manual_forward": "включена сохранённая версия",
+    "chat_inherit_reset": "переход к наследованию",
 }
 
 
@@ -685,6 +701,9 @@ def history_reason_text(status: str, *, schema_compat: str = "",
         return "Текст совпал с действующим: применять нечего."
     if detail_code in ("legacy_snapshot", "legacy_empty"):
         return "Служебный снимок прежних байтов при первом включении журнала."
+    if detail_code == "chat_override_removed":
+        return ("Чат перешёл к наследованию глобальной версии; собственная "
+                "версия чата сохранена в истории.")
     return ""
 
 
@@ -893,6 +912,22 @@ async def effective_drift(store, spec, *, scope: str, chat_id: int | None,
         return False, ()
     applied = await store.read_applied(spec.block_id, scope, chat_id)
     if applied is None or not str(applied.revision_id or ""):
+        return False, ()
+    latest = None
+    try:
+        reader = getattr(store, "read_latest_effective_event", None)
+        if reader is not None:
+            latest = await reader(spec.block_id, scope, chat_id)
+        elif str(scope) == "chat" and chat_id is not None:
+            rows = await store.list_activations(
+                spec.block_id, int(chat_id), limit=1)
+            latest = rows[0] if rows else None
+    except Exception:      # pragma: no cover — дополнительная проверка не рвёт
+        latest = None
+    if (latest is not None
+            and str(getattr(latest, "kind", "") or "") == "chat_inherit_reset"
+            and str(scope or "") == "chat"
+            and str(state.origin or "") != "chat_override"):
         return False, ()
     diagnostics = []
     jrev = await store.get_revision(str(applied.revision_id))
@@ -1256,6 +1291,29 @@ class MemoryPromptJournal:
         return AppliedState(revision_id=row.revision_id,
                             factory_revision_applied=row.factory_revision_applied,
                             kind=row.kind, activation_id=idx + 1)
+
+    async def read_latest_effective_event(self, block_id: str, scope: str,
+                                          chat_id: int | None
+                                          ) -> ActivationRow | None:
+        """Последнее событие эффективного указателя (активация или inherit)."""
+        found = None
+        for idx, row in enumerate(self.activations):
+            if (row.block_id == block_id
+                    and _scope_key(row.scope, row.chat_id)
+                    == _scope_key(scope, chat_id)
+                    and (row.outcome in ("applied", "skipped_same")
+                         or row.kind == "chat_inherit_reset")):
+                found = (idx, row)
+        if found is None:
+            return None
+        _idx, row = found
+        return ActivationRow(
+            block_id=row.block_id, scope=row.scope, kind=row.kind,
+            outcome=row.outcome, revision_id=row.revision_id,
+            factory_revision_applied=row.factory_revision_applied,
+            chat_id=row.chat_id, release_id=row.release_id,
+            actor=row.actor, detail_code=row.detail_code,
+            created_at=row.created_at)
 
     async def has_import(self, block_id: str, scope: str,
                          chat_id: int | None) -> bool:
@@ -1685,6 +1743,26 @@ class PgPromptJournal:
                                 row["factory_revision_applied"] or ""),
                             kind=row["kind"] or "",
                             activation_id=int(row["activation_id"]))
+
+    async def read_latest_effective_event(self, block_id: str, scope: str,
+                                          chat_id: int | None
+                                          ) -> ActivationRow | None:
+        """Последнее событие эффективного указателя (активация или inherit)."""
+        async def _run(conn):
+            return await conn.fetchrow(_LAST_EFFECTIVE_EVENT_SQL, block_id,
+                                       scope, chat_id)
+        row = await self._run_on_conn(_run)
+        if row is None:
+            return None
+        return ActivationRow(
+            block_id=block_id, scope=row["scope"] or scope,
+            kind=row["kind"] or "manual_edit",
+            outcome=row["outcome"] or "", revision_id=row["revision_id"] or "",
+            factory_revision_applied=(
+                row["factory_revision_applied"] or ""),
+            chat_id=row["chat_id"], release_id=row["release_id"] or "",
+            actor=row["actor"] or "", detail_code=row["detail_code"] or "",
+            created_at=str(row["created_at"] or ""))
 
     async def has_import(self, block_id: str, scope: str,
                          chat_id: int | None) -> bool:
@@ -3383,6 +3461,7 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
 
     chat_key = int(chat_id)
     revision_id = ""
+    updated_at_out = None
     with journal_write_scope([JournalWriteGrant(spec.block_id, "chat",
                                                 chat_key)]):
         async with store.apply_lock():
@@ -3398,17 +3477,39 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
                 applied_state = await store.read_applied(
                     spec.block_id, "chat", chat_key)
                 if last_text.strip():
-                    # Идемпотентно по revision_id: если байты уже есть в
-                    # истории — новой ревизии не появляется, событие остаётся.
-                    revision = await _insert_revision_once(
-                        store, spec, origin="manual", body=last_text,
-                        scope="chat", chat_id=chat_key, actor=str(actor or ""),
-                        reason=reason)
-                    revision_id = revision.revision_id
+                    # Провенанс: если действующие байты уже представлены
+                    # ревизией этого чата (включая восстановленную из истории),
+                    # переиспользуем её, не создавая дубль с другим origin.
+                    existing = None
+                    applied_rev_id = (str(applied_state.revision_id or "")
+                                      if applied_state is not None else "")
+                    if applied_rev_id:
+                        candidate = await store.get_revision(applied_rev_id)
+                        if (candidate is not None
+                                and candidate.block_id == spec.block_id
+                                and str(candidate.scope or "") == "chat"
+                                and int(candidate.chat_id or 0) == chat_key
+                                and str(candidate.content_sha12 or "")
+                                == pr.sha12(last_text)):
+                            existing = candidate
+                    if existing is None:
+                        existing = await store.find_revision_by_sha(
+                            spec.block_id, pr.sha12(last_text),
+                            chat_id=chat_key)
+                    if existing is not None:
+                        revision_id = existing.revision_id
+                    else:
+                        # Идемпотентно по revision_id: если байты уже есть в
+                        # истории — новой ревизии не появляется, событие остаётся.
+                        revision = await _insert_revision_once(
+                            store, spec, origin="manual", body=last_text,
+                            scope="chat", chat_id=chat_key,
+                            actor=str(actor or ""), reason=reason)
+                        revision_id = revision.revision_id
                 overrides.pop(spec.pg_key, None)
                 meta = dict((state_row or {}).get("meta") or {})
                 meta["updated_by"] = actor
-                await store.write_chat_state(
+                updated_at_out = await store.write_chat_state(
                     chat_key, overrides, meta, changed_by=actor, pg=pg,
                     expected_updated_at=expected_updated_at)
                 await store.insert_activation(ActivationRow(
@@ -3432,6 +3533,7 @@ async def remove_prompt_override(block_id: str, *, chat_id: int, actor=None,
                 revision_id, str(actor or ""))
     return {"applied": True, "block_id": block_id, "pg_key": spec.pg_key,
             "scope": "chat", "chat_id": chat_key, "revision_id": revision_id,
+            "updated_at": updated_at_out,
             "factory_value_written": False, "global_value_written": False}
 
 
@@ -3547,7 +3649,8 @@ def _revision_gate(revision, scope: str, chat_id: int | None) -> str:
 async def activate_revision(block_id: str, revision_id: str, *, scope: str =
                             "global", chat_id: int | None = None,
                             actor=None, cache=None, store=None,
-                            kind: str | None = None) -> dict:
+                            kind: str | None = None,
+                            expected_updated_at: str | None = None) -> dict:
     """Откат/вперёд: включить сохранённую совместимую ревизию (EVOL-017 API).
 
     Гейты: ревизия существует, не ``retired``, ``schema_compat`` совместим
@@ -3610,6 +3713,14 @@ async def activate_revision(block_id: str, revision_id: str, *, scope: str =
     # устаревшему состоянию и записать неверный factory_revision_applied.
     async with store.transaction() as tx:
         try:
+            if (scope == "chat" and chat_id is not None
+                    and expected_updated_at is not None):
+                chat_state = await store.read_chat_state(int(chat_id))
+                actual_token = (chat_state or {}).get("updated_at")
+                if str(actual_token or "") != str(expected_updated_at):
+                    from services import chat_params
+                    raise chat_params.ChatParamsConflict(
+                        int(chat_id), actual_token)
             state = await store.read_applied(spec.block_id, scope, chat_id)
             activation_kind = kind or "manual_rollback"
             if kind is None and state is not None and state.revision_id and \

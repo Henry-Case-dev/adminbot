@@ -1,0 +1,55 @@
+prior_real_model_pass_candidate=9e0fd9e82cefc6e3d744b0394c688c74d185c334
+final_candidate=03a96c7668faac93c9f19e7712f8e3fdf9e83ad5
+full_diff_stat_between_candidates:
+README.md                                          |   2 +-
+ evidence/shop-checkout-ux-lifecycle-01/README.md   | 197 ++++++++
+ evidence/shop-checkout-ux-lifecycle-01/SHA256SUMS  |  25 +
+ .../changed-files.txt                              |  25 +
+ .../checks/base-comparison.txt                     |  21 +
+ .../checks/import-compile.txt                      |   6 +
+ .../shop-checkout-ux-lifecycle-01/checks/js.txt    |  21 +
+ .../checks/new-lifecycle.txt                       |  10 +
+ .../checks/production-root-cause.txt               |  22 +
+ .../checks/prompts.txt                             |  42 ++
+ .../checks/shop-broad.txt                          |  38 ++
+ .../checks/targeted-lifecycle.txt                  |  34 ++
+ .../checks/web-ui.txt                              |   8 +
+ .../shop-checkout-ux-lifecycle-01/identity.json    |  19 +
+ .../real-model/attempts/attempt1.json              | 523 +++++++++++++++++++
+ .../real-model/attempts/attempt2.json              | 495 ++++++++++++++++++
+ .../real-model/attempts/attempt3.json              | 530 +++++++++++++++++++
+ .../attempts/attempt4-prompt-hardened-focus.json   | 244 +++++++++
+ .../attempts/attempt5-clarify-fix-focus.json       | 235 +++++++++
+ .../real-model/real-model-checkout-lifecycle.json  | 559 +++++++++++++++++++++
+ .../render_shop_web.py                             | 220 ++++++++
+ .../rendered/active-services-desktop.png           | Bin 0 -> 914432 bytes
+ .../rendered/active-services-mobile-390.png        | Bin 0 -> 297837 bytes
+ .../rendered/checkout-personality-desktop.png      | Bin 0 -> 186379 bytes
+ .../rendered/rendered-checks.json                  |  13 +
+ .../rendered/storefront-desktop.png                | Bin 0 -> 940391 bytes
+ .../rendered/storefront-mobile-390.png             | Bin 0 -> 300112 bytes
+ handlers/shop_panel.py                             | 304 +++++------
+ scripts/run_shop_checkout_lifecycle_semantic.py    |  68 ++-
+ services/shop_catalog.py                           |  10 +
+ services/shop_panel.py                             | 547 ++++++++++++++++++--
+ tests/js/shop_checkout_lifecycle_ux_test.js        | 106 ++++
+ .../test_shop_checkout_lifecycle_ux_2026_12_15.py  | 207 +++++++-
+ tests/test_shop_panel.py                           |   5 +-
+ tests/test_shop_web.py                             | 218 +++++++-
+ web/api/shop.py                                    | 215 ++++++--
+ web/app.js                                         |  69 ++-
+ web/index.html                                     |  12 +
+ 38 files changed, 4765 insertions(+), 285 deletions(-)
+
+lifecycle_core_files_compared:
+  services/shop_panel_store.py identical=True
+  services/direct_l1.py identical=True
+  services/direct_chat_service.py identical=True
+  services/chat_prompts.py identical=True
+  services/param_catalog.py identical=True
+  services/shop_votes.py identical=True
+  services/shop_moderation_intake.py identical=True
+  services/shop_orders.py identical=True
+core_diff_files=''
+conclusion=lifecycle core timer/lease/intake/session files byte-identical;
+changed product files are display/UX/checkout/active-filter/web surfaces only

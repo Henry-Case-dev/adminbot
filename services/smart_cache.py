@@ -45,6 +45,8 @@ import aiosqlite
 
 from config.settings import settings
 from services import hot_config as hot
+from services import sqlite_write_gate as _write_gate
+from services.sqlite_write_gate import async_write_guard
 
 logger = logging.getLogger(__name__)
 
@@ -61,9 +63,9 @@ _LOCK_BACKOFF = 0.1         # зеркало services/memory_rebuild.py:72
 # (`_sweep_ttl`) обязан учитывать 24-часовые маркеры при любых флагах.
 _UPDATE_MARKER_SWEEP_TTL = 24 * 3600
 
-# In-process счётчик исчерпаний (Δ DDL = 0: метрика = лог + счётчик; сброс
-# процесса = сброс счётчика — событие остаётся в логе).
-_lock_exhausted_total = 0
+# Счётчик исчерпаний — канонический общий (`services.sqlite_write_gate`),
+# тот же, что у DatabaseService/shop_votes/и т.д. (без отдельного скрытого
+# счётчика подсистемы).
 
 # EVOL-031: слаги ответных кешей (`search`/`web`/`youtube`/`factcheck_temporal`
 #/`direct_dedup`) сняты. `factcheck` остаётся зарегистрированным как
@@ -117,11 +119,12 @@ def build_key(slug: str, raw_input: str) -> str:
 
 
 def smart_cache_lock_exhausted_total() -> int:
-    """F17: число исчерпаний retry на `database is locked` в этом процессе.
+    """Совместимый доступ к каноническому счётчику исчерпаний (все подсистемы).
 
     Δ DDL = 0 (PG-таблиц/миграций нет). Сброс процесса = сброс счётчика;
-    само событие остаётся в логе (`event=smart_cache_lock_exhausted`)."""
-    return _lock_exhausted_total
+    событие остаётся в логе (`event=database_lock_exhausted`,
+    `subsystem=smart_cache`)."""
+    return _write_gate.database_lock_exhausted_total()
 
 
 def _resilience_enabled() -> bool:
@@ -131,25 +134,18 @@ def _resilience_enabled() -> bool:
 
 
 def _is_locked(exc: BaseException) -> bool:
-    """F17: True только для `OperationalError` с `locked` в тексте.
-
-    Прочие исключения (в т.ч. OperationalError по другим причинам) не
-    ретраятся — прежнее поведение."""
-    return isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc).lower()
+    """F17: только SQLite locked/busy (общий предикат с database.py)."""
+    return _write_gate.is_locked_error(exc)
 
 
 def _note_lock_exhausted(op_name: str, key: str, attempts: int,
                          exc: BaseException) -> None:
-    """F17: явный структурный WARNING при исчерпании попыток + счётчик.
+    """F17: явный WARNING + единый канонический счётчик (как в database.py).
 
     R17: логируем только MD5-ключ и текст ошибки — payload/сырой ввод НЕ
     попадают в лог. `exc_info=True` сохраняет реальную причину в трейсе."""
-    global _lock_exhausted_total
-    _lock_exhausted_total += 1
-    logger.warning(
-        "smart cache: lock exhausted | event=smart_cache_lock_exhausted | "
-        "op=%s | key=%s | attempts=%d | error=%s",
-        op_name, key, attempts, exc, exc_info=True)
+    _write_gate.note_lock_exhausted(
+        "smart_cache", f"{op_name} key={key}", attempts, exc, log=logger)
 
 
 async def _apply_pragmas(db: aiosqlite.Connection) -> None:
@@ -189,12 +185,13 @@ class SmartCache:
                 # F17: паритет PRAGMA с основным клиентом под флагом.
                 if _resilience_enabled():
                     await _apply_pragmas(db)
-                await db.execute(
-                    "CREATE TABLE IF NOT EXISTS smart_cache ("
-                    "key TEXT PRIMARY KEY, payload TEXT NOT NULL, "
-                    "created_at REAL NOT NULL)"
-                )
-                await db.commit()
+                async with async_write_guard(self.db_path):
+                    await db.execute(
+                        "CREATE TABLE IF NOT EXISTS smart_cache ("
+                        "key TEXT PRIMARY KEY, payload TEXT NOT NULL, "
+                        "created_at REAL NOT NULL)"
+                    )
+                    await db.commit()
                 self._db = db
             except Exception:
                 logger.warning("smart cache: DB init failed — cache disabled", exc_info=True)
@@ -239,7 +236,10 @@ class SmartCache:
         attempt = 0
         while True:
             try:
-                return await op()
+                # Общий single-writer gate процесса: in-process писатели не
+                # конкурируют с DatabaseService/магазином через busy_timeout.
+                async with async_write_guard(self.db_path):
+                    return await op()
             except Exception as exc:
                 if not _is_locked(exc):
                     raise
@@ -247,6 +247,7 @@ class SmartCache:
                     _note_lock_exhausted(op_name, key, attempt + 1, exc)
                     return on_exhausted(exc)
                 attempt += 1
+                _write_gate.note_lock_retry()
                 db = self._db
                 if db is not None:
                     try:
@@ -350,6 +351,74 @@ class SmartCache:
                                 ttl_seconds: int) -> None:
         """Запись маркера с явным TTL (24 h для MCA-22 C7)."""
         await self._write(key, payload, ttl_seconds)
+
+    async def _claim_once(self, db: aiosqlite.Connection, key: str,
+                          payload: str, ttl_seconds: int) -> bool:
+        """Атомарно занять ключ update-маркера (SQLite UPSERT с порогом TTL).
+
+        P0D-REPLY-DUPLICATION-QUALITY-01: старые check-then-mark два awaited
+        запроса могли оба увидеть miss и дважды обработать один Telegram
+        update (per-chat пул допускает >1 слота). Один SQL-оператор делает
+        проверку и запись атомарно; `WHERE smart_cache.created_at < cutoff`
+        оставляет конфликт без изменения для живого маркера (rowcount 0) и
+        заменяет протухший. Возврат True — ключ занят этим вызовом."""
+        now = time.monotonic()
+        cutoff = now - max(1, int(ttl_seconds))
+        cursor = await db.execute(
+            "INSERT INTO smart_cache (key, payload, created_at) "
+            "VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, "
+            "created_at = excluded.created_at "
+            "WHERE smart_cache.created_at < ?",
+            (key, payload, now, cutoff),
+        )
+        claimed = int(cursor.rowcount or 0) > 0
+        await cursor.close()
+        if claimed:
+            sweep_threshold = max(int(ttl_seconds), self._sweep_ttl())
+            await db.execute(
+                "DELETE FROM smart_cache WHERE created_at < ?",
+                (now - sweep_threshold,),
+            )
+            cursor = await db.execute(
+                "SELECT COUNT(*) AS c FROM smart_cache")
+            row = await cursor.fetchone()
+            limit = hot.get("limits.smart_cache_max_rows",
+                            settings.SMART_CACHE_MAX_ROWS)
+            if row["c"] > limit:
+                await db.execute(
+                    "DELETE FROM smart_cache WHERE key IN ("
+                    "SELECT key FROM smart_cache ORDER BY created_at ASC "
+                    "LIMIT ?)",
+                    (row["c"] - limit,),
+                )
+        await db.commit()
+        if claimed:
+            logger.info("smart cache: claimed | key=%s", key)
+        else:
+            logger.info("smart cache: claim hit | key=%s", key)
+        return claimed
+
+    async def claim_update_marker(self, key: str, payload: str, *,
+                                  ttl_seconds: int) -> bool:
+        """Занять update-маркер, только если он отсутствует/протух.
+
+        True — этот вызов первым получил право обработать update;
+        False — валидный маркер уже есть (повторная доставка). Fail-open:
+        недоступный кеш возвращает True, чтобы не блокировать диалог."""
+        db = await self._ensure_db()
+        if db is None:
+            return True
+        try:
+            result = await self._run_with_lock_retry(
+                lambda: self._claim_once(db, key, payload, ttl_seconds),
+                op_name="claim", key=key,
+                on_exhausted=lambda exc: True)
+            return bool(result)
+        except Exception:
+            logger.warning("smart cache: claim failed | key=%s", key,
+                           exc_info=True)
+            return True
 
     async def close(self) -> None:
         if self._db is not None:

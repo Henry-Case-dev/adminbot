@@ -1,0 +1,2 @@
+$ node --check web/app.js
+node --check rc=0

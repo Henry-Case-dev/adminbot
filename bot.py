@@ -6,7 +6,7 @@ import signal
 import time
 
 import sentry_sdk
-from aiogram import Bot, Dispatcher, F, types
+from aiogram import Bot, F, types
 from aiogram.fsm.storage.memory import MemoryStorage
 import uvicorn
 
@@ -27,6 +27,7 @@ from services.local_bot_api import (
     telegram_local_mode_enabled,
 )
 from services.status_service import status
+from services.telegram_update_gate import DurableUpdateDispatcher
 from services.uptime_heartbeat import UptimeHeartbeatService
 from web.app import create_app
 # UI-полировка TMA: Bot для web-api (аватар-прокси / обогащение chat_lore).
@@ -286,7 +287,7 @@ if telegram_local_mode_enabled():
 else:
     bot = Bot(token=settings.API_TOKEN)
 log_bot_api_mode(bot)
-dp = Dispatcher(storage=MemoryStorage())
+dp = DurableUpdateDispatcher(storage=MemoryStorage())
 
 # SmartModule (Epic 24) — module-level refs for on_shutdown
 _summary_service = None
@@ -1233,19 +1234,21 @@ async def on_startup():
             TelegramRefundAPI as _ShopRefundAPI,
         )
 
-        _shop_store = _ShopStore(settings.DB_PATH)
+        _shop_store = await asyncio.to_thread(_ShopStore, settings.DB_PATH)
         _shop_store_ref = _shop_store
         # The same durable vote/rule store is passed to the moderation state
         # port so delete-new free_upto reads the real active standing rule.
         from services.shop_votes import ShopVoteStore as _ShopVoteStore
-        _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
+        _shop_vote_store = await asyncio.to_thread(
+            _ShopVoteStore, settings.DB_PATH)
         _shop_vote_store_ref = _shop_vote_store
         # Durable panel checkout drafts: a visible preview survives /shop
         # reopen and bot restart; callbacks resolve by draft token (v58).
         from services.shop_panel_store import (
             SQLitePanelDraftStore as _ShopPanelStore,
         )
-        _shop_panel_store = _ShopPanelStore(settings.DB_PATH)
+        _shop_panel_store = await asyncio.to_thread(
+            _ShopPanelStore, settings.DB_PATH)
         _shop_panel_store_ref = _shop_panel_store
         _shop_resolver = _ShopConfigResolver()
         _set_shop_resolver(_shop_resolver)
@@ -1361,9 +1364,10 @@ async def on_startup():
             from services.shop_avatar_effect import (
                 build_avatar_effect_handler as _build_avatar_effect,
             )
-            _avatar_store = _AvatarStore(settings.DB_PATH)
+            _avatar_store = await asyncio.to_thread(
+                _AvatarStore, settings.DB_PATH)
             try:
-                _avatar_store.ensure_schema()
+                await asyncio.to_thread(_avatar_store.ensure_schema)
             except Exception:      # noqa: BLE001 — canonical path is migration v56
                 logger.warning("[avatar] schema check failed", exc_info=True)
             _avatar_store_ref = _avatar_store
@@ -1648,7 +1652,18 @@ async def on_startup():
     # 0h. /info + /edit_info (Epic 43) — БЕЗУСЛОВНО (D162), command-based
     dp.include_router(info_router)
 
-    # 1. ChatMemberUpdated handler (F1: Slava return detection)
+    # 1. Moderation join guard first: it always returns UNHANDLED so the
+    # presence/greeting handlers still run, while a returning moderated target
+    # is never swallowed by a presence handler that consumed the event.
+    try:
+        from handlers import moderation_join as _moderation_join
+        _moderation_join.setup_moderation_join(db=db, bot=bot)
+        dp.include_router(_moderation_join.moderation_join_router)
+    except Exception:
+        logger.warning("[moderation-join] router wiring failed — fail-open",
+                       exc_info=True)
+
+    # 1a. ChatMemberUpdated handler (F1: Slava return detection)
     dp.include_router(slava_presence_router)
 
     # 1b. ChatMemberUpdated handler (F7: Alan greeting video)
@@ -2267,6 +2282,17 @@ async def main():
                        "failed — moderation pricing stays fail-closed",
                        exc_info=True)
 
+    # P0-C (2026-12-16): read-only capability validation of configured chat
+    # routes before the runtime serves traffic. Rejected legs are logged with
+    # category/reason (no config writes, no secrets); runtime re-validates on
+    # every call so hot fixes apply without restart.
+    try:
+        from services.model_slots import log_chat_route_validation
+        log_chat_route_validation()
+    except Exception:
+        logger.warning("[provider-routing] startup validation failed — "
+                       "fail-open", exc_info=True)
+
     # MEM-08-S2: on_startup() отдаёт ЕДИНСТВЕННЫЙ MemoryManager процесса —
     # он же уходит в web-приложение для гибридного поиска (второй инстанс
     # не создаётся, общего глобального состояния не вводим).
@@ -2324,7 +2350,8 @@ async def main():
     except Exception:      # noqa: BLE001 — aiogram resolves its own defaults
         allowed_updates = None
     if allowed_updates is not None:
-        for _update_type in ("chat_member", "my_chat_member"):
+        for _update_type in ("chat_member", "my_chat_member",
+                             "chat_join_request"):
             if _update_type not in allowed_updates:
                 allowed_updates.append(_update_type)
     polling = asyncio.create_task(dp.start_polling(

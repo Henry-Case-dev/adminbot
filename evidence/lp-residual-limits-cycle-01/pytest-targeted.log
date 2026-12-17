@@ -1,0 +1,274 @@
+/scratch/oc-abvenv312/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 27%]
+........................................................................ [ 33%]
+............F........................................................... [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 49%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 83%]
+........................................................................ [ 88%]
+........................................................................ [ 94%]
+...........................F............................................ [ 99%]
+...                                                                      [100%]
+WARNING: closed 57 leaked aiosqlite connection(s)
+
+=================================== FAILURES ===================================
+____________ TestChatLock.test_lock_wait_timeout_sends_busy_phrase _____________
+tests/test_direct_chat.py:1689: in test_lock_wait_timeout_sends_busy_phrase
+    assert bot2.send_message.await_count == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = <AsyncMock name='mock.send_message' id='125547732301776'>.await_count
+E    +    where <AsyncMock name='mock.send_message' id='125547732301776'> = <AsyncMock id='125547728136208'>.send_message
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.direct_chat_service:direct_chat_service.py:19408 direct: active participants failed — window only | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6319 direct: bot_replies read failed | chat=-1001234567890 msg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/direct_chat_service.py", line 6317, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:21474 direct: running summary read failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/direct_chat_service.py", line 21454, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+________________ test_24_truncated_window_and_branch_are_honest ________________
+tests/test_asap2_clar_contract.py:682: in test_24_truncated_window_and_branch_are_honest
+    assert "recap" not in text.lower()      # просьбы нет — и не выдумана
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 'recap' not in 'системная р...ime_context>'
+E     
+E     'recap' is contained here:
+E       a summary/recap of recent conversation. requires the canonical summary ge...
+E     ?           +++++
+E       - shop_service_request (запрос услуги магазина или модерации): start, continue or cancel a shop/moderation service through the existing checkout/panel/vote flow. this never applies a moderation effect, starts a paid order or charges by itself: the canonical shop handler resolves catalog price, permissi...
+E       
+E       [диагностическое решение]...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=100
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.direct_chat_service:direct_chat_service.py:14204 direct: history boundary check failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/direct_chat_service.py", line 14200, in _history_partial
+    older = await self.db.get_smart_raw(
+                  ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_smart_raw'
+WARNING  services.mca_events:mca_events.py:703 mca_event unmapped reason_code | event=evidence_policy_decided | marker=unmapped:a0420dd8 | chars=20
+WARNING  services.bot_output_ledger:bot_output_ledger.py:145 [mca22] ledger record failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/bot_output_ledger.py", line 112, in record_delivered_output
+    output_id = await target_db.record_bot_output(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'record_bot_output'
+WARNING  services.direct_chat_service:direct_chat_service.py:18453 direct: fact batch bound failed — reassign skipped | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/LP-RESIDUAL-LIMITS-CYCLE-01/services/direct_chat_service.py", line 18446, in _memorize_direct_reply
+    cursor = await self.db.db.execute(
+                   ^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+=============================== warnings summary ===============================
+../../../oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/oc-abvenv312/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase
+FAILED tests/test_asap2_clar_contract.py::test_24_truncated_window_and_branch_are_honest
+2 failed, 1297 passed, 1 warning in 134.14s (0:02:14)

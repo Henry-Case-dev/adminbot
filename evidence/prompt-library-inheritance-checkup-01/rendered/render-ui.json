@@ -1,0 +1,475 @@
+{
+  "candidate": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "viewport_results": [
+    {
+      "label": "desktop",
+      "checks": [
+        {
+          "ok": true,
+          "msg": "checkup prompt editor route opened: {'key': 'prompts.checkup_system_prompt', 'route': '#/ai/prompts/checkup/prompts.checkup_system_prompt', 'slug': 'checkup'}"
+        },
+        {
+          "ok": true,
+          "msg": "chat override status shown: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button label shown: 'Наследовать глобальную версию'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button is enabled for local override"
+        },
+        {
+          "ok": true,
+          "msg": "local version text shown in editor: 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow before inherit (desktop): 0"
+        },
+        {
+          "ok": true,
+          "msg": "409 conflict request sent once: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A00%3A00%2B00%3A00', 'chat': '-100500', 'conflict': True}]"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps local server state: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps inherit button visible"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps unsaved draft in editor"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps dirty indicator"
+        },
+        {
+          "ok": true,
+          "msg": "history panel stays closed"
+        },
+        {
+          "ok": true,
+          "msg": "409 error visible inline in active editor: 'Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось.×'"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict surfaced as alert: 'alert'"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict alert visible in viewport: {'state': 'Действует собственная версия чата', 'inheritBtn': True, 'text': 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ\\nМОЙ ЧЕРНОВИК', 'dirty': True, 'panelOpen': False, 'inline': 'Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось.×', 'inlineRole': 'alert', 'inlineVisible': True}"
+        },
+        {
+          "ok": true,
+          "msg": "409 does not trigger a draft-replacing dialog: ['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.']"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict alert dismissible"
+        },
+        {
+          "ok": true,
+          "msg": "discard after conflict clears draft guard"
+        },
+        {
+          "ok": true,
+          "msg": "one canonical DELETE inherit request: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "DELETE explicitly scoped to selected chat: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "DELETE carries optimistic token: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "inherited status shown: 'Наследуется глобальная версия'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button hidden after inherit"
+        },
+        {
+          "ok": true,
+          "msg": "editor text switched to global prompt: 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow (desktop): 0"
+        },
+        {
+          "ok": true,
+          "msg": "dirty draft warning shown before inherit: ['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.']"
+        },
+        {
+          "ok": true,
+          "msg": "unsaved draft replaced by inherited global text"
+        },
+        {
+          "ok": true,
+          "msg": "inherited status persists after editor reload: {'state': 'Наследуется глобальная версия', 'inheritBtn': False, 'text': 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'}"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button hidden after editor reload"
+        },
+        {
+          "ok": true,
+          "msg": "global text persists after editor reload: 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "local version retained in history: {'rows': 50, 'hasLocal': True, 'localText': 'Версия от 03.11 15:02Вручнуюэтот чат · Чат A', 'hasEventToggle': True}"
+        },
+        {
+          "ok": true,
+          "msg": "history actions toggle shown"
+        },
+        {
+          "ok": true,
+          "msg": "inherit event visible in history actions: 'История действий15.12 13:05переход к наследованиюкто: 77этот чат · Чат AсобытиеПосмотреть текст03.11 12:00ручнаякто: 77этот чат · Чат Aбыла примененаПосмотреть текст02.11 12:00ручнаякто: 77этот чат · '"
+        },
+        {
+          "ok": true,
+          "msg": "restore activation sent once: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/prompts/prompts.checkup_system_prompt/activate', 'body': {'revision_id': 'rev-002', 'expected_updated_at': '2026-12-15T10:05:00+00:00'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "restore activation targets local revision: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/prompts/prompts.checkup_system_prompt/activate', 'body': {'revision_id': 'rev-002', 'expected_updated_at': '2026-12-15T10:05:00+00:00'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "restored status shows local override: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "restored local text in editor: 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button visible again after restore"
+        },
+        {
+          "ok": true,
+          "msg": "editing inherited prompt marks draft dirty"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save POSTs /api/config once: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/config', 'chat': '-100500', 'body': {'items': [{'key': 'prompts.checkup_system_prompt', 'value': 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'}], 'updated_at': '2026-12-15T10:05:00+00:00', 'operation_id': 'op-1'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save scoped to selected chat: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/config', 'chat': '-100500', 'body': {'items': [{'key': 'prompts.checkup_system_prompt', 'value': 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'}], 'updated_at': '2026-12-15T10:05:00+00:00', 'operation_id': 'op-1'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save sends new chat prompt text"
+        },
+        {
+          "ok": true,
+          "msg": "immediate UI state after own-version save is chat override: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button visible immediately after own-version save: 'Наследовать глобальную версию'"
+        },
+        {
+          "ok": true,
+          "msg": "saved own text remains in editor: 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'"
+        },
+        {
+          "ok": true,
+          "msg": "dirty indicator clears after successful own-version save"
+        },
+        {
+          "ok": true,
+          "msg": "editor source label updates to local override after save: 'ОписаниеИнструкция для ежемесячной сводки о здоровье сервера и памяти. Изменения применяются сразу после сохранения.Параметры Ключ: prompts.checkup_system_promp'"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow after own-version save (desktop): 0"
+        },
+        {
+          "ok": true,
+          "msg": "global scope/hub has no inherit button: 0"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow at end"
+        },
+        {
+          "ok": true,
+          "msg": "no console/page errors: []"
+        }
+      ],
+      "errors": [],
+      "dialogs": [
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.",
+        "Применить эту версию как действующий текст промпта? История не удаляется, сохранённые версии не переписываются.",
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится."
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "http://127.0.0.1:33681/api/config",
+          "chat": "-100500",
+          "body": {
+            "items": [
+              {
+                "key": "prompts.checkup_system_prompt",
+                "value": "НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА"
+              }
+            ],
+            "updated_at": "2026-12-15T10:05:00+00:00",
+            "operation_id": "op-1"
+          }
+        }
+      ]
+    },
+    {
+      "label": "mobile",
+      "checks": [
+        {
+          "ok": true,
+          "msg": "checkup prompt editor route opened: {'key': 'prompts.checkup_system_prompt', 'route': '#/ai/prompts/checkup/prompts.checkup_system_prompt', 'slug': 'checkup'}"
+        },
+        {
+          "ok": true,
+          "msg": "chat override status shown: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button label shown: 'Наследовать глобальную версию'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button is enabled for local override"
+        },
+        {
+          "ok": true,
+          "msg": "local version text shown in editor: 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button touch target >=44px on mobile: 44"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow before inherit (mobile): 0"
+        },
+        {
+          "ok": true,
+          "msg": "409 conflict request sent once: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A00%3A00%2B00%3A00', 'chat': '-100500', 'conflict': True}]"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps local server state: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps inherit button visible"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps unsaved draft in editor"
+        },
+        {
+          "ok": true,
+          "msg": "409 keeps dirty indicator"
+        },
+        {
+          "ok": true,
+          "msg": "history panel stays closed"
+        },
+        {
+          "ok": true,
+          "msg": "409 error visible inline in active editor: 'Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось.×'"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict surfaced as alert: 'alert'"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict alert visible in viewport: {'state': 'Действует собственная версия чата', 'inheritBtn': True, 'text': 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ\\nМОЙ ЧЕРНОВИК', 'dirty': True, 'panelOpen': False, 'inline': 'Конфликт: переопределение чата изменено в другом окне. Данные обновлены; проверьте черновик и повторите — переопределение чата не изменилось.×', 'inlineRole': 'alert', 'inlineVisible': True}"
+        },
+        {
+          "ok": true,
+          "msg": "409 does not trigger a draft-replacing dialog: ['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.']"
+        },
+        {
+          "ok": true,
+          "msg": "inline conflict alert dismissible"
+        },
+        {
+          "ok": true,
+          "msg": "discard after conflict clears draft guard"
+        },
+        {
+          "ok": true,
+          "msg": "one canonical DELETE inherit request: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "DELETE explicitly scoped to selected chat: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "DELETE carries optimistic token: [{'method': 'DELETE', 'path': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt', 'url': 'http://127.0.0.1:33681/api/config/chat/prompts.checkup_system_prompt?expected_updated_at=2026-12-15T10%3A02%3A00%2B00%3A00', 'chat': '-100500'}]"
+        },
+        {
+          "ok": true,
+          "msg": "inherited status shown: 'Наследуется глобальная версия'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button hidden after inherit"
+        },
+        {
+          "ok": true,
+          "msg": "editor text switched to global prompt: 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow (mobile): 0"
+        },
+        {
+          "ok": true,
+          "msg": "dirty draft warning shown before inherit: ['Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.']"
+        },
+        {
+          "ok": true,
+          "msg": "unsaved draft replaced by inherited global text"
+        },
+        {
+          "ok": true,
+          "msg": "inherited status persists after editor reload: {'state': 'Наследуется глобальная версия', 'inheritBtn': False, 'text': 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'}"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button hidden after editor reload"
+        },
+        {
+          "ok": true,
+          "msg": "global text persists after editor reload: 'ГЛОБАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "local version retained in history: {'rows': 50, 'hasLocal': True, 'localText': 'Версия от 03.11 15:02Вручнуюэтот чат · Чат A', 'hasEventToggle': True}"
+        },
+        {
+          "ok": true,
+          "msg": "history actions toggle shown"
+        },
+        {
+          "ok": true,
+          "msg": "inherit event visible in history actions: 'История действий15.12 13:05переход к наследованиюкто: 77этот чат · Чат AсобытиеПосмотреть текст03.11 12:00ручнаякто: 77этот чат · Чат Aбыла примененаПосмотреть текст02.11 12:00ручнаякто: 77этот чат · '"
+        },
+        {
+          "ok": true,
+          "msg": "restore activation sent once: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/prompts/prompts.checkup_system_prompt/activate', 'body': {'revision_id': 'rev-002', 'expected_updated_at': '2026-12-15T10:05:00+00:00'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "restore activation targets local revision: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/prompts/prompts.checkup_system_prompt/activate', 'body': {'revision_id': 'rev-002', 'expected_updated_at': '2026-12-15T10:05:00+00:00'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "restored status shows local override: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "restored local text in editor: 'ЛОКАЛЬНЫЙ ТЕКСТ ЧЕКАПА ДЛЯ РЕНДЕР-ПРОВЕРКИ'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button visible again after restore"
+        },
+        {
+          "ok": true,
+          "msg": "editing inherited prompt marks draft dirty"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save POSTs /api/config once: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/config', 'chat': '-100500', 'body': {'items': [{'key': 'prompts.checkup_system_prompt', 'value': 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'}], 'updated_at': '2026-12-15T10:05:00+00:00', 'operation_id': 'op-1'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save scoped to selected chat: [{'method': 'POST', 'path': 'http://127.0.0.1:33681/api/config', 'chat': '-100500', 'body': {'items': [{'key': 'prompts.checkup_system_prompt', 'value': 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'}], 'updated_at': '2026-12-15T10:05:00+00:00', 'operation_id': 'op-1'}}]"
+        },
+        {
+          "ok": true,
+          "msg": "own-version save sends new chat prompt text"
+        },
+        {
+          "ok": true,
+          "msg": "immediate UI state after own-version save is chat override: 'Действует собственная версия чата'"
+        },
+        {
+          "ok": true,
+          "msg": "inherit button visible immediately after own-version save: 'Наследовать глобальную версию'"
+        },
+        {
+          "ok": true,
+          "msg": "saved own text remains in editor: 'НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА'"
+        },
+        {
+          "ok": true,
+          "msg": "dirty indicator clears after successful own-version save"
+        },
+        {
+          "ok": true,
+          "msg": "editor source label updates to local override after save: 'ОписаниеИнструкция для ежемесячной сводки о здоровье сервера и памяти. Изменения применяются сразу после сохранения.Параметры Ключ: prompts.checkup_system_promp'"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow after own-version save (mobile): 0"
+        },
+        {
+          "ok": true,
+          "msg": "global scope/hub has no inherit button: 0"
+        },
+        {
+          "ok": true,
+          "msg": "no horizontal overflow at end"
+        },
+        {
+          "ok": true,
+          "msg": "no console/page errors: []"
+        }
+      ],
+      "errors": [],
+      "dialogs": [
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится. Несохранённые изменения в поле будут заменены действующим глобальным текстом.",
+        "Применить эту версию как действующий текст промпта? История не удаляется, сохранённые версии не переписываются.",
+        "Наследовать глобальную версию? Собственная версия чата сохранится в истории, локальное переопределение чата будет снято. Глобальный промпт не изменится."
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "http://127.0.0.1:33681/api/config",
+          "chat": "-100500",
+          "body": {
+            "items": [
+              {
+                "key": "prompts.checkup_system_prompt",
+                "value": "НОВАЯ СОБСТВЕННАЯ ВЕРСИЯ ЧАТА ИЗ РЕДАКТОРА"
+              }
+            ],
+            "updated_at": "2026-12-15T10:05:00+00:00",
+            "operation_id": "op-1"
+          }
+        }
+      ]
+    }
+  ],
+  "checks": 103,
+  "failures": []
+}

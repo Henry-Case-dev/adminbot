@@ -2,9 +2,9 @@
 /* EPIC-LP-UX-CONSISTENCY-01 — one price/star presentation and honest stale
  * feedback on the Mini App storefront and semantic checkout.
  *
- * F-STAR: the server intake preview carries U+2B50 (⭐) while the CTA uses
- * U+2605 (★). The preview card, tier grid and CTA must all show one canonical
- * amount + U+2605, even when the server text still contains U+2B50.
+ * F-STAR: the canonical star glyph is U+2605 (★) on both server and client;
+ * the preview card, tier grid and CTA must all show one canonical amount +
+ * U+2605, including when legacy/stored server text still contains U+2B50 (⭐).
  * F-STALE: a server stale response carries the concrete reason and, for a
  * paid offer, the no-debit fact. The UI must show that message instead of
  * replacing it with the generic "Условия предложения изменились…" text.

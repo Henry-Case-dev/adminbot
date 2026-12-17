@@ -73,6 +73,11 @@ TOOL_CANON = [
     "transcribe_video", "fetch_article", "get_user_context",
     "recognize_image", "fact_check", "edit_image", "read_source_code",
     "inspect_runtime", "prompt_readback", "search_social_sources",
+    "get_current_state", "send_message", "send_media", "fetch_media",
+    "resolve_participants",
+    "get_parameters", "set_parameter", "get_behavior_modules",
+    "set_behavior_module",
+    "get_chat_analytics", "summarize_chat", "shop_service_request",
 ]
 
 ROOT = Path(__file__).resolve().parents[1]

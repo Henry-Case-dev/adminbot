@@ -1,0 +1,7 @@
+tests/test_evol018_prompt_audit.py: 12 passed (combined pin)
+Actual grep-audit counts asserted and passing on integrated tree:
+  files=398, candidates=95, closed code_source=93, allowlist=2, outside=0
+Combined additions vs base 397/95/93/2/0:
+  + services/media_references.py (base media/events slice)
+  + services/param_overrides.py (PARAMS slice)
+Version unchanged: APP_VERSION 2.58.350; FACTORY_SET_SHA256_12 487057e586e7; prompt seals pass.

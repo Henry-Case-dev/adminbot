@@ -1,0 +1,566 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 44%]
+.................................................................FFF..F. [ 89%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+___________ TestMasterPriority.test_master_off_overrides_context_on ____________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x74cb14323800>
+
+    @pytest.mark.asyncio
+    async def test_master_off_overrides_context_on(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=False, context_on=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:537: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:527: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x74cb11f95ee0>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x74cb11f95e50>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message))
+        blocks: list[tuple[str, str]] = []
+        alias_map = self._alias_map_block(roster)
+        if alias_map:
+            blocks.append(("map", alias_map))
+        # ASAP-3 (ADR-1028-2 D3/D7): композер — walk до CHAT_THREAD_WALK_MAX,
+        # билдеры global/thread в режиме «без self-усечения».
+        composer_mode = _composer.composer_on()
+        if composer_mode:
+            chain = await self._collect_thread_chain(
+                chat_id, message, depth=_composer.thread_walk_max())
+        else:
+            chain = await self._collect_thread_chain(chat_id, message)
+        # EVOL-015 (атрибуция по тождеству): бухгалтерия рендера цепочки —
+        # какая строка кандидата принадлежит какому ходу. Заполняется ТЕМ ЖЕ
+        # проходом рендера (перерендер сломал бы «render = delivery»).
+        _chain_rendered: dict = {}
+        if self._is_reply_trigger(message) and len(chain) >= 2:
+            # EVOL-015: событие «цитата доставлена» откладывается до момента,
+            # когда финальный payload известен (один раз на ход) — рендер
+            # кандидата доставкой не является ни в одном режиме.
+            branch = self._render_branch(
+                chain, suffix_map, projection=projection,
+                emit_quote=False,
+                out_lines=_chain_rendered.setdefault("branch", []))
+            if branch:
+                blocks.append(("branch", branch))
+        # F2: global считается раньше RAG (тело фона — для словарного дедупа).
+        global_parts: dict | None = None
+        if composer_mode:
+            global_parts = await self._build_global_context_parts(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+            global_ctx = "\n".join(
+                global_parts["head_lines"] + global_parts["tail_lines"])
+        else:
+            global_ctx = await self._build_global_context(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+        # Раунд 9 (E1/T-826): второй элемент кортежа — маркер «золотых»
+        # (блок kind "nostalgia" ставится ПОЗЖЕ: после relations).
+        # P0-HA ISOLATION (§3): при активной выборке RAG-память (включая
+        # граф-активацию/golden/self-echo) — дополнение вне диапазона,
+        # помечается баннером (источник не выключается, метки остаются).
+        _rag_out: dict = {}
+        rag_block, nostalgia_hint = await self._build_rag_block(
+            chat_id, message, global_ctx, history_sample=history_sample,
+            projection=projection, memory_scope=memory_scope,
+            subject_name=target_name, subject_uid=target_user_id,
+            out_memory=_rag_out, trace_id=correlation_id,
+            selection_mode=composer_mode)
+        if rag_block:
+            blocks.append(("rag", rag_block))
+        if out_rag_ctx is not None:
+            # VMQ-MEM-TIME (§2, блокер 1 ре-ревью 10.11.2026): блок памяти
+            # собран ДО плана L1 (он нужен самому L1). Здесь запоминается
+            # ровно то, что нужно, чтобы ПОСЛЕ плана пересобрать ОДИН этот
+            # блок с политикой из плана; остальная сборка не повторяется.
+            out_rag_ctx.update({
+                "chat_id": chat_id, "message": message,
+                "global_ctx": global_ctx, "history_sample": history_sample,
+                "projection": projection, "subject_name": target_name,
+                "subject_uid": target_user_id,
+                "index": len(blocks) - 1 if rag_block else len(blocks),
+                "block": rag_block,
+            })
+        if composer_mode:
+            # <Global_Context> materializируется композером из частей
+            # (head=P2 / middle=P3 / tail=P1) на слоте global.
+            pass
+        elif global_ctx:
+            # P0-HA ISOLATION (блокер 3 review-w4): legacy-путь (композер
+            # OFF) — баннер дополнения ставит сам `_build_global_context`
+            # ТОЛЬКО над head-конспектом; дословный хвост окна (внутри
+            # диапазона) не метится. Дедуп RAG уже прошёл, баннер в него
+            # не попадает.
+            blocks.append(("global", global_ctx))
+        if composer_mode:
+            # EVOL-015: кандидат рендерится без эмиссии — выживание строк
+            # решает финальный текст payload (эмиссия одна, в конце хода).
+            thread = self._render_thread(chain, suffix_map, None,
+                                         trigger_message_id, truncate=False,
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+        else:
+            # Legacy (композер OFF): рендер сам усекает тело, но доставкой
+            # это не является — событие эмитится по финальному тексту.
+>           thread = self._render_thread(chain, suffix_map,
+                                         await self._thread_limit(chat_id),
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+E           TypeError: _StubDirectChat._make.<locals>._Svc._render_thread() got an unexpected keyword argument 'projection'
+
+services/direct_chat_service.py:13915: TypeError
+________________ TestMasterPriority.test_master_on_context_off _________________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x74cb14323350>
+
+    @pytest.mark.asyncio
+    async def test_master_on_context_off(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=True, context_on=False)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:543: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:527: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x74cb0acf7320>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x74cb0acf7da0>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message))
+        blocks: list[tuple[str, str]] = []
+        alias_map = self._alias_map_block(roster)
+        if alias_map:
+            blocks.append(("map", alias_map))
+        # ASAP-3 (ADR-1028-2 D3/D7): композер — walk до CHAT_THREAD_WALK_MAX,
+        # билдеры global/thread в режиме «без self-усечения».
+        composer_mode = _composer.composer_on()
+        if composer_mode:
+            chain = await self._collect_thread_chain(
+                chat_id, message, depth=_composer.thread_walk_max())
+        else:
+            chain = await self._collect_thread_chain(chat_id, message)
+        # EVOL-015 (атрибуция по тождеству): бухгалтерия рендера цепочки —
+        # какая строка кандидата принадлежит какому ходу. Заполняется ТЕМ ЖЕ
+        # проходом рендера (перерендер сломал бы «render = delivery»).
+        _chain_rendered: dict = {}
+        if self._is_reply_trigger(message) and len(chain) >= 2:
+            # EVOL-015: событие «цитата доставлена» откладывается до момента,
+            # когда финальный payload известен (один раз на ход) — рендер
+            # кандидата доставкой не является ни в одном режиме.
+            branch = self._render_branch(
+                chain, suffix_map, projection=projection,
+                emit_quote=False,
+                out_lines=_chain_rendered.setdefault("branch", []))
+            if branch:
+                blocks.append(("branch", branch))
+        # F2: global считается раньше RAG (тело фона — для словарного дедупа).
+        global_parts: dict | None = None
+        if composer_mode:
+            global_parts = await self._build_global_context_parts(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+            global_ctx = "\n".join(
+                global_parts["head_lines"] + global_parts["tail_lines"])
+        else:
+            global_ctx = await self._build_global_context(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+        # Раунд 9 (E1/T-826): второй элемент кортежа — маркер «золотых»
+        # (блок kind "nostalgia" ставится ПОЗЖЕ: после relations).
+        # P0-HA ISOLATION (§3): при активной выборке RAG-память (включая
+        # граф-активацию/golden/self-echo) — дополнение вне диапазона,
+        # помечается баннером (источник не выключается, метки остаются).
+        _rag_out: dict = {}
+        rag_block, nostalgia_hint = await self._build_rag_block(
+            chat_id, message, global_ctx, history_sample=history_sample,
+            projection=projection, memory_scope=memory_scope,
+            subject_name=target_name, subject_uid=target_user_id,
+            out_memory=_rag_out, trace_id=correlation_id,
+            selection_mode=composer_mode)
+        if rag_block:
+            blocks.append(("rag", rag_block))
+        if out_rag_ctx is not None:
+            # VMQ-MEM-TIME (§2, блокер 1 ре-ревью 10.11.2026): блок памяти
+            # собран ДО плана L1 (он нужен самому L1). Здесь запоминается
+            # ровно то, что нужно, чтобы ПОСЛЕ плана пересобрать ОДИН этот
+            # блок с политикой из плана; остальная сборка не повторяется.
+            out_rag_ctx.update({
+                "chat_id": chat_id, "message": message,
+                "global_ctx": global_ctx, "history_sample": history_sample,
+                "projection": projection, "subject_name": target_name,
+                "subject_uid": target_user_id,
+                "index": len(blocks) - 1 if rag_block else len(blocks),
+                "block": rag_block,
+            })
+        if composer_mode:
+            # <Global_Context> materializируется композером из частей
+            # (head=P2 / middle=P3 / tail=P1) на слоте global.
+            pass
+        elif global_ctx:
+            # P0-HA ISOLATION (блокер 3 review-w4): legacy-путь (композер
+            # OFF) — баннер дополнения ставит сам `_build_global_context`
+            # ТОЛЬКО над head-конспектом; дословный хвост окна (внутри
+            # диапазона) не метится. Дедуп RAG уже прошёл, баннер в него
+            # не попадает.
+            blocks.append(("global", global_ctx))
+        if composer_mode:
+            # EVOL-015: кандидат рендерится без эмиссии — выживание строк
+            # решает финальный текст payload (эмиссия одна, в конце хода).
+            thread = self._render_thread(chain, suffix_map, None,
+                                         trigger_message_id, truncate=False,
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+        else:
+            # Legacy (композер OFF): рендер сам усекает тело, но доставкой
+            # это не является — событие эмитится по финальному тексту.
+>           thread = self._render_thread(chain, suffix_map,
+                                         await self._thread_limit(chat_id),
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+E           TypeError: _StubDirectChat._make.<locals>._Svc._render_thread() got an unexpected keyword argument 'projection'
+
+services/direct_chat_service.py:13915: TypeError
+_________________ TestMasterPriority.test_master_on_context_on _________________
+
+self = <tests.test_budget_global_toggle_round1024.TestMasterPriority object at 0x74cb14323b30>
+
+    @pytest.mark.asyncio
+    async def test_master_on_context_on(self):
+        runner = _StubDirectChat()
+>       cap = await runner.run(-100, master=True, context_on=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_budget_global_toggle_round1024.py:549: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_budget_global_toggle_round1024.py:527: in run
+    await self._stub._build_user_content(chat_id, _Msg(), "вася", None)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.test_budget_global_toggle_round1024._StubDirectChat._make.<locals>._Svc object at 0x74cb11f38080>
+chat_id = -100
+message = <tests.test_budget_global_toggle_round1024._StubDirectChat.run.<locals>._Msg object at 0x74cb11f389b0>
+target_name = 'вася', target_user_id = None, out_excluded = None
+out_fallback = None, style_directives = '', extra_media_markers = ()
+history_sample = None, projection = None, memory_scope = None
+out_rag_ctx = None, correlation_id = None, out_prepared = None
+
+    async def _build_user_content(self, chat_id: int, message,
+                                  target_name: str,
+                                  target_user_id: int | None = None,
+                                  out_excluded: list | None = None,
+                                  out_fallback: dict | None = None,
+                                  style_directives: str = "",
+                                  extra_media_markers: tuple = (),
+                                  history_sample: dict | None = None,
+                                  projection=None,
+                                  memory_scope: str | None = None,
+                                  out_rag_ctx: dict | None = None,
+                                  correlation_id: str | None = None,
+                                  out_prepared: dict | None = None
+                                  ) -> list[str]:
+        """Порядок сборки user-контента (Раунд 8, B2/T-791, spec §3.B2) —
+        «важное к концу» (FR-22/п.24): map → branch → rag → global → thread →
+        target → relations → protected → lore → current → sandwich. Статика
+        вверх, критичное (target/relations/protected/current) ближе к концу.
+        Раунд 9 (T-819/B4, spec §3.1.4): блок
+        <user_relations> (kind "relations") — СРАЗУ ПОСЛЕ ("target", …), до
+        protected/lore; кап по символам — до инжекта; uncuttable (вне
+        контекст-бюджета). Раунд 8 (C5/T-796): <Target_User> с uid автора
+        запроса (NFR-2: скобки только в контекстных блоках direct_chat).
+        Порядок регистрации роутеров/хендлеров НЕ меняется — меняется только
+        эта сборка. Раунд 8 (F2/T-808): двухпроходность — <Global_Context>
+        собирается РАНЬШЕ <RAG_Memory> (текст фона нужен для словарного
+        дедупа RAG), контент-порядок blocks (rag → global) не меняется.
+        Раунд 9 (E1/T-826, spec §3.5.1): маркер «золотых» (kind "nostalgia")
+        встаёт ПОСЛЕ relations, до current (подсказка «важное к концу»).
+        UR-E (UNIFIED-REPLY, owner 2026-11-05): mood (65.9) и style_anchors
+        (65.4) НЕ добавляются — лексический mood-ярлык не подмешивается в L2
+        как инструкция (тон выбирает L1, UR-16), автоподражание прошлым
+        ответам бота снято (UR-14); реплики бота остаются обычными
+        фрагментами истории."""
+        window = await self.memory.get_window_messages(chat_id)
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
+        # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
+        # триггер маркировки (сопоставление по Telegram message_id).
+        # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
+        # SPEECH-P0-A2 (§current-turn boundary): текущая реплика больше НЕ
+        # входит в историю (<Global_Context>), поэтому legacy-путь ставит
+        # маркер в <Current_Question>, а composer-путь — в thread (walk до
+        # триггера); вспомогательные блоки получают trigger_message_id=None.
+        trigger_message_id = getattr(message, "message_id", None)
+        # Раунд 8 (C2/T-793): карта по активным участникам (24 ч) + окно;
+        # суффиксы-дискриминаторы (C3/T-794) считаются один раз на рендер.
+        active = await self._active_participants(chat_id)
+        roster, suffix_map = self._participant_roster(
+            window, active, self._turn_usernames(message))
+        blocks: list[tuple[str, str]] = []
+        alias_map = self._alias_map_block(roster)
+        if alias_map:
+            blocks.append(("map", alias_map))
+        # ASAP-3 (ADR-1028-2 D3/D7): композер — walk до CHAT_THREAD_WALK_MAX,
+        # билдеры global/thread в режиме «без self-усечения».
+        composer_mode = _composer.composer_on()
+        if composer_mode:
+            chain = await self._collect_thread_chain(
+                chat_id, message, depth=_composer.thread_walk_max())
+        else:
+            chain = await self._collect_thread_chain(chat_id, message)
+        # EVOL-015 (атрибуция по тождеству): бухгалтерия рендера цепочки —
+        # какая строка кандидата принадлежит какому ходу. Заполняется ТЕМ ЖЕ
+        # проходом рендера (перерендер сломал бы «render = delivery»).
+        _chain_rendered: dict = {}
+        if self._is_reply_trigger(message) and len(chain) >= 2:
+            # EVOL-015: событие «цитата доставлена» откладывается до момента,
+            # когда финальный payload известен (один раз на ход) — рендер
+            # кандидата доставкой не является ни в одном режиме.
+            branch = self._render_branch(
+                chain, suffix_map, projection=projection,
+                emit_quote=False,
+                out_lines=_chain_rendered.setdefault("branch", []))
+            if branch:
+                blocks.append(("branch", branch))
+        # F2: global считается раньше RAG (тело фона — для словарного дедупа).
+        global_parts: dict | None = None
+        if composer_mode:
+            global_parts = await self._build_global_context_parts(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+            global_ctx = "\n".join(
+                global_parts["head_lines"] + global_parts["tail_lines"])
+        else:
+            global_ctx = await self._build_global_context(
+                chat_id, window, roster, suffix_map,
+                trigger_message_id=trigger_message_id,
+                history_sample=history_sample, projection=projection)
+        # Раунд 9 (E1/T-826): второй элемент кортежа — маркер «золотых»
+        # (блок kind "nostalgia" ставится ПОЗЖЕ: после relations).
+        # P0-HA ISOLATION (§3): при активной выборке RAG-память (включая
+        # граф-активацию/golden/self-echo) — дополнение вне диапазона,
+        # помечается баннером (источник не выключается, метки остаются).
+        _rag_out: dict = {}
+        rag_block, nostalgia_hint = await self._build_rag_block(
+            chat_id, message, global_ctx, history_sample=history_sample,
+            projection=projection, memory_scope=memory_scope,
+            subject_name=target_name, subject_uid=target_user_id,
+            out_memory=_rag_out, trace_id=correlation_id,
+            selection_mode=composer_mode)
+        if rag_block:
+            blocks.append(("rag", rag_block))
+        if out_rag_ctx is not None:
+            # VMQ-MEM-TIME (§2, блокер 1 ре-ревью 10.11.2026): блок памяти
+            # собран ДО плана L1 (он нужен самому L1). Здесь запоминается
+            # ровно то, что нужно, чтобы ПОСЛЕ плана пересобрать ОДИН этот
+            # блок с политикой из плана; остальная сборка не повторяется.
+            out_rag_ctx.update({
+                "chat_id": chat_id, "message": message,
+                "global_ctx": global_ctx, "history_sample": history_sample,
+                "projection": projection, "subject_name": target_name,
+                "subject_uid": target_user_id,
+                "index": len(blocks) - 1 if rag_block else len(blocks),
+                "block": rag_block,
+            })
+        if composer_mode:
+            # <Global_Context> materializируется композером из частей
+            # (head=P2 / middle=P3 / tail=P1) на слоте global.
+            pass
+        elif global_ctx:
+            # P0-HA ISOLATION (блокер 3 review-w4): legacy-путь (композер
+            # OFF) — баннер дополнения ставит сам `_build_global_context`
+            # ТОЛЬКО над head-конспектом; дословный хвост окна (внутри
+            # диапазона) не метится. Дедуп RAG уже прошёл, баннер в него
+            # не попадает.
+            blocks.append(("global", global_ctx))
+        if composer_mode:
+            # EVOL-015: кандидат рендерится без эмиссии — выживание строк
+            # решает финальный текст payload (эмиссия одна, в конце хода).
+            thread = self._render_thread(chain, suffix_map, None,
+                                         trigger_message_id, truncate=False,
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+        else:
+            # Legacy (композер OFF): рендер сам усекает тело, но доставкой
+            # это не является — событие эмитится по финальному тексту.
+>           thread = self._render_thread(chain, suffix_map,
+                                         await self._thread_limit(chat_id),
+                                         projection=projection,
+                                         emit_quote=False,
+                                         out_lines=_chain_rendered.setdefault(
+                                             "thread", []))
+E           TypeError: _StubDirectChat._make.<locals>._Svc._render_thread() got an unexpected keyword argument 'projection'
+
+services/direct_chat_service.py:13915: TypeError
+___________________________ TestCatalog.test_counts ____________________________
+
+self = <tests.test_budget_global_toggle_round1024.TestCatalog object at 0x74cb14344410>
+
+    def test_counts(self):
+        import dataclasses
+        from config.settings import Settings
+>       assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
+E       AssertionError: assert 761 == 703
+E        +  where 761 = len({'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...})
+E        +    where {'SHOP_PAYLOAD_SECRET': ParamSpec(settings_field='SHOP_PAYLOAD_SECRET', env_name='SHOP_PAYLOAD_SECRET', category=None,...='', migration_ui='', global_only=False, sensitivity='NON_SECRET_CONFIG', sensitivity_source='legacy_derivation'), ...} = pc.REGISTRY
+E        +  and   703 = pc.EXPECTED_REGISTRY_SIZE
+
+tests/test_budget_global_toggle_round1024.py:573: AssertionError
+=============================== warnings summary ===============================
+../../../venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/urllib3/contrib/socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+tests/test_shop_universal_agency_01_followup.py::test_b4_shop_moderation_capability_delegates_checkout_only
+  /scratch/venvs/adminbot-sp/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_off_overrides_context_on
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_on_context_off
+FAILED tests/test_budget_global_toggle_round1024.py::TestMasterPriority::test_master_on_context_on
+FAILED tests/test_budget_global_toggle_round1024.py::TestCatalog::test_counts
+4 failed, 157 passed, 2 warnings in 14.28s

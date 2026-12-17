@@ -1,0 +1,305 @@
+{
+  "generated_at": "2026-12-15T20:05:02.572535+00:00",
+  "source": "stand_server.py request log across Playwright + Browser Use + label probe runs (query strings omitted; local synthetic API only)",
+  "total_requests": 13328,
+  "statuses": {
+    "200": 13328
+  },
+  "by_scenario": {
+    "all_statuses": 2520,
+    "budget_skip": 3717,
+    "gate_disabled": 4634,
+    "gate_reason": 1197,
+    "legacy_origin": 1260
+  },
+  "unique_endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/access/audit",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/access/chats",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/access/chats/-1001234567890/param_permissions",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/access/me",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/admins",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/context-budgets",
+      "status": 200,
+      "requests": 428
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/execution/latest",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/pipeline/inspector",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/pipeline/runs/latest",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/usage/latest",
+      "status": 200,
+      "requests": 428
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/usage/summary",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/viz/activity",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat_lore/admins",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/config",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/config/keys/status",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/direct/context-diagnostics",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/direct/turn-diagnostics",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/experience/pipeline",
+      "status": 200,
+      "requests": 428
+    },
+    {
+      "method": "GET",
+      "path": "/api/factcheck/temporal/runs",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/cognition/status",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/cognitive-map",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/deep-sleep",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/dream/beliefs",
+      "status": 200,
+      "requests": 639
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/dream/log",
+      "status": 200,
+      "requests": 147
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/embedding-change",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/embeddings",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/expired-overview",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/health",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/initiative-vitality",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/intel-funnels",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/lessons",
+      "status": 200,
+      "requests": 428
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/stats",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/memory/timeline",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/oversight/dossier_feed",
+      "status": 200,
+      "requests": 239
+    },
+    {
+      "method": "GET",
+      "path": "/api/oversight/experience/funnel",
+      "status": 200,
+      "requests": 706
+    },
+    {
+      "method": "GET",
+      "path": "/api/oversight/summary",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/persona",
+      "status": 200,
+      "requests": 246
+    },
+    {
+      "method": "GET",
+      "path": "/api/persona/health",
+      "status": 200,
+      "requests": 460
+    },
+    {
+      "method": "GET",
+      "path": "/api/persona/self-model",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/roles",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/status",
+      "status": 200,
+      "requests": 386
+    },
+    {
+      "method": "GET",
+      "path": "/api/status/key-history",
+      "status": 200,
+      "requests": 239
+    },
+    {
+      "method": "GET",
+      "path": "/api/status/logs",
+      "status": 200,
+      "requests": 453
+    },
+    {
+      "method": "GET",
+      "path": "/api/stories/feed",
+      "status": 200,
+      "requests": 277
+    },
+    {
+      "method": "GET",
+      "path": "/api/stories/summary",
+      "status": 200,
+      "requests": 235
+    },
+    {
+      "method": "GET",
+      "path": "/api/vision/state",
+      "status": 200,
+      "requests": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/workers/budget",
+      "status": 200,
+      "requests": 453
+    }
+  ]
+}

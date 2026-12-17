@@ -46,6 +46,7 @@ class FakeBot:
         self.is_member = is_member
         self.member_is_bot = member_is_bot
         self.calls = []
+        self.restriction: dict[str, object] = {}
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type=self.chat_type)
@@ -58,20 +59,43 @@ class FakeBot:
                     "can_restrict_members", False),
                 can_delete_messages=self.bot_rights.get(
                     "can_delete_messages", False))
+        fields = dict(self.restriction.get("permissions") or {})
         return SimpleNamespace(
             status=self.member_status, is_member=self.is_member,
+            until_date=int(self.restriction.get("until") or 0),
             user=SimpleNamespace(id=int(user_id), username="target",
                                  first_name="Лёха", last_name="",
-                                 is_bot=self.member_is_bot))
+                                 is_bot=self.member_is_bot),
+            **fields)
 
     async def restrict_chat_member(self, **kwargs):
         self.calls.append(("restrict", kwargs))
+        permissions = kwargs.get("permissions")
+        fields = {}
+        for name in mi.SEND_PERMISSION_FIELDS:
+            value = getattr(permissions, name, None)
+            if value is not None:
+                fields[name] = bool(value)
+        self.restriction = {"until": int(kwargs.get("until_date", 0) or 0),
+                            "permissions": fields}
+        if self.member_status in ("left", "kicked", "banned"):
+            return
+        self.member_status = "restricted"
 
     async def ban_chat_member(self, **kwargs):
         self.calls.append(("ban", kwargs))
+        if self.member_status in ("left",):
+            # Telegram may accept banChatMember for an absent user, but no
+            # durable per-member state is observable until the return.
+            return
+        self.member_status = "kicked"
+        self.is_member = False
 
     async def unban_chat_member(self, **kwargs):
         self.calls.append(("unban", kwargs))
+        if self.member_status in ("kicked", "banned"):
+            self.member_status = "left"
+        self.is_member = self.member_status not in ("left", "kicked", "banned")
 
     async def delete_message(self, **kwargs):
         self.calls.append(("delete", kwargs))
@@ -362,18 +386,23 @@ def test_term_required_capability_treats_indefinite_artifact_as_finite():
         parsed, reply=_reply(message_id=321), buyer_user_id=BUYER,
         fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="удалять новые сообщения")
-    assert intent is None and reason == "missing_parameters"
-    assert "duration" in missing
+    assert reason == "" and missing == ()
+    assert intent is not None and intent.indefinite is True
+    assert intent.duration_seconds is None
 
 
-def test_explicit_indefinite_on_term_required_capability_is_still_refused():
+def test_explicit_indefinite_on_standing_delete_rule_is_supported():
     parsed = mi.ParsedIntent(
         capability=mi.CAP_DELETE_NEW, target_ref="reply")
     intent, reason, _ = mi.build_intent(
         parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="удалять новое навсегда",
         indefinite=True)
-    assert intent is None and reason == "indefinite_not_available"
+    assert reason == ""
+    assert intent is not None
+    assert intent.capability == mi.CAP_DELETE_NEW
+    assert intent.indefinite is True
+    assert intent.duration_seconds is None
 
 
 def test_duration_bounds_follow_telegram_semantics():
@@ -415,9 +444,9 @@ def test_question_states_action_target_and_term():
     assert "кворум" not in terms.lower()
     assert "опрос" not in terms.lower()
     paid = mi.build_terms_text(
-        intent, quorum=0, poll_seconds=600, price_text="75 ⭐",
+        intent, quorum=0, poll_seconds=600, price_text="75 ★",
         cleanup_guaranteed=True, free=False)
-    assert "Оплачено: 75 ⭐" in paid
+    assert "Оплачено: 75 ★" in paid
     assert "При отклонении — возврат" in paid
 
 

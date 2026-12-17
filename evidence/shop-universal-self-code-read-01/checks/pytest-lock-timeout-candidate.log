@@ -1,0 +1,187 @@
+/scratch/venvs/adminbot-sp/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ TestChatLock.test_lock_wait_timeout_sends_busy_phrase _____________
+
+self = <tests.test_direct_chat.TestChatLock object at 0x7b4434d02060>
+fake_time = {'now': 1000.0}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b4434d02750>
+serial_pool = None
+
+    @pytest.mark.asyncio
+    async def test_lock_wait_timeout_sends_busy_phrase(self, fake_time,
+                                                       monkeypatch,
+                                                       serial_pool):
+        import config.settings as settings_module
+        monkeypatch.setattr(
+            "services.direct_chat_service.settings",
+            settings_module.Settings(CHAT_LOCK_WAIT_SECONDS=0.05))
+        gated = GatedLLM(text="пробный ответ")
+        service = _make_service(llm=gated, throttle=DirectChatThrottle(10, 300.0))
+        bot1, bot2 = _bot(), _bot()
+    
+        async def run_first():
+            await service.handle(bot1, _message(message_id=1), _user())
+    
+        task = asyncio.ensure_future(run_first())
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert gated.call_count == 1              # первая генерация висит на gated
+        # Live 2.58.315 (SEM-P0-B5): таймаут слота даёт busy-фразу, но ход не
+        # теряется — он ждёт слот и затем доставляет настоящий ответ.
+        second = asyncio.ensure_future(
+            service.handle(bot2, _message(message_id=2), _user()))
+        await asyncio.sleep(0.2)
+>       assert bot2.send_message.await_count == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = <AsyncMock name='mock.send_message' id='135532856065680'>.await_count
+E        +    where <AsyncMock name='mock.send_message' id='135532856065680'> = <AsyncMock id='135532856058192'>.send_message
+
+tests/test_direct_chat.py:1689: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.direct_chat_service:direct_chat_service.py:19408 direct: active participants failed — window only | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/direct_chat_service.py", line 19406, in _active_participants
+    return await self.db.get_active_participants(chat_id, since, cap)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_active_participants'
+WARNING  services.direct_chat_service:direct_chat_service.py:6319 direct: bot_replies read failed | chat=-1001234567890 msg=1
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/direct_chat_service.py", line 6317, in get_bot_reply
+    return await self.db.get_bot_reply(chat_id, tg_message_id, time.time())
+                 ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_bot_reply'
+WARNING  services.direct_chat_service:direct_chat_service.py:21474 direct: running summary read failed | chat=-1001234567890
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/direct_chat_service.py", line 21454, in _build_global_context
+    row = await self.db.get_running_summary(chat_id, time.time())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'get_running_summary'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3411 [mca07] lexical messages channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_retrieval_context.py", line 3395, in retrieve
+    rows = await db.search_messages_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_messages_fts'
+WARNING  services.mca_retrieval_context:mca_retrieval_context.py:3465 [mca07] lexical facts channel failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_retrieval_context.py", line 3423, in retrieve
+    rows = await db.search_graph_facts_fts(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'search_graph_facts_fts'
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-1001234567890
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-1001234567890 | enabled=True | source=default
+WARNING  services.mca_episodes:mca_episodes.py:559 [mca05] repository read failed
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_episodes.py", line 554, in _fetch_all
+    cursor = await self._db.db.execute(sql, params)
+                   ^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.persistent_throttling:persistent_throttling.py:98 persistent throttle: write_transaction отсутствует — сырой путь (тестовый двойник?) | op=silence_reset
+WARNING  services.persistent_throttling:persistent_throttling.py:342 persistent throttle: silence streak reset failed — in-memory fallback | scope=direct_silence
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/persistent_throttling.py", line 338, in reset
+    await _db_write(self._db, _body, op_name="silence_reset",
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/persistent_throttling.py", line 102, in _db_write
+    result = await op(db.db)
+                      ^^^^^
+AttributeError: 'FakeDB' object has no attribute 'db'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+WARNING  services.mca_vision:mca_vision.py:2149 [vision] intake asset upsert failed | chat=-1001234567890 tg=2
+Traceback (most recent call last):
+  File "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-SELF-CODE-READ-01/services/mca_vision.py", line 2132, in register_intake_assets
+    await db.upsert_media_asset({
+          ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'FakeDB' object has no attribute 'upsert_media_asset'
+=========================== short test summary info ============================
+FAILED tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase
+1 failed, 1 warning in 2.03s

@@ -318,10 +318,18 @@ async def test_direct_chat_caption_photo_entry_persists_caption_and_media_proven
     rows = await _rows(db, created.directive.directive_id)
     assert len(rows) == 1
     assert rows[0]["event_key"] == "msg:%s:61:photo" % CHAT
-    assert json.loads(rows[0]["content_json"]) == {
-        "text": caption, "kind": "photo", "media_kind": "photo",
-        "has_media": True, "reply_to_bot": False,
-    }
+    content = json.loads(rows[0]["content_json"])
+    assert content["text"] == caption
+    assert content["kind"] == "photo"
+    assert content["media_kind"] == "photo"
+    assert content["has_media"] is True
+    assert content["reply_to_bot"] is False
+    assert set(content) <= md._EVENT_CONTENT_KEYS
+    # The durable event occurrence keeps the actual attachment reference
+    # (asset id + long-lived Telegram file id), never a text substitute.
+    assert content["media"]["kind"] == "photo"
+    assert content["media"]["file_id"] == "test-photo"
+    assert content["media"]["asset_id"].startswith("med_")
 
 
 @pytest.mark.asyncio

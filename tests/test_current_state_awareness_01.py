@@ -726,8 +726,10 @@ class _StateRouter:
 
 
 def test_current_state_capability_derives_existing_tool_step():
-    plan = l1.L1Plan(capabilities_needed=("current_state",),
-                     target_user_id=34)
+    plan = l1.L1Plan(
+        capabilities_needed=("current_state",),
+        target_user_id=34,  # speech addressee is NOT a moderation target
+        capability_arguments={"get_current_state": {"user_id": 34}})
     steps, limitations = dx.derive_simple_steps(
         plan, query="он ещё в муте?", ctx=ToolContext(CHAT, "q", user_id=7),
         announced={"get_current_state"})
@@ -738,9 +740,11 @@ def test_current_state_capability_derives_existing_tool_step():
 
 
 def test_current_state_without_target_is_chat_wide():
-    plan = l1.L1Plan(capabilities_needed=("current_state",))
+    plan = l1.L1Plan(capabilities_needed=("current_state",),
+                     target_user_id=34)
     steps, _ = dx.derive_simple_steps(
         plan, query="что сейчас в работе?", announced={"get_current_state"})
+    # target_user_id is a speech addressee, never promoted to tool target.
     assert steps[0]["arguments"] == {"scope": "all"}
 
 
@@ -750,8 +754,9 @@ async def test_current_state_step_really_dispatches(monkeypatch):
         return tool_loop.resolve_chain_limits(budgets_enabled=False)
 
     monkeypatch.setattr(dx, "resolve_chain_limits_for", _limits)
-    plan = l1.L1Plan(capabilities_needed=("current_state",),
-                     target_user_id=34)
+    plan = l1.L1Plan(
+        capabilities_needed=("current_state",), target_user_id=34,
+        capability_arguments={"get_current_state": {"user_id": 34}})
     router = _StateRouter({
         "status": "ok", "chat_id": CHAT,
         "effects": [{"capability": "mute", "target_user_id": 34,

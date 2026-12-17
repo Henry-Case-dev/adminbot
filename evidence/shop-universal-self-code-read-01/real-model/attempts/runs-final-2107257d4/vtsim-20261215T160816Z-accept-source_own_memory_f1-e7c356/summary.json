@@ -1,0 +1,10 @@
+{
+  "checks": 8,
+  "errors": [],
+  "failed_checks": [],
+  "finished_at": "2026-12-15T16:08:33.465+00:00",
+  "notes": "",
+  "run_id": "vtsim-20261215T160816Z-accept-source_own_memory_f1-e7c356",
+  "scenario": "accept-source_own_memory_f1",
+  "verdict": "PASS"
+}

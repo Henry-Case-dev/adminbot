@@ -1,0 +1,10 @@
+== untouched f8 input files vs base d8c94e787 ==
+diff_exit=0
+== changed files vs base ==
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	evidence/lp-combined-integration-01/README.md
+M	evidence/lp-combined-integration-01/SHA256SUMS
+M	evidence/lp-combined-integration-01/identity.json
+M	plans/docs/param-registry-round1025.meta.md

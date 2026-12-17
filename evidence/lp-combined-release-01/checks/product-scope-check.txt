@@ -1,0 +1,12 @@
+== product scope diff vs base d8c94e787 (excluding evidence/) ==
+M	CHANGELOG.md
+M	README.md
+M	config/settings.py
+M	plans/docs/param-registry-round1025.meta.md
+== config/settings.py numstat ==
+1	1	config/settings.py
+== APP_VERSION values ==
+APP_VERSION = "2.58.351"   # (16.12.2026): 2.58.351 - P0 pro
+APP_VERSION = "2.58.352"   # (16.12.2026): 2.58.352 - combin
+== prompt/schema/product-behavior files unchanged vs base ==
+behavior_paths_diff_exit=0

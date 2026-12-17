@@ -33,6 +33,68 @@ _COMMANDS: tuple[BotCommand, ...] = (
 )
 
 
+#: Canonical execution contract for every menu command: real handler and
+#: real gate (module-level callables resolved lazily by the read-only
+#: capability projection).  Keeping this next to the Bot API command list
+#: avoids hardcoded command->capability/status tables elsewhere.
+_COMMAND_CONTRACTS: dict[str, dict[str, str]] = {
+    "summary": {
+        "handler": "handlers.summary:cmd_summary",
+        "gate": "handlers.summary:command_available",
+        "source": "handlers.summary",
+    },
+    "info": {
+        "handler": "handlers.info:cmd_info",
+        "gate": "handlers.info:command_available",
+        "source": "handlers.info",
+    },
+    "menu": {
+        "handler": "handlers.menu:menu_command",
+        "gate": "handlers.menu:command_available",
+        "source": "handlers.menu",
+    },
+    "shop": {
+        "handler": "handlers.shop_panel:shop_panel_command",
+        "gate": "handlers.shop_panel:command_available",
+        "source": "handlers.shop_panel",
+    },
+}
+
+
+def declared_menu_commands() -> tuple[dict[str, str], ...]:
+    """Read-only canonical menu-command metadata (name + user description).
+
+    The runtime self-capability projection derives command entrypoints from
+    this single tuple; there is no second command list.
+    """
+    out: list[dict[str, str]] = []
+    for c in _COMMANDS:
+        item = {"command": str(c.command),
+                "description": str(c.description)}
+        contract = _COMMAND_CONTRACTS.get(str(c.command))
+        if contract:
+            item.update({
+                "handler": contract.get("handler", ""),
+                "gate": contract.get("gate", ""),
+                "source": contract.get("source", ""),
+            })
+        out.append(item)
+    for cmd, contract in _COMMAND_CONTRACTS.items():
+        if not any(str(c.command) == cmd for c in _COMMANDS):
+            out.append({
+                "command": cmd, "description": "",
+                "handler": contract.get("handler", ""),
+                "gate": contract.get("gate", ""),
+                "source": contract.get("source", ""),
+            })
+    return tuple(out)
+
+
+def command_contract(command: str) -> dict[str, str]:
+    """Canonical handler/gate metadata for one declared menu command."""
+    return dict(_COMMAND_CONTRACTS.get(str(command or "").strip(), {}))
+
+
 async def setup_bot_commands(bot: Bot) -> bool:
     """Register bot command menu. Best-effort: сбой API не роняет старт.
 

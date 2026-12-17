@@ -236,6 +236,7 @@ class ActiveObligation:
     recurrence_label: str
     next_run_ts: int | None
     end: dict[str, Any] = field(default_factory=dict)
+    tz_name: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -246,7 +247,7 @@ class ActiveObligation:
             "state": self.state,
             "recurrence": self.recurrence_label,
             "next_run_ts": self.next_run_ts,
-            "next_run_clock": format_clock(self.next_run_ts),
+            "next_run_clock": format_clock(self.next_run_ts, self.tz_name),
             **self.end,
         }
 
@@ -411,6 +412,7 @@ async def read_open_votes(db, *, chat_id: int, now: float | int | None = None,
 async def read_active_obligations(db, *, chat_id: int,
                                   now: float | int | None = None,
                                   like_filter: str = "",
+                                  tz_name: Any = "",
                                   ) -> tuple[list[ActiveObligation], str]:
     """Live obligations of one chat via the existing admin read model."""
     try:
@@ -442,6 +444,24 @@ async def read_active_obligations(db, *, chat_id: int,
                 f"{entry.description} {entry.source_text} "
                 f"{entry.target_label}").casefold():
             continue
+        trigger = entry.trigger if isinstance(entry.trigger, Mapping) else {}
+        has_condition = isinstance(trigger.get("condition"), Mapping)
+        if has_condition:
+            if entry.end_ts is None:
+                end = {
+                    "indefinite": False, "expires_at": None,
+                    "remaining_seconds": None, "remaining_label": "",
+                    "end_label": "до выполнения условия", "end_clock": "",
+                }
+            else:
+                end = end_fact(entry.end_ts, indefinite=False, now=now,
+                               tz_name=tz_name)
+                end["end_label"] = (
+                    "до выполнения условия или "
+                    + str(end.get("end_label") or ""))
+        else:
+            end = end_fact(entry.end_ts, indefinite=bool(entry.indefinite),
+                           now=now, tz_name=tz_name)
         result.append(ActiveObligation(
             directive_id=str(entry.directive_id or ""),
             label=str(entry.kind_label or ""),
@@ -450,8 +470,8 @@ async def read_active_obligations(db, *, chat_id: int,
             state=str(entry.state_label or ""),
             recurrence_label=str(entry.recurrence_label or ""),
             next_run_ts=_int_or_none(entry.next_run_ts),
-            end=end_fact(entry.end_ts, indefinite=bool(entry.indefinite),
-                         now=now)))
+            end=end,
+            tz_name=str(tz_name or "")))
     return result, SOURCE_OK
 
 
@@ -802,6 +822,9 @@ def compare_moderation(actual: Mapping[str, Any],
         "recorded_indefinite": bool(recorded_end.get("indefinite")),
         "actual_remaining_seconds": actual_end.get("remaining_seconds"),
         "recorded_remaining_seconds": recorded_end.get("remaining_seconds"),
+        "recorded_enforcement": (
+            str(recorded.get("enforcement") or "")
+            if isinstance(recorded, Mapping) else ""),
     }
     if actual_active != recorded_active:
         return {**base, "mismatch": True,
@@ -861,7 +884,7 @@ async def read_summary(db, *, chat_id: int, now: float | int | None = None,
         db, chat_id=chat_id, now=moment, tz_name=tz_name)
     summary.votes, summary.sources["votes"] = votes, votes_src
     obligations, ob_src = await read_active_obligations(
-        db, chat_id=chat_id, now=moment)
+        db, chat_id=chat_id, now=moment, tz_name=tz_name)
     summary.obligations, summary.sources["obligations"] = obligations, ob_src
     summary.personality = await read_active_personality(
         chat_id, now=moment, tz_name=tz_name)
@@ -959,7 +982,8 @@ def render_block(summary: StateSummary) -> str:
             if obligation.recurrence_label:
                 item += f" ({obligation.recurrence_label}"
                 if obligation.next_run_ts:
-                    item += f", следующее {format_clock(obligation.next_run_ts)}"
+                    item += (", следующее "
+                             f"{format_clock(obligation.next_run_ts, obligation.tz_name)}")
                 item += ")"
             end = _end_phrase(obligation.end)
             if end:
@@ -1010,6 +1034,20 @@ def render_block(summary: StateSummary) -> str:
     return "\n".join(lines)
 
 
+def render_context_block(summary: StateSummary) -> str:
+    """Render one already-read summary (same compact format as context_block).
+
+    A caller that also needs the factual open-vote list (self-capability
+    truth) reads ``read_summary`` once and passes the SAME summary here, so
+    no second state read or second representation is created.
+    """
+    if summary is None:
+        return ""
+    if not summary.has_active and not summary.coverage_gaps:
+        return ""
+    return ("<Current_State>\n" + render_block(summary) + "\n</Current_State>")
+
+
 async def context_block(db, *, chat_id: int, now: float | int | None = None,
                         tz_name: Any = "",
                         viewer_user_id: int | None = None) -> str:
@@ -1022,9 +1060,7 @@ async def context_block(db, *, chat_id: int, now: float | int | None = None,
         logger.warning("[current-state] context block failed | chat=%s",
                        chat_id, exc_info=True)
         return ""
-    if not summary.has_active and not summary.coverage_gaps:
-        return ""
-    return ("<Current_State>\n" + render_block(summary) + "\n</Current_State>")
+    return render_context_block(summary)
 
 
 # ---------------------------------------------------------------------------
@@ -1035,7 +1071,14 @@ async def context_block(db, *, chat_id: int, now: float | int | None = None,
 async def effective_end(db, *, chat_id: int, user_id: int,
                         now: float | int | None = None,
                         tz_name: Any = "") -> dict[str, Any] | None:
-    """Best recorded end for one participant's mute/ban (deterministic)."""
+    """Best recorded end for one participant's mute/ban (deterministic).
+
+    An applied effect journal row is preferred.  When the approved obligation
+    is still deferred (target absent / Telegram not yet proven), the active
+    durable directive is the recorded fact: it carries the original approved
+    end and must not be reported as "no restriction".
+    """
+    moment = now_ts(now)
     effects, _src = await read_active_effects(
         db, chat_id=chat_id, now=now, tz_name=tz_name)
     for capability in RESTRICTION_CAPABILITIES:
@@ -1045,8 +1088,59 @@ async def effective_end(db, *, chat_id: int, user_id: int,
                 return {"capability": capability,
                         "target_user_id": effect.target_user_id,
                         "state": effect.state,
+                        "enforcement": "applied_effect",
                         "end": dict(effect.end)}
-    return None
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    try:
+        from services import managed_directives as md
+        cursor = await conn.execute(
+            "SELECT directive_id, targets_json, expires_at, indefinite, state "
+            "FROM action_directives WHERE (scope_key=? OR scope_key=?) "
+            "AND state IN ('active','paused') ORDER BY created_at ASC",
+            ("chat:%d" % int(chat_id), "global"))
+        rows = list(await cursor.fetchall())
+    except Exception:      # noqa: BLE001 — missing table = no fallback fact
+        rows = []
+    best: dict[str, Any] | None = None
+    best_score = -1
+    for row in rows:
+        targets = _json_load(_row_value(row, "targets_json"), {})
+        if not isinstance(targets, Mapping):
+            continue
+        kind = str(targets.get("kind") or "")
+        if kind not in ("moderation_deferred", "moderation_indefinite",
+                        "moderation_renewal"):
+            continue
+        capability = str(targets.get("capability") or "")
+        if capability not in RESTRICTION_CAPABILITIES:
+            continue
+        target = _int_or_none(targets.get("target_user_id"))
+        if target != int(user_id):
+            continue
+        indefinite = bool(_row_value(row, "indefinite")) or bool(
+            targets.get("indefinite")) or kind == "moderation_indefinite"
+        end_ts = _int_or_none(_row_value(row, "expires_at"))
+        if end_ts is None:
+            end_ts = _int_or_none(targets.get("logical_end"))
+        if not indefinite and (end_ts is None or int(end_ts) <= moment):
+            continue
+        score = 2 if kind == "moderation_renewal" else 1
+        if score <= best_score:
+            continue
+        best_score = score
+        best = {
+            "capability": capability,
+            "target_user_id": int(user_id),
+            "state": "deferred_obligation",
+            "enforcement": ("deferred_obligation"
+                            if kind == "moderation_deferred"
+                            else "scheduled_obligation"),
+            "end": end_fact(end_ts, indefinite=indefinite, now=moment,
+                            tz_name=tz_name),
+        }
+    return best
 
 
 async def moderation_actual(bot, *, chat_id: int, user_id: int,
@@ -1164,6 +1258,7 @@ __all__ = [
     "read_active_obligations", "read_obligation_history",
     "read_active_personality", "read_active_services",
     "read_pending_execution_votes", "compare_moderation",
-    "read_summary", "render_block", "context_block",
+    "read_summary", "render_block", "render_context_block",
+    "context_block",
     "effective_end", "moderation_actual", "moderation_history", "vote_history",
 ]

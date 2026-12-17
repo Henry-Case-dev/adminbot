@@ -1,0 +1,7 @@
+# Candidate 91b0a412ed3d2770dcc5226f8896b3d53ada78e5
+pytest -q tests/test_shop_universal_scope_01.py --timeout=120
+pytest -q tests/test_shop_universal_scope_01.py tests/test_shop_web.py tests/test_shop_ui_rebuild_fix_255a.py tests/test_shop_price_display_349_01.py tests/test_shop_owner_free_privilege_01.py tests/test_managed_directives.py --timeout=120
+pytest -q tests/test_shop*.py tests/test_managed_directives.py tests/test_managed_directives_full_sequence_2026_12_04.py tests/test_policy_default_deny_2026_12_04.py --timeout=120
+for f in tests/js/*shop*.js tests/js/app_methods_dup_keys_guard_test.js; do node "$f"; done
+python -m compileall -q handlers/shop.py services/shop_catalog.py services/shop_commercial_display.py services/shop_moderation_intake.py services/shop_panel.py services/task_scope.py services/universal_capabilities.py web/api/shop.py
+node --check web/app.js

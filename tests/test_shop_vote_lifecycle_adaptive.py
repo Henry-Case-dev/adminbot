@@ -1220,6 +1220,100 @@ async def test_v60_buyer_cannot_cancel_poll_after_closes_at(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_legacy_quorum_mismatch_fails_closed_never_false_approve(
+        tmp_path):
+    """Reviewer counterexample: quorum/majority move in opposite directions.
+
+    Frozen legacy quorum=11, known durable 6 FOR / 4 AGAINST, lost native
+    1 FOR / 1 AGAINST (native total 12, options [7,5]).  Corner bounds
+    (6,5) and (7,4) both satisfy quorum+strict majority, but if the lost
+    ballots are ineligible the real total is 10 < quorum -> reject.  Such
+    legacy quorum mismatches must fail closed, never approve.
+    """
+    members = {sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"}
+    members.update({uid: "member" for uid in range(11, 21)})
+    stack = await _stack(tmp_path, member_count=25, members=members)
+    try:
+        document = make_document(
+            class_key=policy.CLASS_LIGHT, duration=600, eligible=11,
+            poll=30, min_open=2, validity=300, quorum=11,
+            profile_data=profile(eligible=11, participant=12, confirmed=11))
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600))
+        grant_id = await sim.grant_id_for_order(stack, order.order_id)
+        effect = document.get("effect") or {}
+        target = document.get("target") or {}
+        draft = moderation.IntentDraft(
+            capability=str(effect.get("capability") or "mute"),
+            target_user_id=target.get("user_id"),
+            target_label=str(target.get("label") or ""),
+            target_username=str(target.get("username") or ""),
+            target_message_id=target.get("message_id"),
+            duration_seconds=effect.get("duration_seconds"),
+            indefinite=bool(effect.get("indefinite")),
+            cadence=int(effect.get("cadence") or 1),
+            reason="", proposal_text="legacy")
+        intent = draft.as_intent()
+        intent.update({
+            "decision_mode": "poll",
+            "policy_id": str(document.get("policy_id") or ""),
+            "approval": dict(document.get("approval") or {}),
+            "minimum_open_seconds": 2,
+            "early_completion": False,
+            "proposal_validity_seconds": 300,
+            "initiator_user_id": sim.DEFAULT_BUYER,
+            "initiator_is_owner": False,
+        })
+        poll_id = "legacy-poll-1"
+        message_id = 777
+        moment = int(stack.clock["now"])
+        vote = votes.VoteRecord(
+            vote_id="legacy-quorum-1", kind=votes.KIND_MODERATION,
+            order_id=order.order_id, grant_id=str(grant_id),
+            chat_id=sim.DEFAULT_CHAT, scope_key=f"chat:{sim.DEFAULT_CHAT}",
+            buyer_user_id=sim.DEFAULT_BUYER,
+            revision=int(order.quote.revision), state=votes.VOTE_OPEN,
+            intent=intent, question="legacy vote", description="",
+            proposal_text="legacy", poll_id=poll_id, message_id=message_id,
+            closes_at=moment + 30, created_at=moment, updated_at=moment,
+            result={}, policy=dict(document),
+            policy_hash=str(document.get("policy_id") or ""),
+            policy_schema_version=60, opens_at=moment, valid_until=None)
+        assert stack.vote_store.create(vote)
+        stack.session.polls[poll_id] = {
+            "chat_id": sim.DEFAULT_CHAT, "message_id": message_id,
+            "question": "legacy", "options": ["За", "Против"],
+            "ballots": {},
+        }
+        stack.session.poll_by_message[message_id] = poll_id
+        vote = stack.vote_store.get(vote.vote_id)
+        assert vote.poll_id == poll_id and vote.message_id == message_id
+        assert not bool(vote.intent.get("single_rule"))
+        for uid in list(range(11, 17)):          # 6 FOR
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        for uid in list(range(17, 21)):          # 4 AGAINST
+            await stack.cast(vote.vote_id, uid, votes.OPTION_NO)
+        # Lost native ballots: 1 FOR + 1 AGAINST -> native [7,5], total 12.
+        stack.session.polls[poll_id]["ballots"][901] = (votes.OPTION_YES,)
+        stack.session.polls[poll_id]["ballots"][902] = (votes.OPTION_NO,)
+        assert stack.lifecycle.record_poll_closed(
+            poll_id, native_total=12, native_options=[7, 5]) is True
+        stack.session.stop_poll_raises = True
+        stack.advance(31)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "incomplete_ballots"
+        assert fresh.result["reconciliation"] == (
+            "legacy_quorum_mismatch_fail_closed")
+        assert "approved" not in fresh.result
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
     stack = await _stack(tmp_path, price=75, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
@@ -1238,9 +1332,11 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert stack.shop_store.moderation_reserved_until(
             reservation_key, now=int(stack.clock["now"])) is not None
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
-        # Telegram knows one more ballot than the durable event stream (lost
-        # poll_answer): total mismatch, not a losing vote.
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        # Telegram knows one more FOR ballot than the durable event stream
+        # (lost poll_answer).  Recorded 1:1 is a tie; the lost ballot could
+        # make it 2:1 approved (if eligible) or stay 1:1 (if not), so the
+        # exact outcome is not reliably confirmable and must fail honestly.
         stack.session.polls[vote.poll_id]["ballots"][99] = (0,)
         stack.advance(11)
         await stack.lifecycle.finalize_due()
@@ -1249,6 +1345,7 @@ async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
         assert fresh.failure_reason == "incomplete_ballots"
         assert fresh.result["reason"] == "incomplete_ballots"
         assert fresh.result["native_total"] == 3
+        assert fresh.result["native_options"] == [2, 1]
         assert fresh.result["recorded"] == 2
         assert stack.session.restricted == []
         assert stack.shop_store.moderation_reserved_until(
@@ -1293,7 +1390,8 @@ async def test_v60_personality_term_starts_after_persona_write(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_v60_target_left_before_execution_refunds(tmp_path):
+async def test_v60_target_left_before_execution_defers_without_refund(
+        tmp_path):
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member"})
@@ -1308,9 +1406,13 @@ async def test_v60_target_left_before_execution_refunds(tmp_path):
         stack.advance(11)
         await stack.lifecycle.finalize_due()
         fresh = stack.vote_store.get(vote.vote_id)
-        assert fresh.state == votes.VOTE_FAILED
-        assert fresh.failure_reason == "target:target_not_member"
-        assert stack.session.restricted == []
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["effect_state"] == "deferred"
+        assert fresh.result.get("deferred_directive_id")
+        assert stack.session.members[sim.DEFAULT_TARGET] == "left"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.shop_store.outbox_entries() == []
     finally:
         await stack.close()
 

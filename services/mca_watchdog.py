@@ -432,9 +432,10 @@ def _sweep_usage(result: dict) -> dict:
                      for key, value in
                      (result.get("incident_outcomes") or {}).items()},
         "incident_totals": incident_outcome_totals(),
-        "reconcile": {key: int(value or 0)
-                      for key, value in
-                      (result.get("incident_reconcile") or {}).items()},
+        "reconcile": {
+            key: int((result.get("incident_reconcile") or {}).get(key) or 0)
+            for key in ("checked", "resolved", "pending", "inconclusive",
+                        "failed")},
         "overdue": {"running": len(overdue.get("running") or []),
                     "queued": len(overdue.get("queued") or [])},
         "queued": {key: len(items or []) for key, items in queued.items()},

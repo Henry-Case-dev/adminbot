@@ -353,11 +353,11 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
     assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     old_active = sc19 + cp.PREV_DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01 == old_active
-    assert canon == old_active.replace(
+    assert canon == cp._strip_artificial_goal_caps(old_active.replace(
         cp.PREV_DIRECT_L1_SELF_MENTION_RELATION,
         cp._DIRECT_L1_ORDINARY_RELATION, 1).replace(
         cp._DIRECT_L1_INTENT_UPDATE_PA5,
-        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1)
+        cp._DIRECT_L1_INTENT_UPDATE_PA5_JUDGMENT_01, 1))
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
@@ -435,7 +435,7 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # 09.12.2026: прежний активный снимок сохранён байт-в-байт, активный
     # канон получил новую редакцию секции (новый sha12).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_JUDGMENT_01) == "c94bc771c346"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "36cac3d82b6c"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "5c9dee8a084a"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -449,8 +449,10 @@ def test_pa5w1_migration_step_and_rollback_head():
     # LP-REQUEST-KIND-01 (05.12.2026): head = категория → SC14 → SC13 → SC12;
     # глубокая цепочка не изменилась (см. проверку PA5W1 ниже и сьюты
     # test_speech_p0_corrective_l1_route / test_direct_l1_l1d_contract).
-    assert rollback[:9] == [
+    assert rollback[:10] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01),
+        (cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01,
          cp.PREV_DIRECT_L1_PLANNER_SC19),
         (cp.PREV_DIRECT_L1_PLANNER_SC19,
          cp.PREV_DIRECT_L1_PLANNER_SC18),
@@ -474,7 +476,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-judgment-01" in pr.factory_revision(
+    assert "l1-planner-residual-limits-01" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

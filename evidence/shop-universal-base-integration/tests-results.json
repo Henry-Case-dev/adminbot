@@ -1,0 +1,128 @@
+{
+  "identity": {
+    "base": "cbf7421d0b47f37991a7476deade15934e05a986",
+    "agency_head": "62ca239f79b52aa78805d7e8efa0279102e07e66",
+    "agency_product": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+    "integrated_merge_commit": "0032413a36d86ff9fd1891af32b0ed8da2679e16",
+    "integrated_merge_tree": "4de72e7a71cc3dea455065cb9ecbdb1a8936797d",
+    "APP_VERSION": "2.58.350",
+    "FACTORY_SET_SHA256_12": "487057e586e7",
+    "user_version": 64,
+    "shop_schema_version": 55
+  },
+  "checks": [
+    {
+      "name": "new agency + followup tests",
+      "log": "new-agency-tests.txt",
+      "passed": 75,
+      "failed": 0
+    },
+    {
+      "name": "2.58.350 new tests + prompt audit/seals",
+      "log": "350-new-and-seals.txt",
+      "passed": 36,
+      "failed": 0
+    },
+    {
+      "name": "agency targeted 13 files",
+      "log": "agency-targeted-13.txt",
+      "passed": 543,
+      "failed": 0
+    },
+    {
+      "name": "direct-chat suite (sequential)",
+      "log": "direct-chat-suite.txt",
+      "passed": 416,
+      "failed": 0
+    },
+    {
+      "name": "2.58.350 targeted 30 files",
+      "log": "350-targeted-combined.txt",
+      "passed": 890,
+      "failed": 1,
+      "base_identical_failures": [
+        "tests/test_memory_backup.py::TestBackupAndExport::test_subprocess_missing_sqlite_quiet_warning"
+      ]
+    },
+    {
+      "name": "broad shop/moderation/commercial/owner-free",
+      "log": "shop-moderation-commerce-broad.txt",
+      "passed": 2751,
+      "failed": 5,
+      "base_identical_failures": 5
+    },
+    {
+      "name": "agency broad related 30 files",
+      "log": "agency-broad-30.txt",
+      "passed": 1085,
+      "failed": 0
+    },
+    {
+      "name": "avatar/generation/web suite",
+      "log": "avatar-generation-web.txt",
+      "passed": 423,
+      "failed": 15,
+      "base_identical_failures": 15
+    },
+    {
+      "name": "disk retention+backup extra",
+      "log": "disk-retention-extra.txt",
+      "passed": 115,
+      "failed": 1,
+      "base_identical_failures": [
+        "tests/test_memory_backup.py::TestBackupAndExport::test_subprocess_missing_sqlite_quiet_warning"
+      ]
+    },
+    {
+      "name": "version/registry/callers",
+      "log": "version-registry-callers.txt",
+      "passed": 85,
+      "failed": 9,
+      "base_identical_failures": 9
+    },
+    {
+      "name": "soul1 registry completeness",
+      "log": "soul1-registry.txt",
+      "passed": 11,
+      "failed": 1,
+      "base_identical_failures": [
+        "tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines"
+      ]
+    },
+    {
+      "name": "MCA-07 budget tests",
+      "log": "mca07-budget-tests.txt",
+      "passed": 41,
+      "failed": 0
+    },
+    {
+      "name": "agency new + extra legacy budget suite",
+      "log": "agency-new-and-budget-regressions.txt",
+      "passed": 157,
+      "failed": 4,
+      "base_identical_failures": 4
+    },
+    {
+      "name": "JS shop/moderation tests",
+      "log": "js-shop-tests.txt",
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "name": "compileall + import smoke",
+      "log": "compileall.txt",
+      "note": "compileall exit 0; import smoke 20 modules OK"
+    },
+    {
+      "name": "identity/version/schema",
+      "log": "identity-version-schema.txt",
+      "note": "IDENTITY_VERSION_SCHEMA_OK"
+    },
+    {
+      "name": "static/diff/symbols",
+      "log": "merged-symbols.txt",
+      "note": "63 changed Python files parsed, 0 duplicate top-level symbols, 0 conflict markers, node --check 0; diff --check 0"
+    }
+  ],
+  "candidate_only_failures": []
+}

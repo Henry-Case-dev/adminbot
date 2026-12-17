@@ -7,10 +7,12 @@ requires_permission по 84.14.2. Коды ошибок по 84.5: 400/401/403/4
 """
 import datetime
 import asyncio
+import hashlib
 import json
 import logging
 import math
 import re
+import threading
 import time
 import zoneinfo
 from typing import Any, Annotated
@@ -855,6 +857,8 @@ async def get_config(
                       # 84.24: группа и простое описание (для ключей без
                       # spec — пустые; фронт складывает в «Прочее»)
                       "group": spec.group if spec else "",
+                      "permsoc_owner": (spec.permsoc_owner
+                                        if spec else ""),
                       "description": spec.description if spec else "",
                       # Эпик 04.09.2026 (3.1/FR-28): виджет рендера (""
                       # дефолт | "keyvalue" — KV-редактор пар)
@@ -1157,6 +1161,7 @@ async def _write_chat_overrides_with_retry(
     expected_updated_at: str | None,
     removed: frozenset[str] | set[str] = frozenset(),
     recheck=None,
+    explicit_keys: set[str] | frozenset[str] | None = None,
 ) -> dict:
     """P0 admin-toggle-save (28.10.2026): запись per-chat overrides с ОДНИМ
     ограниченным ретраем на ``ChatParamsConflict``.
@@ -1192,7 +1197,8 @@ async def _write_chat_overrides_with_retry(
         return await chat_params.set_chat_params(
             chat_id, {"overrides": new_overrides, "meta": meta},
             changed_by=meta.get("updated_by"), pg=cache.pg,
-            expected_updated_at=expected_updated_at, removed=removed)
+            expected_updated_at=expected_updated_at, removed=removed,
+            explicit_keys=explicit_keys)
     except chat_params.ChatParamsConflict as exc:
         # C3 (S4-176/S10-17): recheck ПЕРЕД ветками recovery/повторной
         # записи — права могли отозвать между конфликтом и retry.
@@ -1206,7 +1212,8 @@ async def _write_chat_overrides_with_retry(
             return await chat_params.set_chat_params(
                 chat_id, {"overrides": new_overrides, "meta": meta},
                 changed_by=meta.get("updated_by"), pg=cache.pg,
-                expected_updated_at=None, removed=removed)
+                expected_updated_at=None, removed=removed,
+                explicit_keys=explicit_keys)
         fresh_root = await chat_params.get_all_chat_params(chat_id,
                                                            pg=cache.pg)
         fresh_overrides = dict(fresh_root.get("overrides") or {})
@@ -1222,7 +1229,7 @@ async def _write_chat_overrides_with_retry(
         return await chat_params.set_chat_params(
             chat_id, {"overrides": fresh_overrides, "meta": fresh_meta},
             changed_by=meta.get("updated_by"), pg=cache.pg,
-            expected_updated_at=None)
+            expected_updated_at=None, explicit_keys=explicit_keys)
 
 
 @api_router.post("/config")
@@ -1443,6 +1450,7 @@ async def post_config(
                     expected_updated_at=(None if prompt_items
                                          else payload.updated_at),
                     removed=inherit_keys,
+                    explicit_keys=(set(settings_overrides) | set(inherit_keys)),
                     recheck=(
                         _recheck_config_chat_rights
                         if (settings_overrides or inherit_keys) else None))
@@ -3410,6 +3418,7 @@ async def delete_chat_param(
     request: Request,
     user: Annotated[WebAppUser, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
+    expected_updated_at: Annotated[str | None, Query()] = None,
 ):
     """Раунд 10 (F-7 §6): сброс override чата на глобальный
     (jsonb_remove('overrides', key)); 404 — override отсутствует;
@@ -3443,10 +3452,13 @@ async def delete_chat_param(
             status_code=422,
             detail=f"{key}: значение задаётся в соответствующем разделе "
                    "Mini App, а не вручную")
+    spec_block = _prompt_block_for_key(key)
+    if spec_block is not None:
+        # Ресурс текста промпта — тот же edit-гейт, что у активации/записи.
+        await _prompt_require_edit(request, user, spec_block, chat_id)
     if key not in overrides:
         raise HTTPException(status_code=404,
                             detail=f"нет override: {key}")
-    spec_block = _prompt_block_for_key(key)
     if spec_block is not None:
         # §3.4: снятие чатового override промпта = журнальная операция
         # (снимок последнего текста + событие chat_inherit_reset + удаление
@@ -3454,7 +3466,16 @@ async def delete_chat_param(
         try:
             result = await _remove_prompt_override(
                 cache, spec_block, chat_id=chat_id, actor=user.id,
-                pg=cache.pg)
+                pg=cache.pg, expected_updated_at=expected_updated_at)
+        except chat_params.ChatParamsConflict as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "conflict",
+                        "message": "переопределение чата изменено в другом "
+                                   "окне — обновите данные",
+                        "current_updated_at": exc.current_updated_at,
+                        "conflicting": [{"key": key}],
+                        "applied": []})
         except prompt_policy.JournalUnavailable as exc:
             logger.warning("[api] журнал промптов недоступен — override не "
                            "снят | key=%s | reason=%s", key, exc)
@@ -3471,7 +3492,9 @@ async def delete_chat_param(
                 "prompt_snapshot": {
                     "key": key,
                     "revision_id": result.get("revision_id", "")},
-                "journal": "chat_inherit_reset"}
+                "journal": "chat_inherit_reset",
+                "inherits_global": True,
+                "updated_at": result.get("updated_at")}
     overrides.pop(key, None)
     # D-3 (ревью Батча C): merge `meta`, НЕ затираем чужой meta (например,
     # `chat_settings_seed_version`) — иначе сид переприменит политику на рестарте.
@@ -6347,18 +6370,24 @@ async def _persona_traits_meta(out: dict, *, chat_id: int | None) -> None:
     if chat_id is not None:
         try:
             from services import lore_runtime
-            from services.dream_worker import _PERSONA_SELF_LOOKBACK_DAYS
+            from services.dream_worker import (
+                _PERSONA_SELF_LOOKBACK_DAYS, load_self_facts)
             db = lore_runtime.get_lore_db()
         except Exception:
             db = None
             _PERSONA_SELF_LOOKBACK_DAYS = 30
+            load_self_facts = None
         if db is not None:
             try:
                 now = int(time.time())
-                facts = await db.get_dream_candidates(
-                    int(chat_id), now, origins=("bot_self_reply",),
-                    since_ts=now - _PERSONA_SELF_LOOKBACK_DAYS * 86400,
-                    limit=50)
+                if load_self_facts is not None:
+                    facts = await load_self_facts(
+                        db, int(chat_id), now=now, limit=50)
+                else:
+                    facts = await db.get_dream_candidates(
+                        int(chat_id), now, origins=("bot_self_reply",),
+                        since_ts=now - _PERSONA_SELF_LOOKBACK_DAYS * 86400,
+                        limit=50)
                 self_facts_count = len(facts or [])
             except Exception:
                 self_facts_count = None
@@ -6794,6 +6823,7 @@ prompt_policy.set_permission_checker(_prompt_perm_hook)
 class PromptActivateRequest(BaseModel):
     """Тело POST /api/prompts/{key}/activate: выбор СОХРАНЁННОЙ версии."""
     revision_id: str
+    expected_updated_at: str | None = None
 
 
 class PromptBaselineRequest(BaseModel):
@@ -6945,14 +6975,19 @@ def _prompt_block_for_key(key: str):
 #: Идемпотентность повторного POST по operation ID (PVR-02 §3/PVR-03):
 #: результат последнего УСПЕШНОГО журнального сохранения промптов в пределах
 #: процесса. Retry/double-click с тем же operation ID получает ТОТ ЖЕ ответ
-#: без второй записи — ни дубля ревизии, ни дубля события активации. Кэш
-#: ограничен по числу и времени; рестарт его очищает — клиентский retry
-#: после рестарта безопасно проходит обычный путь (тот же текст →
-#: skipped_same, дубля ревизии нет). Ошибки (503/409/422) не кэшируются:
-#: повтор после сбоя повторяет операцию честно.
+#: без второй записи — ни дубля ревизии, ни дубля события активации.
+#: F-01 (LP-COMBINED-F01-FIX-01): запись привязана к отпечатку точного
+#: запроса (scope/chat_id/actor/reason/kind + ключи/тексты/токены/флаги
+#: items). Тот же operation_id с ДРУГИМ содержимым не возвращает старый
+#: успех — это явный 409 `operation_id_conflict` без записи. Кэш защищён
+#: threading.Lock, а незавершённая операция резервирует ключ, чтобы
+#: параллельный запрос с тем же operation_id и другим payload не проскочил
+#: мимо проверки. Ошибки (503/409/422) не кэшируются: повтор после сбоя
+#: повторяет операцию честно. TTL/размер — прежние эксплуатационные пределы.
 _PROMPT_OP_RESULTS: dict = {}
 _PROMPT_OP_TTL = 900.0          # секунд
 _PROMPT_OP_MAX = 512
+_PROMPT_OP_LOCK = threading.Lock()
 
 
 def _prompt_operation_key(operation_id: str, scope: str,
@@ -6960,28 +6995,84 @@ def _prompt_operation_key(operation_id: str, scope: str,
     return (str(operation_id), str(scope), chat_id)
 
 
-def _prompt_operation_cached(operation_id: str, scope: str,
-                             chat_id: int | None) -> dict | None:
-    hit = _PROMPT_OP_RESULTS.get(_prompt_operation_key(operation_id, scope,
-                                                       chat_id))
-    if hit is None:
-        return None
-    ts, result = hit
-    if time.monotonic() - ts > _PROMPT_OP_TTL:
-        _PROMPT_OP_RESULTS.pop(_prompt_operation_key(operation_id, scope,
-                                                     chat_id), None)
-        return None
-    return result
+def _prompt_operation_fingerprint(items, *, scope: str,
+                                  chat_id: int | None, actor=None,
+                                  reason: str = "", kind: str = "") -> str:
+    """Канонический SHA-256 отпечаток запроса журнальной записи промптов."""
+    rows = []
+    for item in items:
+        text = getattr(item, "text", None)
+        rows.append({
+            "block_id": str(getattr(item, "block_id", "") or ""),
+            "text": "" if text is None else str(text),
+            "expected_updated_at": getattr(item, "expected_updated_at", None),
+            "set_level": bool(getattr(item, "set_level", True)),
+        })
+    payload = {
+        "scope": str(scope),
+        "chat_id": chat_id,
+        "actor": None if actor is None else str(actor),
+        "reason": str(reason or ""),
+        "kind": str(kind or ""),
+        "items": rows,
+    }
+    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _prompt_operation_begin(operation_id: str, scope: str,
+                            chat_id: int | None,
+                            fingerprint: str) -> tuple[str, dict | None]:
+    """Проверить кэш и/или зарезервировать operation_id под payload.
+
+    Возвращает: ("hit", result) — точный повтор уже завершённой операции;
+    ("conflict", None) — operation_id занят другим payload;
+    ("pending", None) — тот же payload уже выполняется;
+    ("reserved", None) — ключ зарезервирован за текущим запросом.
+    """
+    key = _prompt_operation_key(operation_id, scope, chat_id)
+    now = time.monotonic()
+    with _PROMPT_OP_LOCK:
+        hit = _PROMPT_OP_RESULTS.get(key)
+        if hit is not None:
+            ts, stored_fp, result = hit
+            if now - ts <= _PROMPT_OP_TTL:
+                if stored_fp != fingerprint:
+                    return "conflict", None
+                if result is not None:
+                    return "hit", result
+                return "pending", None
+            _PROMPT_OP_RESULTS.pop(key, None)
+        _PROMPT_OP_RESULTS[key] = (now, fingerprint, None)
+        while len(_PROMPT_OP_RESULTS) > _PROMPT_OP_MAX:
+            # dict сохраняет порядок вставки: вытесняется самый старый ключ.
+            oldest = next(iter(_PROMPT_OP_RESULTS))
+            _PROMPT_OP_RESULTS.pop(oldest, None)
+        return "reserved", None
 
 
 def _prompt_operation_store(operation_id: str, scope: str,
-                            chat_id: int | None, result: dict) -> None:
+                            chat_id: int | None, fingerprint: str,
+                            result: dict) -> None:
     key = _prompt_operation_key(operation_id, scope, chat_id)
-    _PROMPT_OP_RESULTS[key] = (time.monotonic(), result)
-    while len(_PROMPT_OP_RESULTS) > _PROMPT_OP_MAX:
-        # dict сохраняет порядок вставки: вытесняется самый старый ключ.
-        oldest = next(iter(_PROMPT_OP_RESULTS))
-        _PROMPT_OP_RESULTS.pop(oldest, None)
+    with _PROMPT_OP_LOCK:
+        _PROMPT_OP_RESULTS[key] = (time.monotonic(), fingerprint, result)
+        while len(_PROMPT_OP_RESULTS) > _PROMPT_OP_MAX:
+            # dict сохраняет порядок вставки: вытесняется самый старый ключ.
+            oldest = next(iter(_PROMPT_OP_RESULTS))
+            _PROMPT_OP_RESULTS.pop(oldest, None)
+
+
+def _prompt_operation_release(operation_id: str, scope: str,
+                              chat_id: int | None, fingerprint: str) -> None:
+    """Снять незавершённую резервацию после ошибки/отмены (повтор честный)."""
+    key = _prompt_operation_key(operation_id, scope, chat_id)
+    with _PROMPT_OP_LOCK:
+        hit = _PROMPT_OP_RESULTS.get(key)
+        if (hit is not None and hit[1] == fingerprint
+                and hit[2] is None):
+            _PROMPT_OP_RESULTS.pop(key, None)
 
 
 async def _write_prompt_items(cache: ConfigCache, items, *, scope: str,
@@ -6994,78 +7085,113 @@ async def _write_prompt_items(cache: ConfigCache, items, *, scope: str,
     §3.3: журнал недоступен/лок занят → 503 и значение НЕ записано;
     CAS-конфликт чата → 409 с `current_updated_at`; устаревший global-токен →
     409 `FactoryConflict`; гейты значения → 422.
-    PVR-02: повтор с тем же ``operation_id`` (scope+chat) возвращает тот же
-    успешный результат без второй записи (retry/double-click идемпотентны).
+    PVR-02: повтор с тем же ``operation_id`` (scope+chat) и тем же payload
+    возвращает тот же успешный результат без второй записи (retry/double-click
+    идемпотентны). Тот же ``operation_id`` с другим payload → 409
+    `operation_id_conflict` (никогда не отдаём старый успех молча).
     """
     if not items:
         return {"applied": [], "skipped_same": [], "rejected": [],
                 "prompt_snapshots": [], "chat_updated_at": None,
                 "journal_recorded": True}
     operation_id = str(operation_id or "").strip() or None
+    fingerprint = None
     if operation_id:
-        cached = _prompt_operation_cached(operation_id, scope, chat_id)
-        if cached is not None:
-            logger.info("[api] prompt save idempotent replay | op=%s… | "
-                        "scope=%s | chat=%s", operation_id[:8], scope, chat_id)
-            return json.loads(json.dumps(cached))   # копия, не алиас
-    store = _prompt_journal(cache)
+        fingerprint = _prompt_operation_fingerprint(
+            items, scope=scope, chat_id=chat_id, actor=actor,
+            reason=reason, kind=kind)
+        while True:
+            state, cached = _prompt_operation_begin(
+                operation_id, scope, chat_id, fingerprint)
+            if state == "hit":
+                logger.info("[api] prompt save idempotent replay | op=%s… | "
+                            "scope=%s | chat=%s", operation_id[:8], scope,
+                            chat_id)
+                return json.loads(json.dumps(cached))   # копия, не алиас
+            if state == "conflict":
+                logger.warning("[api] prompt save operation_id conflict | "
+                               "op=%s… | scope=%s | chat=%s",
+                               operation_id[:8], scope, chat_id)
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "operation_id_conflict",
+                        "message": ("Изменения не сохранены: идентификатор "
+                                    "операции уже использован с другим "
+                                    "содержимым. Повторите сохранение."),
+                        "applied": []})
+            if state == "reserved":
+                break
+            # state == "pending": тот же payload уже пишется другим запросом —
+            # дожидаемся его результата (без фиктивного тайм-аута).
+            await asyncio.sleep(0.01)
     try:
-        result = await prompt_policy.write_prompt_values(
-            items, scope=scope, chat_id=chat_id, cache=cache, store=store,
-            pg=pg, actor=actor, reason=reason, kind=kind)
-    except prompt_policy.JournalUnavailable as exc:
-        logger.warning("[api] журнал промптов недоступен — значения не "
-                       "записаны | scope=%s | chat=%s | reason=%s",
-                       scope, chat_id, exc)
-        raise HTTPException(status_code=503,
-                            detail=PROMPT_JOURNAL_UNAVAILABLE)
-    except prompt_policy.PromptJournalError as exc:
-        logger.error("[api] сбой журнала промптов — значения не записаны | "
-                     "scope=%s | chat=%s", scope, chat_id, exc_info=True)
-        raise HTTPException(status_code=503,
-                            detail=PROMPT_JOURNAL_UNAVAILABLE)
-    except chat_params.ChatParamsConflict as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "conflict",
-                    "current_updated_at": exc.current_updated_at,
-                    "conflicting": getattr(exc, "conflicting", []) or [],
-                    "applied": []})
-    except Exception as exc:
-        from services.prompt_factory import FactoryConflict
-        if isinstance(exc, FactoryConflict):
-            values = {str(getattr(item, "block_id", "")): item
-                      for item in items}
-            matched = values.get(str(exc.pg_key))
+        store = _prompt_journal(cache)
+        try:
+            result = await prompt_policy.write_prompt_values(
+                items, scope=scope, chat_id=chat_id, cache=cache, store=store,
+                pg=pg, actor=actor, reason=reason, kind=kind)
+        except prompt_policy.JournalUnavailable as exc:
+            logger.warning("[api] журнал промптов недоступен — значения не "
+                           "записаны | scope=%s | chat=%s | reason=%s",
+                           scope, chat_id, exc)
+            raise HTTPException(status_code=503,
+                                detail=PROMPT_JOURNAL_UNAVAILABLE)
+        except prompt_policy.PromptJournalError as exc:
+            logger.error("[api] сбой журнала промптов — значения не записаны "
+                         "| scope=%s | chat=%s", scope, chat_id, exc_info=True)
+            raise HTTPException(status_code=503,
+                                detail=PROMPT_JOURNAL_UNAVAILABLE)
+        except chat_params.ChatParamsConflict as exc:
             raise HTTPException(
                 status_code=409,
-                detail={"code": "conflict", "current_updated_at": None,
-                        "conflicting": [{
-                            "key": exc.pg_key,
-                            "your_value": (getattr(matched, "text", None)
-                                           if matched is not None else None),
-                            "server_value": exc.current}],
+                detail={"code": "conflict",
+                        "current_updated_at": exc.current_updated_at,
+                        "conflicting": getattr(exc, "conflicting", []) or [],
                         "applied": []})
+        except Exception as exc:
+            from services.prompt_factory import FactoryConflict
+            if isinstance(exc, FactoryConflict):
+                values = {str(getattr(item, "block_id", "")): item
+                          for item in items}
+                matched = values.get(str(exc.pg_key))
+                raise HTTPException(
+                    status_code=409,
+                    detail={"code": "conflict", "current_updated_at": None,
+                            "conflicting": [{
+                                "key": exc.pg_key,
+                                "your_value": (getattr(matched, "text", None)
+                                               if matched is not None else None),
+                                "server_value": exc.current}],
+                            "applied": []})
+            raise
+        if result["rejected"]:
+            first = result["rejected"][0]
+            detail = f"{first['key']}: {first.get('reason', 'rejected')}"
+            if first.get("detail"):
+                detail = f"{detail} ({first['detail']})"
+            raise HTTPException(status_code=422, detail=detail)
+    except BaseException:
+        if operation_id:
+            _prompt_operation_release(
+                operation_id, scope, chat_id, fingerprint)
         raise
-    if result["rejected"]:
-        first = result["rejected"][0]
-        detail = f"{first['key']}: {first.get('reason', 'rejected')}"
-        if first.get("detail"):
-            detail = f"{detail} ({first['detail']})"
-        raise HTTPException(status_code=422, detail=detail)
     if operation_id:
-        _prompt_operation_store(operation_id, scope, chat_id, result)
+        _prompt_operation_store(
+            operation_id, scope, chat_id, fingerprint, result)
     return result
 
 
 async def _remove_prompt_override(cache: ConfigCache, spec_block, *,
                                   chat_id: int, actor, pg=None,
-                                  reason: str = "chat_override_removed"
+                                  reason: str = "chat_override_removed",
+                                  expected_updated_at: str | None = None
                                   ) -> dict:
     """Снять чатовый override промпта журнальным путём (§3.6)."""
     return await prompt_policy.remove_prompt_override(
         spec_block.block_id, chat_id=chat_id, actor=actor, cache=cache,
-        store=_prompt_journal(cache), pg=pg, reason=reason)
+        store=_prompt_journal(cache), pg=pg, reason=reason,
+        expected_updated_at=expected_updated_at)
 
 
 async def _prompt_require_revision_view(request: Request, user: WebAppUser,
@@ -7351,7 +7477,18 @@ async def post_prompt_activate(
         result = await prompt_policy.activate_revision(
             spec.block_id, payload.revision_id,
             scope=_prompt_scope_of(chat_id), chat_id=chat_id,
-            actor=str(user.id), cache=cache, store=store)
+            actor=str(user.id), cache=cache, store=store,
+            expected_updated_at=(payload.expected_updated_at
+                                 if chat_id is not None else None))
+    except chat_params.ChatParamsConflict as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "conflict",
+                    "message": "переопределение чата изменено в другом "
+                               "окне — обновите данные",
+                    "current_updated_at": exc.current_updated_at,
+                    "conflicting": [{"key": spec.pg_key}],
+                    "applied": []})
     except prompt_policy.PromptPermissionError:
         raise HTTPException(status_code=403, detail="permission denied")
     except prompt_policy.PromptJournalError:
@@ -8247,12 +8384,15 @@ async def _meme_settings_payload(chat_id: int, db, visible=None) -> dict:
     """
     from services import meme_initiative as mi
     cfg = await mi.load_settings(chat_id)
-    ledger = mi.open_ledger(db) if db is not None else None
+    ledger = (await asyncio.to_thread(mi.open_ledger, db)
+              if db is not None else None)
     day = mi.day_window(chat_id)
-    quota = mi.quota_view(ledger, chat_id=chat_id, day=day,
-                          limit=cfg.daily_limit)
-    analytics = mi.analytics_snapshot(ledger, chat_id=chat_id, day=day,
-                                      limit=cfg.daily_limit)
+    quota = await asyncio.to_thread(
+        mi.quota_view, ledger, chat_id=chat_id, day=day,
+        limit=cfg.daily_limit)
+    analytics = await asyncio.to_thread(
+        mi.analytics_snapshot, ledger, chat_id=chat_id, day=day,
+        limit=cfg.daily_limit)
     availability = await mi.availability(chat_id, settings=cfg, ledger=ledger)
     try:
         model_chars = await mi.model_prompt_chars()
@@ -8328,7 +8468,9 @@ async def _meme_settings_payload(chat_id: int, db, visible=None) -> dict:
             "events": list(analytics.get("events") or ()),
             "event_names": list(mi.MEME_EVENTS),
         },
-        "schema_present": bool(ledger is not None and ledger.table_present()),
+        "schema_present": bool(
+            ledger is not None
+            and await asyncio.to_thread(ledger.table_present)),
         "defaults": {
             "enabled": mi.DEFAULT_ENABLED,
             "window_messages": mi.DEFAULT_WINDOW_MESSAGES,

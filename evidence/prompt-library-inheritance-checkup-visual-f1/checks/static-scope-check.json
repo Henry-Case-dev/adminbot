@@ -1,0 +1,106 @@
+{
+  "candidate_source_commit": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "evidence_branch_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "tested_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "base_commit": "a763df868eec9debe2c34aefe7c921d3be7d0616",
+  "checks": [
+    {
+      "name": "candidate product/test diff only expected files",
+      "ok": true,
+      "details": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "product/test/workflow files in worktree identical to candidate",
+      "ok": true,
+      "details": {
+        "dirty_product_paths": [],
+        "head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+        "candidate": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68"
+      }
+    },
+    {
+      "name": "no untracked/modified paths outside this evidence directory",
+      "ok": true,
+      "details": []
+    },
+    {
+      "name": "candidate is exact ancestor of tested evidence branch head",
+      "ok": true,
+      "details": {
+        "candidate": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+        "evidence_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+        "tested_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6"
+      }
+    },
+    {
+      "name": "owner/factory checkup prompt and previous editions unchanged byte-for-byte",
+      "ok": true,
+      "details": {
+        "CHECKUP_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_P0_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_P0_24_10_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_R1021_SYSTEM_PROMPT": true,
+        "PREV_CHECKUP_CFG07A_SYSTEM_PROMPT": true,
+        "PREV_R1022_CHECKUP_SYSTEM_PROMPT": true,
+        "CHECKUP_FALLBACK_NOTICE": true
+      }
+    },
+    {
+      "name": "candidate owner/factory checkup prompt len/sha256 preserved",
+      "ok": true,
+      "details": {
+        "len": 3462,
+        "sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052"
+      }
+    },
+    {
+      "name": "addendum removes forced report format and table ban",
+      "ok": true,
+      "details": {
+        "has_old_format": false,
+        "has_old_table_ban": false
+      }
+    },
+    {
+      "name": "addendum defers final form to active prompt and treats tool data as material",
+      "ok": true,
+      "details": "present"
+    },
+    {
+      "name": "candidate product diff adds no dictionary/postprocessor/joke hardcode",
+      "ok": true,
+      "details": {
+        "англицизм": 0,
+        "словарь запрещ": 0,
+        "hardcode": 0,
+        "postprocess": 0,
+        "post_process": 0,
+        "jargon_dict": 0,
+        "шутк": 0
+      }
+    },
+    {
+      "name": "exact owner UI copy strings present in prompt version card",
+      "ok": true,
+      "details": "local/inherited/inherit copy present"
+    },
+    {
+      "name": "F-1 reload token bump present in prompt save path",
+      "ok": true,
+      "details": "promptVersionReload bump present"
+    },
+    {
+      "name": "F-2 inline role=alert exists for card and non-card variants",
+      "ok": true,
+      "details": {
+        "inline_blocks": 2
+      }
+    }
+  ],
+  "total_checks": 12,
+  "failed_checks": 0
+}

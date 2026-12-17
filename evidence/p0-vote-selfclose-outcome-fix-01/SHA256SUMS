@@ -1,0 +1,8 @@
+cbfa6b0c90cf65b1378cf17cf96afb1963798b1d6b7e5db6f9ba86680b25f842  ./README.md
+418a5c17f33c70e99b0cc0a07fce69191489cfedc94164bfa903785777c5bd4b  ./checks/compileall.txt
+a052de0d1da9b5915eb28a13b97542f9eedf24ed2dd489efa5cac01bd7acf3e9  ./checks/diff-check.txt
+174d6e453f5df9346e07c856d83c97777bd31941594c24a9594444ef7dbe0c04  ./checks/prompt-audit.txt
+43b8fcf710085c757b456b14c2b21add72c2c94fdd44d5449291dbc236a6056d  ./checks/pytest-law13-result-intent.txt
+f0453a66216698d2da05ba8904715092ee8fe1aabd528f1dc7274e0f3d00690b  ./checks/pytest-vote-suite.txt
+37d4497f04d0e5d57013422ad99a06262fdc6a2319737fdc7ce889142f79b367  ./checks/version-schema.txt
+3fec477633a2417fe377258c042fd1f6f9ee26a62b21979a2edf3aa450deb285  ./identity.json

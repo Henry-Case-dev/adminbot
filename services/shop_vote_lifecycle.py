@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -97,6 +98,12 @@ EXECUTION_WINDOW_SECONDS = 900
 #: ``VOTE_FAILED incomplete_ballots`` + refund/attention (never an invented
 #: total).  Owner-configurable through the same key as NOTIFY's contract.
 SELF_CLOSE_GRACE_SECONDS = 120
+#: Marker written at poll publication when every vote/closed update is
+#: captured through the write-ahead spool + durable update-acknowledgement
+#: gate.  Only such a poll may use its durable period ballots as the final
+#: local tally when ``stopPoll`` reports a self-closed poll without a native
+#: closed snapshot; pre-marker legacy rows fail closed instead of guessing.
+DURABLE_CAPTURE_GUARANTEE = "write_ahead_spool_v1"
 
 
 def _self_close_grace_seconds() -> int:
@@ -110,6 +117,10 @@ def _self_close_grace_seconds() -> int:
         return SELF_CLOSE_GRACE_SECONDS
     return value if value >= 0 else SELF_CLOSE_GRACE_SECONDS
 EXECUTING_STALE_SECONDS = 60
+#: Result formatting follows the configured Writer/provider timeout (no
+#: artificial fixed cutoff on an available model call, per §0/Law 03); any
+#: exception/timeout is caught and the complete deterministic factual status
+#: is sent instead.  The durable cleanup outbox is independent of this wait.
 SESSION_PURGE_SECONDS = 30 * 86400
 CLEANUP_REASON_LIMIT = 120
 
@@ -362,11 +373,36 @@ class ShopVoteLifecycle:
         #: per-order moderation execution locks (lost-update guard between
         #: concurrent executions in the running process).
         self._moderation_locks: dict[tuple[int, int, str], asyncio.Lock] = {}
+        #: single-flight guard for the heavy shop reconciliation; a concurrent
+        #: caller skips this tick rather than overlapping/duplicating the scan
+        #: (the running pass advances the durable cursor; next tick resumes).
+        self._reconcile_lock = threading.Lock()
+        self._order_reconcile_cursor = ""
+        self._last_reconcile_metrics: dict[str, Any] = {}
+        self._last_recovery_metrics: dict[str, Any] = {}
 
     @property
     def store(self) -> votes.ShopVoteStore:
         """Durable vote store (read-only access for admin diagnostics)."""
         return self._store
+
+    async def _store_write(self, op: str, /, *args, **kwargs):
+        """Write/read-sensitive store op вне event loop через worker-thread.
+
+        ``ShopVoteStore`` — sync SQLite-store; вызов с event loop блокировал
+        бы его на single-writer gate/commit основного соединения и мог
+        держать write-lock до истечения busy_timeout. Штатный путь —
+        ``run_async`` (``asyncio.to_thread``); тест-двойники без него
+        вызываются напрямую.
+        """
+        runner = getattr(self._store, "run_async", None)
+        if callable(runner):
+            return await runner(op, *args, **kwargs)
+        return getattr(self._store, op)(*args, **kwargs)
+
+    async def run_async(self, op: str, /, *args, **kwargs):
+        """Выполнить sync-метод lifecycle в worker-thread (не на event loop)."""
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
@@ -656,6 +692,12 @@ class ShopVoteLifecycle:
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
         stored_intent["single_rule"] = True
+        # Publication under the write-ahead spool + durable update gate is a
+        # lossless capture guarantee for this poll's Telegram updates.  The
+        # immutable marker lets finalization distinguish a poll created under
+        # that guarantee from pre-marker/legacy rows (which must fail closed
+        # when ``stopPoll`` closes without a native snapshot).
+        stored_intent["durable_capture"] = DURABLE_CAPTURE_GUARANTEE
         # The buyer is the concrete initiator of this proposal.  Persist the
         # role explicitly instead of leaving the result path to infer it from
         # whichever participant happens to appear in the text.
@@ -732,7 +774,7 @@ class ShopVoteLifecycle:
             closes_at=0,
             created_at=moment, updated_at=moment,
             **policy_columns)
-        if not self._store.create(row):
+        if not await self._store_write("create", row):
             again = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
             if again is None:
@@ -751,7 +793,8 @@ class ShopVoteLifecycle:
         # protected claim is held with no expiry until the *actual* terminal
         # vote transition (result applied/rejected/cancelled/failed), so a
         # paid competitor cannot slip in between poll close and processing.
-        claim_status = self.acquire_vote_claim(
+        claim_status = await asyncio.to_thread(
+            self.acquire_vote_claim,
             vote=row, order=order, intent=stored_intent, now=int(moment),
             active_until=0)
         if claim_status in ("held", "failed"):
@@ -764,17 +807,17 @@ class ShopVoteLifecycle:
             # order through the existing refund path (no lost paid commit).
             reason = ("slot_occupied" if claim_status == "held"
                       else "protection_unconfirmed")
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason=reason)
             return PublishResult(False, vote_id=vote_id, reason=reason)
 
         if before_send is not None:
             if not await before_send(f"{vote_id}"):
-                self._store.transition(
+                await self._store_write("transition",
                     vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                     failure_reason="checkpoint_unwritable")
-                self.release_vote_claim(row, "publish_failed")
+                await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
                 return PublishResult(False, vote_id=vote_id,
                                      reason="checkpoint_unwritable")
 
@@ -792,27 +835,27 @@ class ShopVoteLifecycle:
         except Exception as exc:      # noqa: BLE001 — честный исход
             logger.warning("[shop-vote] send_poll failed | order=%s | "
                            "error=%s", order.order_id, exc.__class__.__name__)
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason="publish_failed")
-            self._store.record_event(vote_id, "publish_failed",
+            await self._store_write("record_event", vote_id, "publish_failed",
                                      actor="system",
                                      detail=exc.__class__.__name__)
-            self.release_vote_claim(row, "publish_failed")
+            await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="publish_failed")
 
         poll_id = str(getattr(getattr(message, "poll", None), "id", "") or "")
         message_id = int(getattr(message, "message_id", 0) or 0)
         if not poll_id or not message_id:
-            self._store.transition(
+            await self._store_write("transition",
                 vote_id, expected=(VOTE_PUBLISHING,), state=VOTE_FAILED,
                 failure_reason="delivery_unknown")
-            self.release_vote_claim(row, "publish_failed")
+            await asyncio.to_thread(self.release_vote_claim, row, "publish_failed")
             return PublishResult(False, vote_id=vote_id,
                                  reason="delivery_unknown")
         closes_at = int(moment) + int(policy.poll_seconds)
-        published = self._store.mark_published(
+        published = await self._store_write("mark_published",
             vote_id, poll_id=poll_id, message_id=message_id,
             closes_at=closes_at, opens_at=int(moment),
             valid_until=policy_columns.get("valid_until"))
@@ -822,7 +865,7 @@ class ShopVoteLifecycle:
             await self._delete_message(chat_id, message_id)
             winner = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
-            self.release_vote_claim(row, "duplicate_poll")
+            await asyncio.to_thread(self.release_vote_claim, row, "duplicate_poll")
             return PublishResult(
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
@@ -834,11 +877,11 @@ class ShopVoteLifecycle:
         pin_ok = await self._pin_poll(chat_id, message_id)
         if pin_ok:
             try:
-                self._store.mark_pinned(
+                await self._store_write("mark_pinned",
                     vote_id, pinned_message_id=int(message_id))
             except Exception:      # noqa: BLE001 — marker is best effort
                 pass
-        self._store.record_event(
+        await self._store_write("record_event",
             vote_id, "poll_pinned" if pin_ok else "poll_pin_failed",
             actor="system", detail=f"message={message_id}")
 
@@ -856,8 +899,8 @@ class ShopVoteLifecycle:
             eligible_voters=None,
             free=free)
         if control_id is not None:
-            self._store.set_control_message(vote_id, control_id)
-        self._store.record_event(
+            await self._store_write("set_control_message", vote_id, control_id)
+        await self._store_write("record_event",
             vote_id, "published", actor="system",
             detail=f"poll={poll_id} message={message_id}")
         # The poll is now really published.  This is the single user-facing
@@ -1055,11 +1098,12 @@ class ShopVoteLifecycle:
                 refund_text = ("Если голосование не пройдёт, оплата не "
                                "возвращается (в отличие от модерации)."
                                if not is_free else "")
+                price_line = ("Бесплатно." if is_free
+                              else f"Цена: {price_text}.")
                 text = (
-                    "Предложение новой личности для этого чата. Полный "
-                    "текст ниже — неизменяемый, победившая ревизия будет "
-                    f"применена после голосования.\n\n{proposal_text}\n\n"
-                    f"Цена: {price_text}. Голосование открытое, один голос "
+                    "Предложение новой личности для этого чата.\n\n"
+                    f"{proposal_text}\n\n"
+                    f"{price_line} Голосование открытое, один голос "
                     f"на участника, голос можно изменить. {decision_text}. "
                     f"Длительность голосования: "
                     f"{_human_seconds(int(policy.poll_seconds))}."
@@ -1080,9 +1124,29 @@ class ShopVoteLifecycle:
         from services.shop_commercial_display import order_price_display
         if order.quote is None:
             return "неизвестно"
-        return order_price_display(order).display_label.replace("⭐", "★")
+        display = order_price_display(order)
+        if (display.state in ("privilege_free", "free")
+                or int(display.payable_price_xtr or 0) == 0):
+            return "Бесплатно"
+        return (display.display_label
+                .replace("\u2b50\ufe0f", "★").replace("\u2b50", "★"))
 
     # ── ballots ────────────────────────────────────────────────────────
+    async def flush_pending_ballots(self, *, limit: int = 50) -> dict:
+        """Replay durable spooled poll answers before any tally/finalize."""
+        op = getattr(self._store, "flush_ballot_spool", None)
+        if not callable(op):
+            return {"drained": 0, "remaining": 0, "retries": 0}
+        runner = getattr(self._store, "run_async", None)
+        try:
+            if callable(runner):
+                return await runner("flush_ballot_spool", limit=limit)
+            return op(limit=limit)
+        except Exception:      # noqa: BLE001 — never swallow: log and keep data
+            logger.warning("[shop-vote] ballot spool flush failed",
+                           exc_info=True)
+            return {"drained": 0, "remaining": -1, "retries": 1}
+
     def record_ballot(self, poll_id: str, *, user_id: int,
                       option_ids: Sequence[int],
                       update_order: int = 0) -> bool:
@@ -1097,6 +1161,14 @@ class ShopVoteLifecycle:
 
     # ── finalization ───────────────────────────────────────────────────
     async def finalize_due(self, *, limit: int = 10) -> list[str]:
+        flushed = await self.flush_pending_ballots(limit=max(50, limit))
+        if int(flushed.get("remaining", 0) or 0) != 0:
+            # A received answer is still waiting for the write lock (or the
+            # spool check failed). Never tally/finalize a poll while a durably
+            # accepted ballot is not applied yet.
+            logger.warning("[shop-vote] finalize deferred: ballot spool has "
+                           "%s pending entries", flushed.get("remaining"))
+            return []
         due = self._store.due(self._now(), limit=limit)
         finalized: list[str] = []
         for vote in due:
@@ -1105,6 +1177,9 @@ class ShopVoteLifecycle:
         return finalized
 
     async def finalize_vote(self, vote_id: str) -> bool:
+        flushed = await self.flush_pending_ballots(limit=50)
+        if int(flushed.get("remaining", 0) or 0) != 0:
+            return False
         vote = self._store.get(vote_id)
         if vote is None:
             return False
@@ -1114,7 +1189,7 @@ class ShopVoteLifecycle:
             if vote.state == VOTE_OPEN:
                 closes_at = int(vote.closes_at or 0)
                 if closes_at <= 0 or self._now() < closes_at:
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         vote_id, "finalize_early_denied", actor="system",
                         detail=f"now={self._now()} closes_at={closes_at}")
                     return False
@@ -1145,10 +1220,10 @@ class ShopVoteLifecycle:
         return False, "revote_or_electorate_not_closed"
 
     async def _finalize(self, vote: VoteRecord) -> bool:
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_OPEN,), state=VOTE_FINALIZING):
             return False
-        self._store.record_event(vote.vote_id, "finalizing",
+        await self._store_write("record_event", vote.vote_id, "finalizing",
                                  actor="system")
         return await self._finish_finalizing(vote)
 
@@ -1170,12 +1245,31 @@ class ShopVoteLifecycle:
                         "confirmed": False})
             return True
         reason, poll, stopped = await self._stop_poll(fresh)
+        # Reload: a closed-poll update may have been persisted while stopPoll
+        # was in flight (or just rejected the already closed poll).  Adopt the
+        # authoritative closed snapshot instead of overwriting/losing it.
+        fresh = self._store.get(vote.vote_id) or fresh
         result: dict[str, Any] = {"stopped": bool(stopped),
                                   "reason": reason}
+        snapshot = fresh.result if isinstance(fresh.result, Mapping) else {}
+        snapshot_total = (_int_or_none(snapshot.get("native_total"))
+                          if snapshot.get("closed") else None)
+        snapshot_closed = False
+        if (poll is not None
+                and getattr(poll, "total_voter_count", None) is None
+                and snapshot.get("closed")
+                and snapshot_total is not None):
+            poll = SimpleNamespace(
+                is_closed=True, total_voter_count=snapshot_total,
+                option_counts=snapshot.get("native_options"))
+            snapshot_closed = True
         if poll is not None:
-            result["closed_source"] = (
-                "self_closed" if getattr(poll, "self_closed", False)
-                else ("closed_update" if not stopped else "stop_poll"))
+            if snapshot_closed:
+                result["closed_source"] = "closed_update"
+            else:
+                result["closed_source"] = (
+                    "self_closed" if getattr(poll, "self_closed", False)
+                    else ("closed_update" if not stopped else "stop_poll"))
         if reason:
             if conditions.is_v60(fresh) and reason in (
                     "poll_unavailable", "poll_not_closed"):
@@ -1198,44 +1292,153 @@ class ShopVoteLifecycle:
             if not (closes_at > 0 and b.updated_at > 0
                     and b.updated_at > closes_at)
         ]
+        native_options = self._poll_option_counts(poll, fresh.result or {})
         result["native_total"] = (int(native_total)
                                   if native_total is not None else None)
         result["recorded"] = len(recorded)
         result["period_recorded"] = len(counted)
+        if native_options is not None:
+            result["native_options"] = list(native_options)
         if len(counted) != len(recorded):
             result["late_excluded"] = len(recorded) - len(counted)
-        if native_total is None and conditions.is_v60(fresh):
-            if not deadline_reached:
-                # v60 never tallies an unproven total before the declared
-                # deadline.  Wait (durably, still ``finalizing``) for the
-                # authoritative closed update up to the grace window, then
-                # fail honestly with refund/attention.
-                grace = _self_close_grace_seconds()
-                if closes_at > 0 and int(self._now()) < closes_at + grace:
-                    self._store.record_event(
-                        fresh.vote_id, "awaiting_closed_total", actor="system",
-                        detail=f"until={closes_at + grace}")
-                    return False
+        if native_total is None:
+            if deadline_reached and self._durable_capture_guaranteed(fresh):
+                # Poll published under the lossless capture guarantee: every
+                # Telegram update was durably captured before its offset was
+                # acknowledged, so the durable period ballots are the
+                # authoritative local tally even without a native closed
+                # aggregate update.  Pre-marker/legacy rows lack this proof
+                # and must never silently approve on missing native data.
+                result["tally_source"] = "durable_period_ballots"
+            else:
+                if not deadline_reached:
+                    # Before the declared deadline never tally an unproven
+                    # total: wait durably for the authoritative closed update
+                    # up to the grace window, then fail honestly.
+                    grace = _self_close_grace_seconds()
+                    if closes_at > 0 \
+                            and int(self._now()) < closes_at + grace:
+                        await self._store_write("record_event",
+                            fresh.vote_id, "awaiting_closed_total",
+                            actor="system",
+                            detail=f"until={closes_at + grace}")
+                        return False
                 result["reason"] = "incomplete_ballots"
+                result["unverified_durable_tally"] = True
+                if conditions.is_v60(fresh):
+                    await self._fail_undecidable(
+                        fresh, reason="incomplete_ballots", result=result)
+                else:
+                    await self._reject(
+                        fresh, reason="incomplete_ballots", result=result)
+                return True
+        period_yes = sum(1 for b in counted if b.choice == OPTION_YES)
+        period_no = sum(1 for b in counted if b.choice == OPTION_NO)
+        period_valid = period_yes + period_no
+        native_total_int = (int(native_total)
+                            if native_total is not None else None)
+        native_data_invalid = False
+        native_options_valid = False
+        if native_total_int is not None:
+            if native_total_int < 0:
+                native_data_invalid = True
+            elif period_valid != len(counted):
+                native_data_invalid = True
+            elif native_options is not None:
+                if sum(native_options) != native_total_int:
+                    native_data_invalid = True
+                else:
+                    native_options_valid = True
+        elif native_options is not None:
+            # Option counts without a total cannot define a closed poll state.
+            native_data_invalid = True
+        observed_mismatch = False
+        if native_total_int is not None or native_options is not None:
+            if native_data_invalid:
+                observed_mismatch = True
+            elif native_total_int != len(counted):
+                observed_mismatch = True
+            elif native_options_valid and (
+                    int(native_options[0]) != period_yes
+                    or int(native_options[1]) != period_no):
+                observed_mismatch = True
+        if observed_mismatch:
+            if not conditions.is_v60(fresh):
+                result["reason"] = "incomplete_ballots"
+                await self._reject(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+            document = self._verified_policy(fresh)
+            if document is None:
+                result["reason"] = "policy_unavailable"
+                await self._fail_undecidable(
+                    fresh, reason="policy_unavailable", result=result)
+                return True
+            fixed = conditions.limits_from_policy(document)
+            single_rule = bool(fresh.intent.get("single_rule"))
+            frozen_quorum = (0 if single_rule
+                             else int(fixed.get("quorum") or 0))
+            strict_majority = frozen_quorum <= 0
+            if native_data_invalid:
+                result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = "native_record_inconsistent"
                 await self._fail_undecidable(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
-            # At/after the declared deadline the poll was created with
-            # ``open_period``: Telegram may close it without exposing a native
-            # total.  The durable period ballots are the authoritative result;
-            # do not wait or fail for a missing aggregate.
-            result["tally_source"] = "durable_period_ballots"
-        if native_total is not None and int(native_total) != len(counted):
-            # Compare against the period-counted ballots, not raw stored rows:
-            # a late answer is intentionally excluded from the tally and must
-            # not turn a valid closed result into ``incomplete_ballots``.
-            if conditions.is_v60(fresh):
+            if not strict_majority:
+                # Legacy frozen quorum/threshold rows: lost updates can move
+                # quorum participation and majority in opposite directions,
+                # so aggregate native counts cannot prove an invariant.
                 result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = (
+                    "legacy_quorum_mismatch_fail_closed")
                 await self._fail_undecidable(
                     fresh, reason="incomplete_ballots", result=result)
                 return True
-            await self._reject(fresh, reason="incomplete_ballots",
-                               result=result)
+            # Once any native/durable mismatch is observed, updates were lost.
+            # Do not assume a recorded durable voter kept that choice (a lost
+            # revote/retraction can change it), and do not assume unknown
+            # native voters are eligible.  Feasible eligible counts are any
+            # subset of current native votes:
+            #   0 <= eligible_yes <= native_yes,
+            #   0 <= eligible_no  <= native_no
+            # (or 0 <= y, n and y+n <= native_total when only total is known).
+            # For strict majority (yes > no), (0,0) is always feasible and
+            # rejects; approval is feasible iff at least one native yes vote
+            # can be eligible.  Hence invariant approval is impossible once
+            # native_yes > 0; invariant reject holds only when eligible yes=0.
+            result["native_missing_updates_observed"] = True
+            result["reconciled_from_native"] = True
+            if native_options_valid:
+                feasible_yes_max = int(native_options[0])
+                feasible_no_max = int(native_options[1])
+            else:
+                feasible_yes_max = int(native_total_int)
+                feasible_no_max = int(native_total_int)
+            result["feasible_eligible_yes_max"] = feasible_yes_max
+            result["feasible_eligible_no_max"] = feasible_no_max
+            if feasible_yes_max > 0:
+                result["reason"] = "incomplete_ballots"
+                result["reconciliation"] = "ambiguous_after_lost_updates"
+                result["tally_source"] = "native_mismatch_no_verified_tally"
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+            # No feasible eligible yes vote: outcome is reliably rejected.
+            exact_zero_native = (native_total_int == 0)
+            reject_reason = ("no_votes" if exact_zero_native
+                             else "vote_not_passed")
+            result.update({
+                "reason": reject_reason,
+                "approved": False,
+                "yes": 0,
+                "no": None,
+                "tally_verified": False,
+                "outcome_verified": True,
+                "tally_source": "native_mismatch_invariant_reject",
+                "reconciliation": "invariant_reject_zero_possible_yes",
+            })
+            await self._reject(fresh, reason=reject_reason, result=result)
             return True
         tally, tally_reason = await self._tally(fresh, counted)
         result.update(tally)
@@ -1258,13 +1461,64 @@ class ShopVoteLifecycle:
         if not tally.get("approved"):
             await self._reject(fresh, reason="vote_not_passed", result=result)
             return True
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 fresh.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_APPROVED, result=result):
             return True
-        self._store.record_event(fresh.vote_id, "approved", actor="system")
+        await self._store_write("record_event", fresh.vote_id, "approved", actor="system")
         await self._execute_approved(fresh, result)
         return True
+
+    @staticmethod
+    def _poll_option_counts(poll: Any, snapshot: Mapping[str, Any]
+                            ) -> tuple[int, int] | None:
+        """Extract validated Telegram option voter counts when available."""
+        raw: Any = None
+        if poll is not None:
+            if hasattr(poll, "option_counts"):
+                candidate = getattr(poll, "option_counts", None)
+                if candidate is not None:
+                    raw = candidate
+            if raw is None:
+                options = getattr(poll, "options", None)
+                if options is not None:
+                    values: list[Any] = []
+                    for item in options:
+                        if isinstance(item, Mapping):
+                            values.append(item.get("voter_count"))
+                        else:
+                            values.append(
+                                getattr(item, "voter_count", None))
+                    raw = values
+        if raw is None and isinstance(snapshot, Mapping):
+            raw = snapshot.get("native_options")
+        if raw is None or isinstance(raw, (str, bytes)):
+            return None
+        try:
+            items = list(raw)
+        except TypeError:
+            return None
+        if len(items) != 2:
+            return None
+        out: list[int] = []
+        for value in items:
+            if isinstance(value, bool):
+                return None
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                return None
+            if number < 0:
+                return None
+            out.append(number)
+        return (out[0], out[1])
+
+    @staticmethod
+    def _durable_capture_guaranteed(vote: VoteRecord) -> bool:
+        """True only for a poll published with the lossless capture marker."""
+        intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+        return str(intent.get("durable_capture") or "") == \
+            DURABLE_CAPTURE_GUARANTEE
 
     async def _stop_poll(self, vote: VoteRecord
                          ) -> tuple[str, Any | None, bool]:
@@ -1296,7 +1550,8 @@ class ShopVoteLifecycle:
                             vote.vote_id)
                 snapshot_total = int(snapshot.get("native_total", 0))
                 return "", SimpleNamespace(
-                    is_closed=True, total_voter_count=snapshot_total), False
+                    is_closed=True, total_voter_count=snapshot_total,
+                    option_counts=snapshot.get("native_options")), False
             closes_at = int(getattr(fresh, "closes_at", 0) or 0)
             if closes_at > 0 and int(self._now()) >= closes_at:
                 # Poll closed by its own timer; only our copy of the final
@@ -1315,15 +1570,44 @@ class ShopVoteLifecycle:
             return "poll_not_closed", None, False
         return "", poll, True
 
-    def record_poll_closed(self, poll_id: str, *, native_total: int) -> bool:
-        """Достоверный ``poll`` update с ``is_closed`` от Telegram."""
+    def record_poll_closed(self, poll_id: str, *, native_total: int,
+                           native_options: Sequence[int] | None = None
+                           ) -> bool:
+        """Достоверный ``poll`` update с ``is_closed`` от Telegram.
+
+        Uses the store's durable spooled path when available so a SQLite lock
+        does not drop the closed snapshot or block the event loop; falls back
+        to the existing lookup/write for minimal test stores.
+        """
+        normalized = None
+        if native_options is not None:
+            try:
+                values = list(native_options)
+                if (len(values) == 2
+                        and all(not isinstance(v, bool) and int(v) >= 0
+                                for v in values)):
+                    normalized = [int(v) for v in values]
+            except (TypeError, ValueError):
+                normalized = None
+        updater = getattr(self._store, "record_poll_closed_update", None)
+        if callable(updater):
+            if normalized is None:
+                return bool(updater(
+                    str(poll_id or ""), native_total=int(native_total)))
+            return bool(updater(
+                str(poll_id or ""), native_total=int(native_total),
+                native_options=normalized))
         vote = self._store.find_by_poll(str(poll_id or ""))
         if vote is None:
             return False
         if vote.state not in (VOTE_OPEN, VOTE_FINALIZING):
             return False
+        if normalized is None:
+            return self._store.record_poll_closed(
+                vote.vote_id, native_total=int(native_total))
         return self._store.record_poll_closed(
-            vote.vote_id, native_total=int(native_total))
+            vote.vote_id, native_total=int(native_total),
+            native_options=normalized)
 
     async def _tally(self, vote: VoteRecord, ballots: Sequence[votes.Ballot]
                      ) -> tuple[dict, str]:
@@ -1353,6 +1637,38 @@ class ShopVoteLifecycle:
             bot_id = getattr(me, "id", None)
         eligible: list[int] = []
         yes = no = 0
+        # Frozen-voter evidence: an account that joined after opens_at (or
+        # left and returned during the open vote) must not capture the poll.
+        # Only durable join events are evidence; absence of an event never
+        # strips a legitimate quiet voter.
+        joined_after_start: set[int] = set()
+        events_reader = getattr(self._store, "events", None)
+        if callable(events_reader):
+            try:
+                vote_events = events_reader(vote.vote_id) or ()
+            except Exception:      # noqa: BLE001 — audit store unavailable
+                vote_events = ()
+            opens_at = int(getattr(vote, "opens_at", 0) or 0)
+            for event in vote_events:
+                if not isinstance(event, Mapping):
+                    continue
+                if str(event.get("action") or "") != "member_joined":
+                    continue
+                try:
+                    at = int(event.get("at") or 0)
+                except (TypeError, ValueError):
+                    at = 0
+                if opens_at > 0 and at < opens_at:
+                    continue
+                detail = str(event.get("detail") or "")
+                for part in detail.split(";"):
+                    key, _, value = part.partition("=")
+                    if key.strip() == "user":
+                        try:
+                            joined_after_start.add(int(value))
+                        except (TypeError, ValueError):
+                            pass
+        excluded_joined_after_start = 0
         for ballot in ballots:
             user_id = int(ballot.user_id)
             if bot_id is not None and user_id == int(bot_id):
@@ -1376,6 +1692,9 @@ class ShopVoteLifecycle:
             voter = getattr(member, "user", None)
             if voter is not None and bool(getattr(voter, "is_bot", False)):
                 # Голос другого бота не является голосом участника.
+                continue
+            if user_id in joined_after_start:
+                excluded_joined_after_start += 1
                 continue
             eligible.append(user_id)
             if ballot.choice == OPTION_YES:
@@ -1448,7 +1767,9 @@ class ShopVoteLifecycle:
         result = {"yes": yes, "no": no, "valid": valid,
                   "eligible": len(eligible),
                   "approval": frozen_threshold,
-                  "approved": bool(approved)}
+                  "approved": bool(approved),
+                  "excluded_joined_after_start":
+                      int(excluded_joined_after_start)}
         if not single_rule and (document is None
                                 or int(frozen_quorum) > 0):
             # Historical legacy rows keep their old result payload.
@@ -1492,46 +1813,49 @@ class ShopVoteLifecycle:
         missing fixation record is a system failure and must not be announced
         as a lost vote.  Refund follows ``SYSTEM_DELIVERY_FAILURE``.
         """
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_FINALIZING,),
-                state=VOTE_FAILED, result=self._pending_result(result),
+                state=VOTE_FAILED,
+                result=self._pending_result(result, vote),
                 failure_reason=reason):
             return
-        self._store.record_event(vote.vote_id, "failed", actor="system",
+        await self._store_write("record_event", vote.vote_id, "failed", actor="system",
                                  detail=reason)
+        await self._grants.revoke_grant(vote.grant_id, reason)
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if vote.kind == KIND_MODERATION and callable(release):
-                release(order.order_id)
+                await asyncio.to_thread(release, order.order_id)
             # T14.13/§4.3: an undecidable outcome is a system failure, not a
             # lost vote.  It goes to the refund-attention lane (no automatic
             # double refund); the admin/reconciliation path owns the money.
-            self._refund(
+            await asyncio.to_thread(self._refund,
                 order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                 reason=reason, attention=True)
             order = _order_of(self._orders, vote.order_id) or order
             tail = self._refund_phrase(order)
-            await self._announce(
+            await self._announce_terminal(
                 vote, "Не удалось достоверно завершить голосование. "
                       f"{tail}".strip())
 
     async def _reject(self, vote: VoteRecord, *, reason: str,
                       result: Mapping[str, Any]) -> None:
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_FINALIZING,),
-                state=VOTE_REJECTED, result=self._pending_result(result),
+                state=VOTE_REJECTED,
+                result=self._pending_result(result, vote),
                 failure_reason=reason):
             return
-        self._store.record_event(vote.vote_id, "rejected", actor="system",
+        await self._store_write("record_event", vote.vote_id, "rejected", actor="system",
                                  detail=reason)
         order = _order_of(self._orders, vote.order_id)
         release = getattr(self._orders.store,
                           "release_moderation_reservation", None)
         if order is not None and callable(release):
-            release(order.order_id)
+            await asyncio.to_thread(release, order.order_id)
         await self._cleanup_poll(vote)
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
@@ -1550,8 +1874,12 @@ class ShopVoteLifecycle:
         # Only a real tally may be announced as numbers. When the outcome
         # could not be determined (poll state unknown, incomplete ballots,
         # unverifiable membership) recorded ballots must never be reported as
-        # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).
-        tallied = "approved" in result
+        # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).  A
+        # mismatch-invariant reject has a proven outcome but no verified
+        # eligible vote split, so it also must not print invented numbers.
+        tallied = ("approved" in result
+                   and bool(result.get("tally_verified", True)))
+        outcome_only = bool(result.get("outcome_verified"))
         if order is not None:
             free = (order.payment is None and order.quote is not None
                     and int(order.quote.actual_price_xtr) <= 0)
@@ -1561,18 +1889,18 @@ class ShopVoteLifecycle:
             if undecidable:
                 # The service was not delivered and the outcome is not
                 # proven: system refund + attention, not "vote lost".
-                self._refund(
+                await asyncio.to_thread(self._refund,
                     order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                     reason=f"vote_{reason}", attention=False)
                 order = _order_of(self._orders, vote.order_id) or order
                 tail = self._refund_phrase(order)
                 lead = "Не удалось достоверно определить итог голосования."
-                await self._announce(vote, f"{lead} {tail}")
+                await self._announce_terminal(vote, f"{lead} {tail}")
                 return
             if vote.kind == KIND_MODERATION:
                 # Для бесплатного заказа _refund безопасно отменяет его без
                 # обещания возврата Stars.
-                self._refund(order, scenario=RefundScenario.
+                await asyncio.to_thread(self._refund, order, scenario=RefundScenario.
                              MODERATION_VOTE_NOT_PASSED,
                              reason="moderation_vote_not_passed")
                 order = _order_of(self._orders, vote.order_id) or order
@@ -1582,15 +1910,18 @@ class ShopVoteLifecycle:
                             if reason == "owner_rejected" else
                             "Владелец группы не подтвердил действие.")
                     tail = f"Действие не выполнено. {refund_phrase}"
-                    await self._announce(vote, f"{lead} {tail}")
+                    await self._announce_terminal(vote, f"{lead} {tail}")
                 else:
                     tail = f"Действие не выполнено. {refund_phrase}"
                     if tallied:
-                        await self._announce(
+                        await self._announce_terminal(
                             vote, f"{self._vote_outcome_lead(yes, no, result)} "
                                   f"{tail}")
+                    elif outcome_only:
+                        await self._announce_terminal(
+                            vote, f"Голосование не прошло. {tail}")
                     else:
-                        await self._announce(
+                        await self._announce_terminal(
                             vote, "Не удалось достоверно определить итог "
                                   f"голосования. {tail}")
             else:
@@ -1598,7 +1929,7 @@ class ShopVoteLifecycle:
                 # личности сам по себе не возвращается.
                 decision = decide_refund(
                     RefundScenario.COLLECTIVE_VOTE_LOST, order)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "no_refund", actor="system",
                     detail=decision.reason.value)
                 if owner_mode:
@@ -1608,17 +1939,20 @@ class ShopVoteLifecycle:
                     tail = ("Новая личность не применена." if free else
                             "Новая личность не применена; оплата не "
                             "возвращается по условиям товара.")
-                    await self._announce(vote, f"{lead} {tail}")
+                    await self._announce_terminal(vote, f"{lead} {tail}")
                 else:
                     tail = ("Новая личность не применяется." if free else
                             "Новая личность не применяется; оплата не "
                             "возвращается по условиям товара.")
                     if tallied:
-                        await self._announce(
+                        await self._announce_terminal(
                             vote, f"{self._vote_outcome_lead(yes, no, result)} "
                                   f"{tail}")
+                    elif outcome_only:
+                        await self._announce_terminal(
+                            vote, f"Голосование не прошло. {tail}")
                     else:
-                        await self._announce(
+                        await self._announce_terminal(
                             vote, "Не удалось достоверно определить итог "
                                   f"голосования. {tail}")
 
@@ -1667,23 +2001,25 @@ class ShopVoteLifecycle:
             return False
         # Durable marker BEFORE the external effect: после рестарта
         # незавершённое исполнение не повторяется вслепую (attention).
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_APPROVED,),
                 state=VOTE_EXECUTING, result=dict(result)):
             return False
-        self._store.record_event(vote.vote_id, "executing", actor="system")
+        await self._store_write("record_event", vote.vote_id, "executing", actor="system")
         now = self._now()
         if vote.kind == KIND_PERSONALITY:
             return await self._apply_personality(vote, result, now)
         return await self._apply_moderation(vote, result, now)
 
     async def _apply_moderation(self, vote: VoteRecord,
-                                result: Mapping[str, Any], now: int) -> bool:
+                                result: Mapping[str, Any], now: int, *,
+                                allow_pending_reclaim: bool = False,
+                                until_override: int | None = None) -> bool:
         current = self._store.get(vote.vote_id)
         if current is not None and current.state == VOTE_EXECUTED:
             # Heal a delivery record that failed after the durable executed
             # transition, but a repeated execution is never a new effect.
-            self._complete_delivery(current, current.execution_ref)
+            await asyncio.to_thread(self._complete_delivery, current, current.execution_ref)
             # The durable executed transition is proof that this exact
             # operation finished.  A crash before the executor's ``finally``
             # must not leave its resource reservation armed forever; only this
@@ -1748,26 +2084,67 @@ class ShopVoteLifecycle:
         from services import obligation_model as obligations
         prior = await moderation._read_effect(
             self._db, obligations.effect_key(operation, -1, -1))
-        if prior and prior["state"] in ("unknown", "applied"):
-            recovered = await moderation.reconcile_execution(
-                self._bot, self._db, operation_key=operation,
-                chat_id=int(vote.chat_id), now=int(self._now()))
-            if recovered is None:
+        resume_pending = False
+        if prior is not None:
+            state = str(prior.get("state") or "")
+            recovered = None
+            if state in ("unknown", "applied", "pending"):
+                recovered = await moderation.reconcile_execution(
+                    self._bot, self._db, operation_key=operation,
+                    chat_id=int(vote.chat_id), now=int(self._now()))
+            if recovered is not None:
+                import json
+                desired = json.loads(prior.get("desired_json") or "{}")
+                if desired.get("indefinite"):
+                    authority = await self._moderation_authority(
+                        vote, _order_of(self._orders, vote.order_id))
+                    if authority is not None:
+                        await moderation._ensure_indefinite_obligation(
+                            self._db, authority=authority,
+                            intent=execution_intent, now=int(self._now()))
+                return await self._finish_moderation(
+                    vote, result, recovered, execution_intent,
+                    desired.get("logical_end"),
+                    int(desired.get("logical_start") or self._now()))
+            if state == "pending":
+                # A pending journal row is only safe to resume when its
+                # durable pre-arm reservation is still ``pending`` (or absent):
+                # ``arm_moderation_resource`` moves it to ``unknown`` right
+                # before the native call. An armed ``unknown`` reservation
+                # means the request may have reached Telegram -> reconcile
+                # above or stay attention, never blind-retry.
+                reservation_states = (
+                    await moderation.execution_reservation_states(
+                        self._db, chat_id=int(vote.chat_id),
+                        user_id=intent.target_user_id,
+                        message_id=intent.target_message_id,
+                        operation_key=operation)
+                    if callable(getattr(moderation,
+                                        "execution_reservation_states", None))
+                    else [])
+                if "unknown" in reservation_states:
+                    await self._hold_unknown_moderation(vote)
+                    return False
+                # Only a recovering/stale executor may reclaim its own old
+                # pending reservation; a fresh duplicate execution is still
+                # refused by the state/CAS boundaries.
+                if not allow_pending_reclaim:
+                    await self._hold_unknown_moderation(vote)
+                    return False
+                resume_pending = True
+            elif state in ("failed", "reverted", "superseded"):
+                # The durable journal proves this operation is terminal
+                # (failed pre-send or superseded/reverted by a newer
+                # legitimate operation). Never re-execute/overwrite the newer
+                # outcome; settle the vote honestly (manual attention only
+                # when the old action may have taken effect before reversal).
+                await self._fail_execution(
+                    vote, f"effect_{state}", result,
+                    attention=(state != "failed"))
+                return False
+            else:
                 await self._hold_unknown_moderation(vote)
                 return False
-            import json
-            desired = json.loads(prior.get("desired_json") or "{}")
-            if desired.get("indefinite"):
-                authority = await self._moderation_authority(
-                    vote, _order_of(self._orders, vote.order_id))
-                if authority is not None:
-                    await moderation._ensure_indefinite_obligation(
-                        self._db, authority=authority, intent=execution_intent,
-                        now=int(self._now()))
-            return await self._finish_moderation(
-                vote, result, recovered, execution_intent,
-                desired.get("logical_end"),
-                int(desired.get("logical_start") or self._now()))
         async with self._moderation_lock(
                 chat_id=int(vote.chat_id), target_id=lock_target,
                 capability=affected):
@@ -1775,7 +2152,8 @@ class ShopVoteLifecycle:
                 self._db, chat_id=int(vote.chat_id),
                 user_id=intent.target_user_id,
                 message_id=intent.target_message_id,
-                operation_key=operation, now=int(self._now()))
+                operation_key=operation, now=int(self._now()),
+                reclaim_pending=bool(resume_pending))
             if guard is None:
                 # A crash may leave a completed operation's reservation armed
                 # (unknown) even though its durable effect is terminal.  Free
@@ -1811,11 +2189,11 @@ class ShopVoteLifecycle:
                 # Another proven operation still owns this target. Defer
                 # durably; recovery resumes this order instead of treating
                 # a never-started attempt as an unknown external outcome.
-                self._store.transition(
+                await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_EXECUTING,),
                     state=VOTE_EXECUTING,
                     result={**dict(result), "execution_deferred": True})
-                self._store.record_event(vote.vote_id, "execution_deferred",
+                await self._store_write("record_event", vote.vote_id, "execution_deferred",
                                          actor="system", detail="resource_busy")
                 return False
             try:
@@ -1823,7 +2201,9 @@ class ShopVoteLifecycle:
                     vote, result, intent=intent,
                     execution_intent=execution_intent,
                     needs_restrict=needs_restrict, needs_delete=needs_delete,
-                    resource_guard=guard)
+                    resource_guard=guard,
+                    allow_consumed_pending_resume=bool(resume_pending),
+                    until_override=until_override)
             finally:
                 current = self._store.get(vote.vote_id)
                 await moderation.release_execution(
@@ -1918,7 +2298,9 @@ class ShopVoteLifecycle:
             self, vote: VoteRecord, result: Mapping[str, Any], *,
             intent, execution_intent: Mapping[str, Any],
             needs_restrict: bool, needs_delete: bool,
-            resource_guard: str = "") -> bool:
+            resource_guard: str = "",
+            allow_consumed_pending_resume: bool = False,
+            until_override: int | None = None) -> bool:
         """Read-classify-execute under the per-resource lock.
 
         The actual Telegram state is re-read here, after every earlier network
@@ -1933,38 +2315,25 @@ class ShopVoteLifecycle:
         reverse_cap = interaction.REVERSE_ACTIONS.get(affected)
         if reverse_cap:
             affected = reverse_cap
+        allow_absent = bool(
+            intent.capability in moderation.ABSENCE_TOLERANT_CAPABILITIES
+            or intent.capability in interaction.REVERSE_ACTIONS)
         facts = await moderation.verify_target(
             self._bot, chat_id=int(vote.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
             needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id),
             reverse=intent.capability in interaction.REVERSE_ACTIONS,
             allow_banned=intent.capability == moderation.CAP_BAN,
-            capability=intent.capability)
+            capability=intent.capability, allow_absent=allow_absent)
         if not facts.ok:
             # Цель/права изменились после голосования: санкция не исполняется,
-            # модерация возвращает оплату (§7.6/§7.4).
-            self._store.transition(
-                vote.vote_id, expected=(VOTE_EXECUTING,), state=VOTE_FAILED,
-                result=self._pending_result(result),
-                failure_reason=f"target:{facts.reason}")
-            self._store.record_event(vote.vote_id, "execution_failed",
-                                     actor="system",
-                                     detail=f"target:{facts.reason}")
-            await self._cleanup_poll(vote)
-            order = _order_of(self._orders, vote.order_id)
-            if order is not None:
-                release = getattr(self._orders.store,
-                                  "release_moderation_reservation", None)
-                if vote.kind == KIND_MODERATION and callable(release):
-                    release(order.order_id)
-                self._refund(
-                    order,
-                    scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
-                    reason="moderation_target_unavailable")
-                order = _order_of(self._orders, vote.order_id) or order
-                await self._announce(
-                    vote, "Действие не выполнено: участник или условия "
-                          f"изменились. {self._refund_phrase(order)}".strip())
+            # модерация возвращает оплату (§7.6/§7.4).  Use the shared
+            # permanent-execution-failure boundary so grant, order, refund and
+            # public result stay consistent (no approved/waiting claim).
+            await self._fail_execution(
+                vote, f"target:{facts.reason}", result,
+                refund_scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
+                refund_reason="moderation_target_unavailable")
             return False
         # Ownership snapshot BEFORE the native read, so an operation committed
         # while Telegram is observed cannot enter this cleanup's bound.
@@ -1986,9 +2355,12 @@ class ShopVoteLifecycle:
             user_id=int(intent.target_user_id or 0),
             capability=affected, fence=fence, now=int(self._now()))
         send_now = int(self._now())
+        absent_target = bool(
+            getattr(facts, "absent", False) or not bool(state.member))
         decision = moderation.classify_intent(
             state, execution_intent, chat_id=int(vote.chat_id),
-            user_id=intent.target_user_id, now=send_now)
+            user_id=intent.target_user_id, now=send_now,
+            allow_absent=bool(allow_absent and absent_target))
         if not decision.ok:
             # A repeated/absent reverse or an already-deleted message is never
             # a paid effect.  This is the second check (the intake path checks
@@ -2009,6 +2381,10 @@ class ShopVoteLifecycle:
         finite = intent.capability in interaction.FINITE_ACTIONS
         if intent.capability in interaction.REVERSE_ACTIONS or indefinite:
             until_ts = None
+        elif until_override is not None:
+            # Restoration preserves the original approved end instead of
+            # extending the term from the later restoration moment.
+            until_ts = int(until_override)
         else:
             until_ts = decision.effective_until
             if intent.capability == moderation.CAP_DELETE_NEW:
@@ -2049,6 +2425,16 @@ class ShopVoteLifecycle:
                     await self._fail_execution(
                         vote, "moderation_authority_unavailable", result)
                     return False
+            if authority is not None and (
+                    intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES):
+                # Every restriction whose meaning survives absence owns its own
+                # durable join guard (it re-verifies/reapplies on return); this
+                # also avoids a duplicate non-triggered indefinite state row.
+                import dataclasses as _dc
+                gtarget = dict(authority.target)
+                gtarget["deferred_guard"] = True
+                authority = _dc.replace(authority, target=gtarget)
         exec_intent = dict(execution_intent)
         exec_intent["indefinite"] = bool(indefinite)
         if intent.capability in (moderation.CAP_MUTE, moderation.CAP_UNMUTE):
@@ -2077,6 +2463,13 @@ class ShopVoteLifecycle:
             res_key = interaction.resource_key(
                 int(vote.chat_id), int(intent.target_user_id or 0), affected)
         exec_intent["resource_key"] = res_key
+        if intent.capability in (moderation.CAP_MEDIA_RESTRICT,
+                                 moderation.CAP_MEDIA_ALLOW):
+            try:
+                exec_intent["restricted_fields"] = list(
+                    moderation._intent_media_scope_fields(exec_intent))
+            except Exception:      # noqa: BLE001 — invalid scope fails closed
+                pass
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             from services import shop_claims
@@ -2094,13 +2487,34 @@ class ShopVoteLifecycle:
             outcome = moderation.ExecutionOutcome(
                 True, ref="periodic_pending")
         else:
+            confirm_applied = None
             outcome = await moderation.execute_capability(
                 self._bot, chat_id=int(vote.chat_id), intent=exec_intent,
                 until_ts=until_ts, authority=authority, db=self._db,
                 now=int(send_now), resource_key=res_key,
-                plan=(decision.plan if decision.plan is not None else None),
-                resource_guard=resource_guard)
+                plan=(None if until_override is not None
+                      else (decision.plan if decision.plan is not None
+                            else None)),
+                resource_guard=resource_guard,
+                allow_consumed_pending_resume=allow_consumed_pending_resume,
+                confirm_applied=confirm_applied)
+        if (not outcome.ok
+                and intent.capability
+                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                and outcome.reason in ("target_not_member",
+                                       "target_absent_deferred")):
+            return await self._finish_moderation_deferred(
+                vote, result, intent=intent, execution_intent=exec_intent,
+                until_ts=until_ts, send_now=send_now,
+                authority=authority, reason=outcome.reason)
         if not outcome.ok:
+            if (outcome.effect_state == "retryable"
+                    or outcome.retry_after is not None
+                    or outcome.reason == "telegram_retry_after"):
+                await self._defer_moderation_retry(
+                    vote, result, reason=outcome.reason,
+                    retry_after=outcome.retry_after)
+                return False
             if outcome.effect_state in ("pending", "unknown"):
                 reconciled = await moderation.reconcile_execution(
                     self._bot, self._db,
@@ -2112,6 +2526,27 @@ class ShopVoteLifecycle:
                     await self._hold_unknown_moderation(vote)
                     return False
         if not outcome.ok:
+            if (intent.capability
+                    in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                    and outcome.reason in ("target_not_member",
+                                           "target_absent_deferred")):
+                return await self._finish_moderation_deferred(
+                    vote, result, intent=intent,
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    send_now=send_now, authority=authority,
+                    reason=outcome.reason)
+            if (intent.capability == moderation.CAP_BAN
+                    and outcome.reason in ("effect_outcome_unknown",
+                                           "telegram_failed")):
+                # HTTP/transport outcome is not proof of a permanent ban.
+                # Keep the same approved action as an active durable guard so
+                # the real state is verified/reapplied rather than claiming
+                # applied or losing the decision to a terminal failure.
+                return await self._finish_moderation_deferred(
+                    vote, result, intent=intent,
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    send_now=send_now, authority=authority,
+                    reason=outcome.reason)
             await self._fail_execution(vote, outcome.reason, result)
             return False
         if outcome.ok and outcome.admin_rights_snapshot:
@@ -2120,6 +2555,35 @@ class ShopVoteLifecycle:
             # obligation and the main effect journal.
             exec_intent["admin_rights_snapshot"] = dict(
                 outcome.admin_rights_snapshot)
+        periodic_schedule = getattr(intent, "schedule", None)
+        if (outcome.ok and authority is not None
+                and intent.capability
+                in moderation.ABSENCE_DEFERRABLE_CAPABILITIES
+                and not (isinstance(periodic_schedule, Mapping)
+                         and periodic_schedule)):
+            from services import moderation_deferred
+            guard_reason = ("applied_absent_guard" if absent_target
+                            else "applied_guard")
+            guard_logical_start = (
+                int(decision.plan.logical_start)
+                if decision.plan is not None else int(send_now))
+            guard_id, guard_fail = (
+                await moderation_deferred.create_deferred_directive(
+                    self._db, authority=authority,
+                    order_id=str(vote.order_id), vote_id=str(vote.vote_id),
+                    chat_id=int(vote.chat_id),
+                    owner_user_id=int(vote.buyer_user_id),
+                    execution_intent=exec_intent, until_ts=until_ts,
+                    reason=guard_reason, now=int(send_now),
+                    logical_start=guard_logical_start))
+            if not guard_id:
+                logger.warning(
+                    "[shop-vote] absent-target guard create failed | vote=%s | "
+                    "reason=%s", vote.vote_id, guard_fail or "-")
+                await self._fail_execution(
+                    vote, guard_fail or "deferred_guard_create_failed", result)
+                return False
+            exec_intent["deferred_guard_directive_id"] = guard_id
         rule_id = ""
         if intent.capability == moderation.CAP_DELETE_NEW:
             rule = ModerationRule(
@@ -2129,9 +2593,11 @@ class ShopVoteLifecycle:
                 target_user_id=int(intent.target_user_id or 0),
                 cadence=int(intent.cadence or 1), state=RULE_ACTIVE,
                 activated_at=int(send_now),
-                expires_at=int(until_ts or send_now),
+                # 0 is the canonical no-expiry sentinel for an indefinite
+                # standing rule; finite rules keep their exact end.
+                expires_at=(0 if until_ts is None else int(until_ts)),
                 match_media=str(getattr(intent, "match_media", "") or ""))
-            if not self._store.create_rule(rule):
+            if not await self._store_write("create_rule", rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
                 return False
             rule_id = rule.rule_id
@@ -2188,7 +2654,7 @@ class ShopVoteLifecycle:
             result, exec_intent, until_ts, send_now,
             effect_state="pending", effect_ref="", periodic=True)
         prepared["effect_prepared_at"] = int(send_now)
-        return bool(self._store.transition(
+        return bool(await self._store_write("transition",
             vote.vote_id, expected=(VOTE_EXECUTING,),
             state=VOTE_EXECUTING, result=prepared))
 
@@ -2217,14 +2683,14 @@ class ShopVoteLifecycle:
             effect_ref=effect_ref, periodic=True,
             failure_reason=("" if directive_id
                             else "periodic_schedule_failed"))
-        final_result = self._pending_result(payload)
+        final_result = self._pending_result(payload, vote)
         resolution: dict[str, Any] = {}
         if expected_state == VOTE_EXECUTED:
             # Recovery of an old terminal-pending row: resolve from the
             # CURRENT public-result marker inside the store transaction.  A
             # stale caller snapshot must never overwrite a marker already
             # claimed or completed by a publisher.
-            resolution = self._store.resolve_pending_periodic(
+            resolution = await self._store_write("resolve_pending_periodic",
                 vote.vote_id, result=final_result,
                 execution_ref=effect_ref)
             status = str(resolution.get("status") or "")
@@ -2232,18 +2698,20 @@ class ShopVoteLifecycle:
                           votes.PERIODIC_RESOLVE_ALREADY,
                           votes.PERIODIC_RESOLVE_MISSING):
                 return False
-        elif not self._store.transition(
+        elif not await self._store_write("transition",
                 vote.vote_id, expected=(expected_state,),
                 state=VOTE_EXECUTED, result=final_result,
                 execution_ref=effect_ref):
             return False
-        self._store.record_event(
+        await self._store_write("record_event",
             vote.vote_id,
             ("periodic_scheduled" if directive_id
              else "periodic_schedule_failed"),
             actor="system", detail=effect_ref)
         if not directive_id and order is not None:
-            self._record_attention(order, "periodic_schedule_failed")
+            await asyncio.to_thread(
+                self._record_attention, order, "periodic_schedule_failed")
+        await self._cleanup_poll(vote)
         if expected_state == VOTE_EXECUTED:
             status = str(resolution.get("status") or "")
             if status == votes.PERIODIC_RESOLVE_SENT_EDIT:
@@ -2253,14 +2721,14 @@ class ShopVoteLifecycle:
             elif status == votes.PERIODIC_RESOLVE_SENT_MISSING_ID:
                 # A sent marker without a message id cannot be edited and must
                 # not be silently re-sent.  Keep the durable fact for repair.
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "periodic_result_edit_skipped",
                     actor="system", detail="message_id_missing")
                 logger.warning(
                     "[shop-vote] periodic result has no message id | vote=%s",
                     vote.vote_id)
             else:
-                await self._announce(
+                await self._announce_terminal(
                     vote,
                     ("Голосование прошло. Периодическое действие "
                      "запланировано; первый запуск произойдёт по расписанию."
@@ -2268,28 +2736,133 @@ class ShopVoteLifecycle:
                      "Голосование прошло, но запланировать периодическое "
                      "действие не удалось. Требуется проверка."))
         else:
-            await self._announce(
+            await self._announce_terminal(
                 vote,
                 ("Голосование прошло. Периодическое действие запланировано; "
                  "первый запуск произойдёт по расписанию."
                  if directive_id else
                  "Голосование прошло, но запланировать периодическое действие "
                  "не удалось. Требуется проверка."))
+        return True
+
+    async def _finish_moderation_deferred(
+            self, vote, result, *, intent, execution_intent, until_ts,
+            send_now, authority, reason: str) -> bool:
+        """Persist the durable deferred duty instead of cancelling an approval.
+
+        A voluntary leave does not cancel a legitimately approved moderation
+        action.  The existing directive/obligation runner owns the duty; the
+        vote/order reflect the truth as delivered-with-pending-enforcement.
+        """
+        from services import moderation_deferred
+        if authority is None:
+            order = _order_of(self._orders, vote.order_id)
+            authority = await self._moderation_authority(vote, order)
+        directive_id, failure = await moderation_deferred.create_deferred_directive(
+            self._db, authority=authority, order_id=str(vote.order_id),
+            vote_id=str(vote.vote_id), chat_id=int(vote.chat_id),
+            owner_user_id=int(vote.buyer_user_id),
+            execution_intent=execution_intent, until_ts=until_ts,
+            reason=str(reason or "target_absent"), now=int(send_now))
+        if not directive_id:
+            logger.warning(
+                "[shop-vote] deferred obligation create failed | vote=%s | "
+                "reason=%s", vote.vote_id, failure or "-")
+            await self._fail_execution(
+                vote, failure or "deferred_create_failed", result)
+            return False
+        # A newer authorized deferred obligation supersedes older same-target
+        # same-capability duties (their term was already folded into this one
+        # by the interaction classifier), and a ban dominates a pending mute.
+        try:
+            from services import managed_directives as md
+            active = await md.list_directives(
+                self._db, states=(md.STATE_ACTIVE,), limit=None)
+            for existing in active or ():
+                if existing.directive_id == directive_id:
+                    continue
+                other = (existing.targets
+                         if isinstance(existing.targets, Mapping) else {})
+                if str(other.get("kind") or "") not in (
+                        "moderation_deferred", "moderation_indefinite",
+                        "moderation_renewal", "moderation_periodic"):
+                    continue
+                if int(other.get("target_user_id") or 0) \
+                        != int(intent.target_user_id or 0):
+                    continue
+                if int(other.get("chat_id") or existing.chat_id or 0) \
+                        != int(vote.chat_id):
+                    continue
+                other_cap = str(other.get("capability") or "")
+                superseded = (
+                    other_cap == intent.capability
+                    or (intent.capability == moderation.CAP_BAN
+                        and other_cap == moderation.CAP_MUTE))
+                if not superseded:
+                    continue
+                await md.cancel_directive(
+                    self._db, existing.directive_id,
+                    expected_generation=existing.generation,
+                    actor_source="system",
+                    reason="superseded_by_authorized_moderation",
+                    now=int(send_now))
+        except Exception:      # noqa: BLE001 — new obligation already durable
+            logger.warning("[shop-vote] superseded deferred cleanup failed | "
+                           "vote=%s", vote.vote_id, exc_info=True)
+        payload = self._execution_payload(
+            result, execution_intent, until_ts, send_now,
+            effect_state="deferred",
+            effect_ref=f"deferred:{directive_id}")
+        payload["deferred_directive_id"] = str(directive_id)
+        payload["deferred_reason"] = str(reason or "target_absent")
+        final_result = self._pending_result(payload, vote)
+        if not await self._store_write(
+                "transition", vote.vote_id, expected=(VOTE_EXECUTING,),
+                state=VOTE_EXECUTED, result=final_result,
+                execution_ref=f"deferred:{directive_id}"):
+            return False
+        await self._store_write(
+            "record_event", vote.vote_id, "executed_deferred", actor="system",
+            detail=f"directive={directive_id};reason={reason or 'target_absent'}")
+        await asyncio.to_thread(
+            self._complete_delivery, vote, f"deferred:{directive_id}")
         await self._cleanup_poll(vote)
+        absent_reasons = ("target_not_member", "target_absent_deferred")
+        if str(reason or "") in absent_reasons:
+            if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+                await self._announce_terminal(
+                    vote,
+                    "Действие подтверждено владельцем. Участник сейчас "
+                    "отсутствует, поэтому ограничение применится сразу после "
+                    "его возвращения.")
+            else:
+                await self._announce_terminal(
+                    vote,
+                    "Решение принято. Участник сейчас отсутствует, поэтому "
+                    "ограничение применится сразу после его возвращения.")
+        else:
+            # A successful HTTP response that did not prove the native state
+            # is not the same as an absent participant.  Say what is true:
+            # the obligation is retained and checked again.
+            await self._announce_terminal(
+                vote,
+                "Решение принято. Telegram пока не подтвердил ограничение; "
+                "бот сохранил его и повторит проверку.")
         return True
 
     async def _finish_moderation(self, vote, result, outcome, exec_intent,
-                                  until_ts, send_now) -> bool:
+                                  until_ts, send_now, *,
+                                  schedule_renewal: bool = True) -> bool:
         execution_result = self._execution_payload(
             result, exec_intent, until_ts, send_now,
             effect_state="applied", effect_ref=str(outcome.ref or ""))
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED,
-                result=self._pending_result(execution_result),
+                result=self._pending_result(execution_result, vote),
                 execution_ref=outcome.ref):
             return False
-        self._store.record_event(vote.vote_id, "executed", actor="system",
+        await self._store_write("record_event", vote.vote_id, "executed", actor="system",
                                  detail=outcome.ref)
         # Settle the already-paid moderation contribution against the existing
         # claim registry only after the proven external effect. This is the
@@ -2298,34 +2871,39 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             try:
-                self._settle_moderation_commerce(vote, order)
+                await asyncio.to_thread(self._settle_moderation_commerce, vote, order)
             except Exception:      # noqa: BLE001 — effect already applied
                 logger.warning("[shop-vote] moderation settlement failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "settlement_deferred", actor="system",
                     detail="claim_store_unavailable")
-                self._mark_settlement_pending(vote.vote_id)
+                await asyncio.to_thread(
+                    self._mark_settlement_pending, vote.vote_id)
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery is the actual action, not the poll publication.
-        self._complete_delivery(vote, outcome.ref)
+        await asyncio.to_thread(self._complete_delivery, vote, outcome.ref)
         # A logical term longer than one Telegram sub-interval continues in
         # the existing durable directive runner.  Scheduling happens only
         # after the durable executed transition above; a short term never
         # creates a directive.  Stale same-resource directives were already
         # superseded by the executor, so exactly one chain remains.
-        await self._schedule_moderation_renewal(
-            vote, exec_intent, until_ts, send_now)
+        if schedule_renewal:
+            await self._schedule_moderation_renewal(
+                vote, exec_intent, until_ts, send_now)
+        # Telegram UI cleanup (unpin) is committed as a durable obligation
+        # before any optional LLM-formatted result text; a slow/unavailable
+        # Writer or a failed edit/unpin never rolls back the applied ban.
+        await self._cleanup_poll(vote)
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-            await self._announce(
+            await self._announce_terminal(
                 vote, "Действие подтверждено владельцем группы и выполнено."
                       + self._admin_rights_result_note(exec_intent))
         else:
-            await self._announce(
+            await self._announce_terminal(
                 vote, "Голосование прошло. Действие выполнено."
                       + self._admin_rights_result_note(exec_intent))
-        await self._cleanup_poll(vote)
         return True
 
     @staticmethod
@@ -2349,12 +2927,73 @@ class ShopVoteLifecycle:
                     "после его окончания бот восстановит их.")
         return ""
 
+    async def _defer_moderation_retry(
+            self, vote: VoteRecord, result: Mapping[str, Any], *,
+            reason: str, retry_after: int | None = None) -> None:
+        """Persist a recoverable pre-effect transient refusal (no false success)."""
+        fresh = self._store.get(vote.vote_id) or vote
+        payload = dict(fresh.result or {})
+        marker = payload.get("execution_retry")
+        marker = dict(marker) if isinstance(marker, Mapping) else {}
+        attempts = int(marker.get("attempts") or 0) + 1
+        now = int(self._now())
+        delay = max(int(retry_after or 0), EXECUTING_STALE_SECONDS)
+        marker.update({
+            "reason": str(reason or "telegram_retry_after"),
+            "attempts": attempts,
+            "last_attempt_at": now,
+            "next_retry_at": now + delay,
+        })
+        payload["execution_retry"] = marker
+        await self._store_write(
+            "transition", fresh.vote_id, expected=(VOTE_EXECUTING,),
+            state=VOTE_EXECUTING, result=payload)
+        await self._store_write(
+            "record_event", vote.vote_id, "execution_retry_scheduled",
+            actor="system",
+            detail=f"reason={marker['reason']};attempt={attempts};"
+                   f"next_at={marker['next_retry_at']}")
+
     async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
-        self._store.record_event(vote.vote_id, "execution_attention",
-                                 actor="system", detail="outcome_unknown")
+        """Keep an ambiguous external outcome diagnosable and retryable.
+
+        The approved decision stays in ``executing`` with a durable
+        attention marker (reason, attempt count, next retry); a later tick may
+        still prove the Telegram state through read-back reconciliation. It is
+        never marked success and never blindly re-sent while ``unknown``.
+        """
+        fresh = self._store.get(vote.vote_id) or vote
+        result = dict(fresh.result or {})
+        marker = result.get("execution_attention")
+        marker = dict(marker) if isinstance(marker, Mapping) else {}
+        attempts = int(marker.get("attempts") or 0) + 1
+        now = int(self._now())
+        marker.update({
+            "reason": "outcome_unknown",
+            "attempts": attempts,
+            "last_attempt_at": now,
+            "next_retry_at": now + EXECUTING_STALE_SECONDS,
+        })
+        result["execution_attention"] = marker
+        try:
+            await self._store_write(
+                "transition", fresh.vote_id, expected=(VOTE_EXECUTING,),
+                state=VOTE_EXECUTING, result=result)
+        except Exception:      # noqa: BLE001 — diagnostic still audited
+            logger.warning("[shop-vote] attention marker failed | vote=%s",
+                           fresh.vote_id, exc_info=True)
+        await self._store_write(
+            "record_event", vote.vote_id, "execution_attention",
+            actor="system", detail=f"outcome_unknown;attempt={attempts}")
         order = _order_of(self._orders, vote.order_id)
+        # The vote remains EXECUTING and may still be proven applied by
+        # read-back.  A paid order gets a provisional durable attention row
+        # (cleared on confirmed delivery, never processed by the refund
+        # outbox); a free/owner-free order must not be cancelled before the
+        # outcome is actually known, otherwise a later applied proof could
+        # not deliver it.
         if order is not None and order.payment is not None:
-            self._record_attention(order, "moderation_outcome_unknown")
+            await asyncio.to_thread(self._record_attention, order, "moderation_outcome_unknown")
 
     async def _schedule_moderation_renewal(
             self, vote: VoteRecord, execution_intent: Mapping[str, Any],
@@ -2389,8 +3028,9 @@ class ShopVoteLifecycle:
             return
         builder = getattr(self._grants, "moderation_authority", None)
         if not callable(builder):
-            self._renewal_event(vote, "renewal_schedule_failed",
-                                "authority_unavailable")
+            await asyncio.to_thread(
+                self._renewal_event, vote, "renewal_schedule_failed",
+                "authority_unavailable")
             return
         try:
             order = _order_of(self._orders, vote.order_id)
@@ -2400,8 +3040,9 @@ class ShopVoteLifecycle:
         except Exception:      # noqa: BLE001 — полномочие не собрано
             authority = None
         if authority is None:
-            self._renewal_event(vote, "renewal_schedule_failed",
-                                "authority_unavailable")
+            await asyncio.to_thread(
+                self._renewal_event, vote, "renewal_schedule_failed",
+                "authority_unavailable")
             return
         try:
             scheduled, reason = await moderation.schedule_renewal_directive(
@@ -2413,8 +3054,8 @@ class ShopVoteLifecycle:
             scheduled, reason = False, "renewal_store_unavailable"
         detail = (f"sub=1;plan={str(plan.plan_hash)[:16]};"
                   f"scheduled={int(bool(scheduled))};reason={reason or '-'}")
-        self._renewal_event(
-            vote,
+        await asyncio.to_thread(
+            self._renewal_event, vote,
             "renewal_scheduled" if scheduled else "renewal_schedule_failed",
             detail)
 
@@ -2458,7 +3099,7 @@ class ShopVoteLifecycle:
         # не теряет точку восстановления.
         baseline = {"overrides": current, "updated_at": updated_at,
                     "applied_token": None}
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTING, baseline=baseline):
             return False
@@ -2478,45 +3119,91 @@ class ShopVoteLifecycle:
         # persona write, not when the execution attempt began.  A slow write
         # must not silently shorten the purchased term.
         apply_now = self._now()
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_EXECUTING,),
-                state=VOTE_EXECUTED, result=self._pending_result(result),
+                state=VOTE_EXECUTED,
+                result=self._pending_result(result, vote),
                 execution_ref=f"persona:{vote.chat_id}",
                 baseline=baseline,
                 role_until=(int(apply_now) + duration
                             if duration > 0 else None)):
             return False
-        self._store.record_event(vote.vote_id, "role_activated",
+        await self._store_write("record_event", vote.vote_id, "role_activated",
                                  actor="system",
                                  detail=f"until={int(apply_now) + duration}")
-        self._complete_delivery(vote, f"persona:{vote.chat_id}")
+        await asyncio.to_thread(
+            self._complete_delivery, vote, f"persona:{vote.chat_id}")
+        await self._cleanup_poll(vote)
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-            await self._announce(
+            await self._announce_terminal(
                 vote, "Владелец группы подтвердил новую личность. Она "
                       f"применена до {_human_seconds(duration)} с момента "
                       "активации.")
         else:
-            await self._announce(
+            await self._announce_terminal(
                 vote, "Голосование прошло. Новая личность применена до "
                       f"{_human_seconds(duration)} с момента активации.")
-        await self._cleanup_poll(vote)
         return True
 
-    def _complete_delivery(self, vote: VoteRecord, execution_ref: str) -> bool:
+    def _resolve_provisional_attention(self, order: Order) -> bool:
+        """Resolve a provisional moderation attention marker on delivery.
+
+        The refund-attention ledger/order state is only written while an
+        external outcome is unknown.  Once the effect is proven applied, no
+        manual refund is due: close the provisional ledger rows and let the
+        delivery transition clear the order-level attention/refund record.
+        A ledger write failure keeps the order executing so reconciliation
+        retries the complete delivery without losing the proven effect.
+        """
+        payment = order.payment
+        if payment is None:
+            return True
+        store = getattr(self._orders, "store", None)
+        resolver = getattr(store, "resolve_refund_attention", None)
+        if not callable(resolver):
+            return True
+        try:
+            resolver(order.order_id, payment.charge_id)
+            return True
+        except Exception:      # noqa: BLE001 — retry through reconciliation
+            logger.warning("[shop-vote] attention resolve failed | order=%s",
+                           order.order_id, exc_info=True)
+            return False
+
+    def _complete_delivery(self, vote: VoteRecord, execution_ref: str,
+                           *, order: Order | None = None) -> bool:
         """Подтвердить delivery заказа только после фактического действия."""
-        order = _order_of(self._orders, vote.order_id)
+        if order is None:
+            order = _order_of(self._orders, vote.order_id)
         if order is None:
             return False
         if order.status is OrderStatus.DELIVERED:
+            # Idempotent replay: heal a provisional attention row left by a
+            # crash between the order/ledger writes (best effort; the order
+            # is already delivered).
+            if order.payment is not None:
+                self._resolve_provisional_attention(order)
             return True
         if order.status is not OrderStatus.EXECUTING:
             return False
+        if not self._resolve_provisional_attention(order):
+            return False
         try:
-            self._orders.mark_delivered(
-                order.order_id, expected_version=order.version,
-                idempotency_key=f"shop-vote-delivered:{order.order_id}",
-                execution_ref=str(execution_ref)[:200],
-                now=datetime.now(timezone.utc))
+            try:
+                self._orders.mark_delivered(
+                    order.order_id, expected_version=order.version,
+                    idempotency_key=f"shop-vote-delivered:{order.order_id}",
+                    execution_ref=str(execution_ref)[:200],
+                    now=datetime.now(timezone.utc),
+                    known_order=order)
+            except TypeError:
+                # Legacy store/adapter contract without the optional
+                # known_order fast path (still correct, resolves by id).
+                self._orders.mark_delivered(
+                    order.order_id, expected_version=order.version,
+                    idempotency_key=f"shop-vote-delivered:{order.order_id}",
+                    execution_ref=str(execution_ref)[:200],
+                    now=datetime.now(timezone.utc))
             return True
         except Exception:      # noqa: BLE001 — reconciliation повторит
             logger.warning("[shop-vote] delivery record failed | order=%s",
@@ -2525,32 +3212,33 @@ class ShopVoteLifecycle:
 
     async def _expire_proposal(self, vote: VoteRecord) -> bool:
         """Proposal validity elapsed before a decision: honest terminal."""
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id,
                 expected=(VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED),
                 state=VOTE_FAILED,
                 result=self._pending_result(
                     {"reason": "proposal_expired",
-                     "valid_until": vote.valid_until}),
+                     "valid_until": vote.valid_until}, vote),
                 failure_reason="proposal_expired"):
             return False
-        self._store.record_event(vote.vote_id, "proposal_expired",
+        await self._store_write("record_event", vote.vote_id, "proposal_expired",
                                  actor="system",
                                  detail=f"valid_until={vote.valid_until}")
+        await self._grants.revoke_grant(vote.grant_id, "proposal_expired")
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if vote.kind == KIND_MODERATION and callable(release):
-                release(order.order_id)
-            self._refund(
+                await asyncio.to_thread(release, order.order_id)
+            await asyncio.to_thread(self._refund,
                 order, scenario=RefundScenario.PROPOSAL_EXPIRED,
                 reason="proposal_expired",
                 reason_override=RefundReason.PROPOSAL_EXPIRED)
             order = _order_of(self._orders, vote.order_id) or order
             tail = self._refund_phrase(order)
-            await self._announce(
+            await self._announce_terminal(
                 vote, f"Предложение утратило актуальность до исполнения. {tail}")
         return True
 
@@ -2558,56 +3246,67 @@ class ShopVoteLifecycle:
                               result: Mapping[str, Any], *,
                               attention: bool = False,
                               refund_scenario: RefundScenario | None = None,
-                              refund_reason_override: RefundReason | None = None
+                              refund_reason_override: RefundReason | None = None,
+                              refund_reason: str | None = None
                               ) -> None:
-        self._store.transition(
-            vote.vote_id, expected=(VOTE_APPROVED, VOTE_EXECUTING),
+        fresh = self._store.get(vote.vote_id) or vote
+        if not await self._store_write("transition",
+            fresh.vote_id, expected=(VOTE_APPROVED, VOTE_EXECUTING),
             state=VOTE_FAILED,
-            result=self._pending_result(result),
-            failure_reason=str(reason)[:200])
-        self._store.record_event(vote.vote_id, "execution_failed",
+            result=self._pending_result(result, fresh),
+            failure_reason=str(reason)[:200]):
+            return
+        await self._store_write("record_event", fresh.vote_id, "execution_failed",
                                  actor="system", detail=str(reason)[:200])
-        await self._cleanup_poll(vote)
-        order = _order_of(self._orders, vote.order_id)
+        # A permanently failed approved execution must not leave a live grant
+        # behind for a later retry/reuse: the paid action will not be applied.
+        await self._grants.revoke_grant(fresh.grant_id, str(reason)[:128])
+        await self._cleanup_poll(fresh)
+        order = _order_of(self._orders, fresh.order_id)
         if order is None:
             return
-        owner_mode = (self._decision_mode(vote)
+        owner_mode = (self._decision_mode(fresh)
                       == DECISION_OWNER_CONFIRMATION)
         scenario = refund_scenario or (
             RefundScenario.SYSTEM_DELIVERY_FAILURE
-            if vote.kind == KIND_MODERATION
+            if fresh.kind == KIND_MODERATION
             else RefundScenario.ACTIVATION_FAILED)
-        if vote.kind == KIND_MODERATION:
+        order_reason = (str(refund_reason) if refund_reason
+                        else f"execution_{reason}")
+        if fresh.kind == KIND_MODERATION:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if callable(release):
-                release(order.order_id)
-            self._refund(order, scenario=scenario,
-                         reason=f"execution_{reason}", attention=attention,
+                await asyncio.to_thread(release, order.order_id)
+            await asyncio.to_thread(self._refund, order, scenario=scenario,
+                         reason=order_reason, attention=attention,
                          reason_override=refund_reason_override)
-            order = _order_of(self._orders, vote.order_id) or order
+            order = _order_of(self._orders, fresh.order_id) or order
             if str(reason) == "pin_unconfirmed":
                 lead = ("Не удалось закрепить опрос, поэтому действие "
                         "не применено.")
+            elif str(reason).startswith("target:"):
+                lead = ("Действие не выполнено: участник или условия "
+                        "изменились.")
             elif owner_mode:
                 lead = "Действие подтверждено владельцем, но не выполнено."
             else:
                 lead = "Голосование прошло, но действие не выполнено."
             tail = self._refund_phrase(order)
-            await self._announce(vote, f"{lead} {tail}".strip())
+            await self._announce_terminal(fresh, f"{lead} {tail}".strip())
         else:
             # Публикация состоялась, роль не применена по технической причине:
             # это недоставка — возврат (§8.1).
-            self._refund(order, scenario=scenario,
+            await asyncio.to_thread(self._refund, order, scenario=scenario,
                          reason=f"activation_{reason}", attention=attention,
                          reason_override=refund_reason_override)
-            order = _order_of(self._orders, vote.order_id) or order
+            order = _order_of(self._orders, fresh.order_id) or order
             if owner_mode:
                 lead = ("Владелец подтвердил личность, но она не применена.")
             else:
                 lead = "Голосование прошло, но новая личность не применена."
             tail = self._refund_phrase(order)
-            await self._announce(vote, f"{lead} {tail}".strip())
+            await self._announce_terminal(fresh, f"{lead} {tail}".strip())
 
     # ── cancellation / admin stop ──────────────────────────────────────
     async def cancel(self, vote_id: str, *, actor_user_id: int,
@@ -2629,12 +3328,16 @@ class ShopVoteLifecycle:
                 closes_at = int(vote.closes_at or 0)
                 if closes_at <= 0 or int(self._now()) >= closes_at:
                     return CancelResult(False, "not_cancellable")
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_PUBLISHING, VOTE_OPEN,
                                         VOTE_FINALIZING, VOTE_APPROVED),
-                state=VOTE_CANCELLED, failure_reason=str(reason)[:200]):
+                state=VOTE_CANCELLED,
+                result=self._pending_result(
+                    {"reason": "cancelled", "cancelled_by": (
+                        "admin" if admin else "buyer")}, vote),
+                failure_reason=str(reason)[:200]):
             return CancelResult(False, "not_cancellable")
-        self._store.record_event(
+        await self._store_write("record_event",
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
         await self._grants.revoke_grant(vote.grant_id, "vote_cancelled")
@@ -2646,14 +3349,14 @@ class ShopVoteLifecycle:
             release = getattr(self._orders.store,
                               "release_moderation_reservation", None)
             if callable(release):
-                release(order.order_id)
+                await asyncio.to_thread(release, order.order_id)
         if admin:
             # Emergency stop: неизвестный исход → ручная сверка, не
             # автоматический refund за возможно оказанную услугу.
-            self._refund(order, scenario=RefundScenario.ADMIN_EMERGENCY_STOP,
+            await asyncio.to_thread(self._refund, order, scenario=RefundScenario.ADMIN_EMERGENCY_STOP,
                          reason="admin_emergency_stop", attention=True)
         else:
-            self._refund(order, scenario=RefundScenario.
+            await asyncio.to_thread(self._refund, order, scenario=RefundScenario.
                          BUYER_CANCELLED_BEFORE_EXECUTION,
                          reason="buyer_cancelled_before_execution")
         return CancelResult(True, refunded=order.payment is not None)
@@ -2691,7 +3394,7 @@ class ShopVoteLifecycle:
             return DecisionResult(False, "not_pending")
         moment = self._now()
         if int(vote.closes_at or 0) > 0 and moment > int(vote.closes_at):
-            if self._store.transition(
+            if await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_OPEN,),
                     state=VOTE_FINALIZING):
                 await self._reject(
@@ -2712,21 +3415,21 @@ class ShopVoteLifecycle:
                 "rejected_by": int(owner_id),
                 "rejected_at": int(moment),
             }
-            if not self._store.transition(
+            if not await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_OPEN,),
                     state=VOTE_FINALIZING, result=rejected):
                 return DecisionResult(False, "not_pending")
-            self._store.record_event(vote.vote_id, "owner_rejected",
+            await self._store_write("record_event", vote.vote_id, "owner_rejected",
                                      actor="owner",
                                      detail=f"owner={int(owner_id)}")
             await self._reject(vote, reason="owner_rejected",
                                result=rejected)
             return DecisionResult(True, "rejected")
-        if not self._store.transition(
+        if not await self._store_write("transition",
                 vote.vote_id, expected=(VOTE_OPEN,),
                 state=VOTE_APPROVED, result=result):
             return DecisionResult(False, "not_pending")
-        self._store.record_event(vote.vote_id, "owner_approved",
+        await self._store_write("record_event", vote.vote_id, "owner_approved",
                                  actor="owner",
                                  detail=f"owner={int(owner_id)}")
         fresh = self._store.get(vote.vote_id) or vote
@@ -2800,6 +3503,15 @@ class ShopVoteLifecycle:
         исполнение в объявленном окне; ``executing`` — исход внешнего эффекта
         неизвестен, поэтому без слепого повтора: attention/возврат.
         """
+        flushed_ballots = await self.flush_pending_ballots(limit=50)
+        if int(flushed_ballots.get("remaining", 0) or 0) != 0:
+            logger.warning("[shop-vote] recovery deferred: ballot spool has "
+                           "%s pending entries", flushed_ballots.get("remaining"))
+            return {"expired": [], "finalizing": [], "approved": [],
+                    "executing": [], "periodic_pending": [],
+                    "settled": [], "guards": [], "cleanup": [],
+                    "sessions_expired": 0, "sessions_purged": 0,
+                    "ballot_spool": flushed_ballots}
         now = self._now()
         expired: list[str] = []
         for vote in self._store.due_validity(now, limit=limit):
@@ -2855,8 +3567,16 @@ class ShopVoteLifecycle:
             except Exception:      # noqa: BLE001 - остальные строки прогрессируют
                 logger.warning("[shop-vote] periodic recovery failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
-        settled = self.reconcile_orders(limit=limit)
-        guards = self._reconcile_acquisition_guards(limit=limit)
+        # Heavy reconciliation is a bounded keyset page + batch hydration and
+        # runs off the event loop, so vote callbacks/finalization stay
+        # responsive while shop history is scanned.
+        reconcile_started = time.monotonic()
+        settled = await asyncio.to_thread(
+            self.reconcile_orders, limit=limit)
+        reconcile_seconds = time.monotonic() - reconcile_started
+        guards = await asyncio.to_thread(
+            self._reconcile_acquisition_guards, limit=limit)
+        cleanup = await self.retry_pending_poll_cleanups(limit=limit)
         # Expiry/purge are writes: run them off the event loop and give each
         # tick the same bounded batch as the rest of recovery.  A long backlog
         # drains over subsequent ticks instead of holding one write lock.
@@ -2864,12 +3584,34 @@ class ShopVoteLifecycle:
             "expire_sessions", now, limit=int(limit))
         purged = await self._store.run_async(
             "purge_sessions", now - SESSION_PURGE_SECONDS, limit=int(limit))
+        self._last_recovery_metrics = {
+            "reconcile_seconds": round(reconcile_seconds, 6),
+            "reconcile": dict(getattr(self, "_last_reconcile_metrics", {})),
+            "settled": len(settled), "cleanup_retried": len(cleanup),
+            "limit": int(limit),
+        }
+        logger.info("[shop-vote] recover_stale metrics | "
+                    "reconcile_ms=%.2f | settled=%d | cleanup=%d | "
+                    "limit=%d | reconcile=%s",
+                    reconcile_seconds * 1000.0, len(settled), len(cleanup),
+                    int(limit), getattr(self, "_last_reconcile_metrics", {}))
+        try:
+            from services import moderation_deferred
+            deferred = await moderation_deferred.reconcile_deferred_obligations(
+                self._db, self._bot, now=int(now), limit=None,
+                lifecycle=self)
+        except Exception:      # noqa: BLE001 — other recovery stays intact
+            logger.warning("[shop-vote] deferred reconciliation failed",
+                           exc_info=True)
+            deferred = []
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
                 "executing": executing, "periodic_pending": periodic_pending,
                 "settled": settled, "guards": guards,
+                "cleanup": cleanup, "deferred": deferred,
                 "sessions_expired": expired_sessions,
-                "sessions_purged": purged}
+                "sessions_purged": purged,
+                "ballot_spool": flushed_ballots}
 
     def _reconcile_acquisition_guards(self, *, limit: int = 10) -> list[str]:
         """Release orphaned vote guards and retry deferred settlement.
@@ -2967,6 +3709,44 @@ class ShopVoteLifecycle:
             resource_key=resource_key, expected_state=VOTE_EXECUTED,
             prepare=False)
 
+    async def _has_moderation_execution_evidence(self, vote: VoteRecord
+                                                 ) -> bool:
+        """Durable proof that execution actually started (not a bare state).
+
+        A crash after the approval/execution transition always leaves either
+        the consumed managed-action usage (``_execute_approved``) or an
+        effect-journal/reservation row. A synthetic row with none of these
+        has no recoverable operation identity and stays the historical
+        attention case instead of being blindly re-executed.
+        """
+        if self._db is None:
+            return False
+        conn = getattr(self._db, "db", None)
+        if conn is None and hasattr(self._db, "execute"):
+            conn = self._db
+        if conn is None:
+            return False
+        try:
+            from services import obligation_model as obligations
+            key = obligations.effect_key(
+                f"vote:{vote.vote_id}:moderation", -1, -1)
+            cursor = await conn.execute(
+                "SELECT 1 FROM obligation_effects WHERE effect_key=? LIMIT 1",
+                (key,))
+            if await cursor.fetchone() is not None:
+                return True
+        except Exception:      # noqa: BLE001 — pre-v62/store absent
+            pass
+        try:
+            cursor = await conn.execute(
+                "SELECT 1 FROM action_grant_usages "
+                "WHERE grant_id=? AND action_key=? LIMIT 1",
+                (str(vote.grant_id),
+                 f"{VOTE_REF_PREFIX}{vote.vote_id}:execute"))
+            return await cursor.fetchone() is not None
+        except Exception:      # noqa: BLE001 — legacy/absent grants store
+            return False
+
     async def _recover_executing(self, vote: VoteRecord) -> None:
         """Незавершённое исполнение: доказать эффект или честный attention."""
         if vote.kind == KIND_MODERATION:
@@ -2982,6 +3762,24 @@ class ShopVoteLifecycle:
                     send_now=send_now, trigger=trigger,
                     resource_key=resource_key,
                     expected_state=VOTE_EXECUTING, prepare=True)
+                return
+            retry_marker = (vote.result or {}).get("execution_retry")
+            if isinstance(retry_marker, Mapping):
+                next_retry = _int_or_none(retry_marker.get("next_retry_at"))
+                if next_retry is not None and int(self._now()) < next_retry:
+                    # Still inside the provider-mandated wait; update the
+                    # durable lease timestamp so the bounded stale scan does
+                    # not spin, and make no external call.
+                    await self._store_write(
+                        "transition", vote.vote_id,
+                        expected=(VOTE_EXECUTING,),
+                        state=VOTE_EXECUTING, result=dict(vote.result or {}))
+                    return
+            if await self._has_moderation_execution_evidence(vote):
+                fresh = self._store.get(vote.vote_id) or vote
+                await self._apply_moderation(
+                    fresh, dict(fresh.result or {}), int(self._now()),
+                    allow_pending_reclaim=True)
                 return
         if vote.kind == KIND_PERSONALITY:
             proposal = str(vote.proposal_text or "").strip()
@@ -3002,114 +3800,236 @@ class ShopVoteLifecycle:
                 # expire_roles не сможет безопасно вернуть прежнюю личность.
                 baseline = dict(vote.baseline or {})
                 baseline["applied_token"] = applied_token
-                if self._store.transition(
+                if await self._store_write("transition",
                         vote.vote_id, expected=(VOTE_EXECUTING,),
                         state=VOTE_EXECUTED,
-                        result=self._pending_result(vote.result or {}),
+                        result=self._pending_result(vote.result or {}, vote),
                         execution_ref=f"persona:{vote.chat_id}",
                         baseline=baseline,
                         role_until=(int(self._now()) + duration
                                     if duration > 0 else None)):
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         vote.vote_id, "execution_recovered", actor="system")
-                    self._complete_delivery(vote, f"persona:{vote.chat_id}")
-                    self.release_vote_claim(vote, "execution_recovered")
+                    await asyncio.to_thread(self._complete_delivery, vote, f"persona:{vote.chat_id}")
+                    await asyncio.to_thread(self.release_vote_claim, vote, "execution_recovered")
                 return
         await self._fail_execution(
             vote, "outcome_unknown", dict(vote.result or {}),
             attention=True)
 
-    def reconcile_orders(self, *, limit: int = 20) -> list[str]:
-        """Терминальное голосование не оставляет оплаченный заказ висеть.
+    #: Durable cursor name for bounded EXECUTING-order reconciliation.
+    RECONCILE_CURSOR_NAME = "shop_vote_reconcile_orders"
 
-        Источник — реально исполняющиеся заказы, а не все терминальные голоса:
-        иначе старые завершённые заказы навсегда занимали бы ``limit`` и новый
-        зависший заказ никогда не дошёл бы до расчёта.
+    def reconcile_orders(self, *, limit: int = 20) -> list[str]:
+        """Settle terminal votes for a bounded page of EXECUTING orders.
+
+        Performance contract (incident 2026-12-15): never hydrate every
+        active/delivered order with full event/idempotency history on the
+        event loop. One call reads one keyset page of EXECUTING orders from
+        the ``(status, order_id)`` index (bounded by ``limit``), hydrates the
+        page's history/idempotency in batched queries, fetches the latest
+        terminal votes for the whole page in one batched query, and stores a
+        durable cursor so every order is eventually examined (no age cut, no
+        starvation). A concurrent call skips rather than overlapping.
         """
+        if not self._reconcile_lock.acquire(blocking=False):
+            self._last_reconcile_metrics = {
+                "skipped_overlap": True, "scanned": 0, "settled": 0,
+                "limit": int(limit),
+            }
+            return []
+        started = time.monotonic()
+        shop_store = getattr(self._orders, "store", None)
+        shop_metrics = getattr(shop_store, "metrics", None)
+        before_shop = dict(shop_metrics()) if callable(shop_metrics) else {}
+        vote_metrics = getattr(self._store, "metrics", None)
+        before_vote = dict(vote_metrics()) if callable(vote_metrics) else {}
         settled: list[str] = []
-        lister = getattr(getattr(self._orders, "store", None),
-                         "active_slot_orders", None)
-        if not callable(lister):
-            return settled
+        scanned = 0
+        cursor_before = ""
+        cursor_after = ""
+        page_limit = max(1, int(limit))
         try:
-            candidates = [order for order in lister()
-                          if order.status is OrderStatus.EXECUTING]
-        except Exception:      # noqa: BLE001 — чтение не должно ронять tick
-            logger.warning("[shop-vote] reconcile read failed", exc_info=True)
-            return settled
-        moment = datetime.now(timezone.utc)
-        for order in candidates:
-            if len(settled) >= int(limit):
-                break
-            votes = self._store.list_for_order(order.order_id)
-            terminal = [v for v in votes
-                        if v.state in (VOTE_EXECUTED, VOTE_EXPIRED,
-                                       VOTE_REJECTED, VOTE_FAILED,
-                                       VOTE_CANCELLED)]
-            if not terminal:
-                continue
-            vote = terminal[-1]
-            # The acquisition guard is released by the dedicated
-            # ``_reconcile_acquisition_guards`` pass AFTER any deferred
-            # settlement retry. Releasing it here (before settlement) would
-            # lose the only retry row for an executed moderation vote.
-            financial = str(getattr(order.financial_state, "value",
-                                    order.financial_state or ""))
-            if vote.kind == KIND_MODERATION and vote.state == VOTE_EXECUTED:
-                intent = vote.intent if isinstance(vote.intent, Mapping) else {}
-                periodic = isinstance(intent.get("schedule"), Mapping) \
-                    and bool(intent.get("schedule"))
-                if periodic or str(vote.execution_ref or "").startswith(
-                        "directive:"):
-                    # A periodic moderation order is delivered only by the
-                    # directive settlement after a real occurrence. This
-                    # reconcile tick must not manufacture "delivered" before
-                    # delivery_confirmed/ran.
-                    continue
-            if vote.state in (VOTE_EXECUTED, VOTE_EXPIRED):
-                if self._complete_delivery(
-                        vote, vote.execution_ref or vote.vote_id):
-                    settled.append(vote.vote_id)
-                continue
-            if financial in ("refund_pending", "refunded",
-                             "refund_attention"):
-                continue
-            if vote.kind == KIND_MODERATION:
-                attention = str(vote.failure_reason) == "outcome_unknown"
-                scenario = (
-                    RefundScenario.SYSTEM_DELIVERY_FAILURE
-                    if attention or vote.state == VOTE_FAILED
-                    else RefundScenario.MODERATION_VOTE_NOT_PASSED)
-                release = getattr(self._orders.store,
-                                  "release_moderation_reservation", None)
-                if callable(release):
-                    release(order.order_id)
-                self._refund(order, scenario=scenario,
-                             reason=f"reconciled_{vote.state}",
-                             attention=attention)
-                settled.append(vote.vote_id)
-                continue
-            if vote.state == VOTE_CANCELLED:
-                self._refund(order, scenario=RefundScenario.
-                             BUYER_CANCELLED_BEFORE_EXECUTION,
-                             reason="reconciled_cancelled")
-            elif vote.state == VOTE_FAILED:
-                self._refund(
-                    order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
-                    reason="reconciled_failed",
-                    attention=(str(vote.failure_reason) == "outcome_unknown"))
-            else:
-                # Проигрыш голосования по личности не возвращается, но заказ
-                # обязан выйти из executing честным «не выполнено».
+            get_cursor = getattr(shop_store, "get_runtime_cursor", None)
+            set_cursor = getattr(shop_store, "set_runtime_cursor", None)
+            cursor_before = (str(get_cursor(self.RECONCILE_CURSOR_NAME) or "")
+                             if callable(get_cursor)
+                             else self._order_reconcile_cursor)
+            lister = getattr(shop_store, "executing_orders_page", None)
+            used_cursor = True
+            if callable(lister):
                 try:
-                    self._orders.mark_failed(
-                        order.order_id, expected_version=order.version,
-                        idempotency_key=f"shop-vote-failed:{order.order_id}",
-                        failure_reason="vote_not_passed", now=moment)
-                except Exception:      # noqa: BLE001 — уже терминален
-                    logger.info("[shop-vote] reconcile mark_failed skipped | "
-                                "order=%s", order.order_id)
-            settled.append(vote.vote_id)
+                    try:
+                        candidates = list(lister(
+                            limit=page_limit,
+                            after_order_id=cursor_before or None,
+                            hydrate_meta=False))
+                    except TypeError:
+                        candidates = list(lister(
+                            limit=page_limit,
+                            after_order_id=cursor_before or None))
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop-vote] reconcile read failed",
+                                   exc_info=True)
+                    return settled
+            else:
+                used_cursor = False
+                active_lister = getattr(shop_store, "active_slot_orders", None)
+                if not callable(active_lister):
+                    return settled
+                try:
+                    candidates = [order for order in active_lister()
+                                  if order.status is OrderStatus.EXECUTING]
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop-vote] reconcile read failed",
+                                   exc_info=True)
+                    return settled
+                candidates = candidates[:page_limit]
+            scanned = len(candidates)
+            if not candidates:
+                # End of the ordered set: wrap to the beginning next tick so
+                # newly-terminal/re-covered EXECUTING orders are revisited.
+                if cursor_before:
+                    if callable(set_cursor):
+                        set_cursor(self.RECONCILE_CURSOR_NAME, "")
+                    self._order_reconcile_cursor = ""
+                    cursor_after = ""
+                return settled
+            order_ids = [order.order_id for order in candidates]
+            latest_reader = getattr(self._store, "latest_terminal_votes", None)
+            if callable(latest_reader):
+                votes_by_order = latest_reader(order_ids)
+            else:
+                votes_by_order = {}
+                for oid in order_ids:
+                    terminal = [v for v in self._store.list_for_order(oid)
+                                if v.state in (VOTE_EXECUTED, VOTE_EXPIRED,
+                                               VOTE_REJECTED, VOTE_FAILED,
+                                               VOTE_CANCELLED)]
+                    if terminal:
+                        votes_by_order[oid] = terminal[-1]
+            moment = datetime.now(timezone.utc)
+            for order in candidates:
+                if len(settled) >= int(limit):
+                    break
+                vote = votes_by_order.get(order.order_id)
+                if vote is None:
+                    continue
+                # The acquisition guard is released by the dedicated
+                # ``_reconcile_acquisition_guards`` pass AFTER any deferred
+                # settlement retry. Releasing it here (before settlement)
+                # would lose the only retry row for an executed moderation
+                # vote.
+                financial = str(getattr(order.financial_state, "value",
+                                        order.financial_state or ""))
+                if vote.kind == KIND_MODERATION \
+                        and vote.state == VOTE_EXECUTED:
+                    intent = (vote.intent
+                              if isinstance(vote.intent, Mapping) else {})
+                    periodic = isinstance(intent.get("schedule"), Mapping) \
+                        and bool(intent.get("schedule"))
+                    if periodic or str(vote.execution_ref or "").startswith(
+                            "directive:"):
+                        # A periodic moderation order is delivered only by
+                        # the directive settlement after a real occurrence.
+                        continue
+                if vote.state in (VOTE_EXECUTED, VOTE_EXPIRED):
+                    if self._complete_delivery(
+                            vote, vote.execution_ref or vote.vote_id,
+                            order=order):
+                        settled.append(vote.vote_id)
+                    continue
+                if financial in ("refund_pending", "refunded",
+                                 "refund_attention"):
+                    continue
+                if vote.kind == KIND_MODERATION:
+                    attention = str(vote.failure_reason) == "outcome_unknown"
+                    scenario = (
+                        RefundScenario.SYSTEM_DELIVERY_FAILURE
+                        if attention or vote.state == VOTE_FAILED
+                        else RefundScenario.MODERATION_VOTE_NOT_PASSED)
+                    release = getattr(shop_store,
+                                      "release_moderation_reservation", None)
+                    if callable(release):
+                        release(order.order_id)
+                    self._refund(order, scenario=scenario,
+                                 reason=f"reconciled_{vote.state}",
+                                 attention=attention)
+                    settled.append(vote.vote_id)
+                    continue
+                if vote.state == VOTE_CANCELLED:
+                    self._refund(order, scenario=RefundScenario.
+                                 BUYER_CANCELLED_BEFORE_EXECUTION,
+                                 reason="reconciled_cancelled")
+                elif vote.state == VOTE_FAILED:
+                    self._refund(
+                        order,
+                        scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                        reason="reconciled_failed",
+                        attention=(str(vote.failure_reason)
+                                   == "outcome_unknown"))
+                else:
+                    # Проигрыш голосования по личности не возвращается, но
+                    # заказ обязан выйти из executing честным «не выполнено».
+                    try:
+                        self._orders.mark_failed(
+                            order.order_id,
+                            expected_version=order.version,
+                            idempotency_key=(
+                                f"shop-vote-failed:{order.order_id}"),
+                            failure_reason="vote_not_passed", now=moment)
+                    except Exception:      # noqa: BLE001 — уже терминален
+                        logger.info("[shop-vote] reconcile mark_failed skipped "
+                                    "| order=%s", order.order_id)
+                settled.append(vote.vote_id)
+            # The cursor advances over the examined page even when some
+            # orders are still waiting for their vote; a full pass therefore
+            # drains every EXECUTING order without aging anyone out.
+            if used_cursor and candidates:
+                next_cursor = candidates[-1].order_id
+                if len(candidates) < page_limit:
+                    next_cursor = ""       # reached the end; wrap next tick
+                if callable(set_cursor):
+                    set_cursor(self.RECONCILE_CURSOR_NAME, next_cursor)
+                self._order_reconcile_cursor = next_cursor
+                cursor_after = next_cursor
+        finally:
+            after_shop = dict(shop_metrics()) if callable(shop_metrics) else {}
+            after_vote = dict(vote_metrics()) if callable(vote_metrics) else {}
+            elapsed = time.monotonic() - started
+            self._last_reconcile_metrics = {
+                "duration_ms": round(elapsed * 1000.0, 3),
+                "limit": page_limit,
+                "scanned": scanned,
+                "settled": len(settled),
+                "cursor_before": cursor_before,
+                "cursor_after": cursor_after,
+                "sql_statements": (
+                    int(after_shop.get("sql_statements", 0))
+                    - int(before_shop.get("sql_statements", 0))
+                    + int(after_vote.get("sql_statements", 0))
+                    - int(before_vote.get("sql_statements", 0))),
+                "shop_sql_statements": (
+                    int(after_shop.get("sql_statements", 0))
+                    - int(before_shop.get("sql_statements", 0))),
+                "vote_sql_statements": (
+                    int(after_vote.get("sql_statements", 0))
+                    - int(before_vote.get("sql_statements", 0))),
+                "shop_lock_wait_seconds": (
+                    float(after_shop.get("lock_wait_seconds", 0.0))
+                    - float(before_shop.get("lock_wait_seconds", 0.0))),
+                "vote_busy_retries": (
+                    int(after_vote.get("busy_retries", 0))
+                    - int(before_vote.get("busy_retries", 0))),
+            }
+            self._reconcile_lock.release()
+        if settled or scanned or elapsed >= 0.05:
+            logger.info("[shop-vote] reconcile metrics | duration_ms=%.2f | "
+                        "scanned=%d | settled=%d | sql=%d | lock_wait_ms=%.2f",
+                        elapsed * 1000.0, scanned, len(settled),
+                        self._last_reconcile_metrics["sql_statements"],
+                        self._last_reconcile_metrics[
+                            "shop_lock_wait_seconds"] * 1000.0)
         return settled
 
     # ── roles / rules expiry ───────────────────────────────────────────
@@ -3127,31 +4047,31 @@ class ShopVoteLifecycle:
                           if exc.__class__.__name__ == "PersonaConflict"
                           else "restore_failed")
                 # Не перезаписываем чужую более новую правку; фиксируем факт.
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "role_restore_skipped", actor="system",
                     detail=reason)
                 if reason == "persona_conflict":
-                    self._store.transition(
+                    await self._store_write("transition",
                         vote.vote_id, expected=(VOTE_EXECUTED,),
                         state=VOTE_EXPIRED,
                         failure_reason="role_restore_conflict")
-                    self.release_vote_claim(vote, "role_expired")
+                    await asyncio.to_thread(self.release_vote_claim, vote, "role_expired")
                     expired.append(vote.vote_id)
                 continue
-            if self._store.transition(
+            if await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_EXECUTED,),
                     state=VOTE_EXPIRED):
-                self._store.record_event(vote.vote_id, "role_expired",
+                await self._store_write("record_event", vote.vote_id, "role_expired",
                                          actor="system")
-                self.release_vote_claim(vote, "role_expired")
+                await asyncio.to_thread(self.release_vote_claim, vote, "role_expired")
                 expired.append(vote.vote_id)
         return expired
 
     async def expire_rules(self, *, limit: int = 10) -> list[str]:
         finished: list[str] = []
         for rule in self._store.rules_due(self._now(), limit=limit):
-            if self._store.finish_rule(rule.rule_id, state=RULE_COMPLETED):
-                self._store.record_event(
+            if await self._store_write("finish_rule", rule.rule_id, state=RULE_COMPLETED):
+                await self._store_write("record_event",
                     rule.vote_id, "rule_completed", actor="system",
                     detail=f"seen={rule.seen_count} "
                            f"matched={rule.matched_count}")
@@ -3176,7 +4096,8 @@ class ShopVoteLifecycle:
             for directive in directives:
                 if (directive.state in md.LIVE_STATES
                         and str((directive.targets or {}).get("kind") or "")
-                        == "moderation_periodic"):
+                        in ("moderation_periodic", "moderation_deferred",
+                            "moderation_indefinite", "moderation_renewal")):
                     return True
         return False
 
@@ -3200,11 +4121,11 @@ class ShopVoteLifecycle:
             if vote.kind != KIND_MODERATION:
                 continue
             for rule in self._store.active_rules_for_vote(vote.vote_id):
-                if self._store.finish_rule(
+                if await self._store_write("finish_rule",
                         rule.rule_id, state=RULE_CANCELLED,
                         failure_reason=str(reason)[:200]):
                     stopped = True
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         rule.vote_id, "rule_stopped", actor=str(actor_source),
                         detail=str(reason)[:120])
             if stopped and vote.vote_id not in vote_ids:
@@ -3218,7 +4139,8 @@ class ShopVoteLifecycle:
             for directive in directives:
                 if (directive.state not in md.LIVE_STATES
                         or str((directive.targets or {}).get("kind") or "")
-                        != "moderation_periodic"):
+                        not in ("moderation_periodic", "moderation_deferred",
+                                "moderation_indefinite", "moderation_renewal")):
                     continue
                 try:
                     result = await md.cancel_directive(
@@ -3268,11 +4190,11 @@ class ShopVoteLifecycle:
                 continue
             # Expiry is enforced on the event path too, not only by the
             # periodic worker: a message arriving after expires_at must never
-            # be deleted by a stale rule.
-            if int(rule.expires_at) <= now:
-                if self._store.finish_rule(
+            # be deleted by a stale rule. expires_at=0 means indefinite.
+            if int(rule.expires_at) > 0 and int(rule.expires_at) <= now:
+                if await self._store_write("finish_rule",
                         rule.rule_id, state=RULE_COMPLETED):
-                    self._store.record_event(
+                    await self._store_write("record_event",
                         rule.vote_id, "rule_expired", actor="system",
                         detail=f"expires_at={int(rule.expires_at)}")
                 continue
@@ -3286,7 +4208,7 @@ class ShopVoteLifecycle:
                 continue
             seen = int(rule.seen_count) + 1
             matched = (seen % max(1, int(rule.cadence))) == 0
-            self._store.bump_rule(rule.rule_id, matched=matched,
+            await self._store_write("bump_rule", rule.rule_id, matched=matched,
                                   last_message_id=int(message_id))
             if not matched:
                 continue
@@ -3294,15 +4216,15 @@ class ShopVoteLifecycle:
                 await self._bot.delete_message(chat_id=int(chat_id),
                                                message_id=int(message_id))
             except Exception as exc:      # noqa: BLE001 — честный лог
-                self._store.finish_rule(
+                await self._store_write("finish_rule",
                     rule.rule_id, state="failed",
                     failure_reason=exc.__class__.__name__)
-                self._store.record_event(
+                await self._store_write("record_event",
                     rule.vote_id, "rule_delete_failed", actor="system",
                     detail=exc.__class__.__name__)
                 continue
             deleted = True
-            self._store.record_event(
+            await self._store_write("record_event",
                 rule.vote_id, "rule_deleted", actor="system",
                 detail=f"message={int(message_id)}")
         return deleted
@@ -3353,7 +4275,7 @@ class ShopVoteLifecycle:
             and str(fresh.kind) == KIND_MODERATION
             and (fresh.result or {}).get("settlement_pending"))
         if not pending_settlement:
-            self.release_vote_claim(
+            await asyncio.to_thread(self.release_vote_claim,
                 fresh, str(getattr(fresh.state, "value", fresh.state))
                 or "vote_closed")
         if vote.message_id and not conditions.is_v60(vote):
@@ -3361,7 +4283,7 @@ class ShopVoteLifecycle:
                 await self._bot.delete_message(
                     chat_id=int(vote.chat_id), message_id=int(vote.message_id))
             except Exception as exc:      # noqa: BLE001 — итог уже записан
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "poll_cleanup_failed", actor="system",
                     detail=exc.__class__.__name__)
         if vote.control_message_id:
@@ -3369,32 +4291,123 @@ class ShopVoteLifecycle:
                                        int(vote.control_message_id))
         await self._unpin_poll(vote)
 
-    async def _unpin_poll(self, vote: VoteRecord) -> None:
-        """Unpin exactly this vote's completed/cancelled poll.
+    @staticmethod
+    def _poll_cleanup_terminal_error(exc: BaseException) -> bool:
+        """Permanent unpin failure: target/message/permission unavailable.
 
-        ``unpinChatMessage`` receives the poll's own message id, so other
-        admin pins and parallel active votes are never touched.  A poll that
-        was never pinned (or an already-cleaned legacy vote) is a no-op; a
-        failure is recorded, never hidden.
+        A deleted poll message or explicit Bot API refusal cannot be fixed by
+        retrying the same idempotent unpin; the outcome and result message are
+        preserved independently. Transient/network/flood errors remain
+        recoverable through the durable cleanup outbox.
+        """
+        try:
+            from aiogram import exceptions as tg
+            if isinstance(exc, (getattr(tg, "TelegramBadRequest", ()),
+                                getattr(tg, "TelegramForbiddenError", ()),
+                                getattr(tg, "TelegramNotFound", ()))):
+                return True
+        except Exception:      # noqa: BLE001
+            pass
+        return False
+
+    @staticmethod
+    def _poll_cleanup_retry_after(exc: BaseException) -> int | None:
+        raw = getattr(exc, "retry_after", None)
+        if raw is None:
+            response = getattr(exc, "response", None)
+            raw = getattr(getattr(response, "parameters", None),
+                          "retry_after", None)
+        try:
+            value = int(float(raw)) if raw is not None else 0
+        except (TypeError, ValueError):
+            value = 0
+        return value if value > 0 else None
+
+    async def _unpin_poll(self, vote: VoteRecord,
+                          *, claim: bool = True) -> bool:
+        """Durably unpin exactly this vote's finished poll.
+
+        The pending obligation lives in ``result_json.poll_cleanup`` and is
+        claimed with a token/lease (same pattern as public result delivery).
+        A crash or Telegram failure leaves the effect/result untouched and is
+        retried independently by :meth:`retry_pending_poll_cleanups`. Other
+        pins and parallel active votes are never touched.
         """
         if not conditions.is_v60(vote):
-            return
+            return False
         message_id = int(getattr(vote, "message_id", 0) or 0)
         if message_id <= 0:
-            return
+            return False
         unpinner = getattr(self._bot, "unpin_chat_message", None)
         if not callable(unpinner):
-            return
+            return False
+        if claim:
+            if not await self._store_write(
+                    "ensure_poll_cleanup_pending", vote.vote_id):
+                return False
+            token = uuid.uuid4().hex
+            claimed = await self._store_write(
+                "claim_poll_cleanup",
+                vote.vote_id, token=token, now=int(self._now()))
+            if claimed is None:
+                return False
+        else:
+            marker = (vote.result or {}).get("poll_cleanup")
+            token = str((marker or {}).get("token") or "")
+            if not token:
+                return False
         try:
             await unpinner(chat_id=int(vote.chat_id), message_id=message_id)
-        except Exception as exc:      # noqa: BLE001 — cleanup is best effort
-            self._store.record_event(
-                vote.vote_id, "poll_unpin_failed", actor="system",
-                detail=exc.__class__.__name__)
-            return
-        self._store.record_event(
-            vote.vote_id, "poll_unpinned", actor="system",
+        except Exception as exc:      # noqa: BLE001 — cleanup independent
+            terminal = self._poll_cleanup_terminal_error(exc)
+            retry_after = self._poll_cleanup_retry_after(exc)
+            reason = str(getattr(exc, "message", "") or exc or
+                         exc.__class__.__name__)
+            detail = f"{exc.__class__.__name__}:{reason}"[:160]
+            await self._store_write(
+                "fail_poll_cleanup", vote.vote_id, token=token, reason=detail,
+                now=int(self._now()),
+                retry_in=(retry_after if retry_after is not None else 60),
+                terminal=terminal)
+            await self._store_write(
+                "record_event", vote.vote_id,
+                ("poll_unpin_skipped" if terminal else "poll_unpin_failed"),
+                actor="system",
+                detail=f"message={message_id};{detail}"[:500])
+            if terminal:
+                await self._store_write(
+                    "record_event", vote.vote_id, "poll_unpinned",
+                    actor="system",
+                    detail=f"message={message_id};unavailable=true")
+            return False
+        await self._store_write(
+            "complete_poll_cleanup", vote.vote_id, token=token,
+            now=int(self._now()), outcome="unpinned")
+        await self._store_write(
+            "record_event", vote.vote_id, "poll_unpinned", actor="system",
             detail=f"message={message_id}")
+        return True
+
+    async def retry_pending_poll_cleanups(self, *, limit: int = 10
+                                          ) -> list[str]:
+        """Retry durable unpin obligations without touching vote outcome."""
+        cleaned: list[str] = []
+        try:
+            votes = await self._store_write(
+                "pending_poll_cleanups",
+                int(self._now()), limit=max(1, int(limit)))
+        except Exception:      # noqa: BLE001 — other recovery still runs
+            logger.warning("[shop-vote] cleanup outbox read failed",
+                           exc_info=True)
+            return cleaned
+        for vote in votes:
+            try:
+                if await self._unpin_poll(vote):
+                    cleaned.append(vote.vote_id)
+            except Exception:      # noqa: BLE001 — next tick retries
+                logger.warning("[shop-vote] pending unpin retry failed | "
+                               "vote=%s", vote.vote_id, exc_info=True)
+        return cleaned
 
     async def _pin_poll(self, chat_id: int, message_id: int) -> bool:
         """Pin the poll message itself with a native notification.
@@ -3433,15 +4446,15 @@ class ShopVoteLifecycle:
         ok = await self._pin_poll(int(fresh.chat_id), message_id)
         if ok:
             try:
-                self._store.mark_pinned(
+                await self._store_write("mark_pinned",
                     fresh.vote_id, pinned_message_id=message_id)
             except Exception:      # noqa: BLE001 — event still records proof
                 pass
-            self._store.record_event(
+            await self._store_write("record_event",
                 fresh.vote_id, "poll_pinned", actor="system",
                 detail=f"message={message_id};recovered=true")
             return True
-        self._store.record_event(
+        await self._store_write("record_event",
             fresh.vote_id, "poll_pin_failed", actor="system",
             detail=f"message={message_id};execution_blocked=true")
         return False
@@ -3456,16 +4469,40 @@ class ShopVoteLifecycle:
 
     # ── public result (existing Writer + durable one-shot delivery) ─────
     @staticmethod
-    def _pending_result(result: Mapping[str, Any] | None) -> dict[str, Any]:
-        """Mark a terminal result as awaiting its public delivery once."""
+    def _pending_result(result: Mapping[str, Any] | None,
+                        vote: VoteRecord | None = None) -> dict[str, Any]:
+        """Mark terminal result public/cleanup obligations before side effects.
+
+        Both the public result message and the unpin of the finished v60 poll
+        are durable outboxes inside ``result_json`` so a crash after the
+        effect (or a failed Telegram edit/unpin) recovers independently
+        without re-opening/re-running the vote.
+        """
         payload = dict(result or {})
+        current = (vote.result if vote is not None
+                   and isinstance(vote.result, Mapping) else {})
         marker = payload.get("public_result")
-        if not isinstance(marker, dict) or str(
+        current_marker = current.get("public_result")
+        sent_marker = None
+        for candidate in (current_marker, marker):
+            if isinstance(candidate, Mapping) and str(
+                    candidate.get("state") or "") == "sent":
+                sent_marker = dict(candidate)
+                break
+        if sent_marker is not None:
+            payload["public_result"] = sent_marker
+        elif not isinstance(marker, dict) or str(
                 marker.get("state") or "") != "sent":
             payload["public_result"] = {
                 "state": "pending",
-                "attempts": int((marker or {}).get("attempts") or 0),
+                "attempts": int((marker if isinstance(marker, Mapping)
+                                 else {}).get("attempts") or 0),
             }
+        if (vote is not None and conditions.is_v60(vote)
+                and int(getattr(vote, "message_id", 0) or 0) > 0):
+            if not isinstance(payload.get("poll_cleanup"), dict):
+                payload["poll_cleanup"] = {
+                    "state": "pending", "attempts": 0, "next_at": 0}
         return payload
 
     @staticmethod
@@ -3532,7 +4569,7 @@ class ShopVoteLifecycle:
         result = vote.result if isinstance(vote.result, Mapping) else {}
         declared = str(result.get("effect_state") or "")
         if declared in ("applied", "scheduled", "partial", "pending",
-                        "not_applied", "failed", "unknown"):
+                        "deferred", "not_applied", "failed", "unknown"):
             # The execution owner records the real outcome with its durable
             # transition; never re-derive a stronger claim from the generic
             # vote state alone.
@@ -3621,7 +4658,9 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, fresh.order_id)
         yes = result.get("yes")
         no = result.get("no")
-        tallied = "approved" in result
+        tallied = ("approved" in result
+                   and bool(result.get("tally_verified", True)))
+        outcome_verified = bool(result.get("outcome_verified"))
         reason = str(result.get("reason")
                      or result.get("failure_reason")
                      or fresh.failure_reason or "")
@@ -3634,11 +4673,21 @@ class ShopVoteLifecycle:
             and result.get("confirmed") is not False
             and (result.get("confirmed_by") is not None
                  or result.get("confirmed_at") is not None))
-        if not tallied:
+        if fresh.state == VOTE_CANCELLED:
+            outcome = "cancelled"
+        elif fresh.state == VOTE_FAILED:
+            # Terminal failure never keeps an approved/pending public claim:
+            # a positive tally (or owner confirmation) whose execution failed
+            # is a passed decision whose action was NOT applied.
+            approved_decision = bool((tallied and approved is True)
+                                     or owner_confirmed)
+            outcome = "execution_failed" if approved_decision else "failed"
+        elif not tallied:
             # Owner confirmation/direct approval has no poll tally, but it is
             # still a proven positive decision.  A proved negative decision
-            # (active rejection or timeout) stays rejected; anything else
-            # without a tally remains a technical failure.
+            # (active rejection or timeout) stays rejected; a mismatch-
+            # invariant reject is a proven negative outcome without verified
+            # vote split; anything else remains a technical failure.
             if owner_confirmed:
                 outcome = "approved"
             elif owner_mode and (
@@ -3647,6 +4696,13 @@ class ShopVoteLifecycle:
                     or str(fresh.failure_reason or "")
                     == "owner_confirmation_missing"):
                 outcome = "rejected"
+            elif outcome_verified and approved is False:
+                if reason == "no_votes":
+                    outcome = "no_votes"
+                elif reason == "tie":
+                    outcome = "tie"
+                else:
+                    outcome = "rejected"
             else:
                 outcome = "failed"
         elif approved is True:
@@ -3778,6 +4834,7 @@ class ShopVoteLifecycle:
             "yes": int(yes) if isinstance(yes, int) else None,
             "no": int(no) if isinstance(no, int) else None,
             "tallied": bool(tallied),
+            "outcome_verified": outcome_verified,
             "capability": capability,
             "duration": int(duration) if duration else None,
             "indefinite": indefinite,
@@ -3837,6 +4894,10 @@ class ShopVoteLifecycle:
             return "отменено"
         if state == VOTE_EXPIRED:
             return "срок действия истёк"
+        if state == VOTE_FAILED:
+            if outcome == "execution_failed":
+                return "голосование прошло, но действие не выполнено"
+            return "не удалось достоверно завершить голосование"
         decision_mode = str(facts.get("decision_mode") or "")
         if decision_mode in (DECISION_OWNER_CONFIRMATION,
                              DECISION_OWNER_DIRECT) \
@@ -3851,6 +4912,9 @@ class ShopVoteLifecycle:
                 return "принято; действие применено"
             if effect == "scheduled":
                 return "принято; действие запланировано по расписанию"
+            if effect == "deferred":
+                return ("принято; участник отсутствует, действие применится "
+                        "после его возвращения")
             if effect == "pending":
                 return "принято; действие ожидает применения"
             if effect == "partial":
@@ -3864,6 +4928,8 @@ class ShopVoteLifecycle:
             "rejected": "отклонено",
             "tie": "голосование завершилось ничьей",
             "no_votes": "голосование не состоялось: никто не голосовал",
+            "execution_failed": "голосование прошло, но действие не выполнено",
+            "cancelled": "отменено",
             "failed": "не удалось достоверно завершить голосование",
         }.get(outcome, "состояние не определено")
 
@@ -3908,6 +4974,8 @@ class ShopVoteLifecycle:
             "rejected": "отклонено",
             "tie": "ничья",
             "no_votes": "никто не голосовал",
+            "execution_failed": "голосование прошло, но действие не выполнено",
+            "cancelled": "отменено",
             "failed": "итог не определён",
         }.get(str(facts.get("outcome")), "итог не определён")
         action_text = (str(facts.get("action_label") or "").strip()
@@ -3982,6 +5050,8 @@ class ShopVoteLifecycle:
             "applied": "эффект применён",
             "scheduled": "эффект запланирован по расписанию",
             "partial": "эффект применён частично",
+            "deferred": ("участник сейчас отсутствует; действие применится "
+                         "сразу после его возвращения"),
             "pending": "эффект выполняется",
             "not_applied": "эффект не применён",
             "failed": "действие завершилось ошибкой",
@@ -4009,7 +5079,10 @@ class ShopVoteLifecycle:
             "были заметны. Исходная просьба в истории может содержать другой "
             "срок или формулировку: подтверждённые действие, цель и срок — "
             "только в этом блоке фактов. Не меняй числа голосов, "
-            "срок, факт применения эффекта и состояние оплаты. Инициатор, "
+            "срок, факт применения эффекта и состояние оплаты. Если эффект не "
+            "применён или действие не выполнено, прямо скажи, что действие не "
+            "выполнено и не будет применено; не пиши, что оно ожидает "
+            "исполнения или запланировано. Инициатор, "
             "покупатель и цель действия — разные роли: не переставляй их и не "
             "благодари цель за чужую инициативу. Причину предложения не "
             "выдавай за доказанный проступок.")
@@ -4033,6 +5106,12 @@ class ShopVoteLifecycle:
                                        DECISION_OWNER_DIRECT)
         if reason == "pin_unconfirmed":
             lead = "Не удалось закрепить опрос, поэтому действие не применено."
+        elif outcome == "execution_failed":
+            lead = ("Владелец группы подтвердил действие, но оно не выполнено."
+                    if owner_mode else
+                    f"Голосование прошло: {yes} за, {no} против.")
+        elif outcome == "cancelled":
+            lead = "Голосование отменено."
         elif owner_mode and outcome == "rejected":
             lead = ("Владелец группы не подтвердил действие."
                     if reason == "owner_confirmation_missing"
@@ -4047,6 +5126,8 @@ class ShopVoteLifecycle:
             lead = "В голосовании никто не участвовал."
         elif facts.get("tallied"):
             lead = f"Голосование не прошло: {yes} за, {no} против."
+        elif outcome == "rejected" and facts.get("outcome_verified"):
+            lead = "Голосование не прошло."
         else:
             lead = "Не удалось достоверно определить итог голосования."
         if kind == KIND_PERSONALITY:
@@ -4066,6 +5147,9 @@ class ShopVoteLifecycle:
             tail = "Действие запланировано по расписанию."
         elif effect == "partial":
             tail = "Действие выполнено частично."
+        elif effect == "deferred":
+            tail = ("Участник сейчас отсутствует; действие применится сразу "
+                    "после его возвращения.")
         elif effect == "pending":
             tail = "Действие выполняется."
         elif effect == "failed":
@@ -4074,7 +5158,7 @@ class ShopVoteLifecycle:
                     else "Действие не удалось применить.")
         elif effect == "unknown":
             tail = "Результат действия уточняется."
-        elif outcome == "approved":
+        elif outcome in ("approved", "execution_failed"):
             tail = "Действие не применено."
         else:
             tail = "Действие не выполнено."
@@ -4216,7 +5300,7 @@ class ShopVoteLifecycle:
                 # the result must still be truthful, but the link is lost.
                 kwargs.pop("reply_to_message_id", None)
                 message = await self._bot.send_message(**kwargs)
-                self._store.record_event(
+                await self._store_write("record_event",
                     vote.vote_id, "public_result_reply_lost", actor="system",
                     detail=f"message={reply_to}")
             if index == 0:
@@ -4238,11 +5322,14 @@ class ShopVoteLifecycle:
         return text, source
 
     async def _edit_public_result_if_sent(self, vote: VoteRecord) -> bool:
-        """Resolve an already-delivered pending result by editing it.
+        """Reconcile an already-delivered result message in place.
 
-        Used only for the recovery of old terminal-pending periodic rows.
-        The row is terminal and may already own a delivered message; editing
-        the same message updates the fact without creating a second result.
+        Used for terminal outcome corrections (failed/restored/periodic) and
+        deferred->applied moderation updates.  The row owns at most one public
+        message; editing that message updates the durable fact without a
+        second send.  When the marker already records an edit for the current
+        effect state (or the original send was made from that state), repeated
+        join/recovery calls are a no-op, preserving one event per real change.
         """
         fresh = self._store.get(vote.vote_id) or vote
         result = fresh.result if isinstance(fresh.result, Mapping) else {}
@@ -4252,6 +5339,11 @@ class ShopVoteLifecycle:
             return False
         message_id = _int_or_none(marker.get("message_id"))
         if message_id is None:
+            return False
+        effect_state = self._effect_state(fresh)
+        if "presented_effect_state" in marker \
+                and str(marker.get("presented_effect_state") or "") \
+                == effect_state:
             return False
         facts = await self._result_facts(fresh)
         text, source = await self._build_public_result_text(fresh, facts)
@@ -4264,7 +5356,15 @@ class ShopVoteLifecycle:
         try:
             await editor(chat_id=int(fresh.chat_id), message_id=int(message_id),
                          text=parts[0], parse_mode=parse_mode)
-            self._store.record_event(
+            tracker = getattr(
+                self._store, "mark_public_result_presented", None)
+            if callable(tracker):
+                await self._store_write(
+                    "mark_public_result_presented", fresh.vote_id,
+                    effect_state=str(facts.get("effect_state") or effect_state),
+                    effect_ref=str(facts.get("effect_ref") or ""),
+                    now=self._now())
+            await self._store_write("record_event",
                 fresh.vote_id, "public_result_edited", actor="system",
                 detail=f"source={source};message={message_id}")
             return True
@@ -4283,12 +5383,12 @@ class ShopVoteLifecycle:
         """
         fresh = self._store.get(vote.vote_id) or vote
         token = uuid.uuid4().hex
-        claim = self._store.claim_public_result(
+        claim = await self._store_write("claim_public_result",
             fresh.vote_id, token=token, now=self._now())
         if claim is None:
             return False
         if await self._result_already_delivered(fresh):
-            self._store.complete_public_result(
+            await self._store_write("complete_public_result",
                 fresh.vote_id, token=token, message_id=None, now=self._now())
             return True
         facts = await self._result_facts(fresh)
@@ -4297,20 +5397,20 @@ class ShopVoteLifecycle:
         try:
             message = await self._send_result_message(fresh, text)
         except Exception as exc:      # noqa: BLE001 — durable retry later
-            self._store.fail_public_result(
+            await self._store_write("fail_public_result",
                 fresh.vote_id, token=token,
                 reason=exc.__class__.__name__, now=self._now())
-            self._store.record_event(
+            await self._store_write("record_event",
                 fresh.vote_id, "public_result_failed", actor="system",
                 detail=exc.__class__.__name__)
             logger.warning("[shop-vote] result send failed | vote=%s",
                            fresh.vote_id, exc_info=True)
             return False
         message_id = _int_or_none(getattr(message, "message_id", None))
-        self._store.complete_public_result(
+        await self._store_write("complete_public_result",
             fresh.vote_id, token=token, message_id=message_id,
             now=self._now())
-        self._store.record_event(
+        await self._store_write("record_event",
             fresh.vote_id, "public_result_sent", actor="system",
             detail=f"source={source};message={message_id or 0}")
         await self._record_result_ledger(fresh, text, message_id)
@@ -4328,6 +5428,24 @@ class ShopVoteLifecycle:
                 logger.warning("[shop-vote] pending result failed | vote=%s",
                                vote.vote_id, exc_info=True)
         return published
+
+    async def _announce_terminal(self, vote: VoteRecord, text: str) -> None:
+        """Publish a terminal result without dupes or stale approved claims.
+
+        Normally this is the one-shot result send.  If a result message was
+        already sent before the terminal outcome (a stale pending/approved
+        claim), update exactly that message in place so the public state never
+        keeps a false claim and no second message is spammed.
+        """
+        fresh = self._store.get(vote.vote_id) or vote
+        result = fresh.result if isinstance(fresh.result, Mapping) else {}
+        marker = result.get("public_result")
+        if isinstance(marker, Mapping) \
+                and str(marker.get("state") or "") == "sent":
+            if _int_or_none(marker.get("message_id")) is not None:
+                await self._edit_public_result_if_sent(fresh)
+            return
+        await self._announce(fresh, str(text or ""))
 
     async def _announce(self, vote: VoteRecord, text: str) -> None:
         """Publish the factual result through the existing Writer channel."""
@@ -4482,21 +5600,23 @@ class ShopVoteLifecycle:
         resolved: list[str] = []
         for vote in self._store.publishing_stale(
                 moment - PUBLISHING_STALE_SECONDS, limit=limit):
-            if not self._store.transition(
+            if not await self._store_write("transition",
                     vote.vote_id, expected=(VOTE_PUBLISHING,),
                     state=VOTE_FAILED,
+                    result=self._pending_result(
+                        {"reason": "publish_unconfirmed"}, vote),
                     failure_reason="publish_unconfirmed"):
                 continue
-            self._store.record_event(vote.vote_id, "publish_unconfirmed",
+            await self._store_write("record_event", vote.vote_id, "publish_unconfirmed",
                                      actor="system")
-            self.release_vote_claim(vote, "publish_unconfirmed")
+            await asyncio.to_thread(self.release_vote_claim, vote, "publish_unconfirmed")
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
                 release = getattr(self._orders.store,
                                   "release_moderation_reservation", None)
                 if vote.kind == KIND_MODERATION and callable(release):
-                    release(order.order_id)
-                self._refund(order,
+                    await asyncio.to_thread(release, order.order_id)
+                await asyncio.to_thread(self._refund, order,
                              scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                              reason="publish_unconfirmed", attention=True)
             resolved.append(vote.vote_id)
@@ -4617,7 +5737,8 @@ class ShopVoteLifecycle:
             target = shop_grants.authority_target_for_order(
                 order, vote_id=vote.vote_id)
             return effect_authority.AuthorityContext(
-                obligation_id=str(getattr(grant, "obligation_id", "") or ""),
+                obligation_id=(str(getattr(grant, "obligation_id", "") or "")
+                               or f"vote:{vote.vote_id}"),
                 grant_id=grant.grant_id,
                 grant_generation=int(grant.generation),
                 scope_key=action_grants.scope_key_for(grant.chat_id),
@@ -4924,20 +6045,29 @@ class ShopVoteLifecycle:
         return outcome
 
 
-    def record_member_join(self, *, chat_id: int, user_id: int,
-                           at: int | None = None) -> bool:
-        """Durably remember an observed join for the frozen electorate.
+    async def record_member_join(self, *, chat_id: int, user_id: int,
+                                 at: int | None = None) -> bool:
+        """Durably record an observed join off the event loop.
 
         Called from the real ``chat_member`` / ``new_chat_members`` transport
-        signals.  ``opens_at`` is frozen at publication; at tally a ballot
-        from a user whose recorded join is later than it is excluded.
+        signals.  The store writes under the shared writer gate and
+        write-ahead spools on lock contention; the existing vote worker flushes
+        that spool before tally/finalize, so the event loop is never blocked
+        and the joined_after_start fact is not lost.
         """
         moment = int(at) if at is not None else int(self._now())
         try:
-            return self._store.record_member_join(
-                int(chat_id), int(user_id), moment)
-        except Exception:      # noqa: BLE001 — join evidence is best-effort
-            logger.warning("[shop-vote] join evidence write failed | "
+            store = self._store
+            runner = getattr(store, "run_async", None)
+            if callable(runner):
+                return bool(await runner(
+                    "record_member_join", int(chat_id), int(user_id), moment,
+                    retry_on_lock=False, spool_on_lock=True, lock_wait_ms=0))
+            return bool(await asyncio.to_thread(
+                store.record_member_join, int(chat_id), int(user_id), moment,
+                retry_on_lock=False, spool_on_lock=True, lock_wait_ms=0))
+        except Exception:      # locked write is durably spooled already
+            logger.warning("[shop-vote] join evidence write deferred | "
                            "chat=%s", chat_id, exc_info=True)
             return False
 
@@ -4967,6 +6097,8 @@ class ShopVoteLifecycleWorker:
         self._now = now_fn or _now
         self._task: asyncio.Task | None = None
         self._stopped = False
+        self.last_tick_metrics: dict[str, Any] = {}
+        self.last_loop_lag_ms: float = 0.0
 
     def start(self) -> None:
         if self._task is not None and not self._task.done():
@@ -4995,22 +6127,86 @@ class ShopVoteLifecycleWorker:
             except Exception:      # noqa: BLE001 — цикл не умирает
                 logger.warning("[shop-vote] lifecycle tick failed",
                                exc_info=True)
+            loop = asyncio.get_running_loop()
+            scheduled = loop.time() + self._interval
             await asyncio.sleep(self._interval)
+            # Observable loop lag: how late the next tick actually woke up.
+            self.last_loop_lag_ms = max(
+                0.0, (loop.time() - scheduled) * 1000.0)
 
     async def tick(self) -> dict:
-        finalized = await self._lifecycle.finalize_due(limit=self._batch)
-        recovered = await self._lifecycle.recover_stale(limit=self._batch)
-        stopped = await self._lifecycle.cancel_stopped(limit=self._batch)
-        roles = await self._lifecycle.expire_roles(limit=self._batch)
-        rules = await self._lifecycle.expire_rules(limit=self._batch)
-        stale = await self._lifecycle.resolve_stale_publishing(
-            limit=self._batch)
-        results = await self._lifecycle.publish_pending_results(
-            limit=self._batch)
+        """Run bounded lifecycle stages with per-stage duration metrics.
+
+        Priority order: due finalization/execution and stale recovery precede
+        background result retries. Heavy shop reconciliation is offloaded to a
+        worker thread and bounded by one durable-cursor page, so the asyncio
+        loop remains available for vote callbacks and ordinary messages.
+        """
+        started = time.monotonic()
+        stages: dict[str, float] = {}
+
+        async def _stage(name: str, func):
+            begin = time.monotonic()
+            try:
+                return await func()
+            finally:
+                stages[name] = round((time.monotonic() - begin) * 1000.0, 3)
+
+        flushed_ballots = await _stage(
+            "flush_ballots",
+            lambda: self._lifecycle.flush_pending_ballots(limit=50))
+        finalized = await _stage(
+            "finalize_due",
+            lambda: self._lifecycle.finalize_due(limit=self._batch))
+        recovered = await _stage(
+            "recover_stale",
+            lambda: self._lifecycle.recover_stale(limit=self._batch))
+        stopped = await _stage(
+            "cancel_stopped",
+            lambda: self._lifecycle.cancel_stopped(limit=self._batch))
+        roles = await _stage(
+            "expire_roles",
+            lambda: self._lifecycle.expire_roles(limit=self._batch))
+        rules = await _stage(
+            "expire_rules",
+            lambda: self._lifecycle.expire_rules(limit=self._batch))
+        stale = await _stage(
+            "resolve_stale_publishing",
+            lambda: self._lifecycle.resolve_stale_publishing(
+                limit=self._batch))
+        results = await _stage(
+            "publish_pending_results",
+            lambda: self._lifecycle.publish_pending_results(
+                limit=self._batch))
+        duration_ms = round((time.monotonic() - started) * 1000.0, 3)
+        self.last_tick_metrics = {
+            "duration_ms": duration_ms,
+            "stages_ms": stages,
+            "batch": int(self._batch),
+            "finalized": len(finalized),
+            "recovered": {key: (len(value) if isinstance(value, list)
+                                else value)
+                          for key, value in (recovered or {}).items()},
+            "ballot_spool": flushed_ballots,
+            "reconcile": dict(getattr(
+                self._lifecycle, "_last_reconcile_metrics", {})),
+            "loop_lag_ms": round(float(self.last_loop_lag_ms), 3),
+        }
+        if duration_ms >= 250.0:
+            logger.warning("[shop-vote] tick slow | duration_ms=%.2f | "
+                           "stages=%s | reconcile=%s", duration_ms, stages,
+                           self.last_tick_metrics["reconcile"])
+        else:
+            logger.info("[shop-vote] tick metrics | duration_ms=%.2f | "
+                        "stages=%s | reconcile_ms=%.2f",
+                        duration_ms, stages,
+                        float(self.last_tick_metrics["reconcile"].get(
+                            "duration_ms", 0.0) or 0.0))
         return {"finalized": finalized,
                 "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
-                "stale": stale, "results": results}
+                "stale": stale, "results": results,
+                "metrics": self.last_tick_metrics}
 
 
 __all__ = [

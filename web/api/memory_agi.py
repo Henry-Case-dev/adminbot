@@ -290,6 +290,25 @@ def _belief_out(row: dict) -> dict:
     }
 
 
+def _dream_skip_origin(row: dict) -> str:
+    """Origin of a skip/deep-skip row without rewriting historical rows.
+
+    Old code wrote a disabled feature-gate skip as ``budget_skip`` with no
+    cluster/source ids; memory diagnostics classifies that same row as
+    ``legacy_gate_skip``. Carry the distinction into the row for honest UI.
+    """
+    status = str(row.get("status") or "")
+    if status == "gate_disabled":
+        return "gate_disabled"
+    if (status == "budget_skip"
+            and str(row.get("kind") or "") == "skipped"
+            and row.get("cluster_id") is None):
+        return "legacy_gate_skip"
+    if status == "budget_skip":
+        return "budget"
+    return ""
+
+
 def _dream_log_out(row: dict) -> dict:
     """Строка memory_dream_log для TMA (source_ids — JSON-массив id)."""
     return {
@@ -302,6 +321,7 @@ def _dream_log_out(row: dict) -> dict:
         "belief_id": row.get("belief_id"),
         "tokens": int(row.get("tokens") or 0),
         "status": row.get("status"),
+        "skip_origin": _dream_skip_origin(row),
     }
 
 

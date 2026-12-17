@@ -341,6 +341,19 @@ class SupervisedCallState:
     ttfa_ms: float | None = None
     duration_ms: float | None = None
     reason: str | None = None
+    # SYS-MODEL-LATENCY-OBSERVABILITY-01: разложение логического вызова по
+    # каноническим фазам (не смешивать failed primary timeout с fallback).
+    primary_provider: str = ""
+    primary_model: str = ""
+    fallback_provider: str = ""
+    fallback_model: str = ""
+    primary_ms: float | None = None
+    fallback_ms: float | None = None
+    request_ms: float = 0.0
+    retry_sleep_ms: float = 0.0
+    retries: int = 0
+    generation_ms: float | None = None
+    network_ms: float | None = None
 
     def snapshot(self) -> dict:
         """R17-safe срез (Inspector зоны G читает structured state)."""
@@ -361,10 +374,79 @@ class SupervisedCallState:
             "stalled": self.stalled,
             "age_s": round(max(0.0, now - self.started_at), 3),
             "reason": self.reason,
+            "queue_ms": (round(self.queue_ms, 3)
+                         if self.queue_ms is not None else None),
+            "request_ms": round(self.request_ms, 3),
+            "retry_sleep_ms": round(self.retry_sleep_ms, 3),
+            "retries": int(self.retries),
+            "primary_ms": (round(self.primary_ms, 3)
+                           if self.primary_ms is not None else None),
+            "fallback_ms": (round(self.fallback_ms, 3)
+                            if self.fallback_ms is not None else None),
+            "ttfa_ms": (round(self.ttfa_ms, 3)
+                        if self.ttfa_ms is not None else None),
+            "generation_ms": (round(self.generation_ms, 3)
+                              if self.generation_ms is not None else None),
+            "network_ms": (round(self.network_ms, 3)
+                           if self.network_ms is not None else None),
         }
 
 
 # ── Наблюдаемость (аддитивные события; R17-safe; fail-open) ────────────────
+
+
+def _new_leg_stats() -> dict:
+    try:
+        from services.llm_client import _new_transport_stats
+        return _new_transport_stats()
+    except Exception:      # pragma: no cover - защитная ветка
+        return {"attempts": 0, "retries": 0, "queue_ms": None,
+                "request_ms": 0.0, "retry_sleep_ms": 0.0, "total_ms": 0.0,
+                "ttfa_ms": None, "generation_ms": None, "network_ms": None}
+
+
+def _merge_state_stats(state: "SupervisedCallState", stats: dict | None, *,
+                       count_attempts: bool = True) -> None:
+    """Аддитивно перенести фактические фазы ноги в состояние вызова."""
+    if not isinstance(stats, dict):
+        return
+    if count_attempts:
+        state.http_attempts += int(stats.get("attempts") or 0)
+    state.request_ms += float(stats.get("request_ms") or 0.0)
+    state.retry_sleep_ms += float(stats.get("retry_sleep_ms") or 0.0)
+    state.retries += int(stats.get("retries") or 0)
+    for key in ("generation_ms", "network_ms"):
+        value = stats.get(key)
+        if value is not None:
+            prev = getattr(state, key)
+            setattr(state, key, (float(prev or 0.0) + float(value))
+                    if prev is not None else float(value))
+    if stats.get("ttfa_ms") is not None:
+        state.ttfa_ms = float(stats["ttfa_ms"])
+
+
+def _breakdown_counts(state: SupervisedCallState) -> dict:
+    """R17-safe числовой срез фаз для usage_json (без текстов/ключей)."""
+    out: dict = {
+        "http_attempts": int(state.http_attempts),
+        "request_ms": round(float(state.request_ms or 0.0)),
+        "retry_sleep_ms": round(float(state.retry_sleep_ms or 0.0)),
+        "retries": int(state.retries or 0),
+    }
+    for key in ("queue_ms", "primary_ms", "fallback_ms", "generation_ms",
+                "network_ms"):
+        value = getattr(state, key)
+        if value is not None:
+            out[key] = round(float(value))
+    return out
+
+
+def _accepts_kwarg(fn, name: str) -> bool:
+    try:
+        from services.model_slots import accepts_kwarg
+        return bool(accepts_kwarg(fn, name))
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
 
 
 def _emit_activity(state: SupervisedCallState, run_id, *, chat_id,
@@ -503,75 +585,165 @@ async def _primary_attempt(llm, state: SupervisedCallState, *, messages,
     * dedicated слот → ``_post`` per-call с транспорт-контрактом;
     * глобальный слот → ``generate`` с supervised_transport (per-call
       контракт + ВЫКЛЮЧЕННЫЙ внутренний fallback-каскад; analytics/
-      global-usage — паритет прежнего канала)."""
+      global-usage — паритет прежнего канала).
+
+    SYS-MODEL-LATENCY-OBSERVABILITY-01: фактические attempts/request_ms/
+    retry_sleep_ms/queue/generation/network берутся из канонических точек
+    транспорта (не оптимистичная константа) — включая неудачную попытку."""
     state.state = STATE_RUNNING
+    if not state.primary_provider:
+        state.primary_provider = state.provider
+        state.primary_model = state.model
     state.last_activity_at = time.monotonic()
     state.attempt_started_at = state.last_activity_at
     if state.queue_ms is None:
-        state.queue_ms = (state.last_activity_at - state.started_at) * 1000.0
-    # ── Mode B (T-4810/AM-2): real SSE streaming liveness ──────────────────
-    # Верифицированный OpenAI-compatible chat-route: submit `stream=true` →
-    # чанки обновляют `last_activity_at` → assemble финального контента.
-    # Wall-clock — только внешний fuse, НЕ health-метрика.
-    if state.mode == MODE_STREAM:
-        dedicated = slot is not None and bool(getattr(slot, "dedicated", False))
-        stream_profile = role_profiles[0] if role_profiles and not dedicated else None
-        stream_key = (str(getattr(slot, "api_key", "") or "") if dedicated
-                      else str(getattr(stream_profile, "api_key", "") or "")
-                      or None)
-        stream_base = (str(getattr(slot, "base_url", "") or "") if dedicated
-                       else str(getattr(stream_profile, "base_url", "") or
-                                getattr(llm, "_base_url", "") or ""))
-        stream_model = (str(getattr(slot, "model", "") or "") if dedicated
-                        else str(getattr(stream_profile, "model", "") or
-                                 getattr(llm, "_chat_model", "") or ""))
+        state.queue_ms = max(
+            0.0, (state.last_activity_at - state.started_at) * 1000.0)
+    leg_started = time.perf_counter()
+    leg_stats = _new_leg_stats()
+    try:
+        # ── Mode B (T-4810/AM-2): real SSE streaming liveness ──────────────
+        # Верифицированный OpenAI-compatible chat-route: submit `stream=true` →
+        # чанки обновляют `last_activity_at` → assemble финального контента.
+        # Wall-clock — только внешний fuse, НЕ health-метрика.
+        if state.mode == MODE_STREAM:
+            dedicated = slot is not None and bool(
+                getattr(slot, "dedicated", False))
+            stream_profile = (role_profiles[0]
+                              if role_profiles and not dedicated else None)
+            stream_key = (str(getattr(slot, "api_key", "") or "")
+                          if dedicated else
+                          str(getattr(stream_profile, "api_key", "") or "")
+                          or None)
+            stream_base = (str(getattr(slot, "base_url", "") or "")
+                           if dedicated else
+                           str(getattr(stream_profile, "base_url", "") or
+                               getattr(llm, "_base_url", "") or ""))
+            stream_model = (str(getattr(slot, "model", "") or "")
+                            if dedicated else
+                            str(getattr(stream_profile, "model", "") or
+                                getattr(llm, "_chat_model", "") or ""))
 
-        def _touch() -> None:
+            def _touch() -> None:
+                state.last_activity_at = time.monotonic()
+
+            _log_transport_clock(messages=payload.get("messages") or messages,
+                                 chat_id=chat_id, module=module, step=step,
+                                 channel="stream")
+            stream_kwargs = dict(
+                model=stream_model, api_key=stream_key, base_url=stream_base,
+                timeout=deadline, on_activity=_touch)
+            if _accepts_kwarg(llm.stream_chat_completion, "transport_stats"):
+                stream_kwargs["transport_stats"] = leg_stats
+            content, usage = await llm.stream_chat_completion(
+                payload.get("messages") or messages, **stream_kwargs)
+            if not int(leg_stats.get("attempts") or 0):
+                leg_stats["attempts"] = 1
             state.last_activity_at = time.monotonic()
+            state.model = stream_model or state.model
+            state.provider = _provider_host(stream_base) or state.provider
+            return content, usage, stream_model
+        contract = transport_contract(deadline)
+        if slot is not None and bool(getattr(slot, "dedicated", False)):
+            _log_transport_clock(messages=payload.get("messages") or messages,
+                                 chat_id=chat_id, module=module, step=step,
+                                 channel="dedicated")
+            post_kwargs = dict(
+                api_key=slot.api_key, base_url=slot.base_url,
+                budget=contract["budget"],
+                max_retries=contract["max_retries"],
+                retry_statuses=contract["retry_statuses"],
+                timeout=contract["timeout"],
+                budget_reason_label=contract["budget_reason_label"])
+            if _accepts_kwarg(llm._post, "transport_stats"):
+                post_kwargs["transport_stats"] = leg_stats
+            response = await llm._post(  # noqa: SLF001 - мост S3
+                "/chat/completions", payload, **post_kwargs)
+            state.last_activity_at = time.monotonic()
+            content, usage = await _parse_completion(
+                response, label=f"summary {state.operation}")
+            used_model = str(slot.model or "")
+            state.model = used_model or state.model
+            return content, usage, used_model
+        # Глобальный слот: генерируем через generate (key/analytics-паритет),
+        # но с supervised transport-контрактом.
+        role = "service" if str(state.operation).lower() == "l1" else "answers"
+        gen_kwargs = dict(
+            module=module, step=step, correlation_id=correlation_id,
+            chat_id=chat_id, supervised_transport=contract, role=role,
+            profiles_override=role_profiles or None)
+        if _accepts_kwarg(llm.generate, "transport_stats"):
+            gen_kwargs["transport_stats"] = leg_stats
+        content = await llm.generate(messages, **gen_kwargs)
+        state.last_activity_at = time.monotonic()
+        primary = role_profiles[0] if role_profiles else None
+        used_model = str(getattr(primary, "model", "") or
+                         getattr(llm, "_chat_model", "") or "")
+        state.model = used_model or state.model
+        state.provider = _provider_host(
+            getattr(primary, "base_url", "")
+            or getattr(llm, "_base_url", "")) or state.provider
+        return content, None, used_model
+    finally:
+        # Точный фактический учёт даже при ошибке/отмене: stats уже
+        # заполнены `_post`/stream (для тест-двойников без stats — 1 попытка).
+        observed_attempts = int(leg_stats.get("attempts") or 0)
+        if observed_attempts:
+            state.http_attempts += observed_attempts
+        elif state.http_attempts == 0:
+            state.http_attempts += 1
+        _merge_state_stats(state, leg_stats, count_attempts=False)
+        state.primary_ms = max(
+            0.0, (time.perf_counter() - leg_started) * 1000.0)
 
-        _log_transport_clock(messages=payload.get("messages") or messages,
-                             chat_id=chat_id, module=module, step=step,
-                             channel="stream")
-        content, usage = await llm.stream_chat_completion(
-            payload.get("messages") or messages, model=stream_model,
-            api_key=stream_key, base_url=stream_base, timeout=deadline,
-            on_activity=_touch)
-        state.http_attempts += 1
-        state.last_activity_at = time.monotonic()
-        return content, usage, stream_model
-    contract = transport_contract(deadline)
-    if slot is not None and bool(getattr(slot, "dedicated", False)):
-        _log_transport_clock(messages=payload.get("messages") or messages,
-                             chat_id=chat_id, module=module, step=step,
-                             channel="dedicated")
-        response = await llm._post(  # noqa: SLF001 - документированный мост S3
-            "/chat/completions", payload, api_key=slot.api_key,
-            base_url=slot.base_url,
-            budget=contract["budget"], max_retries=contract["max_retries"],
-            retry_statuses=contract["retry_statuses"],
-            timeout=contract["timeout"],
-            budget_reason_label=contract["budget_reason_label"])
-        # http_attempts — верхняя граница supervised-ноги (≤2: 1 primary +
-        # ≤1 transport-retry); точный подсчёт HTTP делает transport-тест.
-        state.http_attempts += PRIMARY_MAX_HTTP
-        state.last_activity_at = time.monotonic()
-        content, usage = await _parse_completion(
-            response, label=f"summary {state.operation}")
-        return content, usage, str(slot.model or "")
-    # Глобальный слот: генерируем через generate (key/analytics-паритет),
-    # но с supervised transport-контрактом.
-    role = "service" if str(state.operation).lower() == "l1" else "answers"
-    content = await llm.generate(
-        messages, module=module, step=step, correlation_id=correlation_id,
-        chat_id=chat_id, supervised_transport=contract, role=role,
-        profiles_override=role_profiles or None)
-    # http_attempts — верхняя граница supervised-ноги (≤2); точный подсчёт
-    # HTTP делает transport-тест (real attempt-count внутри _post).
-    state.http_attempts += PRIMARY_MAX_HTTP
-    state.last_activity_at = time.monotonic()
-    primary = role_profiles[0] if role_profiles else None
-    return content, None, str(getattr(primary, "model", "") or
-                               getattr(llm, "_chat_model", "") or "")
+
+def _fallback_capability_denial(llm, base_url: str) -> str | None:
+    """Configured-purpose capability check for supervisor fallback/legacy."""
+    if not base_url:
+        return None
+    check = getattr(llm, "_chat_capability_denied", None)
+    if callable(check):
+        try:
+            reason = check(base_url)
+            if reason:
+                return str(reason)
+        except Exception:
+            pass
+    try:
+        from services import provider_routing as routing
+        extra = ()
+        try:
+            from services import model_slots as slots
+            extra = slots._chat_extra_endpoint_urls(slots._make_reader())
+        except Exception:
+            extra = ()
+        return routing.chat_capability_denial(
+            base_url, hot_get=None, extra_chat_urls=extra)
+    except Exception:
+        return None
+
+
+def _legacy_fallback_available(llm) -> tuple[bool, str]:
+    """Legacy `_fallback_base_url` is usable only if configured for chat.
+
+    An embeddings-only endpoint inherited from old LLM_FALLBACK_* must not be
+    used by supervised/legacy summary paths (P0-C F1).
+    """
+    if not bool(getattr(llm, "_fallback_active", False)):
+        return False, "fallback_not_configured"
+    check = getattr(llm, "_fallback_chat_allowed", None)
+    if callable(check):
+        try:
+            allowed, reason = check()
+            if not allowed:
+                return False, str(reason or "denied")
+        except Exception:
+            pass
+    base = str(getattr(llm, "_fallback_base_url", "") or "")
+    reason = _fallback_capability_denial(llm, base)
+    if reason:
+        return False, reason
+    return True, ""
 
 
 async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
@@ -580,108 +752,253 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
     """Fallback-нога Supervisor'а (§27–§28): resolve fallback capacity →
     compare required input → вмещает → тот же whole-window task (≤2 HTTP:
     1 fallback + ≤1 transport-retry); не вмещает → НЕ отправлять oversized
-    (честный отказ + capacity-событие)."""
+    (честный отказ + capacity-событие).
+
+    SYS-MODEL-LATENCY-OBSERVABILITY-01: фактический fallback provider/model
+    фиксируется в состоянии/событии (раньше успешная fallback-нога
+    атрибутировалась primary provider/model); attempts/request_ms/
+    retry_sleep_ms/fallback_ms считаются по фактическим HTTP-вызовам."""
     from services import model_capacity as mc
     fb_base = str(getattr(fallback_profile, "base_url", "") or
                   getattr(llm, "_fallback_base_url", "") or "")
     fb_model = str(getattr(fallback_profile, "model", "") or
                    getattr(llm, "_fallback_model", "") or "")
     fb_key = getattr(fallback_profile, "api_key", None)
+    fb_host = _provider_host(fb_base)
+    cap_denied = _fallback_capability_denial(llm, fb_base)
+    if cap_denied:
+        logger.warning(
+            "SUMMARY fallback skipped | op=%s | provider=%s | model=%s | "
+            "category=unsupported_capability | reason=%s",
+            state.operation, _provider_host(fb_base), fb_model, cap_denied)
+        state.reason = "fallback_unsupported_capability"
+        raise primary_exc from None
     required = _payload_tokens(payload.get("messages") or [])
     reserve = _reserve_for_operation(state.operation)
     state.state = STATE_FALLBACK
     state.fallback = True
     state.attempt += 1
+    state.fallback_provider = fb_host
+    state.fallback_model = fb_model
+    state.provider = fb_host or state.provider
+    state.model = fb_model or state.model
+    try:
+        from services.llm_client import _latency_counter
+        _latency_counter("fallback_calls", 1)
+        _latency_counter("fallback_legs", 1)
+    except Exception:      # pragma: no cover
+        pass
     state.last_activity_at = time.monotonic()
     state.attempt_started_at = state.last_activity_at
+    fallback_started = time.perf_counter()
+    # Acquire shared route/account circuit for the supervised fallback leg;
+    # the lease covers the whole 1+1 transport-retry loop so a transient first
+    # attempt still gets its bounded retry, while other roles fail fast.
+    lease = None
+    registry = getattr(llm, "_route_circuits", None)
+    if registry is not None:
+        try:
+            from services import provider_routing as routing
+            priority = routing.request_priority("summary", state.operation)
+            eff_key = fb_key
+            if eff_key is None:
+                cur_key = getattr(llm, "_current_fallback_key", None)
+                eff_key = cur_key() if callable(cur_key) else ""
+            decision, lease = registry.acquire(
+                base_url=fb_base, model=fb_model, api_key=eff_key,
+                purpose="chat", priority=priority)
+            if not decision.allowed:
+                from services.llm_client import (
+                    LLMBackgroundDeferredError, LLMCircuitOpenError, LLMError,
+                    _clone_llm_error,
+                )
+                if decision.reason == routing.CATEGORY_PRIORITY_DEFERRED:
+                    state.reason = "fallback_priority_deferred"
+                    raise LLMBackgroundDeferredError(
+                        "summary fallback deferred for interactive priority")
+                retry_after = float(decision.retry_after_seconds or 0.0)
+                if isinstance(decision.last_exception, LLMError):
+                    circuit_exc = _clone_llm_error(
+                        decision.last_exception, circuit_open=True,
+                        retry_after=retry_after)
+                else:
+                    circuit_exc = LLMCircuitOpenError(
+                        "summary fallback circuit open | "
+                        f"category={decision.last_category or 'unknown'} | "
+                        f"retry_after={retry_after:.1f}s")
+                    circuit_exc.error_category = (
+                        decision.last_category
+                        or routing.CATEGORY_CIRCUIT_OPEN)
+                circuit_exc.circuit_open = True
+                circuit_exc.retry_after_seconds = retry_after
+                logger.warning(
+                    "SUMMARY fallback circuit skip | op=%s | provider=%s | "
+                    "model=%s | category=circuit_open | last_category=%s | "
+                    "retry_after=%.1fs", state.operation,
+                    _provider_host(fb_base), fb_model,
+                    decision.last_category or "-", retry_after)
+                raise circuit_exc
+        except (OSError, RuntimeError, ValueError):
+            lease = None
     try:
-        plan = await mc.replan_summary_capacity(
-            base_url=fb_base, model=fb_model, required_input_tokens=required,
-            reserved_output_tokens=reserve,
-            current_mode=mc.MODE_WHOLE_WINDOW)
-    except Exception:      # pragma: no cover - re-plan fail-open
-        plan = None
-    if plan is not None and plan.mode == mc.MODE_CAPACITY_OVERFLOW:
-        # §27: перед fallback нельзя автоматически отправлять тот же payload,
-        # если тот не вмещается. Честный отказ БЕЗ oversized-отправки
-        # (покрытие окна сохраняется вызывающим fail-soft контуром).
         try:
-            from services import pipeline_events
-            run_id = state.request_id.split(":", 1)[0]
-            pipeline_events.capacity_resolved(
-                run_id, chat_id=None, provider=fb_base or None,
-                model=fb_model or None,
-                counts={**plan.as_event_counts(),
-                        "reason": "fallback_capacity_smaller",
-                        "supervised": True})
-        except Exception:      # pragma: no cover
-            pass
-        logger.warning(
-            "SUMMARY supervisor: fallback capacity smaller — no oversized "
-            "send | op=%s | required=%d | effective=%d | reason=%s",
-            state.operation, required, plan.effective_context_window,
-            plan.reason)
-        state.reason = "fallback_capacity_smaller"
+            plan = await mc.replan_summary_capacity(
+                base_url=fb_base, model=fb_model,
+                required_input_tokens=required,
+                reserved_output_tokens=reserve,
+                current_mode=mc.MODE_WHOLE_WINDOW)
+        except Exception:      # pragma: no cover - re-plan fail-open
+            plan = None
+        if plan is not None and plan.mode == mc.MODE_CAPACITY_OVERFLOW:
+            # §27: перед fallback нельзя автоматически отправлять тот же payload,
+            # если тот не вмещается. Честный отказ БЕЗ oversized-отправки
+            # (покрытие окна сохраняется вызывающим fail-soft контуром).
+            try:
+                from services import pipeline_events
+                run_id = state.request_id.split(":", 1)[0]
+                pipeline_events.capacity_resolved(
+                    run_id, chat_id=None, provider=fb_base or None,
+                    model=fb_model or None,
+                    counts={**plan.as_event_counts(),
+                            "reason": "fallback_capacity_smaller",
+                            "supervised": True})
+            except Exception:      # pragma: no cover
+                pass
+            logger.warning(
+                "SUMMARY supervisor: fallback capacity smaller — no oversized "
+                "send | op=%s | required=%d | effective=%d | reason=%s",
+                state.operation, required, plan.effective_context_window,
+                plan.reason)
+            state.reason = "fallback_capacity_smaller"
+            if lease is not None:
+                lease.release()
+                lease = None
+            raise primary_exc from None
+        # Отправка: одна попытка + один transport-retry (никогда больше).
+        # Не-2xx статусы — НЕ транспорт (ретраятся только transport-ошибки);
+        # классификация общая с llm_client (P0-C F2).
+        from services.llm_client import (
+            LLMError, LLMTimeoutError, LLMTransportError,
+            provider_status_error, _response_body_text, _safe_exc_text,
+        )
+        last_exc: BaseException | None = None
+        _log_transport_clock(messages=payload.get("messages") or (),
+                             chat_id=chat_id, module=None,
+                             step=state.operation, channel="fallback")
+        for http_i in range(FALLBACK_MAX_HTTP):
+            leg_stats = _new_leg_stats()
+            leg_attempted = False
+            try:
+                try:
+                    fb_kwargs = dict(
+                        timeout=deadline, base_url=fb_base or None,
+                        model=fb_model or None, api_key=fb_key)
+                    if _accepts_kwarg(llm._post_fallback, "transport_stats"):
+                        fb_kwargs["transport_stats"] = leg_stats
+                    if lease is not None:
+                        fb_kwargs["circuit_lease"] = lease
+                    leg_attempted = True
+                    response = await llm._post_fallback(payload, **fb_kwargs)
+                finally:
+                    attempts = int(leg_stats.get("attempts") or 0)
+                    if attempts:
+                        state.http_attempts += attempts
+                    elif leg_attempted:
+                        state.http_attempts += 1
+                    _merge_state_stats(state, leg_stats,
+                                       count_attempts=False)
+                state.last_activity_at = time.monotonic()
+                status = getattr(response, "status_code", None)
+                if isinstance(status, int) and status >= 400:
+                    build = getattr(llm, "_provider_status_error", None)
+                    if callable(build):
+                        err = build(
+                            status, response,
+                            url=f"{fb_base.rstrip('/')}/chat/completions",
+                            base_url=fb_base, model=fb_model)
+                    else:
+                        err = provider_status_error(
+                            status, body=_response_body_text(response),
+                            headers=getattr(response, "headers", None),
+                            url=f"{fb_base.rstrip('/')}/chat/completions",
+                            base_url=fb_base, model=fb_model)
+                    if lease is not None:
+                        lease.failure(
+                            category=str(getattr(err, "error_category", "") or
+                                         "unknown"),
+                            error=err,
+                            retry_after_seconds=getattr(
+                                err, "retry_after_seconds", None),
+                            account_wide=bool(getattr(
+                                err, "provider_account_wide", False)),
+                            error_code=str(getattr(err, "error_code", "") or ""))
+                    logger.warning(
+                        "SUMMARY fallback HTTP %d | op=%s | provider=%s | "
+                        "model=%s | category=%s | error_code=%s | "
+                        "retry_after=%s", int(status), state.operation,
+                        _provider_host(fb_base), fb_model,
+                        getattr(err, "error_category", "-"),
+                        getattr(err, "error_code", "") or "-",
+                        getattr(err, "retry_after_seconds", None))
+                    raise err
+                state.provider = fb_host or state.provider
+                state.model = fb_model or state.model
+                content, usage = await _parse_completion(
+                    response, label="summary fallback")
+                if lease is not None:
+                    lease.success()
+                    lease = None
+                return content, usage, fb_model or None
+            except LLMError:
+                raise            # статус-класс — без transport-ретрая
+            except (asyncio.TimeoutError,) as exc:
+                last_exc = exc
+                state.last_activity_at = time.monotonic()
+                err_to = LLMTimeoutError(
+                    f"summary fallback attempt timed out: op={state.operation}")
+                err_to.retryable = True
+                if lease is not None:
+                    if http_i + 1 < FALLBACK_MAX_HTTP:
+                        lease.observe_transient(
+                            category="timeout", error=err_to)
+                    else:
+                        lease.failure(category="timeout", error=err_to)
+                if http_i + 1 < FALLBACK_MAX_HTTP:
+                    continue
+                break
+            except Exception as exc:  # noqa: BLE001 - transport-retry leg
+                last_exc = exc
+                state.last_activity_at = time.monotonic()
+                transport_retryable = isinstance(
+                    exc, _transport_error_classes())
+                err_tr = LLMTransportError(
+                    f"summary fallback transport error: "
+                    f"{_safe_exc_text(exc)}")
+                err_tr.retryable = True
+                if lease is not None:
+                    if transport_retryable and http_i + 1 < FALLBACK_MAX_HTTP:
+                        lease.observe_transient(
+                            category="transient_transport", error=err_tr)
+                    else:
+                        lease.failure(
+                            category="transient_transport", error=err_tr,
+                            account_wide=False)
+                if transport_retryable and http_i + 1 < FALLBACK_MAX_HTTP:
+                    continue
+                break
+        state.reason = state.reason or "fallback_failed"
+        if isinstance(last_exc, asyncio.TimeoutError):
+            raise LLMTimeoutError(
+                f"summary fallback attempt timed out: op={state.operation}"
+            ) from last_exc
+        if isinstance(last_exc, Exception):
+            raise last_exc
         raise primary_exc from None
-    # Отправка: одна попытка + один transport-retry (никогда больше).
-    # Не-2xx статусы — НЕ транспорт (ретраятся только transport-ошибки,
-    # как и в первичной ноге: retry_statuses=()); классификация — та же.
-    from services.llm_client import (
-        LLMError,
-        LLMRateLimitError,
-        LLMServerError,
-        LLMAuthError,
-    )
-    last_exc: BaseException | None = None
-    _log_transport_clock(messages=payload.get("messages") or (),
-                         chat_id=chat_id, module=None, step=state.operation,
-                         channel="fallback")
-    for http_i in range(FALLBACK_MAX_HTTP):
-        try:
-            response = await llm._post_fallback(
-                payload, timeout=deadline, base_url=fb_base or None,
-                model=fb_model or None, api_key=fb_key)
-            state.http_attempts += 1
-            state.last_activity_at = time.monotonic()
-            status = getattr(response, "status_code", None)
-            if isinstance(status, int) and status >= 400:
-                if status == 429:
-                    raise LLMRateLimitError(
-                        f"summary fallback rate limited (429)")
-                if 500 <= status < 600:
-                    raise LLMServerError(
-                        f"summary fallback server error {status}")
-                if status in (401, 403):
-                    raise LLMAuthError(f"summary fallback auth ({status})")
-                raise LLMError(f"summary fallback HTTP {status}")
-            content, usage = await _parse_completion(
-                response, label="summary fallback")
-            return content, usage, fb_model or None
-        except LLMError:
-            raise            # статус-класс — без transport-ретрая
-        except (asyncio.TimeoutError,) as exc:
-            last_exc = exc
-            state.last_activity_at = time.monotonic()
-            if http_i + 1 < FALLBACK_MAX_HTTP:
-                continue
-            break
-        except Exception as exc:  # noqa: BLE001 - transport-retry leg
-            last_exc = exc
-            state.http_attempts += 1
-            state.last_activity_at = time.monotonic()
-            transport_retryable = isinstance(exc, _transport_error_classes())
-            if transport_retryable and http_i + 1 < FALLBACK_MAX_HTTP:
-                continue
-            break
-    state.reason = state.reason or "fallback_failed"
-    if isinstance(last_exc, asyncio.TimeoutError):
-        from services.llm_client import LLMTimeoutError
-        raise LLMTimeoutError(
-            f"summary fallback attempt timed out: op={state.operation}"
-        ) from last_exc
-    if isinstance(last_exc, Exception):
-        raise last_exc
-    raise primary_exc from None
+    finally:
+        state.fallback_ms = max(
+            0.0, (time.perf_counter() - fallback_started) * 1000.0)
+        if lease is not None and not lease.closed:
+            lease.release()
 
 
 def _transport_error_classes() -> tuple:
@@ -784,6 +1101,8 @@ async def execute_supervised(llm, *, messages, operation: str,
         provider=provider_host, model=model, operation=operation, mode=mode,
         started_at=time.monotonic())
     state.token_bucket = _token_bucket(_payload_tokens(messages))
+    state.primary_provider = state.provider
+    state.primary_model = state.model
     deadline, deadline_source = resolve_attempt_deadline(
         provider_host, model, operation, token_bucket=state.token_bucket,
         mode=mode)
@@ -835,7 +1154,9 @@ async def execute_supervised(llm, *, messages, operation: str,
                 state.state = STATE_OK
                 state.reason = None
                 _record_ok(state, provider=state.provider, model=used_model,
-                           duration_s=duration, chat_id=chat_id)
+                           duration_s=duration,
+                           leg_duration_s=((state.primary_ms or 0.0) / 1000.0),
+                           chat_id=chat_id)
                 return content, usage
             except _no_api_key_class():
                 # Паритет generate: без ключа — немедленно, без fallback.
@@ -850,6 +1171,12 @@ async def execute_supervised(llm, *, messages, operation: str,
                 _record_fail(state, provider=state.provider, model=model,
                              duration_s=time.perf_counter() - started,
                              timeout=False, chat_id=chat_id)
+                _emit_activity(
+                    state, correlation_id, chat_id=chat_id,
+                    outcome="failed", level="WARN",
+                    reason_code=state.reason,
+                    counts={**_breakdown_counts(state),
+                            "phase": "primary"})
                 raise
             except LLMErrorBase() as exc:
                 primary_exc = exc
@@ -869,8 +1196,7 @@ async def execute_supervised(llm, *, messages, operation: str,
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN",
                        reason_code="execution_deadline_exceeded",
-                       counts={"fuse": True,
-                               "http_attempts": state.http_attempts})
+                       counts={**_breakdown_counts(state), "fuse": True})
         from services.llm_client import LLMTimeoutError
         raise LLMTimeoutError(
             f"summary supervised: hard deadline fuse exceeded "
@@ -941,10 +1267,23 @@ async def execute_supervised(llm, *, messages, operation: str,
                  timeout=_is_timeout_exc(primary_exc), chat_id=chat_id)
     _emit_activity(state, correlation_id, chat_id=chat_id, outcome="failed",
                    level="WARN", reason_code=state.reason,
-                   counts={"http_attempts": state.http_attempts,
-                           "phase": "primary"})
-    legacy_fallback_active = (fallback_profile is None and
-                              bool(getattr(llm, "_fallback_active", False)))
+                   counts={**_breakdown_counts(state), "phase": "primary"})
+    legacy_fallback_active = False
+    legacy_fallback_denied = ""
+    if fallback_profile is None:
+        legacy_allowed, legacy_reason = _legacy_fallback_available(llm)
+        legacy_fallback_active = bool(legacy_allowed)
+        if not legacy_allowed and bool(
+                getattr(llm, "_fallback_active", False)):
+            legacy_fallback_denied = str(legacy_reason or "denied")
+            logger.warning(
+                "SUMMARY supervisor: legacy fallback skipped | op=%s | "
+                "provider=%s | model=%s | category=unsupported_capability | "
+                "reason=%s", state.operation,
+                _provider_host(str(getattr(
+                    llm, "_fallback_base_url", "") or "")),
+                str(getattr(llm, "_fallback_model", "") or "-"),
+                legacy_fallback_denied)
     active = bool(fallback_profile or legacy_fallback_active)
     has_fallback = hasattr(llm, "_post_fallback")
     if not active or not has_fallback:
@@ -954,7 +1293,7 @@ async def execute_supervised(llm, *, messages, operation: str,
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN",
                        reason_code="retry_time_budget_exhausted",
-                       counts={"http_attempts": state.http_attempts,
+                       counts={**_breakdown_counts(state),
                                "fallback": False,
                                "attempts_exhausted": True,
                                "primary_reason": state.reason})
@@ -974,35 +1313,46 @@ async def execute_supervised(llm, *, messages, operation: str,
                                                - started))),
                 inactivity=inactivity)
         duration = time.perf_counter() - started
+        primary_reason = state.reason
         state.state = STATE_OK
         state.reason = None
-        _record_ok(state, provider=(fallback_profile.base_url
-                                    if fallback_profile else
-                                    str(getattr(llm, "_fallback_base_url", "")
-                                        or "")), model=used_model or "",
-                   duration_s=duration, chat_id=chat_id,
-                   extra_counts={"fallback": True})
+        fb_provider = state.provider
+        if not fb_provider:
+            fb_provider = _provider_host(
+                fallback_profile.base_url if fallback_profile else
+                str(getattr(llm, "_fallback_base_url", "") or ""))
+            state.provider = fb_provider
+        fb_model = used_model or state.fallback_model or state.model
+        state.model = fb_model
+        extra = {"fallback": True,
+                 "fallback_leg": True,
+                 "primary_reason": primary_reason,
+                 "primary_provider": state.primary_provider,
+                 "primary_model": state.primary_model}
+        _record_ok(state, provider=fb_provider, model=fb_model,
+                   duration_s=duration,
+                   leg_duration_s=((state.fallback_ms or 0.0) / 1000.0),
+                   chat_id=chat_id, extra_counts=extra)
         return content, usage
     except _bad_response_class() as exc:
         state.state = STATE_FAILED
         state.reason = "bad_response"
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN", reason_code=state.reason,
-                       counts={"http_attempts": state.http_attempts,
-                               "fallback": True})
+                       counts={**_breakdown_counts(state), "fallback": True})
         raise
     except asyncio.TimeoutError:
         state.state = STATE_STALLED
         state.stalled = True
         state.reason = "execution_deadline_exceeded"
-        _record_fail(state, provider=state.provider, model=model,
+        _record_fail(state, provider=state.provider,
+                     model=(state.model or model),
                      duration_s=time.perf_counter() - started, timeout=True,
                      chat_id=chat_id)
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN",
                        reason_code="execution_deadline_exceeded",
-                       counts={"http_attempts": state.http_attempts,
-                               "fallback": True})
+                       counts={**_breakdown_counts(state), "fallback": True})
         from services.llm_client import LLMTimeoutError
         raise LLMTimeoutError(
             f"summary supervised: hard deadline fuse exceeded (fallback) "
@@ -1015,7 +1365,7 @@ async def execute_supervised(llm, *, messages, operation: str,
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN",
                        reason_code="retry_time_budget_exhausted",
-                       counts={"http_attempts": state.http_attempts,
+                       counts={**_breakdown_counts(state),
                                "fallback": True,
                                "attempts_exhausted": True,
                                "primary_reason": state.reason})
@@ -1028,7 +1378,7 @@ async def execute_supervised(llm, *, messages, operation: str,
         _emit_activity(state, correlation_id, chat_id=chat_id,
                        outcome="failed", level="WARN",
                        reason_code="retry_time_budget_exhausted",
-                       counts={"http_attempts": state.http_attempts,
+                       counts={**_breakdown_counts(state),
                                "fallback": True,
                                "attempts_exhausted": True})
         raise LLMTransportError(
@@ -1073,31 +1423,53 @@ def _reason_of(exc: BaseException) -> str:
     if _is_timeout_exc(exc):
         return "timeout"
     name = type(exc).__name__
+    category = str(getattr(exc, "error_category", "") or "")
+    if category == "insufficient_user_quota":
+        return "quota_exhausted"
+    if category == "insufficient_balance":
+        return "provider_unavailable"
     return {
         "LLMRateLimitError": "rate_limit",
         "LLMServerError": "provider_unavailable",
         "LLMAuthError": "auth_failed",
+        "LLMQuotaError": "quota_exhausted",
+        "LLMBalanceError": "provider_unavailable",
+        "LLMCircuitOpenError": "provider_unavailable",
+        "LLMUnsupportedCapabilityError": "provider_unavailable",
     }.get(name, "provider_unavailable")
 
 
 def _record_ok(state: SupervisedCallState, *, provider, model, duration_s,
-               chat_id, extra_counts: dict | None = None) -> None:
-    # Mode C: первый подтверждённый признак активности = финальный ответ —
-    # ttfa честно равен полной длительности (выдуманных пингов нет).
-    state.ttfa_ms = duration_s * 1000.0
-    state.duration_ms = duration_s * 1000.0
+               chat_id, extra_counts: dict | None = None,
+               leg_duration_s: float | None = None) -> None:
+    # SYS-MODEL-LATENCY-OBSERVABILITY-01: adaptive-оценщик учится по
+    # длительности УСПЕШНОЙ ноги (primary/fallback), а не по сумме
+    # failed primary timeout + fallback: иначе один fallback после 900с
+    # timeout раздувал будущие дедлайны до ~18 мин.
+    total_s = max(0.0, float(duration_s or 0.0))
+    leg_s = (float(leg_duration_s)
+             if leg_duration_s is not None and leg_duration_s > 0 else total_s)
+    state.duration_ms = total_s * 1000.0
+    # Mode C: первый подтверждённый признак активности успешной ноги —
+    # её финальный ответ (streaming: фактический ttfa из транспорта).
+    if state.ttfa_ms is None or state.mode != MODE_STREAM:
+        state.ttfa_ms = leg_s * 1000.0
     record_outcome(provider, model, state.operation,
                    token_bucket=state.token_bucket, ok=True,
-                   duration_s=duration_s, ttfa_s=duration_s,
+                   duration_s=leg_s, ttfa_s=(state.ttfa_ms / 1000.0),
                    queue_s=(state.queue_ms / 1000.0
                             if state.queue_ms is not None else None))
+    counts = {
+        **_breakdown_counts(state),
+        "ttfa_ms": round(state.ttfa_ms or 0.0),
+        "duration_ms": round(state.duration_ms or 0.0),
+        "leg_duration_ms": round(leg_s * 1000.0),
+        "deadline_source": state.deadline_source,
+        **(extra_counts or {}),
+    }
     _emit_activity(state, state.request_id.split(":", 1)[0],
                    chat_id=chat_id, outcome="success", level="INFO",
-                   counts={"http_attempts": state.http_attempts,
-                           "ttfa_ms": round(state.ttfa_ms),
-                           "duration_ms": round(state.duration_ms),
-                           "deadline_source": state.deadline_source,
-                           **(extra_counts or {})})
+                   counts=counts)
 
 
 def _record_fail(state: SupervisedCallState, *, provider, model, duration_s,

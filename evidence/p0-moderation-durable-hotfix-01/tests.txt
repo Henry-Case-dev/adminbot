@@ -1,0 +1,39 @@
+Targeted verification (Builder):
+
+python3.12 -m compileall -q bot.py services handlers scripts tests/test_p0_moderation_durable_hotfix_01.py tests/test_p0_vote_selfclose_outcome_fix_01.py
+EXIT 0
+
+pytest -q \
+  tests/test_p0_moderation_durable_hotfix_01.py \
+  tests/test_p0_vote_selfclose_outcome_fix_01.py \
+  tests/test_shop_vote_result_delivery.py \
+  tests/test_p0ab_durable_moderation_recovery.py \
+  tests/test_moderation_production_fix.py \
+  tests/test_moderation_unban_banned_target_347.py \
+  tests/test_shop_vote_lifecycle_adaptive.py \
+  tests/test_vote_simulation_acceptance.py \
+  tests/test_shop_moderation_intent.py
+
+Result: 240 passed, 2 warnings in 125.95s (0:02:05). EXIT 0.
+
+Focused durable-hotfix + ported self-close + result delivery:
+pytest -q tests/test_p0_moderation_durable_hotfix_01.py tests/test_p0_vote_selfclose_outcome_fix_01.py tests/test_shop_vote_result_delivery.py
+Result: 43 passed, 1 warning in 29.05s. EXIT 0.
+
+Additional exploratory unrelated UI check:
+tests/test_moderation_interaction_live_01.py::test_bot_mention_with_reply_target_uses_named_participant
+reported an ambiguous-roster clarification under a parallel full-file run; it is outside the changed execution/join/restoration paths and is flagged for independent review rather than claimed green.
+
+restore CLI direct invocation: `python scripts/restore_moderation_order.py --help` — PASS (exit 0).
+
+
+Предыдущие прогоны сохранены в checks/; итоговые цифры ниже относятся к финальному кандидату.
+
+
+Второе повторное ревью (2026-12-16):
+pytest -q <17 targeted files> -> 458 passed, 2 warnings in 116.73s. EXIT 0.
+Focused hotfix file -> 31 passed (включая CLI read-only dry-run deferred/applied/present, no-op kick, true consumed rejection, finite original end, bounded long finite, integrated long-finite deferred across ticks, production-shaped long finite restoration, contextvar isolation).
+compileall изменённых модулей -> EXIT 0.
+restore CLI --help -> EXIT 0.
+version_contract -> VERSION_CONTRACT_OK.
+test_round1025_f8_registry.py -> 9 pre-existing failures also on base a061aacd (registry/routes drift combined candidate).

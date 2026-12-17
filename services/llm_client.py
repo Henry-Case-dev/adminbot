@@ -28,6 +28,7 @@ P0 SMART transport (2.58.206): `LLM_TIMEOUT` — окно ОДНОГО HTTP-от
 """
 import asyncio
 import copy
+import functools
 import json
 import logging
 import math
@@ -42,6 +43,7 @@ import httpx
 
 from config.settings import settings
 from services import hot_config as hot
+from services import provider_routing as routing
 from services.status_service import status as status_service
 
 logger = logging.getLogger(__name__)
@@ -51,7 +53,189 @@ logger = logging.getLogger(__name__)
 # Снимок — `llm_stats()`; счётчики сбрасываются при рестарте процесса (этого
 # достаточно для мониторинга «прямо сейчас» + лог-события для истории).
 _LLM_STATS: dict[str, int] = {"requests": 0, "timeouts": 0, "fallbacks": 0,
-                              "budget_exhausted": 0, "read_timeouts": 0}
+                              "budget_exhausted": 0, "read_timeouts": 0,
+                              "route_circuit_skips": 0,
+                              "route_capability_skips": 0}
+_CAPABILITY_WARNED: set = set()
+
+# SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические точки времени транспорта.
+# Неблокирующие process-local счётчики (R17-safe: только числа; при рестарте
+# процесса обнуляются — как и `_LLM_STATS`). Отдельные фазы не смешиваются:
+#   * queue_ms        — ожидание до первого HTTP-attempt (включая pool acquire
+#                       и подготовку запроса);
+#   * request_ms      — один HTTP-attempt: сетевой запрос + ожидание ответа/
+#                       генерации провайдера (sync); для streaming — до конца
+#                       чтения SSE-потока;
+#   * network_ms      — streaming: от запроса до заголовков/открытия потока;
+#   * ttfa_ms         — streaming: до первого содержательного delta-чанка;
+#   * generation_ms   — streaming: от первого delta-чанка до [DONE];
+#   * retry_sleep_ms  — суммарные паузы между ретраями (отдельные события);
+#   * fallback_ms     — попытка/нога fallback-провайдера;
+#   * transport_total_ms — весь вызов `_post` со всеми ретраями и паузами;
+#   * logical_total_ms — весь публичный LLM-вызов (включая fallback-ноги).
+# Sync-провайдер не отдаёт TTFT без streaming, поэтому для sync `request_ms`
+# честно включает генерацию провайдера (помечено
+# `sync_request_includes_server_generation=True`); streaming-путь разделяет
+# network/ttfa/generation.
+_LLM_LATENCY_COUNTERS = (
+    "logical_calls", "transport_calls", "attempts", "retries",
+    "fallback_calls", "fallback_legs", "fallback_attempts",
+    "fallback_successes", "fallback_failures", "streaming_calls",
+)
+_LLM_LATENCY_FIELDS = (
+    "logical_total_ms", "transport_total_ms", "queue_ms", "request_ms",
+    "retry_sleep_ms", "fallback_ms", "ttfa_ms", "generation_ms",
+    "network_ms",
+)
+_LLM_LATENCY: dict = {
+    "counters": {name: 0 for name in _LLM_LATENCY_COUNTERS},
+    "samples": {name: {"count": 0, "sum_ms": 0.0, "max_ms": 0.0}
+                for name in _LLM_LATENCY_FIELDS},
+}
+
+# Отдельная ссылка на часы: тесты/диагностика могут подменять модульный
+# `time` для логики бюджета; измерения латентности не должны ломать и не
+# зависеть от этой подмены.
+_latency_clock = time.monotonic
+
+
+def _new_transport_stats() -> dict:
+    """Чистый аккумулятор одной транспортной ноги/логического вызова."""
+    return {
+        "attempts": 0, "retries": 0,
+        "queue_ms": None, "request_ms": 0.0,
+        "retry_sleep_ms": 0.0, "total_ms": 0.0,
+        "ttfa_ms": None, "generation_ms": None, "network_ms": None,
+    }
+
+
+def _merge_transport_stats(target: dict | None, source: dict | None) -> None:
+    """Аддитивно слить счётчики/тайминги одной ноги в аккумулятор вызова."""
+    if not isinstance(target, dict) or not isinstance(source, dict):
+        return
+    for key in ("attempts", "retries"):
+        target[key] = int(target.get(key) or 0) + int(source.get(key) or 0)
+    for key in ("request_ms", "retry_sleep_ms", "total_ms"):
+        target[key] = float(target.get(key) or 0.0) + float(
+            source.get(key) or 0.0)
+    if source.get("queue_ms") is not None:
+        target["queue_ms"] = float(target.get("queue_ms") or 0.0) + float(
+            source["queue_ms"])
+    for key in ("ttfa_ms", "generation_ms", "network_ms"):
+        if source.get(key) is not None:
+            if target.get(key) is None:
+                target[key] = float(source[key])
+            else:
+                target[key] = float(target[key]) + float(source[key])
+
+
+def _latency_sample(name: str, value_ms, *, amount: int = 1) -> None:
+    try:
+        value = float(value_ms)
+    except (TypeError, ValueError):
+        return
+    if value != value or value < 0:
+        return
+    bucket = _LLM_LATENCY["samples"].get(name)
+    if bucket is None:
+        return
+    n = max(1, int(amount))
+    bucket["count"] += n
+    bucket["sum_ms"] += value * n
+    if value > bucket["max_ms"]:
+        bucket["max_ms"] = value
+
+
+def _latency_counter(name: str, amount: int = 1) -> None:
+    if name in _LLM_LATENCY["counters"]:
+        _LLM_LATENCY["counters"][name] += int(amount)
+
+
+def _record_transport_duration(stats: dict | None, *,
+                               elapsed_ms: float) -> None:
+    """Записать длительность одной HTTP-попытки в локальный аккумулятор."""
+    if isinstance(stats, dict):
+        stats["attempts"] = int(stats.get("attempts") or 0) + 1
+        stats["request_ms"] = float(stats.get("request_ms") or 0.0) + float(
+            elapsed_ms or 0.0)
+    _latency_counter("attempts", 1)
+    _latency_sample("request_ms", elapsed_ms)
+
+
+def _record_retry_sleep(stats: dict | None, sleep_s: float) -> None:
+    try:
+        sleep_ms = max(0.0, float(sleep_s or 0.0)) * 1000.0
+    except (TypeError, ValueError):
+        sleep_ms = 0.0
+    if isinstance(stats, dict):
+        stats["retries"] = int(stats.get("retries") or 0) + 1
+        stats["retry_sleep_ms"] = float(stats.get("retry_sleep_ms") or 0.0)             + sleep_ms
+    _latency_counter("retries", 1)
+    _latency_sample("retry_sleep_ms", sleep_ms)
+
+
+def _finalize_transport_stats(stats: dict | None, *,
+                              transport_stats: dict | None) -> dict:
+    """Завершить учёт вызова `_post`: total/queue + глобальный снимок."""
+    if not isinstance(stats, dict):
+        return _new_transport_stats()
+    stats["total_ms"] = float(stats.get("total_ms") or 0.0)
+    _latency_counter("transport_calls", 1)
+    _latency_sample("transport_total_ms", stats["total_ms"])
+    if stats.get("queue_ms") is not None:
+        _latency_sample("queue_ms", stats["queue_ms"])
+    _merge_transport_stats(transport_stats, stats)
+    return stats
+
+
+def _record_logical_call(total_ms: float, *, stats: dict | None = None,
+                         fallback_used: bool = False) -> None:
+    """Учесть один публичный логический LLM-вызов (после ретраев/fallback)."""
+    try:
+        value = max(0.0, float(total_ms))
+    except (TypeError, ValueError):
+        value = 0.0
+    _latency_counter("logical_calls", 1)
+    _latency_sample("logical_total_ms", value)
+    if fallback_used:
+        _latency_counter("fallback_calls", 1)
+
+
+def _record_fallback_attempt(stats: dict | None, elapsed_ms: float,
+                             *, ok: bool) -> None:
+    if isinstance(stats, dict):
+        stats["attempts"] = int(stats.get("attempts") or 0) + 1
+        stats["request_ms"] = float(stats.get("request_ms") or 0.0) + float(
+            elapsed_ms or 0.0)
+        stats["total_ms"] = float(stats.get("total_ms") or 0.0) + float(
+            elapsed_ms or 0.0)
+    _latency_counter("attempts", 1)
+    _latency_counter("fallback_attempts", 1)
+    if ok:
+        _latency_counter("fallback_successes", 1)
+    else:
+        _latency_counter("fallback_failures", 1)
+    _latency_sample("fallback_ms", elapsed_ms)
+    _latency_sample("request_ms", elapsed_ms)
+
+
+def _record_fallback_call(stats: dict | None, total_ms: float,
+                          *, ok: bool) -> None:
+    """Учесть одну fallback-ногу (цепочка/профиль) без удвоения sample."""
+    _ = stats, total_ms, ok
+    _latency_counter("fallback_legs", 1)
+
+
+def reset_llm_stats() -> None:
+    """Тест-хелпер: сброс process-local счётчиков/латентностей."""
+    for key in list(_LLM_STATS):
+        _LLM_STATS[key] = 0
+    for key in _LLM_LATENCY["counters"]:
+        _LLM_LATENCY["counters"][key] = 0
+    for bucket in _LLM_LATENCY["samples"].values():
+        bucket["count"] = 0
+        bucket["sum_ms"] = 0.0
+        bucket["max_ms"] = 0.0
 
 
 def llm_stats() -> dict:
@@ -60,17 +244,38 @@ def llm_stats() -> dict:
     таймаутов провайдера (``nano-gpt.com``). P0 SMART transport: отдельно
     ``budget_exhausted`` (предел попытки/бюджет) и ``read_timeouts`` (провайдер
     не прислал HTTP-ответ в окно запроса) — чтобы отличать медленный ответ от
-    исчерпанного бюджета."""
+    исчерпанного бюджета.
+
+    SYS-MODEL-LATENCY-OBSERVABILITY-01: аддитивный блок ``latency`` —
+    counts/avg/max фаз (queue/request/retry/fallback/ttfa/generation/network/
+    total), снятых в канонических точках `_post`/fallback/streaming."""
     requests = _LLM_STATS["requests"]
     timeouts = _LLM_STATS["timeouts"]
     fallbacks = _LLM_STATS["fallbacks"]
+    samples = {}
+    for name, bucket in _LLM_LATENCY["samples"].items():
+        count = int(bucket["count"])
+        samples[name] = {
+            "count": count,
+            "avg_ms": (round(bucket["sum_ms"] / count, 3)
+                       if count else None),
+            "max_ms": round(bucket["max_ms"], 3) if count else None,
+            "total_ms": round(bucket["sum_ms"], 3) if count else None,
+        }
     return {
         "requests": requests,
         "timeouts": timeouts,
         "fallbacks": fallbacks,
         "budget_exhausted": _LLM_STATS["budget_exhausted"],
         "read_timeouts": _LLM_STATS["read_timeouts"],
+        "route_circuit_skips": _LLM_STATS["route_circuit_skips"],
+        "route_capability_skips": _LLM_STATS["route_capability_skips"],
         "timeout_share": (timeouts / requests) if requests else 0.0,
+        "latency": {
+            "counters": dict(_LLM_LATENCY["counters"]),
+            "samples": samples,
+            "sync_request_includes_server_generation": True,
+        },
     }
 
 _BODY_MAX_CHARS = 500   # Epic 49 (57.4) / Epic 53 (62.5): тело 4xx/5xx-ответа в диагн-логе
@@ -430,6 +635,8 @@ class _ClientPool:
 class LLMError(Exception):
     """Base error for all LLM client failures."""
 
+    error_category = routing.CATEGORY_UNKNOWN
+
     def __init__(self, *args, cause_class: str = "") -> None:
         super().__init__(*args)
         # EVOL-013: класс исходной транспортной причины — machine-readable
@@ -437,32 +644,187 @@ class LLMError(Exception):
         # (type(exc).__name__ самого LLM*-класса причину не передаёт).
         # Пусто — когда транспортной причины не было (бюджет/бизнес-ошибка).
         self.cause_class = str(cause_class or "")
+        # P0-C error taxonomy (2026-12-16): stable machine-readable category
+        # (balance/quota/auth/rate_limit/...), provider error code, retry hint
+        # and circuit marker. R17: only codes/numbers, never keys/body text.
+        self.error_category = str(
+            getattr(type(self), "error_category", routing.CATEGORY_UNKNOWN)
+            or routing.CATEGORY_UNKNOWN)
+        self.error_code = ""
+        self.retry_after_seconds: float | None = None
+        self.provider_account_wide = False
+        self.retryable = False
+        self.circuit_open = False
 
 
 class LLMAuthError(LLMError):
-    """401/403 — invalid or missing API key."""
+    """401/403 — invalid or missing API key (real auth failure)."""
+    error_category = routing.CATEGORY_AUTH
+
+
+class LLMBalanceError(LLMError):
+    """402/403 insufficient_balance — provider balance/reserve refusal."""
+    error_category = routing.CATEGORY_INSUFFICIENT_BALANCE
+
+
+class LLMQuotaError(LLMError):
+    """403 insufficient_user_quota / quota_exceeded — account quota refusal,
+    NOT evidence of an invalid API key."""
+    error_category = routing.CATEGORY_INSUFFICIENT_QUOTA
 
 
 class LLMRateLimitError(LLMError):
     """429 — provider rate limit (retries exhausted)."""
+    error_category = routing.CATEGORY_RATE_LIMIT
 
 
 class LLMTimeoutError(LLMError):
     """Request timed out (retries exhausted)."""
+    error_category = routing.CATEGORY_TIMEOUT
 
 
 class LLMServerError(LLMError):
     """Epic 53 (62.3.2): исчерпание 5xx — устойчивый отказ апстрима.
     Текст без изменений: «LLM server error {code} after {N} attempts: {url}»."""
+    error_category = routing.CATEGORY_SERVER_ERROR
 
 
 class LLMTransportError(LLMError):
     """Epic 53 (62.3.2): исчерпание не-timeout httpx.TransportError.
     Текст без изменений: «LLM transport error after {N} attempts: …»."""
+    error_category = routing.CATEGORY_TRANSPORT
 
 
 class LLMBadResponseError(LLMError):
     """Malformed JSON or missing content in a 2xx response."""
+    error_category = routing.CATEGORY_BAD_RESPONSE
+
+
+class LLMUnsupportedCapabilityError(LLMError):
+    """Configured endpoint has no capability for this purpose (e.g. an
+    embeddings-only endpoint used as a chat route), or provider explicitly
+    rejected an unsupported request parameter."""
+    error_category = routing.CATEGORY_UNSUPPORTED
+
+
+class LLMCircuitOpenError(LLMError):
+    """Route/account circuit is open; no upstream request was made."""
+    error_category = routing.CATEGORY_CIRCUIT_OPEN
+
+
+class LLMBackgroundDeferredError(LLMError):
+    """Background call deferred so interactive dialogue/commands keep the
+    provider/route during recovery."""
+    error_category = routing.CATEGORY_PRIORITY_DEFERRED
+
+
+def _attach_provider_info(exc: LLMError, info) -> LLMError:
+    """Attach classification metadata to an LLMError (fail-open)."""
+    try:
+        exc.error_category = str(info.category or routing.CATEGORY_UNKNOWN)
+        exc.error_code = str(info.error_code or "")
+        exc.provider_account_wide = bool(info.account_wide)
+        exc.retryable = bool(info.retryable)
+    except Exception:
+        pass
+    return exc
+
+
+def _clone_llm_error(exc: BaseException, *, circuit_open: bool = False,
+                     retry_after: float | None = None) -> LLMError:
+    """Best-effort copy of a cached LLMError (preserve class/message/attrs)."""
+    clone = exc
+    try:
+        clone = type(exc)(*getattr(exc, "args", ()))
+    except Exception:
+        pass
+    for name in (
+            "cause_class", "status", "body", "headers", "error_category",
+            "error_code", "retry_after_seconds", "provider_account_wide",
+            "retryable", "response_kind", "llm_finish_reason",
+            "reasoning_chars", "model", "base_url", "context_info",
+            "context_recovery"):
+        if hasattr(exc, name):
+            try:
+                setattr(clone, name, getattr(exc, name))
+            except Exception:
+                pass
+    try:
+        clone.circuit_open = bool(circuit_open)
+        if retry_after is not None:
+            clone.retry_after_seconds = float(retry_after)
+    except Exception:
+        pass
+    return clone
+
+
+def _response_body_text(response) -> str:
+    """Best-effort body text from an httpx/test response (never raises)."""
+    try:
+        text = getattr(response, "text", None)
+        if isinstance(text, str):
+            return text
+    except Exception:
+        pass
+    try:
+        content = getattr(response, "content", b"")
+        if isinstance(content, (bytes, bytearray)):
+            return bytes(content).decode("utf-8", errors="replace")
+        if isinstance(content, str):
+            return content
+    except Exception:
+        pass
+    return ""
+
+
+def provider_status_error(status: int, *, body: str = "",
+                          headers=None, url: str = "",
+                          base_url: str = "", model: str = "") -> LLMError:
+    """Shared HTTP status → typed LLM error taxonomy for every chat path
+    (transport, fallback, streaming, supervised Summary fallback).
+
+    Classifies 402 balance / 403 structured quota as distinct from real auth,
+    attaches Retry-After, provider error code/category/account-wide flags and
+    never logs or returns unmasked secrets.
+    """
+    info = routing.classify_provider_error(status, body=body)
+    snippet = _sanitize_snippet(body) if body else ""
+    retry_after = routing.parse_retry_after(
+        headers, max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
+    suffix = f" | code={info.error_code}" if info.error_code else ""
+    body_part = f" | body={snippet}" if snippet else ""
+    if int(status) == 429:
+        err: LLMError = LLMRateLimitError(
+            f"LLM rate limited (429): {url}")
+        err.retryable = True
+    elif 500 <= int(status) < 600:
+        err = LLMServerError(f"LLM server error {status}: {url}")
+        err.retryable = True
+    elif info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
+        err = LLMBalanceError(
+            f"LLM insufficient balance ({status}): {url}{suffix}{body_part}")
+    elif info.category in (routing.CATEGORY_INSUFFICIENT_QUOTA,
+                           routing.CATEGORY_QUOTA):
+        err = LLMQuotaError(
+            f"LLM quota exceeded ({status}): {url}{suffix}{body_part}")
+    elif int(status) in (401, 403):
+        err = LLMAuthError(
+            f"LLM auth failed ({status}): {url}{body_part}")
+    elif int(status) in (408, 425):
+        err = LLMError(f"LLM HTTP {status}: {url}")
+        err.retryable = True
+    else:
+        err = LLMError(f"LLM HTTP {status}: {url}")
+    _attach_provider_info(err, info)
+    err.status = int(status)
+    err.body = str(body or "")[:4000]
+    err.headers = headers
+    err.retry_after_seconds = retry_after
+    err.model = str(model or "")
+    err.base_url = str(base_url or "")
+    if info.retryable:
+        err.retryable = True
+    return err
 
 
 class LLMContextOverflowError(LLMError):
@@ -479,6 +841,8 @@ class LLMContextOverflowError(LLMError):
     классификаторы/фолбэки продолжают работать. Текст сообщения — прежний
     (`LLM HTTP 400: <url>`, B1 ревью D): детали несут тип и атрибуты, а
     диагностический лог не меняется."""
+
+    error_category = routing.CATEGORY_CONTEXT_OVERFLOW
 
     status: int | None = None
     body: str = ""
@@ -740,6 +1104,8 @@ class LLMProviderAttempt:
     provider: str | None
     error_type: str | None = None
     error: str | None = None
+    error_category: str | None = None
+    error_code: str | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -748,7 +1114,9 @@ class LLMProviderAttempt:
     def as_dict(self) -> dict:
         return {"channel": self.channel, "model": self.model,
                 "provider": self.provider, "error_type": self.error_type,
-                "error": self.error}
+                "error": self.error,
+                "error_category": self.error_category,
+                "error_code": self.error_code}
 
 
 @dataclass(frozen=True)
@@ -915,6 +1283,12 @@ def _context_overflow_exc(err: LLMError, *, status: int,
 FAILURE_NO_KEY = "no_key"
 FAILURE_RATE_LIMIT = "rate_limit"
 FAILURE_AUTH = "auth"
+FAILURE_INSUFFICIENT_BALANCE = routing.CATEGORY_INSUFFICIENT_BALANCE
+FAILURE_INSUFFICIENT_QUOTA = routing.CATEGORY_INSUFFICIENT_QUOTA
+FAILURE_UNSUPPORTED_CAPABILITY = routing.CATEGORY_UNSUPPORTED
+FAILURE_CONFIG_DEFECT = routing.CATEGORY_CONFIG_DEFECT
+FAILURE_CIRCUIT_OPEN = routing.CATEGORY_CIRCUIT_OPEN
+FAILURE_PRIORITY_DEFERRED = routing.CATEGORY_PRIORITY_DEFERRED
 FAILURE_INCOMPATIBLE_REQUEST = "incompatible_request"
 FAILURE_BAD_REQUEST = "bad_request"
 FAILURE_CONTEXT_OVERFLOW = "context_overflow"
@@ -1198,6 +1572,16 @@ def classify_llm_failure(exc: BaseException, *,
         return FAILURE_NO_KEY
     if isinstance(exc, LLMContextOverflowError):
         return FAILURE_CONTEXT_OVERFLOW
+    if isinstance(exc, LLMBalanceError):
+        return FAILURE_INSUFFICIENT_BALANCE
+    if isinstance(exc, LLMQuotaError):
+        return FAILURE_INSUFFICIENT_QUOTA
+    if isinstance(exc, LLMUnsupportedCapabilityError):
+        return FAILURE_UNSUPPORTED_CAPABILITY
+    if isinstance(exc, LLMCircuitOpenError):
+        return FAILURE_CIRCUIT_OPEN
+    if isinstance(exc, LLMBackgroundDeferredError):
+        return FAILURE_PRIORITY_DEFERRED
     if isinstance(exc, LLMRateLimitError):
         return FAILURE_RATE_LIMIT
     if isinstance(exc, LLMAuthError):
@@ -1213,6 +1597,20 @@ def classify_llm_failure(exc: BaseException, *,
     if isinstance(exc, LLMTransportError):
         return FAILURE_TRANSPORT
     if isinstance(exc, LLMError):
+        category = str(getattr(exc, "error_category", "") or "")
+        if category == routing.CATEGORY_AUTH:
+            return FAILURE_AUTH
+        if category == routing.CATEGORY_INSUFFICIENT_BALANCE:
+            return FAILURE_INSUFFICIENT_BALANCE
+        if category in (routing.CATEGORY_INSUFFICIENT_QUOTA,
+                        routing.CATEGORY_QUOTA):
+            return FAILURE_INSUFFICIENT_QUOTA
+        if category == routing.CATEGORY_CONFIG_DEFECT:
+            return FAILURE_CONFIG_DEFECT
+        if category == routing.CATEGORY_CIRCUIT_OPEN:
+            return FAILURE_CIRCUIT_OPEN
+        if category == routing.CATEGORY_PRIORITY_DEFERRED:
+            return FAILURE_PRIORITY_DEFERRED
         status = getattr(exc, "status", None)
         if status in (400, 404, 409, 415, 422) and incompatible_parameter(exc):
             return FAILURE_INCOMPATIBLE_REQUEST
@@ -1224,6 +1622,25 @@ def classify_llm_failure(exc: BaseException, *,
     if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
         return FAILURE_TIMEOUT
     return FAILURE_UNKNOWN
+
+
+def _instrument_logical_call(fn):
+    """SYS-MODEL-LATENCY-OBSERVABILITY-01: замерить полный логический
+    LLM-вызов (включая ретраи/fallback-ноги/подготовку) на публичной границе.
+    Аддитивно к транспортным фазам; ошибка/отмена тоже учитывается."""
+    if not asyncio.iscoroutinefunction(fn):
+        return fn
+
+    @functools.wraps(fn)
+    async def _wrapped(self, *args, **kwargs):
+        started = _latency_clock()
+        try:
+            return await fn(self, *args, **kwargs)
+        finally:
+            _record_logical_call(
+                max(0.0, (_latency_clock() - started) * 1000.0))
+
+    return _wrapped
 
 
 class LLMClient:
@@ -1255,6 +1672,7 @@ class LLMClient:
         # (полная обратная совместимость 4-аргументных вызовов и тестов).
         embed_base_url: str | None = None,
         embed_api_key: str | None = None,
+        route_circuits=None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
@@ -1269,6 +1687,9 @@ class LLMClient:
         self._embed_api_key = (hot.get(
             "keys.embedding_api_key",
             (embed_api_key or "").strip()) or "").strip()
+        # P0-C: route/account circuit registry shared by all roles of this client.
+        self._route_circuits = (route_circuits if route_circuits is not None
+                                else routing.RouteCircuitRegistry())
         # Миграция read-пути (2026-09-03): таймауты/ретраи читаются через
         # hot.get ВНУТРИ __init__ (в дефолтах бейкдились при импорте) —
         # значения из админки действуют при создании клиента.
@@ -1409,6 +1830,71 @@ class LLMClient:
     def _current_api_key_source(self) -> str:
         """Глобальный слой нетронут: источник 'global' (для резолва)."""
         return "global"
+
+    def _chat_extra_urls(self) -> tuple[str, ...]:
+        """Explicitly configured chat endpoints (legacy tasks/connections)."""
+        try:
+            from services import model_slots as _slots
+            return _slots._chat_extra_endpoint_urls(_slots._make_reader())
+        except Exception:
+            return ()
+
+    def _chat_capability_denied(self, base_url: str, *,
+                                extra_urls=None) -> str | None:
+        extra = (self._chat_extra_urls() if extra_urls is None
+                 else extra_urls)
+        return routing.chat_capability_denial(
+            base_url, hot_get=hot.get, extra_chat_urls=extra)
+
+    def _fallback_chat_allowed(self, *, extra_urls=None) -> tuple[bool, str]:
+        if not getattr(self, "_fallback_active", False):
+            return False, "fallback_not_configured"
+        reason = self._chat_capability_denied(
+            getattr(self, "_fallback_base_url", ""), extra_urls=extra_urls)
+        if reason:
+            return False, reason
+        return True, ""
+
+    def _provider_status_error(self, status: int, response, *,
+                               url: str = "", base_url: str = "",
+                               model: str = "") -> LLMError:
+        return provider_status_error(
+            status, body=_response_body_text(response),
+            headers=getattr(response, "headers", None), url=url,
+            base_url=base_url, model=model)
+
+    def _filter_chat_profiles(self, profiles, *, role: str,
+                              failures: list | None = None,
+                              extra_urls=None) -> tuple:
+        """Drop profiles whose endpoint lacks chat capability for this purpose."""
+        extra = (self._chat_extra_urls() if extra_urls is None
+                 else extra_urls)
+        allowed = []
+        for profile in tuple(profiles or ()):
+            if not getattr(profile, "configured", False):
+                continue
+            reason = routing.chat_capability_denial(
+                profile.base_url, hot_get=hot.get, extra_chat_urls=extra)
+            if reason:
+                key = (role, routing.endpoint_key(profile.base_url),
+                       profile.model, reason)
+                if key not in _CAPABILITY_WARNED:
+                    _CAPABILITY_WARNED.add(key)
+                    logger.warning(
+                        "LLM route capability rejected | role=%s | "
+                        "provider=%s | model=%s | category=%s | reason=%s",
+                        role, _provider_host(profile.base_url),
+                        profile.model, routing.CATEGORY_UNSUPPORTED, reason)
+                if failures is not None:
+                    failures.append(LLMProviderAttempt(
+                        channel=profile.name, model=profile.model,
+                        provider=_provider_host(profile.base_url),
+                        error_type="LLMUnsupportedCapabilityError",
+                        error=f"category={routing.CATEGORY_UNSUPPORTED} "
+                              f"reason={reason}"))
+                continue
+            allowed.append(profile)
+        return tuple(allowed)
 
     def _provider_label(self, model: str) -> str:
         """Хост провайдера для trace Inspector (без URL-путей и ключей)."""
@@ -1958,14 +2444,9 @@ class LLMClient:
         if base_value == 0:
             return 0.0
         if status is not None and (status == 429 or 500 <= status < 600):
-            raw = headers.get("Retry-After") if headers is not None else None
-            if raw is not None:
-                try:
-                    header_seconds = float(raw)
-                except (TypeError, ValueError):
-                    header_seconds = -1.0
-                if header_seconds >= 0:
-                    return min(header_seconds, cap_value)
+            header_seconds = routing.parse_retry_after(headers)
+            if header_seconds is not None:
+                return min(header_seconds, cap_value)
         base_sleep = min(base_value * (2 ** attempt), cap_value)
         return base_sleep + random.uniform(0, jitter_value)
 
@@ -1980,7 +2461,162 @@ class LLMClient:
                     budget_reason_label: str | None = None,
                     sent: list | None = None,
                     module: str | None = None,
-                    step: str | None = None) -> httpx.Response:
+                    step: str | None = None,
+                    transport_stats: dict | None = None) -> httpx.Response:
+        """P0-C transport entry: capability validation + shared route circuit.
+
+        Chat requests to an endpoint configured for embeddings are rejected
+        before any HTTP call (no hardcoded host/model). Chat route/account
+        failures open a shared circuit so other roles fail fast and a single
+        controlled half-open probe recovers after cooldown. Embedding traffic
+        keeps the existing control-plane circuit and is not blocked by chat.
+        """
+        purpose = "embed" if channel == "embed" else "chat"
+        base = (base_url or self._base_url).rstrip("/")
+        model = str(payload.get("model") or self._chat_model) \
+            if isinstance(payload, dict) else str(self._chat_model)
+        if purpose == "chat":
+            reason = self._chat_capability_denied(base)
+            if reason:
+                _LLM_STATS["route_capability_skips"] += 1
+                warn_key = ("post", routing.endpoint_key(base), model, reason)
+                if warn_key not in _CAPABILITY_WARNED:
+                    _CAPABILITY_WARNED.add(warn_key)
+                    logger.warning(
+                        "LLM route capability rejected | provider=%s | model=%s "
+                        "| channel=%s | module=%s | step=%s | category=%s | "
+                        "reason=%s",
+                        _provider_host(base), model, channel, module or "-",
+                        step or "-", routing.CATEGORY_UNSUPPORTED, reason)
+                err = LLMUnsupportedCapabilityError(
+                    f"LLM endpoint is not chat-capable: {reason} | "
+                    f"provider={_provider_host(base)} | model={model}")
+                err.error_category = routing.CATEGORY_UNSUPPORTED
+                err.error_code = reason
+                err.model = model
+                raise err
+        registry = getattr(self, "_route_circuits", None)
+        if registry is None:
+            registry = self._route_circuits = routing.RouteCircuitRegistry()
+        lease = None
+        if purpose == "chat":
+            priority = routing.request_priority(module, step)
+            decision, lease = registry.acquire(
+                base_url=base, model=model, api_key=api_key,
+                purpose=purpose, priority=priority)
+            if not decision.allowed:
+                _LLM_STATS["route_circuit_skips"] += 1
+                if decision.reason == routing.CATEGORY_PRIORITY_DEFERRED:
+                    logger.info(
+                        "LLM background call deferred for interactive priority "
+                        "| provider=%s | model=%s | module=%s | step=%s | "
+                        "category=%s",
+                        _provider_host(base), model, module or "-",
+                        step or "-", routing.CATEGORY_PRIORITY_DEFERRED)
+                    err = LLMBackgroundDeferredError(
+                        "LLM background call deferred for interactive priority: "
+                        f"provider={_provider_host(base)} | model={model}")
+                    err.error_category = routing.CATEGORY_PRIORITY_DEFERRED
+                    raise err
+                retry_after = float(decision.retry_after_seconds or 0.0)
+                if isinstance(decision.last_exception, LLMError):
+                    err = _clone_llm_error(
+                        decision.last_exception, circuit_open=True,
+                        retry_after=retry_after)
+                else:
+                    err = LLMCircuitOpenError(
+                        "LLM route circuit open | "
+                        f"category={decision.last_category or 'unknown'} | "
+                        f"provider={_provider_host(base)} | model={model} | "
+                        f"retry_after={retry_after:.1f}s")
+                    err.error_category = (decision.last_category
+                                          or routing.CATEGORY_CIRCUIT_OPEN)
+                err.circuit_open = True
+                err.retry_after_seconds = retry_after
+                logger.warning(
+                    "LLM route circuit skip | provider=%s | model=%s | "
+                    "channel=%s | module=%s | step=%s | category=%s | "
+                    "last_category=%s | error_code=%s | retry_after=%.1fs | "
+                    "circuit=open",
+                    _provider_host(base), model, channel, module or "-",
+                    step or "-", routing.CATEGORY_CIRCUIT_OPEN,
+                    decision.last_category or "-",
+                    decision.last_error_code or "-", retry_after)
+                raise err
+        def _retry_observer(*, category, error, retry_after_seconds=None,
+                            account_wide=False, error_code=""):
+            if lease is not None and not lease.closed:
+                lease.observe_transient(
+                    category=category, error=error,
+                    retry_after_seconds=retry_after_seconds,
+                    account_wide=account_wide, error_code=error_code)
+
+        try:
+            response = await self._post_transport(
+                path, payload, api_key=api_key, base_url=base_url,
+                channel=channel, budget=budget, max_retries=max_retries,
+                retry_statuses=retry_statuses, timeout=timeout,
+                budget_reason_label=budget_reason_label, sent=sent,
+                module=module, step=step,
+                retry_observer=_retry_observer if lease is not None else None,
+                transport_stats=transport_stats)
+        except BaseException as exc:
+            if lease is not None:
+                if isinstance(exc, LLMError):
+                    category = str(getattr(
+                        exc, "error_category", "") or
+                        routing.CATEGORY_UNKNOWN)
+                    recordable = {
+                        routing.CATEGORY_INSUFFICIENT_BALANCE,
+                        routing.CATEGORY_INSUFFICIENT_QUOTA,
+                        routing.CATEGORY_QUOTA,
+                        routing.CATEGORY_AUTH,
+                        routing.CATEGORY_RATE_LIMIT,
+                        routing.CATEGORY_SERVER_ERROR,
+                        routing.CATEGORY_TIMEOUT,
+                        routing.CATEGORY_TRANSPORT,
+                        routing.CATEGORY_CONFIG_DEFECT,
+                        routing.CATEGORY_UNKNOWN,
+                    }
+                    if category in recordable:
+                        account_wide = bool(getattr(
+                            exc, "provider_account_wide", False)) or (
+                            category in (
+                                routing.CATEGORY_INSUFFICIENT_BALANCE,
+                                routing.CATEGORY_INSUFFICIENT_QUOTA,
+                                routing.CATEGORY_QUOTA,
+                                routing.CATEGORY_AUTH))
+                        lease.failure(
+                            category=category, error=exc,
+                            retry_after_seconds=getattr(
+                                exc, "retry_after_seconds", None),
+                            account_wide=account_wide,
+                            error_code=str(getattr(exc, "error_code", "") or ""))
+                    else:
+                        lease.release()
+                else:
+                    lease.release()
+            raise
+        else:
+            if lease is not None:
+                lease.success()
+            return response
+
+    async def _post_transport(self, path: str, payload: dict,
+                              api_key: str | None = None,
+                              base_url: str | None = None,
+                              channel: str = "chat",
+                              budget: float | None = None,
+                              max_retries: int | None = None,
+                              retry_statuses: tuple[int, ...] | None = None,
+                              timeout: float | None = None,
+                              budget_reason_label: str | None = None,
+                              sent: list | None = None,
+                              module: str | None = None,
+                              step: str | None = None,
+                              retry_observer=None,
+                              transport_stats: dict | None = None
+                              ) -> httpx.Response:
         """POST with retry on all transient errors; auth errors raised immediately.
 
         Единственный владелец LLM-ретраев (56.4, D187). Жёсткий дедлайн всей
@@ -2024,6 +2660,9 @@ class LLMClient:
         СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
         `module`/`step` — только R17-safe поля логов.
         """
+        # SYS-MODEL-LATENCY-OBSERVABILITY-01: канонические фазы вызова.
+        call_started_lat = _latency_clock()
+        local_stats = _new_transport_stats()
         # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
         # значений. Всё, что ниже, читает локалы — изменение настроек
         # посреди in-flight запроса не меняет текущую попытку.
@@ -2119,13 +2758,30 @@ class LLMClient:
                         budget_exceeded = True
                         break                   # попытка не стартует (56.4)
                     started = time.monotonic()
+                    attempt_started_lat = _latency_clock()
+                    if local_stats.get("queue_ms") is None:
+                        local_stats["queue_ms"] = max(
+                            0.0, (attempt_started_lat - call_started_lat)
+                            * 1000.0)
                     try:
                         # INS-TRACE: каждая фактическая HTTP-попытка — в
                         # per-call список (ретраи не схлопываются в одну).
                         if sent is not None:
                             sent.append(("primary", payload))
-                        response = await client.post(url, json=payload,
-                                                     **post_kwargs)
+                        # Окно ответа провайдера (`LLM_TIMEOUT` / per-call
+                        # supervised deadline) — предел ВСЕГО HTTP-ответа, а
+                        # не только паузы между чтениями: медленно
+                        # «капающий» chunked-ответ больше не растягивает
+                        # один request за пределы настроенного окна.
+                        try:
+                            async with asyncio.timeout(effective_timeout):
+                                response = await client.post(
+                                    url, json=payload, **post_kwargs)
+                        except TimeoutError:
+                            raise httpx.ReadTimeout(
+                                "LLM response window exceeded "
+                                f"({effective_timeout:.1f}s)"
+                            ) from None
                     except (httpx.TransportError, RuntimeError) as exc:
                         # Transport failures and the httpx "client has been
                         # closed" RuntimeError are retryable on a FRESH client.
@@ -2137,16 +2793,43 @@ class LLMClient:
                         if not closed_client and not isinstance(
                                 exc, httpx.TransportError):
                             raise
+                        # Для transport-ошибки замеряем длительность попытки
+                        # тем же каноническим таймером (R17-safe число).
+                        transport_elapsed_ms = max(
+                            0.0, (_latency_clock() - attempt_started_lat)
+                            * 1000.0)
+                        _record_transport_duration(
+                            local_stats, elapsed_ms=transport_elapsed_ms)
                         if attempt < call_retries:
                             sleep = self._sleep_seconds(
                                 attempt, base=snapshot_backoff,
                                 cap=snapshot_cap, jitter=snapshot_jitter)
+                            _record_retry_sleep(local_stats, sleep)
                             logger.warning(
                                 "LLM request retry | url=%s | attempt=%d/%d | "
-                                "sleep=%.1fs | reason=%s",
+                                "sleep=%.1fs | reason=%s | category=%s",
                                 url, attempt + 1, total_attempts, sleep,
                                 f"{type(exc).__name__}: {exc}",
+                                (routing.CATEGORY_TIMEOUT
+                                 if isinstance(exc, httpx.TimeoutException)
+                                 else routing.CATEGORY_TRANSPORT),
                             )
+                            if retry_observer is not None:
+                                try:
+                                    retry_observer(
+                                        category=(routing.CATEGORY_TIMEOUT
+                                                  if isinstance(
+                                                      exc,
+                                                      httpx.TimeoutException)
+                                                  else routing.CATEGORY_TRANSPORT),
+                                        error=LLMTimeoutError(
+                                            f"LLM timeout: {url}")
+                                        if isinstance(exc, httpx.TimeoutException)
+                                        else LLMTransportError(
+                                            f"LLM transport error: {exc}: {url}"),
+                                        account_wide=False)
+                                except Exception:
+                                    pass
                             # Retire the failed client and continue on a
                             # newly acquired one (never reuse a closed or
                             # transport-broken client).
@@ -2170,24 +2853,39 @@ class LLMClient:
                                 _LLM_STATS["read_timeouts"] += 1
                             logger.error(
                                 "LLM timeout | url=%s | attempt=%d/%d | "
-                                "elapsed_ms=%.0f | reason=%s | cause_class=%s | %s",
+                                "elapsed_ms=%.0f | reason=%s | cause_class=%s | "
+                                "request_ms=%.0f | retries=%d | %s",
                                 url, attempt + 1, total_attempts,
-                                (time.monotonic() - started) * 1000.0,
-                                type(exc).__name__, type(exc).__name__, log_ctx)
-                            raise LLMTimeoutError(
+                                transport_elapsed_ms,
+                                type(exc).__name__, type(exc).__name__,
+                                transport_elapsed_ms,
+                                int(local_stats.get("retries") or 0), log_ctx)
+                            err_to = LLMTimeoutError(
                                 f"LLM request timed out after {total_attempts} attempts: {url}",
                                 cause_class=type(exc).__name__,
-                            ) from exc
-                        raise LLMTransportError(
+                            )
+                            err_to.retryable = True
+                            raise err_to from exc
+                        err_tr = LLMTransportError(
                             f"LLM transport error after {total_attempts} attempts: {exc}: {url}",
                             cause_class=type(exc).__name__,
-                        ) from exc
+                        )
+                        err_tr.retryable = True
+                        raise err_tr from exc
                     except httpx.HTTPError as exc:
                         # Не-транспортное (InvalidURL и пр.) → мгновенно
                         raise LLMError(f"LLM HTTP client error: {exc}") from exc
 
                     status = response.status_code
                     latency_ms = (time.monotonic() - started) * 1000.0
+                    # Фактическая длительность HTTP-попытки для метрик — по
+                    # каноническому таймеру (не зависит от подмены time в
+                    # тестах бюджета).
+                    attempt_elapsed_ms = max(
+                        0.0, (_latency_clock() - attempt_started_lat)
+                        * 1000.0)
+                    _record_transport_duration(
+                        local_stats, elapsed_ms=attempt_elapsed_ms)
                     # Epic 85 (84.11.2): замер латентности для /api/status
                     status_service.record_llm(
                         "deepseek", latency_ms,
@@ -2200,10 +2898,38 @@ class LLMClient:
                             attempt, status, response.headers,
                             base=snapshot_backoff, cap=snapshot_cap,
                             jitter=snapshot_jitter)
+                        _record_retry_sleep(local_stats, sleep)
+                        obs_info = routing.classify_provider_error(
+                            status, body=_response_body_text(response))
+                        obs_ra = routing.parse_retry_after(
+                            response.headers,
+                            max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
                         logger.warning(
-                            "LLM request retry | url=%s | attempt=%d/%d | sleep=%.1fs | reason=%s",
-                            url, attempt + 1, total_attempts, sleep, f"status={status}",
+                            "LLM request retry | url=%s | attempt=%d/%d | "
+                            "sleep=%.1fs | reason=%s | category=%s | "
+                            "retry_after=%s",
+                            url, attempt + 1, total_attempts, sleep,
+                            f"status={status}", obs_info.category,
+                            obs_ra if obs_ra is not None else "-",
                         )
+                        if retry_observer is not None:
+                            try:
+                                obs_err = (LLMRateLimitError(
+                                    f"LLM rate limited (429): {url}")
+                                    if status == 429 else LLMServerError(
+                                        f"LLM server error {status}: {url}"))
+                                obs_err.status = status
+                                obs_err.error_category = obs_info.category
+                                obs_err.error_code = obs_info.error_code
+                                obs_err.retry_after_seconds = obs_ra
+                                retry_observer(
+                                    category=obs_info.category,
+                                    error=obs_err,
+                                    retry_after_seconds=obs_ra,
+                                    account_wide=obs_info.account_wide,
+                                    error_code=obs_info.error_code)
+                            except Exception:
+                                pass
                         await asyncio.sleep(sleep)
                         continue
                     # Terminal-классификация статуса: ретраи исчерпаны ЛИБО
@@ -2216,13 +2942,31 @@ class LLMClient:
                         # R17: тело/заголовки прикладываются к исключению
                         # in-memory для классификации EmbeddingExecutor
                         # (Retry-After/kind) — НИЧЕГО из них не логируется.
+                        info = routing.classify_provider_error(
+                            429, body=_response_body_text(response))
                         exc_429 = LLMRateLimitError(
                             f"LLM rate limited (429){_attempts_suffix}: {url}")
                         exc_429.headers = response.headers
-                        exc_429.body = response.text[:2000]
+                        exc_429.body = _response_body_text(response)[:2000]
+                        exc_429.status = 429
+                        exc_429.retry_after_seconds = routing.parse_retry_after(
+                            response.headers,
+                            max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
+                        exc_429.error_category = info.category
+                        exc_429.error_code = info.error_code
+                        exc_429.provider_account_wide = info.account_wide
+                        exc_429.retryable = True
                         raise exc_429
                     if status in (408, 425):
-                        raise LLMError(f"LLM HTTP {status}: {url}")
+                        info = routing.classify_provider_error(
+                            status, body=_response_body_text(response))
+                        err = LLMError(f"LLM HTTP {status}: {url}")
+                        err.status = status
+                        err.body = _response_body_text(response)[:4000]
+                        err.error_category = info.category
+                        err.error_code = info.error_code
+                        err.retryable = True
+                        raise err
                     if 500 <= status < 600:
                         if retry_statuses is None:
                             # Epic 53 (62.5): диаг-лог финального 5xx ДО raise
@@ -2236,24 +2980,65 @@ class LLMClient:
                                 status, url, request_len,
                                 sum(len(str(m.get("content", ""))) for m in payload.get("messages", [])),
                                 len(payload.get("messages", [])),
-                                response.text[:_BODY_MAX_CHARS],
+                                _response_body_text(response)[:_BODY_MAX_CHARS],
                             )
-                        raise LLMServerError(
+                        info = routing.classify_provider_error(
+                            status, body=_response_body_text(response))
+                        err_5xx = LLMServerError(
                             f"LLM server error {status}{_attempts_suffix}: {url}"
                         )
-                    if status in (401, 403):
+                        err_5xx.status = status
+                        err_5xx.body = _response_body_text(response)[:4000]
+                        err_5xx.error_category = info.category
+                        err_5xx.error_code = info.error_code
+                        err_5xx.retry_after_seconds = routing.parse_retry_after(
+                            response.headers,
+                            max_seconds=routing.ROUTE_CFG_RETRY_AFTER_MAX)
+                        err_5xx.retryable = True
+                        raise err_5xx
+                    if status in (401, 402, 403):
                         # Задача 2 (01.09.2026): диаг-лог + тело в исключении
                         # (обрезанное, секреты замаскированы — R17), чтобы
                         # 403 «insufficient balance» был диагностируемым.
-                        snippet = _sanitize_snippet(response.text)
+                        # P0-C: 402/403 with structured code are balance/quota
+                        # refusals, NOT automatic proof of an invalid key.
+                        snippet = _sanitize_snippet(_response_body_text(response))
+                        info = routing.classify_provider_error(
+                            status, body=_response_body_text(response))
                         logger.error(
-                            "LLM HTTP %d | url=%s | body_auth=%r",
-                            status, url, snippet,
+                            "LLM HTTP %d | url=%s | body_auth=%r | "
+                            "category=%s | error_code=%s | retryable=%s",
+                            status, url, snippet, info.category,
+                            info.error_code or "-", info.retryable,
                         )
-                        raise LLMAuthError(
+                        if info.category == routing.CATEGORY_INSUFFICIENT_BALANCE:
+                            err_bal = LLMBalanceError(
+                                f"LLM insufficient balance ({status}): {url} | "
+                                f"code={info.error_code or '-'}"
+                                f"{f' | body={snippet}' if snippet else ''}")
+                            _attach_provider_info(err_bal, info)
+                            err_bal.status = status
+                            err_bal.body = _response_body_text(response)[:4000]
+                            raise err_bal
+                        if info.category in (
+                                routing.CATEGORY_INSUFFICIENT_QUOTA,
+                                routing.CATEGORY_QUOTA):
+                            err_quota = LLMQuotaError(
+                                f"LLM quota exceeded ({status}): {url} | "
+                                f"code={info.error_code or '-'}"
+                                f"{f' | body={snippet}' if snippet else ''}")
+                            _attach_provider_info(err_quota, info)
+                            err_quota.status = status
+                            err_quota.body = _response_body_text(response)[:4000]
+                            raise err_quota
+                        err_auth = LLMAuthError(
                             f"LLM auth failed ({status}): {url}"
                             f"{f' | body={snippet}' if snippet else ''}"
                         )
+                        _attach_provider_info(err_auth, info)
+                        err_auth.status = status
+                        err_auth.body = _response_body_text(response)[:4000]
+                        raise err_auth
                     if status >= 400:
                         # Epic 49 (57.4, D197): детерминированное отклонение провайдера —
                         # инцидентный сигнал в Betterstack. R17: url без query/секретов,
@@ -2273,6 +3058,9 @@ class LLMClient:
                         err.body = response.text[:4000]
                         err.model = str(payload.get("model") or "")
                         err.base_url = base
+                        info = routing.classify_provider_error(
+                            status, body=response.text)
+                        _attach_provider_info(err, info)
                         overflow = _context_overflow_exc(
                             err, status=status, payload=payload,
                             base_url=base)
@@ -2290,13 +3078,19 @@ class LLMClient:
                     finish_reason = (_choice_finish_reason(data)[0]
                                      if isinstance(data, dict)
                                      else _FINISH_REASON_UNKNOWN)
+                    total_elapsed_ms = max(
+                        0.0, (_latency_clock() - call_started_lat) * 1000.0)
                     logger.info(
                         "LLM request OK | url=%s | status=%d | latency_ms=%.0f "
                         "| in=%d chars | out=%d chars | elapsed_ms=%.0f | "
-                        "attempt=%d/%d | %s | finish_reason=%s",
+                        "attempt=%d/%d | retry_sleep_ms=%.0f | "
+                        "request_ms=%.0f | total_ms=%.0f | %s | finish_reason=%s",
                         url, status, latency_ms, request_len,
                         len(response.content), latency_ms, attempt + 1,
-                        total_attempts, log_ctx, finish_reason,
+                        total_attempts,
+                        float(local_stats.get("retry_sleep_ms") or 0.0),
+                        float(local_stats.get("request_ms") or 0.0),
+                        total_elapsed_ms, log_ctx, finish_reason,
                     )
                     if isinstance(data, dict):
                         usage = data.get("usage")
@@ -2327,6 +3121,12 @@ class LLMClient:
                 cause_class="budget",
             ) from None
         finally:
+            # SYS-MODEL-LATENCY-OBSERVABILITY-01: завершить учёт фаз вызова
+            # (total/queue + счётчики) на всех путях, включая ошибки/отмену.
+            local_stats["total_ms"] = max(
+                0.0, (_latency_clock() - call_started_lat) * 1000.0)
+            _finalize_transport_stats(local_stats,
+                                      transport_stats=transport_stats)
             # Release the reference even on cancellation/timeout; a retired
             # client is closed here if this was its last in-flight request.
             if pool is not None:
@@ -2359,16 +3159,17 @@ class LLMClient:
             base_url: str | None = None,
             timeout: float | None = None,
             on_activity=None,
-            extra_payload: dict | None = None) -> tuple[str, dict | None]:
+            extra_payload: dict | None = None,
+            transport_stats: dict | None = None) -> tuple[str, dict | None]:
         """ASAP 4.2 Step 2c-1 (T-4810/AM-2): реальный SSE-стрим
         OpenAI-совместимого `POST /chat/completions` (`stream=true`).
 
-        Для верифицированного chat-route: submit stream → приём SSE-чанков →
-        `on_activity()` на каждый чанк (обновляет `last_activity_at`
-        watchdog'а) → assemble финального контента из `delta.content`.
-        Wall-clock НЕ является health-метрикой здесь — только внешний fuse.
-        Транспортная ошибка/не-2xx классифицируются в те же LLM*-исключения,
-        что и `_post` (fail-soft контур стадий не смещается). Никогда не
+        P0-C F1/F2: stream is a chat entry point too — configured-purpose
+        capability guard rejects embedding-only endpoints before network; the
+        shared route/account circuit guards against provider storms; non-2xx
+        responses use the same typed taxonomy as transport/fallback (402
+        balance, 403 quota != auth, 429 Retry-After, 5xx). Transport errors and
+        cancellation release/clear half-open probe claims safely. Никогда не
         логирует prompt/ключи/тело чанков (R17)."""
         # P0 SMART transport: модель/адрес/политика — из горячего конфига на
         # входе вызова (явные per-call model/base_url ниже имеют приоритет).
@@ -2376,9 +3177,29 @@ class LLMClient:
         self._refresh_transport_policy()
         key = api_key if api_key is not None else self._current_api_key()
         base = (base_url or self._base_url).rstrip("/")
+        model_id = str(model or self._chat_model)
+        # P0-C capability validation (no host/model hardcoding).
+        deny_fn = getattr(self, "_chat_capability_denied", None)
+        cap_reason = None
+        if callable(deny_fn):
+            try:
+                cap_reason = deny_fn(base)
+            except Exception:
+                cap_reason = None
+        if cap_reason:
+            _LLM_STATS["route_capability_skips"] += 1
+            logger.warning(
+                "LLM stream capability rejected | provider=%s | model=%s | "
+                "category=%s | reason=%s", _provider_host(base), model_id,
+                routing.CATEGORY_UNSUPPORTED, cap_reason)
+            err = LLMUnsupportedCapabilityError(
+                f"LLM stream endpoint is not chat-capable: {cap_reason} | "
+                f"provider={_provider_host(base)} | model={model_id}")
+            err.error_code = cap_reason
+            raise err
         url = f"{base}/chat/completions"
         payload: dict = {
-            "model": model or self._chat_model,
+            "model": model_id,
             "messages": messages,
             "stream": True,
         }
@@ -2388,81 +3209,193 @@ class LLMClient:
         to = httpx.Timeout(self._effective_timeout(channel="chat",
                                                    timeout=timeout),
                            connect=10.0)
+        # Shared route/account circuit for the streaming path.
+        lease = None
+        registry = getattr(self, "_route_circuits", None)
+        if registry is not None:
+            priority = routing.request_priority("summary_stream",
+                                                "chat_stream")
+            decision, lease = registry.acquire(
+                base_url=base, model=model_id, api_key=key,
+                purpose="chat", priority=priority)
+            if not decision.allowed:
+                _LLM_STATS["route_circuit_skips"] += 1
+                if decision.reason == routing.CATEGORY_PRIORITY_DEFERRED:
+                    deferred = LLMBackgroundDeferredError(
+                        "LLM stream deferred for interactive priority")
+                    deferred.error_category = routing.CATEGORY_PRIORITY_DEFERRED
+                    raise deferred
+                retry_after = float(decision.retry_after_seconds or 0.0)
+                if isinstance(decision.last_exception, LLMError):
+                    err = _clone_llm_error(
+                        decision.last_exception, circuit_open=True,
+                        retry_after=retry_after)
+                else:
+                    err = LLMCircuitOpenError(
+                        "LLM stream circuit open | "
+                        f"category={decision.last_category or 'unknown'} | "
+                        f"provider={_provider_host(base)} | "
+                        f"retry_after={retry_after:.1f}s")
+                    err.error_category = (decision.last_category
+                                          or routing.CATEGORY_CIRCUIT_OPEN)
+                err.circuit_open = True
+                err.retry_after_seconds = retry_after
+                logger.warning(
+                    "LLM stream circuit skip | provider=%s | model=%s | "
+                    "category=%s | retry_after=%.1fs", _provider_host(base),
+                    model_id, routing.CATEGORY_CIRCUIT_OPEN, retry_after)
+                raise err
         parts: list[str] = []
         usage: dict | None = None
+        stream_started = _latency_clock()
+        headers_at = None
+        first_content_at = None
+        local_stats = _new_transport_stats()
+        local_stats["queue_ms"] = 0.0
         try:
-            async with httpx.AsyncClient(timeout=to) as client:
-                async with client.stream("POST", url, json=payload,
-                                         headers=headers) as resp:
-                    status = resp.status_code
-                    if status is not None and int(status) >= 400:
-                        await resp.aread()
-                        if int(status) == 429:
-                            raise LLMRateLimitError(
-                                f"LLM stream rate limited (429): {url}")
-                        if 500 <= int(status) < 600:
-                            raise LLMServerError(
-                                f"LLM stream server error {status}: {url}")
-                        if int(status) in (401, 403):
-                            raise LLMAuthError(
-                                f"LLM stream auth failed ({status}): {url}")
-                        raise LLMError(f"LLM stream HTTP {status}: {url}")
-                    async for line in resp.aiter_lines():
-                        if on_activity is not None:
-                            try:
-                                on_activity()
-                            except Exception:      # наблюдаемость не рвёт стрим
-                                pass
-                        line = (line or "").strip()
-                        if not line or not line.startswith("data:"):
-                            continue
-                        data = line[5:].strip()
-                        if data == "[DONE]":
-                            break
-                        try:
-                            chunk = json.loads(data)
-                        except ValueError:
-                            continue
-                        if not isinstance(chunk, dict):
-                            continue
-                        chunk_usage = chunk.get("usage")
-                        if isinstance(chunk_usage, dict):
-                            usage = chunk_usage
-                        for choice in chunk.get("choices") or []:
-                            if not isinstance(choice, dict):
+            try:
+                async with httpx.AsyncClient(timeout=to) as client:
+                    async with client.stream("POST", url, json=payload,
+                                             headers=headers) as resp:
+                        headers_at = _latency_clock()
+                        status = resp.status_code
+                        if status is not None and int(status) >= 400:
+                            await resp.aread()
+                            st_err = self._provider_status_error(
+                                int(status), resp, url=url, base_url=base,
+                                model=model_id)
+                            if lease is not None:
+                                lease.failure(
+                                    category=str(getattr(
+                                        st_err, "error_category", "") or
+                                        routing.CATEGORY_UNKNOWN),
+                                    error=st_err,
+                                    retry_after_seconds=getattr(
+                                        st_err, "retry_after_seconds", None),
+                                    account_wide=bool(getattr(
+                                        st_err, "provider_account_wide", False)),
+                                    error_code=str(getattr(
+                                        st_err, "error_code", "") or ""))
+                            logger.warning(
+                                "LLM stream HTTP %d | provider=%s | model=%s | "
+                                "category=%s | error_code=%s | retry_after=%s",
+                                int(status), _provider_host(base), model_id,
+                                getattr(st_err, "error_category", "-"),
+                                getattr(st_err, "error_code", "") or "-",
+                                getattr(st_err, "retry_after_seconds", None))
+                            raise st_err
+                        async for line in resp.aiter_lines():
+                            if on_activity is not None:
+                                try:
+                                    on_activity()
+                                except Exception:      # наблюдаемость не рвёт
+                                    pass
+                            line = (line or "").strip()
+                            if not line or not line.startswith("data:"):
                                 continue
-                            delta = choice.get("delta") or {}
-                            piece = delta.get("content")
-                            if isinstance(piece, str) and piece:
-                                parts.append(piece)
-        except httpx.TransportError as exc:
-            if isinstance(exc, httpx.TimeoutException):
-                raise LLMTimeoutError(
+                            data = line[5:].strip()
+                            if data == "[DONE]":
+                                break
+                            try:
+                                chunk = json.loads(data)
+                            except ValueError:
+                                continue
+                            if not isinstance(chunk, dict):
+                                continue
+                            chunk_usage = chunk.get("usage")
+                            if isinstance(chunk_usage, dict):
+                                usage = chunk_usage
+                            for choice in chunk.get("choices") or []:
+                                if not isinstance(choice, dict):
+                                    continue
+                                delta = choice.get("delta") or {}
+                                piece = delta.get("content")
+                                if isinstance(piece, str) and piece:
+                                    if first_content_at is None:
+                                        first_content_at = _latency_clock()
+                                    parts.append(piece)
+            except httpx.TransportError as exc:
+                elapsed_ms = max(
+                    0.0, (_latency_clock() - stream_started) * 1000.0)
+                _record_transport_duration(local_stats, elapsed_ms=elapsed_ms)
+                local_stats["total_ms"] = elapsed_ms
+                _finalize_transport_stats(local_stats,
+                                          transport_stats=transport_stats)
+                is_timeout = isinstance(exc, httpx.TimeoutException)
+                if is_timeout:
+                    _LLM_STATS["timeouts"] += 1
+                    if isinstance(exc, httpx.ReadTimeout):
+                        _LLM_STATS["read_timeouts"] += 1
+                err = (LLMTimeoutError(
                     f"LLM stream timed out: {url}",
-                    cause_class=type(exc).__name__) from exc
-            raise LLMTransportError(
-                f"LLM stream transport error: {exc}: {url}",
-                cause_class=type(exc).__name__) from exc
-        content = "".join(parts)
-        if not content.strip():
-            raise LLMBadResponseError("LLM stream: empty content")
-        # INS-TRACE: успешный SSE-стрим — тоже реальный вызов провайдера.
-        # Ошибки стрима классифицируются существующими LLM*-исключениями и в
-        # журнал не пишутся (это отражено в `trace_coverage` Inspector).
-        _record_provider_call(
-            payload=payload, messages=messages,
-            model=str(payload.get("model") or ""),
-            provider=_provider_host(base), module="summary_stream",
-            step="chat_stream", correlation_id="", chat_id=None,
-            status="ok")
-        return content, usage
+                    cause_class=type(exc).__name__)
+                    if is_timeout else LLMTransportError(
+                        f"LLM stream transport error: {exc}: {url}",
+                        cause_class=type(exc).__name__))
+                err.retryable = True
+                if lease is not None:
+                    lease.failure(
+                        category=(routing.CATEGORY_TIMEOUT if is_timeout
+                                  else routing.CATEGORY_TRANSPORT),
+                        error=err, account_wide=False)
+                raise err from exc
+            content = "".join(parts)
+            if not content.strip():
+                raise LLMBadResponseError("LLM stream: empty content")
+            if lease is not None:
+                lease.success()
+            stream_finished = _latency_clock()
+            request_ms = max(0.0, (stream_finished - stream_started) * 1000.0)
+            network_ms = max(
+                0.0, ((headers_at or stream_started) - stream_started) * 1000.0)
+            ttfa_ms = max(
+                0.0, ((first_content_at or stream_finished) - stream_started)
+                * 1000.0)
+            generation_ms = (max(0.0, (stream_finished - first_content_at)
+                                 * 1000.0)
+                             if first_content_at is not None else 0.0)
+            _record_transport_duration(local_stats, elapsed_ms=request_ms)
+            local_stats["total_ms"] = request_ms
+            local_stats["network_ms"] = network_ms
+            local_stats["ttfa_ms"] = ttfa_ms
+            local_stats["generation_ms"] = generation_ms
+            _latency_counter("streaming_calls", 1)
+            _latency_counter("logical_calls", 1)
+            _latency_sample("logical_total_ms", request_ms)
+            _latency_sample("network_ms", network_ms)
+            _latency_sample("ttfa_ms", ttfa_ms)
+            _latency_sample("generation_ms", generation_ms)
+            _finalize_transport_stats(local_stats,
+                                      transport_stats=transport_stats)
+            logger.info(
+                "LLM stream OK | provider=%s | model=%s | status=200 | "
+                "latency_ms=%.0f | network_ms=%.0f | ttfa_ms=%.0f | "
+                "generation_ms=%.0f | chars=%d",
+                _provider_host(base), str(payload.get("model") or ""),
+                request_ms, network_ms, ttfa_ms, generation_ms, len(content))
+            # INS-TRACE: успешный SSE-стрим — тоже реальный вызов провайдера.
+            # Ошибки стрима классифицируются существующими LLM*-исключениями и
+            # в журнал не пишутся (trace_coverage Inspector).
+            _record_provider_call(
+                payload=payload, messages=messages,
+                model=str(payload.get("model") or ""),
+                provider=_provider_host(base), module="summary_stream",
+                step="chat_stream", correlation_id="", chat_id=None,
+                status="ok")
+            return content, usage
+        finally:
+            if lease is not None and not lease.closed:
+                # Cancellation / non-provider exception: clear any half-open
+                # probe claim so the next request can recover (never wedge).
+                lease.release()
 
     async def _post_with_key(self, path: str, payload: dict,
                              chat_id: int | None = None,
                              key: str | None = None,
                              sent: list | None = None,
                              module: str | None = None,
-                             step: str | None = None) -> httpx.Response:
+                             step: str | None = None,
+                             transport_stats: dict | None = None) -> httpx.Response:
         """Раунд 10 (F-7 §5.2): резолв ключа чата + _post с этим ключом.
         `key` — уже решённый per-call источник (фикс R6); None → резолв
         здесь (легаси-путь).
@@ -2474,14 +3407,17 @@ class LLMClient:
         if key is None:
             key, _source = await self._resolve_api_key_and_source(chat_id)
         return await self._post(path, payload, api_key=key, sent=sent,
-                                module=module, step=step)
+                                module=module, step=step,
+                                transport_stats=transport_stats)
 
     async def _post_fallback(self, payload: dict, path: str = "/chat/completions",
                              model: str | None = None,
                              timeout: float | None = None,
                              sent: list | None = None,
                              base_url: str | None = None,
-                             api_key: str | None = None) -> httpx.Response:
+                             api_key: str | None = None,
+                             transport_stats: dict | None = None,
+                             circuit_lease=None) -> httpx.Response:
         """Epic 53 (62.4): РОВНО одна попытка на фоллбэке, БЕЗ ретраев.
 
         Тот же payload, model заменён на LLM_FALLBACK_MODEL (или переданную —
@@ -2495,6 +3431,29 @@ class LLMClient:
         ≤1 fallback-transport-retry из attempt-потолка ≤4 HTTP).
         """
         self._refresh_transport_policy()
+        effective_base = (base_url or self._fallback_base_url).rstrip("/")
+        # P0-C F1: the fallback endpoint is still a chat endpoint and must pass
+        # the configured-purpose capability check (an embeddings-only legacy
+        # fallback must never receive /chat/completions).
+        deny_fn = getattr(self, "_chat_capability_denied", None)
+        cap_reason = None
+        if callable(deny_fn):
+            try:
+                cap_reason = deny_fn(effective_base)
+            except Exception:
+                cap_reason = None
+        if cap_reason:
+            logger.warning(
+                "LLM fallback capability rejected | provider=%s | model=%s | "
+                "category=%s | reason=%s",
+                _provider_host(effective_base),
+                model or getattr(self, "_fallback_model", "-"),
+                routing.CATEGORY_UNSUPPORTED, cap_reason)
+            cap_err = LLMUnsupportedCapabilityError(
+                f"LLM fallback endpoint is not chat-capable: {cap_reason} | "
+                f"provider={_provider_host(effective_base)}")
+            cap_err.error_code = cap_reason
+            raise cap_err
         if api_key is None:
             legacy = self._client_accessor_is_overridden(
                 "_get_fallback_client")
@@ -2512,7 +3471,7 @@ class LLMClient:
             client = (self._get_fallback_client() if api_key is None
                       else self._get_client(api_key))
         entry_broken = False
-        url = f"{(base_url or self._fallback_base_url).rstrip('/')}{path}"
+        url = f"{effective_base}{path}"
         fallback_payload = dict(payload)
         fallback_payload["model"] = model or self._fallback_model
         # INS-EXACT: журнал получает РОВНО это тело (с подменённой model),
@@ -2531,22 +3490,141 @@ class LLMClient:
                 explicit_fb = 0.0
             if explicit_fb > 0:
                 effective_fallback_timeout = explicit_fb
+        # Direct callers may not pass an outer lease; acquire one here so a
+        # direct fallback call is also guarded by the shared circuit.
+        own_lease = None
+        if circuit_lease is None:
+            registry = getattr(self, "_route_circuits", None)
+            if registry is not None:
+                eff_key = (key if key is not None else
+                           (self._current_fallback_key()
+                            if callable(getattr(self, "_current_fallback_key",
+                                                None)) else ""))
+                decision, own_lease = registry.acquire(
+                    base_url=effective_base,
+                    model=str(fallback_payload.get("model") or ""),
+                    api_key=eff_key, purpose="chat", priority="interactive")
+                if not decision.allowed:
+                    _LLM_STATS["route_circuit_skips"] += 1
+                    if decision.reason == routing.CATEGORY_PRIORITY_DEFERRED:
+                        deferred = LLMBackgroundDeferredError(
+                            "LLM fallback deferred for interactive priority")
+                        deferred.error_category = (
+                            routing.CATEGORY_PRIORITY_DEFERRED)
+                        raise deferred
+                    retry_after = float(decision.retry_after_seconds or 0.0)
+                    if isinstance(decision.last_exception, LLMError):
+                        err = _clone_llm_error(
+                            decision.last_exception, circuit_open=True,
+                            retry_after=retry_after)
+                    else:
+                        err = LLMCircuitOpenError(
+                            "LLM fallback circuit open | "
+                            f"category={decision.last_category or 'unknown'} | "
+                            f"provider={_provider_host(effective_base)} | "
+                            f"retry_after={retry_after:.1f}s")
+                        err.error_category = (
+                            decision.last_category
+                            or routing.CATEGORY_CIRCUIT_OPEN)
+                    err.circuit_open = True
+                    err.retry_after_seconds = retry_after
+                    logger.warning(
+                        "LLM fallback circuit skip | provider=%s | model=%s | "
+                        "category=%s | retry_after=%.1fs",
+                        _provider_host(effective_base),
+                        fallback_payload.get("model") or "-",
+                        routing.CATEGORY_CIRCUIT_OPEN, retry_after)
+                    raise err
+        call_started = _latency_clock()
+        local_stats = _new_transport_stats()
+        fb_host = _provider_host(url)
+        fb_model_label = str(fallback_payload.get("model") or "")
         try:
-            return await client.post(
-                url, json=fallback_payload,
-                timeout=httpx.Timeout(effective_fallback_timeout,
-                                      connect=10.0))
-        except (httpx.TransportError, RuntimeError) as exc:
-            if _is_closed_client_error(exc) or isinstance(
-                    exc, httpx.TransportError):
-                entry_broken = True
-            raise
+            try:
+                try:
+                    async with asyncio.timeout(effective_fallback_timeout):
+                        response = await client.post(
+                            url, json=fallback_payload,
+                            timeout=httpx.Timeout(effective_fallback_timeout,
+                                                  connect=10.0))
+                except TimeoutError:
+                    raise httpx.ReadTimeout(
+                        "LLM fallback response window exceeded "
+                        f"({effective_fallback_timeout:.1f}s)") from None
+                elapsed_ms = max(
+                    0.0, (_latency_clock() - call_started) * 1000.0)
+                status = getattr(response, "status_code", None)
+                ok = (not isinstance(status, int)) or 200 <= status < 300
+                _record_fallback_attempt(local_stats, elapsed_ms, ok=ok)
+                if ok:
+                    logger.info(
+                        "LLM fallback request OK | provider=%s | model=%s | "
+                        "status=%s | latency_ms=%.0f",
+                        fb_host, fb_model_label, status, elapsed_ms)
+                else:
+                    logger.warning(
+                        "LLM fallback request failed | provider=%s | model=%s | "
+                        "status=%s | latency_ms=%.0f",
+                        fb_host, fb_model_label, status, elapsed_ms)
+                if own_lease is not None:
+                    if isinstance(status, int) and status >= 400:
+                        st_err = self._provider_status_error(
+                            status, response, url=url,
+                            base_url=effective_base,
+                            model=str(fallback_payload.get("model") or ""))
+                        own_lease.failure(
+                            category=str(getattr(st_err, "error_category", "")
+                                         or routing.CATEGORY_UNKNOWN),
+                            error=st_err,
+                            retry_after_seconds=getattr(
+                                st_err, "retry_after_seconds", None),
+                            account_wide=bool(getattr(
+                                st_err, "provider_account_wide", False)),
+                            error_code=str(getattr(st_err, "error_code", "")
+                                           or ""))
+                    else:
+                        own_lease.success()
+                return response
+            except (httpx.TransportError, RuntimeError) as exc:
+                elapsed_ms = max(
+                    0.0, (_latency_clock() - call_started) * 1000.0)
+                _record_fallback_attempt(local_stats, elapsed_ms, ok=False)
+                is_timeout = isinstance(exc, httpx.TimeoutException)
+                if _is_closed_client_error(exc) or isinstance(
+                        exc, httpx.TransportError):
+                    entry_broken = True
+                if own_lease is not None:
+                    err_cls = (LLMTimeoutError if is_timeout
+                               else LLMTransportError)
+                    fb_err = err_cls(
+                        f"LLM fallback "
+                        f"{'timeout' if is_timeout else 'transport'}"
+                        f" error: {_safe_exc_text(exc)}: {url}")
+                    fb_err.retryable = True
+                    own_lease.failure(
+                        category=(routing.CATEGORY_TIMEOUT if is_timeout
+                                  else routing.CATEGORY_TRANSPORT),
+                        error=fb_err, account_wide=False)
+                logger.warning(
+                    "LLM fallback request failed | provider=%s | model=%s | "
+                    "latency_ms=%.0f | reason=%s",
+                    fb_host, fb_model_label, elapsed_ms,
+                    f"{type(exc).__name__}: {_safe_exc_text(exc)}")
+                raise
+            except BaseException:
+                if own_lease is not None:
+                    own_lease.release()
+                raise
         finally:
+            local_stats["total_ms"] = max(
+                0.0, (_latency_clock() - call_started) * 1000.0)
+            _merge_transport_stats(transport_stats, local_stats)
             if pool is not None:
                 await pool.release(entry, broken=entry_broken)
 
     async def _fallback_with_retries(self, payload: dict,
-                                     sent: list | None = None
+                                     sent: list | None = None,
+                                     transport_stats: dict | None = None
                                      ) -> httpx.Response | None:
         """Epic 64: фоллбэк с ретраями транзиентных отказов (429/5xx/транспорт).
 
@@ -2554,42 +3632,130 @@ class LLMClient:
         попыток логируется СТАРЫЙ формат «LLM fallback failed | error=…»
         (диаг-контракт Betterstack) и возвращается None → вызывающий пробрасывает
         ИСХОДНОЕ исключение primary.
+
+        P0-C: legacy fallback uses the same shared route circuit, so an
+        allowed fallback provider cannot be stormed independently either.
         """
+        deny_fn = getattr(self, "_chat_capability_denied", None)
+        cap_reason = None
+        if callable(deny_fn):
+            try:
+                cap_reason = deny_fn(self._fallback_base_url)
+            except Exception:
+                cap_reason = None
+        if cap_reason:
+            logger.warning(
+                "LLM fallback skipped | provider=%s | model=%s | category=%s "
+                "| reason=%s", _provider_host(self._fallback_base_url),
+                self._fallback_model, routing.CATEGORY_UNSUPPORTED, cap_reason)
+            return None
         total_attempts = self._fallback_max_retries + 1
         last_error = "unknown"
-        for attempt in range(total_attempts):
-            if attempt > 0:
-                if self.backoff_base > 0:
-                    await asyncio.sleep(
-                        min(self.backoff_base * (2 ** (attempt - 1)),
-                            self._backoff_cap))
+        fallback_started = _latency_clock()
+        local_stats = _new_transport_stats()
+        fallback_ok = False
+        last_exc: BaseException | None = None
+        last_info = None
+        last_status: int | None = None
+        lease = None
+        registry = getattr(self, "_route_circuits", None)
+        if registry is not None:
+            decision, lease = registry.acquire(
+                base_url=self._fallback_base_url,
+                model=self._fallback_model,
+                api_key=self._current_fallback_key(),
+                purpose="chat", priority="interactive")
+            if not decision.allowed:
+                _LLM_STATS["route_circuit_skips"] += 1
                 logger.warning(
-                    "LLM fallback retry | attempt=%d/%d | reason=%s",
-                    attempt + 1, total_attempts, last_error,
-                )
-            try:
-                async with asyncio.timeout(self._fallback_timeout):
-                    fb_resp = await self._post_fallback(payload, sent=sent)
-            except Exception as fb_exc:
-                # T-2467: содержательный R17-safe текст (repr при пустом
-                # str) вместо `Type: ` у ReadTimeout/TimeoutError.
-                last_error = (f"{type(fb_exc).__name__}: "
-                              f"{_safe_exc_text(fb_exc)}")
-                continue
-            if fb_resp.status_code == 200:
+                    "LLM fallback circuit skip | provider=%s | model=%s | "
+                    "category=%s | retry_after=%.1fs",
+                    _provider_host(self._fallback_base_url),
+                    self._fallback_model, routing.CATEGORY_CIRCUIT_OPEN,
+                    float(decision.retry_after_seconds or 0.0))
+                return None
+        try:
+            for attempt in range(total_attempts):
+                if attempt > 0:
+                    sleep = 0.0
+                    if self.backoff_base > 0:
+                        sleep = min(self.backoff_base * (2 ** (attempt - 1)),
+                                    self._backoff_cap)
+                        if sleep > 0:
+                            await asyncio.sleep(sleep)
+                    _record_retry_sleep(local_stats, sleep)
+                    logger.warning(
+                        "LLM fallback retry | attempt=%d/%d | reason=%s",
+                        attempt + 1, total_attempts, last_error,
+                    )
+                leg_stats = _new_transport_stats()
+                try:
+                    post_kwargs = {"transport_stats": leg_stats}
+                    if sent is not None:
+                        post_kwargs["sent"] = sent
+                    if lease is not None:
+                        post_kwargs["circuit_lease"] = lease
+                    async with asyncio.timeout(self._fallback_timeout):
+                        fb_resp = await self._post_fallback(
+                            payload, **post_kwargs)
+                except Exception as fb_exc:
+                    # T-2467: содержательный R17-safe текст (repr при пустом
+                    # str) вместо `Type: ` у ReadTimeout/TimeoutError.
+                    last_exc = fb_exc
+                    last_error = (f"{type(fb_exc).__name__}: "
+                                  f"{_safe_exc_text(fb_exc)}")
+                    _merge_transport_stats(local_stats, leg_stats)
+                    continue
+                _merge_transport_stats(local_stats, leg_stats)
+                if fb_resp.status_code == 200:
+                    fallback_ok = True
+                    if lease is not None:
+                        lease.success()
+                        lease = None
+                    break
+                last_status = fb_resp.status_code
+                last_error = f"status={fb_resp.status_code}"
+                last_info = routing.classify_provider_error(
+                    fb_resp.status_code, body=fb_resp.text)
+                if not (fb_resp.status_code == 429 or 500 <= fb_resp.status_code < 600):
+                    break
+            total_ms = max(
+                0.0, (_latency_clock() - fallback_started) * 1000.0)
+            _record_fallback_call(local_stats, total_ms, ok=fallback_ok)
+            _merge_transport_stats(transport_stats, local_stats)
+            if fallback_ok:
                 return fb_resp
-            last_error = f"status={fb_resp.status_code}"
-            if not (fb_resp.status_code == 429 or 500 <= fb_resp.status_code < 600):
-                break
-        # T-2467: контекст диагностики (провайдер/model/таймаут/число попыток)
-        # без секретов и полного URL. Логику ретраев выше НЕ меняем.
-        logger.warning(
-            "LLM fallback failed | error=%s | provider=%s | model=%s | "
-            "timeout=%s | attempts=%d",
-            last_error, _provider_host(self._fallback_base_url),
-            self._fallback_model, self._fallback_timeout, total_attempts,
-        )
-        return None
+            # T-2467: контекст диагностики (провайдер/model/таймаут/число попыток)
+            # без секретов и полного URL. Логику ретраев выше НЕ меняем.
+            logger.warning(
+                "LLM fallback failed | error=%s | provider=%s | model=%s | "
+                "timeout=%s | attempts=%d | latency_ms=%.0f",
+                last_error, _provider_host(self._fallback_base_url),
+                self._fallback_model, self._fallback_timeout, total_attempts,
+                total_ms,
+            )
+            if lease is not None:
+                category = (last_info.category if last_info is not None else
+                            (routing.CATEGORY_TIMEOUT
+                             if isinstance(last_exc, (TimeoutError,
+                                                      asyncio.TimeoutError))
+                             else routing.CATEGORY_TRANSPORT))
+                err = LLMError(f"LLM fallback failed: {last_error}")
+                err.error_category = category
+                if last_info is not None:
+                    err.error_code = last_info.error_code
+                    err.provider_account_wide = last_info.account_wide
+                lease.failure(
+                    category=category, error=err,
+                    account_wide=bool(last_info.account_wide)
+                    if last_info is not None else False,
+                    error_code=(last_info.error_code
+                                if last_info is not None else ""))
+                lease = None
+            return None
+        finally:
+            if lease is not None:
+                lease.release()
 
     async def _post_embed_fallback(self, payload: dict,
                                    api_key: str,
@@ -2679,7 +3845,8 @@ class LLMClient:
                        max_output_tokens: int | None = None,
                        output_field: str | None = None,
                        role: str | None = None,
-                       profiles_override=None) -> str:
+                       profiles_override=None,
+                       transport_stats: dict | None = None) -> str:
         """Текстовый фасад: ровно ``(await generate_with_metadata(...)).text``.
 
         UR-18: сигнатура и возвращаемый ``str`` не менялись — все прежние
@@ -2694,9 +3861,11 @@ class LLMClient:
             supervised_transport=supervised_transport,
             max_output_tokens=max_output_tokens,
             output_field=output_field, role=role,
-            profiles_override=profiles_override)
+            profiles_override=profiles_override,
+            transport_stats=transport_stats)
         return completion.text
 
+    @_instrument_logical_call
     async def generate_with_metadata(self, messages: list[dict[str, str]],
                                      temperature: float | None = None,
                                      chat_id: int | None = None, *,
@@ -2708,7 +3877,8 @@ class LLMClient:
                                       max_output_tokens: int | None = None,
                                       output_field: str | None = None,
                                       role: str | None = None,
-                                      profiles_override=None
+                                      profiles_override=None,
+                                      transport_stats: dict | None = None
                                       ) -> LLMCompletion:
         """POST /chat/completions → choices[0].message.content.
 
@@ -2775,7 +3945,8 @@ class LLMClient:
                 fallback_payload_adapter=fallback_payload_adapter,
                 supervised_transport=supervised_transport,
                 max_output_tokens=max_output_tokens, output_field=output_field,
-                profiles_override=profiles_override)
+                profiles_override=profiles_override,
+                transport_stats=transport_stats)
 
         # P0 SMART transport: hot-apply модели/адреса/политики ДО сборки
         # payload — смена в админке действует на этот вызов без рестарта.
@@ -2826,7 +3997,8 @@ class LLMClient:
             else:
                 response = await self._post_with_key(
                     "/chat/completions", payload, chat_id=chat_id, key=key,
-                    sent=sent, module=module, step=step)
+                    sent=sent, module=module, step=step,
+                    transport_stats=transport_stats)
         except NoApiKeyForChat:
             raise
         except LLMError as exc:
@@ -2841,7 +4013,15 @@ class LLMClient:
                 # (ADR-1028-8 D5.3: no retry multiplication) — внутренний
                 # каскад для supervised-канала не запускается.
                 raise
-            if not self._fallback_active or isinstance(exc, LLMBadResponseError):
+            fb_allowed, fb_denied = self._fallback_chat_allowed()
+            if (not fb_allowed or isinstance(exc, LLMBadResponseError)):
+                if self._fallback_active and fb_denied:
+                    logger.warning(
+                        "LLM fallback skipped | provider=%s | model=%s | "
+                        "category=%s | reason=%s",
+                        _provider_host(self._fallback_base_url),
+                        self._fallback_model,
+                        routing.CATEGORY_UNSUPPORTED, fb_denied)
                 raise
             _LLM_STATS["fallbacks"] += 1
             # UR-18: отказ primary фиксируется ДО отправки fallback-ноги, чтобы
@@ -2852,8 +4032,13 @@ class LLMClient:
                 error_type=type(exc).__name__,
                 error=_safe_exc_text(exc)))
             logger.warning(
-                "LLM fallback attempt | primary_error=%s | provider=%s",
-                exc, _provider_host(self._fallback_base_url))
+                "LLM fallback attempt | primary_error=%s | provider=%s | "
+                "category=%s | error_code=%s | retry_after=%s | circuit=%s",
+                exc, _provider_host(self._fallback_base_url),
+                getattr(exc, "error_category", "") or classify_llm_failure(exc),
+                getattr(exc, "error_code", "") or "-",
+                getattr(exc, "retry_after_seconds", None),
+                bool(getattr(exc, "circuit_open", False)))
             if fallback_payload_adapter is not None:
                 adapter_failed = False
                 try:
@@ -2885,7 +4070,17 @@ class LLMClient:
                     adapter_failed = True
                 if adapter_failed:
                     raise exc
-            fb_response = await self._fallback_with_retries(payload, sent=sent)
+            _latency_counter("fallback_calls", 1)
+            fallback_kwargs = {"sent": sent}
+            try:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(self._fallback_with_retries,
+                                 "transport_stats"):
+                    fallback_kwargs["transport_stats"] = transport_stats
+            except Exception:      # pragma: no cover — legacy test shape
+                pass
+            fb_response = await self._fallback_with_retries(
+                payload, **fallback_kwargs)
             if fb_response is None:
                 # review r2 F2: общий провал — в журнал пишутся ВСЕ фактические
                 # fallback-попытки (status=error), последняя = last actual.
@@ -2974,7 +4169,8 @@ class LLMClient:
         correlation_id: str | None = None, max_output_tokens: int | None = None,
         output_field: str | None = None, fallback_payload_adapter=None,
         supervised_transport: dict | None = None,
-        profiles_override=None) -> LLMCompletion:
+        profiles_override=None,
+        transport_stats: dict | None = None) -> LLMCompletion:
         """Run one immutable role-chain snapshot through the existing transport."""
         from services.model_slots import resolve_text_profiles
 
@@ -2995,7 +4191,18 @@ class LLMClient:
             profiles = (*profiles, legacy_profile)
         if supervised_transport is not None:
             profiles = profiles[:1]
+        failures: list[LLMProviderAttempt] = []
+        extra_urls = self._chat_extra_urls()
+        raw_profiles = tuple(profiles)
+        profiles = self._filter_chat_profiles(
+            raw_profiles, role=role, failures=failures,
+            extra_urls=extra_urls)
         if not profiles:
+            if failures:
+                raise LLMUnsupportedCapabilityError(
+                    f"no chat-capable text profiles for role={role} | "
+                    f"rejected={len(failures)} | "
+                    f"category={routing.CATEGORY_UNSUPPORTED}")
             raise LLMError(f"no configured text profiles for role={role}")
         payload_base = {"messages": messages}
         if temperature is not None:
@@ -3009,7 +4216,6 @@ class LLMClient:
                 field = (output_field if output_field in _OUTPUT_LIMIT_FIELDS
                          else "max_tokens")
                 payload_base[field] = limit
-        failures: list[LLMProviderAttempt] = []
         previous_error: BaseException | None = None
         for profile_index, profile in enumerate(profiles):
             payload = dict(payload_base)
@@ -3052,6 +4258,12 @@ class LLMClient:
                         api_key, source = byok_key, byok_source
                 except NoApiKeyForChat:
                     raise
+            leg_stats = _new_transport_stats()
+            if profile_index > 0:
+                if profile_index == 1:
+                    _latency_counter("fallback_calls", 1)
+                _latency_counter("fallback_legs", 1)
+            profile_started = time.monotonic()
             try:
                 post_kwargs = {
                     "api_key": api_key,
@@ -3059,6 +4271,7 @@ class LLMClient:
                     "sent": sent,
                     "module": module,
                     "step": step,
+                    "transport_stats": leg_stats,
                 }
                 if supervised_transport is not None:
                     post_kwargs.update({
@@ -3084,6 +4297,7 @@ class LLMClient:
                         "role chain: no final text | "
                         f"kind={classified.kind}")
             except NoApiKeyForChat as exc:
+                _merge_transport_stats(transport_stats, leg_stats)
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages,
                     module=module, step=step,
@@ -3091,18 +4305,59 @@ class LLMClient:
                     status="error", error=type(exc).__name__)
                 raise
             except LLMError as exc:
+                _merge_transport_stats(transport_stats, leg_stats)
+                if profile_index > 0:
+                    _latency_counter("fallback_attempts",
+                                     int(leg_stats.get("attempts") or 0))
+                    _latency_sample("fallback_ms",
+                                    float(leg_stats.get("total_ms") or 0.0))
+                    _latency_counter("fallback_failures", 1)
                 previous_error = exc
+                category = str(getattr(exc, "error_category", "") or
+                               classify_llm_failure(exc))
                 failures.append(LLMProviderAttempt(
                     channel=profile.name, model=profile.model,
                     provider=_provider_host(profile.base_url),
                     error_type=type(exc).__name__,
-                    error=_safe_exc_text(exc)))
+                    error=_safe_exc_text(exc),
+                    error_category=category,
+                    error_code=str(getattr(exc, "error_code", "") or "") or None))
+                logger.warning(
+                    "LLM role leg failed | role=%s | channel=%s | provider=%s "
+                    "| model=%s | category=%s | error_code=%s | error_type=%s "
+                    "| retry_after=%s | circuit=%s | latency_ms=%.0f | "
+                    "correlation_id=%s | step=%s",
+                    role, profile.name, _provider_host(profile.base_url),
+                    profile.model, category,
+                    str(getattr(exc, "error_code", "") or "-"),
+                    type(exc).__name__,
+                    getattr(exc, "retry_after_seconds", None),
+                    bool(getattr(exc, "circuit_open", False)),
+                    (time.monotonic() - profile_started) * 1000.0,
+                    correlation_id or "-", step or "-")
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages, module=module,
                     step=step, correlation_id=correlation_id, chat_id=chat_id,
                     status="error", error=type(exc).__name__)
                 continue
+            _merge_transport_stats(transport_stats, leg_stats)
+            if profile_index > 0:
+                _latency_counter("fallback_attempts",
+                                 int(leg_stats.get("attempts") or 0))
+                _latency_sample("fallback_ms",
+                                float(leg_stats.get("total_ms") or 0.0))
+                _latency_counter("fallback_successes", 1)
             content = classified.content
+            if failures:
+                logger.warning(
+                    "LLM role fallback selected | role=%s | provider=%s | "
+                    "model=%s | legs=%s | latency_ms=%.0f | correlation_id=%s",
+                    role, _provider_host(profile.base_url), profile.model,
+                    ";".join(
+                        f"{f.channel}:{f.model}:{f.error_type}:"
+                        f"{f.error_category or '-'}" for f in failures)[:240],
+                    (time.monotonic() - profile_started) * 1000.0,
+                    correlation_id or "-")
             self._record_sent_call(
                 sent, payload=payload, messages=messages, module=module,
                 step=step, correlation_id=correlation_id, chat_id=chat_id)
@@ -3142,24 +4397,32 @@ class LLMClient:
             name="answers.reserve", base_url=self._fallback_base_url,
             model=self._fallback_model, api_key=self._current_fallback_key(),
             source="answers")
+        extra_urls = self._chat_extra_urls()
+        def _chat_ok(profile):
+            return bool(profile.configured) and not routing.chat_capability_denial(
+                profile.base_url, hot_get=hot.get, extra_chat_urls=extra_urls)
+        legacy_primary_ok = _chat_ok(legacy_primary)
+        legacy_reserve_ok = _chat_ok(legacy_reserve)
         if normalized_role == "service" and not profiles:
-            profiles = (legacy_primary, legacy_reserve)
-        elif legacy_primary.configured and all(
+            profiles = tuple(p for p in (legacy_primary, legacy_reserve)
+                             if _chat_ok(p))
+        elif legacy_primary_ok and all(
                 profile.identity != legacy_primary.identity
                 for profile in profiles):
             profiles = (*profiles, legacy_primary)
-        if legacy_reserve.configured and all(
+        if legacy_reserve_ok and all(
                 profile.identity != legacy_reserve.identity
                 for profile in profiles):
             profiles = (*profiles, legacy_reserve)
         unique_profiles = []
         seen_profiles = set()
         for profile in profiles:
-            if profile.configured and profile.identity not in seen_profiles:
+            if _chat_ok(profile) and profile.identity not in seen_profiles:
                 seen_profiles.add(profile.identity)
                 unique_profiles.append(profile)
         return tuple(unique_profiles)
 
+    @_instrument_logical_call
     async def generate_background(self, messages: list[dict[str, str]], *,
                                   purpose: str,
                                   deadline: float | None = None,
@@ -3258,6 +4521,24 @@ class LLMClient:
         "intel_reflection": "intel.reflection",
     }
 
+    @_instrument_logical_call
+    async def _generate_worker_completion(
+            self, role: str, messages: list[dict[str, str]],
+            *, temperature: float | None = None,
+            chat_id: int | None = None,
+            task_id: str | None = None) -> LLMCompletion:
+        from services.model_slots import resolve_task_text_profiles
+
+        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
+        if slug is None:
+            raise ValueError(f"unknown worker role: {role!r}")
+        task_id = task_id or self._WORKER_TASKS[slug]
+        profiles = resolve_task_text_profiles(task_id)
+        return await self._generate_role_with_metadata(
+            "service", messages, temperature=temperature, chat_id=chat_id,
+            module="worker", step=str(role or "worker"),
+            profiles_override=profiles)
+
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,
                               chat_id: int | None = None,
@@ -3272,19 +4553,23 @@ class LLMClient:
         next, and the effective service chain (→ answers → answers reserve) is
         the honest fallback. Пустые поля → shared service chain (главная —
         terminal fallback). R17: ключи не логируются."""
-        from services.model_slots import resolve_task_text_profiles
-
-        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
-        if slug is None:
-            raise ValueError(f"unknown worker role: {role!r}")
-        task_id = task_id or self._WORKER_TASKS[slug]
-        profiles = resolve_task_text_profiles(task_id)
-        completion = await self._generate_role_with_metadata(
-            "service", messages, temperature=temperature, chat_id=chat_id,
-            module="worker", step=str(role or "worker"),
-            profiles_override=profiles)
+        completion = await self._generate_worker_completion(
+            role, messages, temperature=temperature, chat_id=chat_id,
+            task_id=task_id)
         return completion.text
 
+    async def generate_worker_with_metadata(
+            self, role: str, messages: list[dict[str, str]],
+            *, temperature: float | None = None,
+            chat_id: int | None = None,
+            task_id: str | None = None) -> LLMCompletion:
+        """Тот же worker-вызов, но с ``finish_reason``/usage для продолжения
+        обрезанного ответа через существующий ``services.l2_continuation``."""
+        return await self._generate_worker_completion(
+            role, messages, temperature=temperature, chat_id=chat_id,
+            task_id=task_id)
+
+    @_instrument_logical_call
     async def generate_chat(self, messages, *, temperature: float | None = None,
                             tools: list[dict] | None = None,
                             tool_choice: str | dict = "auto",
@@ -3296,7 +4581,8 @@ class LLMClient:
                             fallback_payload_adapter=None,
                             max_output_tokens: int | None = None,
                             role: str | None = None,
-                            profiles_override=None
+                            profiles_override=None,
+                            transport_stats: dict | None = None
                             ) -> "LLMChatResult":
         """POST /chat/completions с tools/tool_choice (Эпик 04.09.2026, 3.3).
 
@@ -3333,7 +4619,8 @@ class LLMClient:
                 tool_name=tool_name,
                 fallback_payload_adapter=fallback_payload_adapter,
                 max_output_tokens=max_output_tokens,
-                profiles_override=profiles_override)
+                profiles_override=profiles_override,
+                transport_stats=transport_stats)
 
         # P0 SMART transport: hot-apply модели/адреса/политики на входе.
         self._refresh_chat_model()
@@ -3361,7 +4648,8 @@ class LLMClient:
         try:
             response = await self._post_with_key(
                 "/chat/completions", payload, chat_id=chat_id, key=key,
-                sent=sent, module=module, step=step)
+                sent=sent, module=module, step=step,
+                transport_stats=transport_stats)
         except NoApiKeyForChat:
             raise
         except LLMError as exc:
@@ -3371,12 +4659,25 @@ class LLMClient:
                 sent, payload=payload, messages=messages, module=module,
                 step=step, correlation_id=correlation_id, chat_id=chat_id,
                 status="error", error=type(exc).__name__)
-            if not self._fallback_active or isinstance(exc, LLMBadResponseError):
+            fb_allowed, fb_denied = self._fallback_chat_allowed()
+            if (not fb_allowed or isinstance(exc, LLMBadResponseError)):
+                if self._fallback_active and fb_denied:
+                    logger.warning(
+                        "LLM fallback skipped | provider=%s | model=%s | "
+                        "category=%s | reason=%s",
+                        _provider_host(self._fallback_base_url),
+                        self._fallback_model,
+                        routing.CATEGORY_UNSUPPORTED, fb_denied)
                 raise
             _LLM_STATS["fallbacks"] += 1
             logger.warning(
-                "LLM fallback attempt | primary_error=%s | provider=%s",
-                exc, _provider_host(self._fallback_base_url))
+                "LLM fallback attempt | primary_error=%s | provider=%s | "
+                "category=%s | error_code=%s | retry_after=%s | circuit=%s",
+                exc, _provider_host(self._fallback_base_url),
+                getattr(exc, "error_category", "") or classify_llm_failure(exc),
+                getattr(exc, "error_code", "") or "-",
+                getattr(exc, "retry_after_seconds", None),
+                bool(getattr(exc, "circuit_open", False)))
             if fallback_payload_adapter is not None:
                 adapter_failed = False
                 try:
@@ -3410,7 +4711,17 @@ class LLMClient:
                     adapter_failed = True
                 if adapter_failed:
                     raise exc
-            fb_response = await self._fallback_with_retries(payload, sent=sent)
+            _latency_counter("fallback_calls", 1)
+            fallback_kwargs = {"sent": sent}
+            try:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(self._fallback_with_retries,
+                                 "transport_stats"):
+                    fallback_kwargs["transport_stats"] = transport_stats
+            except Exception:      # pragma: no cover — legacy test shape
+                pass
+            fb_response = await self._fallback_with_retries(
+                payload, **fallback_kwargs)
             if fb_response is None:
                 # review r2 F2: общий провал — в журнал пишутся ВСЕ фактические
                 # fallback-попытки (status=error), последняя = last actual.
@@ -3508,13 +4819,22 @@ class LLMClient:
         step: str | None = None, correlation_id: str | None = None,
         tool_name: str = "", fallback_payload_adapter=None,
         max_output_tokens: int | None = None,
-        profiles_override=None) -> "LLMChatResult":
+        profiles_override=None,
+        transport_stats: dict | None = None) -> "LLMChatResult":
         """Role chain for tool calls, preserving the normal transport ledger."""
         from services.model_slots import resolve_text_profiles
 
         profiles = (profiles_override if profiles_override is not None
                     else resolve_text_profiles().get(role, ()))
+        role_failures: list[LLMProviderAttempt] = []
+        profiles = self._filter_chat_profiles(
+            profiles, role=role, failures=role_failures,
+            extra_urls=self._chat_extra_urls())
         if not profiles:
+            if role_failures:
+                raise LLMUnsupportedCapabilityError(
+                    f"no chat-capable text profiles for role={role} | "
+                    f"category={routing.CATEGORY_UNSUPPORTED}")
             raise LLMError(f"no configured text profiles for role={role}")
         base_payload = {"messages": messages}
         if temperature is not None:
@@ -3529,7 +4849,7 @@ class LLMClient:
                 limit = 0
             if limit > 0:
                 base_payload["max_tokens"] = limit
-        failures: list[LLMProviderAttempt] = []
+        failures: list[LLMProviderAttempt] = list(role_failures)
         last_error: BaseException | None = None
         for index, profile in enumerate(profiles):
             payload = dict(base_payload)
@@ -3553,16 +4873,22 @@ class LLMClient:
             sent: list = []
             api_key = profile.api_key
             source = "global"
+            leg_stats = _new_transport_stats()
+            if index > 0:
+                if index == 1:
+                    _latency_counter("fallback_calls", 1)
+                _latency_counter("fallback_legs", 1)
             if profile.name == "answers.primary" and chat_id is not None:
                 byok_key, byok_source = await self._resolve_api_key_and_source(
                     chat_id)
                 if byok_source == "chat":
                     api_key, source = byok_key, byok_source
+            profile_started = time.monotonic()
             try:
                 response = await self._post(
                     "/chat/completions", payload, api_key=api_key,
                     base_url=profile.base_url, sent=sent, module=module,
-                    step=step)
+                    step=step, transport_stats=leg_stats)
                 try:
                     data = response.json()
                 except ValueError as exc:
@@ -3576,23 +4902,55 @@ class LLMClient:
                         "role chat: no usable completion | "
                         f"kind={classified.kind}")
             except NoApiKeyForChat as exc:
+                _merge_transport_stats(transport_stats, leg_stats)
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages, module=module,
                     step=step, correlation_id=correlation_id, chat_id=chat_id,
                     status="error", error=type(exc).__name__)
                 raise
             except LLMError as exc:
+                _merge_transport_stats(transport_stats, leg_stats)
+                if index > 0:
+                    _latency_counter("fallback_attempts",
+                                     int(leg_stats.get("attempts") or 0))
+                    _latency_sample("fallback_ms",
+                                    float(leg_stats.get("total_ms") or 0.0))
+                    _latency_counter("fallback_failures", 1)
                 last_error = exc
+                category = str(getattr(exc, "error_category", "") or
+                               classify_llm_failure(exc))
                 failures.append(LLMProviderAttempt(
                     channel=profile.name, model=profile.model,
                     provider=_provider_host(profile.base_url),
                     error_type=type(exc).__name__,
-                    error=_safe_exc_text(exc)))
+                    error=_safe_exc_text(exc),
+                    error_category=category,
+                    error_code=str(getattr(exc, "error_code", "") or "") or None))
+                logger.warning(
+                    "LLM role chat leg failed | role=%s | channel=%s | "
+                    "provider=%s | model=%s | category=%s | error_code=%s | "
+                    "error_type=%s | retry_after=%s | circuit=%s | "
+                    "latency_ms=%.0f | correlation_id=%s",
+                    role, profile.name, _provider_host(profile.base_url),
+                    profile.model, category,
+                    str(getattr(exc, "error_code", "") or "-"),
+                    type(exc).__name__,
+                    getattr(exc, "retry_after_seconds", None),
+                    bool(getattr(exc, "circuit_open", False)),
+                    (time.monotonic() - profile_started) * 1000.0,
+                    correlation_id or "-")
                 self._record_sent_attempts(
                     sent, payload=payload, messages=messages, module=module,
                     step=step, correlation_id=correlation_id, chat_id=chat_id,
                     status="error", error=type(exc).__name__)
                 continue
+            _merge_transport_stats(transport_stats, leg_stats)
+            if index > 0:
+                _latency_counter("fallback_attempts",
+                                 int(leg_stats.get("attempts") or 0))
+                _latency_sample("fallback_ms",
+                                float(leg_stats.get("total_ms") or 0.0))
+                _latency_counter("fallback_successes", 1)
             content = (classified.content
                        if classified.kind == RESPONSE_KIND_TEXT else None)
             self._record_sent_call(

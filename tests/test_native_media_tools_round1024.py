@@ -48,6 +48,7 @@ from tools.video_downloader import DownloadError, ProbeResult
 CHAT_ID = -1001234567890
 USER_ID = 10
 URL = "https://example.com/watch?v=1"
+_VALID_MP4 = bytes.fromhex("0000001c6674797069736f6d0000020069736f6d69736f326d703431000000086d6f6f76000000186d64617400000000000000000000000000000000")
 
 _FIRST_NINE = [
     "query_chat_memory", "dig_into_lore", "execute_web_search",
@@ -79,7 +80,7 @@ class _NativeBot:
 
     @staticmethod
     def _payload() -> bytes:
-        return b"DATA" * 100
+        return _VALID_MP4
 
     async def _download(self, file_id, destination=None):
         from pathlib import Path
@@ -513,7 +514,16 @@ class TestSchemasContract:
                                        "get_user_context",
                                        "recognize_image", "fact_check",
                                        "edit_image", "read_source_code",
-                                       "inspect_runtime", "prompt_readback", "search_social_sources"]
+                                       "inspect_runtime", "prompt_readback",
+                                       "search_social_sources",
+                                       "get_current_state",
+                                       "send_message", "send_media",
+                                       "fetch_media", "resolve_participants",
+                                       "get_parameters", "set_parameter",
+                                       "get_behavior_modules",
+                                       "set_behavior_module",
+                                       "get_chat_analytics", "summarize_chat",
+                                       "shop_service_request"]
         assert TOOL_TRANSCRIBE_VIDEO in TOOL_CALLING_TOOLS
         assert TOOL_CALLING_TOOLS[9] is TOOL_TRANSCRIBE_VIDEO
         assert TOOL_TRANSCRIBE_VIDEO["function"]["name"] == "transcribe_video"

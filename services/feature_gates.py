@@ -414,7 +414,8 @@ async def set_feature_gate(chat_id: int, feature: str,
         history_field="gates",
         # INHERIT = удаление записи: optimistic short-circuit обязан видеть
         # это как «ключа нет», иначе снятие гейта примет за уже применённое.
-        removed={feature} if enabled is None else frozenset())
+        removed={feature} if enabled is None else frozenset(),
+        explicit_keys={feature})
     if feature in HEAVY_FEATURES and enabled:
         try:
             await auto_opt_in(chat_id, pg=pg)

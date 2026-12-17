@@ -1,0 +1,66 @@
+{
+  "task": "P0-RELEASE-INTEGRATION-01",
+  "base_sha": "4e3eee74f12f699126854d752602b107262f3a1d",
+  "base_tree": "a0a26268fee7f1c6450ec96552125c8f88f8b22f",
+  "release_branch": "release/2.58.351-p0",
+  "product_candidate_sha": "ca37352bbc0eaa524cf2e2b84a08b21f285a47c7",
+  "product_candidate_tree": "997dc3c0f8d785e1af6c99c42b93a512d384822c",
+  "app_version": "2.58.351",
+  "shop_schema_version": 56,
+  "global_user_version": 64,
+  "prompt_seals": {
+    "factory_set_sha256_12": "487057e586e7",
+    "shop_moderation_intent": "shop-moderation-intent-10",
+    "shop_moderation_edit_intent": "shop-moderation-edit-intent-06",
+    "prompt_registry_changed": false
+  },
+  "merges": [
+    {
+      "name": "P0AB durable moderation and reconciliation",
+      "branch": "fix/p0ab-durable-moderation-2026-12-16",
+      "head": "8f6cbc4b2281b05b2bb821f6b3a7742f2ee6eba4",
+      "product_commit": "dc2a248e32d96f87424ed1ec40a687b335ff1bc8",
+      "merge_commit": "4caedb2cec16e49792ee9dd5019da77579159fe8",
+      "merge_tree": "67eeb9982859c4024529934f563728e34053efe5"
+    },
+    {
+      "name": "P0C provider routing recovery",
+      "branch": "fix/p0c-provider-routing-2026-12-16",
+      "head": "cb0d6f3c95417c067632f83e7eb132b72ef7b7a1",
+      "product_commit": "5cba24c79104959e22ee6c0572eb35c30c82172e",
+      "merge_commit": "3de21eb938f9daef0e225fd5e8692295647877e5",
+      "merge_tree": "0667e73f2824d7fdd788c3a0480431d61d52fb35"
+    },
+    {
+      "name": "P0D reply duplication quality and visual evidence",
+      "branch": "evidence/p0d-reply-duplication-quality-visual",
+      "head": "db2d2f50bfefcda4c95b77a47d9ddc0da511cbc3",
+      "product_commit": "1e22471bcded10ef789fd0f56f1729c352c66732",
+      "merge_commit": "a566166d38cb4f60988c0c3e87e06c7b38a0cf6a",
+      "merge_tree": "6ca8af604635a3026e5361ea6f3f283347b62933",
+      "visual_evidence_files_match_product_sha256": true
+    },
+    {
+      "name": "P0E experience fresh/history and vision 429 recovery",
+      "branch": "fix/p0e-experience-vision-2026-12-16",
+      "head": "f9fec1542d793da9d892b4c64c52b8a11a86df1c",
+      "product_commit": "de7edbb1c738cab58c5ec3a54f24217de78cbf60",
+      "merge_commit": "ff0c2dca645a03f8d985f6be9b03176d0ce7494a",
+      "merge_tree": "a9d1f6c0468391f319a8d951b844fa7420e77161"
+    },
+    {
+      "name": "P0A vote preflight and verified backup evidence (evidence only)",
+      "branch": "evidence/p0a-vote-preflight-2026-12-16",
+      "head": "d800b063be7281c6c1509e60e662facdaf496f27",
+      "product_commit": null,
+      "merge_commit": "788438fc0f9503b518c633cc9ff8a8e23e9a73c9",
+      "merge_tree": "883438f71579bcd9cf1faec59241d3bccede51c6"
+    }
+  ],
+  "version_commit": "ca37352bbc0eaa524cf2e2b84a08b21f285a47c7",
+  "changed_files_base_to_product_candidate": 42,
+  "evidence_head_note": "Evidence commit is branch HEAD after this directory; see push/ls-remote handoff.",
+  "production_mutated": false,
+  "deploy_or_restart_performed": false,
+  "workflow_or_agents_modified": false
+}

@@ -196,6 +196,34 @@ class EmptyMemorySeam:
         return 0
 
 
+class SQLiteHistoryMemory(EmptyMemorySeam):
+    """Truthful populated-history seam over the scenario's own SQLite DB.
+
+    Reads the real ``smart_messages`` table (same columns as the product
+    ``Database.get_smart_window`` reader) so L1/Writer actually receive the
+    seeded/populated chat history.  Memory facts/vector hooks remain the
+    empty external-data seam; product behaviour is unchanged.
+    """
+
+    def __init__(self, db):
+        self.db = db
+
+    async def get_window_messages(self, chat_id: int) -> list[Any]:
+        sql = (
+            "SELECT id, user_id, chat_id, text, reply_to_id, timestamp, "
+            "media_type, author_name, is_forward, forward_source, "
+            "tg_message_id, sent_at, edited_at, reply_to_author_id, "
+            "quote_text, quote_author_id, quote_position, quote_is_manual, "
+            "quote_entities FROM smart_messages WHERE chat_id = ? "
+            "ORDER BY timestamp ASC, id ASC")
+        try:
+            cursor = await self.db.db.execute(sql, (int(chat_id),))
+            rows = await cursor.fetchall()
+            return list(rows or ())
+        except Exception:      # pragma: no cover - fail-open external seam
+            return []
+
+
 @dataclass
 class SemanticStack:
     """Real product graph + virtual Telegram state + semantic checkout lane."""
@@ -386,12 +414,101 @@ async def seed_identity_directory(stack: vts.VoteSimStack,
             source=VIRTUAL_IDENTITY_SOURCE, now=now)
 
 
+class _PersonalityOverrides:
+    """In-memory chat_overrides adapter for the real personality effect."""
+
+    def __init__(self) -> None:
+        self.docs: dict[int, dict] = {}
+
+    async def get(self, chat_id: int):
+        return self.docs.get(int(chat_id))
+
+    async def apply(self, chat_id: int, document):
+        self.docs[int(chat_id)] = dict(document)
+        return True
+
+    async def clear(self, chat_id: int, **_kwargs):
+        self.docs.pop(int(chat_id), None)
+        return True
+
+
+class _AvatarProfile:
+    """No-network Bot profile port for avatar effect tests."""
+
+    async def current_photo(self, *, with_bytes=True):
+        return None
+
+    async def set_photo(self, content, mime):
+        return True
+
+    async def remove_photo(self):
+        return True
+
+
+def _register_product_effects(stack, tmp_path: Path) -> None:
+    """Register the real product executors not owned by the base stack.
+
+    The token/vote base registers moderation + personality_vote.  A populated
+    product chat must also expose the actual executors of personality, task,
+    image package and avatar; otherwise a truthful self-view would report
+    them missing simply because the simulator was incomplete.
+    """
+    from services.shop_catalog import ProductKey
+    if not stack.effects.available(ProductKey.PERSONALITY):
+        from services.shop_personality_effect import PersonalityEffect
+        effect = PersonalityEffect(
+            db=stack.db, overrides=_PersonalityOverrides(),
+            now_fn=lambda: stack.now)
+        stack.effects.register(ProductKey.PERSONALITY, effect.handler,
+                               cancel=getattr(effect, "cancel", None))
+    if not stack.effects.available(ProductKey.TASK):
+        from services.shop_task_effect import TaskEffect
+        effect = TaskEffect(db=stack.db, now_fn=lambda: stack.now)
+        stack.effects.register(ProductKey.TASK, effect.handler,
+                               cancel=getattr(effect, "cancel", None))
+    if not stack.effects.available(ProductKey.IMAGE_GENERATION):
+        from services.shop_image_effect import build_image_generation_handler
+        stack.effects.register(
+            ProductKey.IMAGE_GENERATION,
+            build_image_generation_handler(bot=stack.bot, db=stack.db))
+    if not stack.effects.available(ProductKey.AVATAR):
+        try:
+            from services.shop_avatar import AvatarAssetStore, SQLiteAvatarStore
+            from services.shop_avatar_effect import (
+                build_avatar_effect_handler,
+            )
+            avatar_store = SQLiteAvatarStore(stack.path)
+            avatar_store.ensure_schema()
+            assets = AvatarAssetStore(directory=tmp_path / "avatar-assets")
+            stack.effects.register(
+                ProductKey.AVATAR,
+                build_avatar_effect_handler(
+                    store=avatar_store, assets=assets,
+                    profile=_AvatarProfile(), db=stack.db, bot=stack.bot))
+            stack.avatar_store = avatar_store
+            stack.avatar_assets = assets
+        except Exception:      # noqa: BLE001 — self-view reports it honestly
+            logger.warning("[semantic-sim] avatar effect wiring unavailable",
+                           exc_info=True)
+
+
 async def build_semantic_stack(
         tmp_path: Path | str, *, participants: Sequence[VirtualParticipant],
         llm: Any, price: int = 0, seed: int = 0, strict: bool = False,
         chat_id: int = DEFAULT_CHAT,
-        outcome_notifier: Any = None) -> SemanticStack:
-    """Build the real product graph wired to the semantic checkout lane."""
+        outcome_notifier: Any = None, memory: Any | None = None,
+        tool_router: Any | None = None,
+        free_task: Any | None = None,
+        enable_tool_router: bool = False,
+        populated_history: bool = False,
+        tool_search: Any | None = None) -> SemanticStack:
+    """Build the real product graph wired to the semantic checkout lane.
+
+    By default the isolated memory seam is empty (the historical moderation
+    scenarios start in a fresh chat).  Callers that need a populated chat can
+    pass the real product memory over the same temp database and optionally
+    the canonical ToolRouter/free-task hook; no other contract changes.
+    """
     from handlers import shop_panel as panel_handler
     from handlers import shop_votes as shop_votes_handler
     from handlers.direct_chat import setup_direct_chat
@@ -402,7 +519,10 @@ async def build_semantic_stack(
         Path(tmp_path), price=int(price), member_count=len(participants),
         participants=tuple(participants), seed=int(seed), strict=bool(strict),
         outcome_notifier=outcome_notifier)
+    _register_product_effects(stack, Path(tmp_path))
     await seed_identity_directory(stack, participants, chat_id=chat_id)
+    if populated_history and memory is None:
+        memory = SQLiteHistoryMemory(stack.db)
 
     intake = ShopModerationIntake(
         store=stack.vote_store, service=stack.service, llm=llm,
@@ -413,13 +533,22 @@ async def build_semantic_stack(
     panel_handler.reset_shop_panel_state()
     panel_handler.setup_shop_panel(stack.service)
     panel_handler._sessions = panel.SessionStore()
+    if enable_tool_router and tool_router is None:
+        from services.tool_router import ToolDeps, ToolRouter
+        tool_router = ToolRouter(ToolDeps(
+            search=tool_search,
+            memory=memory if memory is not None else EmptyMemorySeam(),
+            db=stack.db, aliases=AliasResolver("{}")))
 
     direct = DirectChatService(
-        EmptyMemorySeam(), stack.db, llm, AliasResolver("{}"),
+        memory if memory is not None else EmptyMemorySeam(),
+        stack.db, llm, AliasResolver("{}"),
         bot_id=stack.bot.id, bot_username=BOT_USERNAME,
+        tool_router=tool_router,
         throttle=DirectChatThrottle(50, 0.0),
         pending_session=panel_handler.try_pending_session,
-        service_request=execute_service_request)
+        service_request=execute_service_request,
+        free_task=free_task)
     setup_direct_chat(direct, stack.bot.id, BOT_USERNAME)
     return SemanticStack(
         stack=stack, intake=intake, direct=direct, llm=llm,
@@ -488,6 +617,7 @@ def json_safe(value: Any) -> Any:
 
 __all__ = [
     "BOT_USERNAME", "DEFAULT_CHAT", "DEFAULT_OWNER", "EmptyMemorySeam",
+    "SQLiteHistoryMemory",
     "PRODUCT_KEY", "ProductLLMUnavailable", "SESSION_CANCELLED",
     "SESSION_COLLECTING", "SESSION_PREVIEW", "SemanticStack",
     "VirtualParticipant", "build_product_llm", "build_semantic_stack",

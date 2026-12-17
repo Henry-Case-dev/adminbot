@@ -1,0 +1,13 @@
+Observed separately while probing broader suites (not part of the final targeted candidate suite; modules/tests untouched by this diff):
+- tests/test_direct_chat.py::TestChatLock::test_lock_wait_timeout_sends_busy_phrase (known flaky lock-timeout base fixture; earlier base evidence pytest-lock-timeout-base.log)
+- tests/test_asap2_clar_contract.py::test_24_truncated_window_and_branch_are_honest (capability description contains "summary/recap"; services/capability_catalog.py untouched)
+- tests/test_action_runtime_authorization.py::test_only_known_tools_declare_chat_scope_claims (read_source_code target review list; action_policy untouched)
+- tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface (direct.base.synthesizer surface; prompts untouched)
+- tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines (lore_worker.py:709 pointer; lore_worker untouched)
+- tests/test_soul1_composer_parity_off.py P1/P3/off_path (historical fixture vs current UTC/service context; unrelated to L1 P4 which passes)
+- tests/test_tool_loop.py::TestChatWithTools::test_crushed_arguments_wrapped_by_loop (research continuation wrapping; tool_loop untouched)
+- tests/test_direct_chat_concurrency.py::TestDirectChatConcurrency::test_queued_turn_uses_message_date_for_clock
+- tests/test_direct_context_scenarios_asap3.py::TestStaleSummary::test_lag400_middle_topk_under_pressure
+- tests/test_direct_fallback_recompose_asap32.py (5 tests, llm_client fallback fixture behavior; llm_client untouched)
+- tests/test_mca09_intents_block_e_round1040.py (5 nostalgia/initiative gate fixtures; worker/gates untouched)
+- tests/test_direct_l1_l1d_contract.py::test_canon_schema_has_delivery_fields and ::test_migration_ladder_leads_prod_109_to_new_canon (prompt canon relation schema; also recorded as base failures in evidence/shop-universal-self-code-read-01/checks/pytest-known-base-failures-base.log)

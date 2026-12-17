@@ -343,6 +343,12 @@ def _is_http_url(url: str) -> bool:
     return bool(_HTTP_URL_RE.match(str(url or "").strip()))
 
 
+def _action_step_id(ctx, tool: str) -> str:
+    """Per-call step identity for typed outputs (bound plan step > run > tool)."""
+    return str(getattr(ctx, "current_plan_step", "") or
+               getattr(ctx, "run_id", None) or tool)
+
+
 def _path_ext(path) -> str:
     """Расширение tmp-файла для STT (без точки); пусто/нет суффикса → ``mp4``."""
     try:
@@ -2251,6 +2257,7 @@ class ToolContext:
                  reply_to_message_id=None, user_id=None,
                  reply_source_message_id=None, reply_source_text="",
                  media_target_message_id=None,
+                 external_media_required: bool = False,
                  lore_verbatim_instruction: bool = True,
                  correlation_id: str | None = None,
                  native_media=None,
@@ -2279,6 +2286,16 @@ class ToolContext:
         self.reply_source_message_id = reply_source_message_id
         self.reply_source_text = str(reply_source_text or "")
         self.media_target_message_id = media_target_message_id
+        #: Typed turn requirement: when the L1 plan asks for external
+        #: search/download of media, chat-history/context images are not a
+        #: valid substitute for a missing external result.  Set from the
+        #: structured plan (not from phrase heuristics) and carried through
+        #: simple/adaptive/action-router execution.
+        self.external_media_required = bool(external_media_required)
+        #: Artifacts actually fetched from the external source in THIS turn.
+        #: Used by external-media grounding so a saved history artifact cannot
+        #: substitute a missing current external result.
+        self.turn_fetched_media_ids: set[str] = set()
         self.user_id = user_id
         # F7 (ADR-1023-7 D4): сквозной id ответа — прокидывается в
         # инструменты, которые пишут телеметрию (generate_image → step='image').
@@ -2429,6 +2446,40 @@ _DIG_YEARS_AGO_WORDS = {"несколько": 3, "пару": 2, "тройку": 
 _DIG_GRAPH_MAX_HOP_DEPTH = 5
 
 
+#: SELF-CAPABILITY-TRUTH-NATURAL-01: the canonical dispatch table itself.
+#: It is the single source used by ``ToolRouter.dispatch`` and by the
+#: read-only capability projection to verify that a legacy tool has a real
+#: registered method.  No parallel handler list exists.
+TOOL_DISPATCH_METHODS: dict[str, str] = {
+    "execute_web_search": "_execute_web_search",
+    "query_chat_memory": "_query_chat_memory",
+    "dig_into_lore": "_dig_into_lore",
+    "summarize_video": "_summarize_video",
+    "download_media": "_download_media",
+    "get_bot_health": "_get_bot_health",
+    "get_recent_history": "_get_recent_history",
+    "compile_lore_story": "_compile_lore_story",
+    "generate_image": "_generate_image",
+    "transcribe_video": "_transcribe_video",
+    "fetch_article": "_fetch_article",
+    "get_user_context": "_get_user_context",
+    "recognize_image": "_recognize_image",
+    "fact_check": "_fact_check",
+    "edit_image": "_edit_image",
+    "read_source_code": "_read_source_code",
+    "inspect_runtime": "_inspect_runtime",
+    "search_social_sources": "_search_social_sources",
+    "prompt_readback": "_prompt_readback",
+    "get_current_state": "_get_current_state",
+}
+
+
+def registered_tool_handler(tool_name: str) -> bool:
+    """True when the legacy dispatch table resolves a real method."""
+    method = TOOL_DISPATCH_METHODS.get(str(tool_name or "").strip())
+    return bool(method and callable(getattr(ToolRouter, method, None)))
+
+
 class ToolRouter:
     """Реестр исполнения инструментов (3.3). Никогда не бросает."""
 
@@ -2439,51 +2490,73 @@ class ToolRouter:
         """→ строка результата инструмента (в т.ч. 'ОШИБКА …') — НЕ бросает."""
         # MCA-11 (ADR-1028-13 D1): слот сигнала — строго per-call.
         _tool_result.clear_signal(ctx)
-        registry = {
-            "execute_web_search": self._execute_web_search,
-            "query_chat_memory": self._query_chat_memory,
-            "dig_into_lore": self._dig_into_lore,
-            "summarize_video": self._summarize_video,
-            "download_media": self._download_media,
-            "get_bot_health": self._get_bot_health,
-            "get_recent_history": self._get_recent_history,
-            "compile_lore_story": self._compile_lore_story,
-            "generate_image": self._generate_image,
-            "transcribe_video": self._transcribe_video,
-            "fetch_article": self._fetch_article,
-            "get_user_context": self._get_user_context,
-            "recognize_image": self._recognize_image,
-            "fact_check": self._fact_check,
-            # ASAP5 §20 (edit-route): существующий submit_edit-маршрут
-            # (media_execution → cover_style_edit) из Direct Chat.
-            "edit_image": self._edit_image,
-            # EVOL-SRC-READER (W6): проверенное чтение исходников
-            # (discover|locate|read) поверх существующего SafeFetcher.
-            "read_source_code": self._read_source_code,
-            # SELF-DIAG-01 D3: один расширяемый read-only инструмент
-            # диагностики (area/probe/scope/time_window/cursor/arguments).
-            "inspect_runtime": self._inspect_runtime,
-            # LP-12-B (§12.4): социальные источники (read/browse реального
-            # адаптера; search честно unsupported). Гейт — в самом handler.
-            "search_social_sources": self._search_social_sources,
-            # SELF-DIAG-01 D5/D6 (`SD1-D5-02`, `SD1-AMX-04`): защищённый
-            # серверный readback промпта. Типизированный запрос исполняет
-            # существующий handler; второго tool-loop/ACL/промпта нет.
-            "prompt_readback": self._prompt_readback,
-            # CURRENT-STATE-AWARENESS-01 (§§5-11/§14): единый read-only запрос
-            # собственного состояния бота поверх существующих реестров.
-            "get_current_state": self._get_current_state,
-        }
-        method = registry.get(name)
+        method_name = TOOL_DISPATCH_METHODS.get(name)
+        method = (getattr(self, method_name, None)
+                  if method_name else None)
+        if method is None:
+            # Capabilities registered through the canonical catalog are
+            # dispatched by their declared handler; a subclass/test may also
+            # provide an explicit _<name> override.
+            override = getattr(self, f"_{name}", None)
+            if callable(override):
+                method = override
+            else:
+                try:
+                    from services import capability_catalog as _catalog
+                    handler = _catalog.get_handler(name)
+                    if handler is not None:
+                        async def _declared_handler(arguments, ctx,
+                                                    _handler=handler):
+                            return await _handler(self, arguments, ctx)
+                        method = _declared_handler
+                except Exception:
+                    method = None
         if method is None:
             logger.warning("[tools] unknown tool | name=%s", name)
             return f"ОШИБКА: неизвестный инструмент {name}"
+        # Canonical capability declaration gate is checked at execution time
+        # (server-side), not only when the schema set was announced.
+        try:
+            from services import capability_catalog as _catalog
+            if _catalog.declaration_for_tool(name) is not None and \
+                    not await _catalog.is_tool_enabled_for_chat(
+                        name, getattr(ctx, "chat_id", None)):
+                return json.dumps({
+                    "status": "error",
+                    "reason": "capability_disabled",
+                    "error": "capability_disabled",
+                    "tool": name,
+                    "message": "Действие недоступно в этом чате",
+                }, ensure_ascii=False)
+        except Exception:      # pragma: no cover - defensive import boundary
+            pass
         # SELF-DIAG-01 D2 (owner amendment 2026-11-09): решение политики
         # доступа принимается ДО выполнения инструмента; principal берётся
         # только из Telegram-контекста (chat_id/user_id), не из arguments.
         blocked = await self._diagnostic_guard(name, ctx)
         if blocked is not None:
             return blocked
+        # SHOP-UNIVERSAL-SCOPE-01: execution-time delegation scope for
+        # universal task execution.  Direct-chat contexts carry no server
+        # marker and are not affected; a task dispatch re-reads the fresh
+        # policy on every call so a later revocation stops deferred work.
+        try:
+            from services import task_scope as _task_scope
+            if _task_scope.context_of(ctx) is not None:
+                scope_decision = await _task_scope.authorize_tool(
+                    ctx, name, arguments)
+                if not scope_decision.allowed:
+                    logger.warning(
+                        "[tools] task scope denied | tool=%s | reason=%s",
+                        name, scope_decision.reason_code or "denied")
+                    return (f"ОШИБКА {name}: действие отклонено "
+                            f"({scope_decision.reason_code or 'task_scope_denied'})")
+        except Exception:      # pragma: no cover - never fail open in task
+            if getattr(ctx, "task_scope_context", None) is not None:
+                logger.warning("[tools] task scope check failed — deny | "
+                               "tool=%s", name, exc_info=True)
+                return (f"ОШИБКА {name}: действие отклонено "
+                        "(scope_unavailable)")
         # AR-C1 (ACTION-RUNTIME-01 §2.4): единственная точка серверного
         # решения перед handler'ом. Слайс AR-C1 — default allow (политика не
         # меняется); идентичность/права authorize_action берёт только из ctx,
@@ -2569,7 +2642,17 @@ class ToolRouter:
         # SELF-DIAG-01 D2: перепроверка прав ПЕРЕД возвратом защищённого
         # результата (revocation действует на уже запущенную проверку) +
         # структурное удаление секретов из результата инструмента.
-        return await self._diagnostic_output(name, ctx, result)
+        final_result = await self._diagnostic_output(name, ctx, result)
+        # AR-C1/A→B handoff: publish a canonical typed output for the tool
+        # result when the handler did not already publish one. This makes
+        # single tool results usable by the next plan step (bind) and keeps
+        # intermediate state structured instead of only prose.
+        try:
+            _action_runtime.publish_tool_outputs(
+                ctx, name, final_result, step_id=_action_step_id(ctx, name))
+        except Exception:      # pragma: no cover - observation must not break
+            pass
+        return final_result
 
     # ── SELF-DIAG-01 D2: политика доступа к диагностике ────────────
     #
@@ -3439,6 +3522,28 @@ class ToolRouter:
         if detail:
             payload["scope"] = {"detail": detail}
         return json.dumps(payload, ensure_ascii=False)
+
+    async def chat_analytics(self, arguments: dict, ctx: ToolContext) -> str:
+        """Canonical public analytics entrypoint for the universal capability.
+
+        Delegates to the existing ``query_chat_memory`` stats implementation so
+        validation, identity resolution, period windows, coverage honesty and
+        ``MetricResult`` registration stay in one place.
+        """
+        args = arguments if isinstance(arguments, dict) else {}
+        stats_arg: dict = {}
+        for key in ("metric", "match_mode", "terms", "author", "sender",
+                    "quote_forward"):
+            if args.get(key) is not None:
+                stats_arg[key] = args.get(key)
+        phrase = str(args.get("phrase") or "").strip()
+        if phrase:
+            stats_arg["phrase"] = phrase
+        query_args: dict = {"query": phrase}
+        for key in ("time_range", "year_from", "year_to"):
+            if args.get(key) is not None:
+                query_args[key] = args.get(key)
+        return await self._query_chat_memory_stats(query_args, stats_arg, ctx)
 
     async def _query_chat_memory_stats(self, arguments: dict,
                                        stats_arg: dict,
@@ -5025,6 +5130,26 @@ class ToolRouter:
                 {"status": "error", "error": "invalid_arguments",
                  "reason": "invalid_operation", "retryable": False,
                  "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        target = str(args.get("target") or "").strip().lower()
+        if target and target not in ("self", "external"):
+            return json.dumps(
+                {"status": "error", "error": "invalid_arguments",
+                 "reason": "invalid_target", "retryable": False,
+                 "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        search_terms_arg = args.get("search_terms")
+        if search_terms_arg is not None:
+            if isinstance(search_terms_arg, str):
+                search_terms_arg = [search_terms_arg]
+            elif isinstance(search_terms_arg, (list, tuple)) and all(
+                    isinstance(item, str) for item in search_terms_arg):
+                search_terms_arg = list(search_terms_arg)
+            else:
+                return json.dumps(
+                    {"status": "error", "error": "invalid_arguments",
+                     "reason": "invalid_search_terms", "retryable": False,
+                     "stage": _sr.STAGE_DISCOVER}, ensure_ascii=False)
+        else:
+            search_terms_arg = []
         url = str(args.get("url") or "").strip()
         if not url:
             # Существующий резолв ссылки хода (`fetch_article` берёт так же).
@@ -5035,57 +5160,115 @@ class ToolRouter:
         repo = str(args.get("repo") or "").strip()
         path = str(args.get("path") or "").strip()
         ref = str(args.get("ref") or "").strip()
-        # SELF-DIAG-01 corrective (§3/§4): структурированное решение модели
-        # `target=self` разрешает серверную каноническую identity своего repo.
-        # Это исполнение решения, а не угадывание по словам/URL; аргументы
-        # модели (URL/repo внешнего проекта) имеют приоритет и не подменяются.
+        # SELF-DIAG-01 corrective (§3/§4) + natural own-code research:
+        # структурированное решение модели `target=self` (L1 diagnostic_research
+        # ИЛИ явный аргумент инструмента `target='self'`) разрешает серверную
+        # каноническую identity своего repo. Это исполнение решения модели, а не
+        # угадывание по словам/URL. Явный target='external' не подменяется
+        # собственным repo; явный target='self' не уходит во внешний поиск даже
+        # при пустом/неточном repo.
         _diag = getattr(ctx, "diagnostic_research", None)
-        diag_ctx = _diag if isinstance(_diag, dict) \
+        _l1_diag = _diag if isinstance(_diag, dict) \
             and str(_diag.get("target") or "") == "self" else None
+        explicit_self = target == "self"
+        explicit_external = target == "external"
+        diag_ctx = None if explicit_external else _l1_diag
+        if explicit_self and diag_ctx is None:
+            try:
+                _resolved_identity = await asyncio.to_thread(
+                    _sr.resolve_self_repo_identity)
+            except Exception:
+                _resolved_identity = {}
+            diag_ctx = (_resolved_identity
+                        if isinstance(_resolved_identity, dict) else {})
+            if not str(diag_ctx.get("repo") or "").strip():
+                diag_ctx = dict(diag_ctx)
+                diag_ctx["repo"] = _sr.configured_repo_origin()
         _diag_repo = str((diag_ctx or {}).get("repo") or "").strip()
+        if not _diag_repo and diag_ctx is not None:
+            _diag_repo = _sr.configured_repo_origin()
         _requested_repo = repo
         _requested_url = url
         _self_resolution = None
-        # Собственный код может быть назван голым именем, URL без схемы,
-        # путём внутри приложения или именем сервиса. Такие формы сводятся к
-        # канонической identity ДО провайдера, поэтому локальный источник
-        # читается без сетевого 404. Внешний owner/name не переписывается.
-        if url:
-            _self_resolution = _sr.resolve_self_repo_reference(
-                url, origin=_diag_repo or None, loose=diag_ctx is not None)
-            if _self_resolution is not None:
-                url = ""
-                repo = _self_resolution["repo"]
-                if not path:
-                    path = _self_resolution.get("path") or ""
-                if not ref and _self_resolution.get("ref"):
-                    ref = str(_self_resolution.get("ref") or "").strip()
-        elif repo:
-            _self_resolution = _sr.resolve_self_repo_reference(
-                repo, origin=_diag_repo or None, loose=diag_ctx is not None)
-            if _self_resolution is not None:
-                repo = _self_resolution["repo"]
-                if not path:
-                    path = _self_resolution.get("path") or ""
-                if not ref and _self_resolution.get("ref"):
-                    ref = str(_self_resolution.get("ref") or "").strip()
-        if diag_ctx is not None and not repo and not url:
-            repo = _diag_repo
-            _self_resolution = {"repo": repo, "path": "",
-                                "form": "diagnostic_identity",
-                                "requested": _requested_repo or _requested_url}
-        if (diag_ctx is not None and not ref and repo
-                and repo.casefold() == _diag_repo.casefold()):
-            ref = str(diag_ctx.get("ref") or "").strip()
-        if diag_ctx is not None and not ref and url:
-            try:
-                _parsed_diag = _sr.parse_source_url(url)
-                if (_parsed_diag is not None
-                        and str(_parsed_diag.repo or "").casefold()
-                        == _diag_repo.casefold()):
-                    ref = str(diag_ctx.get("ref") or "").strip()
-            except Exception:      # pragma: no cover - защитная ветка
-                pass
+        if explicit_self:
+            canonical = _diag_repo or _sr.configured_repo_origin()
+            _inferred_path = ""
+            _inferred_ref = ""
+            if url:
+                try:
+                    _resolved_ref = _sr.resolve_self_repo_reference(
+                        url, origin=canonical, loose=True)
+                except Exception:
+                    _resolved_ref = None
+                if isinstance(_resolved_ref, dict):
+                    _inferred_path = str(_resolved_ref.get("path") or "")
+                    _inferred_ref = str(_resolved_ref.get("ref") or "")
+            elif repo:
+                try:
+                    _resolved_ref = _sr.resolve_self_repo_reference(
+                        repo, origin=canonical, loose=True)
+                except Exception:
+                    _resolved_ref = None
+                if isinstance(_resolved_ref, dict):
+                    _inferred_path = str(_resolved_ref.get("path") or "")
+                    _inferred_ref = str(_resolved_ref.get("ref") or "")
+            if _inferred_path and not path:
+                path = _inferred_path
+            if _inferred_ref and not ref:
+                ref = _inferred_ref
+            url = ""
+            repo = canonical
+            if not ref:
+                ref = str((diag_ctx or {}).get("ref") or "").strip()
+            _self_resolution = {
+                "repo": repo, "path": path,
+                "form": "explicit_self_target",
+                "requested": _requested_repo or _requested_url,
+            }
+        else:
+            # Собственный код может быть назван голым именем, URL без схемы,
+            # путём внутри приложения или именем сервиса. Такие формы сводятся к
+            # канонической identity ДО провайдера, поэтому локальный источник
+            # читается без сетевого 404. Внешний owner/name не переписывается.
+            if url:
+                _self_resolution = _sr.resolve_self_repo_reference(
+                    url, origin=_diag_repo or None,
+                    loose=diag_ctx is not None)
+                if _self_resolution is not None:
+                    url = ""
+                    repo = _self_resolution["repo"]
+                    if not path:
+                        path = _self_resolution.get("path") or ""
+                    if not ref and _self_resolution.get("ref"):
+                        ref = str(_self_resolution.get("ref") or "").strip()
+            elif repo:
+                _self_resolution = _sr.resolve_self_repo_reference(
+                    repo, origin=_diag_repo or None,
+                    loose=diag_ctx is not None)
+                if _self_resolution is not None:
+                    repo = _self_resolution["repo"]
+                    if not path:
+                        path = _self_resolution.get("path") or ""
+                    if not ref and _self_resolution.get("ref"):
+                        ref = str(_self_resolution.get("ref") or "").strip()
+            if diag_ctx is not None and not repo and not url:
+                repo = _diag_repo
+                _self_resolution = {
+                    "repo": repo, "path": "",
+                    "form": "diagnostic_identity",
+                    "requested": _requested_repo or _requested_url}
+            if (diag_ctx is not None and not ref and repo
+                    and repo.casefold() == _diag_repo.casefold()):
+                ref = str(diag_ctx.get("ref") or "").strip()
+            if diag_ctx is not None and not ref and url:
+                try:
+                    _parsed_diag = _sr.parse_source_url(url)
+                    if (_parsed_diag is not None
+                            and str(_parsed_diag.repo or "").casefold()
+                            == _diag_repo.casefold()):
+                        ref = str(diag_ctx.get("ref") or "").strip()
+                except Exception:      # pragma: no cover - защитная ветка
+                    pass
         if not url and not repo and not query:
             return json.dumps({"status": "error", "error": "invalid_url",
                                "reason": "no_url_no_repo_no_query",
@@ -5114,8 +5297,17 @@ class ToolRouter:
         # Opaque continuation cursor (S1-контракт): передаётся как есть.
         cursor = str(args.get("cursor") or "").strip()
         scope = "chat" if _sr.github_token() else "public"
-        identity = self._source_identity(url=url, repo=repo, ref=ref,
-                                         path=path, symbol=symbol)
+        if explicit_self or (not explicit_external and (
+                diag_ctx is not None or _self_resolution is not None)):
+            _identity_target = "self"
+        elif explicit_external:
+            _identity_target = "external"
+        else:
+            _identity_target = ""
+        identity = self._source_identity(
+            url=url, repo=repo, ref=ref, path=path, symbol=symbol,
+            query=query, search_terms=search_terms_arg,
+            target=_identity_target, operation=operation)
         bypass = self._reuse_bypass(args, ctx)
         # Reuse — про ПРОЧИТАННЫЙ источник: discovery всегда ищет заново
         # (дешёвый вызов, а «найденный ранее репозиторий» может устареть).
@@ -5155,7 +5347,7 @@ class ToolRouter:
             budget_chars=int(window.effective_limit or 0),
             context_query=str(getattr(ctx, "query", "") or ""),
             chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
-            cursor=cursor)
+            cursor=cursor, search_terms=search_terms_arg)
         # Если сервер уже знает `target=self`, а модель прислала внешний
         # repo, который не существует, разрешён ровно один retry с
         # канонической identity: это исполнение решения «мой код», а не
@@ -5181,7 +5373,7 @@ class ToolRouter:
                 budget_chars=int(window.effective_limit or 0),
                 context_query=str(getattr(ctx, "query", "") or ""),
                 chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
-                cursor="")
+                cursor="", search_terms=search_terms_arg)
             _retried = {
                 "from": _requested_repo,
                 "to": _diag_repo,
@@ -5193,8 +5385,10 @@ class ToolRouter:
             }
             payload = _retry_payload
             repo, url, ref = _diag_repo, "", _retry_ref
-            identity = self._source_identity(url=url, repo=repo, ref=ref,
-                                             path=path, symbol=symbol)
+            identity = self._source_identity(
+                url=url, repo=repo, ref=ref, path=path, symbol=symbol,
+                query=query, search_terms=search_terms_arg,
+                target="self", operation=operation)
             logger.info("[tools] read_source_code canonical retry | "
                         "from=%s | to=%s | reason=self_target",
                         _retried["from"], _retried["to"])
@@ -5222,6 +5416,25 @@ class ToolRouter:
             })
             payload["repo_resolution"] = resolution
             payload["canonical_retry"] = _retried
+        _resolution = payload.get("repo_resolution")
+        _resolution = _resolution if isinstance(_resolution, dict) else {}
+        _canonical_origin = _diag_repo or _sr.configured_repo_origin()
+        _resolved_repo = str(payload.get("repo") or repo or "").strip()
+        _provider_name = str(payload.get("provider") or "").strip()
+        _resolved_is_self = bool(
+            explicit_self
+            or (not explicit_external and (
+                diag_ctx is not None or _self_resolution is not None
+                or _retried is not None
+                or _resolution.get("is_self") is True))
+            or (_resolved_repo
+                and _resolved_repo.casefold() == _canonical_origin.casefold()
+                and _provider_name == _sr.PROVIDER_LOCAL))
+        payload["source_target"] = {
+            "requested": target,
+            "resolved": "self" if _resolved_is_self else "external",
+            "is_self": _resolved_is_self,
+        }
         truncation = payload.get("truncation") or {}
         if isinstance(truncation, dict) and truncation:
             # Источник лимита — существующее окно (`call_budget|window|legacy`),
@@ -5253,24 +5466,6 @@ class ToolRouter:
                    "budget_scope_chat": budget["scope"],
                    "budget_policy_failed": bool(budget.get("failed")),
                    "network_calls": int(payload.get("network_calls") or 0)})
-        # §3.3/§3.5: запомнить ПРОЧИТАННЫЙ источник под claim-key. Повторный
-        # read той же идентичности = reuse (0 сетевых вызовов); изменённый
-        # ref/commit/path → другой указатель → запись не подходит.
-        if claim_keys and payload.get("status") == _sr.STATUS_OK \
-                and payload.get("verified"):
-            for key in claim_keys:
-                # Хранится ровно доставленный фрагмент (без среза): иначе reuse
-                # отдавал бы меньше текста, чем первый ответ, и не мог бы
-                # честно сообщить обрезку (§1.1, прецедент `fetch_article`).
-                source_reuse.store(
-                    key, url=str(payload.get("verified_url") or ""),
-                    source_id=str(payload.get("source_id") or ""),
-                    snippet=str(payload.get("snippet") or ""),
-                    read_level=str(payload.get("read_level")
-                                   or source_reuse.READ_LEVEL_SELECTED),
-                    source_kind=str(payload.get("source_kind") or ""),
-                    scope=scope, chat_id=chat_id,
-                    full_source_pointer=self._source_pointer(payload))
         # MCA-11 (M-MCA02-3, контракт §2): SafeFetchError-код/стадия/retryable →
         # out-of-band сигнал ToolResult. Полная запись лежит в `error_detail`
         # (`error` — строкой-кодом ради `tool_result`), поэтому читаем её;
@@ -5333,6 +5528,24 @@ class ToolRouter:
                         diag_ctx.get("selection_reason") or ""),
                     "source_note": str(diag_ctx.get("source_note") or ""),
                 }
+        # §3.3/§3.5: запомнить ПРОЧИТАННЫЙ источник под claim-key. Повторный
+        # read той же идентичности = reuse (0 сетевых вызовов); изменённый
+        # ref/commit/path → другой указатель → запись не подходит.
+        if claim_keys and payload.get("status") == _sr.STATUS_OK \
+                and payload.get("verified"):
+            for key in claim_keys:
+                # Хранится ровно доставленный фрагмент (без среза): иначе reuse
+                # отдавал бы меньше текста, чем первый ответ, и не мог бы
+                # честно сообщить обрезку (§1.1, прецедент `fetch_article`).
+                source_reuse.store(
+                    key, url=str(payload.get("verified_url") or ""),
+                    source_id=str(payload.get("source_id") or ""),
+                    snippet=str(payload.get("snippet") or ""),
+                    read_level=str(payload.get("read_level")
+                                   or source_reuse.READ_LEVEL_SELECTED),
+                    source_kind=str(payload.get("source_kind") or ""),
+                    scope=scope, chat_id=chat_id,
+                    full_source_pointer=self._source_pointer(payload))
         return json.dumps(payload, ensure_ascii=False)
 
     def _source_reader(self):
@@ -5376,6 +5589,10 @@ class ToolRouter:
             "outcome": str(payload.get("outcome") or ""),
             "partial": bool(payload.get("partial")),
             "query": str(payload.get("query") or ""),
+            "search_terms": list(payload.get("search_terms") or []),
+            "source_target": dict(payload.get("source_target") or {}),
+            "repo_resolution": dict(payload.get("repo_resolution") or {}),
+            "repo_identity": dict(payload.get("repo_identity") or {}),
             "operation": str(payload.get("operation") or ""),
             "progress_id": str(payload.get("progress_id") or ""),
             "idempotency_key": str(payload.get("idempotency_key") or ""),
@@ -5399,8 +5616,31 @@ class ToolRouter:
         }
 
     @staticmethod
+    def _normalize_reuse_text(value) -> str:
+        return " ".join(str(value or "").split())[:500].casefold()
+
+    @staticmethod
+    def _normalize_reuse_terms(values) -> tuple[str, ...]:
+        if isinstance(values, str):
+            items = [values]
+        elif isinstance(values, (list, tuple)):
+            items = list(values)
+        else:
+            items = []
+        out: set[str] = set()
+        for item in items:
+            if not isinstance(item, str):
+                continue
+            text = " ".join(item.split()).casefold()
+            if text:
+                out.add(text)
+        return tuple(sorted(out))
+
+    @staticmethod
     def _source_identity(*, url: str, repo: str, ref: str, path: str,
-                         symbol: str) -> dict:
+                         symbol: str, query: str = "",
+                         search_terms=None, target: str = "",
+                         operation: str = "") -> dict:
         """Идентичность запроса для qualified reuse (B2).
 
         Считается из ФАКТИЧЕСКОГО адреса поверх явных аргументов: ссылка сама
@@ -5429,14 +5669,38 @@ class ToolRouter:
             for pair in parsed.ref_path_candidates or ():
                 if pair not in pairs:
                     pairs.append(pair)
-        return {"repo": repo_full, "pairs": tuple(pairs[:4]), "ref": ref,
-                "path": path, "symbol": str(symbol or "")}
+        return {
+            "repo": repo_full, "pairs": tuple(pairs[:4]), "ref": ref,
+            "path": path, "symbol": str(symbol or ""),
+            "query": ToolRouter._normalize_reuse_text(query),
+            "search_terms": ToolRouter._normalize_reuse_terms(search_terms),
+            "target": str(target or "").strip().lower(),
+            "operation": str(operation or "").strip().lower(),
+        }
 
     @staticmethod
     def _source_pointer_matches(pointer: dict, identity: dict) -> bool:
         """Совпадает ли указатель записи с запрошенной идентичностью (B2/R-1)."""
         repo = str(identity.get("repo") or "").lower()
         if repo and str(pointer.get("repo") or "").lower() != repo:
+            return False
+        target = str(identity.get("target") or "").strip().lower()
+        pointer_target = str(
+            ((pointer.get("source_target") or {}) or {}).get("resolved")
+            or "").strip().lower()
+        if target and pointer_target and target != pointer_target:
+            return False
+        # Иная исследовательская формулировка/термины не должны молча
+        # возвращать файл, найденный под другой запрос (B2 follow-up).
+        wanted_query = ToolRouter._normalize_reuse_text(identity.get("query"))
+        stored_query = ToolRouter._normalize_reuse_text(pointer.get("query"))
+        if wanted_query != stored_query:
+            return False
+        wanted_terms = ToolRouter._normalize_reuse_terms(
+            identity.get("search_terms"))
+        stored_terms = ToolRouter._normalize_reuse_terms(
+            pointer.get("search_terms"))
+        if wanted_terms != stored_terms:
             return False
         # R-1: фрагмент окна относится к конкретному СИМВОЛУ. Если запрошен
         # другой символ, отдавать прежний файл как `verified` (с прежним
@@ -5481,6 +5745,18 @@ class ToolRouter:
                 if int(pointer.get("delivered_chars") or 0) != \
                         len(record.snippet):
                     continue
+                _resolution = dict(pointer.get("repo_resolution") or {})
+                _reuse_target = dict(pointer.get("source_target") or {})
+                if not _reuse_target:
+                    _is_self = bool(
+                        _resolution.get("is_self") is True
+                        or str(pointer.get("provider") or "")
+                        == "local_snapshot")
+                    _reuse_target = {
+                        "requested": "",
+                        "resolved": "self" if _is_self else "external",
+                        "is_self": _is_self,
+                    }
                 return {
                     "status": "ok", "stage": "fetch", "verified": True,
                     "host": str(pointer.get("host") or "github.com"),
@@ -5533,6 +5809,13 @@ class ToolRouter:
                     "outcome": str(pointer.get("outcome") or "ok"),
                     "partial": bool(pointer.get("partial")),
                     "query": str(pointer.get("query") or ""),
+                    "search_terms": list(pointer.get("search_terms") or []),
+                    "source_target": _reuse_target,
+                    "repo_resolution": dict(
+                        pointer.get("repo_resolution") or {}),
+                    **({"repo_identity": dict(pointer.get("repo_identity"))}
+                       if isinstance(pointer.get("repo_identity"), dict)
+                       and pointer.get("repo_identity") else {}),
                     "progress_id": str(pointer.get("progress_id") or ""),
                     "idempotency_key": str(pointer.get("idempotency_key")
                                             or ""),
@@ -5775,7 +6058,7 @@ class ToolRouter:
             args = arguments if isinstance(arguments, dict) else {}
             scope = str(args.get("scope") or "all").strip().lower()
             if scope not in ("all", "moderation", "obligations", "votes",
-                             "personality", "services"):
+                             "personality", "services", "capabilities"):
                 return json.dumps({"status": "error", "error": "invalid_scope",
                                    "detail": scope}, ensure_ascii=False)
             chat_id = int(getattr(ctx, "chat_id", 0) or 0)
@@ -5784,6 +6067,31 @@ class ToolRouter:
                                   ensure_ascii=False)
             viewer = int(getattr(ctx, "user_id", 0) or 0) or None
             now = int(getattr(ctx, "turn_as_of", 0) or 0) or None
+            if scope == "capabilities":
+                # SELF-CAPABILITY-TRUTH-NATURAL-01: on-demand compact
+                # machine-readable capability contract lookup over the same
+                # single projection used by L1/Writer/SelfModel.  Read-only:
+                # so the existing self-state tool remains the single lookup
+                # entrypoint, without adding another tool/loop.
+                from services import self_capability_truth as _sct
+                _votes = None
+                _votes_src = ""
+                try:
+                    _rows, _votes_src = await state.read_open_votes(
+                        self.deps.db, chat_id=chat_id, now=now)
+                    if _votes_src == "ok":
+                        _votes = tuple(_rows or ())
+                except Exception:      # noqa: BLE001
+                    _votes = None
+                    _votes_src = ""
+                _truth = await _sct.build_truth(
+                    chat_id=chat_id, viewer_user_id=viewer,
+                    active_votes=_votes, votes_source=_votes_src)
+                _cap_id = str(args.get("capability_id") or "").strip() or None
+                payload = _truth.detail_payload(_cap_id)
+                payload["scope"] = "capabilities"
+                payload["now"] = now or state.now_ts()
+                return json.dumps(payload, ensure_ascii=False)
             tz_name = ""
             try:
                 from services import chat_clock
@@ -7285,6 +7593,10 @@ class ToolRouter:
             return "native", None, native
         return None, None, None
 
+    def download_cooldown(self):
+        """Public canonical download-cooldown provider (shared with tools)."""
+        return self._download_cooldown()
+
     def _download_cooldown(self):
         """Общий download-кулдаун роутера 4e | None (R10.15-9). Провайдер —
         zero-arg callable (ленивая ссылка на трекер); сбой провайдера → None
@@ -7446,17 +7758,30 @@ class ToolRouter:
                 "[tools] download failed | tool=download_media | error=%s",
                 type(exc).__name__)
             return _download_status("error", "Не удалось скачать видео")
-        if cooldown is not None and ctx.user_id is not None:
-            # D279: успешный download жжёт кулдаун (провал — нет).
-            await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
         try:
-            await send_media(ctx.bot, ctx.chat_id, path,
-                             reply_to=ctx.reply_to_message_id)
-        except Exception as exc:
-            logger.warning(
-                "[tools] media send failed | tool=download_media | error=%s",
-                type(exc).__name__)
-            return _download_status("error", "Не удалось отправить файл")
+            from services import media_artifacts as _store
+            try:
+                _store.validate_media_file(
+                    path, filename=getattr(path, "name", "") or "",
+                    require_known_media=True)
+            except _store.MediaContentError as exc:
+                logger.warning(
+                    "[tools] downloaded media rejected | tool=download_media "
+                    "| reason=%s", exc.reason)
+                return _download_status(
+                    "error",
+                    exc.message or "Скачанный файл не является медиа")
+            if cooldown is not None and ctx.user_id is not None:
+                # D279: успешный download жжёт кулдаун (провал — нет).
+                await cooldown_touch(cooldown, ctx.chat_id, ctx.user_id)
+            try:
+                await send_media(ctx.bot, ctx.chat_id, path,
+                                 reply_to=ctx.reply_to_message_id)
+            except Exception as exc:
+                logger.warning(
+                    "[tools] media send failed | tool=download_media | "
+                    "error=%s", type(exc).__name__)
+                return _download_status("error", "Не удалось отправить файл")
         finally:
             try:
                 path.unlink(missing_ok=True)
@@ -7562,21 +7887,31 @@ class ToolRouter:
             catalog["hint"] = (
                 "call inspect_runtime again with area+probe; "
                 "probe='investigate_incident' is the incident scenario")
-            limit = collector.limits.max_output_chars
-            while (len(json.dumps(catalog, ensure_ascii=False)) > limit
-                   and catalog["probes"]):
-                catalog["probes"].pop()
-                catalog["truncated"] = True
-            if catalog["probes"] or len(
-                    json.dumps(catalog, ensure_ascii=False)) <= limit:
-                return json.dumps(catalog, ensure_ascii=False)
-            return json.dumps({
-                "schema": "self-diag-01/d3-catalog-v1",
-                "areas": list(probes.AREAS),
-                "probes": [],
-                "truncated": True,
-                "reason_code": "output_budget_exceeded",
-            }, ensure_ascii=False)
+            offset = 0
+            if cursor:
+                payload, cursor_error = dc.decode_cursor(cursor)
+                if cursor_error:
+                    return self._inspect_cursor_error(cursor_error, ctx, probes)
+                if (str(payload.get("p") or "") != "catalog"
+                        or str(payload.get("k") or "") != "page"
+                        or (area and str(payload.get("a") or "") != area)):
+                    return self._inspect_cursor_error(
+                        "unknown_cursor", ctx, probes)
+                try:
+                    offset = max(0, int(payload.get("o") or 0))
+                except (TypeError, ValueError):
+                    offset = 0
+            limit = int(collector.limits.max_output_chars or 0)
+            page = self._inspect_catalog_page(
+                catalog, offset=offset, area=area,
+                chat_id=getattr(ctx, "chat_id", None),
+                probes=probes, dc=dc, limit=limit)
+            page = self._fit_catalog_page(page, limit)
+            partial = bool(page.get("next_cursor") or page.get("truncated"))
+            ctx.tool_result_signal = {"partial": partial}
+            if page.get("next_cursor"):
+                ctx.tool_result_signal["reason"] = "output_budget"
+            return json.dumps(page, ensure_ascii=False)
         request = dc.CollectionRequest(
             probe=probe, area=area, scope=scope,
             time_window=time_window, cursor=cursor,
@@ -7591,10 +7926,22 @@ class ToolRouter:
             logger.warning("[tools] inspect_runtime failed | probe=%s | "
                            "error=%s", probe, type(exc).__name__)
             return f"ОШИБКА inspect_runtime: {type(exc).__name__}"
+        limit = int(collector.limits.max_output_chars or 0)
         text = json.dumps(page, ensure_ascii=False)
+        if limit and len(text) > limit:
+            # Collector already pages by an explicit budget; this is a final
+            # safety net for a custom/stub collector returning an oversized
+            # page. Never replace a usable partial page + continuation with an
+            # empty skeleton: keep sources/next_cursor/page metadata and only
+            # shed optional bulk in a bounded way.
+            page = self._fit_inspect_page(page, limit)
+            text = json.dumps(page, ensure_ascii=False)
         status = str(page.get("status") or "")
         reason = str(page.get("reason_code") or "")[:120]
-        partial = status not in ("", "ok")
+        truncated = bool(page.get("truncated")
+                         or page.get("next_cursor")
+                         or page.get("probe_next_cursor"))
+        partial = status not in ("", "ok") or truncated
         signal: dict = {"partial": partial}
         if status == "unavailable":
             signal["status"] = "error"
@@ -7610,17 +7957,204 @@ class ToolRouter:
             signal["evidence_refs"] = refs
         ctx.tool_result_signal = signal
         self._emit_inspect_event(ctx, page)
-        if len(text) > collector.limits.max_output_chars:
-            return json.dumps({
-                "schema": "self-diag-01/d3-bundle-v1",
-                "status": "degraded",
-                "reason_code": "output_budget_exceeded",
-                "probe": page.get("probe"),
-                "truncated": True,
-                "sources": [],
-                "not_checked": ["output_budget_exceeded"],
-            }, ensure_ascii=False)
         return text
+
+    @staticmethod
+    def _inspect_cursor_error(reason: str, ctx: ToolContext,
+                              probes) -> str:
+        """Структурный отказ продолжения каталога (без выполнения probes)."""
+        status = "stale" if reason == "stale_cursor" else "unsupported"
+        ctx.tool_result_signal = {
+            "status": "error",
+            "error_code": str(reason or "unknown_cursor")[:64],
+            "reason": str(reason or "unknown_cursor")[:120],
+            "partial": True,
+        }
+        payload = {
+            "schema": "self-diag-01/d3-catalog-v1",
+            "areas": list(probes.AREAS),
+            "scope_values": list(probes.REQUEST_SCOPES),
+            "status": status,
+            "reason_code": str(reason or "unknown_cursor"),
+            "probes": [],
+            "truncated": True,
+            "not_checked": [str(reason or "unknown_cursor")],
+        }
+        return json.dumps(payload, ensure_ascii=False)
+
+    @staticmethod
+    def _inspect_catalog_page(catalog: dict, *, offset: int, area: str,
+                              chat_id, probes, dc, limit: int) -> dict:
+        """Страница каталога с continuation cursor (существующий механизм
+        подписанных cursor'ов collector'а). Ни один probe не теряется: при
+        переполнении бюджета возвращается часть каталога + next_cursor."""
+        all_probes = list(catalog.get("probes") or ())
+        total = len(all_probes)
+        offset = max(0, min(int(offset or 0), total))
+        base = {key: value for key, value in catalog.items()
+                if key != "probes"}
+        base["scope_values"] = list(probes.REQUEST_SCOPES)
+        ttl = 360.0
+        try:
+            ttl = float(dc._cursor_ttl())
+        except Exception:      # pragma: no cover - defensive
+            ttl = 360.0
+
+        def _build(selected: list, next_offset: int) -> dict:
+            page = dict(base)
+            page["probes"] = list(selected)
+            page["page"] = {"offset": offset, "next_offset": int(next_offset),
+                            "total_probes": total}
+            if next_offset < total:
+                page["truncated"] = True
+                page["next_cursor"] = dc.encode_cursor({
+                    "v": 1, "p": "catalog", "k": "page",
+                    "o": int(next_offset), "a": str(area or ""),
+                    "c": chat_id,
+                    "exp": int(time.time() + ttl),
+                })
+            else:
+                # Complete final page (all probes up to total_probes shown):
+                # never mark it truncated/partial merely because offset > 0.
+                page["truncated"] = False
+            return page
+
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        remaining = all_probes[offset:]
+        if not remaining:
+            return _build([], total)
+        chosen: list = []
+        for entry in remaining:
+            candidate = chosen + [entry]
+            page = _build(candidate, offset + len(candidate))
+            if not limit or _size(page) <= limit:
+                chosen = candidate
+                continue
+            if chosen:
+                break
+            # Even one full catalog entry exceeds a tight budget: keep its
+            # actionable metadata and advance the continuation cursor by one.
+            variants = [
+                {k: entry.get(k) for k in (
+                    "probe", "area", "title", "read_scope",
+                    "request_scopes", "declared", "configured",
+                    "reason_code", "arguments", "expensive", "scenario",
+                    "requires", "health_criterion", "children") if k in entry},
+                {k: entry.get(k) for k in (
+                    "probe", "area", "title", "read_scope",
+                    "request_scopes", "declared", "configured",
+                    "arguments") if k in entry},
+                {k: entry.get(k) for k in (
+                    "probe", "area", "read_scope", "request_scopes",
+                    "declared", "configured") if k in entry},
+                {"probe": entry.get("probe"), "area": entry.get("area")},
+            ]
+            picked = None
+            for variant in variants:
+                page = _build([variant], offset + 1)
+                if not limit or _size(page) <= limit:
+                    picked = variant
+                    break
+            if picked is None:
+                picked = variants[-1]
+            chosen = [picked]
+            break
+        next_offset = offset + len(chosen)
+        page = _build(chosen, next_offset)
+        return ToolRouter._fit_catalog_page(page, limit)
+
+    @staticmethod
+    def _fit_catalog_page(page: dict, limit: int) -> dict:
+        """Bounded catalog page keeping probes/page/continuation under the
+        output budget; compacts metadata instead of returning an empty or
+        oversized skeleton."""
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        if not limit or _size(page) <= limit:
+            return page
+        out = dict(page)
+        for key in ("hint", "areas"):
+            if _size(out) <= limit:
+                break
+            out.pop(key, None)
+        probes = out.get("probes")
+        if _size(out) > limit and isinstance(probes, list):
+            keep_fields = ("probe", "area", "title", "read_scope",
+                           "request_scopes", "declared", "configured",
+                           "reason_code", "arguments")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item for item in probes]
+        if _size(out) > limit and isinstance(out.get("probes"), list):
+            keep_fields = ("probe", "area", "read_scope", "request_scopes")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item
+                for item in out["probes"]]
+        if _size(out) > limit and isinstance(out.get("probes"), list):
+            keep_fields = ("probe", "area")
+            out["probes"] = [
+                {key: item.get(key) for key in keep_fields if key in item}
+                if isinstance(item, dict) else item
+                for item in out["probes"]]
+        if _size(out) > limit:
+            keep = ("schema", "status", "scope_values", "probes", "page",
+                    "truncated", "next_cursor", "reason_code", "not_checked")
+            out = {key: out.get(key) for key in keep if key in out}
+        if _size(out) > limit:
+            keep = ("schema", "status", "probes", "page", "truncated",
+                    "next_cursor")
+            out = {key: out.get(key) for key in keep if key in out}
+        return out
+
+    @staticmethod
+    def _fit_inspect_page(page: dict, limit: int) -> dict:
+        """Bounded fit of an already-paged diagnostic envelope.
+
+        Preserves status/probe/page/next_cursor/probe_next_cursor and at least
+        one compact source whenever it fits; never returns an empty envelope
+        when continuation or source data exists."""
+        def _size(obj: dict) -> int:
+            return len(json.dumps(obj, ensure_ascii=False))
+
+        if not limit or _size(page) <= limit:
+            return page
+        out = dict(page)
+        sources = []
+        for src in out.get("sources") or ():
+            if isinstance(src, dict):
+                compact = dict(src)
+                compact.pop("facts", None)
+                compact["facts_omitted"] = True
+                sources.append(compact)
+            else:
+                sources.append(src)
+        out["sources"] = sources
+        out["claims"] = []
+        out["claims_truncated"] = True
+        if _size(out) > limit:
+            keep = ("schema", "status", "reason_code", "observed_at",
+                    "probe", "scope", "chat_scope", "page", "next_cursor",
+                    "probe_next_cursor", "truncated", "coverage",
+                    "not_checked", "request_id")
+            reduced = {key: out.get(key) for key in keep if key in out}
+            reduced["sources"] = sources[:1]
+            reduced["claims"] = []
+            reduced["truncated"] = True
+            reduced.setdefault("reason_code", "output_budget_exceeded")
+            reduced.setdefault("not_checked", ["output_budget_exceeded"])
+            out = reduced
+        if _size(out) > limit:
+            out["sources"] = []
+        if _size(out) > limit:
+            keep = ("schema", "status", "reason_code", "probe", "page",
+                    "next_cursor", "probe_next_cursor", "truncated",
+                    "scope", "chat_scope")
+            out = {key: out.get(key) for key in keep if key in out}
+        return out
 
     @staticmethod
     def _inspect_error(reason: str, ctx: ToolContext) -> str:
@@ -9253,15 +9787,24 @@ class ToolRouter:
                                artifacts=(), receipt_message_id=None) -> None:
         """Опубликовать typed-выходы шага (AR-C1) — вне модельного payload."""
         try:
-            step = str(getattr(ctx, "run_id", None) or tool)
+            steps = []
+            for candidate in (getattr(ctx, "current_plan_step", "") or "",
+                              getattr(ctx, "run_id", None) or "",
+                              tool):
+                text_step = str(candidate or "")
+                if text_step and text_step not in steps:
+                    steps.append(text_step)
             media_refs = tuple(ref for ref in media if ref is not None)
             artifact_refs = tuple(
                 item.as_ref() for item in artifacts
                 if item is not None and hasattr(item, "as_ref"))
             if media_refs or artifact_refs:
-                outputs = _action_runtime.TypedOutputs(
-                    step_id=step, media=media_refs, artifacts=artifact_refs)
-                _action_runtime.publish_outputs(ctx, step, outputs, tool=tool)
+                for step in steps:
+                    outputs = _action_runtime.TypedOutputs(
+                        step_id=step, media=media_refs,
+                        artifacts=artifact_refs)
+                    _action_runtime.publish_outputs(ctx, step, outputs,
+                                                    tool=tool)
             if receipt_message_id is not None:
                 chat_id = int(getattr(ctx, "chat_id", 0) or 0)
                 receipt = _action_runtime.DeliveryReceipt(

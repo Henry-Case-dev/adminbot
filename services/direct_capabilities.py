@@ -66,6 +66,16 @@ CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     "statistics": (),
 }
 
+#: Write tools whose own canonical schema instructs the model to read the
+#: catalog first. When the write capability is announced, also announce the
+#: paired read-only discovery tool if it is active, so the model can actually
+#: resolve the canonical key/id instead of guessing. This is capability
+#: metadata (tool pair), not phrase routing.
+DISCOVERY_COMPANIONS: dict[str, str] = {
+    "set_parameter": "get_parameters",
+    "set_behavior_module": "get_behavior_modules",
+}
+
 REASON_UNKNOWN = "unknown_capability"
 REASON_NO_TOOL = "no_tool"
 REASON_NOT_ACTIVE = "tool_not_active"
@@ -156,6 +166,10 @@ def resolve_capabilities(requested, active_tool_names,
                     resolved.append(tool)
         if not hit:
             rejected.append((name, REASON_NOT_ACTIVE))
+    for tool in list(resolved):
+        companion = DISCOVERY_COMPANIONS.get(tool)
+        if companion and companion in active and companion not in resolved:
+            resolved.append(companion)
     return resolved, rejected
 
 
@@ -643,6 +657,13 @@ COMMAND_GROUP_CAPABILITY: dict[str, str] = {
     "checkup": "health",
 }
 
+#: Bare canonical commands (``command_registry.BARE_COMMANDS``) mapped to the
+#: same existing capabilities.  Link table only — no new words/triggers.
+BARE_COMMAND_CAPABILITY: dict[str, str] = {
+    "чекап": "health",
+    "фактчек": "fact_check",
+}
+
 
 __all__ = [
     "CAPABILITY_TOOLS", "REASON_UNKNOWN", "REASON_NO_TOOL",
@@ -666,4 +687,13 @@ __all__ = [
     # (COMP-05), а не списки команд/маркеров.
     "TOOL_CAPABILITY", "capability_for_tool", "tools_for_capability",
     "INTENT_TOOLS", "AUTHORIZING_INTENTS", "COMMAND_GROUP_CAPABILITY",
+    "BARE_COMMAND_CAPABILITY",
 ]
+
+
+# Canonical catalog declarations register into this allowlist in place.
+try:
+    from services import capability_catalog as _capability_catalog
+    _capability_catalog.sync_loaded_views()
+except Exception:  # pragma: no cover - defensive import boundary
+    pass

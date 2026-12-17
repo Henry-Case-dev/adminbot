@@ -96,12 +96,17 @@ async def test_01_native_reply_targets():
     assert frame.chat_id == CHAT_ID
     assert frame.trigger_message_id == 900
     assert frame.speaker_user_id == 10
-    # Адресат — автор reply-цели, НЕ последний участник окна (88/77).
-    assert frame.addressed_user_id == 42
+    # Reply-parent author is its own role, NOT a semantic addressee chosen
+    # before L1; Telegram id is not printed as msg: without a canonical row.
+    assert frame.addressed_user_id is None
+    assert frame.reply_parent_author_user_id == 42
+    assert frame.reply_parent_ref == "[tg:555]"
     assert frame.addressed_message_id == 555
-    assert frame.attribution_status == _stf.ATTRIBUTION_RESOLVED
+    assert frame.attribution_status == _stf.ATTRIBUTION_UNKNOWN
     hint = _stf.render_writer_hint(frame)
-    assert "[user:42]" in hint and "[msg:555]" in hint
+    assert "[user:42]" in hint and "reply-родитель [tg:555]" in hint
+    assert "смысловой адресат" not in hint
+    assert "[msg:555]" not in hint
     assert "[user:88]" not in hint
 
 
@@ -148,12 +153,15 @@ async def test_03_third_party_quote_keeps_three_people():
     frame = await _stf.build_social_turn_frame(
         chat_id=CHAT_ID, message=message, bundle=bundle)
     assert frame.speaker_user_id == 30
-    assert frame.addressed_user_id == 40          # кому пишет
-    assert frame.quote_author_user_id == 50       # чьи слова цитируются
-    assert len({frame.speaker_user_id, frame.addressed_user_id,
+    assert frame.addressed_user_id is None         # L1 chooses the addressee
+    assert frame.reply_parent_author_user_id == 40 # author of replied message
+    assert frame.quote_author_user_id == 50        # whose words are quoted
+    assert len({frame.speaker_user_id,
+                frame.reply_parent_author_user_id,
                 frame.quote_author_user_id}) == 3
     hint = _stf.render_writer_hint(frame)
     assert "[user:40]" in hint and "[user:50]" in hint
+    assert "смысловой адресат" not in hint
 
 
 # ── 4. alias collision → Telegram ID identity ──────────────────────────────
@@ -166,10 +174,11 @@ async def test_04_alias_collision_uses_telegram_ids():
     frame = await _stf.build_social_turn_frame(
         chat_id=CHAT_ID, message=message)
     assert frame.speaker_user_id == 20
-    assert frame.addressed_user_id == 10
+    assert frame.addressed_user_id is None
+    assert frame.reply_parent_author_user_id == 10
     hint = _stf.render_writer_hint(frame)
     assert "Вася" not in hint
-    assert "[user:10]" in hint
+    assert "[user:10]" in hint and "reply-родитель [tg:555]" in hint
 
 
 # ── 5. two interleaved branches → real reply links ─────────────────────────
@@ -190,7 +199,8 @@ async def test_05_interleaved_branches_use_reply_links():
     frame = await _stf.build_social_turn_frame(
         chat_id=CHAT_ID, message=message, bundle=bundle, window=window)
     assert frame.addressed_message_id == 502      # reply-связь, не 899
-    assert frame.addressed_user_id == 42
+    assert frame.addressed_user_id is None        # L1 chooses addressee
+    assert frame.reply_parent_author_user_id == 42
     assert frame.context_refs == (501, 502)       # реальные ID ветки
     assert 899 not in frame.context_refs
 
@@ -238,9 +248,11 @@ async def test_06b_relation_ref_is_tenure_context_not_a_rating():
     relations = _Relations()
     reply = _tg_message(message_id=555, user_id=42)
     message = _tg_message(message_id=908, user_id=10, reply=reply)
+    opp = {"addressee_user_id": 42}
     frame = await _stf.build_social_turn_frame(
-        chat_id=CHAT_ID, message=message, relations=relations)
-    assert relations.calls == [(CHAT_ID, 42)]      # адресат, один запрос
+        chat_id=CHAT_ID, message=message, relations=relations,
+        opportunity=opp)
+    assert relations.calls == [(CHAT_ID, 42)]      # explicit addressee, one read
     assert frame.relation_ref["stage"] == "regular"
     assert frame.relation_ref["msg30"] == 12
     assert "работ" in frame.relation_ref["note"]
@@ -252,6 +264,7 @@ async def test_06b_relation_ref_is_tenure_context_not_a_rating():
     relations.calls.clear()
     same = await _stf.build_social_turn_frame(
         chat_id=CHAT_ID, message=message, relations=relations,
+        opportunity=opp,
         relation_skip_user_id=42)
     assert relations.calls == []
     assert same.relation_ref is None
@@ -268,7 +281,9 @@ async def test_07_silent_skips_writer_and_publication(monkeypatch):
     # L1 увидел кадр хода (reply на сообщение бота) — как ДАННЫЕ.
     l1_text = "".join(str(m.get("content"))
                       for m in llm.last_messages("l1_planner"))
-    assert "кадр хода:" in l1_text and "[msg:7]" in l1_text
+    assert "кадр хода:" in l1_text and "[tg:7]" in l1_text
+    assert "[msg:7]" not in l1_text
+    assert "reply-родитель [tg:7]" in l1_text
     # Но молчание остаётся решением: Writer и публикация не вызывались.
     assert llm.calls_of("l2_writer") == []
     svc._send_direct_answer.assert_not_awaited()
@@ -291,7 +306,8 @@ async def test_08_tone_act_addressee_reach_existing_writer(monkeypatch):
                       for m in llm.last_messages("l1_planner"))
     l2_text = "".join(str(m.get("content"))
                       for m in llm.last_messages("l2_writer"))
-    frame_line = "кадр хода: адресат [user:42]; reply на [msg:555]"
+    frame_line = ("кадр хода: говорящий [user:10]; reply-родитель "
+                  "[tg:555]; автор reply-родителя [user:42]")
     assert frame_line in l1_text
     assert frame_line in l2_text
     # Выбранные L1 тон/акт — в том же реальном payload Writer'а.
@@ -377,7 +393,7 @@ async def test_10_initiative_addressee_and_rationale_reach_decision_and_writer(
     l2_text = "".join(str(m.get("content"))
                       for m in llm.last_messages("l2_writer"))
     assert "Причина повода: Аня прямо спросила мнение чата" in l2_text
-    assert "кадр хода: адресат [user:42]" in l2_text
+    assert "кадр хода: смысловой адресат [user:42]" in l2_text
 
 
 async def test_10b_initiative_adapter_failure_is_fail_open(monkeypatch):

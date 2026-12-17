@@ -17,6 +17,8 @@ from pathlib import Path
 
 from config.settings import settings
 from services import hot_config as hot
+from services import sqlite_write_gate as _write_gate
+from services.sqlite_write_gate import get_write_gate
 from services.mca_gates import (
     schema_migrations_enabled as _schema_migrations_enabled,
     summary_singleflight_enabled as _summary_singleflight_enabled,
@@ -115,27 +117,23 @@ _MIGRATION_BUSY_TIMEOUT_MS = 30000
 _MIGRATION_LOCK_RETRIES = 3
 _MIGRATION_LOCK_BACKOFF_S = 2.0
 
-# In-process счётчик исчерпаний (Δ DDL = 0: метрика = лог + счётчик; сброс
-# процесса = сброс счётчика — событие остаётся в логе).
-_lock_exhausted_total = 0
-# MCA-13 §17.4: in-process счётчик выполненных retry на `locked` (метрика
-# витрины `lock retries`); Δ DDL = 0, сброс процесса = сброс счётчика.
-_lock_retry_total = 0
-
-
+# In-process счётчики lock-контеншна канонические и общие для всех SQLite-
+# писателей процесса (`services.sqlite_write_gate`): основной connection,
+# магазин, голосования, панель, аватар, журнал мемов, smart_cache, файловые
+# брони. Δ DDL = 0: метрика = лог + счётчик; сброс процесса = сброс счётчика.
 def database_lock_exhausted_total() -> int:
-    """F0.5: число исчерпаний retry на `database is locked` в этом процессе.
+    """Число исчерпаний retry на `database is locked` во всех подсистемах.
 
     Δ DDL = 0 (PG-таблиц/миграций нет). Сброс процесса = сброс счётчика;
     само событие остаётся в логе (`event=database_lock_exhausted`)."""
-    return _lock_exhausted_total
+    return _write_gate.database_lock_exhausted_total()
 
 
 def database_lock_retry_total() -> int:
-    """MCA-13 §17.4: число выполненных retry на `database is locked`.
+    """Число выполненных retry на `database is locked` во всех подсистемах.
 
     Δ DDL = 0 (in-process счётчик); сброс процесса = сброс счётчика."""
-    return _lock_retry_total
+    return _write_gate.database_lock_retry_total()
 
 
 def _lock_resilience_enabled() -> bool:
@@ -602,6 +600,7 @@ _MCA_INCIDENTS_DDL = (
     "acknowledged_by    INTEGER, "
     "resolved_at        INTEGER, "
     "resolution_evidence TEXT, "
+    "job_evidence_json  TEXT, "
     "created_at         INTEGER NOT NULL, "
     "updated_at         INTEGER NOT NULL)"
 )
@@ -1982,6 +1981,14 @@ _SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
 #: step adds the column to existing and fresh databases alike. Old rows keep
 #: ``{}`` and old code never reads the column (cold revert safe).
 _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT = 64
+
+#: SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 — additive incident job-evidence
+#: (``mca_incidents.job_evidence_json``). Retention prunes terminal task_jobs
+#: rows, but incident reconciliation/audit still needs the minimal final
+#: outcome of linked jobs. The guarded/idempotent step adds the nullable
+#: column to existing v64 databases; old rows keep NULL and old code never
+#: reads the column (cold revert safe).
+_SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE = 65
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -2467,6 +2474,35 @@ def _require_write_owner(service, op_name: str) -> None:
             "connection (ADR-1027-3 D3)")
 
 
+class _DatabaseGateLock:
+    """Совместимый адаптер `DatabaseService._lock` поверх канонического gate.
+
+    Сохраняет прежний async-API (`await db._lock.acquire()` / `release()`)
+    для тестов и внешних вызовов, но использует тот же single-writer gate,
+    что `write_transaction`, `serialized()` и sync-хранилища.
+    """
+
+    def __init__(self, gate) -> None:
+        self._gate = gate
+
+    @staticmethod
+    def _token():
+        try:
+            task = asyncio.current_task()
+        except RuntimeError:
+            task = None
+        return task if task is not None else _write_gate.sync_token()
+
+    async def acquire(self) -> None:
+        await self._gate.acquire_async(self._token())
+
+    def release(self) -> None:
+        self._gate.release(self._token())
+
+    def locked(self) -> bool:
+        return self._gate.is_locked()
+
+
 class DatabaseService:
     """Async SQLite wrapper using aiosqlite. Manages schema, connections, and all queries."""
     
@@ -2862,7 +2898,11 @@ class DatabaseService:
     def __init__(self, db_path: str):
         self.db_path = Path(db_path)
         self.db: aiosqlite.Connection | None = None
-        self._lock = asyncio.Lock()
+        # F0.5 + SQLITE-LOCK-CONTENTION-01: единый gate процесса на файл БД.
+        # Тот же gate используют sync-хранилища (shop_votes/shop_store/...),
+        # поэтому in-process писатели не конкурируют через SQLite busy_timeout.
+        self._gate = get_write_gate(self.db_path)
+        self._lock = _DatabaseGateLock(self._gate)
         # T-3735 (ADR-1027-3 D2): True после провала rollback/восстановления —
         # connection в неизвестном состоянии; следующий write_transaction
         # делает явную попытку восстановления и видимую ошибку в логе.
@@ -2885,16 +2925,17 @@ class DatabaseService:
         чужие задачи ждут освобождения. Это закрывает класс дефекта §5.1
         (интерливинг прямых `execute+commit` с чужой открытой транзакцией).
         """
-        if self._write_owner is asyncio.current_task():
+        task = asyncio.current_task()
+        if self._write_owner is task:
             yield
             return
-        await self._lock.acquire()
-        self._write_owner = asyncio.current_task()
+        await self._gate.acquire_async(task)
+        self._write_owner = task
         try:
             yield
         finally:
             self._write_owner = None
-            self._lock.release()
+            self._gate.release(task)
 
     def serialized(self):
         """Публичный single-writer контекст для доменных модулей (ADR-1027-3 D3).
@@ -2919,8 +2960,7 @@ class DatabaseService:
 
         Прочие исключения (в т.ч. OperationalError по другим причинам) не
         ретраятся — маскирование неретраибельных дефектов запрещено."""
-        return (isinstance(exc, aiosqlite.OperationalError)
-                and "locked" in str(exc).lower())
+        return _write_gate.is_locked_error(exc)
 
     def _note_lock_exhausted(self, op_name: str, attempts: int,
                              exc: BaseException, chat_id=None) -> None:
@@ -2928,12 +2968,9 @@ class DatabaseService:
 
         R17: логируем op/attempts/chat_id и текст исключения — содержимое
         фактов/ответов в лог НЕ попадает. `exc_info=True` сохраняет причину."""
-        global _lock_exhausted_total
-        _lock_exhausted_total += 1
-        logger.warning(
-            "database: lock exhausted | event=database_lock_exhausted | "
-            "op=%s | attempts=%d | chat_id=%s | error=%s",
-            op_name, attempts, chat_id, exc, exc_info=True)
+        _write_gate.note_lock_exhausted(
+            "database", op_name, attempts, exc,
+            chat_id=chat_id, log=logger)
 
     async def write_transaction(self, op, *, op_name: str = "write",
                                 chat_id=None, commit_if=None):
@@ -2985,7 +3022,6 @@ class DatabaseService:
         блокировки. Rollback — на ЛЮБОЕ исключение (включая
         `BaseException`/`CancelledError`, M-1), и, как в baseline, **вне
         lock** — отменённый ожидающий тоже откатывает общую connection."""
-        global _lock_retry_total
         if not _lock_resilience_enabled():
             logger.debug(
                 "database: write_transaction baseline (resilience OFF) | op=%s",
@@ -2994,6 +3030,12 @@ class DatabaseService:
                 result = await op(self.db)
                 if commit_if is None or commit_if(result):
                     await self.db.commit()
+                else:
+                    # commit_if=False: op мог выполнить DML, открыв неявную
+                    # transaction на общем соединении. Её обязательно закрыть
+                    # rollback'ом, иначе SQLite write-lock удерживается после
+                    # возврата (чужие соединения получают database is locked).
+                    await self._best_effort_rollback(op_name)
                 return result
             except BaseException:
                 # M-1 (ревью): BaseException (в т.ч. CancelledError) — тоже
@@ -3007,6 +3049,8 @@ class DatabaseService:
                     result = await op(self.db)
                     if commit_if is None or commit_if(result):
                         await self.db.commit()
+                    else:
+                        await self._best_effort_rollback(op_name)
                     return result
             except BaseException as exc:
                 # F0.5 (ревью): rollback на ЛЮБОЕ исключение (в т.ч.
@@ -3021,7 +3065,7 @@ class DatabaseService:
                                               chat_id=chat_id)
                     raise
                 attempt += 1
-                _lock_retry_total += 1
+                _write_gate.note_lock_retry()
                 await asyncio.sleep(_LOCK_BACKOFF * (2 ** (attempt - 1)))
 
     async def _write_transaction_owned(self, op, op_name: str, chat_id,
@@ -3033,7 +3077,6 @@ class DatabaseService:
         попадает в ветку очистки и не трогает чужую транзакцию. Внутри lock —
         `BEGIN` (SQLite неявный `BEGIN` от первого DML, если транзакции нет),
         тело `op`, `COMMIT`; на исключение — очистка под тем же lock."""
-        global _lock_retry_total
         if self.db is None:
             raise RuntimeError(
                 "write_transaction: connection is not open (initialize() "
@@ -3059,6 +3102,22 @@ class DatabaseService:
                     result = await op(self.db)
                     if commit_if is None or commit_if(result):
                         await self._commit_locked(op_name)
+                    else:
+                        # No-op transaction (e.g. touch_graph_facts matched
+                        # zero rows): close it inside the lock so the shared
+                        # connection never leaks SQLite's write-lock after
+                        # WriteGate is released for the next writer.
+                        degraded = not await self._safe_rollback_locked(
+                            op_name, "commit-skipped")
+                        if degraded:
+                            self._connection_degraded = True
+                            logger.error(
+                                "database: rollback failed — connection marked "
+                                "unrecoverable | event=database_connection_"
+                                "unrecoverable | op=%s", op_name)
+                            raise RuntimeError(
+                                "database: rollback failed after skipped "
+                                "commit | op=%s" % op_name)
                     return result
                 except BaseException as exc:
                     last_exc = exc
@@ -3081,7 +3140,7 @@ class DatabaseService:
                                           last_exc, chat_id)
                 raise last_exc
             attempt += 1
-            _lock_retry_total += 1
+            _write_gate.note_lock_retry()
             await asyncio.sleep(_LOCK_BACKOFF * (2 ** (attempt - 1)))
 
     async def _commit_locked(self, op_name: str) -> None:
@@ -3549,6 +3608,14 @@ class DatabaseService:
                 _SCHEMA_VERSION_DIRECTIVE_EVENT_CONTENT,
                 "directive_event_content_v64",
                 lambda svc: svc._migrate_directive_event_content_v64()),
+            # SYS-WATCHDOG-INCIDENT-RECONCILE-01: v65 - additive job-outcome
+            # evidence on durable incidents so retention can prune terminal
+            # task_jobs rows without losing reconciliation/audit proof.
+            # Guarded/idempotent; no row is rewritten.
+            MigrationStep(
+                _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE,
+                "incident_job_evidence_v65",
+                lambda svc: svc._migrate_incident_job_evidence_v65()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4601,6 +4668,34 @@ class DatabaseService:
         await self.db.commit()
         logger.info(
             "[database] migration v64: directive event content ready")
+
+    async def _migrate_incident_job_evidence_v65(self) -> None:
+        """v65: preserve minimal linked-job outcomes on incident rows.
+
+        Additive only: ``mca_incidents.job_evidence_json``. Guarded by
+        ``PRAGMA table_info`` and idempotent on fresh/already-v64 databases;
+        existing incident rows are not rewritten.
+        """
+        cursor = await self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name='mca_incidents'")
+        if await cursor.fetchone() is not None:
+            cols = await self._table_columns("mca_incidents")
+            if "job_evidence_json" not in cols:
+                await self.db.execute(
+                    "ALTER TABLE mca_incidents "
+                    "ADD COLUMN job_evidence_json TEXT")
+                logger.info(
+                    "[database] migration v65: +mca_incidents.job_evidence_json")
+        await self.db.commit()
+        cursor = await self.db.execute("PRAGMA user_version")
+        current = int((await cursor.fetchone())[0])
+        if current < _SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE:
+            await self.db.execute(
+                f"PRAGMA user_version = {_SCHEMA_VERSION_INCIDENT_JOB_EVIDENCE}")
+        await self.db.commit()
+        logger.info(
+            "[database] migration v65: incident job evidence ready")
 
     async def _migrate_shop_claims_v59(self) -> None:
         """v59 (SHOP-CONFLICT-MODEL-01 A): claim/conflict primitives.
@@ -8197,7 +8292,7 @@ class DatabaseService:
         if is_memory:
             raise FileNotFoundError(
                 "readonly: требуется существующий файл БД")
-        uri = self.db_path.resolve().as_uri() + "?mode=ro"
+        uri = self.db_path.resolve().as_uri() + "?mode=ro&immutable=1"
         self.db = await aiosqlite.connect(uri, uri=True)
         self.db.row_factory = aiosqlite.Row
         await self.db.execute(f"PRAGMA busy_timeout = {_BUSY_TIMEOUT_MS}")
@@ -11360,14 +11455,17 @@ class DatabaseService:
 
     async def get_dream_candidate_chats(self, now_ts: int, *, origins,
                                         initial_window_hours: int,
-                                        min_new_facts: int, max_chats: int,
+                                        min_new_facts: int,
+                                        max_chats: int | None,
                                         quiet_after_ts: int | None = None
                                         ) -> list[dict]:
         """Чаты-кандидаты тика (Q9/§3.4.2): новые confirmed kind='fact'
         (id > watermark для чатов со строкой dream_state; created_at в окне
         прогрева — для чатов БЕЗ строки), новых ≥ min_new_facts; сортировка
-        по числу новых DESC, лимит max_chats. quiet_after_ts — «не пик»:
-        чат с сообщениями в окне тишины исключается (smart_messages)."""
+        по числу новых DESC, лимит max_chats (None — без лимита: effective
+        budgets OFF не ограничивает число обрабатываемых чатов).
+        quiet_after_ts — «не пик»: чат с сообщениями в окне тишины
+        исключается (smart_messages)."""
         in_origins = ",".join("?" * len(origins))
         sql = (
             "SELECT f.chat_id AS chat_id, COUNT(*) AS new_count, "
@@ -11387,39 +11485,68 @@ class DatabaseService:
                     "WHERE s.chat_id = f.chat_id AND s.timestamp >= ?) ")
             params.append(int(quiet_after_ts))
         sql += ("GROUP BY f.chat_id HAVING COUNT(*) >= ? "
-                "ORDER BY new_count DESC, f.chat_id ASC LIMIT ?")
-        params.extend([int(min_new_facts), int(max_chats)])
+                "ORDER BY new_count DESC, f.chat_id ASC ")
+        params.append(int(min_new_facts))
+        if max_chats is not None:
+            sql += "LIMIT ?"
+            params.append(int(max_chats))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
 
     async def get_dream_candidates(self, chat_id: int, now_ts: int, *,
                                    origins, since_id: int = 0,
                                    since_ts: int | None = None,
-                                   limit: int = 1000) -> list:
-        """Кандидаты чата: confirmed kind='fact' живые в списке origins,
-        id ASC. since_id>0 → новые после watermark (id > since_id); иначе —
+                                   limit: int | None = 1000,
+                                   statuses: tuple[str, ...] = ("confirmed",)
+                                   ) -> list:
+        """Кандидаты чата: kind='fact' живые в списке origins и ``statuses``
+        (default только ``confirmed`` — паритет прежнего контракта), id ASC.
+        since_id>0 → новые после watermark (id > since_id); иначе —
         created_at >= since_ts (окно прогрева первого «сна», §3.4.2).
         Лимит строк — потолок одного тик-батча чата (хвост доберёт
-        следующий тик: watermark двигается до MAX обработанного)."""
+        следующий тик: watermark двигается до MAX обработанного).
+
+        ``statuses`` нужен адресным читателям (persona traits: self-факты
+        ``bot_self_reply`` пишутся ``tentative`` по SPEECH-P0-A2 и не должны
+        исчезать из развития личности из-за фильтра ``confirmed``)."""
         in_origins = ",".join("?" * len(origins))
+        in_statuses = ",".join("?" * len(statuses))
         sql = (
             "SELECT id, fact, origin, created_at, message_timestamp, "
             "importance, weight FROM graph_facts "
-            "WHERE chat_id = ? AND status = 'confirmed' AND kind = 'fact' "
+            "WHERE chat_id = ? AND kind = 'fact' "
+            f"AND status IN ({in_statuses}) "
             f"AND origin IN ({in_origins}) "
             "AND (expires_at IS NULL OR expires_at > ?) "
         )
-        params: list = [chat_id, *origins, now_ts]
+        params: list = [chat_id, *statuses, *origins, now_ts]
         if since_id and int(since_id) > 0:
             sql += "AND id > ? "
             params.append(int(since_id))
         else:
             sql += "AND created_at >= ? "
             params.append(int(since_ts or 0))
-        sql += "ORDER BY id ASC LIMIT ?"
-        params.append(int(limit))
+        sql += "ORDER BY id ASC "
+        if limit is not None:
+            sql += "LIMIT ?"
+            params.append(int(limit))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
+
+    async def get_self_reply_facts(self, chat_id: int, now_ts: int, *,
+                                   since_id: int = 0,
+                                   since_ts: int | None = None,
+                                   limit: int = 50) -> list:
+        """Self-факты бота (origin='bot_self_reply') для развития личности.
+
+        Собственные ответы бота пишутся ``status='tentative'`` (SPEECH-P0-A2:
+        не подтверждённое знание о мире), поэтому для traits-контура читаются
+        и confirmed, и tentative живые факты чата; остальные read-path'ы
+        продолжают видеть только confirmed через ``get_dream_candidates``."""
+        return await self.get_dream_candidates(
+            chat_id, now_ts, origins=("bot_self_reply",),
+            since_id=since_id, since_ts=since_ts, limit=limit,
+            statuses=("confirmed", "tentative"))
 
     # ── Раунд 9 (фикс-раунд, spec §3.2.1 п.4/major-2): имена из графа ─────
     # Источник ИМЁН для FTS dig_into_lore: BFS по nodes/edges (имена людей/
@@ -11928,7 +12055,7 @@ class DatabaseService:
     #    методы для web/api/memory_agi.py + мягкое удаление (D-7) ─────────
 
     async def list_recent_beliefs(self, chat_id: int | None = None,
-                                   limit: int = 50,
+                                   limit: int | None = 50,
                                    status: str | None = None,
                                    belief_type: str | None = None) -> list:
         """Последние beliefs (kind='belief', DESC по id) для TMA «Синтез
@@ -11960,8 +12087,10 @@ class DatabaseService:
                          "AND belief_meta NOT LIKE ?))")
             params.extend([marker, marker_spaced])
         sql = ("SELECT " + cols + " FROM graph_facts WHERE "
-               + " AND ".join(where) + " ORDER BY id DESC LIMIT ?")
-        params.append(int(limit))
+               + " AND ".join(where) + " ORDER BY id DESC ")
+        if limit is not None:
+            sql += "LIMIT ?"
+            params.append(int(limit))
         cursor = await self.db.execute(sql, params)
         return [dict(row) for row in await cursor.fetchall()]
 

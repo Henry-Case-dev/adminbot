@@ -1,0 +1,9 @@
+F-01 fix HTTP reproduction on isolated local real-app stand
+product_worktree_head=d04d56a435767df12dfc498ef97bf93f7f748251
+chat_id=-1005778012843 key=prompts.checkup_system_prompt
+POST#1 op-1 V1 status=200 rev=rev:80aa33de7a29 value_matches_v1=True
+POST#2 op-1 V2 status=409 detail={"code": "operation_id_conflict", "message": "Изменения не сохранены: идентификатор операции уже использован с другим содержимым. Повторите сохранение.", "applied": []} value_matches_v1=True rev_unchanged=True
+RETRY op-1 V1 status=200 same_response=True rev_unchanged=True
+POST#3 op-page2-1 V2 status=200 rev=rev:15e1dffbc061 new_revision=True value_matches_v2=True
+CHECKS {"post1_applies_v1": true, "post2_same_op_changed_payload_conflicts": true, "post2_does_not_apply_or_create_revision": true, "exact_retry_idempotent": true, "unique_op_applies_v2": true, "unique_op_creates_new_revision": true, "both_revisions_preserved_in_history": true, "revision_hashes_match_values": true}
+OBSERVED all_pass=True

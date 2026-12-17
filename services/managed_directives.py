@@ -47,6 +47,7 @@ import time
 import uuid
 import zoneinfo
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
@@ -287,12 +288,24 @@ REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
 #: Native moderation failures that cannot be fixed by retrying the same
 #: obligation: the target/chat/rights/authority no longer permit the effect.
 #: A generic transport failure (telegram_failed) is not in this set.
+TRANSIENT_MODERATION_RETRY_REASONS = frozenset({
+    "bot_cannot_restrict", "bot_rights_unavailable", "bot_unavailable",
+    "target_unavailable", "chat_unavailable", "telegram_failed",
+    "telegram_retry_after", "moderation_runner_fenced",
+})
+#: A transient failure keeps renewal/periodic chains alive with a durable
+#: retry schedule; this delay is a technical backoff, not an obligation term.
+MODERATION_TRANSIENT_RETRY_SECONDS = 5
 PERMANENT_MODERATION_REASONS = frozenset({
     "target_not_member", "target_banned", "chat_unavailable",
-    "message_already_deleted",
+    "message_already_deleted", "target_protected", "target_self",
+    "target_own_bot", "target_admin_immutable", "bot_cannot_edit_admin",
+    "chat_not_group", "chat_not_supergroup",
     "bot_cannot_restrict", "bot_cannot_delete", "bot_rights_unavailable",
     "bot_unavailable", "forbidden", "invalid_target", "intent_invalid",
     "unsupported_capability", "term_expired", "term_too_short",
+    "duration_required", "duration_too_short", "target_other_restriction",
+    "permissions_unverified", "restriction_provenance_missing",
     "moderation_journal_unavailable",
     "directive_effect_journal_unavailable", "effect_failed",
     "effect_terminal", "effect_authority_denied",
@@ -303,6 +316,7 @@ PERMANENT_MODERATION_REASONS = frozenset({
     "effect_authority_basis_invalid", "effect_authority_basis_mismatch",
     "effect_authority_admin_required", "effect_authority_grant_not_found",
     "effect_authority_grant_inactive", "effect_authority_grant_expired",
+    "telegram_rejected",
 })
 #: OBligations v62: a step whose journal row already records ``applied`` is
 #: reconciled as done, never executed a second time.
@@ -633,6 +647,9 @@ class EventNotifyResult:
     #: Directives whose event row could not be committed together with the
     #: counter/queue update (revision/pause race). Nothing was persisted.
     conflicts: tuple[str, ...] = ()
+    #: Directives completed because their temporary completion condition
+    #: matched this event (parameter restoration path).
+    completed: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -671,6 +688,9 @@ class DirectiveStepContext:
     #: it never crosses chats.
     directive_chat_id: int | None = None
     expires_at: int | None = None
+    #: SHOP-UNIVERSAL-PARAMS-01: stored completion condition of an
+    #: at+condition temporary parameter directive (None otherwise).
+    condition: dict | None = None
     #: Bounded grace for the last interval occurrence (DEF-1): delivery/loop
     #: gates inside an already admitted run must not turn ``ts == expires_at``
     #: into a blocked external effect. Zero for at/calendar directives.
@@ -788,6 +808,20 @@ async def get_directive(db, directive_id) -> ManagedDirective | None:
     return await _load_directive(conn, directive_id)
 
 
+async def get_directive_by_obligation_id(db, obligation_id
+                                         ) -> ManagedDirective | None:
+    """Resolve a directive by its durable ``ob1_...`` / external reference."""
+    conn = _conn_of(db)
+    ref = _clean(obligation_id)
+    if conn is None or not ref:
+        return None
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE obligation_id=? OR directive_id=? "
+        "ORDER BY created_at DESC LIMIT 1" % ACTION_DIRECTIVES_TABLE,
+        (ref, ref))
+    return _directive_from_row(await cursor.fetchone())
+
+
 def _row_to_directive(directive) -> ManagedDirective | None:
     return directive if isinstance(directive, ManagedDirective) else None
 
@@ -796,6 +830,8 @@ def _row_to_directive(directive) -> ManagedDirective | None:
 _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
     "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
+    "media", "media_ref",
+    "key", "value", "domain", "module_id", "parameter_scope",
 })
 #: Telegram rejects a text message above this many characters.  It is a
 #: physical platform limit, not a task/presentation bound: an over-long part is
@@ -807,11 +843,14 @@ TELEGRAM_MESSAGE_LIMIT = 4096
 _DELIVERY_PROGRESS_KEY = "delivery"
 _STEP_ACTIONS = frozenset({
     "tool", "deliver", "noop", "behavior", "loop", "moderation",
+    "parameter",
 })
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
 REF_KEY = "$ref"
-_REF_EVENT_FIELDS = frozenset({"chat_id", "user_id", "message_id"})
+_REF_EVENT_FIELDS = frozenset({
+    "chat_id", "user_id", "message_id", "media_asset_id", "media_kind",
+})
 _REF_DIRECTIVE_FIELDS = frozenset(
     {"id", "chat_id", "order_id", "expires_at"})
 _REF_TARGET_FIELDS = frozenset(
@@ -822,9 +861,13 @@ _REF_CLOCK_FIELDS = frozenset({"local", "utc"})
 #: Fields each step kind really produces. A later step may reference only
 #: these, so a plan cannot promise data the executor never records.
 _REF_STEP_FIELDS: dict[str, frozenset[str]] = {
-    "deliver": frozenset({"message_id", "message_ids", "text", "ok"}),
-    "loop": frozenset({"message_id", "message_ids", "text", "ok"}),
-    "tool": frozenset({"message_id", "tool", "ok"}),
+    "deliver": frozenset({"message_id", "message_ids", "text", "ok",
+                          "artifact", "artifact_id", "media_asset_id",
+                          "media_kind"}),
+    "loop": frozenset({"message_id", "message_ids", "text", "ok",
+                       "artifact", "artifact_id", "media_asset_id"}),
+    "tool": frozenset({"message_id", "tool", "ok", "artifact",
+                       "artifact_id", "media_asset_id", "media_kind"}),
     "behavior": frozenset({"ok"}),
     "noop": frozenset({"ok"}),
 }
@@ -835,15 +878,23 @@ _REF_PREFIXES = frozenset({"event", "directive", "targets", "steps", "clock"})
 LOOP_FORBIDDEN_AUTH_CLASSES = frozenset({
     "admin", "identity_change", "moderation", "external_send",
 })
-#: Existing tools never part of a purchased task loop: the source reader and
-#: the protected prompt readback (both expose internal/owner material).
-LOOP_FORBIDDEN_TOOLS = frozenset({"read_source_code", "prompt_readback"})
+#: Existing tools never part of a purchased task loop: the protected prompt
+#: readback exposes protected prompt content. ``read_source_code`` is a safe
+#: scoped read-only capability (its own SOURCE_READ_ENABLED gate, SSRF/path
+#: denylist and diagnostic policy still apply) and is allowed in agentic loops
+#: when the capability is available.
+LOOP_FORBIDDEN_TOOLS = frozenset({"prompt_readback"})
 
 
 #: Event fields persisted with the matched occurrence. Whitelisted content
 #: only: no arbitrary caller keys, prompts, auth data or other chats.
 _EVENT_CONTENT_KEYS = frozenset({
     "text", "kind", "media_kind", "has_media", "reply_to_bot",
+    "source", "media",
+})
+_EVENT_MEDIA_KEYS = frozenset({
+    "asset_id", "kind", "mime", "filename", "file_id", "file_unique_id",
+    "message_id", "byte_size", "width", "height", "duration",
 })
 
 
@@ -852,7 +903,9 @@ def _event_content(event: Mapping) -> dict:
 
     The message text is kept whole (Telegram already caps a message at its
     platform limit; no local truncation). Media facts are stored as typed
-    provenance, never as invented text content.
+    provenance, never as invented text content; an attachment's durable asset
+    id and long-lived Telegram file id are persisted with the occurrence so
+    the authorized executor can address/use the actual media after restart.
     """
     content: dict = {}
     text = event.get("text")
@@ -861,6 +914,9 @@ def _event_content(event: Mapping) -> dict:
     kind = _clean(event.get("kind") or "message", 32)
     if kind:
         content["kind"] = kind
+    source = _clean(event.get("source"), 32)
+    if source and source != "message":
+        content["source"] = source
     media_kind = _clean(event.get("media_kind"), 32)
     if media_kind:
         content["media_kind"] = media_kind
@@ -872,6 +928,30 @@ def _event_content(event: Mapping) -> dict:
     reply_to_bot = event.get("reply_to_bot")
     if isinstance(reply_to_bot, bool):
         content["reply_to_bot"] = reply_to_bot
+    try:
+        from services import media_references as _media_refs
+        media = _media_refs.event_media_content(
+            _int_or_none(event.get("chat_id")), event,
+            message_id=_int_or_none(event.get("message_id")))
+    except Exception:
+        media = None
+    if isinstance(media, Mapping):
+        clean_media = {}
+        for key in ("asset_id", "kind", "mime", "filename", "file_id",
+                    "file_unique_id"):
+            value = media.get(key)
+            if isinstance(value, str) and value:
+                clean_media[key] = value
+        for key in ("message_id", "byte_size", "width", "height",
+                    "duration"):
+            value = _int_or_none(media.get(key))
+            if value is not None:
+                clean_media[key] = value
+        if clean_media.get("asset_id") or clean_media.get("file_id"):
+            content["media"] = clean_media
+            if not content.get("media_kind") and clean_media.get("kind"):
+                content["media_kind"] = _clean(clean_media["kind"], 32)
+            content.setdefault("has_media", True)
     return content
 
 
@@ -920,7 +1000,7 @@ def _event_projection(pending_event) -> dict | None:
         text = content.get("text")
         if isinstance(text, str) and text:
             projected["text"] = text
-        for key in ("kind", "media_kind"):
+        for key in ("kind", "media_kind", "source"):
             value = content.get(key)
             if isinstance(value, str) and value.strip():
                 projected[key] = value.strip()
@@ -928,6 +1008,28 @@ def _event_projection(pending_event) -> dict | None:
             value = content.get(key)
             if isinstance(value, bool):
                 projected[key] = value
+        raw_media = content.get("media")
+        if isinstance(raw_media, Mapping):
+            media_public: dict = {}
+            for key in ("asset_id", "kind", "mime", "filename"):
+                value = raw_media.get(key)
+                if isinstance(value, str) and value.strip():
+                    media_public[key] = value.strip()
+            for key in ("message_id", "byte_size", "width", "height",
+                        "duration"):
+                value = _int_or_none(raw_media.get(key))
+                if value is not None:
+                    media_public[key] = value
+            if media_public.get("asset_id") or media_public.get("file_id"):
+                # File id/unique id stay in the durable row and are read by
+                # the executor's server-side hydration helper; the model-facing
+                # projection/prompt never carries the raw Telegram file id.
+                media_public["stored"] = False
+                projected["media"] = media_public
+                if media_public.get("asset_id"):
+                    projected["media_asset_id"] = media_public["asset_id"]
+                if media_public.get("kind"):
+                    projected.setdefault("media_kind", media_public["kind"])
     media_kind = projected.get("media_kind")
     if media_kind:
         projected["media_marker"] = _event_media_marker(
@@ -1030,10 +1132,11 @@ def _step_ref_values(step: Mapping) -> list:
         args = step.get("arguments")
         return list(args.values()) if isinstance(args, Mapping) else []
     if action == "deliver":
+        values = [step.get("media")]
         text = step.get("text")
         if isinstance(text, (list, tuple)):
-            return list(text) + [step.get("reply_to")]
-        return [text, step.get("reply_to")]
+            return values + list(text) + [step.get("reply_to")]
+        return values + [text, step.get("reply_to")]
     if action == "behavior":
         return [step.get("text"), step.get("expires_at"),
                 step.get("target_user_id")]
@@ -1095,6 +1198,86 @@ def _validate_step_refs(steps: list[dict],
     return ""
 
 
+_MEDIA_SOURCES = frozenset({"auto", "event", "previous", "saved",
+                            "context", "current", "reply", "artifact"})
+_MEDIA_REFERENCE_KEYS = ("asset_id", "media", "ref_id", "ref", "token")
+
+
+def _valid_media_reference_value(value) -> bool:
+    """True for a concrete asset id, typed token or explicit source keyword."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    text = value.strip()
+    if text.lower() in _MEDIA_SOURCES:
+        return True
+    if re.fullmatch(r"med_[0-9a-f]{32}", text):
+        return True
+    if text.startswith("ar1:"):
+        ref = _ar.decode_ref_token(text)
+        return isinstance(ref, _ar.TypedRef) and ref.kind in (
+            _ar.KIND_ARTIFACT, _ar.KIND_MEDIA)
+    return False
+
+
+def _validate_media_spec(raw, *, allow_ref: bool = True
+                         ) -> tuple[Any, bool]:
+    """Validate a deliver-step media reference (string/mapping/``$ref``).
+
+    Every accepted explicit form (asset_id/media/ref_id/ref/token) is checked
+    identically here; unsupported forms are rejected at validation instead of
+    silently falling back to auto-selection at execution.
+    """
+    if raw is None:
+        return None, True
+    if _ref_source(raw) is not None:
+        if not allow_ref:
+            return None, False
+        return dict(raw) if isinstance(raw, Mapping) else raw, True
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not _valid_media_reference_value(text):
+            return None, False
+        return text, True
+    if isinstance(raw, Mapping):
+        allowed_keys = frozenset({
+            "asset_id", "media", "ref_id", "source", "kind", "message_id",
+            "ref", "token"})
+        if any(key not in allowed_keys for key in raw):
+            return None, False
+        cleaned: dict = {}
+        reference_values: list[str] = []
+        for key, value in raw.items():
+            if key in _MEDIA_REFERENCE_KEYS:
+                if value is None:
+                    continue
+                if not _valid_media_reference_value(value):
+                    return None, False
+                cleaned[key] = value.strip()
+                reference_values.append(value.strip())
+            elif key == "source":
+                if not isinstance(value, str) or \
+                        value.strip().lower() not in _MEDIA_SOURCES:
+                    return None, False
+                cleaned[key] = value.strip().lower()
+            elif key == "kind":
+                if not isinstance(value, str) or not value.strip():
+                    return None, False
+                cleaned[key] = value.strip().lower()
+            elif key == "message_id":
+                number = _int_or_none(value)
+                if number is None:
+                    return None, False
+                cleaned[key] = number
+        if not any(key in cleaned for key in (
+                * _MEDIA_REFERENCE_KEYS, "source")):
+            return None, False
+        if len(set(reference_values)) > 1:
+            # Contradictory explicit forms must not choose one arbitrarily.
+            return None, False
+        return cleaned, True
+    return None, False
+
+
 def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
     if not isinstance(steps, (list, tuple)) or not steps:
         return None, REASON_DIRECTIVE_STEP_INVALID
@@ -1125,16 +1308,33 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             args = step.get("arguments")
             if args is not None and not isinstance(args, Mapping):
                 return None, REASON_DIRECTIVE_STEP_INVALID
+            # SHOP-UNIVERSAL-SCOPE-01: a tool's own declared schema arguments
+            # (e.g. set_parameter's canonical `scope: chat|global` enum) are
+            # ordinary typed data; authority/scope names NOT declared by the
+            # schema remain rejected. Handlers still enforce server scope.
+            declared_args: set[str] = set()
+            try:
+                from services import action_policy as _ap
+                declared_args = set(_ap.schema_properties(tool))
+            except Exception:
+                declared_args = set()
             for key in (args or {}):
-                if _ar.bind_path_denial(str(key)):
+                if (_ar.bind_path_denial(str(key))
+                        and str(key) not in declared_args):
                     return None, REASON_DIRECTIVE_STEP_INVALID
             step["action"] = "tool"
             step["tool"] = tool[:128]
             step["arguments"] = dict(args or {})
         elif action == "deliver":
+            raw_media = step.get("media", step.get("media_ref"))
+            media_spec = None
+            if raw_media is not None:
+                media_spec, media_ok = _validate_media_spec(raw_media)
+                if not media_ok:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
             text = step.get("text")
             if isinstance(text, (list, tuple)):
-                if not text:
+                if not text or media_spec is not None:
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 clean_texts: list = []
                 for item in text:
@@ -1155,7 +1355,7 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 text = dict(text)
             else:
-                if not str(text or "").strip():
+                if media_spec is None and not str(text or "").strip():
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 text = str(text or "")
             reply_to = step.get("reply_to")
@@ -1167,6 +1367,10 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
                 reply_to = dict(reply_to)
             step["action"] = "deliver"
             step["text"] = text
+            step.pop("media_ref", None)
+            step.pop("media", None)
+            if media_spec is not None:
+                step["media"] = media_spec
             step.pop("reply_to", None)
             if reply_to is not None:
                 step["reply_to"] = reply_to
@@ -1214,6 +1418,30 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step.pop("target_user_id", None)
             if target_user_id is not None:
                 step["target_user_id"] = target_user_id
+        elif action == "parameter":
+            domain = str(step.get("domain") or "override").strip()
+            if domain not in ("override", "gate"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            key = str(step.get("key") or "").strip()
+            if not key:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            parameter_scope = str(
+                step.get("parameter_scope") or "chat").strip().lower()
+            if parameter_scope not in ("chat", "global"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            if "value" not in step:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            module_id = str(step.get("module_id") or "").strip()
+            clean_param = {
+                "action": "parameter",
+                "domain": domain,
+                "key": key[:256],
+                "value": step.get("value"),
+                "parameter_scope": parameter_scope,
+            }
+            if module_id:
+                clean_param["module_id"] = module_id[:128]
+            step = clean_param
         elif action == "loop":
             goal = step.get("goal")
             if not isinstance(goal, str) or not goal.strip():
@@ -1261,7 +1489,7 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
         if not isinstance(raw, Mapping):
             return None, REASON_DIRECTIVE_STEP_INVALID
         action = str(raw.get("action") or "tool").strip()
-        if action not in ("deliver", "noop", "loop"):
+        if action not in ("deliver", "noop", "loop", "parameter"):
             return None, REASON_DIRECTIVE_FREE_ACTION_INVALID
         if action == "loop":
             tools = raw.get("tools")
@@ -1276,6 +1504,10 @@ def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str
     # ``_validate_steps`` uses ``is_safe_loop_tool``; re-check the stronger
     # free boundary on the normalized plan (defence in depth).
     for step in clean:
+        if str(step.get("action") or "") == "parameter":
+            if str(step.get("parameter_scope") or "chat") != "chat":
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            continue
         if str(step.get("action") or "") != "loop":
             continue
         for name in step.get("tools") or ():
@@ -1325,6 +1557,177 @@ def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
     return True
 
 
+def _clean_hhmm(value) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", text):
+        return None
+    return text
+
+
+def _validate_time_window(raw) -> dict | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        return None
+    start = _clean_hhmm(raw.get("start", raw.get("from")))
+    end = _clean_hhmm(raw.get("end", raw.get("to")))
+    if not start or not end:
+        return None
+    return {"start": start, "end": end}
+
+
+def _event_time_matches(trigger: Mapping, event: Mapping, *,
+                        now: int | None = None) -> bool:
+    weekdays = trigger.get("weekdays")
+    window = trigger.get("time_window")
+    if weekdays is None and window is None:
+        return True
+    tz_name = _clean(trigger.get("tz"), 64)
+    if not tz_name:
+        return False
+    try:
+        zone = zoneinfo.ZoneInfo(tz_name)
+    except Exception:
+        return False
+    moment = _int_or_none(now)
+    if moment is None:
+        moment = _int_or_none(event.get("timestamp"))
+    if moment is None:
+        moment = _int_or_none(event.get("created_at"))
+    if moment is None:
+        moment = int(_now())
+    local = datetime.fromtimestamp(int(moment), tz=zone)
+    if weekdays is not None:
+        allowed = _calendar.normalize_weekdays(weekdays)
+        if allowed is None or local.weekday() not in allowed:
+            return False
+    if isinstance(window, Mapping):
+        start = _clean_hhmm(window.get("start"))
+        end = _clean_hhmm(window.get("end"))
+        if not start or not end:
+            return False
+        minutes = local.hour * 60 + local.minute
+        start_m = int(start[:2]) * 60 + int(start[3:])
+        end_m = int(end[:2]) * 60 + int(end[3:])
+        if start_m == end_m:
+            return False
+        if start_m < end_m:
+            if not (start_m <= minutes < end_m):
+                return False
+        else:
+            if not (minutes >= start_m or minutes < end_m):
+                return False
+    return True
+
+
+def _trigger_condition(trigger) -> Mapping | None:
+    """Stored event-completion condition on an ``at`` directive, if any."""
+    if not isinstance(trigger, Mapping):
+        return None
+    condition = trigger.get("condition")
+    return condition if isinstance(condition, Mapping) else None
+
+
+def _has_parameter_step(steps) -> bool:
+    return any(str(step.get("action") or "") == "parameter"
+               for step in (steps or ()) if isinstance(step, Mapping))
+
+
+def _parameter_has_bound(steps, directive_expires_at: int | None,
+                         trigger=None) -> bool:
+    """A temporary parameter override must carry a finite end or a condition."""
+    for step in steps or ():
+        if str(step.get("action") or "") != "parameter":
+            continue
+        if directive_expires_at is None \
+                and _trigger_condition(trigger) is None:
+            return False
+    return True
+
+
+def _parameter_hold_until(directive) -> int | None:
+    """Expiry instant a directive with a parameter step must stay live for."""
+    steps = getattr(directive, "steps", ()) or ()
+    if not _has_parameter_step(steps):
+        return None
+    return _int_or_none(getattr(directive, "expires_at", None))
+
+
+def _validate_event_fields(trigger) -> tuple[dict | None, str]:
+    """Validate the shared formal event fields (structured + semantic)."""
+    clean: dict[str, Any] = {"kind": TRIGGER_EVENT}
+    event = trigger.get("event") or "*"
+    if isinstance(event, (list, tuple, set, frozenset)):
+        values = [_clean(item, 64) for item in event if _clean(item, 64)]
+        if not values:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["event"] = values
+    else:
+        clean["event"] = _clean(event, 64)
+    for key in ("user_id", "chat_id", "message_id"):
+        if trigger.get(key) is not None:
+            value = _int_or_none(trigger.get(key))
+            if value is None:
+                return None, REASON_DIRECTIVE_INVALID
+            clean[key] = value
+    for key in ("reply_to_bot", "has_media"):
+        if trigger.get(key) is not None:
+            clean[key] = bool(trigger.get(key))
+    media_kind = trigger.get("media_kind")
+    if media_kind is not None:
+        media_kind = _clean(media_kind, 32)
+        if not media_kind:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["media_kind"] = media_kind
+    text_contains = trigger.get("text_contains")
+    if text_contains is not None:
+        text_contains = str(text_contains)[:200]
+        if text_contains:
+            clean["text_contains"] = text_contains
+    # ``semantic`` is a user-defined *meaning* condition (topic/theme),
+    # evaluated by the existing semantic model path, never by substring
+    # search. It is a short criterion, not a second schema/migration.
+    semantic = trigger.get("semantic")
+    if semantic is not None:
+        if not isinstance(semantic, str) or not semantic.strip():
+            return None, REASON_DIRECTIVE_INVALID
+        clean["semantic"] = semantic.strip()[:500]
+    every_n = _int_or_none(trigger.get("every_n"))
+    if trigger.get("every_n") is not None:
+        if every_n is None or every_n < 1:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["every_n"] = every_n
+    source = _clean(trigger.get("source"), 32)
+    if trigger.get("source") is not None:
+        if not source:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["source"] = source
+    # Event time conditions: local weekdays and/or a local clock window.
+    # The zone is frozen from the chat/server (never chosen by the model
+    # in production; the planner overwrites tz with the chat zone).
+    if trigger.get("weekdays") is not None:
+        weekdays = _calendar.normalize_weekdays(trigger.get("weekdays"))
+        if weekdays is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["weekdays"] = weekdays
+    if trigger.get("time_window") is not None:
+        window = _validate_time_window(trigger.get("time_window"))
+        if window is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["time_window"] = window
+    if trigger.get("tz") is not None:
+        tz = _clean(trigger.get("tz"), 64)
+        if not _calendar.valid_timezone(tz):
+            return None, REASON_DIRECTIVE_INVALID
+        clean["tz"] = tz
+    if ("weekdays" in clean or "time_window" in clean) \
+            and not clean.get("tz"):
+        return None, REASON_DIRECTIVE_INVALID
+    return clean, ""
+
+
 def _validate_trigger(trigger) -> tuple[dict | None, str]:
     if not isinstance(trigger, Mapping):
         return None, REASON_DIRECTIVE_INVALID
@@ -1337,6 +1740,17 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
         if at is None:
             return None, REASON_DIRECTIVE_INVALID
         clean["at"] = at
+        if trigger.get("condition") is not None:
+            condition = trigger.get("condition")
+            if not isinstance(condition, Mapping):
+                return None, REASON_DIRECTIVE_INVALID
+            raw_condition = dict(condition)
+            raw_condition["kind"] = TRIGGER_EVENT
+            clean_condition, condition_reason = _validate_event_fields(
+                raw_condition)
+            if clean_condition is None:
+                return None, condition_reason
+            clean["condition"] = clean_condition
     elif kind == TRIGGER_INTERVAL:
         every = _int_or_none(trigger.get("every"))
         if every is None or every < 1:
@@ -1375,47 +1789,11 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             return None, REASON_DIRECTIVE_INVALID
         clean.update(clean_calendar)
     else:
-        event = trigger.get("event") or "*"
-        if isinstance(event, (list, tuple, set, frozenset)):
-            values = [_clean(item, 64) for item in event if _clean(item, 64)]
-            if not values:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["event"] = values
-        else:
-            clean["event"] = _clean(event, 64)
-        for key in ("user_id", "chat_id", "message_id"):
-            if trigger.get(key) is not None:
-                value = _int_or_none(trigger.get(key))
-                if value is None:
-                    return None, REASON_DIRECTIVE_INVALID
-                clean[key] = value
-        for key in ("reply_to_bot", "has_media"):
-            if trigger.get(key) is not None:
-                clean[key] = bool(trigger.get(key))
-        media_kind = trigger.get("media_kind")
-        if media_kind is not None:
-            media_kind = _clean(media_kind, 32)
-            if not media_kind:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["media_kind"] = media_kind
-        text_contains = trigger.get("text_contains")
-        if text_contains is not None:
-            text_contains = str(text_contains)[:200]
-            if text_contains:
-                clean["text_contains"] = text_contains
-        # ``semantic`` is a user-defined *meaning* condition (topic/theme),
-        # evaluated by the existing semantic model path, never by substring
-        # search. It is a short criterion, not a second schema/migration.
-        semantic = trigger.get("semantic")
-        if semantic is not None:
-            if not isinstance(semantic, str) or not semantic.strip():
-                return None, REASON_DIRECTIVE_INVALID
-            clean["semantic"] = semantic.strip()[:500]
-        every_n = _int_or_none(trigger.get("every_n"))
-        if trigger.get("every_n") is not None:
-            if every_n is None or every_n < 1:
-                return None, REASON_DIRECTIVE_INVALID
-            clean["every_n"] = every_n
+        event_clean, event_reason = _validate_event_fields(trigger)
+        if event_clean is None:
+            return None, event_reason
+        clean.update({key: value for key, value in event_clean.items()
+                      if key != "kind"})
     return clean, ""
 
 
@@ -1806,6 +2184,24 @@ def _next_due_after_run(directive: ManagedDirective, *, now: int,
         return STATE_COMPLETED, None
     trigger = directive.trigger
     kind = trigger.get("kind")
+    if _trigger_condition(trigger) is not None and kind == TRIGGER_AT:
+        # A condition-terminated temporary parameter stays active without a
+        # polling clock; the existing event notification path completes it
+        # and clears the holder.  An optional expiry still acts as a deadline.
+        expires = _int_or_none(directive.expires_at)
+        if expires is not None:
+            if int(expires) > int(now):
+                return STATE_ACTIVE, int(expires)
+            return STATE_COMPLETED, None
+        return STATE_ACTIVE, None
+    hold_until = _parameter_hold_until(directive)
+    if hold_until is not None and kind == TRIGGER_AT:
+        # A temporary parameter override stays a live, visible obligation
+        # until its expiry instant; the scheduler then expires it (read-time
+        # restore already happened at expires_at).
+        if int(hold_until) > int(now):
+            return STATE_ACTIVE, int(hold_until)
+        return STATE_COMPLETED, None
     if kind == TRIGGER_EVENT:
         return STATE_ACTIVE, None
     if kind == TRIGGER_AT:
@@ -2013,6 +2409,13 @@ async def create_directive(
         # A behavior overlay mutates the chat's live personality; it must have
         # a real end even when the trigger itself is one-shot.
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if not _parameter_has_bound(clean_steps, expires, clean_trigger):
+        # A temporary parameter override mutates live configuration; it must
+        # carry a finite end or a completion condition.
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if _trigger_condition(clean_trigger) is not None \
+            and not _has_parameter_step(clean_steps):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     targets = targets or {}
     if not isinstance(targets, dict):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
@@ -2198,6 +2601,9 @@ async def create_free_directive(
         steps, trigger=clean_trigger)
     if clean_steps is None:
         return DirectiveResult(False, reason_code=step_reason)
+    if _trigger_condition(clean_trigger) is not None \
+            and not _has_parameter_step(clean_steps):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     clean_limits, limits_reason = _validate_limits(limits)
     if clean_limits is None:
         return DirectiveResult(False, reason_code=limits_reason)
@@ -2215,11 +2621,26 @@ async def create_free_directive(
         due = _int_or_none(clean_trigger.get("at"))
         if due is None:
             return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-        # A one-off free task is bounded by its own occurrence (plus the same
-        # bounded grace the runner uses); it is never an eternal row.
-        default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
-        if expires is None or expires < default_expiry:
-            expires = default_expiry
+        has_parameter = any(
+            str(step.get("action") or "") == "parameter"
+            for step in clean_steps or ())
+        if has_parameter:
+            # A temporary parameter override keeps its exact user term; it is
+            # not extended by the one-off delivery grace.  A completion
+            # condition is itself a valid bound, so expiry may be omitted.
+            has_condition = _trigger_condition(clean_trigger) is not None
+            if expires is None and not has_condition:
+                return DirectiveResult(
+                    False, reason_code=REASON_DIRECTIVE_INVALID)
+            if expires is not None and expires <= ts:
+                return DirectiveResult(
+                    False, reason_code=REASON_DIRECTIVE_INVALID)
+        else:
+            # A one-off free task is bounded by its own occurrence (plus the
+            # same bounded grace the runner uses); it is never an eternal row.
+            default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
+            if expires is None or expires < default_expiry:
+                expires = default_expiry
         next_due = int(due)
     else:
         # An interval free task reuses the EXISTING durable interval trigger.
@@ -2258,6 +2679,8 @@ async def create_free_directive(
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if not _parameter_has_bound(clean_steps, expires, clean_trigger):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     scope_key = _normalize_scope_key(chat)
     try:
         stopped = await _grants.is_stopped(db, scope_key)
@@ -2318,6 +2741,12 @@ async def create_free_directive(
                 detail={"steps": len(clean_steps), "trigger": trigger_kind,
                         "authority": "free",
                         "bounded": not bool(indefinite)}, ts=ts)
+            await _apply_new_row_obligation(
+                conn, directive_id,
+                obligation_id=_obligations.legacy_obligation_id_for_directive(
+                    directive_id),
+                indefinite=bool(indefinite), terms_version=0,
+                plan_hash_value="")
         return int(cursor.rowcount or 0) > 0
 
     try:
@@ -2400,20 +2829,26 @@ async def update_directive(
             new_trigger = clean_trigger
         new_steps = row.steps if steps is None else None
         if steps is not None:
-            clean_steps, reason = _validate_steps(steps, trigger=new_trigger)
+            if str(row.source_kind) == SOURCE_FREE and not row.grant_id:
+                clean_steps, reason = _validate_free_steps(
+                    steps, trigger=new_trigger)
+            else:
+                clean_steps, reason = _validate_steps(
+                    steps, trigger=new_trigger)
             if clean_steps is None:
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_steps = tuple(clean_steps)
-            grant = await _grants.get_grant(db, row.grant_id)
-            if grant is None:
-                return DirectiveResult(
-                    False, directive=row,
-                    reason_code=REASON_DIRECTIVE_GRANT_INVALID)
-            effect_reason = _effect_grant_problem(grant, new_steps)
-            if effect_reason:
-                return DirectiveResult(False, directive=row,
-                                       reason_code=effect_reason)
+            if not (str(row.source_kind) == SOURCE_FREE and not row.grant_id):
+                grant = await _grants.get_grant(db, row.grant_id)
+                if grant is None:
+                    return DirectiveResult(
+                        False, directive=row,
+                        reason_code=REASON_DIRECTIVE_GRANT_INVALID)
+                effect_reason = _effect_grant_problem(grant, new_steps)
+                if effect_reason:
+                    return DirectiveResult(False, directive=row,
+                                           reason_code=effect_reason)
         # An edit never resets the durable run counters. They are part of the
         # directive's term (how much of ``max_runs`` is already spent), not of
         # its editable public limits: a steps-only edit keeps the raw blob
@@ -2471,6 +2906,13 @@ async def update_directive(
         if not _behavior_has_bound(new_steps, new_expires):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if not _parameter_has_bound(new_steps, new_expires, new_trigger):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if _trigger_condition(new_trigger) is not None \
+                and not _has_parameter_step(new_steps):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
         new_revision = int(row.revision) + 1
         new_generation = int(row.generation) + 1
         # The preserved counters apply to the edited directive too: if the
@@ -2599,7 +3041,8 @@ async def _transition(
         actor_user_id=None, actor_source: str = "server",
         event: str = "", now: float | int | None = None,
         require_scope_clear: bool = False,
-        audit_action: str = "") -> DirectiveResult:
+        audit_action: str = "",
+        detail: Mapping | None = None) -> DirectiveResult:
     ts = _now(now)
 
     async def op(conn):
@@ -2681,12 +3124,15 @@ async def _transition(
             await conn.execute(
                 "DELETE FROM %s WHERE directive_id=?" % (
                     ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id,))
+        audit_detail = {"from": row.state}
+        if isinstance(detail, Mapping):
+            audit_detail.update(dict(detail))
         await _audit(
             conn, directive_id=directive_id, revision=row.revision,
             action=audit_action or target_state, state=target_state,
             reason=reason,
             actor_user_id=actor_user_id, actor_source=actor_source,
-            detail={"from": row.state}, ts=ts)
+            detail=audit_detail, ts=ts)
 
         async def _load():
             return await _load_directive(conn, directive_id)
@@ -2704,6 +3150,9 @@ async def _transition(
         _emit(event, directive,
               state=directive.state if directive is not None else to_state,
               reason=reason)
+    if directive is not None and to_state in (
+            TERMINAL_STATES | {STATE_STOPPED, STATE_PAUSED}):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -2750,11 +3199,24 @@ async def expire_directive(db, directive_id, *, expected_generation=None,
         audit_action="expire")
 
 
+async def complete_directive(db, directive_id, *, expected_generation=None,
+                             actor_user_id=None, actor_source="server",
+                             reason="condition_met", now=None,
+                             detail=None) -> DirectiveResult:
+    """Complete a live condition-bound directive (holder cleanup included)."""
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_ACTIVE,), to_state=STATE_COMPLETED,
+        reason=reason, actor_user_id=actor_user_id,
+        actor_source=actor_source, event="completed", now=now,
+        audit_action="complete", detail=detail)
+
+
 # ── queries ───────────────────────────────────────────────────────────────
 async def list_directives(db, *, scope_key=None, owner_user_id=None,
                           states=None, step_action: str | None = None,
                           not_expired_before: int | None = None,
-                          limit: int = 200
+                          limit: int | None = 200
                           ) -> list[ManagedDirective]:
     conn = _conn_of(db)
     if conn is None:
@@ -2780,10 +3242,12 @@ async def list_directives(db, *, scope_key=None, owner_user_id=None,
         clauses.append("(expires_at IS NULL OR expires_at>?)")
         params.append(int(not_expired_before))
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    params.append(max(1, int(limit)))
-    cursor = await conn.execute(
-        "SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC "
-        "LIMIT ?" % (ACTION_DIRECTIVES_TABLE, where), tuple(params))
+    sql = ("SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC"
+           % (ACTION_DIRECTIVES_TABLE, where))
+    if limit is not None:
+        params.append(max(1, int(limit)))
+        sql += " LIMIT ?"
+    cursor = await conn.execute(sql, tuple(params))
     return [_directive_from_row(row) for row in await cursor.fetchall()
             if _directive_from_row(row) is not None]
 
@@ -3271,6 +3735,10 @@ async def claim_step(db, *, directive_id, expected_generation,
                 step_def = (row.steps[int(step_index)]
                             if 0 <= int(step_index) < len(row.steps) else {})
                 resumable = _delivery_resume_state(step_def, previous) is not None
+                if str(step_def.get("action") or "") == "parameter":
+                    # Holder apply is idempotent per directive id/revision;
+                    # re-running after a crash converges to the same holder.
+                    resumable = True
                 if free_task and _free_step_resumable(previous):
                     resumable = True
                 if previous.get("executing") is True and not resumable:
@@ -3589,7 +4057,8 @@ async def complete_step(
         event_key: str | None = None, now=None,
         expected_worker_id: str | None = None,
         allow_stale_lease: bool = False,
-        terminal_failure: bool = False) -> DirectiveResult:
+        terminal_failure: bool = False,
+        retry_at: int | None = None) -> DirectiveResult:
     """Record one step outcome and advance/settle the directive truthfully.
 
     ``expected_worker_id`` binds the transition to the current step lease
@@ -3740,6 +4209,15 @@ async def complete_step(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
                 now=ts, completed_runs=runs_attempted)
+            if all_done and isinstance(result, Mapping) \
+                    and bool(result.get("finalize_directive")):
+                new_state, next_due = STATE_COMPLETED, None
+            if retry_at is not None and not all_done:
+                # Transient bot/Telegram availability failure: keep the
+                # durable obligation alive and schedule a retry occurrence
+                # without consuming/terminating the paid chain.
+                new_state, next_due = STATE_ACTIVE, int(retry_at)
+                last_error = _clean(reason, 128) or "retry_scheduled"
             new_generation = row.generation + 1
             completed_steps = 0
             if row.trigger.get("kind") == TRIGGER_EVENT:
@@ -3812,6 +4290,10 @@ async def complete_step(
     directive = await result_or_loader()
     _emit("step", directive, step_index=int(step_index),
           state=step_state, reason=reason)
+    if directive is not None and (
+            directive.state in TERMINAL_STATES
+            or directive.state == STATE_STOPPED):
+        await _clear_parameter_effect(db, directive)
     return DirectiveResult(True, directive=directive)
 
 
@@ -3862,16 +4344,22 @@ async def _stop_running_directive(db, directive, *, reason: str,
         return result_or_loader
     directive_after = await result_or_loader()
     _emit("stopped", directive_after, state=STATE_STOPPED, reason=reason)
+    if directive_after is not None:
+        await _clear_parameter_effect(db, directive_after)
     return DirectiveResult(True, directive=directive_after)
 
 
 # ── event path ────────────────────────────────────────────────────────────
-def event_matches(trigger: Mapping, event: Mapping) -> bool:
+def event_matches(trigger: Mapping, event: Mapping, *,
+                  now: int | float | None = None) -> bool:
     """Pure structured matcher; no semantic/keyword intent classification.
 
     A ``trigger.semantic`` meaning condition is *not* decided here: it is
     evaluated by the real model in :func:`semantic_event_matches`, called from
-    :func:`notify_event` after the structural fields match.
+    :func:`notify_event` after the structural fields match. Time windows and
+    weekdays are formal calendar conditions (evaluated in the frozen chat
+    zone against the event/server instant); ``now`` is the durable notify
+    instant, so replay/restart uses the same deterministic boundary.
     """
     if str(trigger.get("kind") or "") != TRIGGER_EVENT:
         return False
@@ -3885,6 +4373,11 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
             return False
     elif str(expected) != "*" and str(expected) not in kinds:
         return False
+    source = str(trigger.get("source") or "").strip().lower()
+    if source:
+        event_source = str(event.get("source") or "message").strip().lower()
+        if source != event_source:
+            return False
     for key in ("user_id", "chat_id", "message_id"):
         if trigger.get(key) is not None:
             if _int_or_none(trigger.get(key)) != _int_or_none(event.get(key)):
@@ -3902,6 +4395,9 @@ def event_matches(trigger: Mapping, event: Mapping) -> bool:
         haystack = str(event.get("text") or "").lower()
         if str(contains).lower() not in haystack:
             return False
+    if not _event_time_matches(trigger, event,
+                               now=_int_or_none(now)):
+        return False
     return True
 
 
@@ -3919,17 +4415,51 @@ _SEMANTIC_EVENT_SYSTEM_PROMPT = (
 )
 
 
+def _event_has_media(event: Mapping) -> bool:
+    if not isinstance(event, Mapping):
+        return False
+    if bool(event.get("has_media")):
+        return True
+    if _clean(event.get("media_kind"), 32):
+        return True
+    return isinstance(event.get("media"), Mapping)
+
+
 def _semantic_event_payload(trigger: Mapping, event: Mapping) -> str:
     """Structured fields for the transient semantic check.
 
     The matched occurrence's content is persisted on its event row only after
     the match succeeds; unmatched messages are never stored by the event path.
+    Media provenance (kind/marker, caption text, public durable media facts)
+    lets a semantic content condition judge a captioned/attached message
+    without exposing raw file ids. This text-only background check does not
+    embed raw pixels; a criterion requiring visual details is judged from the
+    available structured facts and caption, never by a hardcoded false gate.
     """
-    return json.dumps({
+    media_kind = _clean(event.get("media_kind"), 32)
+    payload = {
         "condition": str(trigger.get("semantic") or ""),
         "message": str(event.get("text") or ""),
         "kind": str(event.get("kind") or "message"),
-    }, ensure_ascii=False, sort_keys=True)
+    }
+    if _event_has_media(event):
+        if media_kind:
+            payload["media_kind"] = media_kind
+        payload["has_media"] = True
+        try:
+            from services import media_references as _media_refs
+            media = _media_refs.event_media_content(
+                _int_or_none(event.get("chat_id")), event,
+                message_id=_int_or_none(event.get("message_id")))
+        except Exception:
+            media = None
+        if isinstance(media, Mapping):
+            payload["media"] = {
+                key: media.get(key) for key in
+                ("asset_id", "kind", "mime", "filename")
+                if media.get(key)
+            }
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
 
 def _parse_semantic_match(raw) -> bool:
@@ -3966,7 +4496,11 @@ async def semantic_event_matches(llm, trigger: Mapping, event: Mapping) -> bool:
     """
     criterion = str(trigger.get("semantic") or "").strip()
     text = str(event.get("text") or "").strip()
-    if not criterion or not text or llm is None:
+    # A captionless media occurrence still carries structured media facts
+    # (kind/mime/durable reference). Delegate the meaning decision to the
+    # real model instead of dropping it before the call; a truly empty
+    # message without media still cannot match anything.
+    if not criterion or llm is None or (not text and not _event_has_media(event)):
         return False
     messages = [
         {"role": "system", "content": _SEMANTIC_EVENT_SYSTEM_PROMPT},
@@ -4004,24 +4538,38 @@ async def _event_row_exists(db, directive, *, event_key: str) -> bool:
 
 
 async def notify_event(db, event: Mapping, *, now=None,
-                       semantic_llm=None) -> EventNotifyResult:
+                       semantic_llm=None,
+                       bot_user_id: int | None = None) -> EventNotifyResult:
     """Offer one structured event to active event directives.
 
     Returns the exact directive ids that were newly scheduled. Duplicate
     source event keys are ignored transactionally per directive revision.
     Each newly inserted occurrence row stores the matched event's actual
-    content/provenance (text, kind, media_kind, has_media, reply_to_bot) so
-    the authorized executor can use it after persistence/restart.
+    content/provenance (text, kind, media_kind, has_media, reply_to_bot and
+    durable media reference/attachment facts) so the authorized executor can
+    use it after persistence/restart.
 
     ``semantic_llm`` is the project LLM client. It is required only for
     directives whose trigger carries a ``semantic`` meaning condition; those
     are matched by :func:`semantic_event_matches`, not by substring search.
+    Bot-authored events (self-trigger) are ignored before any match.
     """
     if not isinstance(event, Mapping):
         return EventNotifyResult()
     chat_id = _int_or_none(event.get("chat_id"))
     if chat_id is None:
         return EventNotifyResult()
+    # Self-trigger protection: the bot's own outbound message/initiative must
+    # never satisfy a participant-event obligation without a human action.
+    event_user = _int_or_none(event.get("user_id"))
+    bot_id = _int_or_none(bot_user_id)
+    if any(bool(event.get(flag)) for flag in (
+            "is_bot", "from_bot", "author_is_bot", "sender_is_bot")) \
+            or (bot_id is not None and event_user == bot_id):
+        directives = await list_for_chat(
+            db, chat_id, states=(STATE_ACTIVE,))
+        return EventNotifyResult(
+            ignored=tuple(d.directive_id for d in directives))
     event_key = _clean(event.get("event_key"), 200)
     if not event_key:
         message_id = _int_or_none(event.get("message_id"))
@@ -4035,12 +4583,24 @@ async def notify_event(db, event: Mapping, *, now=None,
     duplicates: list[str] = []
     ignored: list[str] = []
     conflicts: list[str] = []
+    completed: list[str] = []
     for directive in directives:
-        if not event_matches(directive.trigger, event):
+        trigger = directive.trigger
+        condition = _trigger_condition(trigger)
+        match_spec = condition if condition is not None else trigger
+        if not event_matches(match_spec, event, now=ts):
             ignored.append(directive.directive_id)
             continue
-        trigger = directive.trigger
-        semantic = str(trigger.get("semantic") or "").strip()
+        if condition is not None:
+            # A condition-bound directive can only complete after it has been
+            # activated/applied; a future-scheduled or not-yet-applied row
+            # ignores events that arrive early.
+            start_at = _int_or_none(trigger.get("at"))
+            if (start_at is not None and int(ts) < int(start_at)) \
+                    or int(directive.run_count or 0) < 1:
+                ignored.append(directive.directive_id)
+                continue
+        semantic = str(match_spec.get("semantic") or "").strip()
         if semantic and semantic_llm is None:
             # A meaning condition cannot be verified without the model. Do not
             # silently fall back to a literal match: skip and record the gap.
@@ -4049,12 +4609,32 @@ async def notify_event(db, event: Mapping, *, now=None,
                            directive.directive_id)
             ignored.append(directive.directive_id)
             continue
-        if await _event_row_exists(db, directive, event_key=event_key):
+        if condition is None and await _event_row_exists(
+                db, directive, event_key=event_key):
             duplicates.append(directive.directive_id)
             continue
         if semantic and not await semantic_event_matches(
-                semantic_llm, trigger, event):
+                semantic_llm, match_spec, event):
             ignored.append(directive.directive_id)
+            continue
+        if condition is not None:
+            outcome = await complete_directive(
+                db, directive.directive_id,
+                expected_generation=directive.generation,
+                actor_source="event", reason="condition_met", now=ts,
+                detail={
+                    "event_key": event_key,
+                    "message_id": _int_or_none(event.get("message_id")),
+                    "condition": str(condition.get("semantic") or ""),
+                })
+            if outcome.ok:
+                completed.append(directive.directive_id)
+            elif outcome.reason_code in (
+                    REASON_DIRECTIVE_ALREADY_TARGET,
+                    REASON_DIRECTIVE_STATE_INVALID):
+                duplicates.append(directive.directive_id)
+            else:
+                conflicts.append(directive.directive_id)
             continue
         every_n = _int_or_none(trigger.get("every_n")) or 1
 
@@ -4149,7 +4729,8 @@ async def notify_event(db, event: Mapping, *, now=None,
         else:
             ignored.append(directive.directive_id)
     return EventNotifyResult(tuple(scheduled), tuple(duplicates),
-                             tuple(ignored), tuple(conflicts))
+                             tuple(ignored), tuple(conflicts),
+                             tuple(completed))
 
 
 # ── executor ──────────────────────────────────────────────────────────────
@@ -4225,6 +4806,11 @@ def _resolve_ref_source(source: str, ctx) -> object:
         value = event.get(rest)
         if value is None:
             raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        if rest in ("media_asset_id", "media_kind"):
+            text = str(value or "").strip()
+            if not text:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
         number = _int_or_none(value)
         if number is None:
             raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
@@ -4306,6 +4892,18 @@ def _resolve_ref_source(source: str, ctx) -> object:
             if number is None:
                 raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
             return number
+        if field == "ok":
+            return bool(value)
+        if field in ("artifact", "artifact_id", "media_asset_id"):
+            text = str(value or "").strip()
+            if not text:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
+        if field in ("tool", "text", "output", "media_kind"):
+            text = str(value or "")
+            if not text.strip():
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return text
         return value
     raise _RefError(REASON_DIRECTIVE_REF_INVALID)
 
@@ -4581,7 +5179,7 @@ def _delivery_resume_state(step, result) -> dict | None:
     return progress
 
 
-def _loop_data_block(ctx) -> str:
+def _loop_data_block(ctx, media_candidates=None) -> str:
     """User-role data facts for a loop: occurrence event content and results.
 
     The event text/media/provenance belongs to the claimed occurrence and is
@@ -4596,7 +5194,7 @@ def _loop_data_block(ctx) -> str:
             value = _int_or_none(ctx.event.get(key))
             if value is not None:
                 facts.append("%s=%s" % (key, value))
-        for key in ("kind", "media_kind"):
+        for key in ("kind", "media_kind", "source"):
             value = ctx.event.get(key)
             if isinstance(value, str) and value.strip():
                 facts.append("%s=%s" % (key, value.strip()))
@@ -4618,6 +5216,19 @@ def _loop_data_block(ctx) -> str:
                 else "")
         if marker:
             lines.append("Медиа события: " + str(marker))
+        media = ctx.event.get("media")
+        if isinstance(media, Mapping):
+            media_bits = []
+            for key in ("asset_id", "kind", "mime", "filename", "message_id"):
+                value = media.get(key)
+                if value not in (None, ""):
+                    media_bits.append(f"{key}={value}")
+            if media_bits:
+                lines.append("Медиа-ссылка события: " + "; ".join(
+                    media_bits))
+        elif ctx.event.get("media_asset_id"):
+            lines.append("Медиа-ссылка события: asset_id=%s"
+                         % ctx.event.get("media_asset_id"))
     for index in sorted((ctx.step_results or {})):
         record = ctx.step_results[index]
         if not isinstance(record, Mapping):
@@ -4632,10 +5243,27 @@ def _loop_data_block(ctx) -> str:
         number = _int_or_none(record.get("message_id"))
         if number is not None:
             parts.append(f"message_id={number}")
+        for key in ("artifact_id", "media_asset_id"):
+            value = record.get(key)
+            if isinstance(value, str) and value.strip():
+                parts.append(f"{key}={value.strip()}")
+                break
+        if isinstance(record.get("media_kind"), str) \
+                and record["media_kind"].strip():
+            parts.append(f"media_kind={record['media_kind'].strip()}")
         if "ok" in record:
             parts.append(f"ok={bool(record.get('ok'))}")
         if parts:
             lines.append(f"Шаг {index}: " + "; ".join(parts))
+    if media_candidates:
+        try:
+            from services import media_references as _media_refs
+            block = _media_refs.render_media_references_block(
+                media_candidates)
+            if block:
+                lines.append(block)
+        except Exception:
+            pass
     return "\n".join(lines)
 
 
@@ -4730,6 +5358,35 @@ async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
                                             key=lambda item: int(item[0]))]
 
     for unit_index in range(cursor, len(units)):
+        # SHOP-UNIVERSAL-SCOPE-01: re-check the fresh task delegation scope
+        # before each external delivery (a later admin revocation must stop
+        # remaining messages of a task batch).
+        _is_task_ctx = False
+        try:
+            from services import task_scope as _task_scope
+            _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+            if _is_task_ctx:
+                _scope_decision = await _task_scope.authorize_directive_step(
+                    ctx, "deliver")
+                if not _scope_decision.allowed:
+                    return {"ok": False,
+                            "reason": (_scope_decision.reason_code or
+                                       "task_scope_denied"),
+                            "outcome_unknown": bool(sent_count),
+                            "result": _delivery_result(
+                                sender_parts, parts_state, message_ids,
+                                sent_count, len(units))}
+        except Exception:
+            if _is_task_ctx:
+                logger.warning(
+                    "[managed-directives] task scope delivery check failed | "
+                    "directive=%s | step=%s", getattr(ctx, "directive_id", ""),
+                    getattr(ctx, "step_index", ""), exc_info=True)
+                return {"ok": False, "reason": "scope_unavailable",
+                        "outcome_unknown": bool(sent_count),
+                        "result": _delivery_result(
+                            sender_parts, parts_state, message_ids,
+                            sent_count, len(units))}
         if gate is not None:
             try:
                 await gate.assert_live()
@@ -4832,6 +5489,359 @@ async def _send_unit(sender, chat_id, text, reply_to, gate):
     return await sender(chat_id, text, reply_to)
 
 
+async def _event_media_descriptor(ctx, db) -> dict | None:
+    """Full durable media descriptor of this occurrence (with file id).
+
+    The public ``ctx.event`` projection deliberately omits the raw Telegram
+    file id. The executor reads the durable event row (or a directly supplied
+    descriptor) server-side to hydrate the actual attachment when needed.
+    """
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return None
+    event = ctx.event or {}
+    event_key = str(event.get("event_key") or "")
+    if db is not None and event_key and getattr(ctx, "directive_id", ""):
+        conn = _conn_of(db)
+        if conn is not None:
+            try:
+                cursor = await conn.execute(
+                    "SELECT content_json FROM %s WHERE directive_id=? AND "
+                    "revision=? AND event_key=?" % ACTION_DIRECTIVE_EVENTS_TABLE,
+                    (str(ctx.directive_id), int(ctx.revision),
+                     _clean(event_key, 200)))
+                row = await cursor.fetchone()
+                if row is not None:
+                    content = _json_load(
+                        _row_get(row, "content_json", 0), {})
+                    if isinstance(content, Mapping) and \
+                            isinstance(content.get("media"), Mapping):
+                        desc = _media_refs.normalize_media_descriptor(
+                            content.get("media"),
+                            message_id=_int_or_none(event.get("message_id")))
+                        if desc is not None:
+                            desc["message_id"] = _int_or_none(
+                                content["media"].get("message_id")
+                                or event.get("message_id"))
+                            return desc
+            except Exception:
+                pass
+    desc = _media_refs.descriptor_from_event(event)
+    return desc
+
+
+async def _directive_media_context(ctx, db) -> tuple[dict | None, list[dict], object]:
+    """Server-side media facts for tool/loop execution of one occurrence."""
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return None, [], None
+    chat_id = _int_or_none(getattr(ctx, "chat_id", None))
+    if chat_id is None:
+        return None, [], None
+    full_desc = await _event_media_descriptor(ctx, db)
+    candidates: list[dict] = []
+    if full_desc is not None:
+        candidate = _media_refs.collect_event_candidates(
+            chat_id, {"media": full_desc,
+                      "message_id": full_desc.get("message_id")}, db=db)
+        candidates.extend(candidate)
+    try:
+        saved = _media_refs.collect_saved_candidates(chat_id, db=db)
+    except Exception:
+        saved = []
+    seen = {str(c.get("asset_id") or "") for c in candidates}
+    for item in saved:
+        aid = str(item.get("asset_id") or "")
+        if aid and aid not in seen:
+            seen.add(aid)
+            candidates.append(item)
+    native = _media_refs.native_media_for_descriptor(full_desc)
+    return full_desc, candidates, native
+
+
+def _tool_artifact_facts(tool_ctx, output: str = "") -> dict:
+    """Extract durable artifact/media references produced by a tool call."""
+    facts: dict = {}
+    try:
+        bucket = getattr(tool_ctx, _ar.OUTPUTS_ATTR, None)
+        if isinstance(bucket, Mapping):
+            for outputs in bucket.values():
+                if not isinstance(outputs, _ar.TypedOutputs):
+                    continue
+                for ref in list(outputs.artifacts) + list(outputs.media):
+                    asset_id = str(ref.ref_id or "")
+                    if not asset_id:
+                        continue
+                    facts.setdefault("artifact", asset_id)
+                    facts.setdefault("artifact_id", asset_id)
+                    facts.setdefault("media_asset_id", asset_id)
+                    if ref.origin:
+                        facts.setdefault("media_kind", str(ref.origin))
+                    facts.setdefault("artifact_ref",
+                                     _ar.encode_ref_token(ref.as_ref())
+                                     if hasattr(ref, "as_ref") else
+                                     _ar.encode_ref_token(ref))
+                    break
+    except Exception:
+        facts = {}
+    text = str(output or "").strip()
+    if not facts.get("artifact_id") and text.startswith("{"):
+        try:
+            payload = json.loads(text)
+        except Exception:
+            payload = None
+        if isinstance(payload, Mapping):
+            art = payload.get("artifact")
+            if isinstance(art, Mapping):
+                asset_id = str(art.get("asset_id") or "").strip()
+                if asset_id:
+                    facts["artifact"] = asset_id
+                    facts["artifact_id"] = asset_id
+                    facts["media_asset_id"] = asset_id
+                    if art.get("kind"):
+                        facts.setdefault("media_kind", str(art.get("kind")))
+            for key in ("artifact_ref", "media_ref"):
+                token = str(payload.get(key) or "").strip()
+                if token.startswith("ar1:"):
+                    ref = _ar.decode_ref_token(token)
+                    if isinstance(ref, _ar.TypedRef) and ref.ref_id:
+                        facts.setdefault("artifact", str(ref.ref_id))
+                        facts.setdefault("artifact_id", str(ref.ref_id))
+                        facts.setdefault("media_asset_id", str(ref.ref_id))
+                        facts.setdefault("artifact_ref", token)
+    return facts
+
+
+async def _deliver_media_step(step, ctx, *, bot, db, now_fn=None) -> dict:
+    """Send a durable media artifact for a ``deliver`` step (exactly-once)."""
+    try:
+        from services import media_references as _media_refs
+    except Exception:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    if bot is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    if ctx.chat_id is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    try:
+        media_spec = resolve_step_value(step.get("media"), ctx)
+        raw_text = (resolve_step_value(step.get("text"), ctx)
+                    if step.get("text") is not None else "")
+        reply_to = _resolved_int(step.get("reply_to"), ctx)
+    except _RefError as exc:
+        return {"ok": False, "reason": exc.reason}
+    if reply_to is None:
+        reply_to = _int_or_none((ctx.targets or {}).get(
+            "reply_to_message_id"))
+    if isinstance(raw_text, (list, tuple)):
+        raw_text = "\n\n".join(str(item) for item in raw_text
+                               if isinstance(item, str) and item.strip())
+    caption = str(raw_text or "") if str(raw_text or "").strip() else ""
+    # A durable delivery cursor is the exactly-once boundary. Evaluate it
+    # BEFORE the fresh task-scope gate and before media resolution: a step
+    # already confirmed delivered (or one whose send is ambiguous) must keep
+    # its truthful outcome even if an admin revokes the task scope before
+    # recovery. Only a new pending send needs fresh scope authorization.
+    resume_result = getattr(ctx, "resume_result", None)
+    progress = _delivery_progress(resume_result)
+    stored_media_result = (resume_result.get("media_result")
+                           if isinstance(resume_result, Mapping) else None)
+    if progress is not None:
+        progress_asset_id = ""
+        if isinstance(stored_media_result, Mapping):
+            for key in ("artifact_id", "media_asset_id", "artifact"):
+                token = str(stored_media_result.get(key) or "").strip()
+                if token:
+                    progress_asset_id = token
+                    break
+        if not progress_asset_id:
+            for key in ("artifact_id", "media_asset_id", "artifact"):
+                token = str(progress.get(key) or "").strip()
+                if token:
+                    progress_asset_id = token
+                    break
+        if progress.get("in_flight") is not None:
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": {
+                        "artifacts": ([progress_asset_id]
+                                      if progress_asset_id else []),
+                        "media_asset_id": (progress_asset_id or None),
+                        "ok": False, "delivered": False}}
+        if progress_asset_id:
+            stored_signature = _delivery_signature([
+                "media", progress_asset_id, caption, str(reply_to or "")])
+            if str(progress.get("signature") or "") != stored_signature:
+                return {"ok": False, "reason": "delivery_unknown",
+                        "outcome_unknown": True,
+                        "result": {
+                            "artifact_id": progress_asset_id,
+                            "media_asset_id": progress_asset_id,
+                            "ok": False, "delivered": False}}
+        if int(_int_or_none(progress.get("cursor")) or 0) >= 1:
+            if isinstance(stored_media_result, Mapping):
+                result = dict(stored_media_result)
+            else:
+                result = {
+                    "delivered": True, "ok": True,
+                    "message_id": ((progress.get("message_ids") or [None])[-1]),
+                    "message_ids": list(progress.get("message_ids") or []),
+                    "text": caption,
+                    "artifact_id": progress_asset_id or None,
+                    "media_asset_id": progress_asset_id or None,
+                }
+            return {"ok": True, "delivered": True, "result": result}
+    # SHOP-UNIVERSAL-SCOPE-01: a new media delivery is an external chat effect
+    # and must pass the same fresh task-scope gate as a text delivery before
+    # any media resolution or send.
+    _is_task_ctx = False
+    try:
+        from services import task_scope as _task_scope
+        _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+        if _is_task_ctx:
+            _scope_decision = await _task_scope.authorize_directive_step(
+                ctx, "deliver", step)
+            if not _scope_decision.allowed:
+                return {"ok": False,
+                        "reason": (_scope_decision.reason_code or
+                                   "task_scope_denied"),
+                        "delivered": False,
+                        "result": {"ok": False, "delivered": False}}
+    except Exception:
+        if _is_task_ctx:
+            return {"ok": False, "reason": "scope_unavailable",
+                    "delivered": False,
+                    "result": {"ok": False, "delivered": False}}
+    event_desc = await _event_media_descriptor(ctx, db)
+    try:
+        artifact = await _media_refs.resolve_deliver_media(
+            media_spec, ctx, chat_id=int(ctx.chat_id), bot=bot, db=db,
+            event_media=event_desc)
+    except _media_refs.MediaReferenceError as exc:
+        return {"ok": False, "reason": exc.reason}
+    except Exception as exc:
+        logger.warning("[managed-directives] media resolve failed | "
+                       "directive=%s | step=%s | error=%s",
+                       getattr(ctx, "directive_id", ""),
+                       getattr(ctx, "step_index", ""),
+                       type(exc).__name__)
+        return {"ok": False, "reason": "media_resolution_failed"}
+    if artifact is None or not getattr(artifact, "stored", False) \
+            or not Path(artifact.path).is_file():
+        return {"ok": False, "reason": "media_unavailable"}
+    signature = _delivery_signature([
+        "media", str(artifact.asset_id), caption, str(reply_to or "")])
+    if progress is not None:
+        if str(progress.get("signature") or "") != signature:
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": {"artifact_id": artifact.asset_id,
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
+        if int(_int_or_none(progress.get("cursor")) or 0) >= 1:
+            if isinstance(stored_media_result, Mapping):
+                result = dict(stored_media_result)
+            else:
+                result = {
+                    "delivered": True, "ok": True,
+                    "message_id": ((progress.get("message_ids") or [None])[-1]),
+                    "message_ids": list(progress.get("message_ids") or []),
+                    "text": caption, "artifact_id": artifact.asset_id,
+                    "media_asset_id": artifact.asset_id,
+                    "media_kind": artifact.kind,
+                }
+            return {"ok": True, "delivered": True, "result": result}
+    signature_total = 1
+    checkpoint = getattr(ctx, "checkpoint", None)
+    gate = _step_live_gate(ctx, db=db, now_fn=now_fn)
+
+    async def _save(**payload) -> bool:
+        if checkpoint is None:
+            return True
+        progress_payload = {
+            "signature": signature,
+            "total": signature_total,
+            "cursor": int(payload.get("cursor", 0)),
+            "sent_count": int(payload.get("sent_count", 0)),
+            "in_flight": payload.get("in_flight"),
+            "message_ids": list(payload.get("message_ids") or []),
+            "artifact_id": artifact.asset_id,
+            "media_asset_id": artifact.asset_id,
+            "parts": [{"index": 0,
+                       "message_ids": list(payload.get("message_ids") or []),
+                       "sent": int(payload.get("sent_count", 0))}],
+        }
+        payload_out = {_DELIVERY_PROGRESS_KEY: progress_payload}
+        if isinstance(payload.get("media_result"), Mapping):
+            payload_out["media_result"] = dict(payload["media_result"])
+        try:
+            return bool(await checkpoint(payload_out))
+        except Exception:
+            logger.warning("[managed-directives] media delivery checkpoint "
+                           "failed | directive=%s | step=%s",
+                           getattr(ctx, "directive_id", ""),
+                           getattr(ctx, "step_index", ""), exc_info=True)
+            return False
+
+    if gate is not None:
+        try:
+            await gate.assert_live()
+        except _LoopBlocked as exc:
+            return {"ok": False, "reason": exc.reason,
+                    "result": {"artifact_id": artifact.asset_id,
+                               "media_asset_id": artifact.asset_id,
+                               "ok": False, "delivered": False}}
+    if not await _save(cursor=0, sent_count=0, in_flight=0):
+        return {"ok": False, "reason": "delivery_checkpoint_failed"}
+    try:
+        from services import media_send
+        sent = await media_send.send_media_asset(
+            bot, int(ctx.chat_id), path=artifact.path,
+            mime=artifact.mime, kind=artifact.kind,
+            filename=artifact.filename,
+            reply_to=reply_to, caption=caption or None)
+    except _LoopBlocked as exc:
+        return {"ok": False, "reason": str(exc.reason or
+                                           "directive_changed"),
+                "result": {"artifact_id": artifact.asset_id,
+                           "media_asset_id": artifact.asset_id,
+                           "ok": False, "delivered": False}}
+    except Exception as exc:
+        logger.warning("[managed-directives] media delivery failed | "
+                       "directive=%s | step=%s | error=%s",
+                       getattr(ctx, "directive_id", ""),
+                       getattr(ctx, "step_index", ""),
+                       type(exc).__name__)
+        sent = None
+    if not sent:
+        return {"ok": False, "reason": "delivery_failed",
+                "result": {"artifact_id": artifact.asset_id,
+                           "media_asset_id": artifact.asset_id,
+                           "ok": False, "delivered": False}}
+    message_id = _message_id_of(sent)
+    result = {
+        "delivered": True,
+        "ok": True,
+        "message_id": message_id,
+        "message_ids": [message_id] if message_id is not None else [],
+        "text": caption,
+        "artifact": artifact.asset_id,
+        "artifact_id": artifact.asset_id,
+        "media_asset_id": artifact.asset_id,
+        "media_kind": artifact.kind,
+        "media_sha256": artifact.sha256,
+    }
+    if not await _save(cursor=1, sent_count=1, in_flight=None,
+                       message_ids=([message_id] if message_id is not None
+                                    else []),
+                       media_result=result):
+        return {"ok": False, "reason": "delivery_unknown",
+                "outcome_unknown": True,
+                "result": {**result, "delivered": False, "ok": False}}
+    return {"ok": True, "delivered": True, "result": result}
+
+
 def _delivery_result(parts, parts_state, message_ids, sent_count,
                      unit_total) -> dict:
     """Per-part delivery record; ``delivered`` only for the whole sequence.
@@ -4885,6 +5895,10 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         # re-applies the paid restriction and it never re-adds the member.
         return await moderation.execute_admin_restore_step(
             step, ctx=ctx, db=db, bot=bot, sender=sender, now_fn=now_fn)
+    if str(targets.get("kind") or "") == "moderation_deferred":
+        from services import moderation_deferred
+        return await moderation_deferred.execute_deferred_step(
+            step, ctx=ctx, db=db, bot=bot, now_fn=now_fn)
     capability = str(targets.get("capability") or "")
     user_id = _int_or_none(targets.get("target_user_id"))
     logical_start = _int_or_none(targets.get("logical_start"))
@@ -4911,6 +5925,14 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         resource_key = str(targets.get("resource_key") or
                            interaction.resource_key(
                                int(ctx.chat_id), int(user_id), capability))
+        periodic_authority_target = dict(targets)
+        # One periodic occurrence applies a bounded effect (effect_seconds),
+        # while the frozen target still names the whole paid term for the
+        # grant-params match.  Bind THIS call by its occurrence window so a
+        # later occurrence is not rejected as "whole term from now".
+        periodic_authority_target["renewal_remaining_seconds"] = int(
+            effect_seconds)
+        periodic_authority_target["logical_end"] = int(until)
         authority = effect_authority.AuthorityContext(
             obligation_id=str(ctx.obligation_id or ""),
             grant_id=str(ctx.grant_id or ""),
@@ -4918,7 +5940,7 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             scope_key=str(ctx.scope_key or ""),
             capability=str(targets.get("grant_capability")
                            or "shop_moderation_action"),
-            target=dict(targets),
+            target=periodic_authority_target,
             operation_key=str(ctx.action_key or ""),
             actor_user_id=_int_or_none(ctx.owner_user_id),
             basis=str(targets.get("basis") or effect_authority.BASIS_SYSTEM))
@@ -4933,33 +5955,94 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             "resource_key": resource_key,
         }
 
+        _periodic_fence = {"reason": ""}
+
         async def periodic_before_send():
             if callable(ctx.lease_guard) and not await ctx.lease_guard():
+                _periodic_fence["reason"] = "directive_fenced"
                 return False
             current = await get_directive(db, ctx.directive_id)
-            return bool(current is not None
-                        and current.state == STATE_ACTIVE
-                        and current.generation == ctx.directive_generation
-                        and current.revision == ctx.directive_revision)
+            if not (current is not None and current.state == STATE_ACTIVE
+                    and current.generation == ctx.directive_generation
+                    and current.revision == ctx.directive_revision):
+                _periodic_fence["reason"] = "directive_fenced"
+                return False
+            facts = await moderation.verify_target(
+                bot, chat_id=int(ctx.chat_id), user_id=user_id,
+                needs_restrict=True, needs_delete=False,
+                buyer_user_id=int(ctx.owner_user_id or 0),
+                reverse=False, allow_banned=(capability == "ban"),
+                capability=capability, allow_absent=True)
+            if not facts.ok:
+                _periodic_fence["reason"] = str(
+                    facts.reason or "target_unavailable")
+                return False
+            return True
 
+        confirm_applied = None
         outcome = await moderation.execute_capability(
             bot, chat_id=int(ctx.chat_id), intent=intent,
             until_ts=until, authority=authority, db=db, now=moment,
             consume_authority=False, journal=False, plan=plan, sub_index=0,
             resource_key=resource_key, schedule_renewal=False,
             retryable_occurrence=True,
-            before_send=periodic_before_send)
+            before_send=periodic_before_send,
+            confirm_applied=confirm_applied)
+        effective_reason = str(outcome.reason or "")
+        if (not outcome.ok and effective_reason == "moderation_runner_fenced"
+                and _periodic_fence.get("reason")):
+            effective_reason = str(_periodic_fence["reason"])
+        deferrable = capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+        absent_skip = bool(
+            not outcome.ok and deferrable
+            and effective_reason in ("target_absent_deferred",
+                                     "target_not_member"))
+        transient = bool(
+            not outcome.ok
+            and effective_reason in TRANSIENT_MODERATION_RETRY_REASONS)
         permanent = bool(
-            not outcome.ok and str(outcome.reason or "")
-            in PERMANENT_MODERATION_REASONS)
+            not outcome.ok and not absent_skip and not transient
+            and effective_reason in PERMANENT_MODERATION_REASONS)
         outcome_unknown = (not outcome.ok) and not permanent \
-            and outcome.reason in (
-                "telegram_failed", "effect_outcome_unknown",
-                "effect_authority_replayed")
-        return {
+            and not absent_skip and not transient and effective_reason in (
+                "effect_outcome_unknown", "effect_authority_replayed")
+        if outcome.ok and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS:
+            # Each successful periodic occurrence carries the same join guard
+            # for its own effect window: a voluntary exit/return during the
+            # active occurrence restores the restriction until that exact
+            # occurrence end; after expiry the guard is never resurrected.
+            try:
+                from services import moderation_deferred
+                guard_id, _guard_fail = (
+                    await moderation_deferred.create_deferred_directive(
+                        db, authority=authority,
+                        order_id=str(ctx.order_id or ""),
+                        vote_id=str(targets.get("vote_id") or ""),
+                        chat_id=int(ctx.chat_id),
+                        owner_user_id=int(ctx.owner_user_id or 0),
+                        execution_intent={
+                            **intent,
+                            "indefinite": False,
+                        },
+                        until_ts=int(until), reason="periodic_occurrence_guard",
+                        now=moment, logical_start=moment,
+                        idempotency_key=(
+                            f"moderation-periodic-guard:{ctx.directive_id}:"
+                            f"{ctx.occurrence}"),
+                    ))
+                if not guard_id:
+                    logger.warning(
+                        "[managed-directives] periodic occurrence guard not "
+                        "created | directive=%s | reason=%s",
+                        ctx.directive_id, _guard_fail or "-")
+            except Exception:      # noqa: BLE001 — applied effect stays true
+                logger.warning(
+                    "[managed-directives] periodic occurrence guard failed | "
+                    "directive=%s", ctx.directive_id, exc_info=True)
+        payload = {
             "ok": bool(outcome.ok),
             "reason": "" if outcome.ok else (
-                outcome.reason or "moderation_failed"),
+                effective_reason or "moderation_failed"),
             "result": {
                 "ok": bool(outcome.ok),
                 "ref": str(outcome.ref or ""),
@@ -4967,10 +6050,25 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                 "effect_seconds": int(effect_seconds),
                 "periodic": True,
                 "outcome": str(outcome.outcome or ""),
+                "reason": effective_reason,
             },
             "outcome_unknown": bool(outcome_unknown),
             "permanent_failure": bool(permanent),
         }
+        if absent_skip:
+            payload["step_state"] = STEP_SKIPPED
+        if transient:
+            payload["step_state"] = STEP_SKIPPED
+            # Generic transport outage keeps the interval grid (next scheduled
+            # occurrence); bot-rights/availability refusals retry promptly so
+            # the paid occurrence is not skipped for a whole interval.
+            if effective_reason != "telegram_failed":
+                retry_after = _int_or_none(
+                    getattr(outcome, "retry_after", None))
+                delay = max(1, int(retry_after)) if retry_after else int(
+                    MODERATION_TRANSIENT_RETRY_SECONDS)
+                payload["retry_at"] = int(moment) + delay
+        return payload
     if not capability or user_id is None or logical_start is None \
             or logical_end is None or sub_index is None:
         return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
@@ -4988,6 +6086,18 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
     # guard must bound the call by what is still left, never by the scheduled
     # sub-interval length from the frozen directive.
     guard_target = dict(targets)
+    # The order row advances its version when the vote transitions to
+    # delivered/executing (or when delivery completes).  A frozen renewal
+    # directive must use the current authoritative version, not the value
+    # captured when the plan was created.
+    order_id = str(targets.get("order_id") or ctx.order_id or "")
+    if order_id:
+        try:
+            order_state = await effect_authority._load_order_state(db, order_id)
+        except Exception:      # noqa: BLE001 — authority will deny if unknown
+            order_state = None
+        if order_state is not None and order_state.get("version") is not None:
+            guard_target["order_version"] = int(order_state["version"])
     guard_target["renewal_remaining_seconds"] = max(0, int(sub.end) - moment)
     authority = effect_authority.AuthorityContext(
         obligation_id=str(ctx.obligation_id or ""),
@@ -5014,13 +6124,27 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
         "resource_key": interaction.resource_key(
             int(ctx.chat_id), int(user_id), capability),
     }
+    _renewal_fence = {"reason": ""}
+
     async def before_send():
         if callable(ctx.lease_guard) and not await ctx.lease_guard():
+            _renewal_fence["reason"] = "directive_fenced"
             return False
         current = await get_directive(db, ctx.directive_id)
         if (current is None or current.state != STATE_ACTIVE
                 or current.generation != ctx.directive_generation
                 or current.revision != ctx.directive_revision):
+            _renewal_fence["reason"] = "directive_fenced"
+            return False
+        facts = await moderation.verify_target(
+            bot, chat_id=int(ctx.chat_id), user_id=user_id,
+            needs_restrict=True, needs_delete=False,
+            buyer_user_id=int(ctx.owner_user_id or 0),
+            reverse=False, allow_banned=(capability == "ban"),
+            capability=capability, allow_absent=True)
+        if not facts.ok:
+            _renewal_fence["reason"] = str(
+                facts.reason or "target_unavailable")
             return False
         origin = await moderation.latest_resource_effect(
             db, resource_key=intent["resource_key"], effect_kind=capability)
@@ -5029,29 +6153,113 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             # Only a durable applied origin of this exact operation authorizes
             # a continuation.  An unknown/replaced/superseded origin must never
             # be blindly re-sent, even at a natural due time.
+            _renewal_fence["reason"] = "renewal_origin_invalid"
             return False
         observed = await moderation.read_moderation_state(
             bot, chat_id=int(ctx.chat_id), user_id=user_id, db=db, now=moment)
         if observed is None:
+            _renewal_fence["reason"] = "target_unavailable"
             return False
         expected = origin.get("expected_until")
         if expected is not None and int(expected) > moment:
-            return moderation.effect_matches_state(
-                origin, observed, capability=capability, now=moment)
+            if moderation.effect_matches_state(
+                    origin, observed, capability=capability, now=moment):
+                return True
+            _renewal_fence["reason"] = "renewal_state_override"
+            return False
         # Natural previous sub-interval expiry permits the already purchased
         # continuation, but a new restriction with a different end does not.
         active_until, permanent = moderation.native_term_state(
             observed, capability, now=moment)
-        return not permanent and (active_until is None
-                                  or int(active_until) <= moment)
+        if permanent or (active_until is not None
+                         and int(active_until) > moment):
+            _renewal_fence["reason"] = "renewal_state_override"
+            return False
+        return True
 
+    # If the guard already applied this exact window, the renewal completes
+    # without a second native call (same until_date).
+    check_origin = await moderation.latest_resource_effect(
+        db, resource_key=intent["resource_key"], effect_kind=capability)
+    check_state = await moderation.read_moderation_state(
+        bot, chat_id=int(ctx.chat_id), user_id=user_id, db=db, now=moment)
+    if (check_origin is not None
+            and str(check_origin.get("state") or "") == "applied"
+            and check_state is not None):
+        active_until, permanent = moderation.native_term_state(
+            check_state, capability, now=moment)
+        if not permanent and active_until is not None \
+                and int(active_until) == int(sub.end):
+            from services import moderation_deferred
+            await moderation_deferred.mark_window_applied(
+                db, vote_id=str(targets.get("vote_id") or ""),
+                ref=f"window:{int(sub_index)}:{int(sub.end)}",
+                until_ts=int(plan.logical_end), now=moment)
+            return {"ok": True, "result": {
+                "ok": True, "already_applied": True,
+                "ref": str(check_origin.get("effect_key") or ""),
+                "capability": capability,
+                "effect_seconds": int(sub.duration),
+                "renewal": True}}
+    # A voluntary exit during a long finite term is not a reason to fail the
+    # renewal chain: the durable join guard owns the remaining original
+    # windows and rebuilds the chain when the target returns.  Mark this
+    # occurrence skipped (never delivered/applied) so the renewal directive
+    # completes truthfully without a false effect.
+    if (capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+            and (check_state is None
+                 or (not check_state.member
+                     and not check_state.banned and not check_state.muted
+                     and not check_state.restricted))):
+        reason = ("target_unavailable" if check_state is None
+                  else "target_absent_deferred")
+        if check_state is None:
+            # Telegram membership read failed transiently: retry this window.
+            retry_after = _int_or_none(getattr(ctx, "retry_after", None))
+            payload = {
+                "ok": False, "reason": reason,
+                "step_state": STEP_SKIPPED, "outcome_unknown": False,
+                "result": {
+                    "ok": False, "deferred": True, "reason": reason,
+                    "capability": capability, "sub_index": int(sub_index),
+                    "plan_hash": str(plan.plan_hash),
+                },
+                "retry_at": int(moment) + max(
+                    1, int(MODERATION_TRANSIENT_RETRY_SECONDS)),
+            }
+            return payload
+        # A legacy long-finite chain may have no join guard yet (older
+        # release created only ban/absent guards).  Migrate before completing
+        # the skipped renewal so the remaining approved windows survive the
+        # absence and execute on return.
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.ensure_guard_for_renewal(
+                db, ctx, targets, now=moment)
+        except Exception:      # noqa: BLE001 — renewal skip still truthful
+            logger.warning(
+                "[managed-directives] legacy renewal guard migration failed | "
+                "directive=%s", ctx.directive_id, exc_info=True)
+        return {"ok": False, "reason": reason,
+                "step_state": STEP_SKIPPED,
+                "result": {
+                    "ok": False, "deferred": True,
+                    "reason": reason,
+                    "capability": capability,
+                    "sub_index": int(sub_index),
+                    "plan_hash": str(plan.plan_hash),
+                }}
+
+    confirm_applied = None
     outcome = await moderation.execute_capability(
         bot, chat_id=int(ctx.chat_id), intent=intent,
         until_ts=int(sub.end), authority=authority, db=db, now=moment,
         consume_authority=False, journal=False, plan=plan,
         sub_index=int(sub_index), resource_key=intent["resource_key"],
-        schedule_renewal=True, before_send=before_send)
+        schedule_renewal=True, retryable_occurrence=True,
+        before_send=before_send, confirm_applied=confirm_applied)
     if outcome.ok:
+        vote_id = str(targets.get("vote_id") or "")
         origin = await moderation.latest_resource_effect(
             db, resource_key=intent["resource_key"], effect_kind=capability)
         if origin and origin["obligation_id"] == ctx.obligation_id:
@@ -5061,13 +6269,34 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
                     "WHERE effect_key=? AND state='applied'",
                     (outcome.expected_until, moment, origin["effect_key"]))
             await moderation._journal_write(db, note_renewal)
-    outcome_unknown = (not outcome.ok) and outcome.reason in (
-        "telegram_failed", "effect_outcome_unknown",
-        "effect_authority_replayed")
-    return {
+        if vote_id:
+            from services import moderation_deferred
+            await moderation_deferred.mark_window_applied(
+                db, vote_id=vote_id,
+                ref=f"window:{int(sub_index)}:{int(sub.end)}",
+                until_ts=int(plan.logical_end), now=moment)
+    effective_reason = str(outcome.reason or "")
+    if (not outcome.ok and effective_reason == "moderation_runner_fenced"
+            and _renewal_fence.get("reason")):
+        effective_reason = str(_renewal_fence["reason"])
+    absent_skip = bool(
+        not outcome.ok
+        and capability in interaction.ABSENCE_DEFERRABLE_ACTIONS
+        and effective_reason in ("target_absent_deferred",
+                                 "target_not_member"))
+    transient = bool(
+        not outcome.ok
+        and effective_reason in TRANSIENT_MODERATION_RETRY_REASONS)
+    permanent = bool(
+        not outcome.ok and not absent_skip and not transient
+        and effective_reason in PERMANENT_MODERATION_REASONS)
+    outcome_unknown = (not outcome.ok) and not absent_skip and not transient \
+        and not permanent and effective_reason in (
+            "effect_outcome_unknown", "effect_authority_replayed")
+    payload = {
         "ok": bool(outcome.ok),
         "reason": "" if outcome.ok else (
-            outcome.reason or "moderation_failed"),
+            effective_reason or "moderation_failed"),
         "result": {
             "ok": bool(outcome.ok),
             "ref": str(outcome.ref or ""),
@@ -5075,9 +6304,65 @@ async def _execute_moderation_step(step, ctx, *, db, bot, sender=None,
             "sub_index": int(sub_index),
             "plan_hash": str(plan.plan_hash),
             "outcome": str(outcome.outcome or ""),
+            "reason": effective_reason,
         },
         "outcome_unknown": bool(outcome_unknown),
+        "permanent_failure": bool(permanent),
     }
+    if absent_skip:
+        payload["step_state"] = STEP_SKIPPED
+    if transient:
+        retry_after = _int_or_none(getattr(outcome, "retry_after", None))
+        delay = max(1, int(retry_after)) if retry_after else int(
+            MODERATION_TRANSIENT_RETRY_SECONDS)
+        payload["step_state"] = STEP_SKIPPED
+        payload["retry_at"] = int(moment) + delay
+        try:
+            from services import moderation_deferred
+            await moderation_deferred.ensure_guard_for_renewal(
+                db, ctx, targets, now=moment)
+        except Exception:      # noqa: BLE001 — retry still scheduled
+            logger.warning(
+                "[managed-directives] renewal guard migration failed | "
+                "directive=%s", ctx.directive_id, exc_info=True)
+    return payload
+
+
+async def _execute_parameter_step(step, ctx, *, now_fn=None) -> dict:
+    """Apply one temporary parameter/module holder through the shared contract."""
+    from services import universal_capabilities as _uc
+    moment = int(getattr(ctx, "now", 0) or
+                 (now_fn() if now_fn is not None else time.time()))
+    try:
+        outcome = await _uc.execute_parameter_step(step, ctx, now=moment)
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter step failed | directive=%s | "
+            "step=%s", getattr(ctx, "directive_id", ""),
+            getattr(ctx, "step_index", ""), exc_info=True)
+        return {"ok": False, "reason": "parameter_step_failed"}
+    if not isinstance(outcome, Mapping):
+        return {"ok": False, "reason": "executor_error"}
+    return dict(outcome)
+
+
+async def _clear_parameter_effect(db, directive) -> None:
+    """Remove the holder owned by a terminal parameter directive (idempotent)."""
+    if directive is None or getattr(directive, "chat_id", None) is None:
+        return
+    steps = getattr(directive, "steps", ()) or ()
+    if not any(str(step.get("action") or "") == "parameter"
+               for step in steps if isinstance(step, Mapping)):
+        return
+    try:
+        from services import param_overrides as _po
+        await _po.clear_directive_for_chat(
+            int(directive.chat_id), str(directive.directive_id or ""))
+    except Exception:
+        logger.warning(
+            "[managed-directives] parameter holder cleanup failed | "
+            "directive=%s", getattr(directive, "directive_id", ""),
+            exc_info=True)
 
 
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
@@ -5097,6 +6382,9 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
         if action == "noop":
             return {"ok": True, "result": {"noop": True, "ok": True}}
         if action == "deliver":
+            if step.get("media") is not None:
+                return await _deliver_media_step(
+                    step, ctx, bot=bot, db=db, now_fn=now_fn)
             try:
                 raw_text = resolve_step_value(step.get("text"), ctx)
                 reply_to = _resolved_int(step.get("reply_to"), ctx)
@@ -5143,6 +6431,20 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                     "directive=%s | step=%s | reason=%s", ctx.directive_id,
                     ctx.step_index, effect_reason)
                 return {"ok": False, "reason": effect_reason}
+            _is_task_ctx = False
+            try:
+                from services import task_scope as _task_scope
+                _is_task_ctx = _task_scope.is_task_directive_context(ctx)
+                if _is_task_ctx:
+                    _scope_decision = await _task_scope.authorize_directive_step(
+                        ctx, "behavior", step)
+                    if not _scope_decision.allowed:
+                        return {"ok": False,
+                                "reason": (_scope_decision.reason_code or
+                                           "task_scope_denied")}
+            except Exception:
+                if _is_task_ctx:
+                    return {"ok": False, "reason": "scope_unavailable"}
             return await _execute_behavior(
                 step, ctx, overrides=overrides, now_fn=now_fn)
         if action == "moderation":
@@ -5152,6 +6454,8 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             return await _execute_loop(
                 step, ctx, tool_router=tool_router, bot=bot, llm=llm,
                 sender=sender, db=db, now_fn=now_fn)
+        if action == "parameter":
+            return await _execute_parameter_step(step, ctx, now_fn=now_fn)
         if action != "tool":
             return {"ok": False,
                     "reason": REASON_DIRECTIVE_STEP_INVALID}
@@ -5169,10 +6473,27 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             # is the trusted turn signal the action policy uses to distinguish
             # a user-authorized step from an autonomous one.  It is not model
             # input and never comes from step arguments.
+            _full_desc, _media_candidates, _native = \
+                await _directive_media_context(ctx, db)
             tool_ctx = ToolContext(
                 ctx.chat_id, ctx.source_text, bot=bot,
                 user_id=ctx.owner_user_id,
-                authorization_ref=ctx.grant_id)
+                authorization_ref=ctx.grant_id,
+                media_target_message_id=(_int_or_none(
+                    ctx.event.get("message_id"))
+                    if isinstance(ctx.event, Mapping) else None),
+                native_media=_native)
+            try:
+                from services import task_scope as _task_scope
+                _task_scope.attach_directive_context(tool_ctx, ctx)
+            except Exception:
+                pass
+            if _media_candidates:
+                try:
+                    setattr(tool_ctx, "available_media_refs",
+                            list(_media_candidates))
+                except Exception:
+                    pass
             output = await tool_router.dispatch(
                 tool, arguments, tool_ctx)
         except Exception:
@@ -5182,16 +6503,38 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 exc_info=True)
             return {"ok": False, "reason": "tool_error"}
         ok = not (isinstance(output, str) and output.startswith("ОШИБКА"))
+        reason = "" if ok else "tool_error"
+        if ok and isinstance(output, str) and output.lstrip().startswith("{"):
+            # Structured canonical tool denials/errors (scope revocation,
+            # forbidden parameter, disabled capability) and media/tool
+            # failures are a failed step, not a silent success.
+            try:
+                parsed = json.loads(output)
+            except Exception:
+                parsed = None
+            if isinstance(parsed, Mapping):
+                status = str(parsed.get("status") or "").strip().lower()
+                if status in ("error", "failed", "denied", "disabled",
+                              "skipped", "unavailable", "missing",
+                              "pending", "no_text", "empty", "no_source",
+                              "delivery_unknown"):
+                    ok = False
+                    reason = _clean(
+                        parsed.get("reason") or status or "tool_error", 128)
         message_id = None
         receipt = getattr(tool_ctx, "action_delivery_receipt", None)
         if isinstance(receipt, Mapping):
             message_id = _int_or_none(receipt.get("tg_message_id"))
-        return {"ok": ok,
-                "result": {"tool": tool,
-                           "output": (output or "")[:500],
-                           "message_id": message_id,
-                           "ok": ok},
-                "reason": "" if ok else "tool_error"}
+        result = {"tool": tool,
+                  "output": (output or "")[:500],
+                  "message_id": message_id,
+                  "ok": ok}
+        artifact_facts = _tool_artifact_facts(tool_ctx, output or "")
+        if artifact_facts:
+            for key, value in artifact_facts.items():
+                result[key] = value
+        return {"ok": ok, "result": result,
+                "reason": reason}
 
     return _execute
 
@@ -5479,8 +6822,42 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
            for name in declared):
         return {"ok": False, "reason": REASON_LOOP_TOOL_FORBIDDEN}
     tools = [announced[name] for name in declared]
-    data = _loop_data_block(ctx)
+    _full_desc, _media_candidates, _native = \
+        await _directive_media_context(ctx, db)
+    data = _loop_data_block(ctx, media_candidates=_media_candidates)
     content = goal if not data else (goal + "\n\nДанные:\n" + data)
+    # General user-visible confirmation contract for every durable loop:
+    # authoritative ChatClock context + human wording rule (no per-phrase or
+    # post-processing over free speech). Tools return a `confirmation` block
+    # with checked human labels/dates; the model must not re-derive or leak
+    # internal identifiers.
+    try:
+        from services import chat_clock
+        import datetime as _dt
+        instant = int(getattr(ctx, "now", 0) or 0)
+        at_utc = (_dt.datetime.fromtimestamp(instant, tz=_dt.timezone.utc)
+                  if instant else None)
+        snap = await chat_clock.snapshot(ctx.chat_id, at_utc=at_utc)
+        time_block = chat_clock.render_chat_time_context(
+            snap, phase=chat_clock.PHASE_PLAN)
+        if time_block:
+            content = content + "\n\n" + time_block
+    except Exception:
+        pass
+    content = content + (
+        "\n\nПравила финального ответа пользователю:\n"
+        "- Если результат изменения настройки или модуля содержит блок "
+        "confirmation, используй только его человеческие формулировки "
+        "(название настройки, что изменено, срок/условие, срок окончания и "
+        "что восстановится автоматически). Даты, дни недели и длительность "
+        "бери оттуда; не пересчитывай их самостоятельно.\n"
+        "- Никогда не показывай пользователю внутренние ключи настроек, "
+        "идентификаторы поручений, Unix-время, число секунд, английские "
+        "служебные слова (chat/scope/override) и внутренние имена модулей; "
+        "не называй имена служебных полей ответа.\n"
+        "- Если меняешь или отменяешь настройку, назови её человеческое "
+        "название и фактическое состояние после действия."
+    )
     messages = [{"role": "user", "content": content}]
     try:
         from services.tool_loop import chat_with_tools
@@ -5491,7 +6868,18 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         ctx.chat_id, ctx.source_text, bot=bot, user_id=ctx.owner_user_id,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
-            (ctx.targets or {}).get("reply_to_message_id")))
+            (ctx.targets or {}).get("reply_to_message_id")),
+        native_media=_native)
+    try:
+        from services import task_scope as _task_scope
+        _task_scope.attach_directive_context(loop_ctx, ctx)
+    except Exception:
+        pass
+    if _media_candidates:
+        try:
+            setattr(loop_ctx, "available_media_refs", list(_media_candidates))
+        except Exception:
+            pass
     # DEF-1: the loop gate must see the same bounded interval grace and the
     # same claimed-run instant as the runner/step gate. The executor's
     # ``now_fn`` is a wall clock and would re-expire a boundary occurrence the
@@ -5727,9 +7115,22 @@ class DirectiveRunner:
         ts = _now(now)
         claim = await self._claim_next(ts)
         if claim is None:
+            try:
+                from services import param_overrides as _po
+                await _po.reconcile(self.db, now=ts)
+            except Exception:
+                logger.debug("[managed-directives] parameter reconcile "
+                             "failed", exc_info=True)
             return DirectiveRunResult(True,
                                       reason_code=REASON_DIRECTIVE_NO_DUE)
-        return await self.run_claim(claim, now=ts)
+        result = await self.run_claim(claim, now=ts)
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
+        return result
 
     async def run_claim(self, claim: Mapping, *, now=None
                         ) -> DirectiveRunResult:
@@ -6050,6 +7451,9 @@ class DirectiveRunner:
                     obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
+                    condition=(dict(_trigger_condition(directive.trigger))
+                               if _trigger_condition(directive.trigger)
+                               is not None else None),
                     expires_grace_seconds=_schedule_expiry_grace(directive),
                     grant_generation=0,
                     directive_generation=directive.generation,
@@ -6294,6 +7698,9 @@ class DirectiveRunner:
                 obligation_id=str(directive.obligation_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
+                condition=(dict(_trigger_condition(directive.trigger))
+                           if _trigger_condition(directive.trigger)
+                           is not None else None),
                 expires_grace_seconds=_schedule_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
@@ -6324,7 +7731,10 @@ class DirectiveRunner:
             outcome_unknown = bool(outcome.get("outcome_unknown")) or (
                 not ok and reason in ("delivery_unknown",
                                       REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
-            if outcome_unknown:
+            explicit_step_state = str(outcome.get("step_state") or "")
+            if explicit_step_state == STEP_SKIPPED:
+                step_state = STEP_SKIPPED
+            elif outcome_unknown:
                 step_state = STEP_UNKNOWN
             else:
                 step_state = STEP_DONE if ok else STEP_FAILED
@@ -6339,7 +7749,8 @@ class DirectiveRunner:
                 step_state=step_state,
                 reason="" if ok else reason,
                 result=dict(result), event_key=event_key, now=ts,
-                terminal_failure=bool(outcome.get("permanent_failure")))
+                terminal_failure=bool(outcome.get("permanent_failure")),
+                retry_at=_int_or_none(outcome.get("retry_at")))
             if not completed.ok:
                 break
             steps_run += 1
@@ -6454,6 +7865,12 @@ class DirectiveRunner:
                 break
             remaining -= len(claims)
             results.extend(await self._execute_claims(claims, now=ts))
+        try:
+            from services import param_overrides as _po
+            await _po.reconcile(self.db, now=ts)
+        except Exception:
+            logger.debug("[managed-directives] parameter reconcile failed",
+                         exc_info=True)
         return results
 
 
@@ -6644,12 +8061,13 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "ensure_event_content_schema",
-    "get_directive", "create_directive", "create_free_directive",
+    "get_directive", "get_directive_by_obligation_id",
+    "create_directive", "create_free_directive",
     "update_directive", "set_retry_marker",
     "delivery_confirmed", "outcome_unknown", "promised_run_count",
     "completed_run_count", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
-    "expire_directive", "list_directives", "list_for_chat", "list_by_order",
+    "expire_directive", "complete_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
     "release_step_lease", "step_lease_heartbeat", "complete_step",

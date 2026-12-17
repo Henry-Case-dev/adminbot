@@ -1,0 +1,85 @@
+{
+  "mode": "independent MCP Browser Use browser_exec, own Chromium (not Playwright), isolated deterministic viewer",
+  "candidate_source_commit": "23bfdfccfc0fed478d4ca7fde7fb059ec2981d68",
+  "evidence_branch_head": "19b3e74cd0b0469b862f1256c08ece72e6cedba6",
+  "viewer": "file:///scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL-F1/evidence/prompt-library-inheritance-checkup-visual-f1/raw/checkup_message_viewer.html",
+  "checks": [
+    {
+      "name": "1440x900: no horizontal overflow",
+      "ok": true,
+      "details": "0"
+    },
+    {
+      "name": "1440x900: bubble inside viewport",
+      "ok": true,
+      "details": "{'left': 360, 'right': 1080, 'width': 720, 'height': 146.3}"
+    },
+    {
+      "name": "1440x900: message not clipped",
+      "ok": true,
+      "details": "False"
+    },
+    {
+      "name": "1440x900: readable text style",
+      "ok": true,
+      "details": "{'fontSize': '15px', 'lineHeight': '23.25px'}"
+    },
+    {
+      "name": "1440x900: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean+final text present"
+    },
+    {
+      "name": "390x844: no horizontal overflow",
+      "ok": true,
+      "details": "0"
+    },
+    {
+      "name": "390x844: bubble inside viewport",
+      "ok": true,
+      "details": "{'left': 10, 'right': 380, 'width': 370, 'height': 194}"
+    },
+    {
+      "name": "390x844: message not clipped",
+      "ok": true,
+      "details": "False"
+    },
+    {
+      "name": "390x844: readable text style",
+      "ok": true,
+      "details": "{'fontSize': '14px', 'lineHeight': '21px'}"
+    },
+    {
+      "name": "390x844: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean+final text present"
+    },
+    {
+      "name": "320x640: no horizontal overflow",
+      "ok": true,
+      "details": "0"
+    },
+    {
+      "name": "320x640: bubble inside viewport",
+      "ok": true,
+      "details": "{'left': 10, 'right': 310, 'width': 300, 'height': 215}"
+    },
+    {
+      "name": "320x640: message not clipped",
+      "ok": true,
+      "details": "False"
+    },
+    {
+      "name": "320x640: readable text style",
+      "ok": true,
+      "details": "{'fontSize': '14px', 'lineHeight': '21px'}"
+    },
+    {
+      "name": "320x640: no raw tool marker in public text",
+      "ok": true,
+      "details": "clean+final text present"
+    }
+  ],
+  "total_checks": 15,
+  "failed_checks": 0
+}

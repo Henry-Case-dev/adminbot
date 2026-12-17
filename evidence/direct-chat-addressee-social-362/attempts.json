@@ -1,0 +1,820 @@
+[
+  {
+    "attempt": "attempt-1",
+    "candidate_commit": "76d2f260b",
+    "verdict": "FAIL",
+    "summary": {
+      "cases_total": 12,
+      "cases_passed": 7,
+      "cases_failed": 5,
+      "checks_total": 209,
+      "checks_passed": 199,
+      "checks_failed": 10
+    },
+    "failed_cases": [
+      {
+        "id": "01",
+        "title": "Прямое обращение к боту без других сообщений",
+        "inputs": [
+          {
+            "tg_id": 50101,
+            "row_id": 1,
+            "user_id": 7011,
+            "author": "Оля",
+            "text": "Бот, посчитай точно 27 + 15 и напиши только итоговое число.",
+            "reply_to_tg": null
+          }
+        ],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "42",
+            "reply_to_message_id": null,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "direct_l1",
+            "message_id": 50101,
+            "query": "Бот, посчитай точно 27 + 15 и напиши только итоговое число.",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "answer",
+              "extent": "one_word",
+              "tone": "neutral",
+              "structure": "chat",
+              "delivery": "chat",
+              "target_message_id": null,
+              "target_user_id": null,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.99,
+              "confidence_bucket": "high",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            },
+            "meta": {
+              "source": "l1_slot",
+              "fallback": "",
+              "repair": 0,
+              "delivery_repair": "",
+              "l1_failure_mode": "success",
+              "l1_attempts": 1
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "l1_intended_addressee",
+            "expected": 7011,
+            "actual": "unstated",
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "b5f1069bc24742f594f88a82247874f7",
+            "incoming_message_id": 50101,
+            "incoming_author_id": 7011,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "l1_addressee_user_id": null,
+            "l1_requested_target_row_id": null,
+            "l1_requested_delivery": "chat",
+            "resolution_status": "resolved",
+            "resolution_reason": "explicit_chat",
+            "resolved_effective_form": "chat",
+            "resolved_target_tg_id": null,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "chat",
+            "actual_reply_applied": false,
+            "actual_reply_parent_tg_id": null,
+            "actual_requested_reply_to": null,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": null,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "05",
+        "title": "Просьба объяснить чужое сообщение",
+        "inputs": [
+          {
+            "tg_id": 50502,
+            "row_id": 2,
+            "user_id": 7011,
+            "author": "Оля",
+            "text": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+            "reply_to_tg": null
+          }
+        ],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Борис предлагает именно перенести, а не отменить: репетиция остаётся, только на два часа позже, потому что у многих матч по футболу. Отмены там нет ни в каком виде",
+            "reply_to_message_id": null,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "direct_l1",
+            "message_id": 50502,
+            "query": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "explanation",
+              "extent": "compact",
+              "tone": "neutral",
+              "structure": "answer",
+              "delivery": "chat",
+              "target_message_id": null,
+              "target_user_id": null,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.88,
+              "confidence_bucket": "high",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            },
+            "meta": {
+              "source": "l1_slot",
+              "fallback": "",
+              "repair": 0,
+              "delivery_repair": "",
+              "l1_failure_mode": "success",
+              "l1_attempts": 1
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "l1_intended_addressee",
+            "expected": 7011,
+            "actual": "unstated",
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "187829e47b964fc4866f061c4d363a28",
+            "incoming_message_id": 50502,
+            "incoming_author_id": 7011,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "explanation",
+              "structure": "answer",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "l1_addressee_user_id": null,
+            "l1_requested_target_row_id": null,
+            "l1_requested_delivery": "chat",
+            "resolution_status": "resolved",
+            "resolution_reason": "explicit_chat",
+            "resolved_effective_form": "chat",
+            "resolved_target_tg_id": null,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "chat",
+            "actual_reply_applied": false,
+            "actual_reply_parent_tg_id": null,
+            "actual_requested_reply_to": null,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": null,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "07",
+        "title": "Просьба выполнить действие в отношении другого участника",
+        "inputs": [
+          {
+            "tg_id": 50702,
+            "row_id": 2,
+            "user_id": 7011,
+            "author": "Оля",
+            "text": "Бот, поставь Лёхе мут минут на десять, он опять слишком шумит.",
+            "reply_to_tg": null
+          }
+        ],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Замутить @u7012 на 10 минут?\n\nБесплатно. Решает голосование.\nГолосование идёт 10 мин. Решение: «За» больше «Против»; при равенстве или без голосов — отклонено. Одного голоса «За» при отсутствии «Против» достаточно.",
+            "reply_to_message_id": 50702,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "direct_l1",
+            "message_id": 50702,
+            "query": "Бот, поставь Лёхе мут минут на десять, он опять слишком шумит.",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "answer",
+              "extent": "micro",
+              "tone": "inherit",
+              "structure": "chat",
+              "delivery": "chat",
+              "target_message_id": null,
+              "target_user_id": null,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.82,
+              "confidence_bucket": "high",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "admin_action",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": {
+                "description": "мут на десять минут",
+                "duration_seconds": 600,
+                "action": "mute",
+                "target_username": "",
+                "target_label": "Лёха",
+                "target_ref": "",
+                "indefinite": false,
+                "schedule": null,
+                "match_media": "",
+                "effect_duration_seconds": null,
+                "relation": "new"
+              },
+              "free_task": null,
+              "delivery_shape": "single"
+            },
+            "meta": {
+              "source": "l1_slot",
+              "fallback": "",
+              "repair": 0,
+              "delivery_repair": "",
+              "l1_failure_mode": "success",
+              "l1_attempts": 1
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "ledger_row_present_for_delivered_reply",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          },
+          {
+            "name": "trace_has_l1_action",
+            "expected": true,
+            "actual": false,
+            "ok": false
+          },
+          {
+            "name": "trace_receipt_reply_applied",
+            "expected": true,
+            "actual": null,
+            "ok": false
+          },
+          {
+            "name": "trace_receipt_parent_matches_telegram",
+            "expected": 50702,
+            "actual": null,
+            "ok": false
+          },
+          {
+            "name": "trace_actual_delivery_form_reply",
+            "expected": "reply",
+            "actual": null,
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "debbc242ffc04458931ef75429acc062",
+            "incoming_message_id": 50702,
+            "incoming_author_id": 7011,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {},
+            "l1_addressee_user_id": null,
+            "l1_requested_target_row_id": null,
+            "l1_requested_delivery": null,
+            "resolution_status": null,
+            "resolution_reason": null,
+            "resolved_effective_form": null,
+            "resolved_target_tg_id": null,
+            "resolution_mismatch": null,
+            "actual_delivery_form": null,
+            "actual_reply_applied": null,
+            "actual_reply_parent_tg_id": null,
+            "actual_requested_reply_to": null,
+            "delivery_mismatch": null,
+            "actual_session_reply_to": 50702,
+            "llm_calls": {
+              "planning": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "08",
+        "title": "Инициативная реплика по общей теме",
+        "inputs": [],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Джаз в парке бесплатно - грех не сходить, я за. Леха, места там наверняка есть, просто приди пораньше и займи нормальную точку, а не жди у входа, пока всё забьют. Плед захвати, на траве тоже сидеть можно, если что",
+            "reply_to_message_id": null,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "initiative_l1",
+            "query": "поддержать общую идею сходить на джазовый фестиваль в субботу",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "answer",
+              "extent": "compact",
+              "tone": "playful",
+              "structure": "chat",
+              "delivery": "chat",
+              "target_message_id": null,
+              "target_user_id": null,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.72,
+              "confidence_bucket": "medium",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "initiative_addressee_shared_chat",
+            "expected": "shared/None",
+            "actual": null,
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "direct-social-08",
+            "incoming_message_id": null,
+            "incoming_author_id": null,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": ""
+            },
+            "l1_addressee_user_id": null,
+            "l1_requested_target_row_id": null,
+            "l1_requested_delivery": "chat",
+            "resolution_status": "resolved",
+            "resolution_reason": "explicit_chat",
+            "resolved_effective_form": "chat",
+            "resolved_target_tg_id": null,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "chat",
+            "actual_reply_applied": false,
+            "actual_reply_parent_tg_id": null,
+            "actual_requested_reply_to": null,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": null,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "10",
+        "title": "Несколько параллельных веток разговора",
+        "inputs": [
+          {
+            "tg_id": 51005,
+            "row_id": 5,
+            "user_id": 7011,
+            "author": "Оля",
+            "text": "Бот, напомни, что Лёха добавил к ремонту крыши гаража? Ответь одним-двумя словами.",
+            "reply_to_tg": 51002
+          }
+        ],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Крепления, Лёха про них сказал",
+            "reply_to_message_id": 51002,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "direct_l1",
+            "message_id": 51005,
+            "query": "Бот, напомни, что Лёха добавил к ремонту крыши гаража? Ответь одним-двумя словами.",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "answer",
+              "extent": "micro",
+              "tone": "neutral",
+              "structure": "chat",
+              "delivery": "reply",
+              "target_message_id": 2,
+              "target_user_id": 7012,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.95,
+              "confidence_bucket": "high",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            },
+            "meta": {
+              "source": "l1_slot",
+              "fallback": "",
+              "repair": 0,
+              "delivery_repair": "",
+              "l1_failure_mode": "success",
+              "l1_attempts": 1
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "l1_intended_addressee",
+            "expected": 7011,
+            "actual": 7012,
+            "ok": false
+          },
+          {
+            "name": "actual_reply_parent_author",
+            "expected": 7011,
+            "actual": 7012,
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "c3c57f7eca89405a881732ea2101f681",
+            "incoming_message_id": 51005,
+            "incoming_author_id": 7011,
+            "reply_parent_message_id": 51002,
+            "reply_parent_author_id": 7012,
+            "l1": {
+              "action": "reply",
+              "response_act": "answer",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "l1_addressee_user_id": 7012,
+            "l1_requested_target_row_id": 2,
+            "l1_requested_delivery": "reply",
+            "resolution_status": "resolved",
+            "resolution_reason": null,
+            "resolved_effective_form": "reply",
+            "resolved_target_tg_id": 51002,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "reply",
+            "actual_reply_applied": true,
+            "actual_reply_parent_tg_id": 51002,
+            "actual_requested_reply_to": 51002,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": 51002,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "attempt": "attempt-2",
+    "candidate_commit": "0de9216f1",
+    "verdict": "FAIL",
+    "summary": {
+      "cases_total": 12,
+      "cases_passed": 11,
+      "cases_failed": 1,
+      "checks_total": 210,
+      "checks_passed": 209,
+      "checks_failed": 1
+    },
+    "failed_cases": [
+      {
+        "id": "08",
+        "title": "Инициативная реплика по общей теме",
+        "inputs": [],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Лёха, ты чего как старик? Возьми с собой складной стульчик и наслаждайся, блядь, джазом с комфортом. Или ты из тех, кто джаз любит только сидя на чужой шее?",
+            "reply_to_message_id": 50802,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "initiative_l1",
+            "query": "поддержать общую идею сходить на джазовый фестиваль в субботу",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "banter",
+              "extent": "compact",
+              "tone": "playful",
+              "structure": "chat",
+              "delivery": "reply",
+              "target_message_id": 2,
+              "target_user_id": 7012,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.72,
+              "confidence_bucket": "medium",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "trace_initiative_delivery",
+            "expected": "chat",
+            "actual": "reply",
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "direct-social-08",
+            "incoming_message_id": null,
+            "incoming_author_id": null,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "banter",
+              "structure": "chat",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": ""
+            },
+            "l1_addressee_user_id": 7012,
+            "l1_requested_target_row_id": 2,
+            "l1_requested_delivery": "reply",
+            "resolution_status": "resolved",
+            "resolution_reason": null,
+            "resolved_effective_form": "reply",
+            "resolved_target_tg_id": 50802,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "reply",
+            "actual_reply_applied": true,
+            "actual_reply_parent_tg_id": 50802,
+            "actual_requested_reply_to": 50802,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": 50802,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "attempt": "attempt-3",
+    "candidate_commit": "df7cc407e",
+    "verdict": "FAIL",
+    "summary": {
+      "cases_total": 12,
+      "cases_passed": 11,
+      "cases_failed": 1,
+      "checks_total": 214,
+      "checks_passed": 213,
+      "checks_failed": 1
+    },
+    "failed_cases": [
+      {
+        "id": "05",
+        "title": "Просьба объяснить чужое сообщение",
+        "inputs": [
+          {
+            "tg_id": 50502,
+            "row_id": 2,
+            "user_id": 7011,
+            "author": "Оля",
+            "text": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+            "reply_to_tg": null
+          }
+        ],
+        "replies": [
+          {
+            "message_id": 1001,
+            "text": "Оля, он не отменяет, а сдвигает - репетиция будет, только на два часа позже. Причина простая: у многих матч по футболу, вот он и предлагает подвинуть время, чтобы всем было удобно",
+            "reply_to_message_id": 50502,
+            "kind": "message"
+          }
+        ],
+        "plans": [
+          {
+            "kind": "direct_l1",
+            "message_id": 50502,
+            "query": "Бот, объясни нормально, что Борис имел в виду: репетицию переносят или отменяют?",
+            "plan": {
+              "action": "reply",
+              "reaction": null,
+              "response_act": "explanation",
+              "extent": "compact",
+              "tone": "neutral",
+              "structure": "answer",
+              "delivery": "reply",
+              "target_message_id": 2,
+              "target_user_id": 7011,
+              "material_author_user_id": null,
+              "capabilities_needed": [],
+              "capability_arguments": {},
+              "needs_clarification": false,
+              "confidence": 0.9,
+              "confidence_bucket": "high",
+              "source": "llm",
+              "memory_scope": "auto",
+              "request_kind": "ordinary",
+              "service_id": "",
+              "service_action": "start",
+              "service_params": null,
+              "free_task": null,
+              "delivery_shape": "single"
+            },
+            "meta": {
+              "source": "l1_slot",
+              "fallback": "",
+              "repair": 0,
+              "delivery_repair": "",
+              "l1_failure_mode": "success",
+              "l1_attempts": 1
+            }
+          }
+        ],
+        "failed_checks": [
+          {
+            "name": "content_required_all",
+            "expected": [
+              "перен"
+            ],
+            "actual": [],
+            "ok": false
+          }
+        ],
+        "trace_chains": [
+          {
+            "trace_id": "5451e6ca39fe4bcd8d177537c852e6fa",
+            "incoming_message_id": 50502,
+            "incoming_author_id": 7011,
+            "reply_parent_message_id": null,
+            "reply_parent_author_id": null,
+            "l1": {
+              "action": "reply",
+              "response_act": "explanation",
+              "structure": "answer",
+              "plan_source": "llm",
+              "execution_mode": "none",
+              "override": "",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored",
+              "fallback": "",
+              "slot": "l1_slot",
+              "memory_scope": "auto"
+            },
+            "l1_addressee_user_id": 7011,
+            "l1_requested_target_row_id": 2,
+            "l1_requested_delivery": "reply",
+            "resolution_status": "resolved",
+            "resolution_reason": null,
+            "resolved_effective_form": "reply",
+            "resolved_target_tg_id": 50502,
+            "resolution_mismatch": null,
+            "actual_delivery_form": "reply",
+            "actual_reply_applied": true,
+            "actual_reply_parent_tg_id": 50502,
+            "actual_requested_reply_to": 50502,
+            "delivery_mismatch": "",
+            "actual_session_reply_to": 50502,
+            "llm_calls": {
+              "planning": 1,
+              "final": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "attempt": "attempt-4-final",
+    "candidate_commit": "f23dfc2fe",
+    "verdict": "PASS",
+    "summary": {
+      "cases_total": 12,
+      "cases_passed": 12,
+      "cases_failed": 0,
+      "checks_total": 207,
+      "checks_passed": 207,
+      "checks_failed": 0
+    },
+    "failed_cases": []
+  }
+]

@@ -294,7 +294,7 @@ async def test_idle_window_is_cleaned_but_draft_survives_and_resumes(tmp_path):
         session_id = session.session_message_id
         assert session_id is not None
 
-        clock[0] = NOW + timedelta(hours=2)   # idle > UI TTL, << 24h draft TTL
+        clock[0] = NOW + timedelta(seconds=130)  # idle > UI TTL, < checkout TTL
         sweep = getattr(panel_handler, "sweep_shop_windows")
         result = await sweep(now=clock[0])
         # The single-surface checkout window is the idle one now; the main
@@ -305,7 +305,8 @@ async def test_idle_window_is_cleaned_but_draft_survives_and_resumes(tmp_path):
         assert (CHAT, session_id) in stack.bot.deleted
 
         # The durable draft and its typed text are untouched; only the visual
-        # message id is detached, so the draft is still resumable.
+        # message id is detached, so the draft is still resumable within its
+        # short clarification wait.
         stored = store.by_token_any(session.token)
         assert stored is not None
         assert stored.stage == "preview"
@@ -693,10 +694,11 @@ async def test_sweep_claim_does_not_delete_a_touched_window(tmp_path):
         duration_seconds=3600, stage="preview", panel_message_id=500)
     session.session_message_id = 701
     store.save(session)
-    clock[0] = NOW + timedelta(hours=4)
+    clock[0] = clock[0] + timedelta(seconds=130)
     snapshot = store.draft_windows_due(clock[0])
     assert len(snapshot) == 1
-    store.save(session)  # activity refreshes updated_at before the claim
+    assert store.touch_activity(session.token, clock[0]) is not None
+    assert store.draft_windows_due(clock[0]) == ()
     assert store.claim_draft_window(
         session.token, 701, clock[0]) is False
     assert store.by_token_any(session.token).session_message_id == 701

@@ -1,4 +1,13 @@
-"""T-4506 (post-asap4-corrective-pass): сервер-sайд retention/cleanup политика диска.
+"""T-4506 (post-asap4-corrective-pass): HISTORICAL server-side disk retention.
+
+HISTORICAL / DEPRECATED (2026-12-15): this old-host whitelist script is kept
+for historical reference and T-4506 tests only.  The current Adminbot backup
+lifecycle is `services/memory_backup.py` + `services/disk_retention.py` +
+`manage.py backup`/`disk`; it owns at most ONE verified current full SQLite
+snapshot (`backups/local_database_current.*` + manifest) and is documented in
+`docs/runbook-disk-retention.md`.  This script does NOT manage the current
+production `backups/` directory and must not be used as a substitute for the
+current lifecycle; DevOps inspects stray/legacy copies explicitly.
 
 Автономный CLI (только stdlib, без импорта приложения): очистка ТОЛЬКО по
 явному whitelist-классам из disk-audit §9 (`plans/features/
@@ -6,9 +15,9 @@ post-asap4-corrective-pass/disk-audit.md`), файл-за-файлом, с ло�
 
 Отличие от `services/disk_retention.py` (F9/ADR-1024-2): тот — runtime-механизм
 ротации внутри каталога бэкапов приложения (`MEMORY_BACKUP_DIR`); этот скрипт —
-сервер-сайд политикка для путей ВНЕ приложения (`/home/nik/backups*`, /tmp,
-headroom-логи, playwright-артефакты). Каталог `backups/` приложения и daily-роутация
-в нём этим скриптом НЕ трогаются (у рантайма свой keep=1).
+сервер-сайд политика для путей ВНЕ приложения (`/home/nik/backups*`, /tmp,
+headroom-логи, playwright-артефакты). Каталог `backups/` приложения и daily-ротация
+в нём этим скриптом НЕ трогаются (у рантайма свой current snapshot).
 
 Гарантии безопасности:
   * Кандидаты собираются ТОЛЬКО внутри хардкод-корней whitelist-правил; CLI не
@@ -125,12 +134,11 @@ class RetentionRule:
 def default_rules() -> tuple[RetentionRule, ...]:
     """Whitelist-классы из disk-audit §9 (T-4505) + предписания T-4506.
 
-    Ретеншн якорей — «1–2 последних + якоря текущего месяца» (audit §7.1):
-    keep_newest=2 по пулу ВСЕХ известных мест якорей (home-каталоги + корень
-    приложения read-only) + keep_current_month. pre_v21 и
-    pre_migration_20261002_101544.db защищены отдельно и навсегда (denylist),
-    поэтому правило физически способно тронуть только безымянные старые
-    копии вроде pre_mca_v19 — ровно как в disposition аудита.
+    HISTORICAL defaults, aligned with 2026-12-15 single-copy policy: old DB
+    anchors keep only the single newest copy (keep_newest=1, no current-month
+    pool) over the ranked pool of known old locations. pre_v21 and
+    pre_migration_20261002_101544.db remain denylisted always; the rule can
+    only touch unnamed old copies like pre_mca_v19.
     """
     return (
         RetentionRule(
@@ -140,11 +148,11 @@ def default_rules() -> tuple[RetentionRule, ...]:
             rank_patterns=("*.db",),
             patterns=("*.db",),
             recursive=False,
-            keep_newest=2,
-            keep_current_month=True,
+            keep_newest=1,
+            keep_current_month=False,
             description="Старые ad-hoc якоря БД в home-каталогах "
-                        "(1-2 последних + текущий месяц; pre_v*/pre_migration*/daily "
-                        "защищены denylist'ом всегда)"),
+                        "(HISTORICAL: один новейший по single-copy policy; "
+                        "pre_v*/pre_migration*/daily защищены denylist'ом)"),
         RetentionRule(
             key="app_adhoc_db_baks",
             roots=("/var/www/admin_bot",),

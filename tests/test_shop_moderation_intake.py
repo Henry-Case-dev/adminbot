@@ -303,11 +303,11 @@ async def test_describe_shows_preview_without_creating_payment(tmp_path):
         assert outcome.text.startswith("Замутить @u5005 на 1 день?")
         assert "Действие:" not in outcome.text
         assert "Участник:" not in outcome.text
-        assert "75 ⭐. При отклонении голосования — возврат." in outcome.text
+        assert "75 ★. При отклонении голосования — возврат." in outcome.text
         assert "оплата не списывалась" not in outcome.text
         assert outcome.preview["price_xtr"] == 75
         labels = [b["label"] for b in outcome.preview["buttons"]]
-        assert labels == ["Оплатить 75 ⭐", "Изменить", "Отмена"]
+        assert labels == ["Оплатить 75 ★", "Изменить", "Отмена"]
         # Ни заказа, ни счёта до подтверждения.
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
@@ -1228,8 +1228,7 @@ async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
         assert poisoned.status == STATUS_CLARIFICATION
         # The invented ref is not a person; ask for the real identity instead
         # of reusing the previous target.
-        assert "ник" in poisoned.question.lower() or "нашёл" in \
-            poisoned.question.lower()
+        assert "ник" in poisoned.question.lower() or "нашёл" in poisoned.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -1368,8 +1367,9 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть на час", reply=None)
         assert target_only.status == STATUS_CLARIFICATION, target_only
-        assert "ник" in target_only.question.lower()
-        assert "На какой срок?" not in target_only.question
+        assert "кого замутить" in target_only.question.lower()
+        assert "@username" in target_only.question.lower()
+        assert "срок" not in target_only.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
     finally:
@@ -1383,8 +1383,8 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть Лёху", reply=_reply())
         assert asks_term.status == STATUS_CLARIFICATION, asks_term
-        assert "На какой срок?" in asks_term.question
-        assert "ник" not in asks_term.question.lower()
+        assert "на какой срок" in asks_term.question.lower()
+        assert "кого замутить" not in asks_term.question.lower()
         assert duration_only.orders.store.list_by_user(BUYER) == []
     finally:
         _close(duration_only)
@@ -1395,7 +1395,7 @@ async def test_missing_target_does_not_reask_a_known_term(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Замуть кого-нибудь", reply=None)
         assert asks_both.status == STATUS_CLARIFICATION, asks_both
-        assert "На какой срок?" in asks_both.question
+        assert "на какой срок" in asks_both.question.lower()
         assert ("ник" in asks_both.question.lower()
                 or "ответь на" in asks_both.question.lower())
         assert both_missing.orders.store.list_by_user(BUYER) == []
@@ -1940,7 +1940,7 @@ async def test_edit_duration_recomputes_price_and_old_fingerprint_is_rejected(
         assert edited.status == STATUS_PREVIEW
         assert edited.preview["price_xtr"] == 90
         assert "2 ч" in edited.text
-        # The card showing 50 ⭐ can no longer confirm the 90 ⭐ proposal.
+        # The card showing 50 ★ can no longer confirm the 90 ★ proposal.
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -2196,7 +2196,7 @@ async def test_refresh_preview_reoffers_current_price_and_fingerprint(
         assert refreshed.preview["price_xtr"] == 90
         assert refreshed.preview["fingerprint"] \
             != preview.preview["fingerprint"]
-        assert "90 ⭐" in refreshed.text
+        assert "90 ★" in refreshed.text
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -2222,7 +2222,7 @@ async def test_personality_vote_uses_selected_tier_and_can_edit_term(
             text="Сделай бота пиратом", duration_seconds=604800)
         assert preview.status == STATUS_PREVIEW
         assert "7 сут" in preview.text
-        assert "300 ⭐" in preview.text
+        assert "300 ★" in preview.text
         field_ids = [item["id"] for item in preview.preview["fields"]]
         assert "duration" in field_ids
         edited = await stack.intake.edit_field(
@@ -2230,7 +2230,7 @@ async def test_personality_vote_uses_selected_tier_and_can_edit_term(
             field="duration", duration_seconds=3600)
         assert edited.status == STATUS_PREVIEW
         assert "1 ч" in edited.text
-        assert "50 ⭐" in edited.text
+        assert "50 ★" in edited.text
         stale = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
             expected_fingerprint=preview.preview["fingerprint"])
@@ -2259,15 +2259,17 @@ async def test_expired_sessions_are_closed_and_purged(tmp_path):
                 proposal_text="старое", expires_at=now - 10,
                 created_at=now - 20, updated_at=now - 20)
             assert stack.vote_store.create_session(session)
-        # Зависший pre-claim тоже обязан закрыться, а не висеть вечно.
-        assert stack.vote_store.expire_sessions(now) == 2
+        # Таймер ожидания закрывает collecting/preview, но не реально
+        # выполняющуюся серверную покупку (purchasing).
+        assert stack.vote_store.expire_sessions(now) == 1
         assert stack.vote_store.session("s-old").state \
             == votes.SESSION_EXPIRED
         assert stack.vote_store.session("s-claim").state \
-            == votes.SESSION_EXPIRED
-        assert stack.vote_store.purge_sessions(now + 1) == 2
+            == votes.SESSION_PURCHASING
+        assert stack.vote_store.purge_sessions(now + 1) == 1
         assert stack.vote_store.session("s-old") is None
-        assert stack.vote_store.session("s-claim") is None
+        assert stack.vote_store.session("s-claim").state \
+            == votes.SESSION_PURCHASING
     finally:
         _close(stack)
 
@@ -2331,7 +2333,7 @@ async def test_missing_exact_tier_warns_with_nearest_and_real_options(tmp_path):
         assert "Тарифа на 2 ч нет." in outcome.question
         # 1h is nearer than 6h; its real single price is named explicitly.
         assert "1 ч" in outcome.question
-        assert "50 ⭐" in outcome.question
+        assert "50 ★" in outcome.question
         options = outcome.preview.get("duration_options") or []
         assert {int(item.get("seconds") or 0) for item in options} >= {
             3600, 6 * 3600}
@@ -2486,10 +2488,10 @@ async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_fixed_action_missing_price_names_the_action_and_admin_setting(
+async def test_fixed_action_missing_price_names_action_with_short_reason(
         tmp_path):
-    """A fixed-only action without a compatible price is a named config gap,
-    not the generic 'цена настроена некорректно'."""
+    """A fixed-only action without a compatible price is a short concrete
+    user reason, not the generic error or admin UI instructions."""
     payload = json.dumps({
         "capability": "kick", "needs_clarification": False,
         "target_ref": "reply"})
@@ -2503,10 +2505,10 @@ async def test_fixed_action_missing_price_names_the_action_and_admin_setting(
             text="Кикни его из чата", reply=_reply())
         assert outcome.status == STATUS_UNAVAILABLE, (outcome.reason,
                                                       outcome.text)
-        assert "Кик" in outcome.text
-        assert "цена" in outcome.text.lower()
+        assert outcome.text == "Для действия «Кик» сейчас не настроена цена."
         assert "Цена настроена некорректно" not in outcome.text
-        assert "админ" in outcome.text.lower()
+        assert "админ" not in outcome.text.lower()
+        assert "Магазин" not in outcome.text
     finally:
         _close(stack)
 

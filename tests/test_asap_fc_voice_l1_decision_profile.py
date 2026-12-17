@@ -759,7 +759,8 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # P0-GOAL-MEDIA (25.11.2026): поверх EVR6 — редакция правил P0GM (правило
     # 7: конечный результат vs материал), поле final_goal (строка схемы) и
     # абзацы цели/медиа; снимается ровно это → байты EVR6.
-    assert cp._DIRECT_L1_FINAL_GOAL_P0GM in CANON
+    assert cp._strip_artificial_goal_caps(
+        cp._DIRECT_L1_FINAL_GOAL_P0GM) in CANON
     assert cp._DIRECT_L1_MEDIA_ACTIONS_P0GM in CANON
     # P0T-REPLY-01 (28.11.2026): единственная дельта активных байтов против
     # прода 2.58.273 — секция участия R4; снимается ровно она.
@@ -881,7 +882,9 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # затем SC12 → SC0.
     # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
     # DIRECT-CHAT-SPEECH-01: сначала снимаются пересказ/время/предмет -> SC15.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC19
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_RESIDUAL_LIMITS_01] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC19
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC19] == \
         cp.PREV_DIRECT_L1_PLANNER_SC18
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC18] == \
@@ -916,7 +919,7 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
     # SEM-P0 corrective (07.12.2026): метка — отсылки/счётчик тем.
-    assert label == "l1-planner-judgment-01"
+    assert label == "l1-planner-residual-limits-01"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))

@@ -1,0 +1,16 @@
+{
+  "branch": "release/2.58.352-lp",
+  "base_release_head": "d5ec0fcebdce8a597ab0df4c0dd1800823b705ea",
+  "base_product_candidate": "ddf0d602426cec6d2bb9775478c6ab9d6f2a12ab",
+  "product_fix_head": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "product_fix_tree": "b199fae45ac18f1dfc5a1cadf2341784647e5932",
+  "evidence_branch": "release/2.58.352-lp",
+  "evidence_base_head": "d04d56a435767df12dfc498ef97bf93f7f748251",
+  "evidence_reference_head": "c2dfdef83e80933366c02995783a05d4ce999f77",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/LP-COMBINED-RELEASE-01",
+  "app_version": "2.58.352",
+  "factory_set_sha256_12": "1ade908a92cc",
+  "schema": "global user_version65 / shop56",
+  "surface": "local isolated real-candidate app stand; external PostgreSQL/Telegram/Stars/LLM boundaries simulated; NOT official Telegram client / NOT production",
+  "identity_note": "evidence commit only added under evidence/lp-combined-f01-fix-01/**; product fix commit d04d56a43 changed web/app.js, web/api/routes.py, two Python test files and added tests/js/prompt_operation_id_reload_test.js; APP_VERSION/schema/prompt bytes/AGENTS/workflow/media untouched"
+}

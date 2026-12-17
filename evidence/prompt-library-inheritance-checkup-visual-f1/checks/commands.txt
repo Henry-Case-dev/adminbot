@@ -1,0 +1,52 @@
+# Re-verification commands (executed on candidate 23bfdfcc, evidence branch 19b3e74c)
+
+WORKTREE=/scratch/worktrees/b09e23f3a1543f6e/PROMPT-LIBRARY-INHERITANCE-CHECKUP-VISUAL-F1
+PY=/scratch/oc-abvenv312/bin/python
+E=evidence/prompt-library-inheritance-checkup-visual-f1
+
+# 1. Isolated local real-app stand (real candidate web.app.create_app + UI/API):
+#    stand DB/temp root kept outside evidence and cleaned after handoff.
+(setsid nohup timeout 7200 "$PY" "$E/scripts/stand.py" \
+  --worktree "$WORKTREE" --root /tmp/opencode/prompt-f1-stand --port 47861 \
+  > /tmp/opencode/prompt-f1-stand.log 2>&1 &)
+
+# 2. Playwright Chromium rendered verification (four viewports + edge cases):
+timeout 420 "$PY" "$E/scripts/playwright_visual.py" \
+  --base http://127.0.0.1:47861 --shots "$E/shots" \
+  --json "$E/checks/playwright-visible.json" \
+  > "$E/checks/playwright-run.txt" 2>&1
+
+# 3. Real HTTP backend probe across all 27 visible per-chat prompt keys:
+timeout 180 "$PY" "$E/scripts/backend_keys_probe.py" \
+  --base http://127.0.0.1:47861 --json "$E/checks/backend-all-keys.json" \
+  > "$E/checks/backend-all-keys.txt" 2>&1
+
+# 4. Deterministic checkup contour on real product services (standalone process):
+timeout 180 "$PY" "$E/scripts/checkup_contour.py" \
+  --json "$E/checks/checkup-contour.json" \
+  > "$E/checks/checkup-contour.txt" 2>&1
+
+# 5. Deterministic final-text isolated viewer render (Playwright):
+"$PY" "$E/scripts/render_checkup_viewer.py" \
+  --shots "$E/shots" --json "$E/checks/checkup-viewer-render.json" \
+  > "$E/checks/checkup-viewer-render.txt" 2>&1
+
+# 6. Static scope/byte check (no product edits):
+timeout 60 "$PY" "$E/scripts/static_scope_check.py" \
+  --json "$E/checks/static-scope-check.json" \
+  > "$E/checks/static-scope-check.txt" 2>&1
+
+# 7. Independent MCP Browser Use (browser_exec, own Chromium, not Playwright):
+#    fresh tab at base http://127.0.0.1:47861, then via execute:
+#      g=dict(globals()); g["MODE"]="desktop" (or "mobile"); g["__name__"]="__main__"
+#      exec(compile(open("$E/scripts/browser_use_visual_f1.py").read(), ..., "exec"), g)
+#    -> checks/browser-use-desktop.json, checks/browser-use-mobile.json
+#    and for viewer:
+#      exec(compile(open("$E/scripts/browser_use_checkup_viewer.py").read(), ..., "exec"), g)
+#    -> checks/browser-use-checkup-viewer.json
+#    (own Chromium temp-profile session; desktop 1440x900, mobile 390x844,
+#     viewer 1440x900 / 390x844 / 320x640)
+
+# 8. Stop stand and clean disposable stand DB/temp and Browser Use tabs:
+# kill $(cat /tmp/opencode/prompt-f1-stand.pid)
+# rm -rf /tmp/opencode/prompt-f1-stand* ; raw/stand-meta.json + raw/stand.log kept

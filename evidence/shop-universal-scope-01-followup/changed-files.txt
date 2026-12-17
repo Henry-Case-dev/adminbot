@@ -1,0 +1,17 @@
+services/task_scope.py
+services/universal_capabilities.py
+web/app.js
+web/index.html
+tests/test_shop_universal_scope_01.py
+tests/js/shop_task_scope_ui_test.js
+evidence/shop-universal-scope-01-followup/README.md
+evidence/shop-universal-scope-01-followup/identity.json
+evidence/shop-universal-scope-01-followup/gaps.md
+evidence/shop-universal-scope-01-followup/changed-files.txt
+evidence/shop-universal-scope-01-followup/checks/commands.txt
+evidence/shop-universal-scope-01-followup/checks/scope-new-pytest.txt
+evidence/shop-universal-scope-01-followup/checks/targeted-pytest.txt
+evidence/shop-universal-scope-01-followup/checks/all-shop-pytest.txt
+evidence/shop-universal-scope-01-followup/checks/js-tests.txt
+evidence/shop-universal-scope-01-followup/checks/compileall.txt
+evidence/shop-universal-scope-01-followup/checks/js-syntax.txt

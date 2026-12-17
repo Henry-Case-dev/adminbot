@@ -1,0 +1,104 @@
+{
+  "driver": "playwright-chromium (fresh local headless Chromium)",
+  "checks": [
+    {
+      "check": "viewer.desktop1440.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.verdict_pass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.messages_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.canonical_star_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.buttons_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.no_forbidden_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.desktop1440.no_console_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.no_doc_overflow",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.simulation_badge",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.verdict_pass",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.messages_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.canonical_star_rendered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.buttons_canonical_star",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.no_forbidden_tokens",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.no_page_errors",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "viewer.mobile390.no_console_errors",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "passed": 18,
+  "failed": 0,
+  "screenshots": [
+    "png/pw-viewer-lp356-tg-shop-star-prices-desktop1440.png",
+    "png/pw-viewer-lp356-tg-shop-star-prices-mobile390.png"
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "note": "Local read-only simulator viewer; NOT official Telegram client."
+}

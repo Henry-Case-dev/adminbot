@@ -18,6 +18,7 @@ chat_profiles; `expected_updated_at` не совпал → ChatParamsConflict �
 409 {code:'conflict', current_updated_at} (прецедент ChatLoreConflict).
 """
 import asyncio
+from collections.abc import Mapping
 import dataclasses
 import datetime
 import json
@@ -457,14 +458,51 @@ async def get_chat_param(chat_id: int, key: str, default=None) -> object:
     return _resolve_from_root(root, key, default)
 
 
+async def get_chat_param_base(chat_id: int, key: str, default=None) -> object:
+    """Base effective value WITHOUT the temporary-override document.
+
+    Used only to describe the value a temporary change will restore to on
+    expiry/cancel/condition completion; it does not change resolver priority.
+    """
+    from services import hot_config as hot
+    cache = _chat_params_cache
+    root = {}
+    if cache is not None:
+        root = await cache.get_chat_params(chat_id)
+    overrides = (root.get("overrides") or {}) if isinstance(root, Mapping) else {}
+    if key in overrides:
+        raw_value = overrides.get(key)
+    else:
+        raw_value = hot.get(key, default)
+    try:
+        value = normalize_value(key, raw_value)
+    except Exception:
+        return default
+    spec = get_by_pg_key(key)
+    if spec is not None:
+        if not _cast_type_ok(spec.type, value):
+            return hot.get(key, default)
+        if (spec.type == "float" and isinstance(value, float)
+                and not math.isfinite(value)):
+            return hot.get(key, default)
+    return value
+
+
 def _resolve_from_root(root: dict, key: str, default=None) -> object:
     """Спец §4.5: chat_params.overrides (cast!!) → hot.get → default.
     Раунд 10.4 (G-2): после каста — проверка типа + math.isfinite для float
-    (мусор/NaN/inf → hot.get-фолбэк; AC-G4; валидные — без изменений)."""
+    (мусор/NaN/inf → hot.get-фолбэк; AC-G4; валидные — без изменений).
+    SHOP-UNIVERSAL-PARAMS-01: an active temporary override holder takes
+    precedence over the permanent override; expiry is evaluated at read time."""
     from services import hot_config as hot
-    overrides = root.get("overrides") or {}
+    from services import param_overrides as _po
     try:
-        value = overrides.get(key, hot.get(key, default))
+        temp = _po.active_holder(root, key)
+        if temp is not None:
+            value = temp.get("value")
+        else:
+            overrides = root.get("overrides") or {}
+            value = overrides.get(key, hot.get(key, default))
     except Exception:
         logger.warning("[chat_params] resolve failed — global | key=%s", key)
         return hot.get(key, default)
@@ -549,6 +587,7 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                           removed=frozenset(),
                           ensure_profile: bool = False,
                           dm: bool = False,
+                          explicit_keys=None,
                           ) -> dict:
     """Атомарная запись патча в chat_params (spec §4.3).
 
@@ -579,7 +618,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                 expected_updated_at=expected_updated_at,
                 changed_by=changed_by, history_field=history_field,
                 record_history=record_history, removed=removed,
-                ensure_profile=ensure_profile, dm=dm)
+                ensure_profile=ensure_profile, dm=dm,
+                explicit_keys=explicit_keys)
         # Кэш инвалидирует владелец транзакции после commit (§3.2 п.9):
         # инвалидация до commit вернула бы читателям незакоммиченное.
         return ChatParamsResult(_root_with_meta(new_root),
@@ -609,7 +649,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                     expected_updated_at=expected_updated_at,
                     changed_by=changed_by, history_field=history_field,
                     record_history=record_history, removed=removed,
-                    ensure_profile=ensure_profile, dm=dm)
+                    ensure_profile=ensure_profile, dm=dm,
+                    explicit_keys=explicit_keys)
     cache = _chat_params_cache
     if cache is not None:
         try:
@@ -764,6 +805,7 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
                             removed=frozenset(),
                             ensure_profile: bool = False,
                             dm: bool = False,
+                            explicit_keys=None,
                             ) -> tuple[dict, bool, str | None]:
     """Тело записи профиля на уже открытом коннекте (транзакция у владельца)."""
     row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
@@ -806,6 +848,29 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
             else:
                 new_root[ns] = dict(patch[ns])
     new_root["v"] = patch.get("v", 1)
+    # SHOP-UNIVERSAL-PARAMS-01: an explicit base override/gate change by an
+    # administrator supersedes only the affected temporary holders; the
+    # admin's value then applies immediately and is never reverted by an old
+    # task's expiry/cleanup.
+    from services import param_overrides as _po
+    old_overrides_map = old_root.get("overrides")
+    new_overrides_map = new_root.get("overrides")
+    if isinstance(old_overrides_map, Mapping) or isinstance(
+            new_overrides_map, Mapping):
+        replaced = _po.strip_superseded_from_overrides(
+            old_overrides_map if isinstance(old_overrides_map, Mapping)
+            else {},
+            new_overrides_map if isinstance(new_overrides_map, Mapping)
+            else {},
+            explicit_keys=explicit_keys)
+        if isinstance(new_root.get("overrides"), dict):
+            new_root["overrides"] = replaced
+    _po.strip_superseded_gates(
+        old_root.get("gates") if isinstance(old_root.get("gates"), Mapping)
+        else {},
+        new_root.get("gates") if isinstance(new_root.get("gates"), Mapping)
+        else {},
+        new_root.get("overrides"), explicit_keys=explicit_keys)
     _assert_prompt_overrides_journaled(chat_id, old_root, new_root)
     revalidated = False
     updated_at_out: str | None = None
@@ -924,7 +989,9 @@ async def get_chat_param_defaulted(chat_id: int, key: str,
     """F-14 (§4.1): резолв ТОЛЬКО из override'ов своего скоупа — БЕЗ
     горячего global-фолбэка hot.get. Ключ ЯВНО присутствует в
     chat_params.overrides → каст по каталогу (normalize_value; тип не
-    сошёлся/мусор → fallback); иначе — НЕМЕДЛЕННО fallback."""
+    сошёлся/мусор → fallback); иначе — НЕМЕДЛЕННО fallback.
+    SHOP-UNIVERSAL-PARAMS-01: active temporary holder is a scope override
+    too (read-time expiry; base override is not consulted while it applies)."""
     cache = _chat_params_cache
     root = {}
     if cache is not None:
@@ -932,11 +999,17 @@ async def get_chat_param_defaulted(chat_id: int, key: str,
             root = await cache.get_chat_params(chat_id)
         except Exception:
             root = {}
-    overrides = root.get("overrides") or {}
-    if key not in overrides:
-        return fallback
+    from services import param_overrides as _po
+    temp = _po.active_holder(root, key)
+    if temp is not None:
+        raw_value = temp.get("value")
+    else:
+        overrides = root.get("overrides") or {}
+        if key not in overrides:
+            return fallback
+        raw_value = overrides[key]
     try:
-        value = normalize_value(key, overrides[key])
+        value = normalize_value(key, raw_value)
         spec = get_by_pg_key(key)
         if spec is not None and not _cast_type_ok(spec.type, value):
             return fallback          # мусор (не кастуется к типу) → fallback
@@ -977,12 +1050,20 @@ def _override_layer(root: dict, key: str) -> object:
 
     `_MISSING` — override нет ИЛИ значение мусорное (тот же критерий
     валидности, что у `_resolve_from_root`: тип по каталогу + math.isfinite
-    для float). Валидный override → его значение (источник `chat`)."""
-    overrides = root.get("overrides") or {}
-    if key not in overrides:
-        return _MISSING
+    для float). Валидный override → его значение (источник `chat`).
+    SHOP-UNIVERSAL-PARAMS-01: active temporary holder wins over the base
+    override; invalid/expired holders are ignored."""
+    from services import param_overrides as _po
+    temp = _po.active_holder(root, key)
+    if temp is not None:
+        raw_value = temp.get("value")
+    else:
+        overrides = root.get("overrides") or {}
+        if key not in overrides:
+            return _MISSING
+        raw_value = overrides[key]
     try:
-        value = normalize_value(key, overrides[key])
+        value = normalize_value(key, raw_value)
     except Exception:
         return _MISSING
     spec = get_by_pg_key(key)
@@ -1280,6 +1361,10 @@ def _chat_flag(root, key: str, domain: str) -> bool | None:
     if not isinstance(root, dict):
         return None
     if domain == DOMAIN_GATE:
+        from services import param_overrides as _po
+        temp = _po.active_holder(root, key, domain=_po.DOMAIN_GATE)
+        if temp is not None:
+            return _flag_of(temp.get("value"))
         gates = root.get("gates") or {}
         if not isinstance(gates, dict) or key not in gates:
             return None
@@ -1345,10 +1430,18 @@ def read_override_sync(chat_id, key: str,
     if not isinstance(root, dict):
         return default, False
     overrides = root.get("overrides") or {}
-    if not isinstance(overrides, dict) or key not in overrides:
+    if not isinstance(overrides, dict):
+        return default, False
+    from services import param_overrides as _po
+    temp = _po.active_holder(root, key)
+    if temp is not None:
+        raw_value = temp.get("value")
+    elif key in overrides:
+        raw_value = overrides[key]
+    else:
         return default, False
     try:
-        value = normalize_value(key, overrides[key])
+        value = normalize_value(key, raw_value)
     except Exception:
         return default, False
     spec = get_by_pg_key(key)
@@ -1570,6 +1663,7 @@ async def resolve_param_capability(chat_id: int | None, key: str, *,
                                    can_edit: bool | None = None,
                                    with_observation: bool = False,
                                    fresh: bool = False,
+                                   chat_alias_key: str | None = None,
                                    ) -> CapabilityState:
     """Capability из ``chat_params.overrides`` (каталоговый параметр).
 
@@ -1605,7 +1699,8 @@ async def resolve_param_capability(chat_id: int | None, key: str, *,
         authorized=authorized, observed=observed, prerequisites=prerequisites,
         consent=consent, conflict_with=conflict_with, can_read=can_read,
         can_edit=can_edit, observed_at=observed_at,
-        last_activity_at=last_activity, version=version)
+        last_activity_at=last_activity, version=version,
+        chat_alias_key=chat_alias_key)
 
 
 async def resolve_gate_capability(chat_id: int | None, feature: str, *,

@@ -1,0 +1,58 @@
+{
+  "task": "SHOP-UNIVERSAL-BASE-INTEGRATION-01",
+  "worktree": "/scratch/worktrees/b09e23f3a1543f6e/SHOP-UNIVERSAL-BASE-INTEGRATION-01",
+  "branch": "integration/universal-base-2026-12-15",
+  "base": {
+    "label": "deployed 2.58.350 master",
+    "commit": "cbf7421d0b47f37991a7476deade15934e05a986",
+    "tree": "de4bd83ce33ac8efc1a2d461a08749980ec6f2b8",
+    "version": "2.58.350"
+  },
+  "merge_base": "8f7427c3800de72deb5bdffb41bd34d82ac287a3",
+  "agency": {
+    "branch": "feat/shop-universal-agency-2026-12-15",
+    "head": "62ca239f79b52aa78805d7e8efa0279102e07e66",
+    "tree": "8c10c6c0e4b0a265d821c8e7fe947c77eeead548",
+    "product_commit": "e50a6cd2dff18fc6e1d1a51c9ff3a619cca85cf5",
+    "product_tree": "ce1555368f3298c51f126d4d759fad42ef986eec",
+    "version": "2.58.349"
+  },
+  "integrated_merge_commit": "0032413a36d86ff9fd1891af32b0ed8da2679e16",
+  "integrated_merge_tree": "4de72e7a71cc3dea455065cb9ecbdb1a8936797d",
+  "merge_parents": [
+    "cbf7421d0b47f37991a7476deade15934e05a986",
+    "62ca239f79b52aa78805d7e8efa0279102e07e66"
+  ],
+  "version": {
+    "APP_VERSION": "2.58.350",
+    "config_settings_changed": false
+  },
+  "prompt_seals": {
+    "FACTORY_SET_SHA256_12": "487057e586e7",
+    "factory_set_fingerprint": "487057e586e7",
+    "seal_integrity": {},
+    "chat_prompts_addendum_in_factory_texts": false,
+    "audit_counts": {
+      "files": 395,
+      "candidates": 95,
+      "closed_code_source": 93,
+      "allowlist": 2,
+      "outside_registry": 0
+    }
+  },
+  "schema": {
+    "global_user_version": 64,
+    "migration_steps": 64,
+    "shop_schema_version": 55,
+    "database_or_shop_store_changed_vs_2.58.350": false
+  },
+  "integration_adjustments": [
+    "docs/prompt-versioning-contract.md",
+    "tests/test_evol018_prompt_audit.py",
+    "handlers/shop_panel.py",
+    "services/direct_chat_service.py",
+    "tests/test_shop_natural_personality_group_2026_12_15.py",
+    "tests/test_shop_universal_agency_01_followup.py"
+  ],
+  "runtime_delta_files_vs_2.58.350": "80 files in changed-files.txt (agency product/tests/evidence/docs plus the six integration adjustments above)"
+}

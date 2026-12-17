@@ -190,7 +190,7 @@ async def test_ref_grammar_rejects_unknown_forward_and_never_produced(db):
         [{"action": "behavior", "mode": "set", "text": "x",
           "expires_at": NOW + 60,
           "target_user_id": {"$ref": "directive.order_id"}}],
-        [{"action": "loop", "goal": "найди", "tools": ["read_source_code"]}],
+        [{"action": "loop", "goal": "найди", "tools": ["prompt_readback"]}],
     ]
     for steps in cases:
         result = await _create(db, grant, steps=steps)
@@ -1029,7 +1029,7 @@ def test_compiler_tool_allowlist_uses_capability_metadata():
     assert "recognize_image" in names
     assert "get_bot_health" not in names
     assert "inspect_runtime" not in names
-    assert "read_source_code" not in names
+    assert "read_source_code" in names
     assert "prompt_readback" not in names
 
 

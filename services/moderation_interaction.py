@@ -91,6 +91,11 @@ FINITE_ACTIONS = frozenset({ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
 #: indefinite-capable actions through this primitive.  A media restriction is
 #: one permission set with no ``until_date`` in its permanent form.
 INDEFINITE_ACTIONS = frozenset(
+    {ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT, ACTION_DELETE_NEW})
+#: Actions whose meaning survives the target being absent from the chat.
+#: A voluntary leave does not cancel an approved ban or restriction; a
+#: one-off kick is deliberately excluded (it must not become a permanent ban).
+ABSENCE_DEFERRABLE_ACTIONS = frozenset(
     {ACTION_MUTE, ACTION_BAN, ACTION_MEDIA_RESTRICT})
 REVERSE_ACTIONS = {
     ACTION_UNMUTE: ACTION_MUTE,
@@ -417,6 +422,10 @@ class ModerationState:
     #: action's term.
     restriction_until: int | None = None
     restriction_indefinite: bool = False
+    #: Exact Telegram `ChatMember.status` value observed for the target.
+    #: ``kicked`` is the Bot API representation of ChatMemberBanned; a bare
+    #: HTTP success or an absent target is never accepted as a permanent ban.
+    member_status: str = ""
 
     def is_deleted(self, message_id: Any) -> bool:
         value = _int_or_none(message_id)
@@ -435,6 +444,9 @@ class ModerationRequest:
     message_id: int | None = None
     #: The model/user explicitly confirmed a partial cancellation.
     partial_confirmed: bool = False
+    #: An approved execution may apply a restriction to an absent target
+    #: (Telegram call if allowed, otherwise durable deferred obligation).
+    allow_absent: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "action", str(self.action or "").strip())
@@ -584,7 +596,7 @@ def _classify_media_indefinite(state: ModerationState,
                                chat_id: int | None, user_id: int | None,
                                now: int) -> InteractionDecision:
     action = ACTION_MEDIA_RESTRICT
-    if not state.member or state.banned:
+    if (not state.member and not request.allow_absent) or state.banned:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -613,7 +625,7 @@ def _classify_media_finite(state: ModerationState,
                                    reason=reason, reapply=False)
     assert duration is not None
     action = ACTION_MEDIA_RESTRICT
-    if not state.member or state.banned:
+    if (not state.member and not request.allow_absent) or state.banned:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -653,7 +665,7 @@ def _classify_media_allow(state: ModerationState,
                           chat_id: int | None, user_id: int | None,
                           now: int) -> InteractionDecision:
     action = ACTION_MEDIA_ALLOW
-    if not state.member or state.banned:
+    if (not state.member and not request.allow_absent) or state.banned:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -699,7 +711,7 @@ def _classify_indefinite(state: ModerationState, request: ModerationRequest,
             return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                        reason=REASON_TARGET_BANNED,
                                        reapply=False)
-        if not state.member:
+        if not state.member and not request.allow_absent:
             return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                        reason=REASON_TARGET_NOT_MEMBER,
                                        reapply=False)
@@ -711,7 +723,7 @@ def _classify_indefinite(state: ModerationState, request: ModerationRequest,
             OUTCOME_OVERRIDDEN if mute_active else OUTCOME_NEW, capability,
             indefinite=True, contribute=True, reapply=True)
     # ban
-    if not state.member and not state.banned:
+    if not state.member and not state.banned and not request.allow_absent:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -784,7 +796,7 @@ def _classify_finite(state: ModerationState, request: ModerationRequest,
             return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                        reason=REASON_TARGET_BANNED,
                                        reapply=False)
-        if not state.member:
+        if not state.member and not request.allow_absent:
             return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                        reason=REASON_TARGET_NOT_MEMBER,
                                        reapply=False)
@@ -816,7 +828,7 @@ def _classify_finite(state: ModerationState, request: ModerationRequest,
             effective_until=target_end, plan=plan, contribute=True,
             reapply=True)
     # ban
-    if not state.member and not state.banned:
+    if not state.member and not state.banned and not request.allow_absent:
         return InteractionDecision(OUTCOME_INVALID_REPEAT, capability,
                                    reason=REASON_TARGET_NOT_MEMBER,
                                    reapply=False)
@@ -908,6 +920,13 @@ def classify(*, state: ModerationState, request: ModerationRequest,
         return InteractionDecision(OUTCOME_NEW, action, reapply=True)
     if action == ACTION_KICK:
         if not state.member:
+            if request.allow_absent and not state.banned \
+                    and not state.restricted:
+                # The approved one-shot kick is already fulfilled by the
+                # target's absence; it must never become a deferred ban.
+                return InteractionDecision(OUTCOME_ALREADY_APPLIED, action,
+                                           reason=REASON_TARGET_NOT_MEMBER,
+                                           reapply=True)
             return InteractionDecision(OUTCOME_INVALID_REPEAT, action,
                                        reason=REASON_TARGET_NOT_MEMBER,
                                        reapply=False)
@@ -1004,6 +1023,7 @@ __all__ = [
     "REASON_PARTIAL_CANCEL", "REASON_DURATION_REQUIRED",
     "REASON_DURATION_INVALID", "REASON_UNSUPPORTED_ACTION",
     "REASON_INDEFINITE_NOT_AVAILABLE", "REASON_INDEFINITE_AUTHORITY_REQUIRED",
+    "ABSENCE_DEFERRABLE_ACTIONS",
     "SubInterval", "TermPlan", "ModerationState", "ModerationRequest",
     "InteractionDecision", "ReconcileDecision",
     "plan_subintervals", "plan_between", "renewal_end", "remaining_seconds",
