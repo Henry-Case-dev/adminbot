@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "screenshot",
+  "request_id": "dcdc9210863f4336ad17ab6fd49e052f",
+  "result": {
+    "path": "/home/node/.local/share/AdminbotE2E/tmp/screenshots/20261216T235912Z-lp-live-361-shop-panel.png",
+    "chat_title": null,
+    "transport": "browser",
+    "authenticated": true
+  },
+  "error": null,
+  "duration_ms": 210,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:59:12.891642+00:00"
+}

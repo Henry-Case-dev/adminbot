@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "wait",
+  "request_id": "ca610fd794d3452aa0e60079c6a0e34e",
+  "result": {
+    "message_id": 1412,
+    "date": null,
+    "media_kind": "text",
+    "text": "Базовичок\nAdmin\nДа, связь есть\n23:55",
+    "sender_id": null,
+    "chat_id": -1005778012842
+  },
+  "error": null,
+  "duration_ms": 19243,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:55:21.633250+00:00"
+}

@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": "click",
+  "request_id": "lp-live-361-click-mine",
+  "result": null,
+  "error": {
+    "code": "internal_error",
+    "message": "internal browser runner error",
+    "retryable": false
+  },
+  "duration_ms": 28,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:57:28.381484+00:00"
+}

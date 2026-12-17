@@ -1,0 +1,25 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "scenario",
+  "request_id": "lp-live-361-click-mine-scenario",
+  "result": {
+    "name": "live-shop-click-mine",
+    "ok": false,
+    "steps": [
+      {
+        "name": "click_mine",
+        "ok": false,
+        "duration_ms": 6,
+        "value": null,
+        "error_type": "ScenarioError",
+        "error": "message has no enabled inline controls"
+      }
+    ],
+    "returned_to_chat": true
+  },
+  "error": null,
+  "duration_ms": 60,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:58:48.487220+00:00"
+}

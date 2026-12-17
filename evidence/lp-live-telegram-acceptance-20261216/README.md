@@ -70,3 +70,15 @@ No message IDs, poll IDs or member states were produced. See `RESULTS.md` and `g
 - `SHA256SUMS` — checksums for the evidence files.
 
 No screenshots were produced because `screenshot` failed with `network_unavailable` while the page was in `page_loading`.
+
+
+## Attempt 2 — 2026-12-16 UTC (production 2.58.361, gateway PID 1580608)
+
+The canonical gateway was re-verified authenticated in «Тестовая» (persisted profile, no reset):
+status/auth-status/messages succeeded; natural message `1411` was delivered and real bot
+replied `1412`; `/shop` produced real bot panel `1414` with owner-reference copy and native
+button labels; screenshot retained. Direct click failed `BrowserBotIdentityUnverified`, and
+scenario click reported `message has no enabled inline controls` on current WebA; member-state
+endpoint remains unsupported. No cleanup/delete/paid/harmful action was performed; all created
+test messages are preserved. Full per-check results, gaps, commands, raw responses and
+screenshot are under `attempt-2-2.58.361/`.

@@ -1,0 +1,76 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "messages",
+  "request_id": "f08e802e4a994285ac8f02d4448bce9c",
+  "result": [
+    {
+      "message_id": 1404,
+      "date": null,
+      "media_kind": "text",
+      "text": "бот, забань @LightWorker навсегда\n1\n04:22",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1405,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\n\nбот, забань @LightWorker навсегда\n\nLightBaller\nЗапускаю голосование.\n04:24",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1406,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок, забань @LightWorker навсегда\n04:24",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1407,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nЗабанить LightWorker бессрочно?\nFinal Results\n50%\nЗа\n1\n50%\nПротив\n1\nView Results\n04:27",
+      "sender_id": 9191771888,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1408,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\n pinned \na poll",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1410,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nо, Лайта на модерацию выкатили, идёт голосование на 12 часов, бесплатно и без срока. если пройдёт - бан ему бессрочный, да ещё и покупатель заявился. весёлая хуйня, посмотрим чем кончится\n04:27",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1411,
+      "date": null,
+      "media_kind": "text",
+      "text": "Бот, ответь коротко: связь 2.58.361 есть?\n23:54",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1412,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nДа, связь есть\n23:55",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    }
+  ],
+  "error": null,
+  "duration_ms": 27,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:56:22.444704+00:00"
+}

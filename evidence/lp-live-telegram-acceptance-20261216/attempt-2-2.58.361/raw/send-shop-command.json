@@ -1,0 +1,15 @@
+{
+  "protocol": 1,
+  "ok": false,
+  "op": "send",
+  "request_id": "lp-live-361-shop-cmd",
+  "result": null,
+  "error": {
+    "code": "internal_error",
+    "message": "internal browser runner error",
+    "retryable": false
+  },
+  "duration_ms": 25,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:55:28.997449+00:00"
+}

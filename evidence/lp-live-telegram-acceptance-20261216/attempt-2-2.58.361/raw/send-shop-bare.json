@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "send",
+  "request_id": "lp-live-361-shop-bare",
+  "result": {
+    "message_id": 1413,
+    "date": null,
+    "media_kind": "text",
+    "text": "/shop@PERMsoc_bot\n23:57",
+    "sender_id": null,
+    "chat_id": -1005778012842
+  },
+  "error": null,
+  "duration_ms": 2662,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:57:07.979005+00:00"
+}

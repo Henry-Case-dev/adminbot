@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "send",
+  "request_id": "lp-live-361-msg1",
+  "result": {
+    "message_id": 1411,
+    "date": null,
+    "media_kind": "text",
+    "text": "Бот, ответь коротко: связь 2.58.361 есть?\n23:54",
+    "sender_id": null,
+    "chat_id": -1005778012842
+  },
+  "error": null,
+  "duration_ms": 3061,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:54:54.980727+00:00"
+}

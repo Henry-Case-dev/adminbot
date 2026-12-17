@@ -1,0 +1,61 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "status",
+  "request_id": "83d8552facde4357b7d706df081710a7",
+  "result": {
+    "runner": {
+      "pid": 1580608,
+      "protocol": 1,
+      "transport": "browser",
+      "uptime_s": 18964.0
+    },
+    "browser": {
+      "mode": "launch",
+      "cdp": null,
+      "page_url": "https://web.telegram.org/a/",
+      "page_peer_id": -1005778012842,
+      "state": "authenticated",
+      "lifecycle": "authenticated",
+      "telegram_tab_count": 1,
+      "tab_conflict": false,
+      "reason": "composer_visible",
+      "profile_persistence": "persisted",
+      "profile_present": true,
+      "playwright_available": true,
+      "launch": {
+        "channel": "none",
+        "executable": "/usr/bin/chromium"
+      },
+      "identity": {
+        "verified": true,
+        "reason": "verified",
+        "source": "user_auth",
+        "expected_user_id": 9191771888,
+        "user_id_present": true,
+        "user_id_matches": true,
+        "username_present": false,
+        "username_matches": null
+      },
+      "bot_identity": {
+        "verified": false,
+        "reason": "unverified",
+        "source": "none",
+        "expected_bot_id": 8802473181,
+        "bot_id_present": false,
+        "bot_id_matches": null,
+        "username_present": false,
+        "username_matches": null
+      },
+      "last_failure": null
+    },
+    "canonical_chat": {
+      "id": -1005778012842,
+      "title": "Тестовая"
+    }
+  },
+  "error": null,
+  "duration_ms": 26,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:54:44.823344+00:00"
+}

@@ -1,0 +1,132 @@
+{
+  "protocol": 1,
+  "ok": true,
+  "op": "messages",
+  "request_id": "ee0f0d492c3c408790dfcf0a7b72fa79",
+  "result": [
+    {
+      "message_id": 1393,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nПоручение отменено. Больше не придёт.\n16:45",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1394,
+      "date": null,
+      "media_kind": "text",
+      "text": "Проверка связи: тестовый аккаунт LightBaller на месте.\n01:31",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1395,
+      "date": null,
+      "media_kind": "text",
+      "text": "Бот, ответь коротко: связь есть?\n1\n01:32",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1396,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\n\nБот, ответь коротко: связь есть?\n\nLightBaller\nДа, связь есть\n01:32",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1397,
+      "date": null,
+      "media_kind": "text",
+      "text": "Бот, сколько стоит замутить LightWorker на час?\n01:33",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1399,
+      "date": null,
+      "media_kind": "text",
+      "text": "/shop@PERMsoc_bot\n01:40",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1401,
+      "date": null,
+      "media_kind": "text",
+      "text": "Gateway r11 wire check 1318Z — связь подтверждена.\n13:16",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1402,
+      "date": null,
+      "media_kind": "text",
+      "text": "Gateway r11 attach check 1323Z — связь подтверждена.\n13:22",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1403,
+      "date": null,
+      "media_kind": "text",
+      "text": "Проверка устойчивости Gateway 2026-12-13T04:10:21Z\n04:10",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1404,
+      "date": null,
+      "media_kind": "text",
+      "text": "бот, забань @LightWorker навсегда\n1\n04:22",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1405,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\n\nбот, забань @LightWorker навсегда\n\nLightBaller\nЗапускаю голосование.\n04:24",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1406,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок, забань @LightWorker навсегда\n04:24",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1407,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nЗабанить LightWorker бессрочно?\nFinal Results\n50%\nЗа\n1\n50%\nПротив\n1\nView Results\n04:27",
+      "sender_id": 9191771888,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1408,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\n pinned \na poll",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    },
+    {
+      "message_id": 1410,
+      "date": null,
+      "media_kind": "text",
+      "text": "Базовичок\nAdmin\nо, Лайта на модерацию выкатили, идёт голосование на 12 часов, бесплатно и без срока. если пройдёт - бан ему бессрочный, да ещё и покупатель заявился. весёлая хуйня, посмотрим чем кончится\n04:27",
+      "sender_id": null,
+      "chat_id": -1005778012842
+    }
+  ],
+  "error": null,
+  "duration_ms": 41,
+  "gateway_pid": 1580608,
+  "produced_at": "2026-12-16T23:54:45.272806+00:00"
+}
