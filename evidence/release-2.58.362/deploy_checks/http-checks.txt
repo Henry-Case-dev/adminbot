@@ -1,0 +1,8 @@
+PUBLIC_HTTP_CAPTURED_UTC=2026-12-17T13:44:44Z
+PUBLIC_HEALTH={"status":"ok","version":"2.58.362"} HTTP:200
+PUBLIC_HTTP /web/ HTTP:200 SIZE:1840993 SHA256:3bf08814e2cdcdefab4fd1d86073353299fe42d9a60ca8ee6447a303efef545e VER:2.58.362
+PUBLIC_HTTP /web/index.html HTTP:200 SIZE:1840993 SHA256:3bf08814e2cdcdefab4fd1d86073353299fe42d9a60ca8ee6447a303efef545e VER:2.58.362
+PUBLIC_HTTP /web/app.js HTTP:200 SIZE:3254644 SHA256:7774b0dd8abef282408a5cd790cd3cc8c94d79fb45c1dbcc630af5f664be8de0 VER:
+PUBLIC_HTTP /web/static/app.css HTTP:200 SIZE:594363 SHA256:14cf3a7b072d9eb346a4fa194e211102a6b9d643607f29fafc6098385f7cb151 VER:
+PUBLIC_HTTP /static/app.css HTTP:200 SIZE:594349 SHA256:5cf90de7c42e53e24f8d00d0e94f47b4fa056df06e2d0d56e6a818cf68c5193a VER:2.58.362
+NOTE /web/ and /web/index.html served with template substitution (__APP_VERSION__ -> 2.58.362 and asset query tokens); deployed file hashes in postflight.txt match candidate.

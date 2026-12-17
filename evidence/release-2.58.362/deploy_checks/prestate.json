@@ -1,0 +1,231 @@
+{
+  "app_version": "2.58.361",
+  "captured_at_utc": "2026-12-17T13:40:32Z",
+  "counts": {
+    "ballots": 98,
+    "directives_active": 2,
+    "directives_total": 66,
+    "orders": 87,
+    "votes": 47
+  },
+  "directives_active": [
+    {
+      "capability": "ban",
+      "chat_id": -1002661910336,
+      "deferred_reason": "reconciled_applied_guard",
+      "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+      "effect_state": "none",
+      "event_counter": 2,
+      "expires_at": null,
+      "generation": 3,
+      "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+      "indefinite": true,
+      "kind": "moderation_deferred",
+      "next_due_at": null,
+      "obligation_id": "vote:235506abaff844579b648dc51417decb",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "owner_user_id": 5885953495,
+      "plan_hash": "moderation-deferred:235506abaff844579b648dc51417decb",
+      "reconcile_state": "none",
+      "revision": 1,
+      "run_count": 2,
+      "scope_key": "chat:-1002661910336",
+      "state": "active",
+      "target_user_id": 479167456,
+      "target_username": "ghostsofm3",
+      "updated_at": 1797442113
+    },
+    {
+      "capability": null,
+      "chat_id": -1002661910336,
+      "deferred_reason": null,
+      "directive_id": "md1_ad2ae9983f7149b297e58c0546b905aa",
+      "effect_state": "none",
+      "event_counter": 0,
+      "expires_at": 1797917955,
+      "generation": 1,
+      "grant_id": "ag1_b4f4d8827c7742f893dbecf121e178c2",
+      "indefinite": false,
+      "kind": "shop_personality",
+      "next_due_at": 1797917955,
+      "obligation_id": "ob1_3223b3ec004b48b692174672da15f98e",
+      "order_id": "7127c0eddfe29aebee9852b30ee96dfd",
+      "owner_user_id": 5885953495,
+      "plan_hash": "shop-personality:7127c0eddfe29aebee9852b30ee96dfd:1",
+      "reconcile_state": "none",
+      "revision": 1,
+      "run_count": 0,
+      "scope_key": "chat:-1002661910336",
+      "state": "active",
+      "target_user_id": null,
+      "target_username": null,
+      "updated_at": 1797313155
+    }
+  ],
+  "directives_moderation": [
+    {
+      "capability": "ban",
+      "chat_id": -1002661910336,
+      "deferred_reason": "reconciled_applied_guard",
+      "directive_id": "md1_aa77ae9b6f3f415bb5e0c403f7ad3ac5",
+      "effect_state": "none",
+      "event_counter": 2,
+      "expires_at": null,
+      "generation": 3,
+      "grant_id": "ag1_6c83de8559a340239259d6f0d2496ae9",
+      "indefinite": true,
+      "kind": "moderation_deferred",
+      "logical_end": null,
+      "next_due_at": null,
+      "obligation_id": "vote:235506abaff844579b648dc51417decb",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "owner_user_id": 5885953495,
+      "plan_hash": "moderation-deferred:235506abaff844579b648dc51417decb",
+      "reason": "",
+      "reconcile_state": "none",
+      "revision": 1,
+      "run_count": 2,
+      "scope_key": "chat:-1002661910336",
+      "state": "active",
+      "target_user_id": 479167456,
+      "target_username": "ghostsofm3",
+      "updated_at": 1797442113,
+      "vote_id": "235506abaff844579b648dc51417decb"
+    }
+  ],
+  "obligation_effects": [
+    {
+      "effect_kind": "ban",
+      "n": 2,
+      "state": "applied"
+    },
+    {
+      "effect_kind": "ban",
+      "n": 1,
+      "state": "superseded"
+    },
+    {
+      "effect_kind": "directive_step",
+      "n": 5,
+      "state": "applied"
+    },
+    {
+      "effect_kind": "kick",
+      "n": 2,
+      "state": "applied"
+    },
+    {
+      "effect_kind": "moderation_resource",
+      "n": 13,
+      "state": "superseded"
+    },
+    {
+      "effect_kind": "mute",
+      "n": 3,
+      "state": "reverted"
+    },
+    {
+      "effect_kind": "mute",
+      "n": 3,
+      "state": "superseded"
+    },
+    {
+      "effect_kind": "unmute",
+      "n": 3,
+      "state": "reverted"
+    }
+  ],
+  "orders_related": [
+    {
+      "buyer_user_id": 5885953495,
+      "chat_id": -1002661910336,
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": null,
+      "financial_state": "admin_bypass",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "payment_charge_id": null,
+      "product_key": "moderation",
+      "status": "delivered",
+      "updated_at": "2026-12-16T09:37:05.120649+00:00",
+      "version": 9
+    }
+  ],
+  "orders_status": [
+    {
+      "financial_state": "admin_bypass",
+      "n": 27,
+      "status": "cancelled"
+    },
+    {
+      "financial_state": "zero_price",
+      "n": 11,
+      "status": "cancelled"
+    },
+    {
+      "financial_state": "admin_bypass",
+      "n": 16,
+      "status": "delivered"
+    },
+    {
+      "financial_state": "zero_price",
+      "n": 33,
+      "status": "delivered"
+    }
+  ],
+  "prompts": {
+    "factory_set_sha256_12": "1ade908a92cc",
+    "factory_set_sha256_full": "1ade908a92cc",
+    "seal_integrity": {}
+  },
+  "schema": {
+    "mca_incidents_columns": 23,
+    "schema_migrations_count": 54,
+    "schema_migrations_max": 65,
+    "shop_runtime_cursors": true,
+    "shop_schema_version_const": 56,
+    "shop_votes_schema_version_const": 55,
+    "table_count": 170,
+    "tg_chat_membership_rows": 86,
+    "user_version": 65
+  },
+  "votes_related": [
+    {
+      "execution_ref": "reconciled:ban:479167456",
+      "failure_reason": "",
+      "kind": "moderation",
+      "order_id": "ad403a76eb6b7b47a2e2425df4504098",
+      "policy_hash": "sha256:053079b2f1148fd9eab2e4286f0a3e6602b568ebec606815b4ea9bce563209e8",
+      "result_json": "{\"approval\": {\"comparison\": \"strictly_greater\", \"denominator\": 2, \"numerator\": 1}, \"approved\": true, \"closed_source\": \"self_closed\", \"effect_applied_at\": 1797413824, \"effect_capability\": \"ban\", \"effect_indefinite\": true, \"effect_periodic\": false, \"effect_ref\": \"window:0:0\", \"effect_state\": \"applied\", \"effect_term_seconds\": null, \"effect_until\": null, \"eligible\": 21, \"native_total\": null, \"no\": 10, \"period_recorded\": 22, \"poll_cleanup_done_at\": 1797413825, \"poll_cleanup_outcome\": \"unpinned\", \"public_result\": {\"attempts\": 1, \"claimed_at\": 1797401241, \"message_id\": 1284361, \"presented_at\": 1797425738, \"presented_effect_ref\": \"reconciled:ban:479167456\", \"presented_effect_state\": \"applied\", \"sent_at\": 1797401244, \"state\": \"sent\", \"token\": \"132540b936bc4683b27c8951e606fe61\"}, \"reason\": \"\", \"recorded\": 22, \"restoration\": {\"previous_failure_reason\": \"target:target_not_member\", \"previous_order_status\": \"cancelled\", \"previous_result\": {\"approval\": {\"comparison\": \"strictly_greater\", \"denominator\": 2, \"numerator\": 1}, \"approved\": true, \"closed_source\": \"self_closed\", \"eligible\": 21, \"native_total\": null, \"no\": 10, \"period_recorded\": 22, \"poll_cleanup_done_at\": 1797401241, \"poll_cleanup_outcome\": \"unpinned\", \"public_result\": {\"attempts\": 1, \"claimed_at\": 1797401241, \"message_id\": 1284361, \"sent_at\": 1797401244, \"state\": \"sent\", \"token\": \"132540b936bc4683b27c8951e606fe61\"}, \"reason\": \"\", \"recorded\": 22, \"stopped\": false, \"tally_source\": \"durable_period_ballots\", \"valid\": 21, \"yes\": 11}, \"previous_vote_state\": \"failed\", \"source\": \"cli_restore\", \"started_at\": 1797413824}, \"restoration_clarification\": {\"claimed_at\": 1797413824, \"message_id\": 1284945, \"sent_at\": 1797413824, \"state\": \"sent\"}, \"stopped\": false, \"tally_source\": \"durable_period_ballots\", \"valid\": 21, \"yes\": 11, \"deferred_applied_at\": 1797442113}",
+      "state": "executed",
+      "updated_at": 1797442113,
+      "vote_id": "235506abaff844579b648dc51417decb"
+    }
+  ],
+  "votes_state": [
+    {
+      "kind": "moderation",
+      "n": 6,
+      "state": "cancelled"
+    },
+    {
+      "kind": "moderation",
+      "n": 12,
+      "state": "executed"
+    },
+    {
+      "kind": "moderation",
+      "n": 1,
+      "state": "failed"
+    },
+    {
+      "kind": "moderation",
+      "n": 27,
+      "state": "rejected"
+    },
+    {
+      "kind": "personality_vote",
+      "n": 1,
+      "state": "cancelled"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+UTC=2026-12-17T13:44:26Z
+PRE_DEPLOY_IBM_ERRORS_24H=5
+PRE_DEPLOY_IBM_LAST_3:
+2026-12-17T00:02:09+00:00 vps159032-gqg python[787413]: services.mca_random_source.IbmError: code=invalid_instance | reason='The given API token is associated with an account that does not have access to the instance ***
+2026-12-17T00:02:09+00:00 vps159032-gqg python[787413]: 2026-12-17 00:02:09,982 - services.mca_events - ERROR - mca_event=TASK_FAILED | ts=1797465729 | event_name=TASK_FAILED | outcome=failed | level=ERROR | component=ta
+2026-12-17T00:02:09+00:00 vps159032-gqg python[787413]: 2026-12-17 00:02:09,993 - services.mca_events - WARNING - mca_event=random_batch | ts=1797465729 | event_name=random_batch | outcome=failed | level=WARN | component
+POST_DEPLOY_IBM_ERRORS=5
+POST_DEPLOY_ERROR_LINES=1
+POST_DEPLOY_ERRORS_NON_IBM:
+POST_DEPLOY_WARNING_LINES=11
+POST_DEPLOY_WARNINGS:
+Dec 17 13:42:16 vps159032-gqg python[1016334]: 2026-12-17 13:42:16,653 - services.model_slots - WARNING - LLM route capability rejected | provider=https://apinet.cloud/v1 | category=unsupported_capability | reason=embedd
+Dec 17 13:42:16 vps159032-gqg python[1016334]: 2026-12-17 13:42:16,653 - services.model_slots - WARNING - LLM route validation rejected | profile=answers.reserve | provider=https://apinet.cloud/v1 | model=deepseek-v4.1-f
+Dec 17 13:42:16 vps159032-gqg python[1016334]: 2026-12-17 13:42:16,654 - services.model_slots - WARNING - LLM route validation rejected | profile=legacy_fallback | provider=https://apinet.cloud/v1 | category=unsupported_
+Dec 17 13:42:18 vps159032-gqg python[1016334]: 2026-12-17 13:42:18,070 - services.summary_memory - WARNING - SmartModule: embedding generation not serviceable | index=smart_archive | status=superseded | gen_fp=7f6d610cc4
+Dec 17 13:42:21 vps159032-gqg python[1016334]: 2026-12-17 13:42:21,610 - services.task_supervisor - WARNING - task_supervisor: task failed | owner=random.source | kind=random.ibm_job | error=IbmError
+Dec 17 13:42:21 vps159032-gqg python[1016334]: 2026-12-17 13:42:21,625 - services.mca_events - WARNING - mca_event unmapped reason_code | event=random_batch | marker=unmapped:4ad5d3b6 | chars=16
+Dec 17 13:42:21 vps159032-gqg python[1016334]: 2026-12-17 13:42:21,625 - services.mca_events - WARNING - mca_event=random_batch | ts=1797514941 | event_name=random_batch | outcome=failed | level=WARN | component=random |
+Dec 17 13:43:12 vps159032-gqg python[1016334]: 2026-12-17 13:43:12,612 - services.mca_vision - WARNING - [vision] claim sweep slow | dur=9.45s
+Dec 17 13:43:16 vps159032-gqg python[1016334]: 2026-12-17 13:43:16,945 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=13205.70 | stages={'flush_ballots': 0.36, 'finalize_due': 0.17, 'recov
+Dec 17 13:44:08 vps159032-gqg python[1016334]: 2026-12-17 13:44:08,354 - services.mca_events - WARNING - mca_event=vision_capability_probe | ts=1797515048 | event_name=vision_capability_probe | outcome=failed | level=WAR
+Dec 17 13:44:26 vps159032-gqg python[1016334]: 2026-12-17 13:44:26,153 - services.shop_vote_lifecycle - WARNING - [shop-vote] tick slow | duration_ms=4063.16 | stages={'flush_ballots': 0.291, 'finalize_due': 0.152, 'reco
+POST_DEPLOY_TRACEBACK_BLOCKS=3
+POST_DEPLOY_FORBIDDEN=0
+SYSTEMD=MainPID=1016334 NRestarts=0 ExecMainStatus=0 ActiveState=active SubState=running 
+PROCS=1016334       1 adminbot /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py|

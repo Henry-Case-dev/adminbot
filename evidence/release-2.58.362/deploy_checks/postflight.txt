@@ -1,0 +1,43 @@
+POSTFLIGHT_UTC=2026-12-17T13:43:10Z
+POST_HEAD=629d9cee7c7e5437e51b04db77bc4908529c3879 POST_BR=fix/2.58.362-release POST_TREE=2b83fbc4d3f1c6f9d945a1bede64a49ef094a664
+ORIGIN_REF=629d9cee7c7e5437e51b04db77bc4908529c3879
+MANIFEST={"deployed_at": "2026-12-17T13:42:01.129444Z", "deployed_sha": "629d9cee7c7e5437e51b04db77bc4908529c3879", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "756de6e6d2ecd4ec563a7a59daebd6d0e62e9973", "previous_version": "2.58.361", "release_branch": "fix/2.58.362-release", "schema": 1, "version": "2.58.362"}
+MANIFEST_STAT=.deploy/release.json 349 644 root:root 2026-12-17 13:42:01.131080767 +0000
+TRACKED_DIFF_COUNT=0
+GIT_STATUS_BEGIN
+?? .cache/python-entrypoints/29bc2a171531f4754852a151e4f08f6f0f911dcdebea404ca9334a3b5c9bef44
+?? .cache/python-entrypoints/61f6e656d0ea8081499ff93dab30e6292032af07c8bedf311d773cd892f7cba6
+?? .cache/python-entrypoints/81a1d483c70ea78a45c3ee5a1dfa027a30e0067107bedecfcdba1448582c5963
+?? .cache/python-entrypoints/af315d852cb94bf0dc6e68c4818ee2175a7475c76b57fb05d39e6a8649e0c83d
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+ROLLBACK_COMMIT=commit tree=87ae1b36d49d9e4f860d9e71b96e468e3e79c5a8
+ROLLBACK_ANCESTOR=yes
+ANCESTRY_PREV=yes
+LOCAL_HEALTH={"status":"ok","version":"2.58.362"} HTTP:200
+LOCAL_API_HEALTH={"status":"ok"} HTTP:200
+LOCAL_HTTP /web/ HTTP:200 SIZE:1840993 SHA256:3bf08814e2cdcdefab4fd1d86073353299fe42d9a60ca8ee6447a303efef545e VER:2.58.362
+LOCAL_HTTP /web/index.html HTTP:200 SIZE:1840993 SHA256:3bf08814e2cdcdefab4fd1d86073353299fe42d9a60ca8ee6447a303efef545e VER:2.58.362
+LOCAL_HTTP /web/app.js HTTP:200 SIZE:3254644 SHA256:7774b0dd8abef282408a5cd790cd3cc8c94d79fb45c1dbcc630af5f664be8de0 VER:
+LOCAL_HTTP /web/static/app.css HTTP:200 SIZE:594363 SHA256:14cf3a7b072d9eb346a4fa194e211102a6b9d643607f29fafc6098385f7cb151 VER:
+LOCAL_HTTP /static/app.css HTTP:200 SIZE:594349 SHA256:5cf90de7c42e53e24f8d00d0e94f47b4fa056df06e2d0d56e6a818cf68c5193a VER:2.58.362
+DEPLOYED_ASSET_HASHES:
+1b331ef341b8afc64d99f4f1b2a275421d6292e9b015c652941f8519f50b7d45  web/index.html
+7774b0dd8abef282408a5cd790cd3cc8c94d79fb45c1dbcc630af5f664be8de0  web/app.js
+14cf3a7b072d9eb346a4fa194e211102a6b9d643607f29fafc6098385f7cb151  web/static/app.css
+SYSTEMD_BEGIN
+MainPID=1016334
+NRestarts=0
+ExecMainStatus=0
+User=adminbot
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Thu 2026-12-17 13:42:12 UTC
+SYSTEMD_END
+PROCS_BEGIN
+1016334       1 adminbot /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+PG=ok server=16.15 db_bytes=30473239 select1=1
+DF=/dev/vda1        103083636 34236748  63587936      35% /

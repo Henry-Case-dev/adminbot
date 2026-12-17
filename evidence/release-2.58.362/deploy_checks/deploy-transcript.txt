@@ -1,0 +1,60 @@
+DEPLOY_START_UTC=2026-12-17T13:41:47Z
+PRE_HEAD=756de6e6d2ecd4ec563a7a59daebd6d0e62e9973
+PRE_BR=fix/2.58.361-shop-integration
+PRE_TREE=87ae1b36d49d9e4f860d9e71b96e468e3e79c5a8
+PRE_MANIFEST={"deployed_at": "2026-12-16T23:46:08.762355Z", "deployed_sha": "756de6e6d2ecd4ec563a7a59daebd6d0e62e9973", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "a3c7e7641ddd110d395b39735b710d465ee09b4e", "previous_version": "2.58.360", "release_branch": "fix/2.58.361-shop-integration", "schema": 1, "version": "2.58.361"}
+PRE_HEALTH={"status":"ok","version":"2.58.361"} HTTP:200
+PRE_DF=/dev/vda1        103083636 34186680  63638004      35% /
+FETCH_UTC=2026-12-17T13:41:47Z
+REMOTE_FETCHED=629d9cee7c7e5437e51b04db77bc4908529c3879
+ANCESTRY_PRE_OK
+STOP_UTC=2026-12-17T13:41:48Z
+SYSTEMD_AFTER_STOP=MainPID=0 NRestarts=0 ExecMainStatus=0 ActiveState=inactive SubState=dead 
+PROCS_AFTER_STOP=
+CHECKOUT_UTC=2026-12-17T13:42:00Z
+POST_HEAD=629d9cee7c7e5437e51b04db77bc4908529c3879
+POST_BR=fix/2.58.362-release
+POST_TREE=2b83fbc4d3f1c6f9d945a1bede64a49ef094a664
+ANCESTOR_OK
+PRODUCT_CODE_DIFF_VS_CODEBASE_BEGIN
+73
+PRODUCT_CODE_DIFF_VS_CODEBASE_END
+GIT_STATUS_BEGIN
+?? .cache/python-entrypoints/29bc2a171531f4754852a151e4f08f6f0f911dcdebea404ca9334a3b5c9bef44
+?? .cache/python-entrypoints/61f6e656d0ea8081499ff93dab30e6292032af07c8bedf311d773cd892f7cba6
+?? .cache/python-entrypoints/81a1d483c70ea78a45c3ee5a1dfa027a30e0067107bedecfcdba1448582c5963
+?? .cache/python-entrypoints/af315d852cb94bf0dc6e68c4818ee2175a7475c76b57fb05d39e6a8649e0c83d
+?? Advanced
+?? App
+?? Apps
+GIT_STATUS_END
+TRACKED_DIFF_COUNT=0
+APP_VERSION=2.58.362
+MANIFEST_WRITE_UTC=2026-12-17T13:42:01Z
+[release-manifest] wrote .deploy/release.json | sha=629d9cee7c7e5437e51b04db77bc4908529c3879 version=2.58.362 effect=deploy deployed_at=2026-12-17T13:42:01.129444Z
+MANIFEST_WRITTEN_UTC=2026-12-17T13:42:01Z
+POST_MANIFEST={"deployed_at": "2026-12-17T13:42:01.129444Z", "deployed_sha": "629d9cee7c7e5437e51b04db77bc4908529c3879", "deployer": "orchestrator", "dirty_tracked": false, "effect": "deploy", "previous_sha": "756de6e6d2ecd4ec563a7a59daebd6d0e62e9973", "previous_version": "2.58.361", "release_branch": "fix/2.58.362-release", "schema": 1, "version": "2.58.362"}
+BACKUP_STAT_BEFORE_ENSURE=backups/local_database_current.db.zst 2440583900 644 adminbot:adminbot 2026-12-17 00:00:44.017030489 +0000|backups/local_database_current.manifest.json 1037 644 adminbot:adminbot 2026-12-17 00:11:57.415132156 +0000|
+BACKUP_ENSURE_UTC=2026-12-17T13:42:01Z
+BACKUP_ENSURE_RC=0
+BACKUP_ENSURE_CODE_ONLY={"adopted": false, "compression": "zstd", "created": false, "decision": {"classification": "code-only", "may_create_new_snapshot": false, "reason": "code_only_with_proven_schema_compatibility_reuse_existing_no_new_backup", "requires_existing_verified_backup": true, "requires_fresh_snapshot": false, "reuse_existing_only": true}, "filename": "local_database_current.db.zst", "format": "sqlite-zstd", "reason": "code_only_release_reused_verified_snapshot", "reused": true, "size_bytes": 2440583900, "uncompressed_bytes": 13217275904}
+BACKUP_STAT_AFTER_ENSURE=backups/local_database_current.db.zst 2440583900 644 adminbot:adminbot 2026-12-17 00:00:44.017030489 +0000|backups/local_database_current.manifest.json 1102 644 adminbot:adminbot 2026-12-17 13:42:12.033028456 +0000|
+BACKUP_MANIFEST_AFTER={  "compression": "zstd",  "compression_level": "3",  "created_at": "2026-12-17T00:11:57.413302Z",  "created_ts": 1797466317.4133022,  "dataset": "sqlite_adminbot",  "filename": "local_database_current.db.zst",  "format": "sqlite-zstd",  "kind": "full_snapshot",  "last_reused_at": "2026-12-17T13:42:12.031689Z",  "legacy_adopted": false,  "purposes": [    "daily",    "deploy"  ],  "schema": 1,  "sha256": "e1791d6a53303fa2828e065be152d0911ac4180c619632ed29625eefe9699f67",  "size_bytes": 2440583900,  "source": {    "db_bytes": 13217173504,    "method": "sqlite_online_backup",    "user_version": 65,    "wal_bytes": 16892032  },  "sqlite": {    "integrity_check": "ok",    "page_count": 3226874,    "schema_objects": 485,    "user_version": 65  },  "status": "verified",  "uncompressed_bytes": 13217275904,  "uncompressed_sha256": "ee884f5a17dd48d630cb3517969032e034ac36a191558a3a95cd8dbeafe620e0",  "verification": {    "integrity_check": "ok",    "reason": "zstd_effective",    "roundtrip": "sha256_matched"  },  "verified_at": "2026-12-17T00:11:57.413659Z"}
+BACKUP_FULL_COPIES=local_database_current.db.zst 2440583900|
+SERVICE_START_UTC=2026-12-17T13:42:12Z
+HEALTH_READY=1 BODY={"status":"ok","version":"2.58.362"}
+HEALTH_READY_UTC=2026-12-17T13:42:21Z
+HEALTH_LOCAL={"status":"ok","version":"2.58.362"} HTTP:200
+SYSTEMD_BEGIN
+MainPID=1016334
+NRestarts=0
+ExecMainStatus=0
+User=adminbot
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Thu 2026-12-17 13:42:12 UTC
+SYSTEMD_END
+PROCS_BEGIN
+1016334       1 adminbot /var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+PROCS_END
+DEPLOY_DONE_UTC=2026-12-17T13:42:21Z
