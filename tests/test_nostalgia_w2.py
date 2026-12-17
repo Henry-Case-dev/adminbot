@@ -606,11 +606,17 @@ class TestDepthAndDiagnostics:
                   "NOSTALGIA_GOLDEN_MIN_IMPORTANCE",
                   "NOSTALGIA_LAYER_A_MAX_HINTS", "NOSTALGIA_HINT_MAX_CHARS",
                   "NOSTALGIA_YEAR_BACK_DAYS_WINDOW",
-                  "NOSTALGIA_AGGRESSIVENESS", "NOSTALGIA_MAX_SEND_CHARS")
+                  "NOSTALGIA_AGGRESSIVENESS")
         for key in legacy:
             spec = REGISTRY.get(key)
             assert spec is not None, key
             assert spec.group == "memory_nostalgia", key
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: механический потолок длины удалён
+        # из каталога и глобальной конфигурации.
+        assert "NOSTALGIA_MAX_SEND_CHARS" not in REGISTRY
+        from services import param_catalog as _pc
+        assert _pc.get_by_pg_key("memory.nostalgia_max_send_chars") is None
+        assert not hasattr(settings, "NOSTALGIA_MAX_SEND_CHARS")
         depth = REGISTRY.get("NOSTALGIA_HISTORY_DEPTH_YEARS")
         assert depth is not None
         assert depth.group == "memory_nostalgia"
@@ -619,10 +625,14 @@ class TestDepthAndDiagnostics:
         assert settings.NOSTALGIA_HISTORY_DEPTH_YEARS == 0
 
     @pytest.mark.asyncio
-    async def test_max_send_chars_respected_honest(self, db, monkeypatch):
-        """NOST-09.2: единственный слот длины — ПОЛЬЗОВАТЕЛЬСКАЯ настройка
-        nostalgia_max_send_chars (скрытой квоты слов больше нет)."""
+    async def test_long_reply_not_capped_and_stale_override_ignored(
+            self, db, monkeypatch):
+        """NOST-09.2 + NOSTALGIA-OUTPUT-TRUNCATION-01: длина реплики —
+        решение модели; старый ключ override игнорируется, текст доходит
+        целиком (без обрезки на 100/400 символах)."""
         _worker_time(monkeypatch)
+        monkeypatch.setattr(nw, "_intent_delegation_enabled",
+                            lambda: False)
         await _msg(db, "экспедиция нашла клад под мостом",
                    _ts_local(2026, 1, 15, 12))
         await _msg(db, "в чате тоскливо", NOW - 30 * 3600)
@@ -638,7 +648,9 @@ class TestDepthAndDiagnostics:
         monkeypatch.setattr(nw, "_local_hour", lambda ts, tz=None: 12)
         out = await w._process_chat(CHAT_ID, NOW, manual=True)
         assert out["sent"] == 1
-        assert len(bot.calls[0][1]) <= 100
+        sent_text = "".join(call[1] for call in bot.calls)
+        assert sent_text == long_text.strip()
+        assert len(sent_text) > 100
 
     @pytest.mark.asyncio
     async def test_system_prompt_has_no_hidden_quota(self, db,

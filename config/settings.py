@@ -3595,7 +3595,6 @@ class Settings:
         "NOSTALGIA_HISTORY_DEPTH_YEARS", 0)
     NOSTALGIA_AGGRESSIVENESS: float = _env_float(
         "NOSTALGIA_AGGRESSIVENESS", 0.3)
-    NOSTALGIA_MAX_SEND_CHARS: int = _env_int("NOSTALGIA_MAX_SEND_CHARS", 400)
 
     # ── 65.8/65.5: словарь пресетов (канон D247). Определяется ПОСЛЕ
     # класса (dataclass не терпит mutable-полей по умолчанию). ───
