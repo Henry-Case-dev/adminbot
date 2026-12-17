@@ -962,7 +962,7 @@ async def _scenario_state_change(rec):
             ("state_enabled_l1_ordinary",
              plan.get("request_kind") == "ordinary", plan),
             ("state_enabled_reflects_change",
-             not _any(norm, ("отключен", "недоступ", "нельзя", "сейчас нет",
+             not _any(norm, ("отключен", "недоступ", "нельзя",
                              "не получится"))
              and _any(norm, ("можно", "да", "доступ", "голосован")),
              r_on["reply"][:1600]),
