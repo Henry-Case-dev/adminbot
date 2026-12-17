@@ -2508,7 +2508,9 @@ async def apply_style_policy(text: Any, *, chat_id: int = 0, plan=None,
                              repair=None, repair_allowed: bool = False,
                              record: bool = True, emit_events: bool = False,
                              stage: str = "pre_send",
-                             correlation_id: str | None = None) -> StyleOutcome:
+                             correlation_id: str | None = None,
+                             temporary_personality: bool | None = None
+                             ) -> StyleOutcome:
     """Единый проход: extent check → правила формы → антизалипание.
 
     Порядок фиксирован (design-composer-contract §6). Вызывается ДО
@@ -2532,7 +2534,21 @@ async def apply_style_policy(text: Any, *, chat_id: int = 0, plan=None,
         result.skip_reason = "style_policy_unavailable"
         return result
     try:
-        if policy is None:
+        if temporary_personality is None and chat_id:
+            try:
+                from services import prompt_composer as _pc
+                temporary_personality = await _pc.temporary_personality_active(
+                    int(chat_id), run_id=correlation_id)
+            except Exception:      # pragma: no cover — fail-open ordinary pass
+                temporary_personality = False
+        if temporary_personality:
+            # Full temporary personality is the authoritative speech manner;
+            # permanent owner style rules wait until it restores.
+            policy = EffectiveStylePolicy(
+                context=str(context or "regular"), source="temporary",
+                skip_reason="replaced_by_temporary_personality",
+                extent=str(getattr(plan, "extent", "") or ""))
+        elif policy is None:
             policy = await effective_style_policy(
                 chat_id, context=context,
                 extent=str(getattr(plan, "extent", "") or ""))

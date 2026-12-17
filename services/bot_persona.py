@@ -192,6 +192,11 @@ class CharacterReadContext:
     # mca-18 (T-5081): версия BehaviorFrame запуска (None = frame-путь
     # не активен — K1 OFF/ошибка; честный skip, промпт legacy).
     frame_version: str | None = None
+    # EPIC-LIVING-PERSONALITY: the effective Core snapshot pinned for this
+    # turn (prompt_composer.CoreRef) and the active temporary personality
+    # text, when a paid replacement overrides permanent character layers.
+    core_ref: object | None = None
+    temporary_personality: str = ""
 
 
 # ── Резолв scope ────────────────────────────────────────────────────────────
@@ -267,7 +272,8 @@ def build_persona_prompt_block(persona: BotPersona,
                                traits: "list[str] | tuple[str, ...]" = (),
                                *, enabled: bool | None = None,
                                frame=None,
-                               chat_id: int | None = None) -> str:
+                               chat_id: int | None = None,
+                               temporary_personality: str = "") -> str:
     """Блок <Persona> для хвоста системного промпта (spec §3.2).
 
     Пусто/флаг OFF → '' (промпт байт-в-байт прежний). Пустые секции не
@@ -295,6 +301,15 @@ def build_persona_prompt_block(persona: BotPersona,
         return ""
     if persona is None:
         return ""
+    temp_text = str(temporary_personality or "").strip()
+    if temp_text:
+        # Full temporary personality replaces the permanent persona prose,
+        # behavior rules and mood.  Only the owner's AI-disclosure setting is
+        # functional and stays.
+        block = "<Persona>\n" + temp_text + "\n</Persona>"
+        if not persona.is_aware_ai:
+            block = block + "\n" + _NO_AI_DISCLOSURE_BLOCK
+        return block
     # ── mca-18: кадр запуска → рендер из BehaviorFrame (одна точка сборки).
     if frame is None:
         if chat_id is not None:
@@ -362,7 +377,44 @@ def build_character_rules_block() -> str:
     return _CHARACTER_RULES_BLOCK
 
 
-async def resolve_character_block(chat_id: int) -> tuple:
+async def resolve_turn_core_ref(chat_id: int | None, *,
+                                speaker_user_id: int | None = None,
+                                run_id: str | None = None):
+    """The effective Core snapshot for this turn (same owner as composer).
+
+    Uses the existing per-turn pin when ``run_id`` is supplied so L1 and
+    Writer observe one persona revision; otherwise resolves the same single
+    source without pinning.  Never raises.
+    """
+    if chat_id is None:
+        return None
+    try:
+        from services import prompt_composer as _pc
+        cid = int(chat_id)
+        if run_id:
+            refs = await _pc.turn_snapshot(
+                cid, run_id, speaker_user_id=speaker_user_id)
+            return getattr(refs, "core", None)
+        return await _pc.resolve_core_ref(
+            cid, speaker_user_id=speaker_user_id)
+    except Exception:
+        logger.warning("[bot_persona] turn core resolve failed", exc_info=True)
+        return None
+
+
+def temporary_personality_of_core(core_ref) -> str:
+    """Active temporary personality text from an effective Core snapshot."""
+    if core_ref is None:
+        return ""
+    try:
+        from services import prompt_composer as _pc
+        return _pc.temporary_core_text(core_ref)
+    except Exception:
+        return ""
+
+
+async def resolve_character_block(chat_id: int, *, run_id: str | None = None,
+                                  speaker_user_id: int | None = None) -> tuple:
     """Проза личности чата как блок речевой сборки: ``(text, ctx)``.
 
     Один резолв характера на ход: возвращается ровно то, что уходит в Writer
@@ -387,21 +439,35 @@ async def resolve_character_block(chat_id: int) -> tuple:
         if not persona_enabled:
             return "", None
         if mca_gates.character_layers_enabled():
-            ctx = await resolve_character_context(chat_id)
+            ctx = await resolve_character_context(
+                chat_id, speaker_user_id=speaker_user_id, run_id=run_id)
             block = build_persona_prompt_block(
                 ctx.persona, [str(t) for t in (ctx.traits or ())],
-                enabled=True, chat_id=chat_id)
+                enabled=True, chat_id=chat_id,
+                temporary_personality=str(getattr(
+                    ctx, "temporary_personality", "") or ""))
             rules = build_character_rules_block()
             if block and rules:
                 block = block + "\n\n" + rules
             return block or "", ctx
         persona = await resolve_bot_persona(chat_id)
-        traits = await get_traits(
-            int(getattr(settings, "PERSONA_TRAITS_MAX", 50) or 50))
-        texts = [str(t.get("text") or "") for t in (traits or ())]
-        ctx = CharacterReadContext(persona=persona, traits=tuple(texts))
-        return (build_persona_prompt_block(persona, texts, enabled=True)
-                or ""), ctx
+        core_ref = await resolve_turn_core_ref(
+            chat_id, speaker_user_id=speaker_user_id, run_id=run_id)
+        temp_text = temporary_personality_of_core(core_ref)
+        if temp_text:
+            persona = dataclasses.replace(
+                persona, name="", biography="", overrides="")
+            texts = []
+        else:
+            traits = await get_traits(
+                int(getattr(settings, "PERSONA_TRAITS_MAX", 50) or 50))
+            texts = [str(t.get("text") or "") for t in (traits or ())]
+        ctx = CharacterReadContext(
+            persona=persona, traits=tuple(texts),
+            core_ref=core_ref, temporary_personality=temp_text)
+        return (build_persona_prompt_block(
+            persona, texts, enabled=True,
+            temporary_personality=temp_text) or ""), ctx
     except Exception:
         return "", None
 
@@ -430,6 +496,7 @@ _PROFILE_SCOPE_GLOBAL = "глобально"
 _PROFILE_NO_VALUE = "без числа"
 _PROFILE_SOURCE_FRAME = "источник: кадр поведения"
 _PROFILE_SOURCE_LEGACY = "источник: кадр поведения недоступен"
+_PROFILE_SOURCE_TEMPORARY = "источник: временная личность"
 _PROFILE_HABITS_PREFIX = "привычки (без значений): "
 #: Единственная смысловая страховка внутри данных: профиль не является
 #: разрешением отвечать и не правит факты/адресацию (полный канон — правило
@@ -588,6 +655,14 @@ def build_decision_profile_block(ctx=None, *, frame=None, chat_id=None) -> str:
     выводе, времени, сети, LLM и второго снапшота. Никогда не бросает."""
     lines = [_PROFILE_ROLE_LINE]
     try:
+        temp_text = str(getattr(ctx, "temporary_personality", "") or "").strip()
+        if temp_text:
+            # The same effective temporary personality the Writer receives;
+            # permanent frame dimensions/habits do not override it.
+            lines.append(_PROFILE_SOURCE_TEMPORARY)
+            lines.append("действующая личность и манера:\n" + temp_text)
+            lines.append(_PROFILE_TAIL)
+            return "\n".join(lines)
         active = frame
         if active is None:
             active = _pinned_frame_for_turn(ctx, chat_id)
@@ -624,6 +699,8 @@ def decision_profile_source(block) -> str:
     ``legacy``: право называться ``frame`` нужно доказать."""
     for line in str(block or "").splitlines():
         text = line.strip()
+        if text == _PROFILE_SOURCE_TEMPORARY:
+            return "temporary"
         if text == _PROFILE_SOURCE_LEGACY:
             return "legacy"
         if text == _PROFILE_SOURCE_FRAME or \
@@ -727,7 +804,9 @@ async def get_traits(limit: int = 50,
     return out
 
 
-async def resolve_character_context(chat_id: int | None
+async def resolve_character_context(chat_id: int | None, *,
+                                    speaker_user_id: int | None = None,
+                                    run_id: str | None = None
                                     ) -> CharacterReadContext:
     """MCA-08 (D1): read-side слои характера на ответ (§3, §28.4).
 
@@ -753,6 +832,23 @@ async def resolve_character_context(chat_id: int | None
         limit = 50
     traits: tuple[str, ...] = ()
     frame_version: str | None = None
+    core_ref = await resolve_turn_core_ref(
+        chat_id, speaker_user_id=speaker_user_id, run_id=run_id)
+    temp_text = temporary_personality_of_core(core_ref)
+    if temp_text:
+        # Full temporary personality: permanent prose/traits/frame are not
+        # consulted or pinned for this turn; restore is automatic next turn.
+        try:
+            from services import mca_self_model as msm
+            msm.clear_run_frame()
+        except Exception:
+            pass
+        persona = dataclasses.replace(
+            persona, name="", biography="", overrides="")
+        return CharacterReadContext(
+            persona=persona, traits=(), traits_scope="global",
+            frame_version=None, core_ref=core_ref,
+            temporary_personality=temp_text)
     if await mca_gates.self_model_enabled_for_chat(chat_id):
         # mca-18: snapshot+frame на запуск; ошибки → честное событие,
         # legacy-рендер (промпт не рушится). MOD-ACL-UX-01 M2.1: решение
@@ -796,9 +892,10 @@ async def resolve_character_context(chat_id: int | None
             rows = []
         traits = tuple(
             t for t in (_clean(r.get("text")) for r in (rows or [])) if t)
-    return CharacterReadContext(persona=persona, traits=traits,
-                                traits_scope="global",
-                                frame_version=frame_version)
+    return CharacterReadContext(
+        persona=persona, traits=traits, traits_scope="global",
+        frame_version=frame_version, core_ref=core_ref,
+        temporary_personality="")
 
 
 async def get_persona_health() -> dict:

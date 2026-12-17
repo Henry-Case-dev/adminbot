@@ -7745,7 +7745,10 @@ class DirectChatService:
                             _turn_truth_token = None
                     try:
                         _char_ctx = await bot_persona.resolve_character_context(
-                            chat_id)
+                            chat_id,
+                            speaker_user_id=(
+                                int(user_id) if user_id is not None else None),
+                            run_id=correlation_id)
                     finally:
                         if _turn_truth_token is not None:
                             try:
@@ -7758,15 +7761,32 @@ class DirectChatService:
                     _decision_ctx = _char_ctx
                 else:
                     persona = await bot_persona.resolve_bot_persona(chat_id)
-                    traits = await bot_persona.get_traits(
-                        int(getattr(settings, "PERSONA_TRAITS_MAX", 50) or 50))
+                    _core_ref = await bot_persona.resolve_turn_core_ref(
+                        chat_id,
+                        speaker_user_id=(
+                            int(user_id) if user_id is not None else None),
+                        run_id=correlation_id)
+                    _temp_persona = \
+                        bot_persona.temporary_personality_of_core(_core_ref)
+                    if _temp_persona:
+                        persona = dataclasses.replace(
+                            persona, name="", biography="", overrides="")
+                        traits = []
+                    else:
+                        traits = await bot_persona.get_traits(
+                            int(getattr(settings, "PERSONA_TRAITS_MAX", 50)
+                                or 50))
                     _decision_ctx = bot_persona.CharacterReadContext(
                         persona=persona,
                         traits=tuple(str(t.get("text") or "")
-                                     for t in (traits or ())))
+                                     for t in (traits or ())),
+                        core_ref=_core_ref,
+                        temporary_personality=_temp_persona)
                 persona_block = bot_persona.build_persona_prompt_block(
                     persona, [t.get("text") for t in traits], enabled=True,
-                    chat_id=chat_id)
+                    chat_id=chat_id,
+                    temporary_personality=str(getattr(
+                        _decision_ctx, "temporary_personality", "") or ""))
                 if persona_block:
                     system_prompt = system_prompt + "\n\n" + persona_block
                     # Для verbalizer (System2) — та же владельческая основа
@@ -14408,11 +14428,19 @@ class DirectChatService:
                     hot.get("flags.persona_enabled", settings.PERSONA_ENABLED))
                 if persona_enabled:
                     persona = await bot_persona.resolve_bot_persona(chat_id)
-                    traits = await bot_persona.get_traits(
+                    _est_core = await bot_persona.resolve_turn_core_ref(
+                        chat_id)
+                    _est_temp = bot_persona.temporary_personality_of_core(
+                        _est_core)
+                    traits = [] if _est_temp else await bot_persona.get_traits(
                         int(getattr(settings, "PERSONA_TRAITS_MAX", 50) or 50))
+                    if _est_temp:
+                        persona = dataclasses.replace(
+                            persona, name="", biography="", overrides="")
                     persona_block = bot_persona.build_persona_prompt_block(
                         persona, [t.get("text") for t in traits], enabled=True,
-                        chat_id=chat_id)
+                        chat_id=chat_id,
+                        temporary_personality=_est_temp)
                     if persona_block:
                         external += count_tokens(persona_block)
                         if mca_gates.character_layers_enabled():
@@ -22622,7 +22650,10 @@ class DirectChatService:
         block, _ctx = await self._initiative_character(chat_id)
         return block
 
-    async def _initiative_character(self, chat_id: int) -> tuple:
+    async def _initiative_character(self, chat_id: int, *,
+                                    run_id: str | None = None,
+                                    speaker_user_id: int | None = None
+                                    ) -> tuple:
         """Один резолв характера на инициативный ход: (проза Writer'а, ctx).
 
         ASAP-FC-VOICE-01 / B: второй элемент — тот же `CharacterReadContext`,
@@ -22635,7 +22666,8 @@ class DirectChatService:
         MEME-JOKE-SPEECH (arch/joke-speech-layers.md §8): тело переехало в
         `bot_persona.resolve_character_block` без изменения логики — инициатива
         осталась тонким делегатом, второго резолва личности нет."""
-        return await bot_persona.resolve_character_block(int(chat_id))
+        return await bot_persona.resolve_character_block(
+            int(chat_id), run_id=run_id, speaker_user_id=speaker_user_id)
 
     async def plan_initiative_decision(self, chat_id: int,
                                        intent_row: dict, *,
@@ -22677,8 +22709,17 @@ class DirectChatService:
         # fail-open: сбой (PG/флаги) не должен ломать ход и не должен
         # наследовать характер чужого чата (ревью W2/P1, F1).
         try:
+            _init_addressee_uid = int(
+                (intent_row or {}).get("addressee_user_id") or 0) or None
+        except (TypeError, ValueError):
+            _init_addressee_uid = None
+        try:
+            _char_kwargs = _supported_kwargs(
+                self._initiative_character,
+                {"run_id": correlation_id,
+                 "speaker_user_id": _init_addressee_uid})
             _persona_block, _initiative_ctx = await self._initiative_character(
-                chat_id)
+                chat_id, **_char_kwargs)
         except Exception:
             logger.warning("[direct] initiative character resolve failed — "
                            "legacy | chat=%s", chat_id, exc_info=True)
@@ -23436,9 +23477,20 @@ class DirectChatService:
             _init_selection_budget = (
                 max(1, _init_primary_budget - _init_context_tokens)
                 if _init_primary_budget else None)
+            try:
+                _init_speaker_uid = next((
+                    int(_v) for _v in (
+                        getattr(resolved_delivery,
+                                "semantic_addressee_user_id", None),
+                        getattr(l1_plan, "target_user_id", None),
+                        (intent_row or {}).get("addressee_user_id"),
+                    ) if _v is not None and int(_v) > 0), None)
+            except (TypeError, ValueError):
+                _init_speaker_uid = None
             result = await self._l2_write_answer(
                 chat_id, _goal_query, temperature=temperature,
                 correlation_id=correlation_id,
+                speaker_user_id=_init_speaker_uid,
                 character_block=persona_block, response_plan=response_plan,
                 plan_block=plan_block, user_blocks=_initiative_blocks,
                 time_line=_cclock.render_chat_time_context(
@@ -23812,10 +23864,18 @@ async def _style_initiative_text(text: str, chat_id: int, l1_plan=None
         except Exception:
             response_plan = None
     try:
+        _target_uid = getattr(l1_plan, "target_user_id", None) \
+            if l1_plan is not None else None
+        try:
+            _target_uid = int(_target_uid) if _target_uid is not None else None
+        except (TypeError, ValueError):
+            _target_uid = None
         outcome = await _style_policy.apply_style_policy(
             source, chat_id=chat_id, plan=response_plan,
             context="initiative", emit_events=True,
-            stage="initiative_pre_send")
+            stage="initiative_pre_send",
+            temporary_personality=await _pcomp.temporary_personality_active(
+                int(chat_id), speaker_user_id=_target_uid))
     except Exception:      # pragma: no cover - проход не роняет отправку
         logger.warning("[mca09] initiative style pass failed | chat=%s",
                        chat_id, exc_info=True)
