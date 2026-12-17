@@ -8033,6 +8033,14 @@ class DirectChatService:
                                 _free_result.get("reason") or "executed")
                         elif bool(_free_result.get("deferred")):
                             l1_meta["free_task"] = "deferred"
+                            l1_plan.free_task_execution_state = (
+                                "поручение принято и отложено на будущее "
+                                "время; изменение ещё не применено — не "
+                                "утверждай, что оно уже выполнено")
+                        elif not bool(_free_result.get("handled")):
+                            l1_plan.free_task_execution_state = (
+                                "поручение не удалось создать; изменение не "
+                                "применено — не утверждай обратного")
                     handled = False
                     _checkout_proc_token = str(getattr(
                         l1_plan, "checkout_processing_token", "") or "")
@@ -8139,6 +8147,15 @@ class DirectChatService:
                         return
                     if bool(_free_result.get("deferred")):
                         l1_meta["free_task"] = "deferred"
+                        l1_plan.free_task_execution_state = (
+                            "поручение принято и отложено на будущее время; "
+                            "изменение ещё не применено — не утверждай, что "
+                            "оно уже выполнено")
+                    elif (not bool(_free_result.get("handled"))
+                          and not bool(_free_result.get("suppress_writer"))):
+                        l1_plan.free_task_execution_state = (
+                            "поручение не удалось создать; изменение не "
+                            "применено — не утверждай обратного")
                 # §7: L1-решение этого хода — в трассу (план, не речь).
                 _ttrace.note_l1(
                     correlation_id, action=str(_l1_action or ""),

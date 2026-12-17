@@ -71,3 +71,18 @@ async def test_normal_plan_still_resolves_write_capabilities_without_free_task(
     assert "set_parameter" in shown
     assert "get_parameters" in shown
     assert not rejected
+
+
+def test_l2_plan_block_carries_factual_deferred_free_task_state():
+    from services.direct_l1 import build_l2_plan_block
+    plan = L1Plan(
+        action="reply", response_act="answer",
+        free_task=FreeTask(needed=True, kind="composite",
+                           goal="выключить саммари на два дня",
+                           capabilities=("parameters_write",)),
+        free_task_execution_state=(
+            "поручение принято и отложено на будущее время; изменение ещё "
+            "не применено — не утверждай, что оно уже выполнено"))
+    block = build_l2_plan_block(plan)
+    assert "состояние текущего поручения:" in block
+    assert "изменение ещё не применено" in block

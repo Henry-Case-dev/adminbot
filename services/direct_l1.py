@@ -851,6 +851,10 @@ class L1Plan:
     # state) and the Writer formulates the honest answer. Empty on every other
     # turn, so the plan block bytes do not change.
     free_task_cancel_state: str = ""
+    #: Factual execution state of the current turn's structured free_task
+    #: when the Writer still has to answer: deferred (not applied yet),
+    #: failed/not created, etc.  Never a permission or claim of success.
+    free_task_execution_state: str = ""
     #: SHOP-CANCEL-INTENT-01: что модель просит сделать с услугой —
     #: `start` (обычная покупка/запуск, дефолт) или `cancel` (остановить уже
     #: купленную активную сессию). Поле только для `managed_service`; код
@@ -4274,6 +4278,10 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                          or "").strip()
         if free_state:
             lines.append(f"состояние поручений: {free_state}")
+        free_exec_state = str(getattr(
+            plan, "free_task_execution_state", "") or "").strip()
+        if free_exec_state:
+            lines.append(f"состояние текущего поручения: {free_exec_state}")
         lines.append("</Response_Plan>")
         return "\n".join(lines)
     except Exception:      # pragma: no cover - защитная ветка
