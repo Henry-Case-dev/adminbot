@@ -1112,8 +1112,8 @@ async def _scenario_05(case: dict, env: _ChatEnv, args) -> None:
     turn = await env.send_user(user_id=OLYA, text=text, tg_id=tg)
     await _attach_links_and_trace(case, env, turn)
     _check_content(case["checks"], _turn_reply_text(turn),
-                   required_all=("перен",),
-                   required_any=("позже", "два часа", "матч", "футбол"))
+                   required_all=("репетиц",),
+                   required_any=("перен", "сдвиг", "позже", "два часа"))
     plan = _plan_source_check(case, env, tg)
     actual_parents = _turn_reply_parents(turn)
     actual_parent = actual_parents[0] if actual_parents else None
