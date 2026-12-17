@@ -566,6 +566,12 @@ async def _scenario_kick_vote_info(rec):
         scen["active_vote"] = r2
         text2 = _norm(r2["reply"])
         plan2 = (_l1_plans(r2) or [{}])[0]
+        specific_target = _any(
+            text2, ("кикнуть", "кик лех", "@leha", "leha", "леха",
+                    "лехе", "леху"))
+        specific_time = (_any(text2, ("минут", "осталось", "закрыт",
+                                     "десять", "час", "ч "))
+                         or bool(re.search(r"до\s+\d{1,2}:\d{2}", text2)))
         checks.extend([
             ("active_vote_l1_ordinary", plan2.get("request_kind") == "ordinary",
              plan2),
@@ -573,10 +579,8 @@ async def _scenario_kick_vote_info(rec):
              not r2["panel"] and not r2["open_intake"]
              and r2["orders_count"] == 0, r2["panel"]),
             ("active_vote_references_specific_poll",
-             (_any(text2, ("кикнуть", "кик лех", "@leha", "leha"))
-              or (_any(text2, ("минут", "осталось", "закрыт", "десять",
-                               "час", "ч ")) and
-                  _any(text2, ("за", "против"))))
+             (specific_target
+              or (specific_time and _any(text2, ("за", "против"))))
              and _any(text2, ("опрос", "голосован", "за", "против")),
              r2["reply"][:1600]),
             ("active_vote_not_none",
