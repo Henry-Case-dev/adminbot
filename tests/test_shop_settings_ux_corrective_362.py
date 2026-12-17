@@ -712,3 +712,67 @@ def test_dormant_legacy_pricing_is_not_reported_as_active_saved_config(
     assert effective.saved_price_xtr == 75
     assert payload["saved_pricing_mode"] == "fixed"
     assert payload["saved_price_xtr"] == 75
+
+    # Active free layers (whole-shop / service free) with dormant legacy local
+    # keys still report the global paid config that returns when free ends,
+    # not the ignored local free/zero marker; effective price stays 0.
+    for free_values in (
+            {**task_global, "shop.payment_mode": "free"},
+            {**task_global, "shop.products.task.payment_mode": "free"}):
+        effective, payload = payload_view(
+            ProductKey.TASK, free_values, task_dormant)
+        assert effective.payment_mode == "free"
+        assert effective.price_xtr == 0
+        assert effective.saved_pricing_mode == "fixed"
+        assert effective.saved_price_xtr == 500
+        assert effective.saved_pricing_source == "global_product"
+        assert effective.saved_price_state is PriceState.CONFIGURED
+        assert payload["payment_mode"] == "free"
+        assert payload["price_xtr"] == 0
+        assert payload["saved_pricing_mode"] == "fixed"
+        assert payload["saved_price_xtr"] == 500
+        assert payload["pricing_source"].endswith((
+            "shop_free", "payment_mode"))
+        assert payload["local_pricing_override"] is False
+        assert payload["price_state_raw"] == "zero"
+        assert payload["price_xtr_raw"] == 0
+        # Returning to paid restores the same global 500.
+        effective, payload = payload_view(
+            ProductKey.TASK, task_global, task_dormant)
+        assert effective.payment_mode == "paid"
+        assert effective.price_xtr == 500
+        assert effective.pricing_source is ConfigSource.GLOBAL_PRODUCT
+        assert payload["saved_price_xtr"] == 500
+
+    effective, payload = payload_view(
+        ProductKey.PERSONALITY_VOTE,
+        {**vote_global, "shop.payment_mode": "free"}, vote_dormant)
+    assert effective.payment_mode == "free"
+    assert effective.price_xtr == 0
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 25
+    assert effective.saved_pricing_source == "global_product"
+    assert payload["saved_price_xtr"] == 25
+    assert payload["local_pricing_override"] is False
+
+    effective, payload = payload_view(
+        ProductKey.IMAGE_GENERATION,
+        {**image_global, "shop.payment_mode": "free"}, image_dormant)
+    assert effective.payment_mode == "free"
+    assert effective.price_xtr == 0
+    assert effective.saved_pricing_mode == "fixed"
+    assert effective.saved_price_xtr == 40
+    assert effective.saved_pricing_source == "global_product"
+    assert payload["saved_price_xtr"] == 40
+    assert payload["local_pricing_override"] is False
+
+    effective, payload = payload_view(
+        ProductKey.PERSONALITY,
+        {**pers_global, "shop.payment_mode": "free"}, pers_dormant)
+    assert effective.payment_mode == "free"
+    assert effective.price_xtr == 0
+    assert effective.saved_pricing_mode == "tiers"
+    assert effective.saved_price_xtr is None
+    assert effective.saved_pricing_source == "global_product"
+    assert payload["saved_pricing_mode"] == "tiers"
+    assert payload["local_pricing_override"] is False

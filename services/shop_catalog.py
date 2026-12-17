@@ -2994,6 +2994,26 @@ class ShopCatalog:
                 if state is PriceState.INVALID:
                     # Missing tariff/price is valid in free mode.
                     tiers = tiers if tiers else ()
+                raw_legacy_mode = self._parse_payment_token(self._raw(
+                    f"shop.products.{spec.key.value}.pricing_mode", _MISSING))
+                legacy_payment_marker = (
+                    raw_legacy_mode == "free"
+                    or source in (ConfigSource.DEFAULT_FREE,
+                                  ConfigSource.LEGACY))
+                if (mode is PricingMode.FREE
+                        and state is PriceState.CONFIGURED
+                        and source not in (ConfigSource.CHAT_ACTION,
+                                           ConfigSource.GLOBAL_ACTION)
+                        and legacy_payment_marker):
+                    # While free is active the editor still shows the paid
+                    # configuration that returns when free ends.  Ignore
+                    # dormant legacy local free/zero markers exactly like the
+                    # paid branch and recover the actual saved paid shape.
+                    recovered = self._saved_paid_shape(spec)
+                    if recovered is not None:
+                        (saved_mode, saved_price, saved_source,
+                         saved_state, saved_issue,
+                         saved_free_upto) = self._saved_paid_fields(recovered)
                 price = 0
                 state = PriceState.CONFIGURED
                 issue = None
@@ -3026,16 +3046,9 @@ class ShopCatalog:
                     # The recovered paid shape is the active saved pricing
                     # configuration; do not keep reporting ignored dormant
                     # legacy free/zero keys as saved_pricing_*.
-                    saved_mode = mode.value
-                    saved_price = (int(price)
-                                   if state is PriceState.CONFIGURED
-                                   and price is not None and not tiers
-                                   else None)
-                    saved_source = (source.value
-                                    if source is not None else None)
-                    saved_state = state
-                    saved_issue = issue
-                    saved_free_upto = None
+                    (saved_mode, saved_price, saved_source,
+                     saved_state, saved_issue,
+                     saved_free_upto) = self._saved_paid_fields(saved)
                     payment_source = (ps.layer_source.value
                                       if ps.layer_source is not None
                                       else source.value)
@@ -3073,6 +3086,24 @@ class ShopCatalog:
             saved_price_state=saved_state,
             saved_pricing_issue=saved_issue,
             saved_free_upto_seconds=saved_free_upto,
+        )
+
+    @staticmethod
+    def _saved_paid_fields(shape: tuple[int | None, tuple[PriceTier, ...],
+                                      PriceState, str | None, PricingMode,
+                                      ConfigSource]
+                           ) -> tuple[str | None, int | None, str | None,
+                                      PriceState, str | None, int | None]:
+        """Editor-facing saved paid fields for a recovered paid shape."""
+        price, tiers, state, issue, mode, source = shape
+        return (
+            mode.value,
+            (int(price) if state is PriceState.CONFIGURED
+             and price is not None and not tiers else None),
+            source.value if source is not None else None,
+            state,
+            issue,
+            None,
         )
 
     def _saved_paid_shape(self, spec: ProductSpec

@@ -881,6 +881,79 @@ const pDormant = (async function dormantLegacyPricing() {
   assert.ok(voteSrc.indexOf('Действует: 25 ★') >= 0, voteSrc);
   assert.ok(voteSrc.indexOf('Общая настройка (наследуется)') >= 0, voteSrc);
   assert.ok(voteSrc.indexOf('бесплатно') < 0, voteSrc);
+
+  // Active free layer with dormant legacy local keys: the editor shows the
+  // saved global paid price that returns after free, with no false reset.
+  const taskFree = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(taskFree, {
+    key: 'task', title: 'Поручения', enabled: true, scope: 'chat',
+    pricing_mode: 'free', pricing_source: 'global_shop_free',
+    payment_mode: 'free', payment_source: 'global_shop_free',
+    payment_override: 'inherit', global_payment_mode: 'free',
+    price_xtr: 0, price_state: 'configured', price_state_raw: 'zero',
+    price_xtr_raw: 0, saved_pricing_mode: 'fixed', saved_price_xtr: 500,
+    tiers_supported: false, local_pricing_override: false,
+  });
+  const taskFreeDraft = taskFree.shopAdminDraft;
+  assert.strictEqual(taskFreeDraft.priceXtr, 500,
+    'free layer keeps recovered global saved 500, not dormant 0');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(taskFree), false);
+  const taskFreeSrc = methods.shopAdminPriceSourceText.call(taskFree);
+  assert.ok(taskFreeSrc.indexOf('Общая настройка (наследуется)') >= 0,
+    taskFreeSrc);
+  assert.ok(taskFreeSrc.indexOf('Действует: бесплатно') >= 0, taskFreeSrc);
+  assert.ok(taskFreeSrc.indexOf('Настройка этого чата') < 0, taskFreeSrc);
+
+  const imageFree = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(imageFree, {
+    key: 'image_generation', title: 'Генерации', enabled: true,
+    scope: 'chat', pricing_mode: 'free',
+    pricing_source: 'global_shop_free', payment_mode: 'free',
+    payment_source: 'global_shop_free', payment_override: 'inherit',
+    global_payment_mode: 'free', price_xtr: 0, price_state: 'configured',
+    price_state_raw: 'zero', price_xtr_raw: 0,
+    saved_pricing_mode: 'fixed', saved_price_xtr: 55,
+    tiers_supported: false, local_pricing_override: false,
+    image_billing: { pack_size: 5, free_daily: 0, stars_enabled: true,
+                     resume_pending: true },
+  });
+  assert.strictEqual(imageFree.shopAdminDraft.priceXtr, 55,
+    'Generations free layer keeps recovered global saved 55');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(imageFree), false);
+  assert.ok(methods.shopAdminPriceSourceText.call(imageFree).indexOf(
+    'Действует: бесплатно') >= 0);
+
+  const personaFree = ctx({ activeChatId: -100 });
+  personaFree.shopAdminOverview = { products: [
+    { key: 'personality', title: 'Личность', enabled: true, scope: 'chat',
+      pricing_mode: 'free', pricing_source: 'global_shop_free',
+      payment_mode: 'free', payment_override: 'inherit',
+      global_payment_mode: 'free', tiers_supported: true,
+      has_tiers: true, tiers_raw_present: true, saved_pricing_mode: 'tiers',
+      tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+                price_xtr: 100, order: 0 }],
+      price_state: 'configured', price_xtr: 0,
+      local_pricing_override: false },
+    { key: 'personality_vote', title: 'Личность', enabled: true,
+      scope: 'chat', pricing_mode: 'free',
+      pricing_source: 'global_payment_mode', payment_mode: 'free',
+      payment_source: 'global_payment_mode', payment_override: 'inherit',
+      global_payment_mode: 'services', tiers_supported: false,
+      saved_pricing_mode: 'fixed', saved_price_xtr: 25,
+      price_xtr: 0, price_state: 'configured', price_state_raw: 'zero',
+      price_xtr_raw: 0, local_pricing_override: false },
+  ] };
+  methods.shopAdminOpenEditor.call(personaFree,
+    personaFree.shopAdminOverview.products[0]);
+  const voteFree = personaFree.shopAdminDraft.voteMethod;
+  assert.strictEqual(voteFree.priceXtr, 25,
+    'vote free layer keeps recovered global saved 25');
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(
+    personaFree, voteFree), false);
+  const voteFreeSrc = methods.shopAdminPriceSourceText.call(
+    personaFree, voteFree);
+  assert.ok(voteFreeSrc.indexOf('Действует: бесплатно') >= 0, voteFreeSrc);
+  assert.ok(voteFreeSrc.indexOf('Настройка этого чата') < 0, voteFreeSrc);
 })();
 
 Promise.all([pSave, pOpen, pVote, pDormant]).then(function () {

@@ -1,5 +1,5 @@
 {
-  "checks_total": 190,
+  "checks_total": 199,
   "checks_failed": 0,
   "checks": [
     {
@@ -948,6 +948,51 @@
       "detail": null
     },
     {
+      "check": "f.shop_free_layer_set",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.shop_free_payloads_saved_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.shop_free_task_editor_saved_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.shop_free_image_editor_saved_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.shop_free_vote_editor_saved_global",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.return_paid_layer_set",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.return_to_paid_applies_saved_values",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.service_free_layer_set",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "f.service_free_dormant_saved_global",
+      "ok": true,
+      "detail": null
+    },
+    {
       "check": "f.page_no_errors",
       "ok": true,
       "detail": null
@@ -979,7 +1024,9 @@
     "png/scenario-e-vote-method-source-reset.png",
     "png/scenario-e-after-vote-reset.png",
     "png/scenario-f-task-dormant-legacy.png",
-    "png/scenario-f-vote-dormant-legacy.png"
+    "png/scenario-f-vote-dormant-legacy.png",
+    "png/scenario-f-free-task-dormant-legacy.png",
+    "png/scenario-f-free-vote-dormant-legacy.png"
   ],
   "captured": {
     "scenario_a": {
@@ -2217,7 +2264,7 @@
         "admin_run_available": false
       },
       "kick_order": {
-        "order_id": "d2ecc0ead28024199f959ee3fe2cd295",
+        "order_id": "07abfa8c3b1bd7ca548ac54e22c31bdb",
         "product_key": "moderation",
         "product_title": "Модерация",
         "detail": "кик — U5006",
@@ -2247,20 +2294,20 @@
         "is_free_authorization": true,
         "duration_seconds": 0,
         "tier_label": null,
-        "created_at": "2026-12-17T06:31:27.582130+00:00",
-        "updated_at": "2026-12-17T06:31:27.585230+00:00",
+        "created_at": "2026-12-17T06:47:51.432527+00:00",
+        "updated_at": "2026-12-17T06:47:51.434858+00:00",
         "refund": {
           "state": "none",
           "amount_xtr": null
         },
         "support": {
-          "command": "/paysupport d2ecc0ead28024199f959ee3fe2cd295",
-          "text": "Заказ d2ecc0ead28024199f959ee3fe2cd295: Запущено. Это бесплатный запуск: Stars не списывались.",
+          "command": "/paysupport 07abfa8c3b1bd7ca548ac54e22c31bdb",
+          "text": "Заказ 07abfa8c3b1bd7ca548ac54e22c31bdb: Запущено. Это бесплатный запуск: Stars не списывались.",
           "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
         }
       },
       "long_order": {
-        "order_id": "cb78e03e34433ce598435571297038f2",
+        "order_id": "7b946a6de67802c8884415ebaa5a603f",
         "product_key": "moderation",
         "product_title": "Модерация",
         "detail": "мут — U5006",
@@ -2271,7 +2318,7 @@
         "display_status": "authorized_unpaid",
         "active": true,
         "active_state": "pending",
-        "active_until": "2026-12-17T06:46:29.467317+00:00",
+        "active_until": "2026-12-17T07:02:53.392936+00:00",
         "indefinite": false,
         "can_cancel": true,
         "cancel_kind": "cancel",
@@ -2290,15 +2337,15 @@
         "is_free_authorization": true,
         "duration_seconds": 900,
         "tier_label": null,
-        "created_at": "2026-12-17T06:31:29.467317+00:00",
-        "updated_at": "2026-12-17T06:31:29.470539+00:00",
+        "created_at": "2026-12-17T06:47:53.392936+00:00",
+        "updated_at": "2026-12-17T06:47:53.396327+00:00",
         "refund": {
           "state": "none",
           "amount_xtr": null
         },
         "support": {
-          "command": "/paysupport cb78e03e34433ce598435571297038f2",
-          "text": "Заказ cb78e03e34433ce598435571297038f2: Запущено. Это бесплатный запуск: Stars не списывались.",
+          "command": "/paysupport 7b946a6de67802c8884415ebaa5a603f",
+          "text": "Заказ 7b946a6de67802c8884415ebaa5a603f: Запущено. Это бесплатный запуск: Stars не списывались.",
           "hint": "Отправьте команду боту в чате покупки. Сумму и статус видит только покупатель или подтверждённый плательщик."
         }
       }
@@ -2308,8 +2355,8 @@
         "shop.products.moderation.enabled": true,
         "shop.products.moderation.tiers": [
           {
-            "tier_id": "tier-1-mxr6lm7c",
-            "id": "tier-1-mxr6lm7c",
+            "tier_id": "tier-1-mxr76pcc",
+            "id": "tier-1-mxr76pcc",
             "name": "Час",
             "label": "Час",
             "description": "",
@@ -2323,8 +2370,8 @@
             "enabled": true
           },
           {
-            "tier_id": "tier-2-mxr6lmd6",
-            "id": "tier-2-mxr6lmd6",
+            "tier_id": "tier-2-mxr76pik",
+            "id": "tier-2-mxr76pik",
             "name": "3 часа",
             "label": "3 часа",
             "description": "",
@@ -2338,8 +2385,8 @@
             "enabled": false
           },
           {
-            "tier_id": "tier-4-mxr6lmqe",
-            "id": "tier-4-mxr6lmqe",
+            "tier_id": "tier-4-mxr76pvo",
+            "id": "tier-4-mxr76pvo",
             "name": "Бессрочно",
             "label": "Бессрочно",
             "description": "",
@@ -2353,8 +2400,8 @@
             "enabled": true
           },
           {
-            "tier_id": "tier-3-mxr6lmj7",
-            "id": "tier-3-mxr6lmj7",
+            "tier_id": "tier-3-mxr76pp9",
+            "id": "tier-3-mxr76pp9",
             "name": "День",
             "label": "День",
             "description": "",
@@ -2453,8 +2500,8 @@
         "tier_max_xtr": 444,
         "tiers": [
           {
-            "tier_id": "tier-1-mxr6lm7c",
-            "id": "tier-1-mxr6lm7c",
+            "tier_id": "tier-1-mxr76pcc",
+            "id": "tier-1-mxr76pcc",
             "name": "Час",
             "label": "Час",
             "description": "",
@@ -2474,8 +2521,8 @@
             "payable_price_xtr": 11
           },
           {
-            "tier_id": "tier-2-mxr6lmd6",
-            "id": "tier-2-mxr6lmd6",
+            "tier_id": "tier-2-mxr76pik",
+            "id": "tier-2-mxr76pik",
             "name": "3 часа",
             "label": "3 часа",
             "description": "",
@@ -2495,8 +2542,8 @@
             "payable_price_xtr": 22
           },
           {
-            "tier_id": "tier-4-mxr6lmqe",
-            "id": "tier-4-mxr6lmqe",
+            "tier_id": "tier-4-mxr76pvo",
+            "id": "tier-4-mxr76pvo",
             "name": "Бессрочно",
             "label": "Бессрочно",
             "description": "",
@@ -2516,8 +2563,8 @@
             "payable_price_xtr": 444
           },
           {
-            "tier_id": "tier-3-mxr6lmj7",
-            "id": "tier-3-mxr6lmj7",
+            "tier_id": "tier-3-mxr76pp9",
+            "id": "tier-3-mxr76pp9",
             "name": "День",
             "label": "День",
             "description": "",
@@ -2598,8 +2645,8 @@
             "updated_at": "2026-12-15T10:10:12+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -2619,8 +2666,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -2640,8 +2687,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -2661,8 +2708,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -2742,8 +2789,8 @@
             "updated_at": "2026-12-15T10:10:12+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -2763,8 +2810,8 @@
                 "payable_price_xtr": 11
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -2784,8 +2831,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -2805,8 +2852,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -2886,8 +2933,8 @@
             "updated_at": "2026-12-15T10:10:12+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -2907,8 +2954,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -2928,8 +2975,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -2949,8 +2996,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -3030,8 +3077,8 @@
             "updated_at": "2026-12-15T10:10:12+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -3051,8 +3098,8 @@
                 "payable_price_xtr": 11
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -3072,8 +3119,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -3093,8 +3140,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -3436,8 +3483,8 @@
         "moderation": {
           "shared_tiers": [
             {
-              "tier_id": "tier-1-mxr6lm7c",
-              "id": "tier-1-mxr6lm7c",
+              "tier_id": "tier-1-mxr76pcc",
+              "id": "tier-1-mxr76pcc",
               "name": "Час",
               "label": "Час",
               "description": "",
@@ -3457,8 +3504,8 @@
               "payable_price_xtr": 11
             },
             {
-              "tier_id": "tier-2-mxr6lmd6",
-              "id": "tier-2-mxr6lmd6",
+              "tier_id": "tier-2-mxr76pik",
+              "id": "tier-2-mxr76pik",
               "name": "3 часа",
               "label": "3 часа",
               "description": "",
@@ -3478,8 +3525,8 @@
               "payable_price_xtr": 22
             },
             {
-              "tier_id": "tier-4-mxr6lmqe",
-              "id": "tier-4-mxr6lmqe",
+              "tier_id": "tier-4-mxr76pvo",
+              "id": "tier-4-mxr76pvo",
               "name": "Бессрочно",
               "label": "Бессрочно",
               "description": "",
@@ -3499,8 +3546,8 @@
               "payable_price_xtr": 444
             },
             {
-              "tier_id": "tier-3-mxr6lmj7",
-              "id": "tier-3-mxr6lmj7",
+              "tier_id": "tier-3-mxr76pp9",
+              "id": "tier-3-mxr76pp9",
               "name": "День",
               "label": "День",
               "description": "",
@@ -3562,8 +3609,8 @@
               "updated_at": "2026-12-15T10:10:12+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -3583,8 +3630,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -3604,8 +3651,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -3625,8 +3672,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -3706,8 +3753,8 @@
               "updated_at": "2026-12-15T10:10:12+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -3727,8 +3774,8 @@
                   "payable_price_xtr": 11
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -3748,8 +3795,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -3769,8 +3816,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -3850,8 +3897,8 @@
               "updated_at": "2026-12-15T10:10:12+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -3871,8 +3918,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -3892,8 +3939,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -3913,8 +3960,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -3994,8 +4041,8 @@
               "updated_at": "2026-12-15T10:10:12+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -4015,8 +4062,8 @@
                   "payable_price_xtr": 11
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -4036,8 +4083,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -4057,8 +4104,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -4468,8 +4515,8 @@
         "tier_max_xtr": 444,
         "tiers": [
           {
-            "tier_id": "tier-1-mxr6lm7c",
-            "id": "tier-1-mxr6lm7c",
+            "tier_id": "tier-1-mxr76pcc",
+            "id": "tier-1-mxr76pcc",
             "name": "Час",
             "label": "Час",
             "description": "",
@@ -4489,8 +4536,8 @@
             "payable_price_xtr": 11
           },
           {
-            "tier_id": "tier-2-mxr6lmd6",
-            "id": "tier-2-mxr6lmd6",
+            "tier_id": "tier-2-mxr76pik",
+            "id": "tier-2-mxr76pik",
             "name": "3 часа",
             "label": "3 часа",
             "description": "",
@@ -4510,8 +4557,8 @@
             "payable_price_xtr": 22
           },
           {
-            "tier_id": "tier-4-mxr6lmqe",
-            "id": "tier-4-mxr6lmqe",
+            "tier_id": "tier-4-mxr76pvo",
+            "id": "tier-4-mxr76pvo",
             "name": "Бессрочно",
             "label": "Бессрочно",
             "description": "",
@@ -4531,8 +4578,8 @@
             "payable_price_xtr": 444
           },
           {
-            "tier_id": "tier-3-mxr6lmj7",
-            "id": "tier-3-mxr6lmj7",
+            "tier_id": "tier-3-mxr76pp9",
+            "id": "tier-3-mxr76pp9",
             "name": "День",
             "label": "День",
             "description": "",
@@ -4613,8 +4660,8 @@
             "updated_at": "2026-12-15T10:00:02+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -4634,8 +4681,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -4655,8 +4702,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -4676,8 +4723,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -4757,8 +4804,8 @@
             "updated_at": "2026-12-15T10:00:02+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -4778,8 +4825,8 @@
                 "payable_price_xtr": 11
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -4799,8 +4846,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -4820,8 +4867,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -4901,8 +4948,8 @@
             "updated_at": "2026-12-15T10:00:02+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -4922,8 +4969,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -4943,8 +4990,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -4964,8 +5011,8 @@
                 "payable_price_xtr": 0
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -5045,8 +5092,8 @@
             "updated_at": "2026-12-15T10:00:02+00:00",
             "tiers": [
               {
-                "tier_id": "tier-1-mxr6lm7c",
-                "id": "tier-1-mxr6lm7c",
+                "tier_id": "tier-1-mxr76pcc",
+                "id": "tier-1-mxr76pcc",
                 "name": "Час",
                 "label": "Час",
                 "description": "",
@@ -5066,8 +5113,8 @@
                 "payable_price_xtr": 11
               },
               {
-                "tier_id": "tier-2-mxr6lmd6",
-                "id": "tier-2-mxr6lmd6",
+                "tier_id": "tier-2-mxr76pik",
+                "id": "tier-2-mxr76pik",
                 "name": "3 часа",
                 "label": "3 часа",
                 "description": "",
@@ -5087,8 +5134,8 @@
                 "payable_price_xtr": 22
               },
               {
-                "tier_id": "tier-4-mxr6lmqe",
-                "id": "tier-4-mxr6lmqe",
+                "tier_id": "tier-4-mxr76pvo",
+                "id": "tier-4-mxr76pvo",
                 "name": "Бессрочно",
                 "label": "Бессрочно",
                 "description": "",
@@ -5108,8 +5155,8 @@
                 "payable_price_xtr": 444
               },
               {
-                "tier_id": "tier-3-mxr6lmj7",
-                "id": "tier-3-mxr6lmj7",
+                "tier_id": "tier-3-mxr76pp9",
+                "id": "tier-3-mxr76pp9",
                 "name": "День",
                 "label": "День",
                 "description": "",
@@ -5451,8 +5498,8 @@
         "moderation": {
           "shared_tiers": [
             {
-              "tier_id": "tier-1-mxr6lm7c",
-              "id": "tier-1-mxr6lm7c",
+              "tier_id": "tier-1-mxr76pcc",
+              "id": "tier-1-mxr76pcc",
               "name": "Час",
               "label": "Час",
               "description": "",
@@ -5472,8 +5519,8 @@
               "payable_price_xtr": 11
             },
             {
-              "tier_id": "tier-2-mxr6lmd6",
-              "id": "tier-2-mxr6lmd6",
+              "tier_id": "tier-2-mxr76pik",
+              "id": "tier-2-mxr76pik",
               "name": "3 часа",
               "label": "3 часа",
               "description": "",
@@ -5493,8 +5540,8 @@
               "payable_price_xtr": 22
             },
             {
-              "tier_id": "tier-4-mxr6lmqe",
-              "id": "tier-4-mxr6lmqe",
+              "tier_id": "tier-4-mxr76pvo",
+              "id": "tier-4-mxr76pvo",
               "name": "Бессрочно",
               "label": "Бессрочно",
               "description": "",
@@ -5514,8 +5561,8 @@
               "payable_price_xtr": 444
             },
             {
-              "tier_id": "tier-3-mxr6lmj7",
-              "id": "tier-3-mxr6lmj7",
+              "tier_id": "tier-3-mxr76pp9",
+              "id": "tier-3-mxr76pp9",
               "name": "День",
               "label": "День",
               "description": "",
@@ -5577,8 +5624,8 @@
               "updated_at": "2026-12-15T10:00:02+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -5598,8 +5645,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -5619,8 +5666,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -5640,8 +5687,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -5721,8 +5768,8 @@
               "updated_at": "2026-12-15T10:00:02+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -5742,8 +5789,8 @@
                   "payable_price_xtr": 11
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -5763,8 +5810,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -5784,8 +5831,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -5865,8 +5912,8 @@
               "updated_at": "2026-12-15T10:00:02+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -5886,8 +5933,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -5907,8 +5954,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -5928,8 +5975,8 @@
                   "payable_price_xtr": 0
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -6009,8 +6056,8 @@
               "updated_at": "2026-12-15T10:00:02+00:00",
               "tiers": [
                 {
-                  "tier_id": "tier-1-mxr6lm7c",
-                  "id": "tier-1-mxr6lm7c",
+                  "tier_id": "tier-1-mxr76pcc",
+                  "id": "tier-1-mxr76pcc",
                   "name": "Час",
                   "label": "Час",
                   "description": "",
@@ -6030,8 +6077,8 @@
                   "payable_price_xtr": 11
                 },
                 {
-                  "tier_id": "tier-2-mxr6lmd6",
-                  "id": "tier-2-mxr6lmd6",
+                  "tier_id": "tier-2-mxr76pik",
+                  "id": "tier-2-mxr76pik",
                   "name": "3 часа",
                   "label": "3 часа",
                   "description": "",
@@ -6051,8 +6098,8 @@
                   "payable_price_xtr": 22
                 },
                 {
-                  "tier_id": "tier-4-mxr6lmqe",
-                  "id": "tier-4-mxr6lmqe",
+                  "tier_id": "tier-4-mxr76pvo",
+                  "id": "tier-4-mxr76pvo",
                   "name": "Бессрочно",
                   "label": "Бессрочно",
                   "description": "",
@@ -6072,8 +6119,8 @@
                   "payable_price_xtr": 444
                 },
                 {
-                  "tier_id": "tier-3-mxr6lmj7",
-                  "id": "tier-3-mxr6lmj7",
+                  "tier_id": "tier-3-mxr76pp9",
+                  "id": "tier-3-mxr76pp9",
                   "name": "День",
                   "label": "День",
                   "description": "",
@@ -6542,8 +6589,8 @@
           "shop.products.moderation.enabled": true,
           "shop.products.moderation.tiers": [
             {
-              "tier_id": "tier-1-mxr6lm7c",
-              "id": "tier-1-mxr6lm7c",
+              "tier_id": "tier-1-mxr76pcc",
+              "id": "tier-1-mxr76pcc",
               "name": "Час",
               "label": "Час",
               "description": "",
@@ -6557,8 +6604,8 @@
               "enabled": true
             },
             {
-              "tier_id": "tier-2-mxr6lmd6",
-              "id": "tier-2-mxr6lmd6",
+              "tier_id": "tier-2-mxr76pik",
+              "id": "tier-2-mxr76pik",
               "name": "3 часа",
               "label": "3 часа",
               "description": "",
@@ -6572,8 +6619,8 @@
               "enabled": false
             },
             {
-              "tier_id": "tier-4-mxr6lmqe",
-              "id": "tier-4-mxr6lmqe",
+              "tier_id": "tier-4-mxr76pvo",
+              "id": "tier-4-mxr76pvo",
               "name": "Бессрочно",
               "label": "Бессрочно",
               "description": "",
@@ -6587,8 +6634,8 @@
               "enabled": true
             },
             {
-              "tier_id": "tier-3-mxr6lmj7",
-              "id": "tier-3-mxr6lmj7",
+              "tier_id": "tier-3-mxr76pp9",
+              "id": "tier-3-mxr76pp9",
               "name": "День",
               "label": "День",
               "description": "",
@@ -7143,14 +7190,14 @@
             "html": "<h1>Гайд по фичам бота. Никаких слеш-команд, всё работает нативно прямо в диалоге.</h1>\n\n<h2>1. Фактчек сообщений и новостей (чтобы чекать репосты Лехи)</h2>\n<p>Это исключение: команда вызывается одним словом, без обращения.</p>\n<p>Как вызвать: сделай Reply (ответ) на любое сообщение или репост в чате и напиши слово <b><i>фактчек</i></b>.</p>\n<p>С уточнением: если нужно проверить конкретную деталь, допиши вопрос следом. Например:</p>\n<blockquote><b><i>фактчек правда ли склад сгорел?</i></b></blockquote>\n<blockquote><b><i>фактчек поясни за цифры</i></b></blockquote>\n<p>Раньше бот просто поднимал поисковики. Теперь он сам решает, где искать правду: мировые новости и науку проверит по сети, а если спорят, кто что сказал и когда - залезет в вашу же историю чата. Вытащит точную дату, автора и пометку \"переслано: откуда\", ткнёт вас носом в факты и выдаст развёрнутый вердикт, а не два предложения для галочки.</p>\n<p>Со временем тоже честно: старый репост проверяется в ЕГО времени. Бот различает \"тогда это было верно, сейчас уже иначе\", \"текст выдают за свежий, а ему сто лет\" и \"даты нет - повод сомневаться\". Дата публикации и дата, когда бот проверил, - разные даты: он различает, какая из них какая.</p>\n\n<h2>2. Поиск инфы (кому лень зайти в гугл во время срача)</h2>\n<p>Как вызвать: обратись к боту и начни с <b><i>найди</i></b> <b><i>поищи</i></b> <b><i>загугли</i></b> и дальше пиши суть.</p>\n<p>Примеры:</p>\n<blockquote><b><i>Бот, загугли почему видеокарта греется в простое</i></b></blockquote>\n<blockquote><b><i>Олег, загугли последние новости про новый патч</i></b></blockquote>\n<p>Бот соберет факты из сети и пришлет выжимку реплаем на твое сообщение.</p>\n<p>Нюансы: На поиск и <b><i>фактчек</i></b> стоят раздельные кулдауны по 5 минут. Если спамить — бот пошлет вас нахуй.</p>\n\n<h2>3. Летописец (бот надиктует историю чата)</h2>\n<p>Как вызвать: обратись к боту и попроси рассказать. Например:</p>\n<blockquote><b><i>Олег, поясни за литрбол</i></b></blockquote>\n<blockquote><b><i>Бот, расскажи историю про кухню</i></b></blockquote>\n<blockquote><b><i>Бот, что там у нас с ремонтом</i></b></blockquote>\n<p>Не путай с быстрой справкой: односложный вопрос бот разрулит и без Летописца. А вот когда просишь целую сагу про мем, конфликт или целую эпоху чата - врубается Летописец.</p>\n<p>Что вернётся: саркастичная история с именами, цитатами и хронологией - от завязки до нынешнего статус-кво. Оформление жирным и курсивом, без markdown-мусора. Истории у бота не выдумка: у события помнятся участники, продолжение и результат, а противоречие он пометит, а не тихо выберет версию поудобнее.</p>\n<p>Спросишь про то же самое второй раз: бот не станет пережёвывать старое заново, а допишет блок <b><i>UPD (Свежак):</i></b> - что нового случилось с прошлого рассказа.</p>\n<p>Фича включена по умолчанию. Если админ её выключит, про Летописца можно забыть, остальное работает как раньше.</p>\n\n<h2>4. Видео и аудио: дословный текст или смысловая выжимка</h2>\n<p>Тут главное не перепутать две разные вещи. Дословное распознавание - это команда <b><i>транскрипт</i></b>: расшифровка слово в слово для видео, голосовых, кружков и роликов с YouTube, в том числе по Reply на них. Вызвать так:</p>\n<blockquote><b><i>Бот, транскрипт</i></b></blockquote>\n<p>Смысловая выжимка - это команда <b><i>че за видос</i></b>: краткий разбор ролика. Бот смотрит видео и объясняет суть своими словами, без дословщины. Вызвать так:</p>\n<blockquote><b><i>Бот, че за видос</i></b></blockquote>\n<p>Способ с реплаем: ответь на сообщение с ютуб-ссылкой и напиши команду.</p>\n<p>Способ одной строкой: кинь ссылку и фразу в одном сообщении.</p>\n<blockquote><a href=\"https://youtu.be/\">https://youtu.be/</a> <b><i>че за видос</i></b></blockquote>\n\n<h2>5. Пересказ веб-страницы</h2>\n<p>Способ с реплаем: ответь на сообщение с ссылкой и напиши команду.</p>\n<blockquote><b><i>Бот, поясни за ссылку</i></b></blockquote>\n<blockquote><b><i>Бот, че по ссылке</i></b></blockquote>\n<blockquote><b><i>Бот, о чем статья</i></b></blockquote>\n<p>Способ одной строкой: ссылка и фраза в одном сообщении.</p>\n<blockquote><a href=\"https://какой-то-сайт.ru\">https://какой-то-сайт.ru</a> <b><i>выжимка</i></b></blockquote>\n<p>Опять же бот не \"видит\" веб-страницу, а парсит ее маркдаун версию, пересказывает на свой лад. Качает через безопасный загрузчик с лимитами: страницы читаются, а сервак не тащит в себя всякую дрянь.</p>\n\n<h2>6. Checkup (Здоровье бота)</h2>\n<p>Хочешь узнать, жив ли бот и сервак? Заставь его посмотреть внутрь себя.</p>\n<p>Первый путь - исключение: напиши в чат <b><i>чекап</i></b> одним словом, без обращения. Второй - с обращением:</p>\n<blockquote><b><i>Бот, ты в порядке</i></b></blockquote>\n<blockquote><b><i>Бот, живой?</i></b></blockquote>\n<blockquote><b><i>Бот, чекни здоровье</i></b></blockquote>\n<p>Бот залезет в системные логи, найдет свежие ошибки и токсично пояснит, что отвалилось на сервере.</p>\n\n<h2>7. Прямое обращение к Богу Машине</h2>\n<p>Все команды теперь требуют обращения. Если у бота нет имени, пишите <b><i>Бот, скачай</i></b>. Если вы назвали его Олегом, пишите <b><i>Олег, скачай</i></b>.</p>\n<p>Способ 1 (словами через рот): пока имя не задано, бот откликается на <b><i>бот</i></b> <b><i>ботик</i></b> <b><i>ботяра</i></b>. Как только в настройках Личности появится имя (например, Олег) - дефолтные слова больше не будят бота, он отзывается только на свое имя.</p>\n<p>Способ 2 (реплай): бот отвечает, если ответить (Reply) на его сообщение.</p>\n<p>Способ 3 (тегнуть): Бот ответит на тег через \"@\".</p>\n<p>Пара честных нюансов. Задашь тот же вопрос дважды - второй ответ не будет ксерокопией первого: бот подумает заново. Иногда вместо текста прилетит реакция, а иногда бот осознанно держит паузу - вплоть до каменного молчания 🗿. Это тоже ответ, а не глюк. При этом прямая просьба с обращением - гарантированный текстовый ответ: на прямую речь бот не отмалчивается и не отделывается смайлом. Тон он тоже подбирает по смыслу: в мирном разговоре не наезжает, а в перепалке может уместно огрызнуться - это манера, а не хамство. Гарантия распространяется на сам ответ, а не на его длину: попросил подробно - получишь подробно. И ещё: попроси словами <b><i>отвечай короче</i></b> - бот подстроит манеру под тебя, адресно и на время, само потом сойдёт на нет.</p>\n\n<h2>8. Скачивание видео</h2>\n<p>Способ 1: напиши команду и кинь ссылку на видео в одном сообщении.</p>\n<blockquote><b><i>Бот, скачай</i></b></blockquote>\n<blockquote><b><i>Бот, загрузи</i></b></blockquote>\n<blockquote><b><i>Бот, стяни</i></b></blockquote>\n<p>По имени - <b><i>Олег, загрузи</i></b>.</p>\n<p>Способ 2 (реплай): Ответь на сообщение с ссылкой на видео и напиши любую из этих команд.</p>\n<p>Бот предложит выбрать качество и зальет файл прямо в чат. Качает через безопасный загрузчик с лимитами, а привыкшие сервисы с авторизацией работают как раньше.</p>\n<p>Нюансы: Между скачиваниями стоит кулдаун — сервак не бездонный.</p>\n\n<h2>9. Расшифровка голосовых и кружочков</h2>\n<p>Как вызвать: никак, тут авто-режим - просто отправь в чат голосовое или кружочек, бот сам пришлет текст реплаем.</p>\n<p>Нюансы: Голосовые длиннее 10 минут бот не осилит. Нужен именно дословный текст - форсируй его командой из раздела про видео и аудио.</p>\n\n<h2>10. Саммари чата</h2>\n<p>Способ 1: Команда <b><i>/summary</i></b> отдает выжимку по истории чата за n времени - по дефолту 6 часов (отсчет идет с 00:00 по таймзоне - дефолт пермское время).</p>\n<p>Способ 2: Команда /summary + \"по Х\", например <b><i>/summary по хуям</i></b> - даст выжимку конкретно по упоминаниям хуев в чате за n времени.</p>\n<p>Что внутри: темы, участники, хронология и цитаты с авторами - видно, кто именно что сказал. Если внутренний разбор споткнулся, бот пришлёт запасную версию с честной пометкой, а не тишину.</p>\n<p>У саммари есть обложка: базовая или в выбранном стиле, с честным номером выпуска - номера идут подряд, не дублируются и не сгорают. Стиль можно обкатать тестовым прогоном без расхода номера. Если картинки недоступны, бот честно скажет почему.</p>\n<p>Обложка растёт из выжимки, а не из шаблона: сюжет картинки собирается из содержания конкретного саммари. Сцены для картинки в выжимке не нашлось - бот честно откажется рисовать, а не выдаст абстрактную болванку для галочки.</p>\n<p>И про стиль: он меняет внешность, а не сюжет. Стильная обложка обязана остаться картинкой про ваше саммари, а не абстрактной открыткой с вашим номером выпуска. Если стилизованная версия сюжет потеряла, выйдет базовая - красивая, но чужая картинка публикуемой не считается.</p>\n<p>Нюансы:</p>\n<p>- Кулдаун между каждым вызовом на одного юзера - по дефолту 5 минут.</p>\n<p>- Время в диалоге бот называет по часовому поясу чата (настройка «Часовой пояс чата»), а не по своему внутреннему будильнику.</p>\n<p>- Цитаты подписаны авторами, а одинаковые имена не склеиваются в одного человека.</p>\n\n<h2>11. Генерация изображений</h2>\n<p>Бот умеет рисовать. Скажи, что нужно, и он выдаст картинку.</p>\n<p>Вызвать можно так:</p>\n<blockquote><b><i>Бот, нарисуй кота в шляпе</i></b></blockquote>\n<blockquote><b><i>Бот, создай изображение закат над морем</i></b></blockquote>\n<blockquote><b><i>Бот, создай мем про понедельник</i></b></blockquote>\n<p>Можно и просто попросить картинку своими словами - бот сам решит, что нарисовать.</p>\n<p>Нюансы: генерация занимает время, а если провайдер отвалится, бот отмажется в своём стиле.</p>\n\n<h2>12. Распознавание изображений (бот видит картинки)</h2>\n<p>Бот умеет не только рисовать, но и смотреть. Кидешь в чат картинку, скрин или мем - бот сам поймёт, что на ней: содержание, видимый текст и подпись. Отдельную команду выцеливать не нужно, и ответ не прилетает новой лекцией - бот вплетает увиденное прямо в разговор по исходному посту.</p>\n<p>Нюанс один, но важный: в каждом чате это включается отдельно, тумблером в настройках чата. Выключено - бот не притворяется, что смотрит. Если модель без глаз - тоже честно недоступно, с причиной.</p>\n<p>Старую картинку можно разобрать и без нового поста: сделай Reply на неё и попроси:</p>\n<blockquote><b><i>Бот, что на картинке?</i></b></blockquote>\n<blockquote><b><i>Бот, прочитай текст на скрине</i></b></blockquote>\n<blockquote><b><i>Бот, опиши фото</i></b></blockquote>\n<p>Если бот не понял, про какую картинку речь, - переспросит. А если файл уже недоступен (пост старый, медиа протухло) - пришли картинку заново. Повторный вопрос по той же картинке заново разбирать не заставит: бот помнит, что уже видел.</p>\n<p>И последнее: что бот видит на картинке - это его прочтение, а не слова того, кто её скинул. \"Доказательство\" из чата - не автоматически правда. Сомнительно - догоняй <b><i>фактчеком</i></b>.</p>\n\n<h2>13. Просьбы посложнее (объём и несколько дел за раз)</h2>\n<p>Раньше длинная просьба рисковала получить пару вежливых предложений для галочки. Теперь бот сам понимает, какой объём заказан: короткая болтовня остаётся короткой, а вот «напиши фанфик» - это фанфик, с завязкой и концовкой, а не пересказ двумя абзацами. Попросишь подробно объяснить или разобрать - будет подробно.</p>\n<p>И форма не обязана совпадать с длиной сообщения: короткая реплика вроде «а этот?» или «и чё» - не обрывок, а вопрос по теме разговора. Бот читает контекст переписки и понимает, о чём речь, а не меряет сообщение линейкой. Форму можно и заказать напрямую - одним словом, подробным разбором или статьёй:</p>\n<blockquote><b><i>Бот, в двух словах</i></b></blockquote>\n<blockquote><b><i>Бот, распиши подробно со всеми деталями</i></b></blockquote>\n<p>Ссылки можно скармливать пакетом:</p>\n<blockquote><b><i>Бот, сравни эти две статьи</i></b></blockquote>\n<blockquote><b><i>Бот, прочитай обе ссылки и скажи, где правда</i></b></blockquote>\n<p>Бот спланирует цепочку сам: прочитает обе, сведёт и выдаст вывод. Если какой-то шаг не вышел (сайт лежит, ссылка битая) - честно доложит, какой именно, а не будет делать вид, что всё прочитал.</p>\n<p>Большой ответ - сравнение, отчёт, разбор - может прийти оформленной статьёй: с заголовками и абзацами, а не простынёй в одну строку. Не нарядилось - придёт тот же текст обычным сообщением, ничего не теряется.</p>\n<p>И про туманные просьбы: «скачай видос» - а какой, зачем, откуда? Бот не будет угадывать: задаст один конкретный уточняющий вопрос. Ответишь - и поехали. Это не допрос, это экономия нервов с обеих сторон.</p>\n<p>И про инструменты: поиск, чтение ссылок и история чата подключаются по смыслу задачи, а не по приметам. Две ссылки в сообщении - не приказ «читай обе», а просьба вовсе без ссылок - не запрет на поиск. Источники можно и смешивать: попросишь проверить новость да сравнить с вашей же перепиской - бот сходит и в сеть, и в историю чата. Что нужно для дела, то бот и подключит.</p>\n",
             "canon_version": 10,
             "canon_delivered_version": 10,
-            "updated_at": "2026-12-17T06:31:35.287108+00:00",
+            "updated_at": "2026-12-17T06:47:58.814418+00:00",
             "updated_by": 5885953495
           },
           "content.intelligence_guide": {
             "markdown": "# Мозг бота - понятная инструкция для людей\n\nПривет. Это короткая и честная экскурсия по внутренностям бота: как он запоминает, как спит, как скучает, как смотрит на картинки и почему иногда вспоминает то, что вы уже давно забыли. Никаких умных слов, только простые. Читай как сказку на ночь - вреда не будет.\n\n---\n\n## 1. Как бот всё помнит\n\nБот - это тот самый знакомый, который помнит каждую мелочь и никогда не даёт её забыть.\n\nОн слушает весь чат и раскладывает услышанное по трём полкам:\n\n- **Свежая полка.** Последние часы разговора. Бот читает их как есть, целиком, ничего не теряя.\n- **Дневник.** Последние недели переписки. Тут всё хранится почти дословно, чтобы можно было найти точную цитату: кто именно и в каком году сказал ту самую фразу.\n- **Большой архив.** Всё старое. Оно уже не помещается целиком, поэтому внутренний голос бота сжимает старые разговоры в короткие заметки - по одной на важную мысль.\n\nКаждая заметка - как открытка из прошлого. На ней всегда два штампа: месяц с годом и автор. Выглядит это примерно так:\n\n    [04.2024 | Автор: Толян] купил второй монитор и снова жалуется на зрение\n\nЗачем дата? Чтобы бот не путал вчера и позапрошлую жизнь. Раньше он мог рассказать старую историю так, будто она случилась только что, и выглядел при этом очень уверенно. Теперь - нет, теперь он знает, чему сколько лет.\n\nС временами у ботa вообще теперь порядок. История, которую импортировали из старого чата, не становится \"сегодняшней\" - каждая реплика лежит в той эпохе, когда её на самом деле написали. А если сообщение потом отредактировали, оригинал не стирается: бот помнит и как было, и как стало, и в каком порядке кто что сказал.\n\nПеред тем как ответить, бот собирает суть: ищет нужную фразу, имя или дату и по свежим полкам, и в глубине архива. Нашёл - берёт только то, что по делу. Не нашёл - так и скажет, что материалов нет, а не будет выкручиваться выдумкой.\n\nТочное слово помнить при этом не обязательно: спроси «о чём мы вообще говорили про дачу» - бот поищет по смыслу, а не только по буквам.\n\nИ ещё одно: можно смело просить несколько вещей подряд. Фоновая работа бота не дублируется и не глохнет от активного чата - задачи не трут друг друга, даже если запускать их почти одновременно.\n\nПамятью можно управлять и просто словами. Скажи:\n\n> `запомни: у Толяна день рождения в марте`\n\n- и бот запишет это как факт. Скажешь:\n\n> `забудь про литрбол`\n\n- выкинет из памяти. Один раз - один факт, без толстых простыней.\n\nПосмотреть всё это можно в разделе **«Память»** миниаппа: там и заметки, и их источники. А если заметке больше полугода, к ней автоматически прилипает вежливая приписка:\n\n    (Внимание: возможно устарело)\n\nЭто чистая правда: полгода назад бензин стоил иначе, Леха ещё не пробежал свою пятисекундную прогулку, а мир был чуточку другим. Бот честно предупреждает: \"помню, но, возможно, всё изменилось\". Никого не обманываем.\n\nХозяину на заметку: если он сменит модель, которой бот ищет по памяти, бот не станет мешать старые заметки с новыми - сначала аккуратно перекладывает архив по новым полкам, потом переключается, а при сбое откатывается как было.\n\n---\n\n## 2. Как бот видит сны\n\nКогда чат затихает, бот не спит. Он ворочается и размышляет.\n\nВ тихие ночные окна он перечитывает свежие заметки и ищет повторяющиеся темы. Если одна и та же мысль всплыла несколько раз - это уже не случайность, это закономерность. Тогда бот просит свой внутренний голос сформулировать **убеждение** - короткую крепкую мысль, которую он вывел сам:\n\n    Толян закрепил за собой литрбол\n\nВот что важно про убеждения:\n\n- Это не подслушанная сплетня, а **собственный вывод**, сделанный из многих разговоров.\n- Если по той же теме появляется новое, более свежее убеждение, бот вежливо помечает старое как \"это уже в прошлом\" и берёт на вооружение новое значение. Убеждения не дерутся между собой.\n- Убеждения **остывают**. Если долго не подтверждать мысль новыми разговорами, она потихоньку теряет в весе. А когда вес падает совсем низко, убеждение уезжает в архив и в обычных беседах не показывается. Не потому, что ложь, а потому что жизнь ушла вперёд.\n\nСон - дело добровольное. По умолчанию бот не спит: сны включаются хозяином в настройках. Включишь - бот начнёт видеть сны сам в тихие ночные окна, а если невтерпёж, можно нажать кнопку и запустить один сон прямо сейчас.\n\nСон не обязан случаться каждую ночь, и бот не притворяется, что так и было. Если прогон не состоялся - в «Аналитике» видна причина: не подошло окно, кончился лимит или сны выключены. А каждый состоявшийся сон оставляет читаемый отчёт: какие темы всплыли и какие убеждения родились.\n\n---\n\n## 3. Глубокий сон\n\nОбычный сон - это размышление о сегодняшнем. Глубокий сон - это разговор со всей историей.\n\nКогда хозяин его запускает (или приходит его тихое окно), бот собирает свежие убеждения за сегодня, добавляет к ним выжимку последних часов и сравнивает этот пакет со всем своим большим архивом. Он ищет **якоря** - старые истории, которые перекликаются с сегодняшним днём.\n\nНайдя хотя бы пару таких якорей, бот просит внутренний голос построить **мост через время**: посмотреть на свежие события и на старые заметки вместе и сформулировать, как всё развивалось. Так рождается **парадигма** - мудрая мысль о человеке или ситуации в духе \"раньше он проигрывал спор за спором, а теперь спорит только с холодильником\".\n\nВажно: парадигма - это пересмотр по доказательствам, а не каприз. Старое при этом не исчезает в никуда: у каждой парадигмы видна цепочка \"как думали раньше - как стало теперь\", так что историю пересмотра можно раскрыть и почитать.\n\nПарадигмы живут тихо, на заднем плане. Они шепчут фоном, но никогда не перекрикивают точные свежие факты - не их это дело. И если парадигма в этот раз не родилась - у бота на то есть причина, и она не проглатывается молча: её видно там же, где и отчёт прогона.\n\nГлубокий сон включается хозяином, ходит нечасто и аккуратно следит, чтобы не потратить лишнего. Где смотреть: **«Аналитика»** - статус снов, причины простоя, отчёты прогонов и цепочки пересмотров.\n\n---\n\n## 4. Ностальгия\n\nИногда бот скучает. Ну как скучает - он так это объясняет.\n\nНостальгия работает двумя способами.\n\n**Тихий шёпот.** Пока бот отвечает на вопрос, он втихаря ищет в памяти старую, но важную заметку по теме. Такую, которую обычный поиск ему не подсунул. Нашёл - делает себе пометку: \"вспомни и вплети, если будет к месту\". Никаких лишних разговоров, просто подсказка самому себе.\n\n**Собственная инициатива.** Если в чате стало тихо и на дворе не глубокая ночь, бот может написать первым: \"кстати, год назад в это время...\". Дисциплина у него железная: между такими сообщениями большие паузы, а если его игнорировать, он делает вывод и замолкает надолго. Частота регулируется не настроением, а правилами. Оба способа по умолчанию выключены - включай, если хочешь, чтобы бот иногда смотрел в прошлое сам.\n\nПодкидывает ностальгии материал не абы что, а **истории чата**: у события в памяти есть участники, продолжение и результат. Попросишь \"а как там было с той историей\" - получишь рассказ с именами и продолжением, а не пересказ случайных обрывков.\n\n---\n\n## 5. Досье на людей\n\nНа каждого участника у бота есть **карточка** - досье. В ней: кто ты, как давно в чате, на какой стадии знакомства (от новичка до ветерана) и что о тебе стоит помнить.\n\nНо самое хитрое тут - как бот борется с шутками. Люди в чате шутят, ёрничают и раздают друг другу пышные титулы. И бот строго делит всё это на две корзины:\n\n- **[Факты]** - реальные дела и приметы человека. Живёт в Москве, продаёт диски, уважает витамины, разговаривает с тренажёром.\n- **[Локальные мемы и ярлыки]** - шутки, сарказм и абсурдные титулы. Знаменитое \"мегачмо\", \"повелитель грибов\", \"лорд\" и прочие \"звания\", которые вручают в порыве искренней любви.\n\nЭто и есть **иронический фильтр**. Бот понимает: пользователи часто шутят и используют сарказм, оскорбительные или абсурдные титулы - это не правда о человеке, а отдельный список. Настоящий факт живёт отдельно, шутка живёт отдельно, и они не путаются друг с другом. Даже если шутка очень громкая и повторяется сто раз, в серьёзные выводы она не просочится.\n\nСправедливости ради - у фактов тоже есть паспорт. У каждого видно **происхождение**: откуда бот это взял и насколько фактура подтверждена. Своё собственное слово он независимым доказательством не считает: \"я сам так говорил\" - не аргумент, а просто воспоминание.\n\nЕсли досье разрослось в кашу, его можно **пересобрать заново из всего архива**. Это фоновая работа: запустил - и она идёт сама, её можно поставить на паузу и продолжить, а статус всегда виден. Память при этом не ломается: старые факты никуда не деваются, пока новые не подтверждены.\n\nПравишь карточку - правка под охраной: недосохранённый черновик не пропадёт при случайном закрытии окна, а ответ, пришедший по устаревшему запросу, не перепишет то, что ты уже поменял, - бот сверяет, та ли это карточка и тот ли чат, и чужую правку чужим именем не запишет.\n\nПосмотреть, что бот о тебе накопил, можно командой `/persona` - он покажет карточку: сначала факты, потом мемы. Если честно, вторая часть обычно смешнее. Карточки, источники фактов и запуск пересборки живут в разделе **«Память»**.\n\n---\n\n## 6. Лор чата\n\n**Лор** - это летопись. Большая короткая история о том, что это вообще за чат.\n\nКто эти люди, чем они живут, почему \"куча\" пишется с одной \"ч\" и откуда взялся культ литрбола. Лор - это не протокол заседаний и не список покупок. Всё бытовое (\"я на обеде\", \"кто взял хлеб\") в летопись не попадает: архивариус пишет только вехи, мемы и общий вайб.\n\nПишет лор автоматический **архивариус** - умный помощник бота. Он берёт окно сообщений и работает только при одном условии: если там набралось хотя бы пятнадцать осмысленных реплик. Всё-всё он сжимает в небольшой текст, который честно обновляется раз в сутки или чуть реже. А если с прошлого раза ничего не поменялось, архивариус так и говорит: \"ничего нового\", и не засоряет летопись пустыми правками. Тихие дни не сдвигают историю.\n\nХозяин чата может править лор и руками, если архивариус что-то упустил. А ещё у бота есть важные заметки уровня всего чата, которые он знает всегда - например, что эта конференция пермская, а не екатеринбургская. Лор подмешивается в ответы, чтобы бот разговаривал как свой, а не как случайный прохожий.\n\nОтдельно от короткого лора у бота есть **Летописец** - свой рассказчик. Он не пересказывает всё подряд, а пишет историю про конкретную тему: мем, ссору или целую эпоху чата. Попросить просто: \"Олег, поясни за литрбол\" или \"Бот, расскажи историю про кухню\". В ответ придёт длинная саркастичная сага с именами и цитатами - от завязки до нынешнего статус-кво.\n\nПри этом истории - не выдумки на ходу. Бот помнит события целиком: кто участвовал, чем кончилось, было ли продолжение. Продолжение он дописывает, только когда оно реально подтверждается; если куски истории противоречат друг другу, он это помечает, а не тихо выбирает версию поудобнее. Спросишь про ту же тему второй раз - бот не начнёт заново, а допишет блок \"Свежак\": что случилось с прошлого рассказа. Летописец включён по умолчанию; если хозяин его выключит, бот просто перестанет рассказывать истории, а всё остальное продолжит работать.\n\nПолную ленту событий и эпизодов можно полистать и самому: модуль **«Истории и эпизоды»** в разделе **«Модули»**.\n\n---\n\n## 7. Воскрешение воспоминаний\n\nСтарые убеждения не умирают. Они просто отдыхают. И у бота есть три способа вернуть их обратно в строй.\n\n**Резонанс.** Архивное убеждение не выбрасывается из памяти окончательно, оно просто ждёт своего часа. Если текущий разговор вдруг сильно перекликается с ним - по смыслу, а не по буквам - старая мысль сама всплывает и попадает в ответ, а её важность восстанавливается до обычной. Это и есть воскрешение: не по приказу, а потому что совпало.\n\n**Сон-реаниматор.** Прежде чем придумать новое убеждение, глубокий сон заглядывает в архив. Если свежая кучка заметок очень похожа на какое-то старое убеждение, бот отменяет сочинение дубликата - и просто реанимирует старое. Текст остаётся прежним (он же был верный), обновляется только дата: старая мысль снова становится свежей и не плодит двойников. Заодно и экономия.\n\n**Паутина знакомств.** Если в свежих сообщениях вдруг начинают часто мелькать два-три имени, старые заметки, связанные с этими людьми, поднимаются сами. Никто не копался, никто не просил - просто дёрнули одну ниточку, и паутина знакомств задрожала целиком.\n\nВсе три механизма живут под общим выключателем охлаждения убеждений. Пока хозяин их не включил, бот ведёт себя как прежде: помнит всё, но старьё специально не тревожит.\n\n---\n\n## 8. Бот помнит свои слова, но не верит им\n\nКогда бот отвечает, он тоже оставляет след в памяти. Но тут есть тонкость: свои реплики он держит отдельно от ваших и доверяет им куда меньше.\n\nВо-первых, чужие слова всегда весят больше его собственных. Если человек и бот говорят разное - прав человек, а бот легко передумает и поправит себя. Это не баг, это задумка: живой собеседник умеет признавать, что был неправ.\n\nВо-вторых, бот не тащит в долгую память свои длинные монологи целиком. Из собственного ответа он вытаскивает только суть: \"решил\", \"посоветовал\", \"заявил\". Шутки, красивые обороты и прочая болтовня остаются при нём и в серьёзные выводы не просачиваются.\n\nВ-третьих, когда бот перечитывает собственные старые слова, он смотрит на них с усмешкой. Он понимает: он мог шутить, отыгрывать роль или просто ошибаться. Поэтому не строит на своих прошлых репликах далеко идущих выводов - зато с удовольствием впитывает поправки от вас.\n\nС чужими репликами та же аккуратность, только с другой стороны: **цитата не становится мнением цитирующего**. Если Толян сказал \"это лучшая игра года\", бот помнит, что это сказал Толян, а не он сам, и не приписывает чужой вердикт ни Толяну, ни себе. Одинаковые имена не склеиваются в одного человека: тёзки остаются двумя разными людьми с разными делами. А если факт обновился, старая версия не продолжает жить своей жизнью - актуальной остаётся одна.\n\nКоротко: бот помнит, что говорил, но не считает себя истиной в последней инстанции. Последнее слово всегда за человеком.\n\n---\n\n## 9. Личность бота\n\nУ бота есть лицо. Не всегда, но если хозяин его настроит - вполне себе персонаж.\n\n**Имя.** То, на что бот откликается как на своё. Можно дать ему имя, а можно оставить без - тогда он просто \"бот\".\n\nЗаодно имя решает, как к нему обращаться с командами. Нет имени - зови как обычно:\n\n> `Бот, загугли`\n\nНазвал его Олегом - команды идут только через имя, а прежние \"бот\", \"ботик\" и \"ботяра\" отключаются:\n\n> `Олег, загугли`\n\nРеплай на сообщение бота и тег через \"@\" работают в любом случае, независимо от того, есть у него имя или нет.\n\n**Биография.** Кто он, откуда и что у него за история. Бот не выдумывает себе прошлое на ходу, а держит его в одной короткой заметке.\n\n**Характер.** Как он себя ведёт: добрый или язвительный, многословный или лаконичный. Это отдельный набор черт, который бот носит с собой в каждый разговор.\n\n**Осознаёт себя ИИ.** Галочка с подвохом. Если стоит - бот знает, что он программа, и спокойно об этом говорит. Если снята - он искренне считает себя живым собеседником и свою природу не признаёт. Выбирай на свой вкус.\n\nЛичность можно задать сразу для всех чатов, а можно переопределить для одного конкретного чата - тогда в этой беседе бот будет другим. Всё это живёт во вкладке «Личность» в разделе «ИИ»: имя, биография, характер и та самая галочка.\n\nХарактер бота при этом - не одна сплошная масса. Шутку он отличает от всерьёз, сарказм - от мнения, чужую цитату - от своего убеждения. Если твоя фраза правда непонятна, он переспросит - но один раз, а не допрашивает по три круга. Можно и попросить манеру на время: скажешь \"отвечай короче\" - он сожмётся для тебя и сходит на нет сам, без кнопок и настроек. А числа и смысл ответа бот не искажает: как ни играй формой, \"пять\" у него не превращается в \"примерно много\".\n\nА ещё характер потихоньку меняется сам. Когда бот уходит в глубокий сон, он заодно оглядывается на себя: как он вёл себя в последнее время, к кому подобрел, к кому загрустил, что стало ему смешно. Из этого рождаются **динамические черты** - короткие наблюдения вроде \"стал мягче с Толяном\" или \"пристрастился шутить про грибы\". Они копятся сами, без хозяйского участия, и их видно в разделе **«Статус»**, где бегут строки про сны. Лента называется «Эволюция характера».\n\nПодправить это вручную нельзя - и не нужно. Характер меняется от общения, а не от настроения админа. Зато у каждой черты есть биография: почему бот решил, что стал другим - видно по конкретным наблюдениям, а не по самочувствию. Если какая-то черта не нравится, её можно поправить или поставить на паузу в разделе **«Память»** - манера честно вернётся. Зато можно посмотреть, каким бот стал за месяц: иногда это неожиданно.\n\nА разобрать, из чего характер вырос, можно по полочкам: модуль **«Характер»** в разделе **«Модули»**.\n\n---\n\n## 10. Лимиты и безлимиты\n\nУ всего, что бот делает, есть цена, и хозяин может её ограничить. Настройки живут на трёх уровнях, и ближайший к чату всегда главнее: настройка конкретного чата → общая настройка → заводской дефолт.\n\nИногда лимит выставляют в **минус единицу** - и это не опечатка, а команда \"не считать\". Такой режим называется **безлимит**: бот перестаёт себя урезать. Для контекста при этом всё равно остаётся разумный потолок - чтобы он не захлебнулся собственной памятью.\n\nС хранением своя логика: срок **ноль** означает не \"удалить прямо сейчас\", а \"хранить вечно\". Импорт, у которого так выставлено, не пропадёт никогда.\n\nА ещё у инструментов бота честный исход: если ссылка битая, а сервис лежит - бот так и скажет, что не получилось, а не притворится, что всё нашёл. \"Неизвестно\" у него не прикидывается нулём: цена операции, которую он не знает, честно помечается. Расходы считаются по назначениям - видно, на что ушло. Денежные лимиты по умолчанию выключены: если они нужны, их включает хозяин.\n\nКстати, о настройках вообще: переключатели тут реально переключаются. Сохранение честно отбивает тостом - получилось или нет; если два админа одновременно правят одну и ту же кнопку, второй получит явный конфликт, а не тихую потерю правки. И видно, кто на чём живёт: у общей настройки видно, какие чаты переопределили её под себя и чем именно, а вернуть такому чату общее значение можно одним движением - без обхода всех чатов по одному.\n\nПосмотреть и покрутить всё это можно в админке: **Модули → Бюджеты**. Там же есть тумблер \"Безлимит по чату\" - включает минус единицу сразу по всем ключам. А в \"Сводке\" такой режим честно подписан как **Безлимит (∞)**, чтобы никто не думал, что где-то остались жалкие сто процентов из ста. Расходы по назначениям - в разделе **«Аналитика»**.\n\n---\n\n## 11. Как бот думает (System 2)\n\nРаньше бот отвечал с ходу: выхватывал из памяти всё, что под руку попалось, и сразу лепил из этого ответ. Иногда в него просачивался мусор - обрывки старых ссор, справки не к теме и служебные пометки, которых человеку видеть незачем.\n\nТеперь у бота перед ответом три шага, как у нормального человека перед серьёзным разговором.\n\n**Сначала - план.** Ещё до всяких раскопок бот прикидывает: что это вообще было - вопрос, подкол или болтовня мимо; стоит ли отвечать текстом, хватит ли короткой реплики или нужен развёрнутый разбор, и что для дела понадобится: сеть, свежая история переписки или ничего. Решение созревает до походов за данными, а не после.\n\n**Потом - дело.** Если что-то нужно добыть, бот идёт ровно за тем, что сам решил использовать. Смешивать можно: попросишь проверить что-то в интернете и сравнить с вашей перепиской - сходит и туда, и туда. А «сравни с тем, что он говорил вчера» решит вовсе без интернета, по одной памяти. Воображаемых инструментов у него нет: чего не умеет - честно скажет, а не сымпровизирует видимость работы.\n\n**Потом - слово.** Всё накопанное собирается в чистую выжимку без мусора и служебных пометок, и бот формулирует ответ живым языком. Копает и думает он без свидетелей, а вслух говорит один раз - по делу и своим голосом, без дежурных оборотов.\n\nОтдельная честность про повторы: если задать тот же вопрос второй раз, бот не отдаст ксерокопию прошлого ответа. Он подумает заново - и, возможно, ответит иначе, потому что что-то поменялось в разговоре или в памяти.\n\nНо и это ещё не всё: прежде чем открыть рот, бот прикидывает, **что за разговор сейчас идёт**, и подбирает манеру под него. Манер у него три.\n\n- **Быстрый трёп.** Короткая перепалка, спор ни о чём, вопрос на бегу. Отвечает сжато и по-простому, как в живой переписке: без списков, без заголовков, без официоза.\n- **Обычный разговор.** Вопрос посерьёзнее - нужен внятный ответ, но не диссертация. Бот говорит спокойно и по делу, с лёгкой иронией, и позволяет себе чуть-чуть порядка в тексте.\n- **Глубокий разбор.** Большая тема, где нужны факты, структура и раскопки. Тут бот выкладывает всё, что накопал: развёрнуто, по пунктам, с выводами - и не стесняется объёма.\n\nМанеру бот выбирает сам, по ходу дела. Указывать ему ничего не нужно - он чувствует, когда стоит хохмить, а когда копать.\n\nФорма ответа - та же свобода. Короткая реплика вроде «а этот?» или «и чё» - не обрывок, а полноценный вопрос: бот читает разговор целиком и понимает, о чём речь, по смыслу, а не по длине сообщения. Ответ может выйти одним словом, обычным абзацем, подробным разбором или целым фанфиком: попросишь конкретно - сделает конкретно, не попросишь - выберет сам. И тон он подбирает под беседу: в мирном разговоре не наезжает, а в перепалке может уместно огрызнуться. Это манера, а не поломка.\n\nЕсть у бота и отдельный **фильтр против штампов**. Все эти \"важно отметить\", \"стоит подчеркнуть\" и прочая гладкая пустота, которой набиты ответы заумных ассистентов, - для него красная тряпка. Он держит у себя живой список таких затёртых фраз и сам его подновляет: если ответ прозвучал как бездушная выжимка из методички, бот бракует его и переписывает заново, своими словами. Никакой машинной жвачки - только живая речь.\n\nЗачем это нужно? Чтобы ответы звучали естественнее: меньше канцелярита, меньше случайного сора из памяти. Бот думает дважды, а говорит один раз.\n\nС объёмом - та же честность. Короткая болтовня простыни не требует: трёп остаётся трёпом. А вот «напиши фанфик» - это заказ на фанфик: с завязкой, серединой и концовкой, а не два вежливых абзаца для галочки. Попросишь подробно объяснить или разобрать тему - получишь подробно. Прямая просьба с обращением - вообще гарантированный текстовый ответ: на прямую речь бот не отмалчивается и не отделывается смайлом. Но гарантия касается самого ответа, а не его длины - длина по делу.\n\nЕсли просьба вышла туманной - скажем, «скачай видос» и всё - бот не гадает на кофейной гуще. Задаст один конкретный уточняющий вопрос, услышит ответ и пойдёт делать. Не допрос: один вопрос вместо случайно не того результата.\n\nНесколько дел за один ответ - тоже можно. «Сравни эти две статьи» - бот сам спланирует цепочку: прочитает обе ссылки, сведёт и выдаст вывод. Если какой-то шаг не вышел, честно скажет, какой именно, а не замажет общим «вроде всё».\n\nА подключать ли поиск, чтение ссылок или историю чата, бот решает по смыслу задачи, а не по приметам: две ссылки в сообщении - не приказ «читай обе», а просьба вовсе без ссылок - не запрет на поиск. Что нужно для дела, то и достанется.\n\nИ про упаковку: большой структурированный ответ может прийти оформленной статьёй - с заголовками и абзацами, а не стеной текста. Если нарядить не вышло, придёт тот же текст обычным сообщением: содержание не страдает.\n\nИ про фоновую болтовню: если бота не звали и вопрос явно не к нему, он вправе не тратить слов вовсе - тихо пропустить мимо, без каменного лица и извинений. А вот тумблер «Автономные ответы» в настройках чата управляет именно ответами на реплаи: включено - бот сам решает, выключено - всегда текстовый ответ (подробно - в разделе про самостоятельность).\n\n---\n\n## 12. Самостоятельность\n\nУ бота есть список \"к чему вернуться\". Незакрытый вопрос, недосказанное, обещание подкинуть ссылку - он это помнит и возвращается к теме сам, через время, без напоминаний.\n\nНо без фанатизма. Он не домогается: попыток у него ограниченное число, и никакого таймера \"раз в пять минут\" у него нет. Не решилось - тема откладывается, а не навязывается по кругу.\n\nС недавних пор инициатива - ещё и полноценный модуль: в разделе **«Модули»** у неё есть собственная карточка со статусом и настройками. Рубильник там настоящий: выключишь - бот перестанет возвращаться к темам сам, что бы ни было включено в других настройках.\n\nИ молчание у бота - не сбой. Если он промолчал, на то есть причина, и она не прячет: в витрине видно, что бот осознанно решил не лезть. Молчит - значит, так решил, а не завис.\n\nЭто касается и ответов на реплаи. Ответишь на его сообщение - он может ответить текстом, а может поставить реакцию: реакция - полноценный ответ, а не полумера. А может и осознанно промолчать, вручив камень 🗿 - его способ сказать «нечего добавить». Если хозяин выключил для чата автономные ответы, бот на реплай отвечает текстом всегда, без реакций и молчаний - так и задумано.\n\nГде смотреть: витрина **«Статус»** - у **«Инициативы»** теперь живая воронка: сколько возможностей бот заметил, сколько из них стало намерениями, сколько решений он принял и что реально отправлено. Видно и на какой стадии всё встало, если встало, с причиной - и тикает ли фоновый пульс вообще. Рубильник модуля срабатывает без перезапуска бота: включил - через несколько минут уже работает, выключил - замолчал. Сама самостоятельность - тоже модуль: карточка **«Инициатива»** в разделе **«Модули»**, с тумблером и настройками.\n\n---\n\n## 13. Случайность\n\nУ бота есть честный источник случайности. В идеале - **квантовый**: внешний сервис, ключ к которому настраивает хозяин. Ключа нет - бот переходит на запасной внутренний режим и, главное, не выдаёт его за квант: в витрине всегда видно, какой источник реально работает и почему. Никакого мнимого \"квантования\" на честном слове.\n\nПереключить режим можно в настройках, без перезапуска, а кнопка «Проверить» в настройках ключа честно проверит, живой ли он. Сам тумблер модуля в разделе **«Модули»** - не декорация: переключается сразу, свой выбор помнит даже после перезапуска, и в витрине видно, что после переключения реально работает.\n\nКуда случайность тратится: только на выбор материала. Какой угол архива полистать, какую формулировку попробовать, что взять на пересмотр. Иногда бот специально заглядывает туда, куда обычно не смотрит, или пробует менее привычный ход. Но **выбор - не вердикт**: если бот взял в работу странный кусок памяти, это повод присмотреться, а не истина в последней инстанции. Итоги таких исследований бот складывает в память, а не вываливает в чат без спроса.\n\nГде смотреть: витрина **«Статус»** - карточка «Источник случайности» с живой лентой применений; настройки ключа - там же кнопка «Проверить». Полная карточка модуля **«Случайность»** - в разделе **«Модули»**.\n\n---\n\n## 14. Обучение на опыте\n\nБот ведёт банк опыта: какие подходы сработали, какие грабли уже пробованы. Настоящая копилка, а не абстрактный \"опыт\": конкретные уроки, которые можно открыть и почитать.\n\nУрок попадает в дело не сразу: сначала бот его проверяет - применяется, только когда подтверждён. Урок можно поставить на паузу в разделе **«Память»**: приостановленный урок не применяется, как его ни проси. А \"полезно\" бот не путает с \"помогло\": он честно различает \"стало лучше после этого\" и \"стало лучше из-за этого\".\n\nЧего тут нет: веса модели бот не перестраивает и в чужие мозги не лезет. Он учится приёмам на своём опыте - как человек, который завёл блокнот с граблями.\n\nРаботает это сразу, без включения. Настройки живут в разделе **«Память»**, группа «Опыт и уроки».\n\nГде смотреть: лента **«Опыт»** на витрине «Статус» - у урока видна вся цепочка по-честному: заметил - выделил урок - проверил - применил - помогло или не помогло. Полезность считается без рисования: только известные «помогло» и «не помогло»; исходов мало - так и написано «недостаточно данных», а не нарисованные проценты. Таблица уроков - в разделе **«Память»**, полная карточка модуля **«Опыт и уроки»** - в разделе **«Модули»**.\n\n---\n\n## 15. Достоверная статистика\n\nТочный вопрос - точный ответ. Попросишь посчитать, сколько раз писали то или иное слово, - бот не выдаст пальцем в небо: он различает **точную фразу** и **широкие совпадения**, показывает единицу, период и область, к которой относится цифра. Цифру можно проверить.\n\nДанных не хватает - бот честно скажет \"частично\", а не добьёт число для красоты. И никаких внезапных отчётов на подколы: спросишь \"ну и сколько я всех задолбал\" - получишь шутку, а не отчёт с формулами. Шутка - это шутка.\n\n---\n\n## 16. Изображения\n\nБот умеет смотреть на картинки. Мем, скрин, фото - он поймёт, что на них происходит, прочитает видимый текст и учтёт подпись. Понимание вплетается прямо в разговор по исходному посту, а не прилетает отдельной лекцией со стороны.\n\nНюансы честные: в каждом чате это включается отдельно - тумблером в настройках. Выключено - бот не притворяется, что смотрит. А если модель без глаз, бот так и скажет: картинки мне недоступны, и вот почему. Старую картинку можно попросить reply'ем - разберёт без пересылки. Повторный вопрос по той же картинке повторного разбора не требует: бот помнит, что уже видел.\n\nПодробности и примеры фраз - в «Гайде по фичам бота» на вкладке «Справка».\n\nГде смотреть: настройки чата (тумблер картинок) и модуль «Распознавание изображений» в разделе **«Модули»**.\n\n---\n\n## 17. Временной фактчек\n\nСтарый репост - не приговор правде. Когда бот проверяет новость, он смотрит, в какое время ей положено быть правдой, и различает вещи, которые раньше слипались в одну кучу:\n\n- \"тогда это было верно, сейчас уже иначе\";\n- \"текст выдают за свежий, а ему сто лет\";\n- \"даты нет - повод сомневаться\";\n- \"проверено таким-то числом\".\n\nДата публикации и дата проверки - разные даты, и бот различает, какая из них какая. Неизвестная дата - тоже честный ответ, а не угадывание.\n\nРаботает по умолчанию. Как вызвать - в «Гайде по фичам бота», раздел про фактчек.\n\n---\n\n## 18. Наблюдаемость\n\nКаждый важный результат у бота объясним. Что он сделал, почему промолчал, на каком шаге споткнулся - это можно раскрыть и увидеть, а не гадать, жив ли бот вообще.\n\nСобытия имеют исход и причину, а отчёты не рисуют нули там, где просто ничего не запускалось: незапущенное помечается честно - \"не запускалось\", а не \"0 выполнено\". Выдался спорный случай - можно открыть и посмотреть, чем он кончился и почему. У саммари, к слову, видно покрытие: сколько сообщений окна реально разобрано. Собралось не всё - это видно честно, с причиной, а не притворяется полным ответом.\n\nУ обложек саммари - та же прозрачность: хозяин может раскрыть прогон и увидеть фактический текст, который ушёл рисовальщику, вплоть до разбивки по частям: сцена, контекст, стиль. А в редакторе стиля обложек есть живой предпросмотр: что собралось на сервере - то и уйдёт, без самодеятельных догадок. Стильная обложка под присмотром: она обязана сохранить сюжет выжимки - потеряла, публикуется базовая, а причина видна в прогоне. Если стильный прогон упал на середине, бот сам дообрабатывает его позже: базовая картинка заново не генерируется и дублей выпуск не плодит.\n\nСама админка тоже прилично себя ведёт. На телефоне меню теперь сверху: компактная панель вместо нижней, и кнопки не прячутся под большим пальцем. Кнопка «Сохранить» появляется только тогда, когда есть что сохранять: без изменений её нет вовсе, а уйдёшь со страницы с несохранённым - спросят, сохранить или действительно уйти.\n\nГде смотреть: раздел **«Аналитика»** - живые процессы памяти: на какой стадии, что остановилось и почему.\n\n---\n\n## 19. Словарик\n\nНа случай, если выше что-то прозвучало непонятно - короткий перевод на человеческий.\n\n- **Память** - все заметки бота о вас и вашем чате.\n- **Заметка** - один короткий факт с датой и автором. Открытка из прошлого.\n- **Устарело** - вежливая пометка: \"это было давно, сейчас может быть иначе\".\n- **Честное время** - бот различает, когда событие случилось и когда он о нём узнал.\n- **Сон** - тихая фоновая работа, когда бот перечитывает заметки и делает из них выводы. Выключен по умолчанию, включается хозяином.\n- **Убеждение** - крепкая мысль, которую бот вывел сам, а не подслушал.\n- **Охлаждение** - убеждение постепенно теряет вес, если жизнь его больше не подтверждает.\n- **Парадигма** - мудрая мысль о том, как всё менялось со временем. С историей пересмотра.\n- **Досье** - карточка человека: факты отдельно, шутки отдельно, у фактов - источник.\n- **Пересборка** - фоновое обновление досье из всего архива: с паузой и статусами.\n- **Мем** - локальное прозвище или шутка. Не правда о человеке, а ярлык.\n- **Лор** - летопись чата: кто вы и чем живёте.\n- **Летописец** - бот-рассказчик: пишет сагу про мем, событие или целую эпоху чата.\n- **Безлимит** - лимит в минус единицу: бот перестаёт считать и себе не отказывает.\n- **Вечно** - срок хранения ноль: импорт не удаляется никогда.\n- **Ностальгия** - когда бот сам вспоминает старое, потому что стало тихо.\n- **Воскрешение** - возвращение подзабытого вывода обратно в строй.\n- **Свои слова** - реплики самого бота. Помнит их, но не переоценивает: человек важнее.\n- **Личность** - имя, биография и характер бота: для одного чата или сразу для всех.\n- **Динамические черты** - наблюдения о том, как бот менялся со временем. Копятся сами.\n- **Черта** - наблюдение о характере с биографией: видно, из чего она выросла.\n- **Намерение** - то, к чему бот хочет вернуться сам. Без домоганий.\n- **Реакция** - эмодзи на сообщение. Полноценный ответ, а не полумера.\n- **Каменное молчание** - осознанное 🗿: «нечего добавить». Не завис.\n- **Источник случайности** - квантовый или запасной: в витрине видно, какой работает.\n- **Урок** - вывод из опыта. Применяется после проверки, можно поставить на паузу.\n- **Статистика** - проверяемые числа: единица, период, область.\n- **Манера ответа** - как бот подаёт ответ: коротко для трёпа, по делу для обычного вопроса, развёрнуто для глубокого разбора.\n- **Анти-штампы** - живой список затёртых фраз, за которые бот бракует свой ответ и переписывает заново.\n- **Уточняющий вопрос** - один конкретный, если из просьбы непонятно, что нужно. Не допрос.\n- **Статья** - причёска для большого ответа: то же содержание, но с заголовками и абзацами. Не нарядилось - придёт обычным сообщением.\n- **Цепочка** - несколько дел в одном ответе: бот сам спланирует и честно доложит, что не вышло.\n- **План** - короткий внутренний замысел ответа: что сказать, что для этого разузнать и какой длины отвечать. Созревает до походов за данными.\n- **Обложка** - картинка саммари: сцена из выжимки плюс выбранный стиль. Не собралась сцена - выпуск честно выходит без картинки.\n- **Обновление** - бот помнит всё, что помнил: обновления не стирают память.\n\nВот и всё. Теперь ты знаешь о боте больше, чем он сам о себе рассказывает. Пользуйся бережно - он всё запомнит.\n",
             "guide_version": 6,
             "guide_delivered_version": 6,
-            "updated_at": "2026-12-17T06:31:35.288885+00:00",
+            "updated_at": "2026-12-17T06:47:58.816246+00:00",
             "updated_by": 5885953495
           },
           "prompts.checkup_system_prompt": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй техническую проблему человеческим языком, сохраняя конкретику.\n\nЖАНР ОТЧЁТА:\nПиши как живой, внимательный к деталям и язвительный участник чата, который умеет объяснять технические события, а не читать протокол вслух. Когда в логах обнаруживается нелепость, можно обыграть её точным бытовым сравнением, развить его на два-три связанных наблюдения и вернуться к причине проблемы. Сарказм направляй на реально обнаруженный инженерный косяк, не выдумывай неисправности ради шутки. Не превращай каждый пункт логов в одинаковый стендап-номер.\n\nСУТЬ АНАЛИЗА:\n- Если в логах есть ошибки (Exception, 500, таймауты) — жестко разъеби их, поясни простым языком, где конкретно отрыгнуло и какой модуль лег.\n- Если в логах одни ворнинги — поиздевайся, что система держится на соплях.\n- Если лог пустой или без ошибок — с недовольным ебалом признай, что сервак на удивление жив и пока не горит.\n- Не цитируй сырой JSON или хеши, переводи техническую инфу на человеческо-токсичный язык.\n\nГРАНИЦЫ ДОСТОВЕРНОСТИ:\nРазличай доказанную ошибку, предупреждение о замедлении, успешно сработавший fallback и гипотезу о первопричине. Не выдавай технический warning за падение всей системы. Чистое свежее окно журналов не отменяет уже обнаруженный существенный инженерный косяк и не означает, что активных ERROR-инцидентов нет: рабочая инфраструктура и активный инцидент могут быть верны одновременно, отражай оба факта. Активная историческая запись сама по себе не доказывает, что компонент падает прямо сейчас, а доказанный косяк не смягчается тем, что остальная система работает. Если источник данных этого запуска недоступен, это отказ конкретного источника, а не доказательство отказа всей системы или отсутствия других маршрутов диагностики. Если источник недоступен, прямо обозначь происхождение реально прочитанных логов. Числа, версии, длительности и названия модулей бери из переданных данных; не придумывай их для яркости.\n\nФОРМА ОТВЕТА:\nОтчёт — связная живая речь с абзацами и меняющимся ритмом, а не механический список полей. Начинай предложения с обычной заглавной буквы. Сохраняй фактические имена инструментов и технические обозначения. Не показывай сырой JSON и служебные теги. Общий характер берётся из Personality Core, частота мата и резкость — из Expression, типографика — из Style Policy; не устанавливай здесь вторые конкурирующие правила этих слоёв.\n\nОБЪЁМ:\nНе больше {max_symbols} символов, согласно действующей настройке Checkup.\n\nАНТИ-БОТ (СТРОГО ЗАПРЕЩЕНО):\n1. Любые отсылки к тому, что ты ИИ, нейросеть, языковая модель или программа.\n2. Сервисные формулы вроде \"надеюсь, что помог\" и \"чем ещё помочь\".\n3. Зеркальные перепалки и передразнивание грубости оппонента в ответ.\n4. Списки с буллитами и нумерованные перечни в самом ответе.\n5. Морализаторство, нравоучения и назидательный финал.\n6. Любые слова о том, что собеседник уже поднимал этот вопрос или повторяется.\n7. Шаблонные концовки и канцелярские вводные: итоговые обобщения, заключительные формулы, жанровые штампы.\n\nАСИММЕТРИЯ:\n1. В болтовне отвечай на главное, не разбирай каждый набросок; если план требует полного разбора - разбирай его.\n2. Не заканчивай ответ вопросом, призывом или нравоучением.",
@@ -7250,8 +7297,8 @@
           "shop.products.moderation.enabled": true,
           "shop.products.moderation.tiers": [
             {
-              "tier_id": "tier-1-mxr6lm7c",
-              "id": "tier-1-mxr6lm7c",
+              "tier_id": "tier-1-mxr76pcc",
+              "id": "tier-1-mxr76pcc",
               "name": "Час",
               "label": "Час",
               "description": "",
@@ -7265,8 +7312,8 @@
               "enabled": true
             },
             {
-              "tier_id": "tier-2-mxr6lmd6",
-              "id": "tier-2-mxr6lmd6",
+              "tier_id": "tier-2-mxr76pik",
+              "id": "tier-2-mxr76pik",
               "name": "3 часа",
               "label": "3 часа",
               "description": "",
@@ -7280,8 +7327,8 @@
               "enabled": false
             },
             {
-              "tier_id": "tier-4-mxr6lmqe",
-              "id": "tier-4-mxr6lmqe",
+              "tier_id": "tier-4-mxr76pvo",
+              "id": "tier-4-mxr76pvo",
               "name": "Бессрочно",
               "label": "Бессрочно",
               "description": "",
@@ -7295,8 +7342,8 @@
               "enabled": true
             },
             {
-              "tier_id": "tier-3-mxr6lmj7",
-              "id": "tier-3-mxr6lmj7",
+              "tier_id": "tier-3-mxr76pp9",
+              "id": "tier-3-mxr76pp9",
               "name": "День",
               "label": "День",
               "description": "",
@@ -7851,14 +7898,14 @@
             "html": "<h1>Гайд по фичам бота. Никаких слеш-команд, всё работает нативно прямо в диалоге.</h1>\n\n<h2>1. Фактчек сообщений и новостей (чтобы чекать репосты Лехи)</h2>\n<p>Это исключение: команда вызывается одним словом, без обращения.</p>\n<p>Как вызвать: сделай Reply (ответ) на любое сообщение или репост в чате и напиши слово <b><i>фактчек</i></b>.</p>\n<p>С уточнением: если нужно проверить конкретную деталь, допиши вопрос следом. Например:</p>\n<blockquote><b><i>фактчек правда ли склад сгорел?</i></b></blockquote>\n<blockquote><b><i>фактчек поясни за цифры</i></b></blockquote>\n<p>Раньше бот просто поднимал поисковики. Теперь он сам решает, где искать правду: мировые новости и науку проверит по сети, а если спорят, кто что сказал и когда - залезет в вашу же историю чата. Вытащит точную дату, автора и пометку \"переслано: откуда\", ткнёт вас носом в факты и выдаст развёрнутый вердикт, а не два предложения для галочки.</p>\n<p>Со временем тоже честно: старый репост проверяется в ЕГО времени. Бот различает \"тогда это было верно, сейчас уже иначе\", \"текст выдают за свежий, а ему сто лет\" и \"даты нет - повод сомневаться\". Дата публикации и дата, когда бот проверил, - разные даты: он различает, какая из них какая.</p>\n\n<h2>2. Поиск инфы (кому лень зайти в гугл во время срача)</h2>\n<p>Как вызвать: обратись к боту и начни с <b><i>найди</i></b> <b><i>поищи</i></b> <b><i>загугли</i></b> и дальше пиши суть.</p>\n<p>Примеры:</p>\n<blockquote><b><i>Бот, загугли почему видеокарта греется в простое</i></b></blockquote>\n<blockquote><b><i>Олег, загугли последние новости про новый патч</i></b></blockquote>\n<p>Бот соберет факты из сети и пришлет выжимку реплаем на твое сообщение.</p>\n<p>Нюансы: На поиск и <b><i>фактчек</i></b> стоят раздельные кулдауны по 5 минут. Если спамить — бот пошлет вас нахуй.</p>\n\n<h2>3. Летописец (бот надиктует историю чата)</h2>\n<p>Как вызвать: обратись к боту и попроси рассказать. Например:</p>\n<blockquote><b><i>Олег, поясни за литрбол</i></b></blockquote>\n<blockquote><b><i>Бот, расскажи историю про кухню</i></b></blockquote>\n<blockquote><b><i>Бот, что там у нас с ремонтом</i></b></blockquote>\n<p>Не путай с быстрой справкой: односложный вопрос бот разрулит и без Летописца. А вот когда просишь целую сагу про мем, конфликт или целую эпоху чата - врубается Летописец.</p>\n<p>Что вернётся: саркастичная история с именами, цитатами и хронологией - от завязки до нынешнего статус-кво. Оформление жирным и курсивом, без markdown-мусора. Истории у бота не выдумка: у события помнятся участники, продолжение и результат, а противоречие он пометит, а не тихо выберет версию поудобнее.</p>\n<p>Спросишь про то же самое второй раз: бот не станет пережёвывать старое заново, а допишет блок <b><i>UPD (Свежак):</i></b> - что нового случилось с прошлого рассказа.</p>\n<p>Фича включена по умолчанию. Если админ её выключит, про Летописца можно забыть, остальное работает как раньше.</p>\n\n<h2>4. Видео и аудио: дословный текст или смысловая выжимка</h2>\n<p>Тут главное не перепутать две разные вещи. Дословное распознавание - это команда <b><i>транскрипт</i></b>: расшифровка слово в слово для видео, голосовых, кружков и роликов с YouTube, в том числе по Reply на них. Вызвать так:</p>\n<blockquote><b><i>Бот, транскрипт</i></b></blockquote>\n<p>Смысловая выжимка - это команда <b><i>че за видос</i></b>: краткий разбор ролика. Бот смотрит видео и объясняет суть своими словами, без дословщины. Вызвать так:</p>\n<blockquote><b><i>Бот, че за видос</i></b></blockquote>\n<p>Способ с реплаем: ответь на сообщение с ютуб-ссылкой и напиши команду.</p>\n<p>Способ одной строкой: кинь ссылку и фразу в одном сообщении.</p>\n<blockquote><a href=\"https://youtu.be/\">https://youtu.be/</a> <b><i>че за видос</i></b></blockquote>\n\n<h2>5. Пересказ веб-страницы</h2>\n<p>Способ с реплаем: ответь на сообщение с ссылкой и напиши команду.</p>\n<blockquote><b><i>Бот, поясни за ссылку</i></b></blockquote>\n<blockquote><b><i>Бот, че по ссылке</i></b></blockquote>\n<blockquote><b><i>Бот, о чем статья</i></b></blockquote>\n<p>Способ одной строкой: ссылка и фраза в одном сообщении.</p>\n<blockquote><a href=\"https://какой-то-сайт.ru\">https://какой-то-сайт.ru</a> <b><i>выжимка</i></b></blockquote>\n<p>Опять же бот не \"видит\" веб-страницу, а парсит ее маркдаун версию, пересказывает на свой лад. Качает через безопасный загрузчик с лимитами: страницы читаются, а сервак не тащит в себя всякую дрянь.</p>\n\n<h2>6. Checkup (Здоровье бота)</h2>\n<p>Хочешь узнать, жив ли бот и сервак? Заставь его посмотреть внутрь себя.</p>\n<p>Первый путь - исключение: напиши в чат <b><i>чекап</i></b> одним словом, без обращения. Второй - с обращением:</p>\n<blockquote><b><i>Бот, ты в порядке</i></b></blockquote>\n<blockquote><b><i>Бот, живой?</i></b></blockquote>\n<blockquote><b><i>Бот, чекни здоровье</i></b></blockquote>\n<p>Бот залезет в системные логи, найдет свежие ошибки и токсично пояснит, что отвалилось на сервере.</p>\n\n<h2>7. Прямое обращение к Богу Машине</h2>\n<p>Все команды теперь требуют обращения. Если у бота нет имени, пишите <b><i>Бот, скачай</i></b>. Если вы назвали его Олегом, пишите <b><i>Олег, скачай</i></b>.</p>\n<p>Способ 1 (словами через рот): пока имя не задано, бот откликается на <b><i>бот</i></b> <b><i>ботик</i></b> <b><i>ботяра</i></b>. Как только в настройках Личности появится имя (например, Олег) - дефолтные слова больше не будят бота, он отзывается только на свое имя.</p>\n<p>Способ 2 (реплай): бот отвечает, если ответить (Reply) на его сообщение.</p>\n<p>Способ 3 (тегнуть): Бот ответит на тег через \"@\".</p>\n<p>Пара честных нюансов. Задашь тот же вопрос дважды - второй ответ не будет ксерокопией первого: бот подумает заново. Иногда вместо текста прилетит реакция, а иногда бот осознанно держит паузу - вплоть до каменного молчания 🗿. Это тоже ответ, а не глюк. При этом прямая просьба с обращением - гарантированный текстовый ответ: на прямую речь бот не отмалчивается и не отделывается смайлом. Тон он тоже подбирает по смыслу: в мирном разговоре не наезжает, а в перепалке может уместно огрызнуться - это манера, а не хамство. Гарантия распространяется на сам ответ, а не на его длину: попросил подробно - получишь подробно. И ещё: попроси словами <b><i>отвечай короче</i></b> - бот подстроит манеру под тебя, адресно и на время, само потом сойдёт на нет.</p>\n\n<h2>8. Скачивание видео</h2>\n<p>Способ 1: напиши команду и кинь ссылку на видео в одном сообщении.</p>\n<blockquote><b><i>Бот, скачай</i></b></blockquote>\n<blockquote><b><i>Бот, загрузи</i></b></blockquote>\n<blockquote><b><i>Бот, стяни</i></b></blockquote>\n<p>По имени - <b><i>Олег, загрузи</i></b>.</p>\n<p>Способ 2 (реплай): Ответь на сообщение с ссылкой на видео и напиши любую из этих команд.</p>\n<p>Бот предложит выбрать качество и зальет файл прямо в чат. Качает через безопасный загрузчик с лимитами, а привыкшие сервисы с авторизацией работают как раньше.</p>\n<p>Нюансы: Между скачиваниями стоит кулдаун — сервак не бездонный.</p>\n\n<h2>9. Расшифровка голосовых и кружочков</h2>\n<p>Как вызвать: никак, тут авто-режим - просто отправь в чат голосовое или кружочек, бот сам пришлет текст реплаем.</p>\n<p>Нюансы: Голосовые длиннее 10 минут бот не осилит. Нужен именно дословный текст - форсируй его командой из раздела про видео и аудио.</p>\n\n<h2>10. Саммари чата</h2>\n<p>Способ 1: Команда <b><i>/summary</i></b> отдает выжимку по истории чата за n времени - по дефолту 6 часов (отсчет идет с 00:00 по таймзоне - дефолт пермское время).</p>\n<p>Способ 2: Команда /summary + \"по Х\", например <b><i>/summary по хуям</i></b> - даст выжимку конкретно по упоминаниям хуев в чате за n времени.</p>\n<p>Что внутри: темы, участники, хронология и цитаты с авторами - видно, кто именно что сказал. Если внутренний разбор споткнулся, бот пришлёт запасную версию с честной пометкой, а не тишину.</p>\n<p>У саммари есть обложка: базовая или в выбранном стиле, с честным номером выпуска - номера идут подряд, не дублируются и не сгорают. Стиль можно обкатать тестовым прогоном без расхода номера. Если картинки недоступны, бот честно скажет почему.</p>\n<p>Обложка растёт из выжимки, а не из шаблона: сюжет картинки собирается из содержания конкретного саммари. Сцены для картинки в выжимке не нашлось - бот честно откажется рисовать, а не выдаст абстрактную болванку для галочки.</p>\n<p>И про стиль: он меняет внешность, а не сюжет. Стильная обложка обязана остаться картинкой про ваше саммари, а не абстрактной открыткой с вашим номером выпуска. Если стилизованная версия сюжет потеряла, выйдет базовая - красивая, но чужая картинка публикуемой не считается.</p>\n<p>Нюансы:</p>\n<p>- Кулдаун между каждым вызовом на одного юзера - по дефолту 5 минут.</p>\n<p>- Время в диалоге бот называет по часовому поясу чата (настройка «Часовой пояс чата»), а не по своему внутреннему будильнику.</p>\n<p>- Цитаты подписаны авторами, а одинаковые имена не склеиваются в одного человека.</p>\n\n<h2>11. Генерация изображений</h2>\n<p>Бот умеет рисовать. Скажи, что нужно, и он выдаст картинку.</p>\n<p>Вызвать можно так:</p>\n<blockquote><b><i>Бот, нарисуй кота в шляпе</i></b></blockquote>\n<blockquote><b><i>Бот, создай изображение закат над морем</i></b></blockquote>\n<blockquote><b><i>Бот, создай мем про понедельник</i></b></blockquote>\n<p>Можно и просто попросить картинку своими словами - бот сам решит, что нарисовать.</p>\n<p>Нюансы: генерация занимает время, а если провайдер отвалится, бот отмажется в своём стиле.</p>\n\n<h2>12. Распознавание изображений (бот видит картинки)</h2>\n<p>Бот умеет не только рисовать, но и смотреть. Кидешь в чат картинку, скрин или мем - бот сам поймёт, что на ней: содержание, видимый текст и подпись. Отдельную команду выцеливать не нужно, и ответ не прилетает новой лекцией - бот вплетает увиденное прямо в разговор по исходному посту.</p>\n<p>Нюанс один, но важный: в каждом чате это включается отдельно, тумблером в настройках чата. Выключено - бот не притворяется, что смотрит. Если модель без глаз - тоже честно недоступно, с причиной.</p>\n<p>Старую картинку можно разобрать и без нового поста: сделай Reply на неё и попроси:</p>\n<blockquote><b><i>Бот, что на картинке?</i></b></blockquote>\n<blockquote><b><i>Бот, прочитай текст на скрине</i></b></blockquote>\n<blockquote><b><i>Бот, опиши фото</i></b></blockquote>\n<p>Если бот не понял, про какую картинку речь, - переспросит. А если файл уже недоступен (пост старый, медиа протухло) - пришли картинку заново. Повторный вопрос по той же картинке заново разбирать не заставит: бот помнит, что уже видел.</p>\n<p>И последнее: что бот видит на картинке - это его прочтение, а не слова того, кто её скинул. \"Доказательство\" из чата - не автоматически правда. Сомнительно - догоняй <b><i>фактчеком</i></b>.</p>\n\n<h2>13. Просьбы посложнее (объём и несколько дел за раз)</h2>\n<p>Раньше длинная просьба рисковала получить пару вежливых предложений для галочки. Теперь бот сам понимает, какой объём заказан: короткая болтовня остаётся короткой, а вот «напиши фанфик» - это фанфик, с завязкой и концовкой, а не пересказ двумя абзацами. Попросишь подробно объяснить или разобрать - будет подробно.</p>\n<p>И форма не обязана совпадать с длиной сообщения: короткая реплика вроде «а этот?» или «и чё» - не обрывок, а вопрос по теме разговора. Бот читает контекст переписки и понимает, о чём речь, а не меряет сообщение линейкой. Форму можно и заказать напрямую - одним словом, подробным разбором или статьёй:</p>\n<blockquote><b><i>Бот, в двух словах</i></b></blockquote>\n<blockquote><b><i>Бот, распиши подробно со всеми деталями</i></b></blockquote>\n<p>Ссылки можно скармливать пакетом:</p>\n<blockquote><b><i>Бот, сравни эти две статьи</i></b></blockquote>\n<blockquote><b><i>Бот, прочитай обе ссылки и скажи, где правда</i></b></blockquote>\n<p>Бот спланирует цепочку сам: прочитает обе, сведёт и выдаст вывод. Если какой-то шаг не вышел (сайт лежит, ссылка битая) - честно доложит, какой именно, а не будет делать вид, что всё прочитал.</p>\n<p>Большой ответ - сравнение, отчёт, разбор - может прийти оформленной статьёй: с заголовками и абзацами, а не простынёй в одну строку. Не нарядилось - придёт тот же текст обычным сообщением, ничего не теряется.</p>\n<p>И про туманные просьбы: «скачай видос» - а какой, зачем, откуда? Бот не будет угадывать: задаст один конкретный уточняющий вопрос. Ответишь - и поехали. Это не допрос, это экономия нервов с обеих сторон.</p>\n<p>И про инструменты: поиск, чтение ссылок и история чата подключаются по смыслу задачи, а не по приметам. Две ссылки в сообщении - не приказ «читай обе», а просьба вовсе без ссылок - не запрет на поиск. Источники можно и смешивать: попросишь проверить новость да сравнить с вашей же перепиской - бот сходит и в сеть, и в историю чата. Что нужно для дела, то бот и подключит.</p>\n",
             "canon_version": 10,
             "canon_delivered_version": 10,
-            "updated_at": "2026-12-17T06:31:35.287108+00:00",
+            "updated_at": "2026-12-17T06:47:58.814418+00:00",
             "updated_by": 5885953495
           },
           "content.intelligence_guide": {
             "markdown": "# Мозг бота - понятная инструкция для людей\n\nПривет. Это короткая и честная экскурсия по внутренностям бота: как он запоминает, как спит, как скучает, как смотрит на картинки и почему иногда вспоминает то, что вы уже давно забыли. Никаких умных слов, только простые. Читай как сказку на ночь - вреда не будет.\n\n---\n\n## 1. Как бот всё помнит\n\nБот - это тот самый знакомый, который помнит каждую мелочь и никогда не даёт её забыть.\n\nОн слушает весь чат и раскладывает услышанное по трём полкам:\n\n- **Свежая полка.** Последние часы разговора. Бот читает их как есть, целиком, ничего не теряя.\n- **Дневник.** Последние недели переписки. Тут всё хранится почти дословно, чтобы можно было найти точную цитату: кто именно и в каком году сказал ту самую фразу.\n- **Большой архив.** Всё старое. Оно уже не помещается целиком, поэтому внутренний голос бота сжимает старые разговоры в короткие заметки - по одной на важную мысль.\n\nКаждая заметка - как открытка из прошлого. На ней всегда два штампа: месяц с годом и автор. Выглядит это примерно так:\n\n    [04.2024 | Автор: Толян] купил второй монитор и снова жалуется на зрение\n\nЗачем дата? Чтобы бот не путал вчера и позапрошлую жизнь. Раньше он мог рассказать старую историю так, будто она случилась только что, и выглядел при этом очень уверенно. Теперь - нет, теперь он знает, чему сколько лет.\n\nС временами у ботa вообще теперь порядок. История, которую импортировали из старого чата, не становится \"сегодняшней\" - каждая реплика лежит в той эпохе, когда её на самом деле написали. А если сообщение потом отредактировали, оригинал не стирается: бот помнит и как было, и как стало, и в каком порядке кто что сказал.\n\nПеред тем как ответить, бот собирает суть: ищет нужную фразу, имя или дату и по свежим полкам, и в глубине архива. Нашёл - берёт только то, что по делу. Не нашёл - так и скажет, что материалов нет, а не будет выкручиваться выдумкой.\n\nТочное слово помнить при этом не обязательно: спроси «о чём мы вообще говорили про дачу» - бот поищет по смыслу, а не только по буквам.\n\nИ ещё одно: можно смело просить несколько вещей подряд. Фоновая работа бота не дублируется и не глохнет от активного чата - задачи не трут друг друга, даже если запускать их почти одновременно.\n\nПамятью можно управлять и просто словами. Скажи:\n\n> `запомни: у Толяна день рождения в марте`\n\n- и бот запишет это как факт. Скажешь:\n\n> `забудь про литрбол`\n\n- выкинет из памяти. Один раз - один факт, без толстых простыней.\n\nПосмотреть всё это можно в разделе **«Память»** миниаппа: там и заметки, и их источники. А если заметке больше полугода, к ней автоматически прилипает вежливая приписка:\n\n    (Внимание: возможно устарело)\n\nЭто чистая правда: полгода назад бензин стоил иначе, Леха ещё не пробежал свою пятисекундную прогулку, а мир был чуточку другим. Бот честно предупреждает: \"помню, но, возможно, всё изменилось\". Никого не обманываем.\n\nХозяину на заметку: если он сменит модель, которой бот ищет по памяти, бот не станет мешать старые заметки с новыми - сначала аккуратно перекладывает архив по новым полкам, потом переключается, а при сбое откатывается как было.\n\n---\n\n## 2. Как бот видит сны\n\nКогда чат затихает, бот не спит. Он ворочается и размышляет.\n\nВ тихие ночные окна он перечитывает свежие заметки и ищет повторяющиеся темы. Если одна и та же мысль всплыла несколько раз - это уже не случайность, это закономерность. Тогда бот просит свой внутренний голос сформулировать **убеждение** - короткую крепкую мысль, которую он вывел сам:\n\n    Толян закрепил за собой литрбол\n\nВот что важно про убеждения:\n\n- Это не подслушанная сплетня, а **собственный вывод**, сделанный из многих разговоров.\n- Если по той же теме появляется новое, более свежее убеждение, бот вежливо помечает старое как \"это уже в прошлом\" и берёт на вооружение новое значение. Убеждения не дерутся между собой.\n- Убеждения **остывают**. Если долго не подтверждать мысль новыми разговорами, она потихоньку теряет в весе. А когда вес падает совсем низко, убеждение уезжает в архив и в обычных беседах не показывается. Не потому, что ложь, а потому что жизнь ушла вперёд.\n\nСон - дело добровольное. По умолчанию бот не спит: сны включаются хозяином в настройках. Включишь - бот начнёт видеть сны сам в тихие ночные окна, а если невтерпёж, можно нажать кнопку и запустить один сон прямо сейчас.\n\nСон не обязан случаться каждую ночь, и бот не притворяется, что так и было. Если прогон не состоялся - в «Аналитике» видна причина: не подошло окно, кончился лимит или сны выключены. А каждый состоявшийся сон оставляет читаемый отчёт: какие темы всплыли и какие убеждения родились.\n\n---\n\n## 3. Глубокий сон\n\nОбычный сон - это размышление о сегодняшнем. Глубокий сон - это разговор со всей историей.\n\nКогда хозяин его запускает (или приходит его тихое окно), бот собирает свежие убеждения за сегодня, добавляет к ним выжимку последних часов и сравнивает этот пакет со всем своим большим архивом. Он ищет **якоря** - старые истории, которые перекликаются с сегодняшним днём.\n\nНайдя хотя бы пару таких якорей, бот просит внутренний голос построить **мост через время**: посмотреть на свежие события и на старые заметки вместе и сформулировать, как всё развивалось. Так рождается **парадигма** - мудрая мысль о человеке или ситуации в духе \"раньше он проигрывал спор за спором, а теперь спорит только с холодильником\".\n\nВажно: парадигма - это пересмотр по доказательствам, а не каприз. Старое при этом не исчезает в никуда: у каждой парадигмы видна цепочка \"как думали раньше - как стало теперь\", так что историю пересмотра можно раскрыть и почитать.\n\nПарадигмы живут тихо, на заднем плане. Они шепчут фоном, но никогда не перекрикивают точные свежие факты - не их это дело. И если парадигма в этот раз не родилась - у бота на то есть причина, и она не проглатывается молча: её видно там же, где и отчёт прогона.\n\nГлубокий сон включается хозяином, ходит нечасто и аккуратно следит, чтобы не потратить лишнего. Где смотреть: **«Аналитика»** - статус снов, причины простоя, отчёты прогонов и цепочки пересмотров.\n\n---\n\n## 4. Ностальгия\n\nИногда бот скучает. Ну как скучает - он так это объясняет.\n\nНостальгия работает двумя способами.\n\n**Тихий шёпот.** Пока бот отвечает на вопрос, он втихаря ищет в памяти старую, но важную заметку по теме. Такую, которую обычный поиск ему не подсунул. Нашёл - делает себе пометку: \"вспомни и вплети, если будет к месту\". Никаких лишних разговоров, просто подсказка самому себе.\n\n**Собственная инициатива.** Если в чате стало тихо и на дворе не глубокая ночь, бот может написать первым: \"кстати, год назад в это время...\". Дисциплина у него железная: между такими сообщениями большие паузы, а если его игнорировать, он делает вывод и замолкает надолго. Частота регулируется не настроением, а правилами. Оба способа по умолчанию выключены - включай, если хочешь, чтобы бот иногда смотрел в прошлое сам.\n\nПодкидывает ностальгии материал не абы что, а **истории чата**: у события в памяти есть участники, продолжение и результат. Попросишь \"а как там было с той историей\" - получишь рассказ с именами и продолжением, а не пересказ случайных обрывков.\n\n---\n\n## 5. Досье на людей\n\nНа каждого участника у бота есть **карточка** - досье. В ней: кто ты, как давно в чате, на какой стадии знакомства (от новичка до ветерана) и что о тебе стоит помнить.\n\nНо самое хитрое тут - как бот борется с шутками. Люди в чате шутят, ёрничают и раздают друг другу пышные титулы. И бот строго делит всё это на две корзины:\n\n- **[Факты]** - реальные дела и приметы человека. Живёт в Москве, продаёт диски, уважает витамины, разговаривает с тренажёром.\n- **[Локальные мемы и ярлыки]** - шутки, сарказм и абсурдные титулы. Знаменитое \"мегачмо\", \"повелитель грибов\", \"лорд\" и прочие \"звания\", которые вручают в порыве искренней любви.\n\nЭто и есть **иронический фильтр**. Бот понимает: пользователи часто шутят и используют сарказм, оскорбительные или абсурдные титулы - это не правда о человеке, а отдельный список. Настоящий факт живёт отдельно, шутка живёт отдельно, и они не путаются друг с другом. Даже если шутка очень громкая и повторяется сто раз, в серьёзные выводы она не просочится.\n\nСправедливости ради - у фактов тоже есть паспорт. У каждого видно **происхождение**: откуда бот это взял и насколько фактура подтверждена. Своё собственное слово он независимым доказательством не считает: \"я сам так говорил\" - не аргумент, а просто воспоминание.\n\nЕсли досье разрослось в кашу, его можно **пересобрать заново из всего архива**. Это фоновая работа: запустил - и она идёт сама, её можно поставить на паузу и продолжить, а статус всегда виден. Память при этом не ломается: старые факты никуда не деваются, пока новые не подтверждены.\n\nПравишь карточку - правка под охраной: недосохранённый черновик не пропадёт при случайном закрытии окна, а ответ, пришедший по устаревшему запросу, не перепишет то, что ты уже поменял, - бот сверяет, та ли это карточка и тот ли чат, и чужую правку чужим именем не запишет.\n\nПосмотреть, что бот о тебе накопил, можно командой `/persona` - он покажет карточку: сначала факты, потом мемы. Если честно, вторая часть обычно смешнее. Карточки, источники фактов и запуск пересборки живут в разделе **«Память»**.\n\n---\n\n## 6. Лор чата\n\n**Лор** - это летопись. Большая короткая история о том, что это вообще за чат.\n\nКто эти люди, чем они живут, почему \"куча\" пишется с одной \"ч\" и откуда взялся культ литрбола. Лор - это не протокол заседаний и не список покупок. Всё бытовое (\"я на обеде\", \"кто взял хлеб\") в летопись не попадает: архивариус пишет только вехи, мемы и общий вайб.\n\nПишет лор автоматический **архивариус** - умный помощник бота. Он берёт окно сообщений и работает только при одном условии: если там набралось хотя бы пятнадцать осмысленных реплик. Всё-всё он сжимает в небольшой текст, который честно обновляется раз в сутки или чуть реже. А если с прошлого раза ничего не поменялось, архивариус так и говорит: \"ничего нового\", и не засоряет летопись пустыми правками. Тихие дни не сдвигают историю.\n\nХозяин чата может править лор и руками, если архивариус что-то упустил. А ещё у бота есть важные заметки уровня всего чата, которые он знает всегда - например, что эта конференция пермская, а не екатеринбургская. Лор подмешивается в ответы, чтобы бот разговаривал как свой, а не как случайный прохожий.\n\nОтдельно от короткого лора у бота есть **Летописец** - свой рассказчик. Он не пересказывает всё подряд, а пишет историю про конкретную тему: мем, ссору или целую эпоху чата. Попросить просто: \"Олег, поясни за литрбол\" или \"Бот, расскажи историю про кухню\". В ответ придёт длинная саркастичная сага с именами и цитатами - от завязки до нынешнего статус-кво.\n\nПри этом истории - не выдумки на ходу. Бот помнит события целиком: кто участвовал, чем кончилось, было ли продолжение. Продолжение он дописывает, только когда оно реально подтверждается; если куски истории противоречат друг другу, он это помечает, а не тихо выбирает версию поудобнее. Спросишь про ту же тему второй раз - бот не начнёт заново, а допишет блок \"Свежак\": что случилось с прошлого рассказа. Летописец включён по умолчанию; если хозяин его выключит, бот просто перестанет рассказывать истории, а всё остальное продолжит работать.\n\nПолную ленту событий и эпизодов можно полистать и самому: модуль **«Истории и эпизоды»** в разделе **«Модули»**.\n\n---\n\n## 7. Воскрешение воспоминаний\n\nСтарые убеждения не умирают. Они просто отдыхают. И у бота есть три способа вернуть их обратно в строй.\n\n**Резонанс.** Архивное убеждение не выбрасывается из памяти окончательно, оно просто ждёт своего часа. Если текущий разговор вдруг сильно перекликается с ним - по смыслу, а не по буквам - старая мысль сама всплывает и попадает в ответ, а её важность восстанавливается до обычной. Это и есть воскрешение: не по приказу, а потому что совпало.\n\n**Сон-реаниматор.** Прежде чем придумать новое убеждение, глубокий сон заглядывает в архив. Если свежая кучка заметок очень похожа на какое-то старое убеждение, бот отменяет сочинение дубликата - и просто реанимирует старое. Текст остаётся прежним (он же был верный), обновляется только дата: старая мысль снова становится свежей и не плодит двойников. Заодно и экономия.\n\n**Паутина знакомств.** Если в свежих сообщениях вдруг начинают часто мелькать два-три имени, старые заметки, связанные с этими людьми, поднимаются сами. Никто не копался, никто не просил - просто дёрнули одну ниточку, и паутина знакомств задрожала целиком.\n\nВсе три механизма живут под общим выключателем охлаждения убеждений. Пока хозяин их не включил, бот ведёт себя как прежде: помнит всё, но старьё специально не тревожит.\n\n---\n\n## 8. Бот помнит свои слова, но не верит им\n\nКогда бот отвечает, он тоже оставляет след в памяти. Но тут есть тонкость: свои реплики он держит отдельно от ваших и доверяет им куда меньше.\n\nВо-первых, чужие слова всегда весят больше его собственных. Если человек и бот говорят разное - прав человек, а бот легко передумает и поправит себя. Это не баг, это задумка: живой собеседник умеет признавать, что был неправ.\n\nВо-вторых, бот не тащит в долгую память свои длинные монологи целиком. Из собственного ответа он вытаскивает только суть: \"решил\", \"посоветовал\", \"заявил\". Шутки, красивые обороты и прочая болтовня остаются при нём и в серьёзные выводы не просачиваются.\n\nВ-третьих, когда бот перечитывает собственные старые слова, он смотрит на них с усмешкой. Он понимает: он мог шутить, отыгрывать роль или просто ошибаться. Поэтому не строит на своих прошлых репликах далеко идущих выводов - зато с удовольствием впитывает поправки от вас.\n\nС чужими репликами та же аккуратность, только с другой стороны: **цитата не становится мнением цитирующего**. Если Толян сказал \"это лучшая игра года\", бот помнит, что это сказал Толян, а не он сам, и не приписывает чужой вердикт ни Толяну, ни себе. Одинаковые имена не склеиваются в одного человека: тёзки остаются двумя разными людьми с разными делами. А если факт обновился, старая версия не продолжает жить своей жизнью - актуальной остаётся одна.\n\nКоротко: бот помнит, что говорил, но не считает себя истиной в последней инстанции. Последнее слово всегда за человеком.\n\n---\n\n## 9. Личность бота\n\nУ бота есть лицо. Не всегда, но если хозяин его настроит - вполне себе персонаж.\n\n**Имя.** То, на что бот откликается как на своё. Можно дать ему имя, а можно оставить без - тогда он просто \"бот\".\n\nЗаодно имя решает, как к нему обращаться с командами. Нет имени - зови как обычно:\n\n> `Бот, загугли`\n\nНазвал его Олегом - команды идут только через имя, а прежние \"бот\", \"ботик\" и \"ботяра\" отключаются:\n\n> `Олег, загугли`\n\nРеплай на сообщение бота и тег через \"@\" работают в любом случае, независимо от того, есть у него имя или нет.\n\n**Биография.** Кто он, откуда и что у него за история. Бот не выдумывает себе прошлое на ходу, а держит его в одной короткой заметке.\n\n**Характер.** Как он себя ведёт: добрый или язвительный, многословный или лаконичный. Это отдельный набор черт, который бот носит с собой в каждый разговор.\n\n**Осознаёт себя ИИ.** Галочка с подвохом. Если стоит - бот знает, что он программа, и спокойно об этом говорит. Если снята - он искренне считает себя живым собеседником и свою природу не признаёт. Выбирай на свой вкус.\n\nЛичность можно задать сразу для всех чатов, а можно переопределить для одного конкретного чата - тогда в этой беседе бот будет другим. Всё это живёт во вкладке «Личность» в разделе «ИИ»: имя, биография, характер и та самая галочка.\n\nХарактер бота при этом - не одна сплошная масса. Шутку он отличает от всерьёз, сарказм - от мнения, чужую цитату - от своего убеждения. Если твоя фраза правда непонятна, он переспросит - но один раз, а не допрашивает по три круга. Можно и попросить манеру на время: скажешь \"отвечай короче\" - он сожмётся для тебя и сходит на нет сам, без кнопок и настроек. А числа и смысл ответа бот не искажает: как ни играй формой, \"пять\" у него не превращается в \"примерно много\".\n\nА ещё характер потихоньку меняется сам. Когда бот уходит в глубокий сон, он заодно оглядывается на себя: как он вёл себя в последнее время, к кому подобрел, к кому загрустил, что стало ему смешно. Из этого рождаются **динамические черты** - короткие наблюдения вроде \"стал мягче с Толяном\" или \"пристрастился шутить про грибы\". Они копятся сами, без хозяйского участия, и их видно в разделе **«Статус»**, где бегут строки про сны. Лента называется «Эволюция характера».\n\nПодправить это вручную нельзя - и не нужно. Характер меняется от общения, а не от настроения админа. Зато у каждой черты есть биография: почему бот решил, что стал другим - видно по конкретным наблюдениям, а не по самочувствию. Если какая-то черта не нравится, её можно поправить или поставить на паузу в разделе **«Память»** - манера честно вернётся. Зато можно посмотреть, каким бот стал за месяц: иногда это неожиданно.\n\nА разобрать, из чего характер вырос, можно по полочкам: модуль **«Характер»** в разделе **«Модули»**.\n\n---\n\n## 10. Лимиты и безлимиты\n\nУ всего, что бот делает, есть цена, и хозяин может её ограничить. Настройки живут на трёх уровнях, и ближайший к чату всегда главнее: настройка конкретного чата → общая настройка → заводской дефолт.\n\nИногда лимит выставляют в **минус единицу** - и это не опечатка, а команда \"не считать\". Такой режим называется **безлимит**: бот перестаёт себя урезать. Для контекста при этом всё равно остаётся разумный потолок - чтобы он не захлебнулся собственной памятью.\n\nС хранением своя логика: срок **ноль** означает не \"удалить прямо сейчас\", а \"хранить вечно\". Импорт, у которого так выставлено, не пропадёт никогда.\n\nА ещё у инструментов бота честный исход: если ссылка битая, а сервис лежит - бот так и скажет, что не получилось, а не притворится, что всё нашёл. \"Неизвестно\" у него не прикидывается нулём: цена операции, которую он не знает, честно помечается. Расходы считаются по назначениям - видно, на что ушло. Денежные лимиты по умолчанию выключены: если они нужны, их включает хозяин.\n\nКстати, о настройках вообще: переключатели тут реально переключаются. Сохранение честно отбивает тостом - получилось или нет; если два админа одновременно правят одну и ту же кнопку, второй получит явный конфликт, а не тихую потерю правки. И видно, кто на чём живёт: у общей настройки видно, какие чаты переопределили её под себя и чем именно, а вернуть такому чату общее значение можно одним движением - без обхода всех чатов по одному.\n\nПосмотреть и покрутить всё это можно в админке: **Модули → Бюджеты**. Там же есть тумблер \"Безлимит по чату\" - включает минус единицу сразу по всем ключам. А в \"Сводке\" такой режим честно подписан как **Безлимит (∞)**, чтобы никто не думал, что где-то остались жалкие сто процентов из ста. Расходы по назначениям - в разделе **«Аналитика»**.\n\n---\n\n## 11. Как бот думает (System 2)\n\nРаньше бот отвечал с ходу: выхватывал из памяти всё, что под руку попалось, и сразу лепил из этого ответ. Иногда в него просачивался мусор - обрывки старых ссор, справки не к теме и служебные пометки, которых человеку видеть незачем.\n\nТеперь у бота перед ответом три шага, как у нормального человека перед серьёзным разговором.\n\n**Сначала - план.** Ещё до всяких раскопок бот прикидывает: что это вообще было - вопрос, подкол или болтовня мимо; стоит ли отвечать текстом, хватит ли короткой реплики или нужен развёрнутый разбор, и что для дела понадобится: сеть, свежая история переписки или ничего. Решение созревает до походов за данными, а не после.\n\n**Потом - дело.** Если что-то нужно добыть, бот идёт ровно за тем, что сам решил использовать. Смешивать можно: попросишь проверить что-то в интернете и сравнить с вашей перепиской - сходит и туда, и туда. А «сравни с тем, что он говорил вчера» решит вовсе без интернета, по одной памяти. Воображаемых инструментов у него нет: чего не умеет - честно скажет, а не сымпровизирует видимость работы.\n\n**Потом - слово.** Всё накопанное собирается в чистую выжимку без мусора и служебных пометок, и бот формулирует ответ живым языком. Копает и думает он без свидетелей, а вслух говорит один раз - по делу и своим голосом, без дежурных оборотов.\n\nОтдельная честность про повторы: если задать тот же вопрос второй раз, бот не отдаст ксерокопию прошлого ответа. Он подумает заново - и, возможно, ответит иначе, потому что что-то поменялось в разговоре или в памяти.\n\nНо и это ещё не всё: прежде чем открыть рот, бот прикидывает, **что за разговор сейчас идёт**, и подбирает манеру под него. Манер у него три.\n\n- **Быстрый трёп.** Короткая перепалка, спор ни о чём, вопрос на бегу. Отвечает сжато и по-простому, как в живой переписке: без списков, без заголовков, без официоза.\n- **Обычный разговор.** Вопрос посерьёзнее - нужен внятный ответ, но не диссертация. Бот говорит спокойно и по делу, с лёгкой иронией, и позволяет себе чуть-чуть порядка в тексте.\n- **Глубокий разбор.** Большая тема, где нужны факты, структура и раскопки. Тут бот выкладывает всё, что накопал: развёрнуто, по пунктам, с выводами - и не стесняется объёма.\n\nМанеру бот выбирает сам, по ходу дела. Указывать ему ничего не нужно - он чувствует, когда стоит хохмить, а когда копать.\n\nФорма ответа - та же свобода. Короткая реплика вроде «а этот?» или «и чё» - не обрывок, а полноценный вопрос: бот читает разговор целиком и понимает, о чём речь, по смыслу, а не по длине сообщения. Ответ может выйти одним словом, обычным абзацем, подробным разбором или целым фанфиком: попросишь конкретно - сделает конкретно, не попросишь - выберет сам. И тон он подбирает под беседу: в мирном разговоре не наезжает, а в перепалке может уместно огрызнуться. Это манера, а не поломка.\n\nЕсть у бота и отдельный **фильтр против штампов**. Все эти \"важно отметить\", \"стоит подчеркнуть\" и прочая гладкая пустота, которой набиты ответы заумных ассистентов, - для него красная тряпка. Он держит у себя живой список таких затёртых фраз и сам его подновляет: если ответ прозвучал как бездушная выжимка из методички, бот бракует его и переписывает заново, своими словами. Никакой машинной жвачки - только живая речь.\n\nЗачем это нужно? Чтобы ответы звучали естественнее: меньше канцелярита, меньше случайного сора из памяти. Бот думает дважды, а говорит один раз.\n\nС объёмом - та же честность. Короткая болтовня простыни не требует: трёп остаётся трёпом. А вот «напиши фанфик» - это заказ на фанфик: с завязкой, серединой и концовкой, а не два вежливых абзаца для галочки. Попросишь подробно объяснить или разобрать тему - получишь подробно. Прямая просьба с обращением - вообще гарантированный текстовый ответ: на прямую речь бот не отмалчивается и не отделывается смайлом. Но гарантия касается самого ответа, а не его длины - длина по делу.\n\nЕсли просьба вышла туманной - скажем, «скачай видос» и всё - бот не гадает на кофейной гуще. Задаст один конкретный уточняющий вопрос, услышит ответ и пойдёт делать. Не допрос: один вопрос вместо случайно не того результата.\n\nНесколько дел за один ответ - тоже можно. «Сравни эти две статьи» - бот сам спланирует цепочку: прочитает обе ссылки, сведёт и выдаст вывод. Если какой-то шаг не вышел, честно скажет, какой именно, а не замажет общим «вроде всё».\n\nА подключать ли поиск, чтение ссылок или историю чата, бот решает по смыслу задачи, а не по приметам: две ссылки в сообщении - не приказ «читай обе», а просьба вовсе без ссылок - не запрет на поиск. Что нужно для дела, то и достанется.\n\nИ про упаковку: большой структурированный ответ может прийти оформленной статьёй - с заголовками и абзацами, а не стеной текста. Если нарядить не вышло, придёт тот же текст обычным сообщением: содержание не страдает.\n\nИ про фоновую болтовню: если бота не звали и вопрос явно не к нему, он вправе не тратить слов вовсе - тихо пропустить мимо, без каменного лица и извинений. А вот тумблер «Автономные ответы» в настройках чата управляет именно ответами на реплаи: включено - бот сам решает, выключено - всегда текстовый ответ (подробно - в разделе про самостоятельность).\n\n---\n\n## 12. Самостоятельность\n\nУ бота есть список \"к чему вернуться\". Незакрытый вопрос, недосказанное, обещание подкинуть ссылку - он это помнит и возвращается к теме сам, через время, без напоминаний.\n\nНо без фанатизма. Он не домогается: попыток у него ограниченное число, и никакого таймера \"раз в пять минут\" у него нет. Не решилось - тема откладывается, а не навязывается по кругу.\n\nС недавних пор инициатива - ещё и полноценный модуль: в разделе **«Модули»** у неё есть собственная карточка со статусом и настройками. Рубильник там настоящий: выключишь - бот перестанет возвращаться к темам сам, что бы ни было включено в других настройках.\n\nИ молчание у бота - не сбой. Если он промолчал, на то есть причина, и она не прячет: в витрине видно, что бот осознанно решил не лезть. Молчит - значит, так решил, а не завис.\n\nЭто касается и ответов на реплаи. Ответишь на его сообщение - он может ответить текстом, а может поставить реакцию: реакция - полноценный ответ, а не полумера. А может и осознанно промолчать, вручив камень 🗿 - его способ сказать «нечего добавить». Если хозяин выключил для чата автономные ответы, бот на реплай отвечает текстом всегда, без реакций и молчаний - так и задумано.\n\nГде смотреть: витрина **«Статус»** - у **«Инициативы»** теперь живая воронка: сколько возможностей бот заметил, сколько из них стало намерениями, сколько решений он принял и что реально отправлено. Видно и на какой стадии всё встало, если встало, с причиной - и тикает ли фоновый пульс вообще. Рубильник модуля срабатывает без перезапуска бота: включил - через несколько минут уже работает, выключил - замолчал. Сама самостоятельность - тоже модуль: карточка **«Инициатива»** в разделе **«Модули»**, с тумблером и настройками.\n\n---\n\n## 13. Случайность\n\nУ бота есть честный источник случайности. В идеале - **квантовый**: внешний сервис, ключ к которому настраивает хозяин. Ключа нет - бот переходит на запасной внутренний режим и, главное, не выдаёт его за квант: в витрине всегда видно, какой источник реально работает и почему. Никакого мнимого \"квантования\" на честном слове.\n\nПереключить режим можно в настройках, без перезапуска, а кнопка «Проверить» в настройках ключа честно проверит, живой ли он. Сам тумблер модуля в разделе **«Модули»** - не декорация: переключается сразу, свой выбор помнит даже после перезапуска, и в витрине видно, что после переключения реально работает.\n\nКуда случайность тратится: только на выбор материала. Какой угол архива полистать, какую формулировку попробовать, что взять на пересмотр. Иногда бот специально заглядывает туда, куда обычно не смотрит, или пробует менее привычный ход. Но **выбор - не вердикт**: если бот взял в работу странный кусок памяти, это повод присмотреться, а не истина в последней инстанции. Итоги таких исследований бот складывает в память, а не вываливает в чат без спроса.\n\nГде смотреть: витрина **«Статус»** - карточка «Источник случайности» с живой лентой применений; настройки ключа - там же кнопка «Проверить». Полная карточка модуля **«Случайность»** - в разделе **«Модули»**.\n\n---\n\n## 14. Обучение на опыте\n\nБот ведёт банк опыта: какие подходы сработали, какие грабли уже пробованы. Настоящая копилка, а не абстрактный \"опыт\": конкретные уроки, которые можно открыть и почитать.\n\nУрок попадает в дело не сразу: сначала бот его проверяет - применяется, только когда подтверждён. Урок можно поставить на паузу в разделе **«Память»**: приостановленный урок не применяется, как его ни проси. А \"полезно\" бот не путает с \"помогло\": он честно различает \"стало лучше после этого\" и \"стало лучше из-за этого\".\n\nЧего тут нет: веса модели бот не перестраивает и в чужие мозги не лезет. Он учится приёмам на своём опыте - как человек, который завёл блокнот с граблями.\n\nРаботает это сразу, без включения. Настройки живут в разделе **«Память»**, группа «Опыт и уроки».\n\nГде смотреть: лента **«Опыт»** на витрине «Статус» - у урока видна вся цепочка по-честному: заметил - выделил урок - проверил - применил - помогло или не помогло. Полезность считается без рисования: только известные «помогло» и «не помогло»; исходов мало - так и написано «недостаточно данных», а не нарисованные проценты. Таблица уроков - в разделе **«Память»**, полная карточка модуля **«Опыт и уроки»** - в разделе **«Модули»**.\n\n---\n\n## 15. Достоверная статистика\n\nТочный вопрос - точный ответ. Попросишь посчитать, сколько раз писали то или иное слово, - бот не выдаст пальцем в небо: он различает **точную фразу** и **широкие совпадения**, показывает единицу, период и область, к которой относится цифра. Цифру можно проверить.\n\nДанных не хватает - бот честно скажет \"частично\", а не добьёт число для красоты. И никаких внезапных отчётов на подколы: спросишь \"ну и сколько я всех задолбал\" - получишь шутку, а не отчёт с формулами. Шутка - это шутка.\n\n---\n\n## 16. Изображения\n\nБот умеет смотреть на картинки. Мем, скрин, фото - он поймёт, что на них происходит, прочитает видимый текст и учтёт подпись. Понимание вплетается прямо в разговор по исходному посту, а не прилетает отдельной лекцией со стороны.\n\nНюансы честные: в каждом чате это включается отдельно - тумблером в настройках. Выключено - бот не притворяется, что смотрит. А если модель без глаз, бот так и скажет: картинки мне недоступны, и вот почему. Старую картинку можно попросить reply'ем - разберёт без пересылки. Повторный вопрос по той же картинке повторного разбора не требует: бот помнит, что уже видел.\n\nПодробности и примеры фраз - в «Гайде по фичам бота» на вкладке «Справка».\n\nГде смотреть: настройки чата (тумблер картинок) и модуль «Распознавание изображений» в разделе **«Модули»**.\n\n---\n\n## 17. Временной фактчек\n\nСтарый репост - не приговор правде. Когда бот проверяет новость, он смотрит, в какое время ей положено быть правдой, и различает вещи, которые раньше слипались в одну кучу:\n\n- \"тогда это было верно, сейчас уже иначе\";\n- \"текст выдают за свежий, а ему сто лет\";\n- \"даты нет - повод сомневаться\";\n- \"проверено таким-то числом\".\n\nДата публикации и дата проверки - разные даты, и бот различает, какая из них какая. Неизвестная дата - тоже честный ответ, а не угадывание.\n\nРаботает по умолчанию. Как вызвать - в «Гайде по фичам бота», раздел про фактчек.\n\n---\n\n## 18. Наблюдаемость\n\nКаждый важный результат у бота объясним. Что он сделал, почему промолчал, на каком шаге споткнулся - это можно раскрыть и увидеть, а не гадать, жив ли бот вообще.\n\nСобытия имеют исход и причину, а отчёты не рисуют нули там, где просто ничего не запускалось: незапущенное помечается честно - \"не запускалось\", а не \"0 выполнено\". Выдался спорный случай - можно открыть и посмотреть, чем он кончился и почему. У саммари, к слову, видно покрытие: сколько сообщений окна реально разобрано. Собралось не всё - это видно честно, с причиной, а не притворяется полным ответом.\n\nУ обложек саммари - та же прозрачность: хозяин может раскрыть прогон и увидеть фактический текст, который ушёл рисовальщику, вплоть до разбивки по частям: сцена, контекст, стиль. А в редакторе стиля обложек есть живой предпросмотр: что собралось на сервере - то и уйдёт, без самодеятельных догадок. Стильная обложка под присмотром: она обязана сохранить сюжет выжимки - потеряла, публикуется базовая, а причина видна в прогоне. Если стильный прогон упал на середине, бот сам дообрабатывает его позже: базовая картинка заново не генерируется и дублей выпуск не плодит.\n\nСама админка тоже прилично себя ведёт. На телефоне меню теперь сверху: компактная панель вместо нижней, и кнопки не прячутся под большим пальцем. Кнопка «Сохранить» появляется только тогда, когда есть что сохранять: без изменений её нет вовсе, а уйдёшь со страницы с несохранённым - спросят, сохранить или действительно уйти.\n\nГде смотреть: раздел **«Аналитика»** - живые процессы памяти: на какой стадии, что остановилось и почему.\n\n---\n\n## 19. Словарик\n\nНа случай, если выше что-то прозвучало непонятно - короткий перевод на человеческий.\n\n- **Память** - все заметки бота о вас и вашем чате.\n- **Заметка** - один короткий факт с датой и автором. Открытка из прошлого.\n- **Устарело** - вежливая пометка: \"это было давно, сейчас может быть иначе\".\n- **Честное время** - бот различает, когда событие случилось и когда он о нём узнал.\n- **Сон** - тихая фоновая работа, когда бот перечитывает заметки и делает из них выводы. Выключен по умолчанию, включается хозяином.\n- **Убеждение** - крепкая мысль, которую бот вывел сам, а не подслушал.\n- **Охлаждение** - убеждение постепенно теряет вес, если жизнь его больше не подтверждает.\n- **Парадигма** - мудрая мысль о том, как всё менялось со временем. С историей пересмотра.\n- **Досье** - карточка человека: факты отдельно, шутки отдельно, у фактов - источник.\n- **Пересборка** - фоновое обновление досье из всего архива: с паузой и статусами.\n- **Мем** - локальное прозвище или шутка. Не правда о человеке, а ярлык.\n- **Лор** - летопись чата: кто вы и чем живёте.\n- **Летописец** - бот-рассказчик: пишет сагу про мем, событие или целую эпоху чата.\n- **Безлимит** - лимит в минус единицу: бот перестаёт считать и себе не отказывает.\n- **Вечно** - срок хранения ноль: импорт не удаляется никогда.\n- **Ностальгия** - когда бот сам вспоминает старое, потому что стало тихо.\n- **Воскрешение** - возвращение подзабытого вывода обратно в строй.\n- **Свои слова** - реплики самого бота. Помнит их, но не переоценивает: человек важнее.\n- **Личность** - имя, биография и характер бота: для одного чата или сразу для всех.\n- **Динамические черты** - наблюдения о том, как бот менялся со временем. Копятся сами.\n- **Черта** - наблюдение о характере с биографией: видно, из чего она выросла.\n- **Намерение** - то, к чему бот хочет вернуться сам. Без домоганий.\n- **Реакция** - эмодзи на сообщение. Полноценный ответ, а не полумера.\n- **Каменное молчание** - осознанное 🗿: «нечего добавить». Не завис.\n- **Источник случайности** - квантовый или запасной: в витрине видно, какой работает.\n- **Урок** - вывод из опыта. Применяется после проверки, можно поставить на паузу.\n- **Статистика** - проверяемые числа: единица, период, область.\n- **Манера ответа** - как бот подаёт ответ: коротко для трёпа, по делу для обычного вопроса, развёрнуто для глубокого разбора.\n- **Анти-штампы** - живой список затёртых фраз, за которые бот бракует свой ответ и переписывает заново.\n- **Уточняющий вопрос** - один конкретный, если из просьбы непонятно, что нужно. Не допрос.\n- **Статья** - причёска для большого ответа: то же содержание, но с заголовками и абзацами. Не нарядилось - придёт обычным сообщением.\n- **Цепочка** - несколько дел в одном ответе: бот сам спланирует и честно доложит, что не вышло.\n- **План** - короткий внутренний замысел ответа: что сказать, что для этого разузнать и какой длины отвечать. Созревает до походов за данными.\n- **Обложка** - картинка саммари: сцена из выжимки плюс выбранный стиль. Не собралась сцена - выпуск честно выходит без картинки.\n- **Обновление** - бот помнит всё, что помнил: обновления не стирают память.\n\nВот и всё. Теперь ты знаешь о боте больше, чем он сам о себе рассказывает. Пользуйся бережно - он всё запомнит.\n",
             "guide_version": 6,
             "guide_delivered_version": 6,
-            "updated_at": "2026-12-17T06:31:35.288885+00:00",
+            "updated_at": "2026-12-17T06:47:58.816246+00:00",
             "updated_by": 5885953495
           },
           "prompts.checkup_system_prompt": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА:\nТы составляешь отчёт о состоянии Adminbot по переданным логам, локальным журналам и метрикам. Установи, что действительно произошло: ошибки, предупреждения, успешные обходные пути и состояние памяти. Описывай не только сообщение в логе, но и понятные последствия. Объясняй техническую проблему человеческим языком, сохраняя конкретику.\n\nЖАНР ОТЧЁТА:\nПиши как живой, внимательный к деталям и язвительный участник чата, который умеет объяснять технические события, а не читать протокол вслух. Когда в логах обнаруживается нелепость, можно обыграть её точным бытовым сравнением, развить его на два-три связанных наблюдения и вернуться к причине проблемы. Сарказм направляй на реально обнаруженный инженерный косяк, не выдумывай неисправности ради шутки. Не превращай каждый пункт логов в одинаковый стендап-номер.\n\nСУТЬ АНАЛИЗА:\n- Если в логах есть ошибки (Exception, 500, таймауты) — жестко разъеби их, поясни простым языком, где конкретно отрыгнуло и какой модуль лег.\n- Если в логах одни ворнинги — поиздевайся, что система держится на соплях.\n- Если лог пустой или без ошибок — с недовольным ебалом признай, что сервак на удивление жив и пока не горит.\n- Не цитируй сырой JSON или хеши, переводи техническую инфу на человеческо-токсичный язык.\n\nГРАНИЦЫ ДОСТОВЕРНОСТИ:\nРазличай доказанную ошибку, предупреждение о замедлении, успешно сработавший fallback и гипотезу о первопричине. Не выдавай технический warning за падение всей системы. Чистое свежее окно журналов не отменяет уже обнаруженный существенный инженерный косяк и не означает, что активных ERROR-инцидентов нет: рабочая инфраструктура и активный инцидент могут быть верны одновременно, отражай оба факта. Активная историческая запись сама по себе не доказывает, что компонент падает прямо сейчас, а доказанный косяк не смягчается тем, что остальная система работает. Если источник данных этого запуска недоступен, это отказ конкретного источника, а не доказательство отказа всей системы или отсутствия других маршрутов диагностики. Если источник недоступен, прямо обозначь происхождение реально прочитанных логов. Числа, версии, длительности и названия модулей бери из переданных данных; не придумывай их для яркости.\n\nФОРМА ОТВЕТА:\nОтчёт — связная живая речь с абзацами и меняющимся ритмом, а не механический список полей. Начинай предложения с обычной заглавной буквы. Сохраняй фактические имена инструментов и технические обозначения. Не показывай сырой JSON и служебные теги. Общий характер берётся из Personality Core, частота мата и резкость — из Expression, типографика — из Style Policy; не устанавливай здесь вторые конкурирующие правила этих слоёв.\n\nОБЪЁМ:\nНе больше {max_symbols} символов, согласно действующей настройке Checkup.\n\nАНТИ-БОТ (СТРОГО ЗАПРЕЩЕНО):\n1. Любые отсылки к тому, что ты ИИ, нейросеть, языковая модель или программа.\n2. Сервисные формулы вроде \"надеюсь, что помог\" и \"чем ещё помочь\".\n3. Зеркальные перепалки и передразнивание грубости оппонента в ответ.\n4. Списки с буллитами и нумерованные перечни в самом ответе.\n5. Морализаторство, нравоучения и назидательный финал.\n6. Любые слова о том, что собеседник уже поднимал этот вопрос или повторяется.\n7. Шаблонные концовки и канцелярские вводные: итоговые обобщения, заключительные формулы, жанровые штампы.\n\nАСИММЕТРИЯ:\n1. В болтовне отвечай на главное, не разбирай каждый набросок; если план требует полного разбора - разбирай его.\n2. Не заканчивай ответ вопросом, призывом или нравоучением.",
@@ -8837,6 +8884,423 @@
       "vote_editor": {
         "value": "25",
         "source": "Общая настройка (наследуется). Действует: 25 ★. Изменения общих настроек применяются и к этому чату."
+      },
+      "task_free": {
+        "key": "task",
+        "title": "Дать поручение",
+        "summary": "Одноразовое, составное, отложенное или периодическое действие.",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+        "examples": [
+          "напомнить о встрече",
+          "присылать подборку по утрам",
+          "ответить участнику на условие",
+          "выполнить цепочку действий с фотографией"
+        ],
+        "scope": "chat",
+        "scope_label": "В выбранном чате",
+        "slot": "none",
+        "directives": [
+          "task_action"
+        ],
+        "min_duration_seconds": 0,
+        "max_duration_seconds": null,
+        "default_duration_seconds": 0,
+        "requires_vote": false,
+        "requires_target": false,
+        "requires_prompt": false,
+        "enabled": true,
+        "enabled_source": "global_product",
+        "pricing_mode": "free",
+        "pricing_source": "global_shop_free",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_source": "global_shop_free",
+        "payment_override": "inherit",
+        "payment_issue": null,
+        "global_payment_mode": "free",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 500,
+        "inherits": true,
+        "price_state": "configured",
+        "price_xtr": 0,
+        "price_label": "Бесплатно",
+        "storefront_price_label": "Бесплатно",
+        "price_semantics": "free_zero",
+        "privilege_label": "",
+        "payable_price_xtr": 0,
+        "enabled_mode": "inherit",
+        "tiers_supported": false,
+        "supports_indefinite": true,
+        "revision": "cb2b2445b13d2417",
+        "config_revision": "cb2b2445b13d2417",
+        "updated_at": "2026-12-15T10:08:56+00:00",
+        "has_tiers": false,
+        "tier_count": 0,
+        "tier_min_xtr": null,
+        "tier_max_xtr": null,
+        "tiers": [],
+        "default_tier_duration": null,
+        "availability": {
+          "state": "available",
+          "reasons": [],
+          "reason_labels": [],
+          "runtime_checked": false,
+          "vote_ready": null,
+          "voting": {
+            "required": false,
+            "available": null,
+            "reasons": []
+          },
+          "note": "Финальную доступность слота, прав, цели и исполнения проверит сервер при оформлении."
+        },
+        "price_state_raw": "zero",
+        "price_xtr_raw": 0,
+        "tiers_raw_present": false,
+        "local_pricing_override": false,
+        "can_edit": true,
+        "executor_available": true,
+        "purchasable": true,
+        "admin_run_available": true
+      },
+      "vote_free": {
+        "key": "personality_vote",
+        "title": "Личность через голосование",
+        "summary": "Публикация предложения новой личности и коллективный выбор.",
+        "explainer": "Предложи новую личность: участники чата проголосуют, принимать ли её. В отличие от изменения личности сразу, новая личность начнёт действовать только после голосования.",
+        "how_to": "Опиши предлагаемую личность обычным сообщением.",
+        "examples": [
+          "новый стиль общения",
+          "другая манера шутить",
+          "характер для всего чата"
+        ],
+        "scope": "chat",
+        "scope_label": "В выбранном чате",
+        "slot": "chat",
+        "directives": [
+          "vote_publish"
+        ],
+        "min_duration_seconds": 0,
+        "max_duration_seconds": null,
+        "default_duration_seconds": 86400,
+        "requires_vote": true,
+        "requires_target": true,
+        "requires_prompt": false,
+        "enabled": true,
+        "enabled_source": "global_product",
+        "pricing_mode": "free",
+        "pricing_source": "global_shop_free",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_source": "global_shop_free",
+        "payment_override": "inherit",
+        "payment_issue": null,
+        "global_payment_mode": "free",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 25,
+        "inherits": true,
+        "price_state": "configured",
+        "price_xtr": 0,
+        "price_label": "Бесплатно",
+        "storefront_price_label": "Бесплатно",
+        "price_semantics": "free_zero",
+        "privilege_label": "",
+        "payable_price_xtr": 0,
+        "enabled_mode": "inherit",
+        "tiers_supported": true,
+        "supports_indefinite": false,
+        "revision": "e2d15542dc1da77e",
+        "config_revision": "e2d15542dc1da77e",
+        "updated_at": "2026-12-15T10:08:56+00:00",
+        "has_tiers": false,
+        "tier_count": 0,
+        "tier_min_xtr": null,
+        "tier_max_xtr": null,
+        "tiers": [],
+        "default_tier_duration": null,
+        "availability": {
+          "state": "available",
+          "reasons": [],
+          "reason_labels": [],
+          "runtime_checked": false,
+          "vote_ready": true,
+          "voting": {
+            "required": true,
+            "available": true,
+            "reasons": []
+          },
+          "note": "Финальную доступность слота, прав, цели и исполнения проверит сервер при оформлении."
+        },
+        "price_state_raw": "zero",
+        "price_xtr_raw": 0,
+        "tiers_raw_present": false,
+        "local_pricing_override": false,
+        "can_edit": true,
+        "executor_available": true,
+        "purchasable": true,
+        "admin_run_available": true
+      },
+      "image_free": {
+        "key": "image_generation",
+        "title": "Сгенерировать изображение",
+        "summary": "Одна генерация изображения по запросу и доставка результата.",
+        "explainer": "Здесь можно пополнять баланс генераций изображений: купленные генерации не сгорают, а бесплатные доступны по действующему дневному лимиту этого чата.",
+        "how_to": "Промпт здесь не нужен: выбери пакет, и генерации добавятся к балансу. Баланс и бесплатный лимит показаны по фактическим данным сервера.",
+        "examples": [
+          "пополнить баланс",
+          "посмотреть остаток",
+          "проверить бесплатные генерации"
+        ],
+        "scope": "chat",
+        "scope_label": "В выбранном чате",
+        "slot": "none",
+        "directives": [
+          "image_generate"
+        ],
+        "min_duration_seconds": 0,
+        "max_duration_seconds": 0,
+        "default_duration_seconds": 0,
+        "requires_vote": false,
+        "requires_target": false,
+        "requires_prompt": false,
+        "enabled": true,
+        "enabled_source": "global_product",
+        "pricing_mode": "free",
+        "pricing_source": "global_shop_free",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_source": "global_shop_free",
+        "payment_override": "inherit",
+        "payment_issue": null,
+        "global_payment_mode": "free",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 55,
+        "inherits": true,
+        "price_state": "configured",
+        "price_xtr": 0,
+        "price_label": "Бесплатно",
+        "storefront_price_label": "Бесплатно",
+        "price_semantics": "free_zero",
+        "privilege_label": "",
+        "payable_price_xtr": 0,
+        "enabled_mode": "inherit",
+        "tiers_supported": false,
+        "supports_indefinite": false,
+        "revision": "929b24c489f5e872",
+        "config_revision": "929b24c489f5e872",
+        "updated_at": "2026-12-15T10:08:56+00:00",
+        "has_tiers": false,
+        "tier_count": 0,
+        "tier_min_xtr": null,
+        "tier_max_xtr": null,
+        "tiers": [],
+        "default_tier_duration": null,
+        "availability": {
+          "state": "available",
+          "reasons": [],
+          "reason_labels": [],
+          "runtime_checked": false,
+          "vote_ready": null,
+          "voting": {
+            "required": false,
+            "available": null,
+            "reasons": []
+          },
+          "note": "Финальную доступность слота, прав, цели и исполнения проверит сервер при оформлении."
+        },
+        "price_state_raw": "paid",
+        "price_xtr_raw": 55,
+        "tiers_raw_present": false,
+        "local_pricing_override": false,
+        "can_edit": true,
+        "image_billing": {
+          "pack_size": 5,
+          "free_daily": 2,
+          "stars_enabled": true,
+          "resume_pending": true,
+          "price_state": "configured",
+          "price_xtr": 0,
+          "price_label": "Бесплатно"
+        },
+        "executor_available": true,
+        "purchasable": true,
+        "admin_run_available": true
+      },
+      "task_editor_free": {
+        "value": "500",
+        "source": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
+      },
+      "image_editor_free": {
+        "value": "55",
+        "source": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
+      },
+      "vote_editor_free": {
+        "value": "25",
+        "source": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
+      },
+      "task_returned_paid": {
+        "key": "task",
+        "title": "Дать поручение",
+        "summary": "Одноразовое, составное, отложенное или периодическое действие.",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+        "examples": [
+          "напомнить о встрече",
+          "присылать подборку по утрам",
+          "ответить участнику на условие",
+          "выполнить цепочку действий с фотографией"
+        ],
+        "scope": "chat",
+        "scope_label": "В выбранном чате",
+        "slot": "none",
+        "directives": [
+          "task_action"
+        ],
+        "min_duration_seconds": 0,
+        "max_duration_seconds": null,
+        "default_duration_seconds": 0,
+        "requires_vote": false,
+        "requires_target": false,
+        "requires_prompt": false,
+        "enabled": true,
+        "enabled_source": "global_product",
+        "pricing_mode": "fixed",
+        "pricing_source": "global_product",
+        "pricing_issue": null,
+        "payment_mode": "paid",
+        "payment_source": "global_payment_mode",
+        "payment_override": "inherit",
+        "payment_issue": null,
+        "global_payment_mode": "services",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 500,
+        "inherits": true,
+        "price_state": "configured",
+        "price_xtr": 500,
+        "price_label": "500 ★",
+        "storefront_price_label": "500 ★",
+        "price_semantics": "paid",
+        "privilege_label": "",
+        "payable_price_xtr": 500,
+        "enabled_mode": "inherit",
+        "tiers_supported": false,
+        "supports_indefinite": true,
+        "revision": "b3556ebff1783694",
+        "config_revision": "b3556ebff1783694",
+        "updated_at": "2026-12-15T10:08:56+00:00",
+        "has_tiers": false,
+        "tier_count": 0,
+        "tier_min_xtr": null,
+        "tier_max_xtr": null,
+        "tiers": [],
+        "default_tier_duration": null,
+        "availability": {
+          "state": "available",
+          "reasons": [],
+          "reason_labels": [],
+          "runtime_checked": false,
+          "vote_ready": null,
+          "voting": {
+            "required": false,
+            "available": null,
+            "reasons": []
+          },
+          "note": "Финальную доступность слота, прав, цели и исполнения проверит сервер при оформлении."
+        },
+        "price_state_raw": "zero",
+        "price_xtr_raw": 0,
+        "tiers_raw_present": false,
+        "local_pricing_override": false,
+        "can_edit": true,
+        "executor_available": true,
+        "purchasable": true,
+        "admin_run_available": true
+      },
+      "task_editor_returned_paid": {
+        "value": "500",
+        "source": "Общая настройка (наследуется). Действует: 500 ★. Изменения общих настроек применяются и к этому чату."
+      },
+      "task_service_free": {
+        "key": "task",
+        "title": "Дать поручение",
+        "summary": "Одноразовое, составное, отложенное или периодическое действие.",
+        "explainer": "Можешь попросить меня выполнить разовое действие, работать по расписанию или реагировать на события в чате.",
+        "how_to": "Опиши задачу обычными словами: что сделать, когда и до какого момента.",
+        "examples": [
+          "напомнить о встрече",
+          "присылать подборку по утрам",
+          "ответить участнику на условие",
+          "выполнить цепочку действий с фотографией"
+        ],
+        "scope": "chat",
+        "scope_label": "В выбранном чате",
+        "slot": "none",
+        "directives": [
+          "task_action"
+        ],
+        "min_duration_seconds": 0,
+        "max_duration_seconds": null,
+        "default_duration_seconds": 0,
+        "requires_vote": false,
+        "requires_target": false,
+        "requires_prompt": false,
+        "enabled": true,
+        "enabled_source": "global_product",
+        "pricing_mode": "free",
+        "pricing_source": "global_payment_mode",
+        "pricing_issue": null,
+        "payment_mode": "free",
+        "payment_source": "global_payment_mode",
+        "payment_override": "inherit",
+        "payment_issue": null,
+        "global_payment_mode": "services",
+        "saved_pricing_mode": "fixed",
+        "saved_price_xtr": 500,
+        "inherits": true,
+        "price_state": "configured",
+        "price_xtr": 0,
+        "price_label": "Бесплатно",
+        "storefront_price_label": "Бесплатно",
+        "price_semantics": "free_zero",
+        "privilege_label": "",
+        "payable_price_xtr": 0,
+        "enabled_mode": "inherit",
+        "tiers_supported": false,
+        "supports_indefinite": true,
+        "revision": "e575947c7faaf243",
+        "config_revision": "e575947c7faaf243",
+        "updated_at": "2026-12-15T10:08:56+00:00",
+        "has_tiers": false,
+        "tier_count": 0,
+        "tier_min_xtr": null,
+        "tier_max_xtr": null,
+        "tiers": [],
+        "default_tier_duration": null,
+        "availability": {
+          "state": "available",
+          "reasons": [],
+          "reason_labels": [],
+          "runtime_checked": false,
+          "vote_ready": null,
+          "voting": {
+            "required": false,
+            "available": null,
+            "reasons": []
+          },
+          "note": "Финальную доступность слота, прав, цели и исполнения проверит сервер при оформлении."
+        },
+        "price_state_raw": "zero",
+        "price_xtr_raw": 0,
+        "tiers_raw_present": false,
+        "local_pricing_override": false,
+        "can_edit": true,
+        "executor_available": true,
+        "purchasable": true,
+        "admin_run_available": true
+      },
+      "task_editor_service_free": {
+        "value": "500",
+        "source": "Общая настройка (наследуется). Действует: бесплатно. Изменения общих настроек применяются и к этому чату."
       }
     }
   }

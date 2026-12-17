@@ -187,5 +187,14 @@ PASS f.task_dormant_editor_shows_effective_global
 PASS f.image_dormant_editor_shows_effective_global
 PASS f.vote_dormant_editor_shows_effective_global
 PASS f.vote_tab_dormant_single_global_source_no_reset
+PASS f.shop_free_layer_set
+PASS f.shop_free_payloads_saved_global
+PASS f.shop_free_task_editor_saved_global
+PASS f.shop_free_image_editor_saved_global
+PASS f.shop_free_vote_editor_saved_global
+PASS f.return_paid_layer_set
+PASS f.return_to_paid_applies_saved_values
+PASS f.service_free_layer_set
+PASS f.service_free_dormant_saved_global
 PASS f.page_no_errors
-TOTAL 190 FAILED 0
+TOTAL 199 FAILED 0

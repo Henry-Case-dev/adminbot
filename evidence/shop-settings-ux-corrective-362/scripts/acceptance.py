@@ -1885,12 +1885,173 @@ def scenario_f(browser):
               selected_vote_source)
         screenshot(page, 'scenario-f-vote-dormant-legacy.png')
         close_editor(page)
+
+        # Whole-shop free layer with dormant legacy local keys: payload and
+        # editors still show the global saved paid prices (500/25/55), with
+        # no false local reset.
+        st, free_cfg = api(stand.base, meta, 'POST', '/__stand__/config',
+                           body={'set': {'shop.payment_mode': 'free'}})
+        check('f.shop_free_layer_set', st == 200, free_cfg)
+        page.reload(wait_until='load')
+        wait_app(page)
+        page.wait_for_selector('[data-shop-products]', timeout=20000)
+        open_admin(page)
+        task_free = overview_product(stand.base, meta, 'task', chat_id=chat_a)
+        vote_free = overview_product(stand.base, meta, 'personality_vote',
+                                     chat_id=chat_a)
+        image_free = overview_product(stand.base, meta, 'image_generation',
+                                      chat_id=chat_a)
+        check('f.shop_free_payloads_saved_global',
+              task_free and task_free.get('payment_mode') == 'free'
+              and task_free.get('price_xtr') == 0
+              and task_free.get('saved_pricing_mode') == 'fixed'
+              and task_free.get('saved_price_xtr') == 500
+              and task_free.get('pricing_source') == 'global_shop_free'
+              and task_free.get('local_pricing_override') is False
+              and vote_free and vote_free.get('payment_mode') == 'free'
+              and vote_free.get('price_xtr') == 0
+              and vote_free.get('saved_pricing_mode') == 'fixed'
+              and vote_free.get('saved_price_xtr') == 25
+              and vote_free.get('local_pricing_override') is False
+              and image_free and image_free.get('payment_mode') == 'free'
+              and image_free.get('price_xtr') == 0
+              and image_free.get('saved_pricing_mode') == 'fixed'
+              and image_free.get('saved_price_xtr') == 55
+              and image_free.get('local_pricing_override') is False,
+              {'task': task_free, 'vote': vote_free, 'image': image_free})
+        ed = open_category(page, 'task')
+        free_task_value = ed.locator('[data-shop-admin-price]').input_value()
+        free_task_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.shop_free_task_editor_saved_global',
+              free_task_value == '500'
+              and 'Общая настройка (наследуется)' in free_task_source
+              and 'Действует: бесплатно' in free_task_source
+              and 'Настройка этого чата' not in free_task_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'value': free_task_value, 'source': free_task_source})
+        screenshot(page, 'scenario-f-free-task-dormant-legacy.png')
+        close_editor(page)
+        ed = open_category(page, 'image_generation')
+        free_image_value = ed.locator(
+            '[data-shop-admin-price]').input_value()
+        free_image_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.shop_free_image_editor_saved_global',
+              free_image_value == '55'
+              and 'Общая настройка (наследуется)' in free_image_source
+              and 'Действует: бесплатно' in free_image_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'value': free_image_value, 'source': free_image_source})
+        close_editor(page)
+        ed = open_category(page, 'personality')
+        free_vote_value = ed.locator(
+            '[data-shop-admin-method-price="vote"]').input_value()
+        free_vote_source = ed.locator(
+            '[data-shop-admin-vote-price-source]').inner_text()
+        check('f.shop_free_vote_editor_saved_global',
+              free_vote_value == '25'
+              and 'Общая настройка (наследуется)' in free_vote_source
+              and 'Действует: бесплатно' in free_vote_source
+              and 'Настройка этого чата' not in free_vote_source
+              and ed.locator(
+                  '[data-shop-admin-method-price-reset="vote"]').count() == 0,
+              {'value': free_vote_value, 'source': free_vote_source})
+        screenshot(page, 'scenario-f-free-vote-dormant-legacy.png')
+        close_editor(page)
+
+        # Return to paid: the same saved global values apply and remain
+        # visible in the editor.
+        st, paid_cfg = api(stand.base, meta, 'POST', '/__stand__/config',
+                           body={'set': {'shop.payment_mode': 'services'}})
+        check('f.return_paid_layer_set', st == 200, paid_cfg)
+        page.reload(wait_until='load')
+        wait_app(page)
+        page.wait_for_selector('[data-shop-products]', timeout=20000)
+        open_admin(page)
+        task_paid = overview_product(stand.base, meta, 'task',
+                                     chat_id=chat_a)
+        vote_paid = overview_product(stand.base, meta, 'personality_vote',
+                                     chat_id=chat_a)
+        image_paid = overview_product(stand.base, meta, 'image_generation',
+                                      chat_id=chat_a)
+        ed = open_category(page, 'task')
+        return_value = ed.locator('[data-shop-admin-price]').input_value()
+        return_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.return_to_paid_applies_saved_values',
+              task_paid and task_paid.get('payment_mode') == 'paid'
+              and task_paid.get('price_xtr') == 500
+              and task_paid.get('saved_price_xtr') == 500
+              and vote_paid and vote_paid.get('price_xtr') == 25
+              and vote_paid.get('saved_price_xtr') == 25
+              and image_paid and image_paid.get('price_xtr') == 55
+              and image_paid.get('saved_price_xtr') == 55
+              and return_value == '500'
+              and 'Действует: 500 ★' in return_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'task': task_paid, 'vote': vote_paid, 'image': image_paid,
+               'value': return_value, 'source': return_source})
+        close_editor(page)
+
+        # Explicit service-level free layer also keeps the global saved paid
+        # values while effective price is 0.
+        st, service_free_cfg = api(
+            stand.base, meta, 'POST', '/__stand__/config', body={'set': {
+                'shop.products.task.payment_mode': 'free',
+                'shop.products.personality_vote.payment_mode': 'free',
+                'shop.products.image_generation.payment_mode': 'free',
+            }})
+        check('f.service_free_layer_set', st == 200, service_free_cfg)
+        page.reload(wait_until='load')
+        wait_app(page)
+        page.wait_for_selector('[data-shop-products]', timeout=20000)
+        open_admin(page)
+        task_sf = overview_product(stand.base, meta, 'task', chat_id=chat_a)
+        vote_sf = overview_product(stand.base, meta, 'personality_vote',
+                                   chat_id=chat_a)
+        image_sf = overview_product(stand.base, meta, 'image_generation',
+                                    chat_id=chat_a)
+        ed = open_category(page, 'task')
+        service_free_value = ed.locator(
+            '[data-shop-admin-price]').input_value()
+        service_free_source = ed.locator(
+            '[data-shop-admin-price-source]').inner_text()
+        check('f.service_free_dormant_saved_global',
+              task_sf and task_sf.get('payment_mode') == 'free'
+              and task_sf.get('price_xtr') == 0
+              and task_sf.get('saved_price_xtr') == 500
+              and vote_sf and vote_sf.get('payment_mode') == 'free'
+              and vote_sf.get('saved_price_xtr') == 25
+              and image_sf and image_sf.get('payment_mode') == 'free'
+              and image_sf.get('saved_price_xtr') == 55
+              and service_free_value == '500'
+              and 'Действует: бесплатно' in service_free_source
+              and ed.locator('[data-shop-admin-price-reset]').count() == 0,
+              {'task': task_sf, 'vote': vote_sf, 'image': image_sf,
+               'value': service_free_value,
+               'source': service_free_source})
+        close_editor(page)
         check('f.page_no_errors', not errs, errs)
         CAPTURED['scenario_f'] = {
             'task': task, 'vote': vote, 'image': image,
             'task_editor': {'value': task_value, 'source': task_source},
             'image_editor': {'value': image_value, 'source': image_source},
             'vote_editor': {'value': vote_value, 'source': vote_source},
+            'task_free': task_free, 'vote_free': vote_free,
+            'image_free': image_free,
+            'task_editor_free': {'value': free_task_value,
+                                 'source': free_task_source},
+            'image_editor_free': {'value': free_image_value,
+                                  'source': free_image_source},
+            'vote_editor_free': {'value': free_vote_value,
+                                 'source': free_vote_source},
+            'task_returned_paid': task_paid,
+            'task_editor_returned_paid': {'value': return_value,
+                                          'source': return_source},
+            'task_service_free': task_sf,
+            'task_editor_service_free': {'value': service_free_value,
+                                         'source': service_free_source},
         }
         ctx.close()
     finally:
