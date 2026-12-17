@@ -2,7 +2,7 @@
 
 ## Production-инцидент (read-only)
 
-- Кандидат исправления: `601decd9792abd15450d873e70da54f4f83c8e1c` (ветка `fix/2.58.364-nostalgia-output`, база — production 2.58.363 `f88f071d`).
+- Кандидат исправления: `601decd9792abd15450d873e70da54f4f83c8e1c`; follow-up ревью-исправлений (generated registry/fixtures, lossless `chunk_text`, абзацные тесты и evidence-лог): `984b8f3ec82d2895d32d0e65b57cba674ce40ee1` (ветка `fix/2.58.364-nostalgia-output`, база — production 2.58.363 `f88f071d`).
 
 Источник: production `/var/www/admin_bot`, commit `f88f071d60124adeb3bd70880b8c5fa6dbcda63c`
 (2.58.363). Доступ read-only (SSH-ключ и SQLite `mode=ro`), production БД и Telegram
@@ -29,13 +29,20 @@
   символы — `«Так что Даня, телефоны не выкидывай, тебе ещё Алису кор»` (обрыв
   посреди слова).
 
-**Подтверждённая первопричина:** модель вернула завершённый текст из 411 символов
-(`finish_reason=generated`, не лимит окна). В `services/nostalgia_worker.py`
-`_candidate_llm_send` вызывал `clean_llm_text(..., int(self._limit("max_send_chars",
-settings.NOSTALGIA_MAX_SEND_CHARS) or 400))`; `clean_llm_text` в
-`services/nostalgia_prompts.py` делал `re.sub(r"\s+", " ", ...)` и
-`text[:cap].rstrip()`, где cap по умолчанию/настройке был 400. Результат 411→400
-и обрыв на «кор» полностью совпадают с production-следом. Полная санитизированная
+**Подтверждённая первопричина:** модель вернула завершённую реплику; событие
+`nostalgia_text` зафиксировало **raw-ответ 411 символов** (`finish_reason=generated`,
+не лимит окна). Это измеренное значение включает служебную первую строку протокола
+`SAY`/`SAY <slot>` с переводом строки, которую `parse_nostalgia_answer` отрезает до
+контента: фактическое тело реплики — около **405–407 символов** в зависимости от
+формы слота (411 минус 4–6 символов протокольной строки с `\n`), то есть всё равно
+>400. В `services/nostalgia_worker.py` `_candidate_llm_send` вызывал
+`clean_llm_text(..., int(self._limit("max_send_chars", settings.NOSTALGIA_MAX_SEND_CHARS)
+or 400))`; `clean_llm_text` в `services/nostalgia_prompts.py` делал
+`re.sub(r"\s+", " ", ...)` и `text[:cap].rstrip()`, где cap был 400. Механический
+cap обрезал уже разобранное тело реплики до 400 символов (`initiative_recheck`
+chars=400 и `mca_bot_outputs`), оборвав на «кор»; доставленная длина ровно 400 и
+обрыв посреди слова полностью совпадают с production-следом. Значение `raw=411`
+не изменялось — уточнена только его композиция. Полная санитизированная
 машиночитаемая трасса — `production-trace.json` (секреты/env/токены не включены).
 
 ## Что исправлено
@@ -53,7 +60,9 @@ settings.NOSTALGIA_MAX_SEND_CHARS) or 400))`; `clean_llm_text` в
 - Legacy-ветка доставки (K1/K3 OFF) использует существующий `mca_intents.chunk_text`
   (≤4096 Telegram-чанки без потери слов) и `telegram_send.send_text` (общий egress);
   единый контур K1/K3 ON (`_delegate_initiative → handle_initiative`) сохраняет
-  существующее решение/доставку/ledger и уже режет длинное сообщение `chunk_text`.
+  существующее решение/доставку/ledger и режет длинное сообщение тем же
+  `chunk_text`. Граница чанков больше не делает `rstrip()`/`lstrip("\n")` —
+  переводы строк и абзацы сохраняются без потерь при любом разбиении.
 - Единый Writer для ностальгии — существующий `nostalgia_writer` через
   `mca_authorial_speech.authorial_system` (Core/Style/Expression; авторские промпты
   не изменялись); отдельного второго Writer/LLM-пайплайна не добавлено.
@@ -81,9 +90,12 @@ settings.NOSTALGIA_MAX_SEND_CHARS) or 400))`; `clean_llm_text` в
 ## Проверка
 
 Детерминированные focused-тесты: `tests/test_nostalgia_output_truncation_364.py`
-(удалённый ключ/каталог, абзацы, <400/>400/>4096 для Direct/nostalgia legacy/единого
-initiative, существующий сплиттер и ledger/trace chars, l2_continuation и честный
-отказ при незавершённом продолжении), плюс обновлённые существующие тесты.
+(удалённый ключ/каталог и активные generated-артефакты/фикстуры + `gen --check`;
+абзацы и полный текст для Direct/nostalgia legacy/единого initiative на <400, >400
+и >4096; точное совпадение доставленного текста, ledger и `initiative_recheck`
+chars; lossless-границы `chunk_text`; l2_continuation и честный отказ при
+незавершённом продолжении), плюс обновлённые существующие тесты. Лог фактического
+прогона и результатов — `evidence/nostalgia-output-truncation-364/checks/focused-tests.txt`.
 
 ## Live-проверка на населённом виртуальном стенде (реальная модель)
 
@@ -115,3 +127,17 @@ VPS-хосте с `/var/www/admin_bot/.env` (в процессе, без печ�
 - Ограничение: это один прогон на одной настроенной модели и виртуальном
   Telegram-транспорте; >4096-символьная доставка и границы длины проверены
   детерминированно (реальная модель может сама решить не писать так длинно).
+
+## Доставленные фрагменты live-прогона
+
+- Обычная реплика 660 символов, доставлена целиком, абзацы сохранены (полный
+  текст в `live-results.json`):
+  > Оля, без памяти чат каждый раз знакомится заново: … Это не архив ради архива,
+  > а рабочий контекст.
+  >
+  > А на общение это влияет просто: … иногда проще забыть, чем тащить
+- Инициативная реплика 102 символа: `Оля, джаз в парке - тема, я за. Только Лёха
+  пусть заранее ищет себе пень поудобнее, а не ноет на месте` — ledger совпал.
+- Ностальгия через существующий Writer: `SAY` → 157 символов доставлено ровно 157;
+  `SAY` → 196 доставлено ровно 196; третий кандидат — честный `UNCHANGED` без
+  публикации.

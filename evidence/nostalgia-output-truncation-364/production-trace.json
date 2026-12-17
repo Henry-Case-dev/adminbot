@@ -88,8 +88,9 @@
   "root_cause": {
     "path": "services/nostalgia_worker.py::NostalgiaWorker._candidate_llm_send -> services/nostalgia_prompts.py::clean_llm_text",
     "config": "config/settings.py NOSTALGIA_MAX_SEND_CHARS = 400; hot override memory.nostalgia_max_send_chars",
-    "mechanism": "clean_llm_text(raw, cap) collapsed whitespace and returned text[:cap].rstrip(); worker passed int(self._limit('max_send_chars', settings.NOSTALGIA_MAX_SEND_CHARS) or 400). Model produced 411 chars (nostalgia_text event), mechanical cap cut it to 400 (initiative_recheck event and mca_bot_outputs row), ending mid-word 'кор'.",
-    "confirmation": "411 -> 400 char delta matches NOSTALGIA_MAX_SEND_CHARS=400; delivered row length exactly 400 and ends mid-word; no finish_reason=length truncation was involved (nostalgia_text finish_reason=generated)."
+    "mechanism": "clean_llm_text(content, cap) collapsed whitespace and returned text[:cap].rstrip(); worker passed int(self._limit(\"max_send_chars\", settings.NOSTALGIA_MAX_SEND_CHARS) or 400). The raw LLM answer measured by nostalgia_text was 411 chars including the protocol first line \"SAY\"/\"SAY <slot>\" + newline; parse_nostalgia_answer strips that line, so the actual reply body was ~405-407 chars (still >400). The mechanical 400-char cap cut the parsed body to 400 (initiative_recheck event and mca_bot_outputs row), ending mid-word \"кор\".",
+    "confirmation": "Raw nostalgia_text chars=411 includes the protocol line; parsed body ~405-407 chars -> mechanical cap 400, and the delivered row is exactly 400 chars ending mid-word. The measured raw chars=411 value is unchanged; only its composition is clarified. No finish_reason=length truncation was involved (nostalgia_text finish_reason=generated).",
+    "raw_chars_note": "nostalgia_text chars=411 is the raw response BEFORE parse_nostalgia_answer; it includes the protocol first line `SAY`/`SAY <slot>` plus newline (meta.protocol=say). Parsed reply body is ~405–407 chars depending on slot form, still >400. Delivered length 400 is the mechanical cap, not the model body length."
   },
   "sanitization": "No secret, token, env value, phone or session data is included; chat content is reduced to lengths, hashes and the last 60 chars needed to prove mid-word mechanical cut."
 }
