@@ -100,6 +100,13 @@ class SocialTurnFrame:
     #: Только существующие данные RelationsService (стаж/активность/заметки).
     relation_ref: dict | None = None
     attribution_status: str = ATTRIBUTION_UNKNOWN
+    #: Display names are attributes linked to the canonical Telegram user_id;
+    #: render them beside the id, never as a replacement for it.  Conflicting
+    #: duplicate names are omitted (IDs remain the identity key).
+    speaker_alias: str = ""
+    addressed_user_alias: str = ""
+    reply_parent_author_alias: str = ""
+    quote_author_alias: str = ""
 
     def has_addressing(self) -> bool:
         """Есть ли у хода хоть какая-то доказанная/спорная адресация."""
@@ -219,7 +226,8 @@ async def build_social_turn_frame(*, chat_id, message=None, bundle=None,
                                   window=None, opportunity=None,
                                   relations=None,
                                   relation_skip_user_id=None,
-                                  trusted_refs=None
+                                  trusted_refs=None,
+                                  alias_resolver=None
                                   ) -> SocialTurnFrame:
     """Собрать `SocialTurnFrame` из УЖЕ загруженных данных. Никогда не бросает.
 
@@ -239,15 +247,51 @@ async def build_social_turn_frame(*, chat_id, message=None, bundle=None,
                             window=window, opportunity=opportunity,
                             relations=relations,
                             relation_skip_user_id=relation_skip_user_id,
-                            trusted_refs=trusted_refs)
+                            trusted_refs=trusted_refs,
+                            alias_resolver=alias_resolver)
     except Exception:
         logger.warning("[social] frame build failed — empty frame",
                        exc_info=True)
         return frame
 
 
+def _alias_name(value, uid) -> str:
+    name = str(value or "").strip().lstrip("@").strip()
+    if not name or (uid is not None and name == str(uid)):
+        return ""
+    return name
+
+
+def _telegram_name(user) -> str:
+    if user is None:
+        return ""
+    parts: list[str] = []
+    for attr in ("first_name", "last_name"):
+        value = getattr(user, attr, None)
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+    return " ".join(parts).strip()
+
+
+def _resolved_name(alias_resolver, uid, raw_name="", username=None) -> str:
+    if uid is None:
+        return ""
+    raw = str(raw_name or "").strip().lstrip("@").strip()
+    uname = str(username or "").strip().lstrip("@").strip() or None
+    if alias_resolver is not None:
+        try:
+            value = alias_resolver.resolve(int(uid), raw or None, uname)
+            name = _alias_name(value, uid)
+            if name:
+                return name
+        except Exception:
+            pass
+    return _alias_name(raw, uid)
+
+
 async def _build(chat_id: int, *, message, bundle, window, opportunity,
-                 relations, relation_skip_user_id, trusted_refs=None
+                 relations, relation_skip_user_id, trusted_refs=None,
+                 alias_resolver=None
                  ) -> SocialTurnFrame:
     trigger_id = _as_int(getattr(message, "message_id", None))
     speaker = _as_int(getattr(getattr(message, "from_user", None), "id", None))
@@ -347,6 +391,89 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
                 "chat=%s", chat_id, exc_info=True)
             relation_ref = None
 
+    # ── display names are attributes of user_id (never identity keys) ─────
+    cur_alias = ""
+    rp_alias = ""
+    if trusted_refs is not None:
+        cur_ref_obj = getattr(trusted_refs, "current", None)
+        if (cur_ref_obj is not None
+                and speaker is not None
+                and cur_ref_obj.author_user_id == speaker):
+            cur_alias = _alias_name(
+                getattr(cur_ref_obj, "display_name", "")
+                or getattr(cur_ref_obj, "alias", ""), speaker)
+        rp_ref_obj = getattr(trusted_refs, "reply_parent", None)
+        if (rp_ref_obj is not None
+                and reply_author is not None
+                and rp_ref_obj.author_user_id == reply_author):
+            rp_alias = _alias_name(
+                getattr(rp_ref_obj, "display_name", "")
+                or getattr(rp_ref_obj, "alias", ""), reply_author)
+    if not cur_alias:
+        author_obj = getattr(message, "from_user", None) if message is not None else None
+        cur_alias = _resolved_name(
+            alias_resolver, speaker, _telegram_name(author_obj),
+            getattr(author_obj, "username", None)
+            if author_obj is not None else None)
+    if not rp_alias:
+        reply_obj = (getattr(message, "reply_to_message", None)
+                     if message is not None else None)
+        reply_author_obj = (getattr(reply_obj, "from_user", None)
+                            if reply_obj is not None else None)
+        rp_alias = _resolved_name(
+            alias_resolver, reply_author, _telegram_name(reply_author_obj),
+            getattr(reply_author_obj, "username", None)
+            if reply_author_obj is not None else None)
+    quote_alias = ""
+    if quote_author is not None:
+        if trusted_refs is not None and hasattr(trusted_refs, "alias_for_user"):
+            try:
+                quote_alias = _alias_name(
+                    trusted_refs.alias_for_user(quote_author), quote_author)
+            except Exception:
+                quote_alias = ""
+        if not quote_alias and quote_author == reply_author:
+            quote_alias = rp_alias
+        if not quote_alias and quote_author == speaker:
+            quote_alias = cur_alias
+        if not quote_alias:
+            quote_alias = _resolved_name(alias_resolver, quote_author)
+    addressed_alias = ""
+    if addressed_user is not None:
+        if trusted_refs is not None and hasattr(trusted_refs, "alias_for_user"):
+            try:
+                addressed_alias = _alias_name(
+                    trusted_refs.alias_for_user(addressed_user), addressed_user)
+            except Exception:
+                addressed_alias = ""
+        if not addressed_alias and addressed_user == speaker:
+            addressed_alias = cur_alias
+        if not addressed_alias and addressed_user == reply_author:
+            addressed_alias = rp_alias
+        if not addressed_alias:
+            addressed_alias = _resolved_name(alias_resolver, addressed_user)
+    # Overlapping display names cannot identify a person: omit duplicates,
+    # keep the canonical user ids as the sole identity key.
+    named = {
+        "speaker": (speaker, cur_alias),
+        "addressed": (addressed_user, addressed_alias),
+        "reply": (reply_author, rp_alias),
+        "quote": (quote_author, quote_alias),
+    }
+    by_name: dict[str, set[int]] = {}
+    for _slot, (uid, alias) in named.items():
+        if uid is not None and alias:
+            by_name.setdefault(alias.casefold(), set()).add(int(uid))
+    if any(len(ids) > 1 for ids in by_name.values()):
+        if cur_alias and len(by_name.get(cur_alias.casefold(), ())) > 1:
+            cur_alias = ""
+        if rp_alias and len(by_name.get(rp_alias.casefold(), ())) > 1:
+            rp_alias = ""
+        if quote_alias and len(by_name.get(quote_alias.casefold(), ())) > 1:
+            quote_alias = ""
+        if (addressed_alias
+                and len(by_name.get(addressed_alias.casefold(), ())) > 1):
+            addressed_alias = ""
     return SocialTurnFrame(
         chat_id=int(chat_id),
         trigger_message_id=trigger_id,
@@ -361,7 +488,11 @@ async def _build(chat_id: int, *, message, bundle, window, opportunity,
         quote_span=quote_span,
         context_refs=context_refs,
         relation_ref=relation_ref,
-        attribution_status=attribution)
+        attribution_status=attribution,
+        speaker_alias=cur_alias,
+        addressed_user_alias=addressed_alias,
+        reply_parent_author_alias=rp_alias,
+        quote_author_alias=quote_alias)
 
 
 def _addressing_line(frame) -> str:
@@ -369,10 +500,18 @@ def _addressing_line(frame) -> str:
     if not frame.has_addressing():
         return ""
     parts: list[str] = []
+    aliases: list[str] = []
     if frame.speaker_user_id is not None:
         parts.append(f"говорящий [user:{frame.speaker_user_id}]")
+        name = _alias_name(frame.speaker_alias, frame.speaker_user_id)
+        if name:
+            aliases.append(f"[user:{frame.speaker_user_id}] {name}")
     if frame.addressed_user_id is not None:
         parts.append(f"смысловой адресат [user:{frame.addressed_user_id}]")
+        name = _alias_name(frame.addressed_user_alias,
+                           frame.addressed_user_id)
+        if name:
+            aliases.append(f"[user:{frame.addressed_user_id}] {name}")
     if frame.reply_parent_ref:
         parts.append(f"reply-родитель {frame.reply_parent_ref}")
     elif frame.reply_parent_message_id is not None:
@@ -380,8 +519,25 @@ def _addressing_line(frame) -> str:
     if frame.reply_parent_author_user_id is not None:
         parts.append("автор reply-родителя "
                      f"[user:{frame.reply_parent_author_user_id}]")
+        name = _alias_name(frame.reply_parent_author_alias,
+                           frame.reply_parent_author_user_id)
+        if name:
+            aliases.append(
+                f"[user:{frame.reply_parent_author_user_id}] {name}")
     if frame.quote_author_user_id is not None:
         parts.append(f"автор цитаты [user:{frame.quote_author_user_id}]")
+        name = _alias_name(frame.quote_author_alias,
+                           frame.quote_author_user_id)
+        if name:
+            aliases.append(f"[user:{frame.quote_author_user_id}] {name}")
+    if aliases:
+        # Names are attributes of user_id, appended separately so role/id
+        # facts remain unchanged; deduplicate repeated user ids.
+        seen: list[str] = []
+        for item in aliases:
+            if item not in seen:
+                seen.append(item)
+        parts.append("имена ролей: " + ", ".join(seen))
     if frame.quote_span:
         parts.append(f"цитата: «{frame.quote_span}»")
     if frame.context_refs:

@@ -2257,6 +2257,7 @@ class ToolContext:
                  reply_to_message_id=None, user_id=None,
                  reply_source_message_id=None, reply_source_text="",
                  media_target_message_id=None,
+                 external_media_required: bool = False,
                  lore_verbatim_instruction: bool = True,
                  correlation_id: str | None = None,
                  native_media=None,
@@ -2285,6 +2286,16 @@ class ToolContext:
         self.reply_source_message_id = reply_source_message_id
         self.reply_source_text = str(reply_source_text or "")
         self.media_target_message_id = media_target_message_id
+        #: Typed turn requirement: when the L1 plan asks for external
+        #: search/download of media, chat-history/context images are not a
+        #: valid substitute for a missing external result.  Set from the
+        #: structured plan (not from phrase heuristics) and carried through
+        #: simple/adaptive/action-router execution.
+        self.external_media_required = bool(external_media_required)
+        #: Artifacts actually fetched from the external source in THIS turn.
+        #: Used by external-media grounding so a saved history artifact cannot
+        #: substitute a missing current external result.
+        self.turn_fetched_media_ids: set[str] = set()
         self.user_id = user_id
         # F7 (ADR-1023-7 D4): сквозной id ответа — прокидывается в
         # инструменты, которые пишут телеметрию (generate_image → step='image').

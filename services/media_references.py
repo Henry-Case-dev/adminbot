@@ -22,6 +22,7 @@ and ambiguity deterministically.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import os
 import shutil
@@ -323,6 +324,15 @@ def _internal_candidate(desc: Mapping, *, source: str, chat_id: int,
         file_id=_str_attr(desc.get("file_id")))
     public = public_descriptor(desc, source=source, stored=stored)
     public["asset_id"] = asset_id
+    origin = str(desc.get("origin") or "").strip().lower()
+    if not origin:
+        if source in (SOURCE_CURRENT, SOURCE_REPLY, SOURCE_EVENT):
+            origin = _store.origin_for_source(source)
+        elif artifact is not None:
+            origin = _store.effective_origin(artifact)
+        else:
+            origin = _store.ORIGIN_CHAT_HISTORY
+    public["origin"] = origin
     internal = dict(public)
     internal.update({
         "_file_id": _str_attr(desc.get("file_id")),
@@ -338,7 +348,7 @@ def public_candidate(candidate: Mapping | None) -> dict:
         return {}
     out: dict[str, Any] = {}
     for key in ("asset_id", "kind", "mime", "filename", "source",
-                "message_id", "bytes", "sha256", "stored"):
+                "origin", "message_id", "bytes", "sha256", "stored"):
         if key in candidate:
             value = candidate.get(key)
             if key == "stored":
@@ -357,6 +367,7 @@ def _artifact_candidate(artifact, *, source: str) -> dict:
     candidate = dict(data)
     candidate.update({
         "source": source,
+        "origin": _store.effective_origin(artifact),
         "stored": bool(getattr(artifact, "stored", False)),
         "_file_id": str(getattr(artifact, "telegram_file_id", "") or ""),
         "_file_unique_id": str(
@@ -516,6 +527,7 @@ def _candidate_from_media_row(row, chat_id: int, *, source: str,
         "kind": kind, "file_id": file_id,
         "file_unique_id": unique_id, "mime": mime,
         "filename": f"{kind}.bin",
+        "origin": _store.ORIGIN_CHAT_HISTORY,
         "message_id": _int_attr(mid),
         "byte_size": _int_attr(size),
     }
@@ -806,8 +818,8 @@ def render_media_references_block(candidates: Iterable[Mapping] | None
             continue
         seen.add(asset_id)
         parts = [f"asset_id={asset_id}"]
-        for key in ("source", "kind", "mime", "filename", "message_id",
-                    "bytes"):
+        for key in ("source", "origin", "kind", "mime", "filename",
+                    "message_id", "bytes"):
             value = public.get(key)
             if value not in (None, ""):
                 parts.append(f"{key}={value}")
@@ -849,7 +861,8 @@ async def persist_descriptor(chat_id: int, desc: Mapping, *, bot=None,
                 file_unique_id=unique_id, mime=normalized.get("mime", ""),
                 filename=normalized.get("filename", ""),
                 byte_size=normalized.get("byte_size"),
-                message_id=normalized.get("message_id"), db=db)
+                message_id=normalized.get("message_id"), db=db,
+                origin=_store.origin_for_source(source))
         except Exception:
             artifact = None
     if (download and bot is not None and file_id
@@ -907,6 +920,8 @@ def ensure_candidate_reference(candidate: Mapping, *, chat_id: int,
         _store.telegram_asset_id(chat_id, kind,
                                  file_unique_id=unique_id,
                                  file_id=file_id)
+    origin = str(candidate.get("origin") or "").strip().lower() or (
+        _store.origin_for_source(str(candidate.get("source") or "")))
     if file_id:
         try:
             _store.register_telegram_reference(
@@ -915,7 +930,8 @@ def ensure_candidate_reference(candidate: Mapping, *, chat_id: int,
                 mime=normalized.get("mime", ""),
                 filename=normalized.get("filename", ""),
                 byte_size=normalized.get("byte_size"),
-                message_id=normalized.get("message_id"), db=db)
+                message_id=normalized.get("message_id"), db=db,
+                origin=origin)
         except Exception:
             pass
     return _store.load_reference(asset_id, chat_id=int(chat_id))
@@ -931,6 +947,9 @@ async def hydrate_candidate(candidate: Mapping, *, chat_id: int, bot,
     if asset_id:
         existing = _store.load_artifact(asset_id, chat_id=int(chat_id))
         if existing is not None:
+            cand_origin = str(candidate.get("origin") or "").strip().lower()
+            if cand_origin and not existing.origin:
+                return dataclasses.replace(existing, origin=cand_origin)
             return existing
         desc = (candidate.get("_descriptor")
                 if isinstance(candidate.get("_descriptor"), Mapping) else {})
@@ -1372,7 +1391,8 @@ def native_media_for_event(event):
 
 
 async def _copy_artifact_to_temp(artifact, *, chat_id: int,
-                                 bot=None, db=None) -> dict | None:
+                                 bot=None, db=None, origin: str = ""
+                                 ) -> dict | None:
     path = Path(artifact.path)
     if artifact.stored and path.is_file():
         suffix = path.suffix or _store._suffix(artifact.mime,
@@ -1388,13 +1408,14 @@ async def _copy_artifact_to_temp(artifact, *, chat_id: int,
             return None
         return {"path": tmp_path, "filename": artifact.filename,
                 "mime": artifact.mime, "kind": artifact.kind,
+                "origin": origin or _store.effective_origin(artifact),
                 "temp": True}
     hydrated = await _store.hydrate_telegram_reference(
         artifact.asset_id, chat_id=int(chat_id), bot=bot, db=db)
     if hydrated is None:
         return None
     return await _copy_artifact_to_temp(hydrated, chat_id=chat_id,
-                                        bot=bot, db=db)
+                                        bot=bot, db=db, origin=origin)
 
 
 async def resolve_tool_media_path(ctx, *, bot=None, db=None, kind: str = ""
@@ -1435,8 +1456,9 @@ async def resolve_tool_media_path(ctx, *, bot=None, db=None, kind: str = ""
         raise MediaReferenceError(REASON_UNAVAILABLE,
                                   "Медиа недоступно или не сохранено",
                                   [selected])
+    selected_origin = str(selected.get("origin") or "").strip().lower()
     return await _copy_artifact_to_temp(artifact, chat_id=chat_id, bot=bot,
-                                        db=db)
+                                        db=db, origin=selected_origin)
 
 
 def prepare_event_content(chat_id: int, event: Mapping) -> dict | None:

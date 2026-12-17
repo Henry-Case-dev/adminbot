@@ -3263,6 +3263,18 @@ def build_l1_context(*, query, current_question: str = "",
         budget = int(budget_tokens) if budget_tokens is not None \
             else l1_context_tokens()
         raw_window = normalize_window_rows(window)
+        _alias_overrides: dict[int, str] = {}
+        if trusted_refs is not None:
+            for _ref in ([getattr(trusted_refs, "current", None),
+                          getattr(trusted_refs, "reply_parent", None)]
+                         + list(getattr(trusted_refs, "window", ()) or ())):
+                if _ref is None:
+                    continue
+                _uid = getattr(_ref, "author_user_id", None)
+                _name = getattr(_ref, "display_name", "") or getattr(
+                    _ref, "alias", "")
+                if _uid is not None and str(_name or "").strip():
+                    _alias_overrides.setdefault(int(_uid), str(_name).strip())
         # ── P0T-REPLY-01 (28.11.2026, owner §190/192): P0-сообщения
         # (триггер хода и сообщение, на которое отвечает человек) исключены
         # из окна и подаются отдельными секциями СООБЩЕНИЕ/ОТВЕТ НА, поэтому
@@ -3367,17 +3379,34 @@ def build_l1_context(*, query, current_question: str = "",
             _roles_line = _turn_refs.render_roles_line(trusted_refs)
             if _roles_line:
                 participants = f"{participants}\nроли хода: {_roles_line}"
+                _cur_lbl = ""
+                _cur_row = None
+                if getattr(trusted_refs, "current", None) is not None:
+                    _cur_lbl = trusted_refs.current.label or ""
+                    _cur_row = getattr(trusted_refs.current, "row_id", None)
+                _cur_target = (
+                    f" (target_message_id={int(_cur_row)})"
+                    if _cur_row is not None else "")
+                _cur_hint = (
+                    f" Цель reply для ответа на входящее сообщение — "
+                    f"{_cur_lbl}{_cur_target}, а не более старое сообщение "
+                    "того же автора из окна." if _cur_lbl else ""
+                )
                 participants = (
                     f"{participants}\nразделение ролей: говорящий — автор "
                     "входящего сообщения; автор reply-родителя — источник/"
                     "собеседник из ветки, а не автоматический адресат твоего "
                     "ответа. Обсуждаемый или упомянутый человек и автор "
                     "reply-родителя не становятся смысловым адресатом или "
-                    "целью ответа без прямого смысла. target_user_id — тот, "
+                    "целью ответа без прямого смысла. Имена и ники — "
+                    "атрибуты canonical user_id: не подменяй говорящего "
+                    "именем автора reply-родителя, цитаты или памяти; если имя "
+                    "неизвестно или противоречиво, используй актуальный ник или "
+                    "не обращайся по имени. target_user_id — тот, "
                     "кому обращена именно твоя реплика (обычно говорящий; для "
                     "обращения ко всей беседе null). target_message_id — "
                     "сообщение, на которое отвечает именно твой текст, а не "
-                    "reply-родитель по умолчанию."
+                    "reply-родитель по умолчанию." + _cur_hint
                 )
         tail_sections.append(("УЧАСТНИКИ", participants))
         if str(memory_hints or "").strip():
@@ -3564,7 +3593,9 @@ def build_l1_context(*, query, current_question: str = "",
                 lines = (render_window_lines(
                     selected_rows, max(1, len(selected_rows)),
                     with_ids=with_ids, alias_resolver=alias_resolver,
-                    line_chars=0) if selected_rows else [])
+                    line_chars=0,
+                    alias_overrides=_alias_overrides)
+                    if selected_rows else [])
                 pairs = list(sections)
                 if lines:
                     pairs.append(("ПОСЛЕДНИЕ СООБЩЕНИЯ",
@@ -3646,7 +3677,8 @@ def build_l1_context(*, query, current_question: str = "",
         # ── legacy (preallocated=False): прежний structural cap ────────────
         window_lines = render_window_lines(
             raw_window, _window_limit, with_ids=with_ids,
-            alias_resolver=alias_resolver, line_chars=_line_cap)
+            alias_resolver=alias_resolver, line_chars=_line_cap,
+            alias_overrides=_alias_overrides)
         if window_lines:
             sections.append(("ПОСЛЕДНИЕ СООБЩЕНИЯ", "\n".join(window_lines)))
         # ASAP2 T10-BOUNDARY: пометка ставится ровно по факту усечения —
@@ -3838,7 +3870,8 @@ def _cap_context(text: str, *, sections_budget, budget: int,
 def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                         with_ids: bool = False, alias_resolver=None,
                         line_chars: int | None = None,
-                        projection=None) -> list[str]:
+                        projection=None,
+                        alias_overrides: dict | None = None) -> list[str]:
     """§1.5: последние N сообщений окна → компактные строки
     ``имя: текст`` (кап на строку). Никогда не бросает.
 
@@ -3918,7 +3951,10 @@ def render_window_lines(window, limit: int = L1_WINDOW_MESSAGES, *,
                 row_uid = int(row_uid) if row_uid is not None else None
             except (TypeError, ValueError):
                 row_uid = None
-            if alias_resolver is not None and row_uid is not None:
+            if (alias_overrides and row_uid is not None
+                    and alias_overrides.get(row_uid)):
+                author = str(alias_overrides[row_uid])
+            elif alias_resolver is not None and row_uid is not None:
                 try:
                     author = str(alias_resolver.resolve(
                         row_uid, raw_author or None, None))
@@ -4968,7 +5004,35 @@ def reset_turn_trace(chat_id: int | None = None) -> None:
         pass
 
 
+def plan_requires_external_media(plan, *, resolved_url: str = "") -> bool:
+    """Structured turn signal: the user asked for external media acquisition.
+
+    Derived only from the L1 plan fields and explicit URL extraction already
+    present in ToolContext; no phrase tables or keyword classifiers.  When
+    true, history/context media cannot replace a missing external result.
+    """
+    if plan is None:
+        return False
+    caps = {str(c or "").strip().lower()
+            for c in (getattr(plan, "capabilities_needed", ()) or ())}
+    media_caps = caps & {"media_fetch", "send_media"}
+    if not media_caps:
+        return False
+    if "media_fetch" in caps or "web_search" in caps:
+        return True
+    origin = str(getattr(plan, "knowledge_origin", "") or "").strip().lower()
+    if origin in ("open_world", "mixed"):
+        return True
+    intent = str(getattr(plan, "search_intent", "") or "").strip().lower()
+    if intent in ("required", "beneficial"):
+        return True
+    if str(resolved_url or "").strip():
+        return True
+    return False
+
+
 __all__ = [
+    "plan_requires_external_media",
     "ACTIONS", "L1_EXTENTS", "LONGFORM_L1_EXTENTS", "L1Plan", "L1ModelSlot",
     "FutureIntent", "FUTURE_INTENT_KINDS",
     "AUTONOMOUS_LINE", "INITIATIVE_LINE", "REPAIR_ANNOTATION",

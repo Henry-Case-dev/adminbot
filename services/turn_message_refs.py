@@ -16,6 +16,7 @@ No second store, no LLM calls, no message text logging.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 from dataclasses import dataclass, field
 
@@ -86,6 +87,11 @@ class TurnMessageRef:
     reply_to_tg_id: int | None = None
     quote_text: str | None = None
     quote_author_user_id: int | None = None
+    #: Current Telegram nickname / username are attributes of the canonical
+    #: user_id, not separate identities.  They let callers show current names
+    #: beside the trustworthy id without conflating participants.
+    nickname: str = ""
+    username: str = ""
 
     @property
     def canonical_ref(self) -> str:
@@ -104,6 +110,30 @@ class TurnMessageRef:
     def user_label(self) -> str:
         return (f"[user:{self.author_user_id}]"
                 if self.author_user_id is not None else "")
+
+    @property
+    def display_name(self) -> str:
+        """Effective display name; never a bare numeric id as a name."""
+        for value in (self.alias, self.nickname, self.username):
+            text = str(value or "").strip().lstrip("@").strip()
+            if text and (self.author_user_id is None
+                         or text != str(self.author_user_id)):
+                return text
+        return ""
+
+    @property
+    def known_names(self) -> tuple[str, ...]:
+        """Names/aliases linked to this canonical user_id (deduplicated)."""
+        names: list[str] = []
+        for value in (self.alias, self.nickname, self.username):
+            text = str(value or "").strip().lstrip("@").strip()
+            if not text:
+                continue
+            if self.author_user_id is not None and text == str(self.author_user_id):
+                continue
+            if text not in names:
+                names.append(text)
+        return tuple(names)
 
     def unavailable_reason(self) -> str:
         state = str(self.state or "").strip().lower()
@@ -124,6 +154,7 @@ class TurnMessageRefs:
     window: tuple[TurnMessageRef, ...] = ()
     quote_text: str | None = None
     quote_author_user_id: int | None = None
+    quote_author_alias: str = ""
     _by_row: dict = field(default_factory=dict, repr=False, compare=False)
     _by_tg: dict = field(default_factory=dict, repr=False, compare=False)
     _anchor_row_ids: frozenset = field(default=frozenset(), repr=False,
@@ -175,6 +206,19 @@ class TurnMessageRefs:
             return True
         return ref.row_id in self._allowed_row_ids
 
+    def alias_for_user(self, user_id) -> str:
+        """Current display alias for a known participant in this turn."""
+        uid = _as_positive_int(user_id)
+        if uid is None:
+            return ""
+        for ref in (self.current, self.reply_parent, *self.window):
+            if (ref is not None and ref.author_user_id == uid
+                    and ref.display_name):
+                return ref.display_name
+        if (self.quote_author_user_id == uid and self.quote_author_alias):
+            return self.quote_author_alias
+        return ""
+
 
 def _resolve_alias(alias_resolver, uid, raw_name=None, username=None) -> str:
     name = str(raw_name or "").strip()
@@ -187,7 +231,38 @@ def _resolve_alias(alias_resolver, uid, raw_name=None, username=None) -> str:
                 return resolved
         except Exception:
             pass
-    return name
+    return name.lstrip("@").strip()
+
+
+def _telegram_nickname(user) -> str:
+    if user is None:
+        return ""
+    parts: list[str] = []
+    for attr in ("first_name", "last_name"):
+        value = getattr(user, attr, None)
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+    return " ".join(parts).strip()
+
+
+def _clean_username(value) -> str:
+    return str(value or "").strip().lstrip("@").strip() if isinstance(value, str) or value else ""
+
+
+def _live_timestamp(message) -> int | None:
+    try:
+        value = getattr(message, "date", None)
+        if isinstance(value, (int, float)):
+            return int(value)
+        if value is not None and hasattr(value, "timestamp"):
+            # Avoid MagicMock arithmetic in contract tests.
+            if type(value).__name__ != "MagicMock":
+                ts = value.timestamp()
+                if isinstance(ts, (int, float)):
+                    return int(ts)
+    except Exception:
+        pass
+    return None
 
 
 def _state_of_row(row) -> tuple[str, bool]:
@@ -223,7 +298,8 @@ def _ref_from_row(row, source_kind: str, *, alias_resolver=None
         author_user_id=uid, alias=alias, text=text, media_type=media_type,
         timestamp=ts, state=state, available=available,
         reply_to_tg_id=reply_tg, quote_text=quote_text,
-        quote_author_user_id=quote_author)
+        quote_author_user_id=quote_author, nickname=str(raw_name or "").strip(),
+        username="")
 
 
 def _live_current_ref(message, *, alias_resolver=None) -> TurnMessageRef | None:
@@ -235,9 +311,12 @@ def _live_current_ref(message, *, alias_resolver=None) -> TurnMessageRef | None:
     author = getattr(message, "from_user", None)
     uid = _as_positive_int(getattr(author, "id", None)
                            if author is not None else None)
-    raw_name = getattr(author, "first_name", None) if author is not None else ""
-    username = getattr(author, "username", None) if author is not None else None
-    alias = _resolve_alias(alias_resolver, uid, raw_name, username)
+    nickname = _telegram_nickname(author)
+    raw_name = nickname or (
+        getattr(author, "first_name", None) if author is not None else "")
+    username = _clean_username(
+        getattr(author, "username", None) if author is not None else None)
+    alias = _resolve_alias(alias_resolver, uid, raw_name, username or None)
     media_type = ("text" if getattr(message, "text", None)
                   else ("photo" if getattr(message, "photo", None) else ""))
     quote = getattr(message, "quote", None)
@@ -249,7 +328,9 @@ def _live_current_ref(message, *, alias_resolver=None) -> TurnMessageRef | None:
     return TurnMessageRef(
         source_kind=SOURCE_CURRENT, tg_message_id=tg_id,
         author_user_id=uid, alias=alias, text=_text_of(message),
-        media_type=str(media_type or ""), quote_text=quote_text)
+        media_type=str(media_type or ""), quote_text=quote_text,
+        timestamp=_live_timestamp(message), nickname=nickname,
+        username=username)
 
 
 def _live_reply_ref(message, *, alias_resolver=None) -> TurnMessageRef | None:
@@ -264,12 +345,17 @@ def _live_reply_ref(message, *, alias_resolver=None) -> TurnMessageRef | None:
     author = getattr(parent, "from_user", None)
     uid = _as_positive_int(getattr(author, "id", None)
                            if author is not None else None)
-    raw_name = getattr(author, "first_name", None) if author is not None else ""
-    username = getattr(author, "username", None) if author is not None else None
-    alias = _resolve_alias(alias_resolver, uid, raw_name, username)
+    nickname = _telegram_nickname(author)
+    raw_name = nickname or (
+        getattr(author, "first_name", None) if author is not None else "")
+    username = _clean_username(
+        getattr(author, "username", None) if author is not None else None)
+    alias = _resolve_alias(alias_resolver, uid, raw_name, username or None)
     return TurnMessageRef(
         source_kind=SOURCE_REPLY_PARENT, tg_message_id=tg_id,
-        author_user_id=uid, alias=alias, text=_text_of(parent))
+        author_user_id=uid, alias=alias, text=_text_of(parent),
+        timestamp=_live_timestamp(parent), nickname=nickname,
+        username=username)
 
 
 async def _lookup_row(db, chat_id: int, tg_id: int | None):
@@ -300,16 +386,20 @@ def _merge_live_row(live: TurnMessageRef | None,
         tg_message_id=live.tg_message_id or row_ref.tg_message_id,
         row_id=row_ref.row_id,
         author_user_id=(row_ref.author_user_id or live.author_user_id),
-        alias=(row_ref.alias or live.alias),
+        # The live Telegram update is fresher than historical author_name:
+        # a nickname change must not be reverted by an old DB row.
+        alias=(live.alias or row_ref.alias),
         text=(live.text or row_ref.text),
         media_type=(live.media_type or row_ref.media_type),
-        timestamp=row_ref.timestamp,
+        timestamp=row_ref.timestamp or live.timestamp,
         state=row_ref.state,
         available=row_ref.available,
         reply_to_tg_id=row_ref.reply_to_tg_id,
         quote_text=(live.quote_text or row_ref.quote_text),
         quote_author_user_id=(row_ref.quote_author_user_id
-                              or live.quote_author_user_id))
+                              or live.quote_author_user_id),
+        nickname=(live.nickname or row_ref.nickname),
+        username=(live.username or row_ref.username))
 
 
 def _normalize_window(window) -> list[dict]:
@@ -366,6 +456,17 @@ async def build_turn_message_refs(db, chat_id: int, message=None, *,
             SOURCE_REPLY_PARENT)
 
         rows = _normalize_window(window)
+        live_identity: dict[int, dict] = {}
+        for source in (cur_ref, reply_ref):
+            if source is None or source.author_user_id is None:
+                continue
+            if source.author_user_id in live_identity:
+                continue
+            live_identity[source.author_user_id] = {
+                "alias": source.alias,
+                "nickname": source.nickname,
+                "username": source.username,
+            }
         by_row: dict[int, TurnMessageRef] = {}
         by_tg: dict[int, TurnMessageRef] = {}
         for source in (reply_ref, cur_ref):
@@ -381,6 +482,13 @@ async def build_turn_message_refs(db, chat_id: int, message=None, *,
                                 alias_resolver=alias_resolver)
             if ref is None:
                 continue
+            live_id = live_identity.get(ref.author_user_id)
+            if live_id is not None:
+                ref = dataclasses.replace(
+                    ref,
+                    alias=(live_id.get("alias") or ref.alias),
+                    nickname=(live_id.get("nickname") or ref.nickname),
+                    username=(live_id.get("username") or ref.username))
             # Prefer the live lookup/state when the row is the current message
             # or its reply-parent (the same canonical DB row, fresher state).
             if ref.row_id is not None and ref.row_id in by_row:
@@ -419,6 +527,7 @@ async def build_turn_message_refs(db, chat_id: int, message=None, *,
             chat_id=cid, current=cur_ref, reply_parent=reply_ref,
             window=tuple(window_refs), quote_text=quote_text,
             quote_author_user_id=quote_author,
+            quote_author_alias=_resolve_alias(alias_resolver, quote_author),
             _by_row=by_row, _by_tg=by_tg,
             _anchor_row_ids=anchors, _allowed_row_ids=allowed)
     except Exception:
@@ -441,6 +550,52 @@ def message_label_for_tg(refs: TurnMessageRefs | None, tg_id) -> str:
     return ref.label if ref is not None else ""
 
 
+def _role_who(uid, alias: str = "", *, username: str = "",
+              nickname: str = "") -> str:
+    """Stable participant label: canonical user_id first, name only as attr."""
+    if uid is None:
+        return str(alias or "").strip()
+    base = f"[user:{uid}]"
+    name = str(alias or "").strip().lstrip("@").strip()
+    if name == str(uid):
+        name = ""
+    extra: list[str] = []
+    nick = str(nickname or "").strip()
+    if nick and nick != name and nick != str(uid):
+        extra.append(f"ник: {nick}")
+    uname = str(username or "").strip().lstrip("@").strip()
+    if uname and uname != name and uname != str(uid):
+        extra.append(f"@{uname}")
+    suffix = f" ({', '.join(extra)})" if extra else ""
+    return f"{base} {name}{suffix}" if name else (f"{base}{suffix}" if suffix else base)
+
+
+def _ref_who(ref: TurnMessageRef | None, refs: TurnMessageRefs | None = None
+             ) -> str:
+    if ref is None:
+        return ""
+    if ref.author_user_id is not None:
+        alias = ref.alias
+        # Overlapping display names are not a person key: omit only the
+        # ambiguous name while keeping canonical user_id (and username).
+        if refs is not None and str(alias or "").strip():
+            folded = str(alias).strip().casefold()
+            uids = set()
+            for other in (refs.current, refs.reply_parent, *refs.window):
+                if (other is not None and other.author_user_id is not None
+                        and str(other.alias or "").strip().casefold() == folded):
+                    uids.add(int(other.author_user_id))
+            if len(uids) > 1:
+                alias = ""
+                # The duplicate nickname is the same ambiguous display name;
+                # only the unique username/id remain reliable attributes.
+                return _role_who(ref.author_user_id, "",
+                                 username=ref.username, nickname="")
+        return _role_who(ref.author_user_id, alias,
+                         username=ref.username, nickname=ref.nickname)
+    return ref.display_name or ""
+
+
 def render_roles_line(refs: TurnMessageRefs | None, *,
                       semantic_addressee_user_id: int | None = None) -> str:
     """Compact canonical role data for L1/Writer (facts, not instructions)."""
@@ -449,30 +604,37 @@ def render_roles_line(refs: TurnMessageRefs | None, *,
     parts: list[str] = []
     if refs.current is not None:
         cur = refs.current
-        who = ""
-        if cur.author_user_id is not None:
-            who = (f"[user:{cur.author_user_id}] "
-                   + (cur.alias or "участник"))
-        elif cur.alias:
-            who = cur.alias
+        who = _ref_who(cur, refs)
         parts.append("входящее " + (cur.label or "") + (
             (" " + who) if who else ""))
     if refs.reply_parent is not None:
         rp = refs.reply_parent
-        rwho = ""
-        if rp.author_user_id is not None:
-            rwho = (f"[user:{rp.author_user_id}] "
-                    + (rp.alias or "участник"))
-        elif rp.alias:
-            rwho = rp.alias
+        rwho = _ref_who(rp, refs)
         parts.append("reply-родитель " + (rp.label or "") + (
             (" автор " + rwho) if rwho else ""))
     if refs.quote_text:
-        qa = (f"[user:{refs.quote_author_user_id}]"
-              if refs.quote_author_user_id is not None else "автор не определён")
+        if refs.quote_author_user_id is not None:
+            qref = None
+            for ref in (refs.current, refs.reply_parent, *refs.window):
+                if ref is not None and ref.author_user_id == refs.quote_author_user_id:
+                    qref = ref
+                    break
+            qa = _ref_who(qref, refs) if qref is not None else _role_who(
+                refs.quote_author_user_id,
+                refs.alias_for_user(refs.quote_author_user_id))
+        else:
+            qa = "автор не определён"
         parts.append(f"цитата автора {qa}: «{refs.quote_text[:240]}»")
     if semantic_addressee_user_id is not None:
-        parts.append(f"смысловой адресат [user:{semantic_addressee_user_id}]")
+        aref = None
+        for ref in (refs.current, refs.reply_parent, *refs.window):
+            if ref is not None and ref.author_user_id == semantic_addressee_user_id:
+                aref = ref
+                break
+        who = _ref_who(aref, refs) if aref is not None else _role_who(
+            semantic_addressee_user_id,
+            refs.alias_for_user(semantic_addressee_user_id))
+        parts.append(f"смысловой адресат {who}")
     return "; ".join(parts)
 
 

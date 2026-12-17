@@ -44,7 +44,7 @@ from services.tool_router import ToolContext, ToolDeps, ToolRouter
 CHAT = -1001234567890
 OTHER_CHAT = -1009999999999
 USER = 1
-PNG = b"\x89PNG\r\n\x1a\n" + b"universal-agency-image" * 4
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082")
 NEW_TOOLS = (
     "send_message", "send_media", "fetch_media", "resolve_participants",
     "get_parameters", "set_parameter", "get_behavior_modules",

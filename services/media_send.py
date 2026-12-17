@@ -112,6 +112,33 @@ def _infer_media_kind(mime_l: str) -> str:
     return "document"
 
 
+_DELIVERY_EXT = {
+    "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
+    "image/gif": ".gif", "video/mp4": ".mp4", "video/webm": ".webm",
+    "audio/ogg": ".ogg", "audio/mpeg": ".mp3",
+}
+
+
+def _delivery_filename(filename: str, mime: str, delivery: str,
+                       *, fallback: str = "") -> str:
+    raw = Path(str(filename or fallback or "")).name.strip()
+    if delivery not in ("photo", "animation", "video", "audio", "voice"):
+        return raw
+    expected = _DELIVERY_EXT.get(str(mime or "").strip().lower(), "")
+    if not expected:
+        return raw
+    suffix = Path(raw).suffix.lower()
+    accepted = {expected}
+    if expected == ".jpg":
+        accepted.update({".jpeg", ".jpg"})
+    if not raw:
+        return "media" + expected
+    if suffix not in accepted:
+        stem = Path(raw).stem or "media"
+        return stem + expected
+    return raw
+
+
 async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
                            path: Path | None = None, mime: str = "",
                            kind: str = "", filename: str = "",
@@ -131,19 +158,23 @@ async def send_media_asset(bot, chat_id: int, *, content: bytes | None = None,
     from aiogram.types import BufferedInputFile, FSInputFile
     from services import telegram_send as _tg_send
 
-    def _source():
-        if content is not None:
-            return BufferedInputFile(bytes(content),
-                                     filename=filename or "file")
-        if path is not None:
-            return FSInputFile(str(Path(path)))
-        raise ValueError("media content or path is required")
-
     mime_l = str(mime or "").strip().lower()
     kind_l = str(kind or "").strip().lower()
     if kind_l and kind_l not in SUPPORTED_MEDIA_KINDS:
         raise ValueError(f"unsupported media kind: {kind_l}")
     delivery = kind_l or _infer_media_kind(mime_l)
+    display_name = _delivery_filename(filename, mime_l, delivery,
+                                      fallback=(Path(path).name
+                                                if path is not None else ""))
+
+    def _source():
+        if content is not None:
+            return BufferedInputFile(bytes(content),
+                                     filename=display_name or "file")
+        if path is not None:
+            return FSInputFile(str(Path(path)),
+                               filename=display_name or None)
+        raise ValueError("media content or path is required")
     kwargs = {}
     if reply_to:
         kwargs["reply_to_message_id"] = int(reply_to)
