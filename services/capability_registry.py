@@ -1140,6 +1140,19 @@ async def _build_declared(decl, chat_id: int | None, now: float | None
         return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
                                    reason_code="tool_absent",
                                    detail="schema_absent")
+    # Registration is not execution: a declaration whose handler cannot be
+    # resolved must not be reported ready.  This also keeps dynamically
+    # registered capabilities truthful after a handler is removed.
+    try:
+        from services import capability_catalog as _catalog
+        _handler_ok = (decl.handler is not None
+                       and _catalog.get_handler(decl.tool_name) is not None)
+    except Exception:
+        _handler_ok = False
+    if not _handler_ok:
+        return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                                   reason_code="handler_missing",
+                                   detail="handler_unresolved")
     try:
         enabled = True
         if decl.enabled is not None:

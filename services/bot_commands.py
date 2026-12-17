@@ -33,6 +33,16 @@ _COMMANDS: tuple[BotCommand, ...] = (
 )
 
 
+def declared_menu_commands() -> tuple[dict[str, str], ...]:
+    """Read-only canonical menu-command metadata (name + user description).
+
+    The runtime self-capability projection derives command entrypoints from
+    this single tuple; there is no second command list.
+    """
+    return tuple({"command": str(c.command), "description": str(c.description)}
+                 for c in _COMMANDS)
+
+
 async def setup_bot_commands(bot: Bot) -> bool:
     """Register bot command menu. Best-effort: сбой API не роняет старт.
 

@@ -7758,7 +7758,8 @@ class DirectChatService:
             # canonical addressee support, active votes from the same
             # current_state summary). It is context DATA for L1/Writer/tool
             # phase, not an authorial prompt rewrite and not a second list.
-            _self_capability_block = ""
+            _self_capability_truth = None
+            _self_capability_planner_block = ""
             if direct_l1_on:
                 try:
                     from services import self_capability_truth as _sct
@@ -7773,17 +7774,16 @@ class DirectChatService:
                             _cap_votes_source = ""
                         if _cap_votes_source == "ok":
                             _cap_votes = tuple(_state_summary.votes or ())
-                    _self_capability_block = await _sct.context_block(
+                    _self_capability_truth = await _sct.build_truth(
                         chat_id=chat_id, viewer_user_id=user_id,
                         active_tool_names=tuple(announced_l1_tools),
                         active_votes=_cap_votes,
-                        votes_source=_cap_votes_source,
-                        now=turn_as_of or None, tz_name=_state_tz)
-                    if _self_capability_block:
-                        system_prompt = (system_prompt + "\n\n"
-                                         + _self_capability_block)
+                        votes_source=_cap_votes_source)
+                    _self_capability_planner_block = \
+                        _self_capability_truth.render_planner()
                 except Exception:
-                    _self_capability_block = ""
+                    _self_capability_truth = None
+                    _self_capability_planner_block = ""
                     logger.warning("[self-capability] context block skipped | "
                                    "chat=%s", chat_id, exc_info=True)
             # ── ASAP 7 (F1, §1.1): L1 PLANNER — 1 LLM call (compact context
@@ -7832,7 +7832,9 @@ class DirectChatService:
                             time_snapshot=snap_plan,
                             history_range_note=_history_range_note(
                                 history_sample),
-                            state_block=_state_block)
+                            state_block=_state_block,
+                            self_capabilities_block=(
+                                _self_capability_planner_block))
                     except NoApiKeyForChat as exc:
                         # D03 (§18C.1): permission-политика (forbidden/
                         # budget) блокирует и dedicated L1 — тот же
@@ -9339,6 +9341,17 @@ class DirectChatService:
                     snap_answer, _clock_refreshed = \
                         await _cclock.ensure_answer_snapshot(
                             _turn_snap, chat_id)
+                    _writer_capability_block = ""
+                    if _self_capability_truth is not None:
+                        try:
+                            _writer_capability_block = \
+                                _self_capability_truth.render_writer(
+                                    plan=l1_plan)
+                        except Exception:
+                            _writer_capability_block = ""
+                            logger.warning(
+                                "[self-capability] writer block skipped | "
+                                "chat=%s", chat_id, exc_info=True)
                     _l2 = await self._l2_write_answer(
                         chat_id, query, temperature=temperature,
                         primary_prepared=_delivery.get("primary"),
@@ -9381,7 +9394,8 @@ class DirectChatService:
                             if history_sample is not None else ""),
                         current_state_block=_state_block,
                         capability_truth_block=(
-                            _self_capability_block if direct_l1_on else ""))
+                            _writer_capability_block
+                            if direct_l1_on else ""))
                     # UR-F шаг 1: receipt финального вызова (`l2_writer`).
                     _remember_receipt(_delivery, "l2_writer", _l2)
                     if _l2 is not None:
@@ -10695,7 +10709,8 @@ class DirectChatService:
                               reactions_enabled: bool = False,
                               time_snapshot=None,
                               history_range_note: str = "",
-                              state_block: str = "") -> tuple:
+                              state_block: str = "",
+                              self_capabilities_block: str = "") -> tuple:
         """§1.1/§1.5/§1.6 + v6 D03: pre-tool L1 Planner — 1 LLM call →
         L1Plan.
 
@@ -10984,6 +10999,7 @@ class DirectChatService:
                 pending_checkout=_pending_checkout,
                 media_references=_media_for_build,
                 current_state=str(state_block or ""),
+                self_capabilities=str(self_capabilities_block or ""),
                 open_checkout=_open_checkout,
                 history_partial=history_partial,
                 history_range_note=history_range_note,
@@ -13107,6 +13123,12 @@ class DirectChatService:
         for block in (user_blocks or []):
             if block:
                 parts.append(str(block))
+        # SELF-CAPABILITY-TRUTH-NATURAL-01: the registry-derived truth block
+        # is placed at the end of the writer user-context (after the chat
+        # history and Current_Question) so current server facts outrank
+        # stale bot answers in the same dialogue.  It stays a single block.
+        if capability_truth_block:
+            parts.append(str(capability_truth_block))
         if evidence:
             parts.append("<Tool_Evidence>\n" + evidence + "\n</Tool_Evidence>")
         # ── Реальная user-часть: блоки запроса/контекста; при пустом списке —
@@ -13211,12 +13233,6 @@ class DirectChatService:
         if current_state_block:
             verbalizer_system = (verbalizer_system + "\n\n"
                                  + str(current_state_block))
-        # SELF-CAPABILITY-TRUTH-NATURAL-01: the same compact registry-derived
-        # truth block the planner saw is DATA of the final writer call (no
-        # extra model call, no authorial prompt change). Empty -> byte parity.
-        if capability_truth_block:
-            verbalizer_system = (verbalizer_system + "\n\n"
-                                 + str(capability_truth_block))
         # Final guarantee: composer/scrub/hot-base variants must still carry
         # the service/panel rule.  Idempotent when already present.
         verbalizer_system = ensure_service_context_boundary(verbalizer_system)
@@ -13243,7 +13259,8 @@ class DirectChatService:
                 _extra_prefix_list.append(str(lessons_block))
         _extra_prefix = tuple(_extra_prefix_list)
         _extra_suffix = tuple(
-            [x for x in (str(_evidence_block or ""),
+            [x for x in (str(capability_truth_block or ""),
+                         str(_evidence_block or ""),
                          str(_closing or "")) if x.strip()])
         # UR-11b F1: identity selection ↔ payload — только provenance
         # `selection_texts` (точные materialized-тексты), не prepared.blocks.

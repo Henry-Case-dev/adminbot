@@ -73,6 +73,23 @@ class CapabilityDeclaration:
     handler: Any = None
     enabled: Callable[[], bool] | None = None
     enabled_for_chat: Callable[[Any], Awaitable[bool]] | None = None
+    # ── SELF-CAPABILITY-TRUTH-NATURAL-01: declarative contract metadata ──
+    # All fields are additive and self-describing.  A new capability therefore
+    # becomes fully visible to the runtime self-view by its ordinary
+    # ``CapabilityDeclaration`` registration; no phrase table, planner prompt
+    # or second catalog is edited.  Empty values are derived from the actual
+    # schema/handler/policy by the read-only capability projection.
+    purpose: str = ""
+    input_forms: tuple[str, ...] = ()
+    execution_kinds: tuple[str, ...] = ()
+    composable: bool | None = None
+    confirmation: str = ""
+    payment: str = ""
+    result_semantics: str = ""
+    cancel_supported: bool | None = None
+    modify_supported: bool | None = None
+    restore_supported: bool | None = None
+    internal: bool = False
 
     def __post_init__(self) -> None:
         cap = str(self.capability_id or "").strip()
@@ -104,6 +121,14 @@ class CapabilityDeclaration:
                            tuple(str(g) for g in (self.gates or ())))
         object.__setattr__(self, "inputs",
                            tuple(str(i) for i in (self.inputs or ())))
+        for field_name in ("input_forms", "execution_kinds"):
+            value = getattr(self, field_name, ()) or ()
+            if isinstance(value, str):
+                value = (value,)
+            object.__setattr__(
+                self, field_name,
+                tuple(str(item).strip() for item in value
+                      if str(item or "").strip()))
 
     @property
     def schema_properties(self) -> frozenset[str]:
@@ -246,6 +271,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=False,
         retryable=False,
         category="external_write",
+
+        purpose=("Отправить текстовое сообщение в текущий чат "
+                 "(можно ответом на сообщение)."),
+        input_forms=("natural_message", "tool_call", "reply"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="none",
+        result_semantics=("Текст доставлен в текущий чат; результат "
+                          "содержит подтверждение/ID сообщения."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:send_message",
     )
     send_media = CapabilityDeclaration(
@@ -293,6 +330,19 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=False,
         retryable=False,
         category="external_write",
+
+        purpose=("Отправить медиафайл (картинку, видео, аудио, документ) "
+                 "в текущий чат."),
+        input_forms=("natural_message", "tool_call", "reply", "link",
+                     "artifact"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="none",
+        result_semantics=("Медиа доставлено в текущий чат; результат "
+                          "содержит подтверждение доставки."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:send_media",
     )
     fetch_media = CapabilityDeclaration(
@@ -327,6 +377,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         metered=True,
         gates=("flags.download_enabled", "MCA_SAFE_FETCH_ENABLED"),
         enabled_for_chat=_media_download_enabled_for_chat,
+
+        purpose=("Скачать поддерживаемый медиафайл по ссылке или из ответа "
+                 "в управляемое хранилище без отправки в чат."),
+        input_forms=("natural_message", "tool_call", "reply", "link"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="quota",
+        result_semantics=("Создаёт artifact/media-ссылку; сама по себе не "
+                          "отправляет файл в чат."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:fetch_media",
     )
     participants = CapabilityDeclaration(
@@ -360,6 +422,19 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=True,
         retryable=True,
         category="memory_read",
+
+        purpose=("Найти участников чата и проверить имя, алиас, @username "
+                 "или Telegram ID."),
+        input_forms=("natural_message", "tool_call", "participant",
+                     "reply"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает найденных участников/кандидатов; "
+                          "неоднозначное совпадение не угадывается."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:resolve_participants",
     )
     parameters_read = CapabilityDeclaration(
@@ -404,6 +479,19 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=True,
         retryable=True,
         category="memory_read",
+
+        purpose=("Прочитать доступные настройки и их значения с учётом "
+                 "области чата."),
+        input_forms=("natural_message", "tool_call", "query"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает канонические параметры и их "
+                          "состояние; секреты и скрытые параметры не "
+                          "раскрываются."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:get_parameters",
     )
     parameters_write = CapabilityDeclaration(
@@ -569,6 +657,19 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=False,
         retryable=False,
         category="external_write",
+
+        purpose=("Изменить разрешённую настройку с проверкой каталога, прав "
+                 "и области; можно временно с авто-восстановлением."),
+        input_forms=("natural_message", "tool_call"),
+        execution_kinds=("one_shot", "temporary", "conditional",
+                         "indefinite"),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="none",
+        result_semantics=("Применяет разрешённое изменение и возвращает "
+                          "человекочитаемое подтверждение; критические, "
+                          "секретные и чужие настройки отклоняются."),
+        modify_supported=True, restore_supported=True,
         handler="services.universal_capabilities:set_parameter",
     )
     behavior_modules_read = CapabilityDeclaration(
@@ -599,6 +700,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=True,
         retryable=True,
         category="external_read",
+
+        purpose=("Показать модули поведения и их действующее состояние "
+                 "в чате."),
+        input_forms=("natural_message", "tool_call", "query"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает канонический список модулей и "
+                          "effective-состояние."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:get_behavior_modules",
     )
     behavior_modules_write = CapabilityDeclaration(
@@ -750,6 +863,19 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=False,
         retryable=False,
         category="external_write",
+
+        purpose=("Включить или выключить модуль поведения в чате с "
+                 "проверкой каталога, прав и области; можно временно."),
+        input_forms=("natural_message", "tool_call"),
+        execution_kinds=("one_shot", "temporary", "conditional",
+                         "indefinite"),
+        composable=True,
+        confirmation="explicit_turn",
+        payment="none",
+        result_semantics=("Применяет разрешённое изменение модуля и "
+                          "возвращает человекочитаемое подтверждение; "
+                          "недоступные модули отклоняются."),
+        modify_supported=True, restore_supported=True,
         handler="services.universal_capabilities:set_behavior_module",
     )
     chat_analytics = CapabilityDeclaration(
@@ -814,6 +940,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         category="memory_read",
         gates=("MCA_CHAT_STATISTICS_ENABLED",),
         enabled=_chat_statistics_enabled,
+
+        purpose=("Посчитать сообщения, упоминания или авторов по истории "
+                 "чата через каноническую статистику."),
+        input_forms=("natural_message", "tool_call", "query", "period"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает измеренные числа и честное покрытие; "
+                          "не выдумывает значения."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:get_chat_analytics",
     )
     chat_summary = CapabilityDeclaration(
@@ -844,6 +982,18 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         category="external_read",
         gates=("flags.summary_enabled",),
         enabled_for_chat=_summary_enabled_for_chat,
+
+        purpose=("Сделать краткую сводку недавней переписки чата без записи "
+                 "в память и без публикации."),
+        input_forms=("natural_message", "tool_call", "command"),
+        execution_kinds=("one_shot",),
+        composable=True,
+        confirmation="none",
+        payment="none",
+        result_semantics=("Возвращает read-only сводку; при недоступном "
+                          "генераторе честно сообщает недоступность."),
+        cancel_supported=False, modify_supported=False,
+        restore_supported=False,
         handler="services.universal_capabilities:summarize_chat",
     )
     shop_request = CapabilityDeclaration(
@@ -935,6 +1085,21 @@ def _builtin_declarations() -> tuple[CapabilityDeclaration, ...]:
         idempotent=False,
         retryable=False,
         category="external_write",
+
+        purpose=("Запустить, продолжить или отменить оформление услуги "
+                 "магазина или модерации; оплата, голос и действие "
+                 "начинаются только после серверного подтверждения."),
+        input_forms=("natural_message", "tool_call", "reply", "media",
+                     "link", "participant"),
+        execution_kinds=("one_shot", "deferred", "periodic", "conditional",
+                         "indefinite"),
+        composable=False,
+        confirmation="preview_and_confirm",
+        payment="shop",
+        result_semantics=("Создаёт или обновляет черновик/предложение; "
+                          "заказ, голос и эффект появляются только после "
+                          "подтверждения, оплаты и/или голосования."),
+        cancel_supported=True, modify_supported=True,
         handler="services.universal_capabilities:shop_service_request",
     )
     return (
@@ -1052,7 +1217,13 @@ def get_handler(tool_name) -> Callable | None:
 
 def is_tool_enabled(tool_name) -> bool:
     decl = declaration_for_tool(tool_name)
-    if decl is None or decl.enabled is None:
+    if decl is None:
+        return True
+    # A declaration without a resolvable handler is not a usable capability:
+    # do not announce it to the model as if it executed something.
+    if decl.handler is None or get_handler(decl.tool_name) is None:
+        return False
+    if decl.enabled is None:
         return True
     try:
         return bool(decl.enabled())
@@ -1258,6 +1429,16 @@ def _sync_loaded_views(*, touched_tools=()) -> None:
     sync_tool_result()
     sync_tool_loop()
     sync_action_policy()
+    # Registration/unregistration changes the answer to "what is ready" even
+    # within the registry TTL; drop the loaded capability-state view so the
+    # next planner/writer/self-view read reflects the new registration.
+    mod = sys.modules.get("services.capability_registry")
+    invalidate = getattr(mod, "invalidate", None) if mod is not None else None
+    if callable(invalidate):
+        try:
+            invalidate()
+        except Exception:
+            pass
 
 
 def sync_loaded_views() -> None:

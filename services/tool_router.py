@@ -2435,6 +2435,40 @@ _DIG_YEARS_AGO_WORDS = {"несколько": 3, "пару": 2, "тройку": 
 _DIG_GRAPH_MAX_HOP_DEPTH = 5
 
 
+#: SELF-CAPABILITY-TRUTH-NATURAL-01: the canonical dispatch table itself.
+#: It is the single source used by ``ToolRouter.dispatch`` and by the
+#: read-only capability projection to verify that a legacy tool has a real
+#: registered method.  No parallel handler list exists.
+TOOL_DISPATCH_METHODS: dict[str, str] = {
+    "execute_web_search": "_execute_web_search",
+    "query_chat_memory": "_query_chat_memory",
+    "dig_into_lore": "_dig_into_lore",
+    "summarize_video": "_summarize_video",
+    "download_media": "_download_media",
+    "get_bot_health": "_get_bot_health",
+    "get_recent_history": "_get_recent_history",
+    "compile_lore_story": "_compile_lore_story",
+    "generate_image": "_generate_image",
+    "transcribe_video": "_transcribe_video",
+    "fetch_article": "_fetch_article",
+    "get_user_context": "_get_user_context",
+    "recognize_image": "_recognize_image",
+    "fact_check": "_fact_check",
+    "edit_image": "_edit_image",
+    "read_source_code": "_read_source_code",
+    "inspect_runtime": "_inspect_runtime",
+    "search_social_sources": "_search_social_sources",
+    "prompt_readback": "_prompt_readback",
+    "get_current_state": "_get_current_state",
+}
+
+
+def registered_tool_handler(tool_name: str) -> bool:
+    """True when the legacy dispatch table resolves a real method."""
+    method = TOOL_DISPATCH_METHODS.get(str(tool_name or "").strip())
+    return bool(method and callable(getattr(ToolRouter, method, None)))
+
+
 class ToolRouter:
     """Реестр исполнения инструментов (3.3). Никогда не бросает."""
 
@@ -2445,42 +2479,9 @@ class ToolRouter:
         """→ строка результата инструмента (в т.ч. 'ОШИБКА …') — НЕ бросает."""
         # MCA-11 (ADR-1028-13 D1): слот сигнала — строго per-call.
         _tool_result.clear_signal(ctx)
-        registry = {
-            "execute_web_search": self._execute_web_search,
-            "query_chat_memory": self._query_chat_memory,
-            "dig_into_lore": self._dig_into_lore,
-            "summarize_video": self._summarize_video,
-            "download_media": self._download_media,
-            "get_bot_health": self._get_bot_health,
-            "get_recent_history": self._get_recent_history,
-            "compile_lore_story": self._compile_lore_story,
-            "generate_image": self._generate_image,
-            "transcribe_video": self._transcribe_video,
-            "fetch_article": self._fetch_article,
-            "get_user_context": self._get_user_context,
-            "recognize_image": self._recognize_image,
-            "fact_check": self._fact_check,
-            # ASAP5 §20 (edit-route): существующий submit_edit-маршрут
-            # (media_execution → cover_style_edit) из Direct Chat.
-            "edit_image": self._edit_image,
-            # EVOL-SRC-READER (W6): проверенное чтение исходников
-            # (discover|locate|read) поверх существующего SafeFetcher.
-            "read_source_code": self._read_source_code,
-            # SELF-DIAG-01 D3: один расширяемый read-only инструмент
-            # диагностики (area/probe/scope/time_window/cursor/arguments).
-            "inspect_runtime": self._inspect_runtime,
-            # LP-12-B (§12.4): социальные источники (read/browse реального
-            # адаптера; search честно unsupported). Гейт — в самом handler.
-            "search_social_sources": self._search_social_sources,
-            # SELF-DIAG-01 D5/D6 (`SD1-D5-02`, `SD1-AMX-04`): защищённый
-            # серверный readback промпта. Типизированный запрос исполняет
-            # существующий handler; второго tool-loop/ACL/промпта нет.
-            "prompt_readback": self._prompt_readback,
-            # CURRENT-STATE-AWARENESS-01 (§§5-11/§14): единый read-only запрос
-            # собственного состояния бота поверх существующих реестров.
-            "get_current_state": self._get_current_state,
-        }
-        method = registry.get(name)
+        method_name = TOOL_DISPATCH_METHODS.get(name)
+        method = (getattr(self, method_name, None)
+                  if method_name else None)
         if method is None:
             # Capabilities registered through the canonical catalog are
             # dispatched by their declared handler; a subclass/test may also
@@ -6046,7 +6047,7 @@ class ToolRouter:
             args = arguments if isinstance(arguments, dict) else {}
             scope = str(args.get("scope") or "all").strip().lower()
             if scope not in ("all", "moderation", "obligations", "votes",
-                             "personality", "services"):
+                             "personality", "services", "capabilities"):
                 return json.dumps({"status": "error", "error": "invalid_scope",
                                    "detail": scope}, ensure_ascii=False)
             chat_id = int(getattr(ctx, "chat_id", 0) or 0)
@@ -6055,6 +6056,31 @@ class ToolRouter:
                                   ensure_ascii=False)
             viewer = int(getattr(ctx, "user_id", 0) or 0) or None
             now = int(getattr(ctx, "turn_as_of", 0) or 0) or None
+            if scope == "capabilities":
+                # SELF-CAPABILITY-TRUTH-NATURAL-01: on-demand compact
+                # machine-readable capability contract lookup over the same
+                # single projection used by L1/Writer/SelfModel.  Read-only:
+                # so the existing self-state tool remains the single lookup
+                # entrypoint, without adding another tool/loop.
+                from services import self_capability_truth as _sct
+                _votes = None
+                _votes_src = ""
+                try:
+                    _rows, _votes_src = await state.read_open_votes(
+                        self.deps.db, chat_id=chat_id, now=now)
+                    if _votes_src == "ok":
+                        _votes = tuple(_rows or ())
+                except Exception:      # noqa: BLE001
+                    _votes = None
+                    _votes_src = ""
+                _truth = await _sct.build_truth(
+                    chat_id=chat_id, viewer_user_id=viewer,
+                    active_votes=_votes, votes_source=_votes_src)
+                _cap_id = str(args.get("capability_id") or "").strip() or None
+                payload = _truth.detail_payload(_cap_id)
+                payload["scope"] = "capabilities"
+                payload["now"] = now or state.now_ts()
+                return json.dumps(payload, ensure_ascii=False)
             tz_name = ""
             try:
                 from services import chat_clock
