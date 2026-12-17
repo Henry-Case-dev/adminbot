@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import secrets
 import time
 from dataclasses import dataclass, field, replace as _dc_replace
@@ -882,11 +883,11 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
     ),
 }
 
-#: Duration-actions whose executor can omit ``until_date`` and persist an
-#: unbounded restriction. ``delete_new_messages`` uses a NOT NULL rule expiry
-#: and stays finite.
+#: Duration-actions whose executor can persist an unbounded term. A standing
+#: ``delete_new_messages`` rule stores ``expires_at=0`` as its explicit
+#: no-expiry sentinel; the worker/event path honour it as indefinite.
 MODERATION_INDEFINITE_ACTIONS = frozenset({
-    "mute", "temp_ban", "media_restrict",
+    "mute", "temp_ban", "media_restrict", "delete_new_messages",
 })
 
 
@@ -1465,6 +1466,56 @@ def _read_bool(raw: Any, default: bool) -> bool:
     return False
 
 
+PRICE_XTR_MAX = 10_000_000
+PRICE_ERROR_NEGATIVE = "Цена не может быть отрицательной."
+PRICE_ERROR_INTEGER = "Укажите целое число Stars."
+PRICE_ERROR_MAX = "Цена не может быть больше 10 000 000 Stars."
+
+
+class PriceInputError(ValueError):
+    """User-facing validation error for one Stars price field."""
+
+
+def parse_price_xtr(raw: Any, *, max_value: int | None = PRICE_XTR_MAX) -> int | None:
+    """One canonical parser for every owner-editable Stars price field.
+
+    Empty/NULL/whitespace means free (0); the caller decides whether an absent
+    key is acceptable.  Negative, fractional, scientific-notation,
+    non-numeric, boolean, NaN/Infinity and out-of-range values are rejected
+    with one short concrete message shared by the API and editor contract.
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        raise PriceInputError(PRICE_ERROR_INTEGER)
+    if isinstance(raw, int):
+        value = int(raw)
+    elif isinstance(raw, float):
+        if not math.isfinite(raw) or not float(raw).is_integer():
+            raise PriceInputError(PRICE_ERROR_INTEGER)
+        value = int(raw)
+    elif isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return None
+        if text[0] == "-":
+            rest = text[1:]
+            if rest.isdigit():
+                raise PriceInputError(PRICE_ERROR_NEGATIVE)
+            raise PriceInputError(PRICE_ERROR_INTEGER)
+        digits = text[1:] if text[0] == "+" else text
+        if not digits.isdigit():
+            raise PriceInputError(PRICE_ERROR_INTEGER)
+        value = int(digits)
+    else:
+        raise PriceInputError(PRICE_ERROR_INTEGER)
+    if value < 0:
+        raise PriceInputError(PRICE_ERROR_NEGATIVE)
+    if max_value is not None and value > int(max_value):
+        raise PriceInputError(PRICE_ERROR_MAX)
+    return value
+
+
 def _read_price(raw: Any) -> tuple[PriceState, int | None]:
     if raw is _MISSING or raw is None:
         return PriceState.MISSING, None
@@ -1588,6 +1639,7 @@ def canonicalize_tiers(raw: Any, *, product_key: str = "",
         # decides indefinite. Truthy strings such as "false"/"0" are invalid,
         # never an accidental unbounded term.
         raw_indef = row.get("indefinite", _MISSING)
+        explicit_finite = raw_indef is False
         if raw_indef is _MISSING or raw_indef is None or raw_indef is False:
             indefinite = False
         elif raw_indef is True:
@@ -1608,8 +1660,10 @@ def canonicalize_tiers(raw: Any, *, product_key: str = "",
             duration = None
         elif explicit_empty_duration:
             # §7: an explicitly empty duration is indefinite when the
-            # capability can persist it. A missing key is NOT indefinite.
-            if not indefinite_supported:
+            # capability can persist it and no explicit finite choice was
+            # made. A missing key or explicit indefinite:false is NOT
+            # indefinite.
+            if not indefinite_supported or explicit_finite:
                 return PriceState.INVALID, ()
             indefinite = True
             duration = None
@@ -2283,9 +2337,11 @@ class ShopCatalog:
         else:
             if global_val is not None:
                 override = global_val
-            elif shop_mode == GLOBAL_PAYMENT_MODE_FREE:
-                override = PAYMENT_MODE_FREE
             else:
+                # Global shop free is a master override, not the service's
+                # own saved payment selection. Keep exposing the service
+                # layer so editing its saved price never silently freezes a
+                # service-level free marker into the config.
                 override = self._global_effective_legacy_mode(spec)
 
         if shop_mode == GLOBAL_PAYMENT_MODE_FREE:
@@ -2848,8 +2904,16 @@ class ShopCatalog:
             return 0, (), PriceState.CONFIGURED, None, mode, source, None, None, False
         if mode is PricingMode.FIXED:
             price_key = spec.price_setting_key
-            price_state, price = _read_price(
-                self._level_get(source, price_key, _MISSING))
+            present, raw_price = self._present(source, price_key)
+            if not present:
+                return (None, (), PriceState.INVALID, "fixed_price_missing",
+                        mode, source, None, None, False)
+            if raw_price is None or (isinstance(raw_price, str)
+                                     and not raw_price.strip()):
+                # An explicitly saved empty/NULL price is the canonical free
+                # value (0), not missing configuration.
+                return 0, (), PriceState.CONFIGURED, None, PricingMode.FREE, source, None, None, False
+            price_state, price = _read_price(raw_price)
             if price_state is PriceState.MISSING:
                 return (None, (), PriceState.INVALID, "fixed_price_missing",
                         mode, source, None, None, False)
@@ -2998,6 +3062,31 @@ class ShopCatalog:
                 if state is PriceState.INVALID:
                     # Missing tariff/price is valid in free mode.
                     tiers = tiers if tiers else ()
+                raw_legacy_mode = self._parse_payment_token(self._raw(
+                    f"shop.products.{spec.key.value}.pricing_mode", _MISSING))
+                legacy_payment_marker = (
+                    raw_legacy_mode == "free"
+                    or source in (ConfigSource.DEFAULT_FREE,
+                                  ConfigSource.LEGACY))
+                if (mode is PricingMode.FREE
+                        and state is PriceState.CONFIGURED
+                        and source not in (ConfigSource.CHAT_ACTION,
+                                           ConfigSource.GLOBAL_ACTION)
+                        and legacy_payment_marker):
+                    # While free is active the editor still shows the paid
+                    # configuration that returns when free ends.  Ignore
+                    # dormant legacy local free/zero markers exactly like the
+                    # paid branch and recover the actual saved paid shape.
+                    recovered = self._saved_paid_shape(spec)
+                    if recovered is not None:
+                        (saved_mode, saved_price, saved_source,
+                         saved_state, saved_issue,
+                         saved_free_upto) = self._saved_paid_fields(recovered)
+                        # Keep the saved paid tier grid visible/editable in
+                        # the free layer without making it the effective
+                        # paid price: mode/price below stay FREE/0 and each
+                        # tier's effective price is 0 through pricing_mode.
+                        tiers = recovered[1]
                 price = 0
                 state = PriceState.CONFIGURED
                 issue = None
@@ -3027,6 +3116,12 @@ class ShopCatalog:
                 saved = self._saved_paid_shape(spec)
                 if saved is not None:
                     price, tiers, state, issue, mode, source = saved
+                    # The recovered paid shape is the active saved pricing
+                    # configuration; do not keep reporting ignored dormant
+                    # legacy free/zero keys as saved_pricing_*.
+                    (saved_mode, saved_price, saved_source,
+                     saved_state, saved_issue,
+                     saved_free_upto) = self._saved_paid_fields(saved)
                     payment_source = (ps.layer_source.value
                                       if ps.layer_source is not None
                                       else source.value)
@@ -3064,6 +3159,24 @@ class ShopCatalog:
             saved_price_state=saved_state,
             saved_pricing_issue=saved_issue,
             saved_free_upto_seconds=saved_free_upto,
+        )
+
+    @staticmethod
+    def _saved_paid_fields(shape: tuple[int | None, tuple[PriceTier, ...],
+                                      PriceState, str | None, PricingMode,
+                                      ConfigSource]
+                           ) -> tuple[str | None, int | None, str | None,
+                                      PriceState, str | None, int | None]:
+        """Editor-facing saved paid fields for a recovered paid shape."""
+        price, tiers, state, issue, mode, source = shape
+        return (
+            mode.value,
+            (int(price) if state is PriceState.CONFIGURED
+             and price is not None and not tiers else None),
+            source.value if source is not None else None,
+            state,
+            issue,
+            None,
         )
 
     def _saved_paid_shape(self, spec: ProductSpec
@@ -3153,10 +3266,23 @@ class ShopCatalog:
             state, price, tiers = PriceState.INVALID, None, ()
             issue = "tiers_not_supported"
         elif mode is PricingMode.FIXED and source is not ConfigSource.LEGACY:
-            billing_state, billing_price = _read_price(
-                self._level_get(source, image_credits.PACK_PRICE_KEY, _MISSING))
-            legacy_state, legacy_price = _read_price(
-                self._level_get(source, spec.price_setting_key, _MISSING))
+            billing_present, billing_raw = self._present(
+                source, image_credits.PACK_PRICE_KEY)
+            legacy_present, legacy_raw = self._present(
+                source, spec.price_setting_key)
+
+            def _price_from_present(present: bool, raw: Any):
+                if not present:
+                    return PriceState.MISSING, None
+                if raw is None or (isinstance(raw, str)
+                                   and not raw.strip()):
+                    return PriceState.CONFIGURED, 0
+                return _read_price(raw)
+
+            billing_state, billing_price = _price_from_present(
+                billing_present, billing_raw)
+            legacy_state, legacy_price = _price_from_present(
+                legacy_present, legacy_raw)
             if billing_state is PriceState.MISSING:
                 if legacy_state is PriceState.CONFIGURED:
                     state, price = PriceState.CONFIGURED, int(legacy_price or 0)
@@ -3314,9 +3440,10 @@ class ShopCatalog:
         source = (ConfigSource.CHAT_PRODUCT if local_present
                   else ConfigSource.GLOBAL_PRODUCT)
         grid_state, tiers = self._shared_grid(spec)
+        free_layer = (self._payment_state(spec).layer_mode
+                      == PAYMENT_MODE_FREE)
         if grid_state is PriceState.INVALID:
-            if (self._payment_state(spec).layer_mode == PAYMENT_MODE_FREE
-                    and self._saved_tiers_absent(spec)):
+            if free_layer and self._saved_tiers_absent(spec):
                 grid_state, tiers = PriceState.MISSING, ()
             else:
                 return self._unavailable_effective(
@@ -3324,6 +3451,31 @@ class ShopCatalog:
         state = (PriceState.CONFIGURED if grid_state is PriceState.CONFIGURED
                  else PriceState.MISSING)
         issue = None if state is PriceState.CONFIGURED else "tiers_empty"
+        if state is not PriceState.CONFIGURED and not free_layer:
+            # A missing shared grid is not an error when no enabled duration
+            # action actually uses it (all are free/disabled/one-shot only).
+            needs_grid = False
+            for action in MODERATION_DURATION_ACTIONS:
+                try:
+                    action_eff = self.effective(
+                        ProductKey.MODERATION, action_key=action)
+                except Exception:      # noqa: BLE001 — fail closed
+                    needs_grid = True
+                    break
+                if (action_eff.enabled
+                        and action_eff.pricing_mode.value
+                        in ("tiers", "free_upto")
+                        and not action_eff.tiers):
+                    needs_grid = True
+                    break
+            if not needs_grid:
+                state = PriceState.CONFIGURED
+                issue = None
+                return self._finish_effective(
+                    spec, enabled=enabled, enabled_source=enabled_source,
+                    price=0, tiers=(), state=state, issue=issue,
+                    mode=PricingMode.FREE, source=source, action_key=None,
+                    action_kind=None, indefinite_blocked=False)
         return self._finish_effective(
             spec, enabled=enabled, enabled_source=enabled_source,
             price=None, tiers=tuple(tiers), state=state, issue=issue,

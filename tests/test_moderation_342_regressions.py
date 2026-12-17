@@ -273,10 +273,10 @@ def test_indefinite_terms_use_the_shared_indefinite_tariff():
     assert _offer(catalog, "temp_ban", indefinite=True).price_xtr == 5000
     assert _offer(catalog, "media_restrict",
                   indefinite=True).price_xtr == 5000
-    # Standing delete-new has no executable indefinite effect: it is not sold
-    # just because a free-upto rule exists.
+    # Standing delete-new supports the same explicit indefinite term.
     delete_new = _offer(catalog, "delete_new_messages", indefinite=True)
-    assert delete_new.can_purchase is False
+    assert delete_new.can_purchase is True
+    assert delete_new.price_xtr == 5000
 
 
 def test_second_chat_override_and_disable_do_not_leak():

@@ -2487,7 +2487,8 @@ class ShopPaymentService:
             # transaction boundary as a paid one (claim swap + authorization).
             def _authorize_free():
                 with self._atomic():
-                    self._assert_order_claims(order, catalog=scoped_catalog)
+                    self._assert_order_claims(
+                        order, now=self._now(now), catalog=scoped_catalog)
                     self._swap_claims_for_order(order, now=self._now(now),
                                                 catalog=scoped_catalog)
                     return self.orders.authorize_free(

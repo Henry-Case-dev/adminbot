@@ -816,7 +816,8 @@ class ConfigCache:
         await self.set(key, value, category)
 
     async def set_many(self, items: list, *,
-                       advisory_lock_key: int | None = None) -> None:
+                       advisory_lock_key: int | None = None,
+                       removed: frozenset[str] | tuple[str, ...] = ()) -> None:
         """F0.1 (ADR-1025-2 D-409-3): атомарная запись ПАКЕТА bot_settings.
 
         Вся валидация/коэрция сделана вызывающим ДО. Здесь — одна транзакция
@@ -835,6 +836,7 @@ class ConfigCache:
             _prompt_guard(key, value, self._settings.get(key))
         async with self._lock:
             pg_ok = self._pg_available and self._pg.pool is not None
+            removed_keys = tuple(str(key) for key in (removed or ()))
             if pg_ok:
                 async with self._pg.pool.acquire() as conn:
                     tx = getattr(conn, "transaction", None)
@@ -848,13 +850,24 @@ class ConfigCache:
                                 await conn.execute(
                                     _UPSERT_SETTING_SQL,
                                     key, json.dumps(value), category)
+                            for key in removed_keys:
+                                await conn.execute(
+                                    "DELETE FROM bot_settings WHERE key = $1",
+                                    key)
                     else:
                         for key, value, category in normalized:
                             await conn.execute(
                                 _UPSERT_SETTING_SQL,
                                 key, json.dumps(value), category)
+                        for key in removed_keys:
+                            await conn.execute(
+                                "DELETE FROM bot_settings WHERE key = $1",
+                                key)
             for key, value, _category in normalized:
                 self._settings[key] = value
+                self._settings_updated_at.pop(key, None)
+            for key in removed_keys:
+                self._settings.pop(key, None)
                 self._settings_updated_at.pop(key, None)
         logger.info("[config_cache] set_many | keys=%d", len(normalized))
 

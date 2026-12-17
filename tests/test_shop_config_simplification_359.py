@@ -427,12 +427,13 @@ def test_free_arbitrary_durations_and_indefinite_without_tariffs():
                                 action_key="media_restrict",
                                 indefinite=True)
     assert media_indef.can_purchase is True
-    # Real executor constraint: delete_new_messages rule expiry is finite.
+    # Standing delete-new supports the same indefinite obligation semantics.
     delete_new = _member_offer(catalog, ProductKey.MODERATION,
                                action_key="delete_new_messages",
                                indefinite=True)
-    assert delete_new.can_purchase is False
-    assert UnavailableReason.INVALID_DURATION in delete_new.reasons
+    assert delete_new.can_purchase is True
+    assert delete_new.indefinite is True
+    assert delete_new.price_xtr == 0
     finite_delete_new = _member_offer(
         catalog, ProductKey.MODERATION, action_key="delete_new_messages",
         duration=45 * 60)
@@ -961,6 +962,7 @@ def test_web_api_chat_inherit_save_and_reload_paid_global(monkeypatch):
             "personality"]
         assert row["payment_mode"] == "paid"
         assert row["payment_override"] == "inherit"
+        assert row["local_pricing_override"] is False
         assert row["pricing_mode"] == "tiers"
         assert row["price_state"] == "configured"
         assert row["has_tiers"] is True

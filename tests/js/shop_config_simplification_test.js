@@ -75,11 +75,11 @@ assert.ok(html.includes('data-shop-admin-payment-mode'));
 assert.ok(html.includes('Режим оплаты'));
 assert.ok(html.includes('Сохраненные тарифы'));
 assert.ok(html.includes('Тарифы сохранены и временно не применяются.'));
-assert.ok(html.includes('Все разрешенные действия бесплатны. Сохраненные тарифы не изменяются.'));
+assert.ok(html.includes('Все разрешенные действия бесплатны. Сохраненные тарифы и цены не изменяются.'));
 assert.ok(!html.includes('Сейчас действует глобальное правило'));
 assert.ok(html.includes('data-shop-global-payment-mode'));
-assert.ok(html.includes('Режим оплаты магазина'));
-assert.ok(html.includes('Сохранённые тарифы услуг не изменяются.'));
+assert.ok(html.includes('Общий режим оплаты'));
+assert.ok(html.includes('Сохраненные цены и тарифы не изменяются.'));
 
 // Global editor: free mode with saved tiers preserves raw tier values and can
 // save with no tariff requirement.

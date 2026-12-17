@@ -103,7 +103,7 @@ class _Cache:
     def get(self, key, default=None):
         return self.values.get(key, default)
 
-    async def set_many(self, items) -> None:
+    async def set_many(self, items, **kwargs) -> None:
         entries = list(items)
         self.written.extend(entries)
         for item in entries:
@@ -112,6 +112,8 @@ class _Cache:
             except (TypeError, IndexError):
                 continue
             self.values[key] = value
+        for key in (kwargs.get("removed") or ()):
+            self.values.pop(key, None)
 
     def get_role(self, telegram_id: int):
         return self._admins.get(int(telegram_id), "user")
