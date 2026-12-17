@@ -19109,6 +19109,10 @@
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
                       </div>
+                      <div v-if="shopAdminDraft.chatId != null"
+                           class="shop-hint" data-shop-admin-price-source>
+                        {{ shopAdminPriceSourceText() }}
+                      </div>
                       <div v-if="shopAdminDraft.key === 'personality'"
                            class="shop-mode-picker" role="radiogroup"
                            aria-label="Способ изменения для тарифов"
@@ -19491,6 +19495,19 @@
                             {{ shopAdminFixedPriceError() }}
                           </div>
                           <div class="shop-hint">Пустая цена или 0 — бесплатно.</div>
+                          <div v-if="shopAdminCanResetPrice()" class="shop-field">
+                            <button type="button" class="btn-ghost text-xs"
+                                    data-shop-admin-price-reset
+                                    :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                    @click="shopAdminResetPrice()">
+                              {{ shopAdminDraft.resetting
+                                ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                            </button>
+                          </div>
+                          <div v-if="shopAdminDraft.chatId != null"
+                               class="shop-hint" data-shop-admin-price-source>
+                            {{ shopAdminPriceSourceText() }}
+                          </div>
                         </div>
 
                         <template v-if="shopAdminDraft.key === 'avatar'">
@@ -19568,6 +19585,19 @@
                                 {{ shopAdminFixedPriceError() }}
                               </div>
                               <div class="shop-hint">Пустая цена или 0 — бесплатно.</div>
+                              <div v-if="shopAdminCanResetPrice()" class="shop-field">
+                                <button type="button" class="btn-ghost text-xs"
+                                        data-shop-admin-price-reset
+                                        :disabled="shopAdminDraft.resetting || shopAdminDraft.saving"
+                                        @click="shopAdminResetPrice()">
+                                  {{ shopAdminDraft.resetting
+                                    ? 'Возвращаем…' : 'Вернуть общую настройку' }}
+                                </button>
+                              </div>
+                              <div v-if="shopAdminDraft.chatId != null"
+                                   class="shop-hint" data-shop-admin-price-source>
+                                {{ shopAdminPriceSourceText() }}
+                              </div>
                             </div>
                             <div class="shop-field">
                               <label class="shop-field__label">Продажа пакетов</label>
@@ -19955,6 +19985,10 @@
                           {{ shopAdminDraft.resetting
                             ? 'Возвращаем…' : 'Вернуть общую настройку' }}
                         </button>
+                      </div>
+                      <div v-if="shopAdminDraft.chatId != null"
+                           class="shop-hint" data-shop-admin-price-source>
+                        {{ shopAdminPriceSourceText() }}
                       </div>
                       <div v-if="shopAdminDraft.key === 'personality'"
                            class="shop-mode-picker" role="radiogroup"

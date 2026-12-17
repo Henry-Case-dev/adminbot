@@ -679,6 +679,36 @@ const pOpen = (async function openBehaviour() {
   assert.ok(source.indexOf('Настройка этого чата') < 0, source);
 }
 
+
+// Explicit inherit marker with an active local positive price keeps the
+// local source and reset button; fixed/image sections expose the reset.
+{
+  const c = ctx({ activeChatId: -100 });
+  methods.shopAdminOpenEditor.call(c, {
+    key: 'task', title: 'Поручения', enabled: true, scope: 'chat',
+    pricing_mode: 'fixed', pricing_source: 'chat_product',
+    payment_mode: 'paid', payment_override: 'inherit',
+    global_payment_mode: 'services', price_xtr: 75,
+    price_state: 'configured', price_state_raw: 'paid',
+    tiers_supported: false, local_pricing_override: true,
+  });
+  const d = c.shopAdminDraft;
+  assert.strictEqual(d.priceXtr, 75);
+  assert.strictEqual(d.paymentMode, 'inherit');
+  assert.strictEqual(d.hasLocalPricingOverride, true);
+  assert.strictEqual(methods.shopAdminCanResetPrice.call(c), true,
+    'active local price with inherit still offers reset');
+  const src = methods.shopAdminPriceSourceText.call(c);
+  assert.ok(src.indexOf('Настройка этого чата') >= 0, src);
+  assert.ok(src.indexOf('Общая настройка (наследуется)') < 0, src);
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  assert.ok(/data-shop-admin-fixed[\s\S]{0,1600}data-shop-admin-price-reset/.test(html),
+    'fixed price section exposes reset control for active local config');
+  assert.ok(/data-shop-admin-image-generation[\s\S]{0,4000}data-shop-admin-price-reset/.test(html),
+    'Generations section exposes reset control for active local config');
+}
+
 Promise.all([pSave, pOpen]).then(function () {
   console.log('SHOP-SETTINGS-UX-CORRECTIVE-362-JS-OK');
 }).catch(function (err) {

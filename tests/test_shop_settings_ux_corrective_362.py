@@ -370,3 +370,124 @@ def test_image_parameters_validation_and_zero_unlimited_contract(monkeypatch):
     with tempfile.TemporaryDirectory() as td:
         tmp_path_db = Path(td)
         asyncio.run(_check_unlimited())
+
+def test_raw_price_view_reports_active_local_config_with_explicit_inherit(
+        monkeypatch):
+    from types import SimpleNamespace
+    from services.shop_catalog import PRODUCT_SPECS, ProductKey
+    from tests.support.shop_catalog_factory import test_scope as make_scope
+    from web.api.shop import _raw_price_view
+
+    class _Cache:
+        def __init__(self, values):
+            self.values = dict(values)
+
+        def get(self, key, default=None):
+            return self.values.get(key, default)
+
+    class _Resolver:
+        def __init__(self, scope):
+            self.scope = scope
+
+        def cached_scope(self, _chat_id):
+            return self.scope
+
+    def raw_view(key, global_values, overrides):
+        catalog = make_catalog(
+            global_values, chat_id=CHAT, overrides=overrides,
+            migration_state="applied")
+        scope = make_scope(chat_id=CHAT, overrides=overrides)
+        service = SimpleNamespace(resolver=_Resolver(scope))
+        monkeypatch.setattr("web.api.shop.get_shop_service", lambda: service)
+        request = SimpleNamespace(app=SimpleNamespace(
+            state=SimpleNamespace(cache=_Cache(global_values))))
+        effective = catalog.effective(key)
+        view = _raw_price_view(
+            request, PRODUCT_SPECS[key], chat_id=CHAT,
+            catalog=catalog, effective=effective)
+        return catalog, effective, view
+
+    # Local positive price remains applied under explicit payment_mode
+    # inherit; the editor must show the local source and reset control.
+    task_global = {
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 500,
+    }
+    task_overrides = {
+        "shop.products.task.pricing_mode": "fixed",
+        "shop.products.task.price_xtr": 75,
+        "shop.products.task.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.TASK, task_global, task_overrides)
+    assert effective.pricing_source.value == "chat_product"
+    assert effective.price_xtr == 75
+    assert view["local_pricing_override"] is True
+    assert view["price_xtr_raw"] == 75
+
+    # Dormant legacy free/zero keys ignored by explicit inherit are not shown
+    # as an active local override/reset.
+    pers_global = {
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": 100,
+        "shop.products.personality.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 100,
+             "label": "1 час"}],
+    }
+    pers_overrides = {
+        "shop.products.personality.pricing_mode": "free",
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.PERSONALITY, pers_global, pers_overrides)
+    assert effective.pricing_source.value == "global_product"
+    assert view["local_pricing_override"] is False
+
+    # Moderation: a local grid or local action rule remains active and is
+    # reported as local; dormant legacy product keys are not.
+    mod_global = {
+        "shop.products.moderation.enabled": True,
+        "shop.products.moderation.payment_mode": "paid",
+        "shop.products.moderation.tiers": [
+            {"tier_id": "mg1", "name": "Час",
+             "duration_seconds": 3600, "price_xtr": 100}],
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+        "shop.moderation.actions.temp_ban.pricing_mode": "tiers",
+        "shop.moderation.actions.media_restrict.pricing_mode": "tiers",
+        "shop.moderation.actions.delete_new_messages.pricing_mode": "tiers",
+        "shop.moderation.actions.kick.pricing_mode": "fixed",
+        "shop.moderation.actions.kick.price_xtr": 10,
+    }
+    mod_grid = {
+        "shop.products.moderation.tiers": [
+            {"tier_id": "mc1", "name": "Два часа",
+             "duration_seconds": 7200, "price_xtr": 40}],
+        "shop.moderation.actions.mute.pricing_mode": "tiers",
+        "shop.products.moderation.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.MODERATION, mod_global, mod_grid)
+    assert catalog.effective(
+        ProductKey.MODERATION).pricing_source.value == "chat_product"
+    assert catalog.price_for_duration(ProductKey.MODERATION, 7200) == 40
+    assert view["local_pricing_override"] is True
+    mod_action = {
+        "shop.moderation.actions.kick.pricing_mode": "fixed",
+        "shop.moderation.actions.kick.price_xtr": 99,
+        "shop.products.moderation.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.MODERATION, mod_global, mod_action)
+    assert catalog.effective(
+        ProductKey.MODERATION, action_key="kick").price_xtr == 99
+    assert view["local_pricing_override"] is True
+    mod_dormant = {
+        "shop.products.moderation.pricing_mode": "free",
+        "shop.products.moderation.price_xtr": 0,
+        "shop.products.moderation.payment_mode": "inherit",
+    }
+    catalog, effective, view = raw_view(
+        ProductKey.MODERATION, mod_global, mod_dormant)
+    assert catalog.price_for_duration(ProductKey.MODERATION, 3600) == 100
+    assert view["local_pricing_override"] is False

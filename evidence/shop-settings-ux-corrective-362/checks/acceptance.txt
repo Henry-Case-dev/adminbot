@@ -84,6 +84,8 @@ PASS b.personality_mixed_modes_reopen
 PASS b.chat_scope_conversation
 PASS b.chat_a_free_own
 PASS b.chat_b_unaffected
+PASS b.chat_task_local_price_with_inherit_is_active
+PASS b.chat_task_local_price_source_and_reset_visible
 PASS b.chat_a_inherit_restored
 PASS b.chat_personality_independent_method_modes
 PASS b.global_free_caption
@@ -166,4 +168,4 @@ PASS d.other_editor_generations
 PASS d.generations_320_scrolled_visible
 PASS d.generations_320_no_errors
 PASS d.page_no_errors
-TOTAL 168 FAILED 0
+TOTAL 170 FAILED 0

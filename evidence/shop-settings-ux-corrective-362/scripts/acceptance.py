@@ -950,11 +950,37 @@ def scenario_b(browser):
         check('b.chat_b_unaffected',
               mod_b and mod_b.get('payment_mode') == 'paid'
               and mod_b.get('payment_override') == 'inherit', mod_b)
-        # Chat task local price override.
+        # Chat task local price override, then explicit payment_mode=inherit
+        # marker while the local positive price remains active.
         ed = open_category(chat_page, 'task')
         ed.locator('[data-shop-admin-price]').fill('222')
         save_editor(chat_page)
-        # Explicit inherit marker is not rendered as an own setting/reset.
+        ed = open_category(chat_page, 'task')
+        ed.locator('[data-shop-admin-payment-mode-option="paid"]').click()
+        save_editor(chat_page)
+        ed = open_category(chat_page, 'task')
+        ed.locator('[data-shop-admin-payment-mode-option="inherit"]').click()
+        save_editor(chat_page)
+        task_chat = overview_product(stand.base, meta, 'task',
+                                     chat_id=chat_a)
+        check('b.chat_task_local_price_with_inherit_is_active',
+              task_chat and task_chat.get('payment_override') == 'inherit'
+              and task_chat.get('local_pricing_override') is True
+              and task_chat.get('pricing_source') == 'chat_product'
+              and task_chat.get('price_xtr') == 222,
+              task_chat)
+        ed = open_category(chat_page, 'task')
+        src_text = ed.locator('[data-shop-admin-price-source]').inner_text()
+        check('b.chat_task_local_price_source_and_reset_visible',
+              ed.locator('[data-shop-admin-price-reset]').count() == 1
+              and ed.locator('[data-shop-admin-price-reset]').is_visible()
+              and 'Настройка этого чата' in src_text
+              and '222' in src_text
+              and 'Общая настройка (наследуется)' not in src_text,
+              src_text)
+        close_editor(chat_page)
+        # Explicit inherit marker without local pricing keys is not an own
+        # setting custom override/reset.
         ed = open_category(chat_page, 'moderation')
         ed.locator('[data-shop-admin-payment-mode-option="inherit"]').click()
         save_editor(chat_page)

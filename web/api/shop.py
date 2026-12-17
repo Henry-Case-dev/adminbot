@@ -49,6 +49,7 @@ from services.shop_commercial_display import (
 )
 from services.shop_catalog import (
     AuthorizationSource,
+    ConfigSource,
     GLOBAL_PAYMENT_MODE_FREE,
     GLOBAL_PAYMENT_MODE_KEY,
     GLOBAL_PAYMENT_MODE_SERVICES,
@@ -1091,8 +1092,126 @@ def _local_pricing_keys(spec: Any) -> tuple[str, ...]:
     return tuple(keys)
 
 
+def _only_dormant_legacy_free_keys(spec: Any, overrides: Mapping[str, Any],
+                                   *, payment_marker_key: str,
+                                   marker_token: str) -> bool:
+    """True when chat overrides only hold an ignored legacy free marker.
+
+    Explicit ``payment_mode='inherit'`` on a paid global layer ignores a
+    legacy local ``pricing_mode=free``/zero product pair (no tiers/actions).
+    Such preserved rows are not an active local override and must not show a
+    false reset button.
+    """
+    if marker_token != PAYMENT_MODE_INHERIT:
+        return False
+    product_key = getattr(getattr(spec, "key", None), "value",
+                          str(getattr(spec, "key", "")))
+    legacy_keys = {
+        f"shop.products.{product_key}.pricing_mode",
+        spec.price_setting_key,
+    }
+    if product_key == "image_generation":
+        legacy_keys.add("billing.image_pack_price_xtr")
+    tiers_key = spec.tiers_setting_key
+    relevant = [
+        key for key in _local_pricing_keys(spec)
+        if key in overrides and key != payment_marker_key
+    ]
+    if not relevant:
+        return False
+    for key in relevant:
+        value = overrides.get(key)
+        if key == tiers_key:
+            if value not in (None, "", [], {}):
+                return False
+            continue
+        if key not in legacy_keys:
+            return False
+        if key.endswith(".pricing_mode"):
+            token = str(value).strip().lower() if isinstance(value, str) else ""
+            if token != "free":
+                return False
+        else:
+            if isinstance(value, bool):
+                return False
+            if value not in (None, "", 0, "0"):
+                return False
+    return True
+
+
+def _has_active_local_pricing(spec: Any, *, chat_id: int | None,
+                              overrides: Mapping[str, Any],
+                              catalog: Any = None,
+                              effective: Any = None) -> bool:
+    """Whether this chat's own price/tier/rule unit is actually applied.
+
+    The ``payment_mode`` marker is independent from saved pricing and is never
+    itself a local price override.  Canonical resolver sources decide whether
+    the local unit is active (paid/free layer), while dormant legacy free/zero
+    markers under explicit inherit stay hidden.
+    """
+    if chat_id is None or not overrides:
+        return False
+    payment_marker_key = product_payment_mode_key(spec.key)
+    marker_raw = overrides.get(payment_marker_key)
+    marker_token = (str(marker_raw).strip().lower()
+                    if isinstance(marker_raw, str) else "")
+    meaningful = [
+        key for key in _local_pricing_keys(spec)
+        if key in overrides and key != payment_marker_key
+    ]
+    if not meaningful:
+        return False
+    if _only_dormant_legacy_free_keys(
+            spec, overrides, payment_marker_key=payment_marker_key,
+            marker_token=marker_token):
+        return False
+    local_sources = (ConfigSource.CHAT_PRODUCT, ConfigSource.CHAT_ACTION)
+    if effective is None and catalog is not None:
+        try:
+            effective = catalog.effective(spec.key)
+        except Exception:      # noqa: BLE001 — fall back to raw presence
+            effective = None
+    if catalog is None and effective is None:
+        # Isolated callers without a resolver catalog: a present non-marker
+        # local key is the only available signal.
+        return True
+
+    def _is_local(eff: Any) -> bool:
+        return eff is not None and eff.pricing_source in local_sources
+
+    def _free_layer_saved_local(eff: Any) -> bool:
+        return bool(
+            eff is not None
+            and eff.payment_mode == PAYMENT_MODE_FREE
+            and str(getattr(eff, "saved_pricing_source", "") or "")
+            in ("chat_product", "chat_action"))
+
+    candidates = []
+    if effective is not None:
+        candidates.append(effective)
+    if spec.key is ProductKey.MODERATION and catalog is not None:
+        for action in (*MODERATION_DURATION_ACTIONS,
+                       *MODERATION_ONESHOT_ACTIONS):
+            try:
+                candidates.append(catalog.effective(
+                    spec.key, action_key=action))
+            except Exception:      # noqa: BLE001 — best-effort admin view
+                continue
+    if any(_is_local(eff) for eff in candidates):
+        return True
+    # While a free payment layer (service/global shop) is active, the saved
+    # local price unit stays effective when paid returns; the editor must
+    # still show its own source/reset for the active saved unit.
+    if any(_free_layer_saved_local(eff) for eff in candidates):
+        return True
+    return False
+
+
 def _raw_price_view(request: Request, spec: Any,
-                    chat_id: int | None = None) -> dict[str, Any]:
+                    chat_id: int | None = None, *,
+                    catalog: Any = None,
+                    effective: Any = None) -> dict[str, Any]:
     """Raw saved price/tier state for the admin editor in the same scope."""
     cache = getattr(request.app.state, "cache", None)
     sentinel = object()
@@ -1102,26 +1221,9 @@ def _raw_price_view(request: Request, spec: Any,
     scope = (resolver.cached_scope(chat_id)
              if resolver is not None and chat_id is not None else None)
     overrides = scope.overrides if scope is not None else {}
-    # Explicit 0/NULL free and "no local value (inherit)" must never be
-    # conflated: presence of a real local price/tier/action key or an explicit
-    # local paid/free mode is the signal that the chat owns its price.  An
-    # explicit payment_mode='inherit' marker alone means "follow global" and
-    # must not render as a local override/reset button.
-    payment_marker_key = product_payment_mode_key(spec.key)
-    local_keys_present = [
-        key for key in _local_pricing_keys(spec)
-        if chat_id is not None and key in overrides
-    ]
-    marker_raw = overrides.get(payment_marker_key)
-    marker_token = (str(marker_raw).strip().lower()
-                    if isinstance(marker_raw, str) else "")
-    if marker_token == PAYMENT_MODE_INHERIT:
-        # The explicit inherit marker means "follow the global setting";
-        # legacy/local rows may stay preserved but must not be presented as
-        # an owned local price with a reset button.
-        local_pricing_override = False
-    else:
-        local_pricing_override = bool(local_keys_present)
+    local_pricing_override = _has_active_local_pricing(
+        spec, chat_id=chat_id, overrides=overrides, catalog=catalog,
+        effective=effective)
 
     def raw_get(key: str) -> Any:
         if scope is not None and key in overrides:
@@ -3961,7 +4063,9 @@ async def _admin_overview(request: Request, user,
         effective = _catalog_product_effective(catalog, spec)
         payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
                                    updated_at=scope_updated)
-        payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+        payload.update(_raw_price_view(
+            request, spec, chat_id=chat_id, catalog=catalog,
+            effective=effective))
         if spec.key in (ProductKey.PERSONALITY, ProductKey.AVATAR):
             payload['conflict'] = await _catalog_conflict(
                 service, user, spec.key, chat_id, tiers=payload['tiers'])
@@ -5743,7 +5847,9 @@ async def shop_admin_catalog_update(
     payload = _product_payload(
         effective, chat_id,
         updated_at=getattr(scoped.scope, "updated_at", None))
-    payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+    payload.update(_raw_price_view(
+        request, spec, chat_id=chat_id, catalog=scoped,
+        effective=effective))
     if spec.key is ProductKey.IMAGE_GENERATION:
         payload["image_billing"] = _image_billing_view(scoped)
     payload = _enrich_product(

@@ -1,0 +1,21 @@
+SHOP-SETTINGS-UX-CORRECTIVE-01 / 2.58.362 — real-dependency Python tests
+Command:
+  ADMINBOT_SKIP_DOTENV=1 /home/node/.venvs/adminbot/bin/python -m pytest -q \
+    tests/test_shop_owner_free_privilege_01.py \
+    tests/test_commercial_path_parity_01.py \
+    tests/test_shop_web.py \
+    tests/test_shop_ux_corrective_01.py \
+    tests/test_shop_config_simplification_359.py \
+    tests/test_moderation_admin_rights_01.py \
+    tests/test_moderation_authority_priority_01.py \
+    tests/test_shop_settings_ux_corrective_362.py \
+    tests/test_shop_admin_inheritance_reset.py \
+    tests/test_shop_auction.py \
+    tests/test_shop_core.py \
+    tests/test_shop_durable.py \
+    tests/test_shop_claims_conflict.py
+Result: 406 passed, 19 warnings in 63.27s
+These suites exercise real owner-free privilege, ordinary-member checkout,
+commercial path parity, moderation ACL/admin rights/authority priority,
+inheritance reset and durable order/claim stores without CacheAccessPort
+test shims.
