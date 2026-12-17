@@ -66,12 +66,23 @@ def _group_deep_link(username: str, settings_obj) -> str:
     return ""
 
 
+def _webapp_url() -> str:
+    return (settings.WEBAPP_URL or "").strip()
+
+
+async def command_available(chat_id=None, viewer_user_id=None):
+    """Canonical /menu gate: WebApp URL is the actual handler prerequisite."""
+    if not _webapp_url():
+        return False, "webapp_unconfigured", "webapp_url_absent"
+    return True, "", ""
+
+
 @menu_router.message(Command("menu"))
 async def menu_command(message: types.Message) -> None:
     """Ветвление по chat.type: private → web_app-кнопка; группы → подсказка."""
     chat = message.chat
     chat_type = getattr(chat, "type", "private") or "private"
-    url = (settings.WEBAPP_URL or "").strip()
+    url = _webapp_url()
     if not url:
         logger.warning("[menu] WEBAPP_URL пуст — команда без кнопки")
         await message.reply("Мини-апп не настроен (WEBAPP_URL).")

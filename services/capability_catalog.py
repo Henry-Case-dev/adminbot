@@ -1430,13 +1430,22 @@ def _sync_loaded_views(*, touched_tools=()) -> None:
     sync_tool_loop()
     sync_action_policy()
     # Registration/unregistration changes the answer to "what is ready" even
-    # within the registry TTL; drop the loaded capability-state view so the
-    # next planner/writer/self-view read reflects the new registration.
+    # within the registry TTL; drop the loaded capability-state view and the
+    # static capability-truth metadata cache so the next planner/writer/
+    # self-view read reflects the new registration.
     mod = sys.modules.get("services.capability_registry")
     invalidate = getattr(mod, "invalidate", None) if mod is not None else None
     if callable(invalidate):
         try:
             invalidate()
+        except Exception:
+            pass
+    truth_mod = sys.modules.get("services.self_capability_truth")
+    invalidate_truth = (getattr(truth_mod, "invalidate_static_cache", None)
+                        if truth_mod is not None else None)
+    if callable(invalidate_truth):
+        try:
+            invalidate_truth()
         except Exception:
             pass
 

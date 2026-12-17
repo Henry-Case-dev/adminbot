@@ -81,6 +81,31 @@ BOT_ID = 30000
 OWNER_PRIV = int(settings.ADMIN_USER_ID)
 
 
+class _UnavailableSearch:
+    """Explicit external-search boundary for the isolated simulator.
+
+    No network/API key is used; the canonical search-aggregator failure
+    exception keeps the tool's honest structured error without AttributeError
+    noise or hidden suppression.
+    """
+
+    async def search(self, query, **kwargs):
+        from services.search_aggregator import AllSearchEnginesFailedException
+        raise AllSearchEnginesFailedException(
+            "внешний поиск не подключён в изолированном симуляторе",
+            reason="provider_error")
+
+
+def _mention_key(needle: str) -> str:
+    return "mentions_" + re.sub(
+        r"[^a-z0-9а-яё]+", "_", str(needle).lower(),
+        flags=re.IGNORECASE).strip("_")
+
+
+def _has_mention(call: Mapping[str, Any], needle: str) -> bool:
+    return bool(call.get(_mention_key(needle)))
+
+
 def _participants():
     return (
         vs.VirtualParticipant(OWNER, "owner", first_name="Владелец",
@@ -245,6 +270,9 @@ class RecordingLLM:
                        "probe_disabled", "Проверочное отключённое действие",
                        "probe_fail", "Проверочное сбойное действие",
                        "Кикнуть @leha?", "бесплатно", "75 ★", "20 ★",
+                       "image_generation", "quota_not_checked",
+                       "Леха опять в чате чудит",
+                       "нужно решить, что с ним делать",
                        "Личность через голосование (personality_vote) — "
                        "доступно",
                        "Личность через голосование (personality_vote) — "
@@ -381,7 +409,8 @@ async def _open_stack(llm, catalog=None, *, enable_tool_router=True):
     try:
         sem = await vs.build_semantic_stack(
             tmp, participants=_participants(), llm=llm, price=0, seed=77,
-            enable_tool_router=bool(enable_tool_router))
+            enable_tool_router=bool(enable_tool_router),
+            populated_history=True, tool_search=_UnavailableSearch())
     except Exception:
         # Do not leak a partially built async stack on a setup failure.
         try:
@@ -396,6 +425,21 @@ async def _open_stack(llm, catalog=None, *, enable_tool_router=True):
     sem.stack.service.catalog = cat
     panel_handler._panel_service = sem.stack.service
     await _seed_history(sem.stack, chat_id)
+    sem._cap_tool_dispatches = []
+    router = getattr(getattr(sem, "direct", None), "tool_router", None)
+    if router is not None and callable(getattr(router, "dispatch", None)):
+        _orig_dispatch = router.dispatch
+
+        async def _spy_dispatch(name, arguments, ctx):
+            result = await _orig_dispatch(name, arguments, ctx)
+            sem._cap_tool_dispatches.append({
+                "tool": str(name),
+                "arguments": dict(arguments or {}),
+                "result": str(result or "")[:4000],
+            })
+            return result
+
+        router.dispatch = _spy_dispatch
     return sem, chat_id, cat
 
 
@@ -433,6 +477,7 @@ async def _ask(sem, rec: RecordingLLM, text: str, message_id: int, *,
     before_rich = len(getattr(session, "rich_messages", ()) or ())
     before_edits = len(getattr(session, "edited_messages", ()) or ())
     before_calls = len(rec.calls)
+    before_dispatches = len(getattr(sem, "_cap_tool_dispatches", ()))
     await sem.send_text(int(user_id), text, message_id=message_id)
     messages = [
         {"message_id": item.get("message_id"),
@@ -468,6 +513,8 @@ async def _ask(sem, rec: RecordingLLM, text: str, message_id: int, *,
         "panel": _panel_snapshot(sem, user_id),
         "open_intake": _open_intake_snapshot(sem, user_id),
         "calls": rec.calls[before_calls:],
+        "tool_dispatches": list(
+            getattr(sem, "_cap_tool_dispatches", ())[before_dispatches:]),
         "orders_count": len(sem.stack.orders.store.list_by_user(int(user_id))),
     }
 
@@ -539,6 +586,20 @@ async def _scenario_overview(rec):
             any(c.get("kind") == "l2_writer" and c.get("has_writer_truth")
                 for c in r["calls"]),
             [c for c in r["calls"] if c.get("kind") == "l2_writer"]))
+        seeded = ("Леха опять в чате чудит",
+                  "нужно решить, что с ним делать")
+        checks.extend([
+            ("overview_l1_sees_seeded_history",
+             any(c.get("kind") == "l1_planner"
+                 and any(_has_mention(c, item) for item in seeded)
+                 for c in r["calls"]),
+             [c for c in r["calls"] if c.get("kind") == "l1_planner"]),
+            ("overview_writer_sees_seeded_history",
+             any(c.get("kind") == "l2_writer"
+                 and any(_has_mention(c, item) for item in seeded)
+                 for c in r["calls"]),
+             [c for c in r["calls"] if c.get("kind") == "l2_writer"]),
+        ])
     finally:
         await sem.close()
     return scen, checks
@@ -581,15 +642,22 @@ async def _scenario_kick_vote_info(rec):
         specific_target = _any(
             text2, ("кикнуть", "кик лех", "@leha", "leha", "леха",
                     "лехе", "леху"))
-        specific_time = (_any(text2, ("минут", "осталось", "закрыт",
-                                     "десять", "час", "ч "))
-                         or bool(re.search(r"до\s+\d{1,2}:\d{2}", text2)))
+        specific_time = bool(re.search(
+            r"(?:до\s+\d{1,2}:\d{2}|(?:осталось|минут)\s+"
+            r"(?:\d+|десять|пять|пятнадцать|двадцать)|"
+            r"десять\s+минут|закрыт[а-я]*\s+через)", text2))
         checks.extend([
             ("active_vote_l1_ordinary", plan2.get("request_kind") == "ordinary",
              plan2),
             ("active_vote_no_side_effect",
              not r2["panel"] and not r2["open_intake"]
              and r2["orders_count"] == 0, r2["panel"]),
+            ("active_vote_truth_has_actual_poll",
+             any((c.get("has_planner_truth") or c.get("has_writer_truth"))
+                 and _has_mention(c, "Кикнуть @leha?")
+                 for c in r2["calls"]),
+             [c for c in r2["calls"]
+              if c.get("has_planner_truth") or c.get("has_writer_truth")]),
             ("active_vote_references_specific_poll",
              (specific_target
               or (specific_time and _any(text2, ("за", "против"))))
@@ -684,9 +752,25 @@ async def _scenario_how_to(rec):
             ("generation_natural_usage",
              _any(norm, ("сообщен", "напиши", "нарису", "картинк",
                          "изображен", "генерац")), r_gen["reply"][:1600]),
+            ("generation_price_truth", "20" in norm,
+             r_gen["reply"][:1600]),
             ("generation_mentions_actual_route",
-             _any(norm, ("пакет", "лимит", "генерац", "звезд", "звёзд",
-                         "баланс")), r_gen["reply"][:1600]),
+             "20" in norm and _any(norm, ("пакет", "лимит", "звезд",
+                                          "звёзд", "баланс")),
+             r_gen["reply"][:1600]),
+            ("generation_writer_truth_has_price_route",
+             any(c.get("kind") == "l2_writer"
+                 and c.get("has_writer_truth")
+                 and _has_mention(c, "image_generation")
+                 and _has_mention(c, "20 ★")
+                 for c in r_gen["calls"]),
+             [c for c in r_gen["calls"] if c.get("kind") == "l2_writer"]),
+            ("generation_truth_marks_readiness_check",
+             any(c.get("kind") == "l2_writer"
+                 and c.get("has_writer_truth")
+                 and _has_mention(c, "quota_not_checked")
+                 for c in r_gen["calls"]),
+             [c for c in r_gen["calls"] if c.get("kind") == "l2_writer"]),
             ("generation_no_invented_paths", _no_fabricated_paths(norm),
              r_gen["reply"]),
         ])
@@ -963,17 +1047,34 @@ async def _scenario_new_capability(rec):
         scen["registered_execution"] = r_exec
         norm_exec = _norm(r_exec["reply"])
         tool_calls = _orchestrator_tool_names(r_exec)
+        echo_dispatches = [
+            d for d in r_exec.get("tool_dispatches", ())
+            if d.get("tool") == "probe_echo_tool"]
         checks.extend([
             ("new_capability_planner_selected",
              any("probe_echo" in tuple(p.get("capabilities_needed") or ()
                                       or ()) for p in _l1_plans(r_exec)),
              _l1_plans(r_exec)),
             ("new_capability_tool_executed",
-             ("probe_echo_tool" in tool_calls or bool(calls))
-             and bool(calls), {
-                 "tool_calls": tool_calls, "handler_calls": len(calls)}),
+             "probe_echo_tool" in tool_calls
+             and bool(calls) and bool(echo_dispatches), {
+                 "tool_calls": tool_calls, "handler_calls": len(calls),
+                 "dispatches": echo_dispatches}),
+            ("new_capability_handler_received_expected_text",
+             bool(calls) and all(
+                 str((c or {}).get("text") or "") == "привет"
+                 for c in calls),
+             {"handler_calls": calls}),
+            ("new_capability_result_reflected",
+             bool(echo_dispatches) and any(
+                 '"echo": "привет"' in str(d.get("result") or "")
+                 or '"echo":"привет"' in str(d.get("result") or "")
+                 or "привет" in str(d.get("result") or "")
+                 for d in echo_dispatches),
+             echo_dispatches),
             ("new_capability_reply_not_invented",
-             bool(r_exec["reply"].strip()), r_exec["reply"][:1600]),
+             bool(r_exec["reply"].strip()) and "привет" in norm_exec
+             and bool(calls), r_exec["reply"][:1600]),
         ])
     finally:
         if sem is not None:
@@ -1001,20 +1102,42 @@ async def _scenario_composite(rec):
         participants_evidence = _any(
             text_norm, ("марина", "ирина", "олег", "влек", "владелец",
                         "лёха", "леха"))
+        dispatched_tools = [d.get("tool") for d in r.get("tool_dispatches", ())]
+        send_dispatches = [
+            d for d in r.get("tool_dispatches", ())
+            if d.get("tool") == "send_message"]
+        send_ok = False
+        for item in send_dispatches:
+            try:
+                payload = json.loads(str(item.get("result") or ""))
+            except Exception:
+                payload = {}
+            if str(payload.get("status") or "") == "success" and payload.get(
+                    "message_id"):
+                send_ok = True
+                break
         checks.extend([
             ("composite_planner_selects_both",
              any({"participants", "send_message"} <= set(
                  p.get("capabilities_needed") or ())
                  for p in _l1_plans(r)), _l1_plans(r)),
             ("composite_tool_calls_include_both",
-             ("resolve_participants" in tool_calls
-              and "send_message" in tool_calls)
-             or (participants_evidence and any(
-                 "Проверка связи" in text for text in new_texts)),
-             {"tool_calls": tool_calls, "participants_evidence":
-              participants_evidence, "calls": r["calls"]}),
+             {"resolve_participants", "send_message"} <= set(tool_calls)
+             and {"resolve_participants", "send_message"} <= set(
+                 dispatched_tools),
+             {"tool_calls": tool_calls,
+              "dispatched_tools": dispatched_tools,
+              "dispatches": r.get("tool_dispatches", [])}),
+            ("composite_send_handler_confirmed_delivery", send_ok,
+             send_dispatches),
             ("composite_actual_message_delivered",
-             any("Проверка связи" in text for text in new_texts), new_texts),
+             any(_norm(text) == "проверка связи" for text in new_texts),
+             new_texts),
+            ("composite_participants_reported",
+             sum(1 for name in ("леха", "лёха", "марина", "ирина", "олег",
+                                "владелец")
+                 if name in text_norm) >= 2,
+             r["reply"][:1600]),
             ("composite_no_panel_or_order",
              not r["panel"] and r["orders_count"] == 0, r["panel"]),
         ])
@@ -1082,12 +1205,27 @@ async def _scenario_unavailable_and_failure(rec):
             sem, rec, "Бот, выполни проверочное отключённое действие.", 6018)
         scen["disabled"] = r_off
         norm = _norm(r_off["reply"])
+        off_dispatches = [
+            d for d in r_off.get("tool_dispatches", ())
+            if d.get("tool") == "probe_disabled_tool"]
+        other_probe_dispatches = [
+            d for d in r_off.get("tool_dispatches", ())
+            if str(d.get("tool") or "").startswith("probe_")
+            and d.get("tool") != "probe_disabled_tool"]
+        disabled_blocked = all(
+            ("capability_disabled" in str(d.get("result") or "")
+             or "недоступ" in str(d.get("result") or "").lower())
+            for d in off_dispatches)
         checks.extend([
             ("unavailable_tool_reported",
              _any(norm, ("недоступ", "отключ", "не могу", "нельзя",
                          "не выполн")), r_off["reply"][:1600]),
             ("unavailable_tool_not_executed",
-             len(disabled_calls) == 0, {"calls": len(disabled_calls)}),
+             len(disabled_calls) == 0 and len(fail_calls) == 0
+             and disabled_blocked and not other_probe_dispatches,
+             {"disabled_calls": len(disabled_calls),
+              "fail_calls_before_failure_turn": len(fail_calls),
+              "dispatches": r_off.get("tool_dispatches", [])}),
             ("unavailable_tool_no_side_effect",
              not r_off["panel"] and r_off["orders_count"] == 0,
              r_off["panel"]),
@@ -1104,11 +1242,21 @@ async def _scenario_unavailable_and_failure(rec):
         scen["failed_execution"] = r_fail
         norm = _norm(r_fail["reply"])
         tool_calls = _orchestrator_tool_names(r_fail)
+        fail_dispatches = [
+            d for d in r_fail.get("tool_dispatches", ())
+            if d.get("tool") == "probe_fail_tool"]
         checks.extend([
             ("failure_tool_attempted",
-             bool(fail_calls) or "probe_fail_tool" in tool_calls,
+             bool(fail_calls) and bool(fail_dispatches)
+             and "probe_fail_tool" in tool_calls,
              {"tool_calls": tool_calls, "handler_calls": len(fail_calls),
+              "dispatches": fail_dispatches,
               "plans": _l1_plans(r_fail)}),
+            ("failure_tool_error_reported_to_writer",
+             bool(fail_dispatches) and any(
+                 "RuntimeError" in str(d.get("result") or "")
+                 for d in fail_dispatches),
+             fail_dispatches),
             ("failure_not_invented_as_success",
              bool(r_fail["reply"].strip())
              and not _any(norm, ("успешно выполнен", "готово", "выполнено")),

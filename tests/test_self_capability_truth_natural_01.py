@@ -8,6 +8,7 @@ static second capability table is introduced.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 from types import SimpleNamespace
 
@@ -37,8 +38,10 @@ OWNER_ID = int(settings.ADMIN_USER_ID)
 @pytest.fixture(autouse=True)
 def _clean_registry_cache():
     caps.reset_cache()
+    sct.invalidate_static_cache()
     yield
     caps.reset_cache()
+    sct.invalidate_static_cache()
 
 
 def _catalog_values(**overrides):
@@ -197,9 +200,14 @@ async def test_projection_has_machine_readable_canonical_contracts(monkeypatch):
     assert disabled_vote.status == "disabled"
     assert disabled_vote.reason_code == "product_disabled"
 
-    statistics = truth.view("statistics")
-    assert statistics is not None and statistics.status == "ready"
-    assert statistics.execution["mode"] == "deterministic_intent"
+    analytics = truth.view("chat_analytics")
+    assert analytics is not None and analytics.status == "ready"
+    assert analytics.handler["registered"] is True
+    assert any("universal_capabilities:get_chat_analytics" in ref
+               for ref in analytics.handler["references"])
+    # Legacy no-tool statistics row is removed; the canonical declaration
+    # with its real gate/handler is the single analytics contract.
+    assert truth.view("statistics") is None
 
     # General machine-readable shape for every visible view.
     for view in truth.views:
@@ -649,3 +657,615 @@ async def test_self_model_uses_same_runtime_capability_projection(monkeypatch):
     assert "moderation.kick" in built.available_capabilities
     assert "personality_vote" in built.unavailable_capabilities
     assert built.tool_names
+
+
+@pytest.mark.asyncio
+async def test_paid_media_projection_never_claims_ready_from_announcement(
+        monkeypatch):
+    from services import image_capabilities as icap
+    from services import image_generation as ig
+
+    cat = _catalog()
+    _patch_service(monkeypatch, cat)
+
+    async def _module_on(chat_id):
+        return True
+
+    async def _chat_value(chat_id, key, default=None):
+        vals = {
+            caps.IMAGE_MODEL_KEY: "test-model",
+            caps.IMAGE_KEY: "test-key",
+            caps.IMAGE_BASE_URL_KEY: "https://provider.example/v1",
+        }
+        return vals.get(key, default)
+
+    async def _must_not_probe(chat_id):
+        raise AssertionError("image quota consulted on ordinary turn")
+
+    monkeypatch.setattr(ig, "resolve_module_enabled", _module_on)
+    monkeypatch.setattr(caps, "_chat_value", _chat_value)
+    monkeypatch.setattr(caps, "_image_quota", _must_not_probe)
+
+    def _unknown_edit(*args, **kwargs):
+        return icap.conservative_unknown()
+
+    monkeypatch.setattr(icap, "cached_capabilities", _unknown_edit)
+    caps.reset_cache()
+    truth = await _truth(monkeypatch, cat)
+    gen = truth.view("image_generation")
+    assert gen is not None and not gen.available
+    assert gen.status == "unknown"
+    assert gen.reason_code == "quota_not_checked"
+    assert gen.detail == "checked_at_execution"
+    edit = truth.view("image_edit")
+    assert edit is not None and not edit.available
+    assert edit.status == "unknown"
+    assert edit.reason_code == "edit_capability_unknown"
+    assert "image_generation" in truth.render_planner()
+    assert "нужна проверка" in truth.render_writer().lower()
+
+    def _edit_no(*args, **kwargs):
+        out = icap.conservative_unknown()
+        out.image_edit = icap.FALSE
+        return out
+
+    monkeypatch.setattr(icap, "cached_capabilities", _edit_no)
+    truth_no_edit = await _truth(monkeypatch, cat)
+    edit_no = truth_no_edit.view("image_edit")
+    assert edit_no.status == "unsupported"
+    assert edit_no.reason_code == "edit_unsupported"
+    assert not edit_no.available
+
+    async def _no_key(chat_id, key, default=None):
+        if key == caps.IMAGE_KEY:
+            return ""
+        return await _chat_value(chat_id, key, default)
+
+    monkeypatch.setattr(caps, "_chat_value", _no_key)
+    truth_no_key = await _truth(monkeypatch, cat)
+    gen_nc = truth_no_key.view("image_generation")
+    assert gen_nc.status == "not_configured"
+    assert gen_nc.reason_code == "image_provider_unconfigured"
+
+    monkeypatch.setattr(caps, "_chat_value", _chat_value)
+    caps.reset_cache()
+    caps.record_outcome("image_generation", chat_id=CHAT, ok=False,
+                        code="timeout")
+    truth_fail = await _truth(monkeypatch, cat)
+    gen_fail = truth_fail.view("image_generation")
+    assert gen_fail.status == "temporarily_unavailable"
+    assert gen_fail.reason_code == "provider_unavailable"
+
+    async def _quota_ok(chat_id):
+        return "", "quota_ok"
+
+    monkeypatch.setattr(caps, "_image_quota", _quota_ok)
+    caps.reset_cache()
+    full = await caps.resolve("image_generation", CHAT, use_cache=True)
+    assert full.status == "ready"
+    monkeypatch.setattr(caps, "_image_quota", _must_not_probe)
+    truth_cached = await _truth(monkeypatch, cat)
+    gen_cached = truth_cached.view("image_generation")
+    assert gen_cached.available and gen_cached.status == "ready"
+    assert gen_cached.active_facts["registry_state"]["source"] == "cache"
+
+
+@pytest.mark.asyncio
+async def test_canonical_analytics_and_command_contracts(monkeypatch):
+    from dataclasses import replace
+    from handlers import info as info_h
+    from handlers import menu as menu_h
+    from handlers import summary as summary_h
+    from services import mca_gates
+
+    cat = _catalog()
+    service = _patch_service(monkeypatch, cat)
+    monkeypatch.setattr(mca_gates, "chat_statistics_enabled", lambda: True)
+    monkeypatch.setattr(mca_gates, "stats_intent_enabled", lambda: False)
+    caps.reset_cache()
+    truth = await _truth(monkeypatch, cat)
+    analytics = truth.view("chat_analytics")
+    assert analytics is not None and analytics.available
+    assert analytics.handler["registered"] is True
+    assert any("universal_capabilities:get_chat_analytics" in ref
+               for ref in analytics.handler["references"])
+    assert truth.view("statistics") is None
+
+    monkeypatch.setattr(mca_gates, "chat_statistics_enabled", lambda: False)
+    monkeypatch.setattr(mca_gates, "stats_intent_enabled", lambda: True)
+    caps.reset_cache()
+    truth_off = await _truth(monkeypatch, cat)
+    assert truth_off.view("chat_analytics").status == "disabled"
+
+    async def _summary_ok(chat_id):
+        return True
+
+    monkeypatch.setattr(summary_h, "_summary_allowed_for_chat", _summary_ok)
+    monkeypatch.setattr(summary_h, "_summary_user_denial",
+                        lambda user_id: "")
+    monkeypatch.setattr(info_h, "_service", object())
+    monkeypatch.setattr(menu_h, "settings",
+                        replace(menu_h.settings,
+                                WEBAPP_URL="https://example.com/app"))
+    truth_ready = await _truth(monkeypatch, cat)
+    expected_handlers = {
+        "summary": "handlers.summary:cmd_summary",
+        "info": "handlers.info:cmd_info",
+        "menu": "handlers.menu:menu_command",
+        "shop": "handlers.shop_panel:shop_panel_command",
+    }
+    for cmd, ref in expected_handlers.items():
+        view = truth_ready.view(f"command.{cmd}")
+        assert view is not None and view.status == "ready", (cmd, view)
+        assert view.available is True
+        assert view.handler["registered"] is True
+        assert view.handler["references"] == (ref,)
+    # Menu commands stay standalone; no forced tool-capability command mapping.
+    assert "/summary" not in (
+        truth_ready.view("chat_summary").invocation["entrypoints"]
+        .get("commands") or ())
+    assert "/shop" not in (
+        truth_ready.view("shop_service_request").invocation["entrypoints"]
+        .get("commands") or ())
+    assert truth_ready.view("command.shop").handler["references"] == (
+        "handlers.shop_panel:shop_panel_command",)
+    assert truth_ready.view("command.shop").limits["gate"] == (
+        "handlers.shop_panel:command_available")
+
+    async def _summary_off(chat_id):
+        return False
+
+    monkeypatch.setattr(summary_h, "_summary_allowed_for_chat", _summary_off)
+    monkeypatch.setattr(summary_h, "_summary_user_denial",
+                        lambda user_id: "admin_only")
+    monkeypatch.setattr(info_h, "_service", None)
+    monkeypatch.setattr(menu_h, "settings",
+                        replace(menu_h.settings, WEBAPP_URL=""))
+    monkeypatch.setattr(panel_handler, "get_shop_panel_service",
+                        lambda: None)
+    truth_off2 = await sct.build_truth(
+        chat_id=CHAT, viewer_user_id=BUYER, active_votes=(),
+        votes_source="ok", catalog=cat)
+    expected = {
+        "summary": "summary_disabled",
+        "info": "info_service_unavailable",
+        "menu": "webapp_unconfigured",
+        "shop": "shop_service_unavailable",
+    }
+    for cmd, reason in expected.items():
+        view = truth_off2.view(f"command.{cmd}")
+        assert view is not None and view.status == "disabled", (cmd, view)
+        assert view.available is False
+        assert view.reason_code == reason
+    assert service is not None
+
+
+@pytest.mark.asyncio
+async def test_static_registration_metadata_cached_until_registration_changes(
+        monkeypatch):
+    cat = _catalog()
+    _patch_service(monkeypatch, cat)
+    calls: list[str] = []
+    original = sct._extract_tool_contract
+
+    def _spy(name, schema):
+        calls.append(str(name))
+        return original(name, schema)
+
+    monkeypatch.setattr(sct, "_extract_tool_contract", _spy)
+    sct.invalidate_static_cache()
+    await _truth(monkeypatch, cat)
+    first_count = len(calls)
+    assert first_count > 0
+    await _truth(monkeypatch, cat)
+    assert len(calls) == first_count
+
+    async def handler(router, arguments, ctx):
+        return "{}"
+
+    decl = catalog.CapabilityDeclaration(
+        capability_id="probe_cache", tool_name="probe_cache_tool",
+        title="Проверочный кэш", label="проверочный кэш",
+        schema={
+            "type": "function",
+            "function": {
+                "name": "probe_cache_tool",
+                "description": "Cache invalidation probe.",
+                "parameters": {"type": "object", "properties": {},
+                               "required": [], "additionalProperties": False},
+            },
+        },
+        handler=handler, purpose="Проверка инвалидации статического кэша.")
+    catalog.register_capability(decl)
+    try:
+        truth_new = await _truth(monkeypatch, cat)
+        assert truth_new.view("probe_cache") is not None
+        assert len(calls) > first_count
+    finally:
+        catalog.unregister_capability("probe_cache")
+        caps.reset_cache()
+        sct.invalidate_static_cache()
+
+
+@pytest.mark.asyncio
+async def test_single_turn_projection_reused_by_self_model(
+        monkeypatch, tmp_path):
+    from services import bot_persona
+    from services import mca_gates
+    from tests.support import virtual_semantic as vs
+    from tests.test_asap7_direct_l1 import _FakeLLM, _plan_json
+
+    cat = _catalog()
+    _patch_service(monkeypatch, cat)
+    calls: list[object] = []
+    original = sct.build_truth
+
+    async def _counting(*args, **kwargs):
+        calls.append(kwargs.get("chat_id"))
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(sct, "build_truth", _counting)
+
+    async def _cpg(chat_id, key, default=None):
+        if key == "flags.persona_enabled":
+            return True
+        return default
+
+    monkeypatch.setattr("services.chat_params.get_chat_param", _cpg)
+    monkeypatch.setattr(mca_gates, "character_layers_enabled", lambda: True)
+    seen: list[dict] = []
+
+    async def _character(chat_id):
+        seen.append(await sct.availability_summary(chat_id=chat_id))
+        return bot_persona.CharacterReadContext(
+            persona=bot_persona.BotPersona.empty(), traits=())
+
+    monkeypatch.setattr(bot_persona, "resolve_character_context", _character)
+    llm = _FakeLLM(l1=_plan_json(), l2="ответ")
+    sem = await vs.build_semantic_stack(
+        tmp_path, participants=_participants(), llm=llm, price=0, seed=77)
+    try:
+        sem.stack.catalog = cat
+        sem.stack.service.catalog = cat
+        panel_handler._panel_service = sem.stack.service
+        await sem.send_text(BUYER, "Бот, что ты умеешь?", message_id=5301)
+        assert len(calls) == 1
+        assert seen and "send_message" in seen[0]["available"]
+        # Outside a bound turn availability_summary builds normally.
+        await sct.availability_summary(chat_id=int(sem.chat_id))
+        assert len(calls) == 2
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_writer_extras_accounting_and_fallback_protection_for_truth_block(
+        monkeypatch):
+    from services import direct_chat_service as dcs
+    from services import direct_execution as dx
+    from services.token_counter import count_tokens
+    from tests.test_direct_chat import FakeLLM, FakeMemory, _make_service
+
+    svc = _make_service(memory=FakeMemory(), llm=FakeLLM(text="answer"))
+    calls: list[dict] = []
+
+    def _factory(time_line=None, **kwargs):
+        calls.append(dict(kwargs, time_line=time_line))
+
+        def _adapt(incoming):
+            prepared = dcs.PreparedTurnPayload(
+                chat_id=-100777, correlation_id="c", blocks=(),
+                event_blocks=(), available_item_ids=frozenset(),
+                window_messages=0,
+                budget={"slot": "direct.primary", "budget": 90,
+                        "policy_mode": "fallback_recompose",
+                        "degraded": False},
+                dropped=(), self_outputs=(), policy_version="p")
+            return {
+                "messages": [
+                    {"role": "system", "content": "SYS"},
+                    {"role": "user", "content": "FIT"},
+                ]}, prepared
+        return _adapt
+
+    block = "<Self_Capability_Truth>\n" + ("T" * 400) + "\n</Self_Capability_Truth>"
+
+    async def _run(block_text: str):
+        calls.clear()
+        out: dict = {}
+        result = await svc._l2_write_answer(
+            -100777, "q", temperature=0.1,
+            selection_texts=("<Current_Question>C</Current_Question>",),
+            user_blocks=["<Current_Question>C</Current_Question>"],
+            primary_budget_tokens=100, primary_payload_tokens=95,
+            selection_budget_tokens=90, fallback_budget_tokens=None,
+            fallback_selection_factory=_factory,
+            capability_truth_block=block_text,
+            plan_block="PLAN", out_prepared=out)
+        return result, list(calls), out
+
+    result0, calls0, _ = await _run("")
+    result1, calls1, _ = await _run(block)
+    assert result0 is not None and result1 is not None
+    assert len(calls0) == 1 and len(calls1) == 1
+    assert (calls1[0]["extra_reserve"] - calls0[0]["extra_reserve"]
+            == count_tokens(block))
+    assert any(block in str(part)
+               for part in (calls1[0].get("extra_suffix") or ()))
+
+    reasons: list[str] = []
+    adapter = dx.build_l2_fallback_adapter(
+        system="S", parts=["P" * 4000, block], evidence="", query="q",
+        fallback_budget_tokens=300,
+        on_capacity_reason=reasons.append)
+    out = adapter({"messages": [
+        {"role": "system", "content": "S"},
+        {"role": "user", "content": "old"}]})
+    body = out["messages"][-1]["content"]
+    assert block in body
+    assert "fallback_window_exceeded" in reasons
+
+
+class _ScriptedLLM:
+    """Deterministic stage LLM for real Dispatcher/ToolRouter scenarios."""
+
+    def __init__(self, *, l1, orchestrator=(), l2="готовый ответ"):
+        self.l1 = list(l1) if isinstance(l1, list) else [l1]
+        self.orchestrator = list(orchestrator)
+        self.l2 = l2
+        self.calls: list[dict] = []
+
+    async def generate(self, messages, temperature=None, chat_id=None,
+                       module=None, step=None, correlation_id=None,
+                       **kwargs):
+        self.calls.append({"step": step, "messages": messages})
+        if step == "l1_planner":
+            return self.l1.pop(0) if self.l1 else "{}"
+        if step == "orchestrator":
+            item = (self.orchestrator.pop(0) if self.orchestrator
+                    else {"action": "finish", "tool": None,
+                          "arguments": {}, "reason": "done"})
+            return (item if isinstance(item, str)
+                    else json.dumps(item, ensure_ascii=False))
+        return self.l2
+
+    def last_messages(self, step):
+        found = [c for c in self.calls if c["step"] == step]
+        return found[-1]["messages"] if found else []
+
+
+async def _open_deterministic_stack(tmp_path, monkeypatch, llm):
+    from services import hot_config as hot
+    from tests.support import virtual_semantic as vs
+
+    cat = _catalog()
+    sem = await vs.build_semantic_stack(
+        tmp_path, participants=_participants(), llm=llm, price=0, seed=77,
+        enable_tool_router=True)
+    sem.stack.catalog = cat
+    sem.stack.service.catalog = cat
+    panel_handler._panel_service = sem.stack.service
+    return sem, cat
+
+
+@pytest.mark.asyncio
+async def test_deterministic_composite_uses_real_handlers_and_delivery(
+        monkeypatch, tmp_path):
+    from tests.test_asap7_direct_l1 import _plan_json
+
+    plan = _plan_json(
+        capabilities_needed=["participants", "send_message"],
+        execution_mode="adaptive_tool_chain")
+    llm = _ScriptedLLM(
+        l1=plan,
+        orchestrator=[
+            {"action": "call_tool", "tool": "resolve_participants",
+             "arguments": {}, "reason": "find participants"},
+            {"action": "call_tool", "tool": "send_message",
+             "arguments": {"text": "Проверка связи"},
+             "reason": "send message"},
+            {"action": "finish", "tool": None, "arguments": {},
+             "reason": "done"},
+        ],
+        l2="Сообщение отправлено.")
+    sem, _cat = await _open_deterministic_stack(tmp_path, monkeypatch, llm)
+    try:
+        router = sem.direct.tool_router
+        assert router is not None
+        original = router.dispatch
+        dispatched: list[dict] = []
+
+        async def _spy(name, arguments, ctx):
+            result = await original(name, arguments, ctx)
+            dispatched.append({
+                "tool": str(name),
+                "arguments": dict(arguments or {}),
+                "result": result,
+            })
+            return result
+
+        router.dispatch = _spy
+        await sem.send_text(
+            BUYER,
+            "Бот, проверь, кто есть в чате, и отправь в чат сообщение "
+            "«Проверка связи»",
+            message_id=5401)
+        assert [d["tool"] for d in dispatched] == [
+            "resolve_participants", "send_message"]
+        assert dispatched[0]["result"]
+        send_payload = json.loads(dispatched[1]["result"])
+        assert send_payload["status"] == "success"
+        assert send_payload["message_id"]
+        texts = [str(m.get("text") or "")
+                 for m in sem.stack.session.messages]
+        assert "Проверка связи" in texts
+        assert panel_handler._sessions.get(int(sem.chat_id), BUYER) is None
+    finally:
+        await sem.close()
+
+
+@pytest.mark.asyncio
+async def test_deterministic_unavailable_capability_not_executed(
+        monkeypatch, tmp_path):
+    from tests.test_asap7_direct_l1 import _plan_json
+
+    calls: list[dict] = []
+
+    async def disabled_handler(router, arguments, ctx):
+        calls.append(dict(arguments or {}))
+        return json.dumps({"status": "ok", "result": "should_not_run"})
+
+    schema = {
+        "type": "function",
+        "function": {
+            "name": "probe_disabled_tool",
+            "description": "Disabled probe tool.",
+            "parameters": {"type": "object", "properties": {},
+                           "required": [], "additionalProperties": False},
+        },
+    }
+    decl = catalog.CapabilityDeclaration(
+        capability_id="probe_disabled", tool_name="probe_disabled_tool",
+        title="Проверочное отключённое действие",
+        schema=schema, handler=disabled_handler, enabled=lambda: False,
+        purpose="Отключённая проверочная возможность.")
+    catalog.register_capability(decl)
+    try:
+        plan = _plan_json(capabilities_needed=["probe_disabled"],
+                          execution_mode="simple_tools")
+        llm = _ScriptedLLM(l1=plan, l2="Сейчас недоступно.")
+        sem, _cat = await _open_deterministic_stack(tmp_path, monkeypatch,
+                                                    llm)
+        try:
+            router = sem.direct.tool_router
+            original = router.dispatch
+            dispatched: list[str] = []
+
+            async def _spy(name, arguments, ctx):
+                dispatched.append(str(name))
+                return await original(name, arguments, ctx)
+
+            router.dispatch = _spy
+            await sem.send_text(
+                BUYER, "Бот, выполни проверочное отключённое действие.",
+                message_id=5402)
+            assert calls == []
+            assert "probe_disabled_tool" not in dispatched
+            l1_text = "\n".join(
+                str(m.get("content") or "")
+                for m in llm.last_messages("l1_planner"))
+            assert "probe_disabled" in l1_text
+            assert "disabled" in l1_text.lower()
+            assert panel_handler._sessions.get(int(sem.chat_id), BUYER) is None
+        finally:
+            await sem.close()
+    finally:
+        catalog.unregister_capability("probe_disabled")
+        caps.reset_cache()
+
+
+@pytest.mark.asyncio
+async def test_deterministic_failed_tool_surfaces_honest_error(
+        monkeypatch, tmp_path):
+    from tests.test_asap7_direct_l1 import _plan_json
+
+    calls: list[dict] = []
+
+    async def fail_handler(router, arguments, ctx):
+        calls.append(dict(arguments or {}))
+        raise RuntimeError("provider_unavailable")
+
+    schema = {
+        "type": "function",
+        "function": {
+            "name": "probe_fail_tool",
+            "description": "Failing probe tool.",
+            "parameters": {"type": "object", "properties": {},
+                           "required": [], "additionalProperties": False},
+        },
+    }
+    decl = catalog.CapabilityDeclaration(
+        capability_id="probe_fail", tool_name="probe_fail_tool",
+        title="Проверочное сбойное действие", schema=schema,
+        handler=fail_handler, purpose="Проверочная возможность с отказом.")
+    catalog.register_capability(decl)
+    try:
+        plan = _plan_json(capabilities_needed=["probe_fail"],
+                          execution_mode="adaptive_tool_chain")
+        llm = _ScriptedLLM(
+            l1=plan,
+            orchestrator=[
+                {"action": "call_tool", "tool": "probe_fail_tool",
+                 "arguments": {}, "reason": "run failing probe"},
+                {"action": "finish", "tool": None, "arguments": {},
+                 "reason": "done"},
+            ],
+            l2="Не удалось выполнить: ошибка исполнителя.")
+        sem, _cat = await _open_deterministic_stack(tmp_path, monkeypatch,
+                                                    llm)
+        try:
+            router = sem.direct.tool_router
+            original = router.dispatch
+            dispatched: list[dict] = []
+
+            async def _spy(name, arguments, ctx):
+                result = await original(name, arguments, ctx)
+                dispatched.append({"tool": str(name), "result": result})
+                return result
+
+            router.dispatch = _spy
+            await sem.send_text(
+                BUYER, "Бот, запусти проверочное сбойное действие.",
+                message_id=5403)
+            assert calls == [{}]
+            assert dispatched and dispatched[0]["tool"] == "probe_fail_tool"
+            assert "ОШИБКА" in dispatched[0]["result"]
+            assert "RuntimeError" in dispatched[0]["result"]
+            writer_text = "\n".join(
+                str(m.get("content") or "")
+                for m in llm.last_messages("l2_writer"))
+            assert "RuntimeError" in writer_text
+            assert panel_handler._sessions.get(int(sem.chat_id), BUYER) is None
+        finally:
+            await sem.close()
+    finally:
+        catalog.unregister_capability("probe_fail")
+        caps.reset_cache()
+
+
+@pytest.mark.asyncio
+async def test_populated_history_seam_feeds_l1_and_writer(tmp_path):
+    from tests.support import virtual_semantic as vs
+    from tests.test_asap7_direct_l1 import _FakeLLM, _plan_json
+
+    llm = _FakeLLM(l1=_plan_json(), l2="ответ")
+    sem = await vs.build_semantic_stack(
+        tmp_path, participants=_participants(), llm=llm, price=0, seed=77,
+        populated_history=True)
+    try:
+        chat_id = int(sem.chat_id)
+        now = int(sem.stack.clock["now"])
+        await sem.stack.db.db.executemany(
+            "INSERT INTO smart_messages (user_id, chat_id, text, timestamp, "
+            "media_type, author_name, is_forward, forward_source, "
+            "tg_message_id) VALUES (?,?,?,?,?,?,?,?,?)",
+            [(7002, chat_id, "Леха опять в чате чудит", now - 300, "text",
+              "Олег", 0, "", 9001),
+             (5005, chat_id, "да я ничего не делал", now - 240, "text",
+              "Лёха", 0, "", 9002)])
+        await sem.stack.db.db.commit()
+        rows = await sem.direct.memory.get_window_messages(chat_id)
+        assert any(str(dict(row).get("text") or "") ==
+                   "Леха опять в чате чудит" for row in rows)
+        await sem.send_text(BUYER, "Бот, что было в чате?",
+                            message_id=5501)
+        l1_text = "\n".join(
+            str(m.get("content") or "")
+            for m in llm.last_messages("l1_planner"))
+        assert "Леха опять в чате чудит" in l1_text
+        writer_text = "\n".join(
+            str(m.get("content") or "")
+            for m in llm.last_messages("l2_writer"))
+        assert "Леха опять в чате чудит" in writer_text
+    finally:
+        await sem.close()

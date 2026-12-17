@@ -40,12 +40,21 @@ moderation or calls a provider.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import json
 import logging
 import re
+from contextvars import ContextVar
 from typing import Any, Iterable, Mapping
 
 logger = logging.getLogger(__name__)
+
+# Static registration metadata cache (schemas, declarations, tool→cap maps and
+# parsed tool contracts). Invalidated whenever capability_catalog syncs
+# registrations; a cheap signature also guards direct registry changes.
+_STATIC_CACHE: dict[str, Any] = {}
+_TURN_TRUTH: ContextVar[Any] = ContextVar(
+    "self_capability_turn_truth", default=None)
 
 TAG_OPEN = "<Self_Capability_Truth>"
 TAG_CLOSE = "</Self_Capability_Truth>"
@@ -256,27 +265,73 @@ def _extract_tool_contract(name: str, schema: Mapping | None) -> dict[str, Any]:
     }
 
 
-def _legacy_tool_maps():
-    from services import direct_capabilities as dc
-    from services import tool_schemas
-    schema_by = _schema_by_tool()
-    tool_to_cap: dict[str, str] = dict(getattr(dc, "TOOL_CAPABILITY", {}) or {})
-    # Diagnostic tools not in the L1 allowlist still need a truthful row for
-    # authorized viewers; reuse the existing diagnostic policy ownership.
+def invalidate_static_cache() -> None:
+    """Drop cached registration metadata after catalog/tool-registry changes."""
+    _STATIC_CACHE.clear()
+
+
+def _static_signature():
     try:
+        from services import capability_catalog, tool_schemas
+        from services import direct_capabilities as dc
         from services import diagnostic_policy as dp
-        tool_to_diag = dict(getattr(dp, "TOOL_CAPABILITIES", {}) or {})
+        schemas = tuple(
+            (str(((e or {}).get("function") or {}).get("name") or ""),
+             id(e))
+            for e in (getattr(tool_schemas, "TOOL_CALLING_TOOLS", ()) or ())
+            if isinstance(e, Mapping))
+        decls = tuple(
+            (str(getattr(d, "capability_id", "") or ""),
+             str(getattr(d, "tool_name", "") or ""), id(d))
+            for d in capability_catalog.declarations())
+        cap_tools = tuple(
+            (str(k), tuple(str(x) for x in (v or ())))
+            for k, v in sorted(
+                (getattr(dc, "CAPABILITY_TOOLS", {}) or {}).items()))
+        diag_tools = tuple(
+            (str(k), str(v)) for k, v in sorted(
+                (getattr(dp, "TOOL_CAPABILITIES", {}) or {}).items()))
+        return (schemas, decls, cap_tools, diag_tools)
+    except Exception:      # noqa: BLE001
+        return ()
+
+
+def _static_metadata() -> dict[str, Any]:
+    """Registration-lifetime metadata derived from canonical registries.
+
+    Only static registration/contract facts live here.  Dynamic configuration,
+    gates, availability, prices and votes are re-read on every build from the
+    canonical owners' own caches.
+    """
+    sig = _static_signature()
+    cached = _STATIC_CACHE.get("metadata")
+    if cached is not None and cached.get("signature") == sig:
+        return cached["data"]
+    from services import diagnostic_policy as dp
+    from services import direct_capabilities as dc
+    schema_by = _schema_by_tool()
+    tool_to_cap: dict[str, str] = dict(
+        getattr(dc, "TOOL_CAPABILITY", {}) or {})
+    try:
+        tool_to_diag = dict(
+            getattr(dp, "TOOL_CAPABILITIES", {}) or {})
     except Exception:      # noqa: BLE001
         tool_to_diag = {}
-    ordered: list[str] = []
     try:
         declarations = list(capability_catalog_declarations())
     except Exception:      # noqa: BLE001
         declarations = []
+    ordered: list[str] = []
+    declarations_by_cap: dict[str, list] = {}
+    declarations_by_tool: dict[str, Any] = {}
     for decl in declarations:
         cap = str(getattr(decl, "capability_id", "") or "")
         if cap and cap not in ordered:
             ordered.append(cap)
+        declarations_by_cap.setdefault(cap, []).append(decl)
+        tool = str(getattr(decl, "tool_name", "") or "")
+        if tool:
+            declarations_by_tool[tool] = decl
     for cap in getattr(dc, "CAPABILITY_TOOLS", {}) or {}:
         if cap not in ordered:
             ordered.append(cap)
@@ -287,7 +342,37 @@ def _legacy_tool_maps():
         tool_to_cap[tool] = cap
         if cap not in ordered:
             ordered.append(cap)
-    return schema_by, tool_to_cap, ordered, declarations
+    tools_by_cap: dict[str, list[str]] = {}
+    for tool, cap in tool_to_cap.items():
+        tools_by_cap.setdefault(cap, []).append(tool)
+    for decl in declarations:
+        cap = str(decl.capability_id)
+        tool = str(decl.tool_name)
+        tools_by_cap.setdefault(cap, [])
+        if tool not in tools_by_cap[cap]:
+            tools_by_cap[cap].append(tool)
+    contracts_by_tool = {
+        tool: _extract_tool_contract(tool, schema)
+        for tool, schema in schema_by.items()
+    }
+    data = {
+        "schema_by": schema_by,
+        "tool_to_cap": tool_to_cap,
+        "ordered_caps": tuple(ordered),
+        "declarations": tuple(declarations),
+        "declarations_by_cap": declarations_by_cap,
+        "declarations_by_tool": declarations_by_tool,
+        "tools_by_cap": tools_by_cap,
+        "contracts_by_tool": contracts_by_tool,
+    }
+    _STATIC_CACHE["metadata"] = {"signature": sig, "data": data}
+    return data
+
+
+def _legacy_tool_maps():
+    meta = _static_metadata()
+    return (meta["schema_by"], meta["tool_to_cap"],
+            meta["ordered_caps"], meta["declarations"])
 
 
 def capability_catalog_declarations():
@@ -350,44 +435,11 @@ def _is_private_data_class(data_class: str) -> bool:
                                      "SECRET_VALUE")
 
 
-async def _turn_active_tool_names(chat_id) -> set[str] | None:
-    """Cheap announced tool set for this chat (no quota/provider probes).
-
-    Used for the turn-scoped projection of quota-sensitive capabilities so a
-    normal chat turn never triggers image quota accounting or provider
-    discovery; final availability/price/permission checks remain in the
-    server execution layer.  Reuses the canonical active-tools resolver.
-    """
-    try:
-        from services import chat_params, hot_config, image_generation
-        from services import tool_schemas
-        from config.settings import settings
-        lore_default = getattr(settings, "LORE_COMPILER_ENABLED", True)
-        lore_enabled = await chat_params.get_chat_param(
-            chat_id, "flags.lore_compiler_enabled",
-            hot_config.get("flags.lore_compiler_enabled", lore_default))
-        image_enabled = await image_generation.resolve_module_enabled(chat_id)
-        schemas = await tool_schemas.active_tools_for_chat(
-            chat_id, bool(lore_enabled), bool(image_enabled))
-        names: set[str] = set()
-        for entry in schemas or ():
-            fn = ((entry or {}).get("function")
-                  if isinstance(entry, Mapping) else None) or {}
-            name = str(fn.get("name") or "").strip() if isinstance(fn, Mapping) else ""
-            if name:
-                names.add(name)
-        return names
-    except Exception:      # noqa: BLE001
-        logger.info("[self-capability] turn active tool set unavailable",
-                    exc_info=True)
-        return None
-
-
 async def _make_tool_view(cap: str, *, declarations: list, tools: list[str],
                           schema_by: Mapping[str, Mapping], chat_id,
                           viewer_is_admin: bool,
                           active_tool_names: set[str] | None,
-                          turn_active_names: set[str] | None = None
+                          contracts_by_tool: Mapping[str, dict] | None = None
                           ) -> "CapabilityView | None":
     from services import action_policy
     from services import capability_catalog
@@ -407,8 +459,6 @@ async def _make_tool_view(cap: str, *, declarations: list, tools: list[str],
         if tool and tool not in all_tools:
             all_tools.append(tool)
     if not all_tools and not declarations:
-        return None
-    if cap == "statistics" and not all_tools:
         return None
 
     title = ""
@@ -452,8 +502,10 @@ async def _make_tool_view(cap: str, *, declarations: list, tools: list[str],
     if internal and not viewer_is_admin:
         return None
 
-    contracts = [_extract_tool_contract(t, schema_by.get(t))
-                 for t in all_tools]
+    contracts = [
+        (contracts_by_tool or {}).get(t)
+        or _extract_tool_contract(t, schema_by.get(t))
+        for t in all_tools]
     if not title:
         title = _clean(dc.CAPABILITY_LABELS.get(cap, "")) \
             or _clean(capability_registry.CAPABILITY_METADATA.get(cap, {}).get(
@@ -499,32 +551,16 @@ async def _make_tool_view(cap: str, *, declarations: list, tools: list[str],
                     else capability_registry.STATUS_DISABLED),
             reason_code=("announced" if declared else "tool_not_active"),
             source="runtime", declared=declared, tryable=declared)
-    elif quota_sensitive and turn_active_names is not None:
-        announced = bool(all_tools) and any(
-            tool in turn_active_names for tool in all_tools)
-        decl_gates = tuple(getattr(declarations[0], "gates", ()) or ()) \
-            if declarations else ()
-        out_types = tuple(getattr(declarations[0], "output_types", ()) or ()) \
-            if declarations else ()
-        first_schema = schema_by.get(all_tools[0]) if all_tools else None
-        params = _schema_params(first_schema)
-        state_inputs = tuple(params.get("required") or ()) or tuple(
-            params.get("properties") or {})
-        effect_val = (str(getattr(declarations[0], "effect", "") or "")
-                      if declarations else str(capability_registry
-                      .CAPABILITY_METADATA.get(cap, {}).get("effect", "") or ""))
-        state = capability_registry.CapabilityState(
-            capability_id=cap, title=title, actions=tuple(all_tools),
-            executor="services.tool_router",
-            tool_name=(all_tools[0] if announced and all_tools else ""),
-            inputs=state_inputs, gates=decl_gates,
-            status=(capability_registry.STATUS_READY if announced
-                    else capability_registry.STATUS_DISABLED),
-            reason_code=("" if announced else "tool_not_active"),
-            detail=("announced" if announced else "not_announced_turn"),
-            source="turn_announcement", declared=announced,
-            tryable=announced, output_types=out_types,
-            effect=effect_val, auth_class=meta_auth)
+    elif quota_sensitive:
+        # Never derive readiness from tool announcement alone: reuse a fresh
+        # canonical cached state or the canonical cheap config/unknown preview
+        # (no quota query / provider discovery on an ordinary turn).
+        try:
+            state = await capability_registry.preview(cap, chat_id)
+        except Exception:      # noqa: BLE001
+            logger.info("[self-capability] preview failed | %s", cap,
+                        exc_info=True)
+            state = None
     else:
         try:
             state = await capability_registry.resolve(cap, chat_id)
@@ -1103,13 +1139,16 @@ async def _product_status(spec, effective, service, chat_id,
         return STATUS_UNSUPPORTED, "executor_missing", "executor_not_registered"
     if spec.key.value == "image_generation":
         try:
-            from services import image_generation
-            module_on = bool(await image_generation.resolve_module_enabled(
-                chat_id))
+            from services import capability_registry as _caps
+            cap_state = await _caps.preview("image_generation", chat_id)
+            cap_status = str(getattr(cap_state, "status", "") or "")
+            if cap_status and cap_status != STATUS_READY:
+                return (cap_status,
+                        str(getattr(cap_state, "reason_code", "") or
+                            "capability_not_ready"),
+                        str(getattr(cap_state, "detail", "") or ""))
         except Exception:      # noqa: BLE001
-            module_on = None
-        if module_on is False:
-            return STATUS_DISABLED, "module_disabled", "image_module_off"
+            return STATUS_UNKNOWN, "capability_preview_unavailable", ""
     if executor is None:
         return STATUS_UNKNOWN, "executor_unknown", "executor_state_unknown"
     return STATUS_READY, "", ""
@@ -1741,113 +1780,113 @@ def _menu_command_entries() -> tuple[dict, ...]:
         return ()
 
 
-async def _build_statistics_view(chat_id) -> CapabilityView:
+def _resolve_dotted_callable(ref: str):
+    """Resolve a canonical ``module:attr`` handler/gate reference lazily."""
+    text = _clean(ref)
+    module_name, sep, attr = text.partition(":")
+    if not sep or not module_name or not attr:
+        return None
     try:
-        from services import mca_gates
-        enabled = bool(mca_gates.stats_intent_enabled())
-        reason = "" if enabled else "stats_intent_disabled"
+        import importlib
+        obj = importlib.import_module(module_name)
+        for part in attr.split("."):
+            obj = getattr(obj, part)
+        return obj if callable(obj) else None
     except Exception:      # noqa: BLE001
-        enabled = None
-        reason = "gate_unavailable"
-    status = (STATUS_READY if enabled else
-              STATUS_DISABLED if enabled is False else STATUS_UNKNOWN)
-    return CapabilityView(
-        id="statistics",
-        title="Статистика чата",
-        kind="deterministic_intent",
-        source="services.direct_chat_service+services.mca_gates",
-        purpose=("Посчитать статистику по истории чата обычным вопросом "
-                 "(сообщения, упоминания, авторы, период)."),
-        short_purpose="статистика чата по истории сообщений",
-        status=status,
-        available=(status == STATUS_READY),
-        reason_code=reason,
-        detail="deterministic_stats_intent" if enabled else "stats_intent_off",
-        registered=True,
-        handler={"registered": True, "references": (
-            "services.direct_chat_service:stats_intent",)},
-        invocation={
-            "description": ("Вопрос о количестве/частоте сообщений или "
-                            "упоминаний в истории чата."),
-            "how_to": "Напиши обычным сообщением, что и за какой период посчитать.",
-            "input_forms": ("natural_message", "history_period", "participant"),
-            "entrypoints": {"natural_message": True, "tool_call": False,
-                            "commands": []},
-        },
-        execution={
-            "kinds": ("one_shot",),
-            "effect": "read",
-            "mode": "deterministic_intent",
-            "semantics": ("Измеряет существующую историю через "
-                          "chat_statistics; не выдумывает числа."),
-        },
-        composability={"in_task": False,
-                       "note": ("для шага поручения есть инструмент "
-                                "chat_analytics")},
-        authorization={"auth_class": "memory_read", "requirement": "none",
-                       "requires_privilege": False, "viewer_allowed": True,
-                       "final_check": "server stats pre-intent"},
-        payment={"mode": "none", "required": False, "note": ""},
-        vote={"required": False},
-        confirmation={"required": False, "mode": "none"},
-        limits={"gate": "MCA_STATS_INTENT_ENABLED"},
-        result={"kinds": ("text",), "semantics": "токен-структурный измеренный ответ"},
-        lifecycle={"cancel": False, "modify": False, "restore": False},
-        inputs=("query", "period", "author"),
-        input_forms=("natural_message", "history_period", "participant"),
-        execution_kinds=("one_shot",),
-        active_facts={"stats_intent_enabled": enabled},
-    )
+        return None
 
 
-async def _build_command_views(chat_id) -> list[CapabilityView]:
-    """User-facing menu commands not already owned by a capability row.
+async def _build_command_views(chat_id,
+                               viewer_user_id: int | None = None
+                               ) -> list[CapabilityView]:
+    """User-facing menu commands derived from canonical command metadata.
 
-    ``/shop`` and ``/summary`` are attached to their existing capability
-    entrypoints; ``/info`` and ``/menu`` are standalone command mechanisms
-    derived from ``bot_commands.declared_menu_commands()``.
+    ``services.bot_commands`` owns each command description plus the real
+    handler/gate module references; this builder only invokes that gate and
+    resolves that handler.  No command→tool mapping or status is hardcoded
+    here, and every command remains a distinct slash entrypoint.
     """
+    from services import bot_commands
+
     out: list[CapabilityView] = []
     for item in _menu_command_entries():
         cmd = _clean(item.get("command"))
         if not cmd:
             continue
         desc = _clean(item.get("description"))
-        if cmd in ("shop", "summary"):
-            continue
+        contract = bot_commands.command_contract(cmd)
+        if not contract:
+            contract = {
+                "handler": _clean(item.get("handler")),
+                "gate": _clean(item.get("gate")),
+                "source": _clean(item.get("source")),
+            }
+        handler_ref = _clean(contract.get("handler"))
+        gate_ref = _clean(contract.get("gate"))
+        handler_fn = _resolve_dotted_callable(handler_ref)
+        handler_registered = callable(handler_fn)
         status = STATUS_UNKNOWN
         reason = "handler_state_unknown"
         detail = ""
-        if cmd == "menu":
-            try:
-                from config.settings import settings
-                configured = bool(_clean(settings.WEBAPP_URL))
-                status = STATUS_READY if configured else STATUS_DISABLED
-                reason = "" if configured else "webapp_unconfigured"
-            except Exception:      # noqa: BLE001
-                pass
-        elif cmd == "info":
-            try:
-                from handlers import info as _info
-                status = (STATUS_READY if getattr(_info, "_service", None)
-                          is not None else STATUS_DISABLED)
-                reason = "" if status == STATUS_READY else "service_unavailable"
-            except Exception:      # noqa: BLE001
-                pass
+        if not handler_registered:
+            status = STATUS_UNSUPPORTED
+            reason = "handler_missing"
+            detail = "handler_unresolved"
+        elif not gate_ref:
+            status = STATUS_UNKNOWN
+            reason = "gate_unavailable"
+            detail = "gate_metadata_absent"
+        else:
+            gate_fn = _resolve_dotted_callable(gate_ref)
+            if gate_fn is None:
+                status = STATUS_UNKNOWN
+                reason = "gate_unavailable"
+                detail = "gate_unresolved"
+            else:
+                try:
+                    result = gate_fn(chat_id, viewer_user_id)
+                    if inspect.isawaitable(result):
+                        result = await result
+                    if isinstance(result, tuple):
+                        ok = bool(result[0]) if result else False
+                        gate_reason = str(result[1] if len(result) > 1 else "")
+                        gate_detail = str(result[2] if len(result) > 2 else "")
+                    else:
+                        ok = bool(result)
+                        gate_reason = ""
+                        gate_detail = ""
+                    if ok:
+                        status = STATUS_READY
+                        reason = ""
+                        detail = ""
+                    else:
+                        status = STATUS_DISABLED
+                        reason = gate_reason or "command_unavailable"
+                        detail = gate_detail
+                except Exception as exc:      # noqa: BLE001
+                    status = STATUS_UNKNOWN
+                    reason = "gate_error"
+                    detail = type(exc).__name__
+        source = "services.bot_commands"
+        contract_source = _clean(contract.get("source"))
+        if contract_source:
+            source = f"{source}+{contract_source}"
         view = CapabilityView(
             id=f"command.{cmd}",
             title=f"/{cmd}",
             kind="command",
-            source="services.bot_commands",
+            source=source,
             purpose=desc or f"Команда /{cmd}",
             short_purpose=desc or f"команда /{cmd}",
             status=status,
             available=(status == STATUS_READY),
             reason_code=reason,
             detail=detail,
-            registered=True,
-            handler={"registered": True,
-                     "references": ("services.bot_commands",)},
+            registered=bool(handler_registered),
+            handler={
+                "registered": bool(handler_registered),
+                "references": ((handler_ref,) if handler_registered else ()),
+            },
             invocation={
                 "description": desc,
                 "how_to": f"Отправить /{cmd}",
@@ -1859,13 +1898,16 @@ async def _build_command_views(chat_id) -> list[CapabilityView]:
                        "mode": "slash_command", "semantics": desc},
             composability={"in_task": False,
                            "note": "команда — альтернативная точка входа"},
-            authorization={"auth_class": "public_command", "requirement": "none",
-                           "requires_privilege": False, "viewer_allowed": True,
-                           "final_check": "handler"},
+            authorization={"auth_class": "public_command",
+                           "requirement": "none",
+                           "requires_privilege": False,
+                           "viewer_allowed": bool(status == STATUS_READY),
+                           "final_check": gate_ref or "handler"},
             payment={"mode": "none", "required": False, "note": ""},
             vote={"required": False},
             confirmation={"required": False, "mode": "none"},
-            limits={}, result={"kinds": ("text",), "semantics": desc},
+            limits={"gate": gate_ref},
+            result={"kinds": ("text",), "semantics": desc},
             lifecycle={"cancel": False, "modify": False, "restore": False},
             inputs=("command",), input_forms=("command",),
             execution_kinds=("one_shot",),
@@ -1944,33 +1986,14 @@ async def build_truth(*, chat_id, viewer_user_id: int | None = None,
     viewer_is_admin = _viewer_is_admin(viewer_user_id)
     active_names = (None if active_tool_names is None else {
         str(t or "").strip() for t in active_tool_names if str(t or "").strip()})
-    turn_active_names = (active_names if active_names is not None
-                         else await _turn_active_tool_names(chat_id))
-    schema_by, tool_to_cap, ordered_caps, declarations = _legacy_tool_maps()
-    declarations_by_cap: dict[str, list] = {}
-    declarations_by_tool: dict[str, Any] = {}
-    for decl in declarations:
-        cap = str(getattr(decl, "capability_id", "") or "")
-        declarations_by_cap.setdefault(cap, []).append(decl)
-        trans = str(getattr(decl, "tool_name", "") or "")
-        if trans:
-            declarations_by_tool[trans] = decl
-    # Map legacy tools back to their capability ids.
-    tools_by_cap: dict[str, list[str]] = {}
-    for tool, cap in tool_to_cap.items():
-        tools_by_cap.setdefault(cap, []).append(tool)
-    # Ensure declared tool names are present in tools_by_cap even if not in
-    # legacy schema snapshot (sync normally already appended them).
-    for decl in declarations:
-        cap = str(decl.capability_id)
-        tool = str(decl.tool_name)
-        tools_by_cap.setdefault(cap, [])
-        if tool not in tools_by_cap[cap]:
-            tools_by_cap[cap].append(tool)
+    meta = _static_metadata()
+    schema_by = meta["schema_by"]
+    ordered_caps = meta["ordered_caps"]
+    declarations_by_cap = meta["declarations_by_cap"]
+    tools_by_cap = meta["tools_by_cap"]
+    contracts_by_tool = meta["contracts_by_tool"]
     views: list[CapabilityView] = []
     for cap in ordered_caps:
-        if cap == "statistics" and not tools_by_cap.get(cap):
-            continue
         decls = declarations_by_cap.get(cap, [])
         tools = tools_by_cap.get(cap, [])
         if not tools and not decls:
@@ -1979,13 +2002,9 @@ async def build_truth(*, chat_id, viewer_user_id: int | None = None,
             cap, declarations=decls, tools=tools, schema_by=schema_by,
             chat_id=chat_id, viewer_is_admin=viewer_is_admin,
             active_tool_names=active_names,
-            turn_active_names=turn_active_names)
+            contracts_by_tool=contracts_by_tool)
         if view is not None:
             views.append(view)
-    if any(v.id == "statistics" for v in views):
-        pass
-    else:
-        views.append(await _build_statistics_view(chat_id))
 
     catalog_resolved = await _resolve_catalog(chat_id, catalog)
     service = _resolve_shop_service()
@@ -1994,19 +2013,13 @@ async def build_truth(*, chat_id, viewer_user_id: int | None = None,
     views = _merge_products(views, product_views)
     views.append(await _build_vote_view(
         chat_id, active_votes=active_votes, votes_source=votes_source))
-    views.extend(await _build_command_views(chat_id))
+    views.extend(await _build_command_views(
+        chat_id, viewer_user_id=viewer_user_id))
 
-    # Attach command entrypoints from the existing command registry links.
+    # Attach functional command triggers from the existing command registry
+    # links; menu commands are standalone command.* views above and are not
+    # force-mapped onto unrelated tool capabilities.
     command_entries = _command_group_entries()
-    menu_by_cmd = {_clean(item.get("command")): _clean(item.get("description"))
-                   for item in _menu_command_entries()}
-    if "shop" in menu_by_cmd:
-        command_entries.setdefault("shop_service_request", ())
-        command_entries["shop_service_request"] = tuple(
-            list(command_entries["shop_service_request"]) + ["/shop"])
-    if "summary" in menu_by_cmd:
-        command_entries["chat_summary"] = tuple(
-            list(command_entries.get("chat_summary", ())) + ["/summary"])
     updated: list[CapabilityView] = []
     for view in views:
         tokens = command_entries.get(view.id)
@@ -2127,7 +2140,11 @@ class SelfCapabilityTruth:
             "реально вызываемые на этом ходу для данных или исполнения.",
             "Используй только перечисленные ниже доступные механизмы и их "
             "фактическое состояние; недоступное/отключённое не обещай и не "
-            "исполняй. Цены, сроки, голоса и полномочия проверяет сервер при "
+            "исполняй. Если человек прямо просит конкретную недоступную или "
+            "отключённую возможность, не подменяй её другой доступной: укажи "
+            "её id в capabilities_needed (либо оставь capabilities_needed "
+            "пустым для текстового объяснения), а сервер честно откажет. "
+            "Цены, сроки, голоса и полномочия проверяет сервер при "
             "исполнении.",
         ]
         # Shop/service facts: prices/payment/availability are dynamic.
@@ -2180,12 +2197,7 @@ class SelfCapabilityTruth:
                          + "; ".join(product_lines))
         tool_parts = [self._planner_tool_line(v) for v in self._visible()
                       if v.kind in ("tool", "deterministic_intent")
-                      and v.id not in ("vote", "statistics",
-                                       "shop_service_request")]
-        # Include statistics as a tool-like id if present.
-        stats = self.view("statistics")
-        if stats is not None:
-            tool_parts.append(self._planner_tool_line(stats))
+                      and v.id not in ("vote", "shop_service_request")]
         if tool_parts:
             lines.append("Доступные инструменты/возможности: "
                          + "; ".join(p for p in tool_parts if p))
@@ -2462,9 +2474,36 @@ async def context_block(*, chat_id, viewer_user_id=None,
     return truth.render_writer()
 
 
+def bind_turn_truth(truth: "SelfCapabilityTruth | None"):
+    """Bind the current turn's single projection for same-turn consumers."""
+    return _TURN_TRUTH.set(truth)
+
+
+def reset_turn_truth(token) -> None:
+    if token is not None:
+        _TURN_TRUTH.reset(token)
+
+
+def current_turn_truth(chat_id=None) -> "SelfCapabilityTruth | None":
+    truth = _TURN_TRUTH.get()
+    if truth is None:
+        return None
+    if chat_id is not None:
+        try:
+            if int(truth.chat_id) != int(chat_id):
+                return None
+        except Exception:      # noqa: BLE001
+            return None
+    return truth
+
+
 async def availability_summary(*, chat_id, viewer_user_id=None,
                                catalog=None, active_votes=None,
                                votes_source: str = "") -> dict:
+    turn = current_turn_truth(chat_id)
+    if turn is not None and (viewer_user_id is None
+                             or turn.viewer_user_id == viewer_user_id):
+        return turn.availability_summary()
     truth = await build_truth(
         chat_id=chat_id, viewer_user_id=viewer_user_id,
         active_votes=active_votes, votes_source=votes_source,
@@ -2476,4 +2515,6 @@ __all__ = [
     "TAG_OPEN", "TAG_CLOSE", "CapabilityView", "SelfCapabilityTruth",
     "build_truth", "context_blocks", "context_block",
     "availability_summary", "capability_catalog_declarations",
+    "invalidate_static_cache", "bind_turn_truth", "reset_turn_truth",
+    "current_turn_truth",
 ]

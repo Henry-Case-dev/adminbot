@@ -1085,6 +1085,36 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
                          operation)
 
 
+def cached_capabilities(provider: str, base_url: str, model: str, *,
+                        operation: str | None = None
+                        ) -> ImageModelCapabilities:
+    """Read already-known provider capabilities without network/discovery.
+
+    Uses the same override/TTL caches as ``resolve_capabilities`` but never
+    performs provider discovery and never writes a conservative unknown into
+    the cache.  A caller that only needs to report known/unknown status (e.g.
+    the per-turn capability truth) can therefore expose a cached
+    ``image_edit=no/yes`` without triggering an external call.
+    """
+    provider = str(provider or "").strip()
+    base_url = str(base_url or "").strip().rstrip("/")
+    model = str(model or "").strip()
+    overrides = _override_map()
+    for candidate in (_override_key(provider, base_url, model),
+                      _override_key("*", base_url, model),
+                      _override_key(provider, "*", model),
+                      _override_key(provider, base_url, "*")):
+        if candidate in overrides:
+            caps = _parse_override_entry(overrides[candidate])
+            if caps is not None:
+                return _apply_manual(caps, provider, base_url, model,
+                                     operation)
+    key = _cache_key(provider, base_url, model)
+    merged = _merge_caps(_discovery_get(key), _cache_get(key))
+    caps = merged if merged is not None else conservative_unknown()
+    return _apply_manual(caps, provider, base_url, model, operation)
+
+
 async def resolve_capabilities_verified(provider: str, base_url: str,
                                         model: str, *, refresh: bool = False,
                                         operation: str | None = None,

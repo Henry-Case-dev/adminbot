@@ -7592,14 +7592,133 @@ class DirectChatService:
             # по существующему стем-матчеру). Writer по-прежнему получает
             # прозу `character_block`; планер — только данные профиля.
             _decision_ctx = None
+            # ── CURRENT-STATE-AWARENESS-01 (§§5-11/§14): компактное
+            # представление ТЕКУЩИХ активных эффектов/обязательств бота в
+            # общем контексте (существование + цель/действие/конец). Только
+            # активное; полная история и точные значения — через read-only
+            # инструмент `get_current_state` (второго модельного вызова нет).
+            # Пусто → промпт байт-в-байт прежний (нет активного состояния).
+            _state_block = ""
+            _state_summary = None
+            _state_tz = ""
+            try:
+                from services import current_state as _current_state
+                try:
+                    from services import chat_clock as _cclock_state
+                    _state_tz = str((await _cclock_state
+                                     .resolve_chat_timezone(chat_id))[0] or "")
+                except Exception:
+                    _state_tz = ""
+                # One read for both the compact CURRENT_STATE section and the
+                # active-vote facts of the self-capability truth block.
+                _state_summary = await _current_state.read_summary(
+                    getattr(self, "db", None), chat_id=chat_id,
+                    now=turn_as_of or None, tz_name=_state_tz,
+                    viewer_user_id=user_id)
+                _state_block = _current_state.render_context_block(
+                    _state_summary)
+            except Exception:
+                _state_block = ""
+                _state_summary = None
+                logger.warning("[current-state] context block skipped | "
+                               "chat=%s", chat_id, exc_info=True)
+            # Epic 60 (65.7, T-475): «печатает…» вокруг LLM-точки, без паузы.
+            # Эпик 04.09.2026 (3.3): при настроенном tool_router генерация идёт
+            # циклом chat_with_tools (модель сама решает вызвать инструменты);
+            # ошибки/пустые финалы — те же классы, ветки except ниже без правок.
+            # Раунд 10.20 (БЛОК 1/О3, ADR-1020-4 п.5, T-1887/T-1892): флаг
+            # «Летописца» резолвится per-chat (override → global → канон); OFF
+            # → 8-й инструмент не объявляется (7 прежних — байт-в-байт).
+            # ctx вынесен из вызова цикла: сигнал режима ctx.lore_compiled
+            # читается ПОСЛЕ chat_with_tools (доставка HTML, ADR-1020-6 п.2).
+            # Раунд 10.23 (F5, ADR-1023-5 §D2/§D5): env-рубильник AND
+            # каталоговый тумблер `flags.image_generation_module_enabled`
+            # (per-chat). OFF → 9-й инструмент не объявляется (8 прежних —
+            # байт-в-байт).
+            # ASAP 7 (F1): резолв lore/image-флагов ПОДНЯТ выше LLM-вызова L1 —
+            # нужен для capability-списка L1-контекста (§1.5) и resolved-
+            # подсета; порядок чистых чтений конфига не наблюдаем.
+            lore_enabled = await _cpg(
+                chat_id, "flags.lore_compiler_enabled",
+                hot.get("flags.lore_compiler_enabled",
+                        settings.LORE_COMPILER_ENABLED))
+            from services import image_generation
+            image_enabled = await image_generation.resolve_module_enabled(
+                chat_id)
+            # Review iter1 Finding 3: если на этот ход уже сработал пре-гейт
+            # ключевика, изображение сгенерировано/отправлено — на этом же
+            # ходу инструмент не объявляем (один путь генерации, без двойного
+            # платного вызова и двойного списания image_calls).
+            if image_pre_gate_fired:
+                image_enabled = False
+            # §18C.3: announced-набор tools — общий для L1-планирования и
+            # fallback-inference capability.
+            try:
+                announced_l1_tools = {
+                    t["function"]["name"] for t in
+                    await active_tools_for_chat(
+                        chat_id, bool(lore_enabled), bool(image_enabled))
+                    if isinstance(t, dict) and t.get("function")}
+            except Exception:
+                announced_l1_tools = set()
+            # ── SELF-CAPABILITY-TRUTH-NATURAL-01: one compact per-chat truth
+            # projection built from existing registries (capability registry/
+            # Action Router labels, shop catalog + moderation action registry,
+            # canonical addressee support, active votes from the same
+            # current_state summary). It is context DATA for L1/Writer/tool
+            # phase, not an authorial prompt rewrite and not a second list.
+            _self_capability_truth = None
+            _self_capability_planner_block = ""
+            if direct_l1_on:
+                try:
+                    from services import self_capability_truth as _sct
+                    _cap_votes = None
+                    _cap_votes_source = ""
+                    if _state_summary is not None:
+                        try:
+                            _cap_votes_source = str(
+                                (_state_summary.sources or {}).get(
+                                    "votes", "") or "")
+                        except Exception:
+                            _cap_votes_source = ""
+                        if _cap_votes_source == "ok":
+                            _cap_votes = tuple(_state_summary.votes or ())
+                    _self_capability_truth = await _sct.build_truth(
+                        chat_id=chat_id, viewer_user_id=user_id,
+                        active_tool_names=tuple(announced_l1_tools),
+                        active_votes=_cap_votes,
+                        votes_source=_cap_votes_source)
+                    _self_capability_planner_block = \
+                        _self_capability_truth.render_planner()
+                except Exception:
+                    _self_capability_truth = None
+                    _self_capability_planner_block = ""
+                    logger.warning("[self-capability] context block skipped | "
+                                   "chat=%s", chat_id, exc_info=True)
             # Граница хода: пин кадра предыдущего хода/чата снимается. Без этого
             # при `persona_enabled=False` или сбое резолва планер прочитал бы
             # характер другого чата (ревью W2/P1, F1).
             bot_persona.reset_turn_frame()
             if persona_enabled:
                 if mca_gates.character_layers_enabled():
-                    _char_ctx = await bot_persona.resolve_character_context(
-                        chat_id)
+                    _turn_truth_token = None
+                    if direct_l1_on and _self_capability_truth is not None:
+                        try:
+                            from services import self_capability_truth as _sct_turn
+                            _turn_truth_token = _sct_turn.bind_turn_truth(
+                                _self_capability_truth)
+                        except Exception:
+                            _turn_truth_token = None
+                    try:
+                        _char_ctx = await bot_persona.resolve_character_context(
+                            chat_id)
+                    finally:
+                        if _turn_truth_token is not None:
+                            try:
+                                from services import self_capability_truth as _sct_turn
+                                _sct_turn.reset_turn_truth(_turn_truth_token)
+                            except Exception:
+                                pass
                     persona = _char_ctx.persona
                     traits = [{"text": t} for t in _char_ctx.traits]
                     _decision_ctx = _char_ctx
@@ -7681,111 +7800,10 @@ class DirectChatService:
                                      if _speech_u.clarify == _ce.CLARIFY_ASK
                                      else "clarification_assumption_used"),
                         chat_id=chat_id)
-            # ── CURRENT-STATE-AWARENESS-01 (§§5-11/§14): компактное
-            # представление ТЕКУЩИХ активных эффектов/обязательств бота в
-            # общем контексте (существование + цель/действие/конец). Только
-            # активное; полная история и точные значения — через read-only
-            # инструмент `get_current_state` (второго модельного вызова нет).
-            # Пусто → промпт байт-в-байт прежний (нет активного состояния).
-            _state_block = ""
-            _state_summary = None
-            _state_tz = ""
-            try:
-                from services import current_state as _current_state
-                try:
-                    from services import chat_clock as _cclock_state
-                    _state_tz = str((await _cclock_state
-                                     .resolve_chat_timezone(chat_id))[0] or "")
-                except Exception:
-                    _state_tz = ""
-                # One read for both the compact CURRENT_STATE section and the
-                # active-vote facts of the self-capability truth block.
-                _state_summary = await _current_state.read_summary(
-                    getattr(self, "db", None), chat_id=chat_id,
-                    now=turn_as_of or None, tz_name=_state_tz,
-                    viewer_user_id=user_id)
-                _state_block = _current_state.render_context_block(
-                    _state_summary)
-                if _state_block:
-                    system_prompt = (system_prompt + "\n\n" + _state_block)
-            except Exception:
-                _state_block = ""
-                _state_summary = None
-                logger.warning("[current-state] context block skipped | "
-                               "chat=%s", chat_id, exc_info=True)
-            # Epic 60 (65.7, T-475): «печатает…» вокруг LLM-точки, без паузы.
-            # Эпик 04.09.2026 (3.3): при настроенном tool_router генерация идёт
-            # циклом chat_with_tools (модель сама решает вызвать инструменты);
-            # ошибки/пустые финалы — те же классы, ветки except ниже без правок.
-            # Раунд 10.20 (БЛОК 1/О3, ADR-1020-4 п.5, T-1887/T-1892): флаг
-            # «Летописца» резолвится per-chat (override → global → канон); OFF
-            # → 8-й инструмент не объявляется (7 прежних — байт-в-байт).
-            # ctx вынесен из вызова цикла: сигнал режима ctx.lore_compiled
-            # читается ПОСЛЕ chat_with_tools (доставка HTML, ADR-1020-6 п.2).
-            # Раунд 10.23 (F5, ADR-1023-5 §D2/§D5): env-рубильник AND
-            # каталоговый тумблер `flags.image_generation_module_enabled`
-            # (per-chat). OFF → 9-й инструмент не объявляется (8 прежних —
-            # байт-в-байт).
-            # ASAP 7 (F1): резолв lore/image-флагов ПОДНЯТ выше LLM-вызова L1 —
-            # нужен для capability-списка L1-контекста (§1.5) и resolved-
-            # подсета; порядок чистых чтений конфига не наблюдаем.
-            lore_enabled = await _cpg(
-                chat_id, "flags.lore_compiler_enabled",
-                hot.get("flags.lore_compiler_enabled",
-                        settings.LORE_COMPILER_ENABLED))
-            from services import image_generation
-            image_enabled = await image_generation.resolve_module_enabled(
-                chat_id)
-            # Review iter1 Finding 3: если на этот ход уже сработал пре-гейт
-            # ключевика, изображение сгенерировано/отправлено — на этом же
-            # ходу инструмент не объявляем (один путь генерации, без двойного
-            # платного вызова и двойного списания image_calls).
-            if image_pre_gate_fired:
-                image_enabled = False
-            # §18C.3: announced-набор tools — общий для L1-планирования и
-            # fallback-inference capability.
-            try:
-                announced_l1_tools = {
-                    t["function"]["name"] for t in
-                    await active_tools_for_chat(
-                        chat_id, bool(lore_enabled), bool(image_enabled))
-                    if isinstance(t, dict) and t.get("function")}
-            except Exception:
-                announced_l1_tools = set()
-            # ── SELF-CAPABILITY-TRUTH-NATURAL-01: one compact per-chat truth
-            # projection built from existing registries (capability registry/
-            # Action Router labels, shop catalog + moderation action registry,
-            # canonical addressee support, active votes from the same
-            # current_state summary). It is context DATA for L1/Writer/tool
-            # phase, not an authorial prompt rewrite and not a second list.
-            _self_capability_truth = None
-            _self_capability_planner_block = ""
-            if direct_l1_on:
-                try:
-                    from services import self_capability_truth as _sct
-                    _cap_votes = None
-                    _cap_votes_source = ""
-                    if _state_summary is not None:
-                        try:
-                            _cap_votes_source = str(
-                                (_state_summary.sources or {}).get(
-                                    "votes", "") or "")
-                        except Exception:
-                            _cap_votes_source = ""
-                        if _cap_votes_source == "ok":
-                            _cap_votes = tuple(_state_summary.votes or ())
-                    _self_capability_truth = await _sct.build_truth(
-                        chat_id=chat_id, viewer_user_id=user_id,
-                        active_tool_names=tuple(announced_l1_tools),
-                        active_votes=_cap_votes,
-                        votes_source=_cap_votes_source)
-                    _self_capability_planner_block = \
-                        _self_capability_truth.render_planner()
-                except Exception:
-                    _self_capability_truth = None
-                    _self_capability_planner_block = ""
-                    logger.warning("[self-capability] context block skipped | "
-                                   "chat=%s", chat_id, exc_info=True)
+            # CURRENT-STATE-AWARENESS-01: append the compact state computed
+            # before character resolution (kept at this prompt-order position).
+            if _state_block:
+                system_prompt = (system_prompt + "\n\n" + _state_block)
             # ── ASAP 7 (F1, §1.1): L1 PLANNER — 1 LLM call (compact context
             # §1.5, model slot §1.6, ladder §1.6). Решение ДО tools; force →
             # жёсткий override в reply (§1.7); SILENT → 🗿 (_execute_silent_
@@ -13276,7 +13294,8 @@ class DirectChatService:
         # UR-11b §3.2: один точный проход по всем writer-extras, включая
         # anchored media/voice/dig/ev-note и history_assembly_block (system,
         # но физически уменьшает доступный user-бюджет).
-        _writer_extras_texts = [str(time_line or ""), str(plan_block or "")]
+        _writer_extras_texts = [str(time_line or ""), str(plan_block or ""),
+                                str(capability_truth_block or "")]
         if not _c_on:
             _writer_extras_texts.extend([str(speech_block or ""),
                                          str(lessons_block or "")])

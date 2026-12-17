@@ -691,6 +691,39 @@ async def _delete_command(message: types.Message) -> None:
         )
 
 
+def _summary_user_denial(user_id: int) -> str:
+    """D94 viewer gate shared by handler and capability truth.
+
+    Returns ``""`` when allowed, ``"admin_only"`` or ``"allowlist"``
+    (same order/semantics as the original cmd_summary checks).
+    """
+    admin_only = bool(hot.get("flags.summary_admin_only",
+                              settings.SUMMARY_ADMIN_ONLY))
+    if admin_only and int(user_id) != int(settings.ADMIN_USER_ID):
+        return "admin_only"
+    allowed = hot.get("reactions.allowed_summary_ids",
+                      settings.ALLOWED_SUMMARY_IDS)
+    if not admin_only and allowed and int(user_id) not in {
+            int(x) for x in allowed}:
+        return "allowlist"
+    return ""
+
+
+async def command_available(chat_id=None, viewer_user_id=None):
+    """Canonical /summary gate for the capability projection."""
+    if chat_id is None:
+        return False, "chat_missing", ""
+    if not await _summary_allowed_for_chat(int(chat_id)):
+        return False, "summary_disabled", "summary_gate_closed"
+    if viewer_user_id is not None:
+        denial = _summary_user_denial(int(viewer_user_id))
+        if denial == "admin_only":
+            return False, "summary_admin_only", "viewer_not_admin"
+        if denial == "allowlist":
+            return False, "summary_not_allowed", "viewer_not_in_allowlist"
+    return True, "", ""
+
+
 @summary_router.message(Command("summary"))
 async def cmd_summary(message: types.Message, bot: Bot = None):
     """Manual summary trigger (R9/D62). Delete → ack → pipeline (D81/B1/B2).
@@ -706,11 +739,11 @@ async def cmd_summary(message: types.Message, bot: Bot = None):
     # true  → разрешён ТОЛЬКО ADMIN_USER_ID (ALLOWED_SUMMARY_IDS игнорируется);
     # false → старая логика: пусто = всем, список = только перечисленным.
     # Denied — silent absorb (R9/D62): не удаляем, не отвечаем, только INFO-лог.
-    if hot.get("flags.summary_admin_only", settings.SUMMARY_ADMIN_ONLY) and user_id != settings.ADMIN_USER_ID:
+    denial = _summary_user_denial(user_id)
+    if denial == "admin_only":
         logger.info("[/summary] denied | user=%s (SUMMARY_ADMIN_ONLY)", user_id)
         return
-    allowed = hot.get("reactions.allowed_summary_ids", settings.ALLOWED_SUMMARY_IDS)
-    if not hot.get("flags.summary_admin_only", settings.SUMMARY_ADMIN_ONLY) and allowed and user_id not in allowed:
+    if denial == "allowlist":
         logger.info("[/summary] denied | user=%s not in ALLOWED_SUMMARY_IDS", user_id)
         return
     if _generator is None:

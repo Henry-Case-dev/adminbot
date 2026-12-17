@@ -419,6 +419,13 @@ def get_shop_panel_service() -> ShopPaymentService | None:
     return _panel_service or get_shop_service()
 
 
+async def command_available(chat_id=None, viewer_user_id=None):
+    """Canonical /shop gate: panel handler requires the shop service."""
+    if get_shop_panel_service() is None:
+        return False, "shop_service_unavailable", "shop_service_not_initialized"
+    return True, "", ""
+
+
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
     global _natural_llm

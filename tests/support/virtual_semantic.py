@@ -196,6 +196,34 @@ class EmptyMemorySeam:
         return 0
 
 
+class SQLiteHistoryMemory(EmptyMemorySeam):
+    """Truthful populated-history seam over the scenario's own SQLite DB.
+
+    Reads the real ``smart_messages`` table (same columns as the product
+    ``Database.get_smart_window`` reader) so L1/Writer actually receive the
+    seeded/populated chat history.  Memory facts/vector hooks remain the
+    empty external-data seam; product behaviour is unchanged.
+    """
+
+    def __init__(self, db):
+        self.db = db
+
+    async def get_window_messages(self, chat_id: int) -> list[Any]:
+        sql = (
+            "SELECT id, user_id, chat_id, text, reply_to_id, timestamp, "
+            "media_type, author_name, is_forward, forward_source, "
+            "tg_message_id, sent_at, edited_at, reply_to_author_id, "
+            "quote_text, quote_author_id, quote_position, quote_is_manual, "
+            "quote_entities FROM smart_messages WHERE chat_id = ? "
+            "ORDER BY timestamp ASC, id ASC")
+        try:
+            cursor = await self.db.db.execute(sql, (int(chat_id),))
+            rows = await cursor.fetchall()
+            return list(rows or ())
+        except Exception:      # pragma: no cover - fail-open external seam
+            return []
+
+
 @dataclass
 class SemanticStack:
     """Real product graph + virtual Telegram state + semantic checkout lane."""
@@ -471,7 +499,9 @@ async def build_semantic_stack(
         outcome_notifier: Any = None, memory: Any | None = None,
         tool_router: Any | None = None,
         free_task: Any | None = None,
-        enable_tool_router: bool = False) -> SemanticStack:
+        enable_tool_router: bool = False,
+        populated_history: bool = False,
+        tool_search: Any | None = None) -> SemanticStack:
     """Build the real product graph wired to the semantic checkout lane.
 
     By default the isolated memory seam is empty (the historical moderation
@@ -491,6 +521,8 @@ async def build_semantic_stack(
         outcome_notifier=outcome_notifier)
     _register_product_effects(stack, Path(tmp_path))
     await seed_identity_directory(stack, participants, chat_id=chat_id)
+    if populated_history and memory is None:
+        memory = SQLiteHistoryMemory(stack.db)
 
     intake = ShopModerationIntake(
         store=stack.vote_store, service=stack.service, llm=llm,
@@ -504,7 +536,7 @@ async def build_semantic_stack(
     if enable_tool_router and tool_router is None:
         from services.tool_router import ToolDeps, ToolRouter
         tool_router = ToolRouter(ToolDeps(
-            search=None,
+            search=tool_search,
             memory=memory if memory is not None else EmptyMemorySeam(),
             db=stack.db, aliases=AliasResolver("{}")))
 
@@ -585,6 +617,7 @@ def json_safe(value: Any) -> Any:
 
 __all__ = [
     "BOT_USERNAME", "DEFAULT_CHAT", "DEFAULT_OWNER", "EmptyMemorySeam",
+    "SQLiteHistoryMemory",
     "PRODUCT_KEY", "ProductLLMUnavailable", "SESSION_CANCELLED",
     "SESSION_COLLECTING", "SESSION_PREVIEW", "SemanticStack",
     "VirtualParticipant", "build_product_llm", "build_semantic_stack",
