@@ -4,10 +4,10 @@
  *   • Thread light  — procedural black/white smoke + diagonal hatch/halftone
  *                     (WebGL2 two-pass; Canvas2D fallback; 120 s periodic cycle)
  *   • Prisma Brain  — pre-rendered 3D rotation atlas, deliberately ~8 fps
- *   • VHS           — CSS scanlines/grain/tracking overlay (no DOM capture)
- *   • Particle Scroll — scroll-bound assembly on real section geometry
- *   • Decrypt Reveal  — short glyph/frontier overlay on route/section/modal
- *   • Particle Select — trigger → menu → value particle trajectory
+ *   • VHS           — original Canvas UI GLSL shader, thin translucent layer
+ *   • Particle Scroll — original Canvas UI dust/settle engine on intended sections
+ *   • Decrypt Reveal  — original Canvas UI glyph/frontier reveal on route/modal
+ *   • Particle Select — original Canvas UI trigger → menu → value trajectory
  *
  * It never reads or writes product data, never blocks input, and stops when
  * hidden, offscreen, reduced-motion or quality "off" requires it.
@@ -732,13 +732,6 @@
         this._drawBrain(t);
       }
     }
-    if (this.vhs && this.visible && this._mode() !== 'off') {
-      if (!this._vhsTickTs) this._vhsTickTs = ms;
-      if (!this.vendor.vhsBusy && ms - this._vhsTickTs >= 1200) {
-        this._vhsTickTs = ms;
-        this._refreshVhs();
-      }
-    }
 
     this._updateStats();
     if (this.visible && this._mode() !== 'off') {
@@ -961,9 +954,10 @@
     this.scrollEls = [];
     if (this.reduced || this._mode() === 'off') return;
     if (!window.NeuralVendor || !NeuralVendor.ready()) return;
+    if (!elements || !elements.length) return;
     var main = this.root ? this.root.querySelector('.nc-main') : null;
-    var first = elements && elements.length ? elements[0] : null;
-    var content = main || (first && first.closest ? first.closest('.nc-main') : first);
+    var first = elements[0];
+    var content = (first && first.closest ? first.closest('.nc-main') : first) || main;
     if (!content) return;
     var out = document.createElement('canvas');
     out.className = 'nc-vendor-overlay nc-scroll-overlay';
@@ -1002,9 +996,9 @@
           item.engine = NeuralVendor.createParticleScroll({
             source: src, content: content, output: out, raster: true
           }, {
-            point: 0.68, band: 420, density: 2, size: 1.25, spread: 220,
-            gravity: 0.35, drift: 0.7, swirl: 60, stagger: 0.7,
-            fade: 0.85, settle: 1.2, smoothing: 0.6
+            point: 0.92, band: 180, density: 2.4, size: 1.05, spread: 110,
+            gravity: 0.25, drift: 0.55, swirl: 36, stagger: 0.65,
+            fade: 0.55, settle: 1.0, smoothing: 0.6
           });
         } else {
           item.engine.resize();

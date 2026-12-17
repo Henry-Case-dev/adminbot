@@ -140,6 +140,8 @@ html[data-neural-ui] #app {
   height: 100%;
   display: block;
   pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: screen;
 }
 .nc-vhs::before {
   content: "";
