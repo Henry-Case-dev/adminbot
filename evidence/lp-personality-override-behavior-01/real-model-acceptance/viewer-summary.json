@@ -1,10 +1,10 @@
 {
-  "checks": 81,
+  "checks": 89,
   "errors": [],
   "failed_checks": [],
-  "finished_at": "2026-12-17T20:25:55.714+00:00",
+  "finished_at": "2026-12-17T20:47:04.318+00:00",
   "notes": "",
-  "run_id": "vtsim-20261217T202321Z-lp-personality-override-behavior-a8a782",
+  "run_id": "vtsim-20261217T204436Z-lp-personality-override-behavior-f6fe59",
   "scenario": "lp-personality-override-behavior",
   "verdict": "PASS"
 }

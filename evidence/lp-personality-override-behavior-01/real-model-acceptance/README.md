@@ -1,8 +1,8 @@
 # LP-PERSONALITY-OVERRIDE-BEHAVIOR-01 — real-model acceptance
 
-Candidate: `e4cf25fd721807e9c597da7d0e802ab2f4835963` (branch `fix/2.58.364-release`).
-Run: `2026-12-17T20:25:55Z`, simulator `vtsim-20261217T202321Z-lp-personality-override-behavior-a8a782`.
-Verdict: **PASS** (81/81 checks).
+Candidate: `9d58adbf5bfad876ab2284ff365ebf9f06d287fa` (branch `fix/2.58.364-release`; includes the earlier P0 candidate `e4cf25fd7` and the review fixes).
+Run: `2026-12-17T20:47:04Z`, simulator `vtsim-20261217T204436Z-lp-personality-override-behavior-f6fe59`.
+Verdict: **PASS** (89/89 checks).
 
 ## Environment and method
 
@@ -35,7 +35,13 @@ Verdict: **PASS** (81/81 checks).
   Expression final contract, style hint and Speech_Base absent; manifest marks
   `core` temporary and skips `self_model_traits`, `expression`, `humor_craft`,
   `style_policy_hint` with `replaced_by_temporary_personality`; L1 profile has
-  temporary source and no old rule.
+  temporary source and no old rule; functional AI-disclosure wording is
+  preserved (`SELF_MODEL_FALSE_BLOCK`, never the legacy absolute block) in
+  baseline, active and restored payloads. Note: the real direct Writer payload
+  has no `<Speech_Base>` in baseline either (the functional Writer profile
+  suppresses it), so the baseline absence is not a discriminating assertion;
+  the real suppression is covered deterministically when that layer exists
+  (`test_temporary_core_replaces_conflicting_character_layers`).
 - Actual replies differ as described (calm restrained/slow, active emotional
   with emoji/questions, blunt caps single sentence); baseline replies include
   old blunt/profane style.
@@ -51,7 +57,13 @@ Verdict: **PASS** (81/81 checks).
 - `viewer-timeline.md` — human-readable simulator timeline of messages, button
   actions, checks and outcomes.
 - `viewer-summary.json`, `viewer-run.json` — simulator run metadata.
-- Runner: `../scripts/run_acceptance.py`.
+- Runner: `../scripts/run_acceptance.py` at the evidence commit (the runner in
+  product commit `e4cf25fd7` is the earlier revision; final normalized-text,
+  manifest lookup and disclosure checks are in the later evidence commit).
+- Deterministic regressions at the same product commit:
+  `tests/test_lp_personality_override_behavior_01.py` (13 tests), including
+  chat-temporary + participant behavior composition, AI-disclosure wording for
+  K1 ON/OFF, authorial/fallback and lesson filtering.
 
 Reproduce (on the isolated product server snapshot, never production writes):
 
@@ -61,6 +73,6 @@ ADMINBOT_VIRTUAL_SIM_ROOT=<viewer-dir> \
 PYTHONPATH=<candidate-snapshot> \
 /var/www/admin_bot/venv/bin/python \
   evidence/lp-personality-override-behavior-01/scripts/run_acceptance.py \
-  --commit e4cf25fd721807e9c597da7d0e802ab2f4835963 \
+  --commit 9d58adbf5bfad876ab2284ff365ebf9f06d287fa \
   --output <report.json> --work-dir <dir>
 ```

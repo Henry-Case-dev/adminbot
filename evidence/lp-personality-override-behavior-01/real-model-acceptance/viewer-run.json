@@ -32,12 +32,12 @@
     "storage": "isolated-postgresql"
   },
   "expected": "temporary personality replaces effective character in real replies; panel cancel restores baseline",
-  "run_id": "vtsim-20261217T202321Z-lp-personality-override-behavior-a8a782",
+  "run_id": "vtsim-20261217T204436Z-lp-personality-override-behavior-f6fe59",
   "scenario": "lp-personality-override-behavior",
   "seed": 17,
-  "started_at": "2026-12-17T20:23:21.675+00:00",
+  "started_at": "2026-12-17T20:44:36.308+00:00",
   "version": {
-    "commit": "e4cf25fd721807e9c597da7d0e802ab2f4835963",
+    "commit": "9d58adbf5bfad876ab2284ff365ebf9f06d287fa",
     "dirty": null,
     "repo": "/tmp/lp-p0-20261217/cand",
     "tree": ""

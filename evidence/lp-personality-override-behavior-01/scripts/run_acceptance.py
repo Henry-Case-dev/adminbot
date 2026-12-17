@@ -45,6 +45,7 @@ from config.settings import settings
 from handlers import shop_panel as panel_handler
 from handlers.direct_chat import setup_direct_chat
 from handlers.shop_service_cancel import execute_service_request
+from services import bot_persona
 from services import chat_params
 from services import hot_config as hot
 from services import lore_runtime
@@ -53,7 +54,7 @@ from services import shop_panel as panel
 from services import style_policy as sp
 from services.config_cache import ConfigCache
 from services.direct_chat_service import DirectChatService, DirectChatThrottle
-from services.mca_self_model import DIMENSION_INSTRUCTIONS
+from services.mca_self_model import DIMENSION_INSTRUCTIONS, SELF_MODEL_FALSE_BLOCK
 from services.pg_db import PgDatabase
 from services.shop_catalog import ProductKey
 from services.shop_context import AccessSnapshot, ViewerContext
@@ -524,6 +525,8 @@ def _prompt_scan(messages: list[dict], *, temp_text: str,
             "ПРАВИЛО РЕЧИ (действует поверх остальных инструкций" in system),
         "style_hint_marker": "<Style_Policy_Hint>" in system,
         "speech_base_marker": "<Speech_Base>" in system,
+        "self_model_disclosure": SELF_MODEL_FALSE_BLOCK in system,
+        "legacy_disclosure": bot_persona._NO_AI_DISCLOSURE_BLOCK in system,
         "l1_profile_temp": ("источник: временная личность" in user),
     }
 
@@ -801,6 +804,10 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
                actual=bool(base_scan.get("old_rule_in_system")))
         _check(checks, "baseline_expression_present", expected=True,
                actual=bool(base_scan.get("expression_marker")))
+        _check(checks, "baseline_self_model_disclosure_present", expected=True,
+               actual=bool(base_scan.get("self_model_disclosure")))
+        _check(checks, "baseline_legacy_disclosure_absent", expected=False,
+               actual=bool(base_scan.get("legacy_disclosure")))
         first_base_l1 = next(
             (c for t in baseline_turns for c in t["l1_calls"]), None)
         base_l1_scan = (first_base_l1 or {}).get("scan") or {}
@@ -885,6 +892,11 @@ async def run_scenario(args: argparse.Namespace, llm: Any,
                                else False))
             _check(checks, f"{key}:old_speech_base_absent", expected=False,
                    actual=bool(scan.get("speech_base_marker")))
+            _check(checks, f"{key}:self_model_disclosure_preserved",
+                   expected=True,
+                   actual=bool(scan.get("self_model_disclosure")))
+            _check(checks, f"{key}:legacy_disclosure_absent", expected=False,
+                   actual=bool(scan.get("legacy_disclosure")))
             manifest = (turns[0].get("manifest") or {}) if turns else {}
             layer_rows = manifest.get("layers") or []
             skipped = {row["layer"]: row.get("skip_reason", "")
