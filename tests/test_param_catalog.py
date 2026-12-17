@@ -286,7 +286,9 @@ class TestCompleteness:
         # UX-таймаут; вне каталога, см. _SHOP_INTERACTIVE_ENV_ONLY) -> 479.
         # SHOP-UNIVERSAL-PARAMS-01: +1 SLAVIK_CATCHALL_ENABLED
         # (flags.slavik_catchall_enabled, per-chat) -> 480.
-        assert len(fields) == 480
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 NOSTALGIA_MAX_SEND_CHARS
+        # (механическое обрезание реплики удалено из Settings/каталога) -> 479.
+        assert len(fields) == 479
         covered = {s.settings_field for s in REGISTRY.values() if s.settings_field}
         # EVOL-031: 5 no-op полей снятого кеша — сознательно вне каталога.
         # EVOL-032 §4.3: 3 env-only поля общей конфигурации VideoIntent — тоже
@@ -841,9 +843,11 @@ class TestGroups8424:
         # 2026-12-10: +5 moderation keys (9 free_upto_seconds added, 4
         # permanent_ban action specs removed) -> limits 362.
         # SHOP-CONFIG-SIMPLIFICATION-01: +7 payment-mode layer keys -> 369.
+        # NOSTALGIA-OUTPUT-TRUNCATION-01: −1 memory-ключ (механическое
+        # обрезание реплики удалено) -> memory 67, всего 741.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
                           "limits": 369, "flags": 112, "reactions": 39,
-                          "content": 5, "memory": 68, "temporal": 2}
+                          "content": 5, "memory": 67, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 
 

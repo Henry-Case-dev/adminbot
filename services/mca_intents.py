@@ -636,13 +636,13 @@ def chunk_text(text, *, limit: int = CHUNK_LIMIT) -> tuple[str, ...]:
     rest = source
     while len(rest) > limit:
         cut = rest.rfind("\n", 0, limit + 1)
-        if cut < limit // 2:
+        if cut <= 0 or cut < limit // 2:
             cut = rest.rfind(" ", 0, limit + 1)
-        if cut < limit // 2:
+        if cut <= 0 or cut < limit // 2:
             cut = limit
-        piece = rest[:cut].rstrip()
-        chunks.append(piece or rest[:cut])
-        rest = rest[cut:].lstrip("\n")
+        piece = rest[:cut]
+        chunks.append(piece)
+        rest = rest[cut:]
     if rest:
         chunks.append(rest)
     return tuple(chunks)

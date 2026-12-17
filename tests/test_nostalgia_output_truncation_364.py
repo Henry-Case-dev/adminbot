@@ -90,6 +90,12 @@ def _word_text(target: int) -> str:
     return text
 
 
+def _paragraph_text(target: int, *, paragraphs: int = 4) -> str:
+    """Stable prose >= target chars with blank-line paragraph breaks."""
+    per = max(80, target // max(2, paragraphs))
+    return "\n\n".join(_word_text(per) for _ in range(max(2, paragraphs)))
+
+
 async def _db(tmp_path, name="nost_out.db") -> DatabaseService:
     db = DatabaseService(str(tmp_path / name))
     await db.initialize()
@@ -125,6 +131,31 @@ def test_no_nostalgia_max_send_chars_in_active_surfaces():
             text = path.read_text(encoding="utf-8", errors="ignore")
             assert "NOSTALGIA_MAX_SEND_CHARS" not in text, path
             assert "max_send_chars" not in text, path
+    # Generated registry artifacts and committed baselines must not resurrect
+    # the removed parameter; generator --check must stay green.
+    for rel in (
+        "plans/docs/param-registry-round1025.tsv",
+        "plans/docs/screen-map-round1025.md",
+        "plans/docs/param-registry-round1025.meta.md",
+        "tests/fixtures/round1025/catalog_baseline.json",
+        "tests/fixtures/round1025/f8_baseline.json",
+    ):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "NOSTALGIA_MAX_SEND_CHARS" not in text, rel
+        assert "max_send_chars" not in text, rel
+    from tools import gen_param_registry_round1025 as gen
+    assert gen.run_check() == 0
+
+
+def test_chunk_text_preserves_paragraphs_across_boundaries():
+    body = _paragraph_text(4500, paragraphs=4)
+    assert len(body) > mi.CHUNK_LIMIT
+    chunks = mi.chunk_text(body)
+    assert len(chunks) >= 2
+    assert all(len(chunk) <= mi.CHUNK_LIMIT for chunk in chunks)
+    assert "".join(chunks) == body
+    assert "".join(chunks).count("\n\n") == body.count("\n\n")
+    assert len("".join(chunks).split("\n\n")) == 4
 
 
 def test_clean_llm_text_preserves_formatting_and_never_caps():
@@ -154,6 +185,29 @@ async def test_direct_delivery_preserves_ordinary_reply_and_splits_long(
     chunks = [chunk for _, chunk in bot.calls]
     assert " ".join(chunks) == text
     assert " ".join(" ".join(chunks).split()) == " ".join(text.split())
+    if size > 4096:
+        assert len(chunks) >= 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [420, 1200, 5200])
+async def test_direct_delivery_preserves_paragraphs(monkeypatch, size):
+    async def _no_sleep(*_a, **_k):
+        return None
+
+    monkeypatch.setattr("services.smartmodule_utils.asyncio.sleep", _no_sleep)
+    monkeypatch.setattr("services.telegram_send._maybe_sanitize", lambda t: t)
+    bot = _FakeBot()
+    text = _paragraph_text(size, paragraphs=4)
+    assert len(text) > size and text.count("\n\n") == 3
+    await DirectChatService._send_direct_answer(bot, CHAT, text, None)
+    chunks = [chunk for _, chunk in bot.calls]
+    assert chunks
+    assert all(len(chunk) <= 4096 for chunk in chunks)
+    reconstructed = " ".join(chunks)
+    assert reconstructed == text
+    assert reconstructed.count("\n\n") == text.count("\n\n")
+    assert len(reconstructed.split("\n\n")) == len(text.split("\n\n"))
     if size > 4096:
         assert len(chunks) >= 2
 
@@ -198,6 +252,49 @@ async def test_nostalgia_legacy_delivery_preserves_full_long_reply(
         assert " ".join(delivered.split()) == " ".join(body.split())
         if "\n\n" in body:
             assert "\n\n" in delivered
+        if size > 4096:
+            assert len(chunks) >= 2
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [420, 5200])
+async def test_nostalgia_legacy_delivery_preserves_paragraphs(
+        tmp_path, monkeypatch, size):
+    db = await _db(tmp_path, f"nost_legacy_par_{size}.db")
+    try:
+        now = 1_800_000_000
+        monkeypatch.setattr(nw, "_now_ts", lambda: now)
+        monkeypatch.setattr(nw, "_local_hour", lambda ts, tz=None: 12)
+        monkeypatch.setattr(nw, "_intent_delegation_enabled", lambda: False)
+        monkeypatch.setattr("services.telegram_send._maybe_sanitize",
+                            lambda t: t)
+        _set_hot_and_reset()
+        hot.set_config_cache(_Hot({
+            "memory.nostalgia_enabled": True,
+            "memory.nostalgia_max_send_chars": 100,
+        }))
+        await db.save_smart_message(1, CHAT, "живая беседа", None,
+                                    now - 300, "text", "Вася")
+        await db.save_smart_message(1, CHAT, "год назад был концерт", None,
+                                    now - 365 * 86400 + 4000, "text", "Вася")
+        body = _paragraph_text(size, paragraphs=3 if size < 4096 else 5)
+        assert len(body) > size and body.count("\n\n") >= 2
+        llm = _FakeLLM("SAY\n" + body)
+        bot = _FakeBot()
+        worker = nw.NostalgiaWorker(
+            db, memory=None, store=None, llm=llm, bot=bot, bot_id=BOT_ID)
+        worker._tz_name = settings.SUMMARY_TIMEZONE
+        out = await worker._process_chat(CHAT, now, manual=True)
+        assert out["sent"] == 1
+        chunks = [text for _, text in bot.calls]
+        assert chunks
+        assert all(len(chunk) <= 4096 for chunk in chunks)
+        delivered = "".join(chunks)
+        assert delivered == body
+        assert delivered.count("\n\n") == body.count("\n\n")
+        assert len(delivered.split("\n\n")) == len(body.split("\n\n"))
         if size > 4096:
             assert len(chunks) >= 2
     finally:
@@ -258,6 +355,77 @@ async def test_unified_initiative_delivery_preserves_full_long_reply_and_trace(
         outputs = await db.list_recent_bot_outputs(CHAT, limit=5)
         assert outputs and outputs[0]["content_text"] == text
         # existing payload trace records the full post-recheck length.
+        await mca_events.flush_events(db)
+        cursor = await db.db.execute(
+            "SELECT usage_json FROM mca_events WHERE chat_id = ? AND "
+            "event_name = 'initiative_recheck' ORDER BY id DESC LIMIT 1",
+            (CHAT,))
+        row = await cursor.fetchone()
+        assert row is not None
+        payload = json.loads(row[0])
+        assert payload["chars"] == len(text)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [420, 1200, 5200])
+async def test_unified_initiative_delivery_preserves_paragraphs_full_text(
+        tmp_path, monkeypatch, size):
+    db = await _db(tmp_path, f"nost_initiative_par_{size}.db")
+    try:
+        import services.mca_exploration as expl
+        from services import initiative_observer as io
+
+        async def _expl_off(*_a, **_k):
+            return False, "test_disabled"
+
+        monkeypatch.setattr(expl, "exploration_allowed", _expl_off)
+        monkeypatch.setattr(mca_gates, "intents_enabled", lambda: True)
+        monkeypatch.setattr(mca_gates, "intent_decision_enabled", lambda: True)
+        monkeypatch.setattr(mca_gates, "intents_env_enabled", lambda: True)
+
+        async def _chat_on(*_a, **_k):
+            return True
+
+        monkeypatch.setattr(io, "initiative_chat_enabled", _chat_on)
+        monkeypatch.setattr("services.telegram_send._maybe_sanitize",
+                            lambda t: t)
+
+        now = 1_800_000_000
+        svc = mi.get_service(db)
+        intent_id, created = await svc.create_intent(
+            CHAT, "follow_up", "unanswered_question",
+            goal="вспомнить старую историю", source_refs=("msg:1",),
+            not_before=now - 1, activation_condition="time_due",
+            created_at=now - 10)
+        assert created
+        cand = mi.candidate_from_trigger(
+            trigger_kind="intent_due", chat_id=CHAT,
+            intent_id=intent_id, source="nostalgia",
+            prepared_text_ref="nostalgia:year_back")
+        assert cand is not None
+        situation = mi.InitiativeSituation(
+            trigger_kind="intent_due", chat_id=CHAT)
+        text = _paragraph_text(size, paragraphs=4)
+        assert len(text) > size and text.count("\n\n") == 3
+        bot = _FakeBot()
+        result = await handle_initiative(
+            bot=bot, chat_id=CHAT, situation=situation,
+            candidates=[cand], prepared_text=text, db=db,
+            correlation_id=f"nostalgia-out-364-par-{size}")
+        assert result["status"] == "sent"
+        chunks = [chunk for _, chunk in bot.calls]
+        assert len(chunks) == result["chunks"]
+        assert all(len(chunk) <= 4096 for chunk in chunks)
+        delivered = "".join(chunks)
+        assert delivered == text
+        assert delivered.count("\n\n") == text.count("\n\n")
+        if size > 4096:
+            assert len(chunks) >= 2
+        # durable ledger and existing trace carry the full post-recheck text
+        outputs = await db.list_recent_bot_outputs(CHAT, limit=5)
+        assert outputs and outputs[0]["content_text"] == text
         await mca_events.flush_events(db)
         cursor = await db.db.execute(
             "SELECT usage_json FROM mca_events WHERE chat_id = ? AND "
