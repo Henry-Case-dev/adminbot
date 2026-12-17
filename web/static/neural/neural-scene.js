@@ -652,8 +652,6 @@
 
   Scene.prototype._applyVhs = function () {
     var active = this.vhs && this._mode() !== 'off' && this.visible;
-    var box = this.root ? this.root.querySelector('.nc-vhs') : null;
-    if (box) box.classList.toggle('has-engine', !!(active && this.root && window.NeuralVendor && NeuralVendor.ready()));
     if (active) this._refreshVhs(); else this._disposeVhs();
   };
 
@@ -904,7 +902,6 @@
       var src = self.vendor.vhsSource;
       if (!self.vendor.vhs) {
         var box = self.root.querySelector('.nc-vhs');
-        if (box) box.classList.add('has-engine');
         self.vendor.vhs = NeuralVendor.createVHS({
           source: src, content: self.root, output: out, raster: true
         }, {
@@ -913,7 +910,8 @@
           aberration: 1.2, acBeat: 0.3, grain: 0.05, scanlines: 0.07,
           vignette: 0, barrel: 0, saturation: 1, exposure: 1
         });
-        if (!self.vendor.vhs) return;
+        if (!self.vendor.vhs) { if (box) box.classList.remove('has-engine'); return; }
+        if (box) box.classList.add('has-engine');
       }
       if (!out.width || out.width < 2) self.vendor.vhs.resize();
       src.width = Math.max(2, out.width);
@@ -939,7 +937,7 @@
     var out = document.createElement('canvas');
     out.className = 'nc-vendor-overlay nc-scroll-overlay';
     out.setAttribute('aria-hidden', 'true');
-    out.style.cssText = 'position:fixed;z-index:20;pointer-events:none;display:block;';
+    out.style.cssText = 'position:fixed;z-index:36;pointer-events:none;display:block;';
     this.root.appendChild(out);
     this.overlays.push(out);
     var src = document.createElement('canvas');

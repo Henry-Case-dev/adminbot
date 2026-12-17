@@ -562,8 +562,8 @@ void main () {
       gl.blendFuncSeparate(
         gl.SRC_ALPHA,
         gl.ONE_MINUS_SRC_ALPHA,
-        gl.ZERO,
-        gl.ONE
+        gl.ONE,
+        gl.ONE_MINUS_SRC_ALPHA
       );
       gl.useProgram(points.program);
       gl.bindVertexArray(pointVao);
